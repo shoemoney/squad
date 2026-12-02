@@ -1,0 +1,747 @@
+//! Guided startup is a presentation layer over the ordinary composer and admission path.
+use crate::{app::App, widgets::input::EditorAction};
+use crossterm::event::{Event, KeyCode, KeyEventKind, KeyModifiers};
+use ratatui::{
+    buffer::Buffer,
+    layout::Rect,
+    widgets::{Clear, Paragraph, Widget, Wrap},
+};
+use std::{
+    collections::BTreeSet,
+    path::{Path, PathBuf},
+};
+
+pub const COMPACT: &str = "[p]lan  [b]reak  [c]hat  ·  Type $ to choose a mode";
+pub const ESCAPE_HINT: &str = "$ / @ / Ctrl+P / F1: normal prompt · Ctrl+G: expert/guided";
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Door {
+    Build,
+    Break,
+}
+impl Door {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Build => "Build a plan",
+            Self::Break => "Break something",
+        }
+    }
+}
+/// Census creates/refines plans; Trace investigates supplied material.
+pub fn door(token: &str) -> Door {
+    match token.trim_start_matches('$') {
+        "tournament" | "forge" | "debate" | "decide" | "forecast" | "bass_ackwards_prd"
+        | "negotiate" | "rank" | "survey" | "census" => Door::Build,
+        _ => Door::Break,
+    }
+}
+pub fn modes(d: Door) -> Vec<(&'static str, &'static str)> {
+    crate::typeahead::MODES
+        .iter()
+        .copied()
+        .filter(|(m, _)| *m != "$why_it_fails" && door(m) == d && crate::typeahead::enabled(m))
+        .collect()
+}
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Screen {
+    Start,
+    Modes(Door),
+    Input(Door, String),
+    Participants(Door, String, String),
+    Offer,
+}
+#[derive(Debug)]
+pub struct Guidance {
+    pub screen: Option<Screen>,
+    pub selected: usize,
+    pub enabled: bool,
+    saved_enabled: bool,
+    pub answered_offer: bool,
+    pub completed: BTreeSet<String>,
+    pub admission_origin: Option<(Door, String, String, String)>,
+    path: Option<PathBuf>,
+}
+impl Default for Guidance {
+    fn default() -> Self {
+        Self {
+            screen: None,
+            selected: 0,
+            enabled: true,
+            saved_enabled: true,
+            answered_offer: false,
+            completed: BTreeSet::new(),
+            admission_origin: None,
+            path: None,
+        }
+    }
+}
+impl Guidance {
+    pub fn load(path: PathBuf, override_enabled: Option<bool>) -> Result<Self, String> {
+        let mut out = Self {
+            path: Some(path.clone()),
+            ..Self::default()
+        };
+        match std::fs::read(&path) {
+            Ok(bytes) => {
+                let value: serde_json::Value = serde_json::from_slice(&bytes).map_err(|_| {
+                    "Cannot read menu preferences. Ctrl+G retries saving; Ctrl+C exits.".to_owned()
+                })?;
+                out.enabled = value["guided"].as_bool().unwrap_or(true);
+                out.saved_enabled = out.enabled;
+                out.answered_offer = value["expertOfferAnswered"].as_bool().unwrap_or(false);
+                if let Some(ids) = value["completedContests"].as_array() {
+                    out.completed
+                        .extend(ids.iter().filter_map(|v| v.as_str().map(str::to_owned)));
+                }
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => (),
+            Err(_) => {
+                return Err(
+                    "Cannot read menu preferences. Ctrl+G retries saving; Ctrl+C exits.".into(),
+                );
+            }
+        }
+        if let Some(enabled) = override_enabled {
+            out.enabled = enabled;
+        }
+        Ok(out)
+    }
+    fn save(&self) -> std::io::Result<()> {
+        let Some(path) = &self.path else {
+            return Ok(());
+        };
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        let bytes = serde_json::to_vec_pretty(
+            &serde_json::json!({"guided":self.saved_enabled,"expertOfferAnswered":self.answered_offer,"completedContests":self.completed}),
+        )?;
+        // Unique sibling avoids collisions with another room; rename is atomic.
+        let temp = path.with_extension(format!("{}.tmp", squad_protocol::EventId::new()));
+        std::fs::write(&temp, bytes)?;
+        let result = std::fs::rename(&temp, path);
+        if result.is_err() {
+            let _ = std::fs::remove_file(temp);
+        }
+        result
+    }
+}
+impl App {
+    pub(crate) fn compact_start_menu(&self) -> bool {
+        !self.guided.enabled
+            || self
+                .session
+                .restored_messages
+                .is_some_and(|count| count > 0)
+    }
+    pub fn guided_menus_enabled(&self) -> bool {
+        self.guided.enabled
+    }
+    pub fn configure_guidance(&mut self, data_dir: &Path, override_enabled: Option<bool>) {
+        self.configure_plan_chains(data_dir);
+        // Interactive config points at <data>/sessions/<UUID>, while preferences
+        // belong to the shared data root so new sessions inherit them.
+        let root = data_dir
+            .parent()
+            .filter(|p| p.file_name().is_some_and(|n| n == "sessions"))
+            .filter(|_| {
+                data_dir
+                    .file_name()
+                    .and_then(|n| n.to_str())
+                    .is_some_and(|n| n.parse::<squad_protocol::EventId>().is_ok())
+            })
+            .and_then(Path::parent)
+            .unwrap_or(data_dir);
+        match Guidance::load(root.join("menu-preferences.json"), override_enabled) {
+            Ok(guided) => self.guided = guided,
+            Err(message) => {
+                if let Some(enabled) = override_enabled {
+                    self.guided.enabled = enabled;
+                }
+                self.guided.path = Some(root.join("menu-preferences.json"));
+                self.notice = Some(message);
+            }
+        }
+    }
+    fn save_guidance(&mut self) -> bool {
+        if self.guided.save().is_err() {
+            self.notice =
+                Some("Menu preference was not saved. Ctrl+G retries; Ctrl+C exits.".into());
+            return false;
+        }
+        true
+    }
+    pub fn toggle_guidance(&mut self) {
+        self.guided.enabled = !self.guided.enabled;
+        self.guided.saved_enabled = self.guided.enabled;
+        if self.guided.screen == Some(Screen::Offer) {
+            self.guided.answered_offer = true;
+            self.guided.screen = None;
+        }
+        let saved = self.save_guidance();
+        if saved {
+            self.notice = Some(
+                if self.guided.enabled {
+                    "Guided menus on · Ctrl+G switches to expert"
+                } else {
+                    "Expert mode on · Ctrl+G restores guidance"
+                }
+                .into(),
+            );
+        }
+        self.dirty = true;
+    }
+    pub fn open_start_menu(&mut self) {
+        if self.now_what.menu.is_none()
+            && self.session.snapshot.context.pending_human.is_none()
+            && self.session.snapshot.context.pending_pick.is_none()
+            && self.session.snapshot.preflights.is_empty()
+            && !self.session.active_contest()
+            && self.replies_in_progress() == 0
+            && self
+                .session
+                .snapshot
+                .participants
+                .iter()
+                .all(|p| p.queue_depth == 0)
+            && (self.input.text().is_empty() || self.now_what.return_to_start)
+        {
+            self.guided.screen = Some(Screen::Start);
+            self.guided.selected = 0;
+            self.now_what.return_to_start = false;
+            if self
+                .notice
+                .as_deref()
+                .is_some_and(|n| n.starts_with("> Wait: returning to start"))
+            {
+                self.notice = None;
+            }
+        }
+    }
+    pub fn track_completed_contests(&mut self) {
+        if self.now_what.return_to_start && self.guided.enabled {
+            self.open_start_menu();
+        }
+        let mut changed = false;
+        for (id, view) in &self.session.contests {
+            if view.outcome() == Some(crate::widgets::contest_status::RunOutcome::Complete) {
+                changed |= self.guided.completed.insert(id.to_string());
+            }
+        }
+        if changed {
+            self.save_guidance();
+        }
+        if self.session.active_contest()
+            || !self.session.snapshot.preflights.is_empty()
+            || self.replies_in_progress() > 0
+            || self
+                .session
+                .snapshot
+                .participants
+                .iter()
+                .any(|p| p.queue_depth > 0)
+        {
+            self.guided.screen = None;
+        }
+        if self.now_what.menu.is_none()
+            && !self.now_what.saving
+            && self.guided.enabled
+            && !self.guided.answered_offer
+            && self.guided.completed.len() >= 3
+            && !self.session.active_contest()
+            && self.replies_in_progress() == 0
+            && self
+                .session
+                .snapshot
+                .participants
+                .iter()
+                .all(|p| p.queue_depth == 0)
+            && self.session.snapshot.preflights.is_empty()
+            && self.session.snapshot.context.pending_human.is_none()
+            && self.input.text().is_empty()
+        {
+            self.guided.screen = Some(Screen::Offer);
+            self.guided.selected = 1;
+            self.dirty = true;
+        }
+    }
+    fn menu_screen(&mut self, screen: Option<Screen>) {
+        self.guided.screen = screen;
+        self.guided.selected = 0;
+        self.completion_open = false;
+    }
+    pub fn return_to_guided_admission(&mut self, edit: bool) -> bool {
+        let Some((door, mode, material, _)) = self.guided.admission_origin.take() else {
+            return false;
+        };
+        self.input.save_for_replacement();
+        let _ = self.input.apply(EditorAction::Insert(material));
+        self.submitted_draft = None;
+        self.session.dismiss_error();
+        self.focus_input = true;
+        self.menu_screen(Some(if edit {
+            Screen::Input(door, mode)
+        } else {
+            Screen::Modes(door)
+        }));
+        self.notice = Some(
+            "Your material is kept. Choose a mode or edit it; Esc goes back · Ctrl+C exits.".into(),
+        );
+        true
+    }
+    fn menu_back(&mut self) {
+        let previous = match self.guided.screen.clone() {
+            Some(Screen::Modes(_)) => Some(Screen::Start),
+            Some(Screen::Input(d, _)) => Some(Screen::Modes(d)),
+            Some(Screen::Participants(d, m, input)) => {
+                self.input.save_for_replacement();
+                let _ = self.input.apply(EditorAction::Insert(input));
+                Some(Screen::Input(d, m))
+            }
+            _ => None,
+        };
+        self.menu_screen(previous);
+    }
+    pub(crate) fn guided_event(&mut self, event: &Event) -> bool {
+        let Some(screen) = self.guided.screen.clone() else {
+            return false;
+        };
+        if let Event::Paste(text) = event {
+            if matches!(screen, Screen::Input(..) | Screen::Participants(..)) {
+                let _ = self.input.apply(EditorAction::Paste(text.clone()));
+                self.refresh_preview();
+                return true;
+            }
+            self.menu_screen(None);
+            return false;
+        }
+        let Event::Key(key) = event else { return false };
+        if key.kind != KeyEventKind::Press {
+            return false;
+        }
+        if matches!(key.code, KeyCode::Char('$' | '@') | KeyCode::F(_))
+            || (key.code == KeyCode::Char('/') && self.input.text().is_empty())
+            || crate::help::bindings::matches(key, crate::help::bindings::Action::Palette)
+            || crate::help::bindings::matches(key, crate::help::bindings::Action::Search)
+        {
+            self.menu_screen(None);
+            return false;
+        }
+        if key.modifiers.contains(KeyModifiers::CONTROL) {
+            return false;
+        }
+        if key.code == KeyCode::Esc {
+            if screen == Screen::Offer {
+                self.guided.answered_offer = true;
+                self.save_guidance();
+            }
+            self.menu_back();
+            if screen == Screen::Offer && self.guided.enabled {
+                self.open_start_menu();
+            }
+            return true;
+        }
+        // Startup and result menus share number/letter/arrow dispatch.
+        let mut choice = (key.code == KeyCode::Enter).then_some(self.guided.selected);
+        if let Some(mut menu) = decision_menu(&screen) {
+            menu.selected = self.guided.selected;
+            if matches!(screen, Screen::Modes(_)) && key.code == KeyCode::Char('0') {
+                choice = Some(menu.exit);
+            } else {
+                choice = match menu.key(*key) {
+                    crate::widgets::menu::Choice::Selected(action) => Some(action),
+                    crate::widgets::menu::Choice::Pending => None,
+                    crate::widgets::menu::Choice::Prompt => {
+                        self.menu_screen(None);
+                        return false;
+                    }
+                };
+            }
+            self.guided.selected = menu.selected;
+        }
+        match screen {
+            Screen::Start => {
+                if let Some(i) = choice {
+                    self.menu_screen(match i {
+                        0 => Some(Screen::Modes(Door::Build)),
+                        1 => Some(Screen::Modes(Door::Break)),
+                        _ => None,
+                    });
+                }
+                true
+            }
+            Screen::Modes(d) => {
+                if let Some(i) = choice {
+                    let list = modes(d);
+                    if let Some((m, _)) = list.get(i) {
+                        self.menu_screen(Some(Screen::Input(d, (*m).into())));
+                    } else if i == list.len() {
+                        self.menu_back();
+                    }
+                }
+                true
+            }
+            Screen::Input(d, m) if choice.is_some() => {
+                let raw = self.input.text().trim().to_owned();
+                let material = if let Some(path) = raw.strip_prefix("file:") {
+                    let path = Path::new(path.trim());
+                    if path
+                        .file_name()
+                        .is_some_and(|n| n.to_string_lossy().starts_with(".env"))
+                    {
+                        Err("Choose a plan file, not an environment file.")
+                    } else {
+                        read_material(path)
+                    }
+                } else {
+                    Ok(raw)
+                };
+                match material {
+                    Ok(mut input) if !input.is_empty() => {
+                        if m == "$blow_it_up" && !input.contains("```") {
+                            input = format!("```{input}```");
+                        }
+                        self.input.save_for_replacement();
+                        self.notice = None;
+                        self.menu_screen(Some(Screen::Participants(d, m, input)));
+                    }
+                    Ok(_) => self.notice = Some("Enter a question or plan; Esc goes back.".into()),
+                    Err(message) => {
+                        self.notice = Some(format!(
+                            "{message} Edit the path or paste text; Esc goes back."
+                        ))
+                    }
+                }
+                true
+            }
+            Screen::Participants(d, m, input) if choice.is_some() => {
+                let selection_input = self.input.text().to_owned();
+                let recipients = if self.input.text().trim().is_empty() {
+                    "@all".into()
+                } else {
+                    self.input
+                        .text()
+                        .split_whitespace()
+                        .map(|n| {
+                            let nick = n
+                                .parse::<usize>()
+                                .ok()
+                                .and_then(|i| i.checked_sub(1))
+                                .and_then(|i| self.session.snapshot.context.roster.get(i))
+                                .map(ToString::to_string)
+                                .unwrap_or_else(|| n.trim_start_matches('@').to_owned());
+                            format!("@{nick}")
+                        })
+                        .collect::<Vec<_>>()
+                        .join(" ")
+                };
+                if recipients.split_whitespace().any(|n| {
+                    !n.starts_with('@')
+                        || !self
+                            .session
+                            .snapshot
+                            .context
+                            .roster
+                            .iter()
+                            .any(|r| format!("@{r}") == n)
+                            && n != "@all"
+                }) {
+                    self.notice = Some("Use all, listed numbers or names; Esc goes back.".into());
+                    return true;
+                }
+                self.input.save_for_replacement();
+                let command = format!("{recipients} {m} {input}");
+                let _ = self.input.apply(EditorAction::Insert(command));
+                self.refresh_preview();
+                if let Err(error) = &self.preview {
+                    self.notice = Some(format!(
+                        "{} Choose other participants; Esc edits material; $ opens commands.",
+                        error.message
+                    ));
+                    self.input.save_for_replacement();
+                    let _ = self
+                        .input
+                        .apply(EditorAction::Insert(selection_input.clone()));
+                    self.menu_screen(Some(Screen::Participants(d, m, input)));
+                    return true;
+                }
+                if !self.begin_plan_chain() {
+                    self.input.save_for_replacement();
+                    let _ = self
+                        .input
+                        .apply(EditorAction::Insert(selection_input.clone()));
+                    return true;
+                }
+                self.guided.admission_origin = Some((d, m.clone(), input.clone(), recipients));
+                self.menu_screen(None);
+                self.submit();
+                true
+            }
+            Screen::Offer => {
+                if let Some(i) = choice {
+                    self.guided.answered_offer = true;
+                    if i == 0 {
+                        self.guided.enabled = false;
+                        self.guided.saved_enabled = false;
+                    }
+                    self.save_guidance();
+                    self.menu_screen(None);
+                    if self.guided.enabled {
+                        self.open_start_menu();
+                    }
+                }
+                true
+            }
+            _ => false,
+        }
+    }
+}
+fn read_material(path: &Path) -> Result<String, &'static str> {
+    use std::io::Read;
+    if !std::fs::metadata(path)
+        .map_err(|_| "Cannot inspect that file.")?
+        .is_file()
+    {
+        return Err("Choose a regular plan file.");
+    }
+    let file = std::fs::File::open(path).map_err(|_| "Cannot open that plan file.")?;
+    let mut text = String::new();
+    file.take(65_537)
+        .read_to_string(&mut text)
+        .map_err(|_| "Cannot read UTF-8 plan text.")?;
+    if text.len() > 65_536 {
+        return Err("Plan file exceeds 64 KiB; paste a shorter plan.");
+    }
+    Ok(text)
+}
+fn mode_label(mode: &str) -> String {
+    match mode {
+        "$bass_ackwards_prd" => "Write the PRD (build spec)".into(),
+        "$negative_nancy" => "Negative Nancy".into(),
+        "$blow_it_up" => "Blow it up".into(),
+        _ => mode.trim_start_matches('$').replace('_', " "),
+    }
+}
+fn input_hint(mode: &str) -> &'static str {
+    match mode {
+        "$trace" => "Question, then a line --, then source text.",
+        "$crosscheck" => "Goal, then a line --, then the plan to audit.",
+        "$rank" => "Ranking criterion, then a line --, then one item per line.",
+        "$tune" => "PROMPT <prompt>, then a line --, then the task to test.",
+        "$negotiate" => "Your goal -- the counterpart's position.",
+        "$blow_it_up" => "Paste the plan inside triple backticks, or file:<path>.",
+        "$readback" => "Paste the spec to clarify, or file:<path>.",
+        "$debug" => "Describe the failure and what you can test.",
+        _ => "Enter the question or goal, paste a plan, or file:<path>.",
+    }
+}
+pub fn render(app: &App, area: Rect, buf: &mut Buffer) {
+    let Some(screen) = &app.guided.screen else {
+        return;
+    };
+    if let Some(mut menu) = decision_menu(screen) {
+        menu.selected = app.guided.selected;
+        if *screen == Screen::Start && app.compact_start_menu() {
+            let line = Rect::new(area.x, area.y, area.width, 1);
+            Clear.render(line, buf);
+            Paragraph::new(format!("{}  ·  Type $ to choose a mode", menu.compact()))
+                .style(app.theme.focus_label())
+                .render(line, buf);
+        } else {
+            if matches!(screen, Screen::Modes(_)) {
+                for option in &mut menu.options {
+                    if option.key != 'q' {
+                        let Screen::Modes(door) = screen else {
+                            unreachable!()
+                        };
+                        let inventory = modes(*door);
+                        option.price = Some(crate::now_what::mode_price_preview(
+                            app,
+                            inventory[option.action].0,
+                            app.input.text().len(),
+                        ));
+                    }
+                }
+            }
+            Clear.render(area, buf);
+            let panel = app.theme.panel("Start here");
+            let inner = panel.inner(area);
+            panel.render(area, buf);
+            menu.render(inner, buf, &app.theme, false);
+        }
+        return;
+    }
+    let mut lines = Vec::new();
+    let (mode, bytes) = match screen {
+        Screen::Input(_, mode) => (mode.as_str(), app.input.text().len()),
+        Screen::Participants(_, mode, material) => (mode.as_str(), material.len()),
+        _ => unreachable!("decision menus rendered above"),
+    };
+    let price = crate::now_what::mode_price_preview(app, mode, bytes);
+    match screen {
+        Screen::Input(_, m) => {
+            lines.push(format!("{} · {price}", mode_label(m)));
+            lines.push(input_hint(m).into());
+            lines.push(
+                "Type below · Ctrl+J newline · > Enter next · Esc back · Ctrl+C exits".into(),
+            );
+        }
+        Screen::Participants(_, m, _) => {
+            lines.push(format!("Who takes part in {}? · {price}", mode_label(m)));
+            lines.push("> Enter: everyone (all) · or type model numbers below".into());
+            lines.push(format!(
+                "Available: {}",
+                app.session
+                    .snapshot
+                    .context
+                    .roster
+                    .iter()
+                    .enumerate()
+                    .map(|(i, nick)| format!(
+                        "[{}] {}",
+                        i + 1,
+                        crate::now_what::display_member(nick.as_str())
+                    ))
+                    .collect::<Vec<_>>()
+                    .join(" · ")
+            ));
+            lines.push("Enter starts via normal cost approval · Esc back · Ctrl+C exits".into());
+        }
+        _ => unreachable!("decision menus rendered above"),
+    }
+    lines.push(ESCAPE_HINT.into());
+    let rect = Rect::new(area.x, area.y, area.width, area.height);
+    Clear.render(rect, buf);
+    Paragraph::new(lines.join("\n"))
+        .style(app.theme.quiet_chrome())
+        .block(app.theme.panel("Start here"))
+        .wrap(Wrap { trim: false })
+        .render(rect, buf);
+}
+
+fn mode_summary<'a>(mode: &str, fallback: &'a str) -> &'a str {
+    match mode {
+        "$tournament" => "Compete to choose the best plan",
+        "$forge" => "Merge drafts into one strong result",
+        "$debate" => "Compare opposing arguments",
+        "$decide" => "Score options against a rubric",
+        "$forecast" => "Estimate probability and key risks",
+        "$bass_ackwards_prd" => "Work backwards into a build spec",
+        "$negotiate" => "Prepare and rehearse a negotiation",
+        "$rank" => "Put a list in priority order",
+        "$survey" => "Compare independent answers",
+        "$census" => "Collect and refine independent plans",
+        "$blow_it_up" => "Attack a plan and rank its holes",
+        "$negative_nancy" => "Attack, rewrite, then attack again",
+        "$grill" => "Cross-examine one model's plan",
+        "$debug" => "Narrow a failure with tests you run",
+        "$trace" => "Check claims against source text",
+        "$probe" => "Investigate evidence and hypotheses",
+        "$crosscheck" => "Audit a plan for gaps and risks",
+        "$readback" => "Find ambiguity in a specification",
+        "$tune" => "Improve a prompt against test cases",
+        _ => fallback,
+    }
+}
+
+fn mode_key(index: usize) -> char {
+    "abcdefghilmnoprstuvwxyz".chars().nth(index).unwrap_or('z')
+}
+fn decision_menu(screen: &Screen) -> Option<crate::widgets::menu::Menu<usize>> {
+    use crate::widgets::menu::{Menu, OptionRow};
+    let (title, rows, exit, hint) = match screen {
+        Screen::Start => (
+            "What are you here to do?".to_owned(),
+            vec![
+                (
+                    'p',
+                    "Build a plan".into(),
+                    "Compete for the best plan; find risks, fix them, save the PRD".into(),
+                    Some("lan".into()),
+                ),
+                (
+                    'b',
+                    "Break something".into(),
+                    "Test, attack or improve what already exists".into(),
+                    Some("reak".into()),
+                ),
+                (
+                    'c',
+                    "Just chat".into(),
+                    "Open the room".into(),
+                    Some("hat".into()),
+                ),
+            ],
+            2,
+            "Enter chooses · Esc opens plain chat · Ctrl+C exits",
+        ),
+        Screen::Offer => (
+            "You seem to know your way around. Switch to expert mode?".to_owned(),
+            vec![
+                (
+                    'y',
+                    "Use expert shortcuts".into(),
+                    "Menus become one-line shortcuts; Ctrl+G brings guidance back".into(),
+                    None,
+                ),
+                (
+                    'n',
+                    "Keep guidance".into(),
+                    "Keep labelled menus and suggested steps".into(),
+                    None,
+                ),
+                ('d', "don't ask again".into(), String::new(), None),
+            ],
+            1,
+            "Enter chooses · Esc keeps guidance · Ctrl+C exits",
+        ),
+        Screen::Modes(d) => {
+            let mut rows = modes(*d)
+                .iter()
+                .enumerate()
+                .map(|(i, (m, description))| {
+                    (
+                        mode_key(i),
+                        mode_label(m),
+                        mode_summary(m, description).to_owned(),
+                        None,
+                    )
+                })
+                .collect::<Vec<_>>();
+            rows.push(('q', "Back".into(), String::new(), None));
+            let exit = rows.len() - 1;
+            (
+                d.label().to_owned(),
+                rows,
+                exit,
+                "0/[q] Back · Esc back · Enter chooses · Ctrl+C exits",
+            )
+        }
+        _ => return None,
+    };
+    let mut menu = Menu::new(
+        if *screen == Screen::Offer {
+            vec![
+                title,
+                "Menus become one-line shortcuts. Ctrl+G brings guidance back.".into(),
+            ]
+        } else {
+            vec![title]
+        },
+        rows.into_iter()
+            .enumerate()
+            .map(
+                |(action, (key, label, description, compact_label))| OptionRow {
+                    key,
+                    label,
+                    description,
+                    compact_label,
+                    price: None,
+                    action,
+                },
+            )
+            .collect(),
+        exit,
+    );
+    menu.hint = format!("{hint}\n{ESCAPE_HINT}");
+    Some(menu)
+}

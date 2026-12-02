@@ -7,7 +7,7 @@ use squad_tui::{
 };
 use std::time::Duration;
 
-const MODES: [&str; 18] = [
+const MODES: [&str; 19] = [
     "debate",
     "tournament",
     "grill",
@@ -22,6 +22,7 @@ const MODES: [&str; 18] = [
     "decide",
     "negotiate",
     "blow_it_up",
+    "negative_nancy",
     "readback",
     "debug",
     "trace",
@@ -115,6 +116,7 @@ fn payload(state: ContestState) -> EnvelopePayload {
         ContestState::Decide(s) => EnvelopePayload::DecideState(s),
         ContestState::Negotiate(s) => EnvelopePayload::NegotiateState(s),
         ContestState::BlowItUp(s) => EnvelopePayload::BlowItUpState(s),
+        ContestState::NegativeNancy(s) => EnvelopePayload::NegativeNancyState(s),
         ContestState::Readback(s) => EnvelopePayload::ReadbackState(s),
         ContestState::Debugging(s) => EnvelopePayload::DebuggingState(s),
         ContestState::Trace(s) => EnvelopePayload::TraceState(s),
@@ -496,7 +498,7 @@ fn a_debate_with_no_judge_outside_it_says_so_in_plain_words() {
     assert!(squad_core::orchestrator::judge::NO_ELIGIBLE_JUDGE.starts_with(&lines[1]));
     assert_eq!(
         lines[2],
-        "Draft kept for editing.\n▶ Enter: send the edited draft as chat.\nModels: type /models, press Enter, then r to retry.\nCredits: open openrouter.ai/credits.\nEsc: dismiss · Ctrl+C: quit"
+        "Draft kept for editing.\n\n▶ Enter: send the edited draft as chat.\n\nModels: type /models, press Enter, then r to retry.\n\nCredits: open openrouter.ai/credits.\n\nEsc: dismiss · Ctrl+C: quit"
     );
     assert!(!lines.join(" ").contains("MODEL UNAVAILABLE") && !lines[2].contains("Run it again"));
     // Another reason on the same kind of card is unchanged.
@@ -669,6 +671,30 @@ fn compact_report_hides_diagnostics_but_preserves_answer() {
         squad_tui::widgets::contest_status::compact_report(&path),
         path
     );
+    let saved = format!("Saved report: /tmp/sessions/{stable_id}/exports/queue-prd.md");
+    assert_eq!(
+        squad_tui::widgets::contest_status::compact_report(&saved),
+        saved
+    );
+    let display = squad_tui::widgets::contest_status::compact_report_for_width(&saved, 60);
+    assert!(
+        unicode_width::UnicodeWidthStr::width(display.as_str()) <= 60,
+        "{display}"
+    );
+    assert!(
+        display.contains("queue-prd.md") && !display.contains("/tmp/"),
+        "{display}"
+    );
+    assert!(!display.contains(stable_id), "{display}");
+    let shown = squad_tui::widgets::contest_status::compact_report_for_width(&path, 52);
+    assert!(shown.starts_with("PRD saved to ") && shown.ends_with(".md"));
+    assert!(
+        !shown.contains("/tmp/"),
+        "display locators hide temporary roots"
+    );
+    assert!(shown.contains('…') && shown.lines().count() == 1);
+    assert!(unicode_width::UnicodeWidthStr::width(shown.as_str()) <= 52);
+    assert_ne!(shown, path, "long locators are shortened in the middle");
     let census = squad_tui::widgets::contest_status::compact_report(
         "Findings\nChao1 provenance: raw counts\nDiscovery curve\nPass 1: one finding",
     );
@@ -828,10 +854,10 @@ async fn outcome_bar_survives_scroll_and_notice_at_80x24() {
             .map(|c| c.symbol())
             .collect::<String>()
     };
-    assert!(row(15).contains("rank · Complete"));
-    assert!(row(16).contains("/save · /export rank"));
-    assert!(row(17).contains("Saved report"));
-    assert!(row(23).contains("F1 help"));
+    assert!(row(19).contains("rank · Complete"));
+    assert!(row(23).contains("/save · /export") && row(23).contains("F7 details"));
+    assert!(row(20).contains("Saved report"));
+    assert!(row(22).contains("F1 help"));
 }
 
 #[tokio::test]
@@ -855,14 +881,8 @@ async fn outcome_bar_has_one_bold_headline_and_an_action_row_at_normal_weight() 
             .filter(|x| buffer[(*x, y)].symbol() != " ")
             .all(|x| buffer[(x, y)].modifier.contains(Modifier::BOLD))
     };
-    let accent = buffer[(1, 15)].fg;
-    assert!(bold(15), "the headline row is the one bold element");
-    assert!(!bold(16), "its action row is not bold too");
-    assert_eq!(
-        buffer[(1, 16)].fg,
-        accent,
-        "one accent colour across both rows"
-    );
+    assert!(bold(19), "the headline row is the one bold element");
+    assert!(!bold(23), "the single completion footer is not bold too");
     let hint_row = 20;
     assert!(
         !(0..80).any(|x| buffer[(x, hint_row)].modifier.contains(Modifier::BOLD)),
@@ -1400,7 +1420,18 @@ async fn footer_uses_the_running_attempts_published_limits_and_retry_status() {
         let mut a = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
         a.session.restore(room.state().await);
         let hint = a.session.provider_wait_hint(chrono_now()).unwrap();
-        assert!(hint.contains(limits.lines().next().unwrap()), "{hint}");
+        assert!(
+            hint.contains("this attempt")
+                && hint.contains(
+                    limits
+                        .lines()
+                        .next()
+                        .unwrap()
+                        .strip_prefix("each model has up to ")
+                        .unwrap()
+                ),
+            "{hint}"
+        );
         assert!(!hint.contains("silence") && !hint.contains('≤'));
         assert!(a.session.provider_limit_details().contains(&limits));
         let help = squad_tui::widgets::help::HelpState::from_app(
@@ -1420,7 +1451,7 @@ async fn footer_uses_the_running_attempts_published_limits_and_retry_status() {
         assert_eq!(hint.lines().count(), 1);
         assert!(hint.chars().count() <= 80, "{hint}");
         assert!(!hint.contains("contest calls"));
-        assert!(hint.contains("Working 0:00") && hint.contains("/stop cancels"));
+        assert!(hint.contains("this attempt 0:00") && hint.contains("/stop cancels"));
         a.composed.toggle_verdict();
         let detail_id = "ffffffff-ffff-7fff-bfff-ffffffffffff".parse().unwrap();
         for _ in 0..2 {
@@ -1459,7 +1490,7 @@ async fn footer_uses_the_running_attempts_published_limits_and_retry_status() {
         );
         a.session.restore(room.state().await);
         let hint = a.session.provider_wait_hint(chrono_now()).unwrap();
-        assert!(hint.contains("Retrying the model") && hint.contains("/stop cancels"));
+        assert!(hint.contains("Retrying openai") && hint.contains("/stop cancels"));
         assert!(hint.chars().count() <= 80);
         assert!(!hint.contains(retry));
     }
@@ -1467,4 +1498,172 @@ async fn footer_uses_the_running_attempts_published_limits_and_retry_status() {
 
 fn chrono_now() -> DateTime {
     std::time::SystemTime::now().into()
+}
+
+#[tokio::test]
+async fn dead_end_every_contest_terminal_outcome_opens_now_what() {
+    use squad_tui::{app::App, fx::TerminalCaps};
+    for mode in MODES {
+        for status in ["COMPLETE", "STOPPED", "FAILED", "CANCELLED"] {
+            let room = FakeRoom::new();
+            let id = ContestId::new();
+            room.commit(Actor::System, payload(state(mode, id, status, 1)));
+            let mut app =
+                App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+            app.session.restore(room.state().await);
+            let _ = app.prepare_now_what();
+            let menu = app
+                .now_what
+                .menu
+                .as_ref()
+                .unwrap_or_else(|| panic!("{mode}/{status} lacks menu"));
+            let expected = if matches!(
+                app.now_what.result.as_ref().unwrap().status,
+                squad_tui::session::LifecycleStatus::Complete
+                    | squad_tui::session::LifecycleStatus::CompleteWithOpenItems
+                    | squad_tui::session::LifecycleStatus::Unjudged
+            ) {
+                match mode {
+                    "blow_it_up" => squad_tui::now_what::Action::Nancy,
+                    "negative_nancy" => squad_tui::now_what::Action::Prd,
+                    "bass_ackwards_prd" => {
+                        if app.now_what.result.as_ref().unwrap().saved.is_some() {
+                            squad_tui::now_what::Action::Read
+                        } else {
+                            squad_tui::now_what::Action::Leave
+                        }
+                    }
+                    _ => squad_tui::now_what::Action::BlowUp,
+                }
+            } else {
+                squad_tui::now_what::Action::Rematch
+            };
+            assert_eq!(
+                menu.options[menu.selected].action, expected,
+                "{mode}/{status}: follow the suggested path after a result or retry after a failure"
+            );
+            assert!(menu.unavailable.values().all(|reason| !reason.is_empty()));
+            assert_eq!(menu.options[menu.exit].key, 'q');
+            assert!(menu.hint.contains("F1") && menu.hint.contains('$'));
+        }
+    }
+}
+
+#[tokio::test]
+async fn dead_end_unjudged_rejected_and_expired_debates_have_the_menu() {
+    use squad_tui::{app::App, fx::TerminalCaps};
+    for status in ["COMPLETE_UNJUDGED", "REJECTED", "EXPIRED"] {
+        let room = FakeRoom::new();
+        let id = ContestId::new();
+        room.commit(Actor::System, payload(state("debate", id, status, 1)));
+        let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+        app.session.restore(room.state().await);
+        let _ = app.prepare_now_what();
+        assert!(app.now_what.menu.is_some(), "{status}");
+    }
+}
+
+#[tokio::test]
+async fn terminal_tournament_ignores_stale_provider_clock() {
+    let room = FakeRoom::default();
+    let contest = ContestId::new();
+    let work = WorkId::new();
+    room.commit(
+        Actor::System,
+        payload(state("tournament", contest, "ANSWERING", 1)),
+    );
+    room.commit(
+        Actor::System,
+        EnvelopePayload::WorkState(WorkStateEvent {
+            work_id: work,
+            trigger_event_id: EventId::new(),
+            target: Target::Member("openai".parse().unwrap()),
+            context_id: ContextId("main".into()),
+            attempt: 1,
+            status: WorkStatus::Running,
+            error: None,
+            debate_id: None,
+            case_id: None,
+            contest_id: Some(contest),
+        }),
+    );
+    let mut session = Session::default();
+    session.restore(room.state().await);
+    assert!(
+        session
+            .provider_wait_hint(chrono_now())
+            .unwrap()
+            .starts_with("openai: this attempt ")
+    );
+    // The terminal event arrives before the final work/presence update.
+    room.commit(
+        Actor::System,
+        payload(state("tournament", contest, "COMPLETE", 2)),
+    );
+    session.restore(room.state().await);
+    assert!(session.provider_wait_hint(chrono_now()).is_none());
+}
+
+#[tokio::test]
+async fn resumed_work_clock_excludes_the_offline_gap_and_keeps_live_catchup_time() {
+    let room = FakeRoom::default();
+    let work = WorkId::new();
+    room.commit(
+        Actor::System,
+        EnvelopePayload::WorkState(WorkStateEvent {
+            work_id: work,
+            trigger_event_id: EventId::new(),
+            target: Target::Member("openai".parse().unwrap()),
+            context_id: ContextId("main".into()),
+            attempt: 1,
+            status: WorkStatus::Running,
+            error: None,
+            debate_id: None,
+            case_id: None,
+            contest_id: None,
+        }),
+    );
+    let mut snapshot = room.state().await;
+    for event in &mut snapshot.events {
+        event.base.created_at = chrono_now() - std::time::Duration::from_secs(7200);
+    }
+    let mut session = Session::default();
+    session.restore(snapshot.clone());
+    let now = chrono_now();
+    assert!(
+        session
+            .provider_wait_hint(now)
+            .unwrap()
+            .starts_with("openai: this attempt 0:00")
+    );
+    let before = session.provider_wait_hint(now + std::time::Duration::from_secs(8));
+    session.restore(snapshot);
+    assert_eq!(
+        session.provider_wait_hint(now + std::time::Duration::from_secs(8)),
+        before
+    );
+}
+
+#[test]
+fn presence_only_work_retains_scoped_clock_and_execution_activity() {
+    let mut session = Session::default();
+    let now = chrono_now();
+    session.snapshot.participants.push(Presence {
+        nick: "openai".parse().unwrap(),
+        status: PresenceStatus::Streaming,
+        work_id: Some(WorkId::new()),
+        queue_depth: 0,
+        error_code: None,
+        observed_at: now - std::time::Duration::from_secs(8),
+    });
+    assert!(session.execution_in_flight());
+    assert!(
+        session
+            .provider_wait_hint(now)
+            .unwrap()
+            .starts_with("openai: this attempt 0:08")
+    );
+    session.snapshot.participants[0].status = PresenceStatus::Idle;
+    assert!(!session.execution_in_flight());
+    assert!(session.provider_wait_hint(now).is_none());
 }

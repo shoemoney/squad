@@ -1,0 +1,646 @@
+//! Stored-result follow-ups carry identities, never generated report text as a command.
+use crate::*;
+use serde::{Deserialize, Serialize};
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FollowupMode {
+    BlowItUp,
+    NegativeNancy,
+    Grill,
+    Forge,
+    Prd,
+    Patch,
+    Ask,
+    TournamentRematch,
+    DebateRematch,
+    RepeatOriginal,
+}
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct SavedFollowup {
+    pub mode: FollowupMode,
+    /// Original admitted question; only this committed event is read.
+    pub question: EventId,
+    /// Final champion entry, latest revision, patch reply or completed PRD.
+    pub plan: Option<EventId>,
+    /// Last accepted entry per original entrant, used by Forge.
+    pub final_entries: Vec<EventId>,
+    /// Typed attack reports and explicit patch dispositions, in chain order.
+    pub findings: Vec<EventId>,
+    pub participants: Vec<MemberNick>,
+    pub leader: Option<MemberNick>,
+    #[serde(default)]
+    pub summary: bool,
+}
+#[derive(Clone, Debug)]
+pub struct FollowupContent {
+    pub question: String,
+    pub plan: String,
+    pub final_entries: Vec<String>,
+    pub findings: Vec<String>,
+}
+impl FollowupContent {
+    pub fn material(&self, mode: FollowupMode, summary: bool) -> String {
+        let plan = if summary {
+            extractive_summary(&self.plan)
+        } else {
+            self.plan.clone()
+        };
+        let mut text = if self.plan.is_empty() {
+            format!(
+                "Original question:\n{}\n\nNo final plan has been produced yet. Build the specification from this original goal and mark assumptions as unverified.",
+                self.question
+            )
+        } else if mode == FollowupMode::Forge
+            && !self.final_entries.is_empty()
+            && self.final_entries.contains(&self.plan)
+        {
+            format!("Original question:\n{}", self.question)
+        } else {
+            format!(
+                "Original question:\n{}\n\nCurrent best version:\n{}",
+                self.question, plan
+            )
+        };
+        if mode == FollowupMode::Forge {
+            text.push_str("\n\nAll final accepted entries:\n");
+            for (i, entry) in self.final_entries.iter().enumerate() {
+                text.push_str(&format!(
+                    "\nEntry {}:\n{}\n",
+                    i + 1,
+                    if summary {
+                        extractive_summary(entry)
+                    } else {
+                        entry.clone()
+                    }
+                ));
+            }
+        }
+        if matches!(
+            mode,
+            FollowupMode::Prd | FollowupMode::Patch | FollowupMode::Ask
+        ) {
+            text.push_str("\n\nFinding ledger (fixed, surviving and deliberately accepted):\n");
+            for (i, finding) in self.findings.iter().enumerate() {
+                text.push_str(&format!("\nSaved evidence {}:\n{}\n", i + 1, finding));
+            }
+            text.push_str("Preserve fixed changes and accepted-risk rationales. Retain unresolved risks as open requirements with verification steps.\n");
+        }
+        if mode == FollowupMode::Patch {
+            text = format!(
+                "Rewrite the current best plan against every unresolved finding. For each finding ID include '[F1] fixed: how it was fixed' or '[F1] accepted: why it is deliberately accepted'. Never claim a fix without explaining the change.\n{text}"
+            );
+        } else if mode == FollowupMode::Ask {
+            text = format!("Discuss this plan with me. Explain the next useful step.\n{text}");
+        }
+        text
+    }
+}
+pub fn extractive_summary(text: &str) -> String {
+    let mut words = Vec::new();
+    for paragraph in text.split("\n\n") {
+        // An explicitly selected, bounded outline; never substituted silently.
+        let first = paragraph
+            .split_terminator(['.', '!', '?'])
+            .next()
+            .unwrap_or(paragraph);
+        for word in first.split_whitespace().take(80) {
+            if words.len() == 2048 {
+                break;
+            }
+            words.push(word);
+        }
+        if words.len() == 2048 {
+            break;
+        }
+    }
+    format!(
+        "[Extractive summary: section openings, at most 2,048 words; partial coverage. The complete original remains stored.]\n{}",
+        words.join(" ")
+    )
+}
+pub fn stored_plan(payload: &EnvelopePayload) -> Option<String> {
+    match payload {
+        EnvelopePayload::TournamentEntry(e) => {
+            if let DebateTurnOutcome::Completed { content, .. } = &e.outcome {
+                Some(content.clone())
+            } else {
+                None
+            }
+        }
+        EnvelopePayload::DebateTurn(e) => {
+            if let DebateTurnOutcome::Completed { content, .. } = &e.outcome {
+                Some(content.clone())
+            } else {
+                None
+            }
+        }
+        EnvelopePayload::MessageFinal(e) => Some(e.content.to_string()),
+        EnvelopePayload::BlowItUpSetup(e) => e
+            .settings
+            .get("target")
+            .and_then(|v| v.as_str())
+            .map(str::to_owned),
+        EnvelopePayload::GrillPlan(e) => Some(e.text.clone()),
+        EnvelopePayload::NegativeNancyState(e) => {
+            e.finished.as_ref().map(|f| f.revised_plan.clone())
+        }
+        EnvelopePayload::ContestArtifact(a) if a.artifact_kind.as_str().ends_with(".report") => {
+            let data = a.body.as_ref()?;
+            data.pointer("/finished/revisedPlan")
+                .or_else(|| data.get("body"))
+                .or_else(|| data.get("markdown"))
+                .or_else(|| data.get("finalPlan"))
+                .and_then(|v| v.as_str())
+                .map(str::to_owned)
+                .or_else(|| {
+                    data.as_object()
+                        .filter(|map| !map.is_empty())
+                        .and_then(|_| serde_json::to_string_pretty(data).ok())
+                })
+        }
+        EnvelopePayload::ContestReport(r) => {
+            let data = &r.data;
+            data.pointer("/finished/revisedPlan")
+                .or_else(|| data.get("body"))
+                .or_else(|| data.get("markdown"))
+                .or_else(|| data.get("finalPlan"))
+                .and_then(|s| s.as_str())
+                .map(str::to_owned)
+        }
+        EnvelopePayload::CensusReport(r) => Some(serde_json::to_string(r).ok()?),
+        EnvelopePayload::CrosscheckReport(r) => Some(serde_json::to_string(r).ok()?),
+        #[cfg(feature = "mode-survey")]
+        EnvelopePayload::SurveyReport(r) => Some(serde_json::to_string(r).ok()?),
+        EnvelopePayload::ProbeReport(r) => Some(serde_json::to_string(r).ok()?),
+        _ => None,
+    }
+}
+/// Canonical scripted admissions can be persisted without a UserMessage.
+pub fn stored_script_setup(payload: &EnvelopePayload) -> Option<&ContestSetup> {
+    match payload {
+        EnvelopePayload::ForgeSetup(s)
+        | EnvelopePayload::ForecastSetup(s)
+        | EnvelopePayload::DecideSetup(s)
+        | EnvelopePayload::RankSetup(s)
+        | EnvelopePayload::ReadbackSetup(s)
+        | EnvelopePayload::NegotiateSetup(s)
+        | EnvelopePayload::BassAckwardsPrdSetup(s) => Some(s),
+        _ => None,
+    }
+}
+fn script_question(setup: &ContestSetup) -> Option<String> {
+    let fields: &[(&str, &str)] = match setup.kind {
+        ContestKind::Forge => &[("brief", ""), ("constraints", "Constraints")],
+        ContestKind::Forecast => &[("question", ""), ("background", "Background")],
+        ContestKind::Decide => &[("decision", ""), ("options", "Options")],
+        ContestKind::Rank => &[("criterion", ""), ("items", "Items")],
+        ContestKind::Readback => &[("spec", "")],
+        ContestKind::Negotiate => &[("ourSide", ""), ("counterpart", "Counterpart")],
+        _ => return None,
+    };
+    let mut question = setup.settings.get(fields[0].0)?.as_str()?.to_owned();
+    if question.trim().is_empty() {
+        return None;
+    }
+    // Only explicit task fields cross into fresh context. Frozen prompts, model
+    // bindings, personas and redaction metadata are intentionally excluded.
+    for (key, label) in &fields[1..] {
+        let Some(value) = setup.settings.get(*key) else {
+            continue;
+        };
+        let text = if let Some(text) = value.as_str() {
+            text.to_owned()
+        } else if let Some(items) = value.as_array() {
+            items
+                .iter()
+                .filter_map(|item| {
+                    let text = item
+                        .as_str()
+                        .or_else(|| item.get("text").and_then(|v| v.as_str()))
+                        .or_else(|| item.get("name").and_then(|v| v.as_str()))?;
+                    Some(
+                        match item
+                            .get("description")
+                            .and_then(|v| v.as_str())
+                            .filter(|s| !s.is_empty())
+                        {
+                            Some(description) => format!("{text}: {description}"),
+                            None => text.to_owned(),
+                        },
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join("\n")
+        } else {
+            continue;
+        };
+        if !text.trim().is_empty() {
+            question.push_str(&format!("\n\n{label}:\n{text}"));
+        }
+    }
+    Some(question)
+}
+pub fn stored_question(payload: &EnvelopePayload) -> Option<String> {
+    match payload {
+        EnvelopePayload::UserMessage(m)
+            if m.contest_id.is_some() || m.debate_id.is_some() || m.case_id.is_some() =>
+        {
+            Some(m.body.clone())
+        }
+        EnvelopePayload::BassAckwardsPrdSetup(s) => {
+            let goal = s.settings.get("endResult")?.as_str()?;
+            Some(
+                if let Some(today) = s
+                    .settings
+                    .get("today")
+                    .and_then(|v| v.as_str())
+                    .filter(|s| !s.trim().is_empty())
+                {
+                    format!("{goal}\n\nStarting point:\n{today}")
+                } else {
+                    goal.to_owned()
+                },
+            )
+        }
+        EnvelopePayload::TournamentSetup(s) => Some(s.prompt.clone()),
+        EnvelopePayload::DebateSetup(s) => Some(s.topic_text.clone()),
+        payload => stored_script_setup(payload).and_then(script_question),
+    }
+}
+pub fn stored_findings(payload: &EnvelopePayload) -> Option<String> {
+    match payload {
+        EnvelopePayload::ContestArtifact(a) if a.artifact_kind.as_str().ends_with(".report") => {
+            let body = a.body.as_ref()?;
+            (body.get("findings").is_some() || body.get("reasons").is_some()).then(|| body.to_string())
+        }
+        EnvelopePayload::ContestReport(r) if r.data.get("findings").is_some()||r.data.get("reasons").is_some()=>Some(serde_json::json!({"findings":r.data.get("findings"),"reasons":r.data.get("reasons"),"dispositions":r.data.pointer("/revision/dispositions"),"provenance":r.data.get("provenance")}).to_string()),
+        EnvelopePayload::MessageFinal(m)=>{
+            let lines=m.content.as_str().lines().filter(|l|l.trim_start().starts_with("[F")).collect::<Vec<_>>().join("\n");
+            (!lines.is_empty()).then_some(lines)
+        },
+        _=>None,
+    }
+}
+pub fn resolve_saved_followup(
+    s: &SavedFollowup,
+    mut load: impl FnMut(EventId) -> Option<EnvelopePayload>,
+) -> Result<FollowupContent, String> {
+    if s.final_entries.len() + s.findings.len() > 256 {
+        return Err(
+            "Too many saved steps. Start a new chain from the current plan, or leave.".into(),
+        );
+    }
+    let question = load(s.question).as_ref().and_then(stored_question).ok_or(
+        "Original question is not available in this session. Choose another saved result or leave.",
+    )?;
+    let plan = if matches!(
+        s.mode,
+        FollowupMode::TournamentRematch
+            | FollowupMode::DebateRematch
+            | FollowupMode::RepeatOriginal
+    ) || (s.mode == FollowupMode::Prd && s.plan.is_none())
+    {
+        String::new()
+    } else {
+        s.plan
+            .and_then(&mut load)
+            .as_ref()
+            .and_then(stored_plan)
+            .ok_or("The final plan is unavailable. Retry, choose another result or leave.")?
+    };
+    let mut final_entries = Vec::new();
+    for id in &s.final_entries {
+        final_entries.push(
+            load(*id)
+                .as_ref()
+                .and_then(stored_plan)
+                .ok_or("A final entry is unavailable. Choose another saved result or leave.")?,
+        );
+    }
+    let mut ledger: Vec<serde_json::Value> = Vec::new();
+    for id in &s.findings {
+        let payload = load(*id)
+            .ok_or("Saved finding evidence is unavailable. Choose another result or leave.")?;
+        let payload = match payload {
+            EnvelopePayload::ContestArtifact(a)
+                if a.artifact_kind.as_str().ends_with(".report") =>
+            {
+                EnvelopePayload::ContestReport(ContestReport {
+                    contest_id: a.contest_id,
+                    step_id: a.step_id,
+                    artifact_event_ids: vec![],
+                    skipped_work_ids: vec![],
+                    data: a
+                        .body
+                        .ok_or("Saved report is unavailable. Choose another result or leave.")?,
+                })
+            }
+            payload => payload,
+        };
+        match payload {
+            EnvelopePayload::ContestReport(r) => {
+                if let Some(rows) = r.data.get("findings").and_then(|v| v.as_array()) {
+                    for row in rows {
+                        let mut detail = row.get("finding").unwrap_or(row).clone();
+                        let ids = detail["sourceVectorIds"].as_array();
+                        let names = r.data["provenance"]
+                            .as_array()
+                            .into_iter()
+                            .flatten()
+                            .filter(|p| ids.is_some_and(|ids| ids.contains(&p["vectorId"])))
+                            .filter_map(|p| p["attacker"].as_str())
+                            .collect::<std::collections::BTreeSet<_>>()
+                            .into_iter()
+                            .collect::<Vec<_>>()
+                            .join(", ");
+                        if !names.is_empty() {
+                            detail["raisedBy"] = names.into();
+                        }
+                        ledger.push(serde_json::json!({"id":format!("F{}",ledger.len()+1),"source":id,"detail":detail,"status":"surviving","handling":if r.data["unruled"]==true {"Unruled: treat as surviving. Patch from the raised findings; no judge verified them."}else{"Survived the attack; not yet resolved."}}));
+                    }
+                }
+                if let Some(rows) = r.data.get("reasons").and_then(|v| v.as_array()) {
+                    for row in rows {
+                        let fixed = row["status"] == "fixed_by_revision";
+                        let handling = r
+                            .data
+                            .pointer("/revision/dispositions")
+                            .and_then(|v| v.as_array())
+                            .and_then(|a| a.iter().find(|d| d["reasonId"] == row["reasonId"]))
+                            .and_then(|v| v["why"].as_str())
+                            .unwrap_or("Raised after revision; not yet handled.");
+                        ledger.push(serde_json::json!({"id":format!("F{}",ledger.len()+1),"source":id,"detail":row,"status":if fixed{"fixed"}else{"surviving"},"handling":handling}));
+                    }
+                }
+            }
+            EnvelopePayload::MessageFinal(reply) => {
+                for line in reply.content.lines() {
+                    let Some((tag, disposition)) = line
+                        .trim_start()
+                        .strip_prefix('[')
+                        .and_then(|s| s.split_once(']'))
+                    else {
+                        continue;
+                    };
+                    let Some(row) = ledger.iter_mut().find(|row| row["id"] == tag) else {
+                        continue;
+                    };
+                    if row["status"] == "fixed" {
+                        continue;
+                    }
+                    let disposition = disposition.trim();
+                    let lower = disposition.to_ascii_lowercase();
+                    if lower.starts_with("fixed:") {
+                        row["status"] = "fixed".into();
+                        row["handling"] = disposition.into();
+                    } else if lower.starts_with("accepted:") {
+                        row["status"] = "accepted".into();
+                        row["handling"] = disposition.into();
+                    }
+                }
+            }
+            _ => {
+                return Err(
+                    "Saved finding evidence is unavailable. Choose another result or leave.".into(),
+                );
+            }
+        }
+    }
+    let findings = ledger.into_iter().map(|row| row.to_string()).collect();
+    Ok(FollowupContent {
+        question,
+        plan,
+        final_entries,
+        findings,
+    })
+}
+
+/// Canonical audit metadata is compact and can restore a repeated reference request.
+pub const SAVED_FOLLOWUP_PREFIX: &str = "Saved follow-up: ";
+pub fn saved_followup_source(text: &str) -> Option<SavedFollowup> {
+    serde_json::from_str(text.strip_prefix(SAVED_FOLLOWUP_PREFIX)?).ok()
+}
+
+/// Human projection of a saved admission. Model material stays in the committed body.
+#[derive(Clone, Debug)]
+pub struct FollowupDisplay {
+    pub message: String,
+    pub attachment: String,
+    pub rows: Vec<String>,
+}
+impl FollowupDisplay {
+    pub fn readable(&self) -> String {
+        format!(
+            "{}\n\n{}\n{}",
+            self.message,
+            self.attachment,
+            self.rows.join("\n")
+        )
+    }
+}
+pub fn room_title(name: Option<&str>, prompt: Option<&str>) -> String {
+    let prompt = prompt.filter(|s| !matches!(s.trim(), "(no prompt)" | "(prompt unavailable)"));
+    let name = name.filter(|s| !s.trim().is_empty());
+    let text = name.or(prompt).unwrap_or("");
+    let words = text
+        .split_whitespace()
+        .filter(|s| name.is_some() || !s.starts_with(['@', '$']));
+    let title = words
+        .take(if name.is_some_and(|s| !s.trim().is_empty()) {
+            usize::MAX
+        } else {
+            6
+        })
+        .collect::<Vec<_>>()
+        .join(" ");
+    let title: String = title.chars().filter(|c| !c.is_control()).take(64).collect();
+    if title.is_empty() {
+        "New room".into()
+    } else {
+        title
+    }
+}
+/// Resolve public fields, never serialize opaque stored data into a human message.
+pub fn followup_display(
+    input: &UserMessageInput,
+    events: &[CommittedEnvelope],
+) -> Option<FollowupDisplay> {
+    let source = saved_followup_source(input.text.as_str())?;
+    let content = resolve_saved_followup(&source, |id| {
+        events
+            .iter()
+            .find(|e| e.base.id == id)
+            .map(|e| e.content.clone())
+    });
+    let label = match source.mode {
+        FollowupMode::BlowItUp => "Blow it up",
+        FollowupMode::NegativeNancy => "Negative Nancy",
+        FollowupMode::Grill => "Grill",
+        FollowupMode::Forge => "Forge",
+        FollowupMode::Prd => "Write the PRD",
+        FollowupMode::Patch => "Patch the holes",
+        FollowupMode::Ask => "Ask the champion",
+        FollowupMode::TournamentRematch | FollowupMode::DebateRematch => "Rematch",
+        FollowupMode::RepeatOriginal => "Run it again",
+    };
+    let Ok(content) = content else {
+        return Some(FollowupDisplay {
+            message: format!("{label}: using saved material"),
+            attachment: "Saved material unavailable · choose another result or return to the room"
+                .into(),
+            rows: vec![],
+        });
+    };
+    let mut rows = Vec::new();
+    let mut surviving = 0;
+    for finding in &content.findings {
+        let Ok(row) = serde_json::from_str::<serde_json::Value>(finding) else {
+            continue;
+        };
+        let detail = &row["detail"];
+        let title = detail["title"].as_str().unwrap_or("Saved finding");
+        let severity = detail["severity"].as_str().unwrap_or("unrated");
+        let status = row["status"].as_str().unwrap_or("surviving");
+        surviving += usize::from(status == "surviving");
+        let mut authors = std::collections::BTreeSet::new();
+        if let Some(occurrences) = detail["occurrences"].as_array() {
+            for o in occurrences {
+                if let Some(n) = o["member"].as_str() {
+                    authors.insert(n.to_owned());
+                }
+            }
+        }
+        // Attack reports keep source-vector provenance in their case material.
+        if let Some(ids) = detail["sourceVectorIds"].as_array() {
+            for e in events {
+                if let EnvelopePayload::ContestArtifact(a) = &e.content
+                    && let Some(body) = &a.body
+                    && let Some(provenance) = body.get("provenance").and_then(|v| v.as_array())
+                {
+                    for entry in provenance {
+                        if ids.contains(&entry["vectorId"])
+                            && let Some(n) = entry["attacker"].as_str()
+                        {
+                            authors.insert(n.to_owned());
+                        }
+                    }
+                }
+            }
+        }
+        let raised = if authors.is_empty() {
+            "attack reviewers".into()
+        } else {
+            authors.into_iter().collect::<Vec<_>>().join(", ")
+        };
+        rows.push(format!(
+            "- {title} · {severity} · raised by {raised} · {status}"
+        ));
+    }
+    let count = rows.len();
+    let message = if source.mode == FollowupMode::Patch {
+        format!(
+            "{label}: fixing {surviving} surviving {} from {}",
+            if surviving == 1 {
+                "finding"
+            } else {
+                "findings"
+            },
+            if content.findings.iter().any(|s| s.contains("occurrences")) {
+                "Negative Nancy"
+            } else {
+                "Blow it up"
+            }
+        )
+    } else {
+        format!("{label}: using the saved plan and original question")
+    };
+    let attachment = if count > 0 {
+        format!(
+            "{count} {} · Enter or F7 to view",
+            if count == 1 { "finding" } else { "findings" }
+        )
+    } else {
+        "Saved plan · Enter or F7 to view".into()
+    };
+    {
+        rows.push(format!(
+            "Original question: {}",
+            readable_material(&content.question)
+        ));
+        rows.push(format!("Saved plan:\n{}", readable_material(&content.plan)));
+        if !content.final_entries.is_empty() {
+            for (i, entry) in content.final_entries.iter().enumerate() {
+                rows.push(format!(
+                    "Final entry {}:\n{}",
+                    i + 1,
+                    readable_material(entry)
+                ));
+            }
+        }
+    }
+    Some(FollowupDisplay {
+        message,
+        attachment,
+        rows,
+    })
+}
+
+/// Public report fields for attachments; unknown JSON is kept in full evidence only.
+pub fn readable_material(text: &str) -> String {
+    fn visit(v: &serde_json::Value, out: &mut Vec<String>) {
+        match v {
+            serde_json::Value::Array(a) => {
+                for v in a {
+                    visit(v, out);
+                }
+            }
+            serde_json::Value::Object(o) => {
+                for (key, v) in o {
+                    if matches!(
+                        key.as_str(),
+                        "title"
+                            | "severity"
+                            | "body"
+                            | "markdown"
+                            | "finalPlan"
+                            | "revisedPlan"
+                            | "summary"
+                            | "text"
+                            | "evidence"
+                            | "mitigation"
+                            | "recommendation"
+                    ) {
+                        if let Some(s) = v.as_str() {
+                            out.push(s.to_owned());
+                        }
+                    } else if matches!(
+                        key.as_str(),
+                        "findings"
+                            | "finding"
+                            | "reasons"
+                            | "finished"
+                            | "items"
+                            | "answers"
+                            | "results"
+                            | "revision"
+                    ) {
+                        visit(v, out);
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    if let Ok(value) = serde_json::from_str::<serde_json::Value>(text) {
+        let mut rows = Vec::new();
+        visit(&value, &mut rows);
+        if rows.is_empty() {
+            "Saved structured report; full record available in the evidence export.".into()
+        } else {
+            rows.join("\n")
+        }
+    } else {
+        text.to_owned()
+    }
+}

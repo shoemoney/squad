@@ -31,7 +31,7 @@
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
 ┃ super  OpenRouter ID: nvidia/nemotron-3.5-super-vl:free                                                                                  ┃
-┃ reads images and video. Answered in 363 ms.                                                                                              ┃
+┃ reads images and video. Answered in 359 ms.                                                                                              ┃
 ┃ 2 ticked. You can tick up to 12.                                                                                                         ┃
 ┃ Using free models. Have fun, but they are limited and not reliable.                                                                      ┃
 ┃ Chat works with two. Tournaments need three entrants;                                                                                    ┃

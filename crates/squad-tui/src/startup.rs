@@ -5,7 +5,6 @@ use crate::theme::Theme;
 use crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
 use ratatui::{
     Terminal,
-    backend::CrosstermBackend,
     layout::Rect,
     style::Style,
     text::{Line, Span},
@@ -20,7 +19,7 @@ use std::{
 use tokio::sync::mpsc::UnboundedReceiver;
 use unicode_width::UnicodeWidthStr;
 
-pub type StartupTerminal = Terminal<CrosstermBackend<crate::terminal::TerminalOutput>>;
+pub type StartupTerminal = Terminal<crate::terminal::FrameBackend<crate::terminal::TerminalOutput>>;
 
 #[derive(Clone, Debug)]
 pub struct SeatProgress {
@@ -68,8 +67,8 @@ pub fn saved_line(path: &std::path::Path) -> String {
         ""
     };
     format!(
-        "Key and members saved to:\n{}\n{}",
-        tidy_path(path),
+        "Key and members saved to: {} · {}",
+        path_line(path, 48),
         who.trim_start_matches(". ")
     )
 }
@@ -369,6 +368,20 @@ fn fit_nick(nick: &str, width: usize) -> String {
 
 /// Terminal ownership begins synchronously, before the async worker pool and
 /// before polling the room-opening future.
+static HANDOFF: std::sync::Mutex<Option<(TerminalGuard, StartupTerminal)>> =
+    std::sync::Mutex::new(None);
+
+/// Move setup's live terminal into startup without leaving the alternate screen.
+pub fn handoff(guard: TerminalGuard, terminal: StartupTerminal) {
+    *HANDOFF.lock().unwrap_or_else(|e| e.into_inner()) = Some((guard, terminal));
+}
+
+/// Restore setup ownership if configuration or room allocation fails before startup.
+pub fn discard_handoff() {
+    let pending = HANDOFF.lock().unwrap_or_else(|e| e.into_inner()).take();
+    drop(pending);
+}
+
 pub struct StartupSession {
     guard: TerminalGuard,
     terminal: StartupTerminal,
@@ -427,8 +440,16 @@ impl StartupSession {
         Self::begin_with_notice(config, None)
     }
     pub fn begin_with_notice(config: &SquadConfig, notice: Option<String>) -> io::Result<Self> {
-        let mut guard = TerminalGuard::enter_startup()?;
-        let mut terminal = Terminal::new(CrosstermBackend::new(crate::terminal::TerminalOutput))?;
+        let pending = HANDOFF.lock().unwrap_or_else(|e| e.into_inner()).take();
+        let (mut guard, mut terminal) = match pending {
+            Some(session) => session,
+            None => (
+                TerminalGuard::enter_startup()?,
+                Terminal::new(crate::terminal::FrameBackend::new(
+                    crate::terminal::TerminalOutput::default(),
+                ))?,
+            ),
+        };
         let mut screen = StartupScreen::new(config);
         screen.notice = notice;
         let started = Instant::now();
@@ -1020,4 +1041,74 @@ pub async fn recover(
             }
         }
     }
+}
+
+/// Fit one locator line, retaining both ends (especially the filename suffix).
+pub fn shorten_middle(text: &str, width: usize) -> String {
+    use unicode_width::UnicodeWidthChar;
+    if text.width() <= width {
+        return text.into();
+    }
+    if width == 0 {
+        return String::new();
+    }
+    let left = (width - 1) / 2;
+    let right = width - 1 - left;
+    let take = |chars: Vec<char>, budget: usize| {
+        let mut used = 0;
+        chars
+            .into_iter()
+            .take_while(|c| {
+                used += c.width().unwrap_or(0);
+                used <= budget
+            })
+            .collect::<String>()
+    };
+    let prefix = take(text.chars().collect(), left);
+    let suffix = take(text.chars().rev().collect(), right)
+        .chars()
+        .rev()
+        .collect::<String>();
+    format!("{prefix}…{suffix}")
+}
+
+/// Human locator: cache and temporary roots are implementation details.
+pub fn path_line(path: &std::path::Path, width: usize) -> String {
+    let name = path.file_name().unwrap_or_default().to_string_lossy();
+    let tidy = tidy_path(path);
+    let label = if tidy.starts_with("~/")
+        && !tidy.contains("/Caches/")
+        && !tidy.contains("/cache/")
+        && !tidy.contains("/.cache/")
+        && !tidy.contains("/sessions/")
+    {
+        tidy
+    } else if path.is_absolute() {
+        let internal = path.starts_with(std::env::temp_dir())
+            || [
+                "/tmp/",
+                "/private/tmp/",
+                "/var/folders/",
+                "/private/var/folders/",
+            ]
+            .iter()
+            .any(|root| tidy.starts_with(root))
+            || path.components().any(|part| {
+                matches!(
+                    part.as_os_str().to_str(),
+                    Some("Caches" | "cache" | ".cache" | "sessions")
+                )
+            });
+        if internal {
+            format!("{name} · in this session's folder")
+        } else {
+            name.to_string()
+        }
+    } else {
+        path.display().to_string()
+    };
+    if path.is_absolute() && !label.starts_with("~/") && label.width() > width {
+        return shorten_middle(&name, width);
+    }
+    shorten_middle(&label.replace(['\n', '\r'], " "), width)
 }

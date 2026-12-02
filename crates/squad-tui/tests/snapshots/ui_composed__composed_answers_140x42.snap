@@ -2,7 +2,7 @@
 source: crates/squad-tui/tests/ui_composed.rs
 expression: output
 ---
- SQUAD   /   main   ·   many minds, one room
+ SQUAD / How should we build a reliable · Resumed: 10 messages
 $0.42 ▰▒▱▱▱▱▱▱ $2.00 · pending $0.16 · remaining $1.42
 claude · claude-opus │  Trust starts with a receipt. Give one writer ownership of the durable log. A token is a preview; a committed
 ready                │  answer is a promise.

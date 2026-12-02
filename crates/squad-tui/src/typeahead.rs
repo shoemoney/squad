@@ -6,39 +6,44 @@ use squad_protocol::{
 };
 
 const MODE_INVENTORY: &[(&str, &str)] = &[
-    ("$debate", "Head-to-head arguments and a judge"),
     ("$tournament", "Elimination rounds to choose a winner"),
-    ("$grill", "Question one model in rounds"),
-    ("$census", "Collect and refine independent plans"),
-    ("$crosscheck", "Audit a plan for gaps and risks"),
-    ("$survey", "Compare independent answers"),
-    ("$probe", "Investigate evidence and hypotheses"),
     ("$forge", "Blind drafts fused into one best artifact"),
+    ("$debate", "Head-to-head arguments and a judge"),
+    (
+        "$decide",
+        "Score options on a frozen rubric and see what flips it",
+    ),
     (
         "$forecast",
         "A pooled probability with cruxes and signposts",
     ),
     (
-        "$decide",
-        "Score options on a frozen rubric and see what flips it",
+        "$bass_ackwards_prd",
+        "Plan backward from the end result into a saved PRD",
     ),
     ("$negotiate", "Prepare and rehearse a negotiation"),
+    ("$rank", "Order a list by pairwise comparison"),
+    ("$survey", "Compare independent answers"),
+    ("$census", "Collect and refine independent plans"),
     (
         "$blow_it_up",
         "Red-team a plan and keep only attacks that survive",
     ),
-    ("$readback", "Find where a spec reads two ways and fix it"),
+    (
+        "$negative_nancy",
+        squad_protocol::negative_nancy::DESCRIPTION,
+    ),
+    ("$why_it_fails", squad_protocol::negative_nancy::DESCRIPTION),
+    ("$grill", "Question one model in rounds"),
     ("$debug", "Narrow a failure with tests you run"),
     (
         "$trace",
         "Build a brief where every claim quotes its source",
     ),
-    ("$rank", "Order a list by pairwise comparison"),
+    ("$probe", "Investigate evidence and hypotheses"),
+    ("$crosscheck", "Audit a plan for gaps and risks"),
+    ("$readback", "Find where a spec reads two ways and fix it"),
     ("$tune", "Evolve a prompt against a hidden test set"),
-    (
-        "$bass_ackwards_prd",
-        "Plan backward from the end result into a saved PRD",
-    ),
 ];
 
 /// Stable sorting keeps roster/pick priority within each match class.
@@ -67,7 +72,16 @@ pub fn rank(candidate: &str, query: &str) -> Option<u8> {
         .then_some(2)
 }
 
+/// TUI-only slash commands; provider/protocol parsers never receive these.
+pub const LOCAL_COMMANDS: &[(&str, &str)] = &[
+    ("/sessions", "List and switch sessions"),
+    ("/theme", "Preview colour themes"),
+];
+
 pub fn describe(token: &str, models: &[Model]) -> String {
+    if token == "/theme" {
+        return "Preview colour themes · Enter keeps, Esc restores".into();
+    }
     if token == "/sessions" {
         return "List and switch sessions".into();
     }
@@ -129,6 +143,8 @@ pub fn examples(ctx: &ParseContext) -> Vec<String> {
         "@all $forecast will we ship v1 by June 30?".into(),
         "@all $decide choose a database\n--\nSQLite\nManaged PostgreSQL".into(),
         "@all $blow_it_up ```All requests are accepted without authentication.```".into(),
+        "@all $negative_nancy ```All requests are accepted without authentication.```".into(),
+        "@all $why_it_fails ```Launch without a rollback plan.```".into(),
         "@all $readback The service retains records.".into(),
         "@all $debug Requests stall after deployment\n--\nInspect local logs only".into(),
         "@all $trace When is support available?\n--\nSupport is available Monday through Friday."
@@ -177,6 +193,7 @@ pub fn enabled(token: &str) -> bool {
         "$decide" => squad_protocol::decide::ENABLED,
         "$negotiate" => squad_protocol::negotiate::ENABLED,
         "$blow_it_up" => squad_protocol::blow_it_up::ENABLED,
+        "$negative_nancy" | "$why_it_fails" => squad_protocol::negative_nancy::ENABLED,
         "$readback" => squad_protocol::readback::ENABLED,
         "$debug" => squad_protocol::debugging::ENABLED,
         "$trace" => squad_protocol::trace::ENABLED,
@@ -185,31 +202,33 @@ pub fn enabled(token: &str) -> bool {
     }
 }
 
-const fn enabled_modes() -> ([(&'static str, &'static str); 18], usize) {
+const fn enabled_modes() -> ([(&'static str, &'static str); 20], usize) {
     let flags = [
         true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
         squad_protocol::forge::ENABLED,
-        squad_protocol::forecast::ENABLED,
+        true,
         squad_protocol::decide::ENABLED,
+        squad_protocol::forecast::ENABLED,
+        squad_protocol::bass_ackwards_prd::ENABLED,
         squad_protocol::negotiate::ENABLED,
+        squad_protocol::rank::ENABLED,
+        true,
+        true,
         squad_protocol::blow_it_up::ENABLED,
-        squad_protocol::readback::ENABLED,
+        squad_protocol::negative_nancy::ENABLED,
+        squad_protocol::negative_nancy::ENABLED,
+        true,
         squad_protocol::debugging::ENABLED,
         squad_protocol::trace::ENABLED,
-        squad_protocol::rank::ENABLED,
+        true,
+        true,
+        squad_protocol::readback::ENABLED,
         squad_protocol::tune::ENABLED,
-        squad_protocol::bass_ackwards_prd::ENABLED,
     ];
-    let mut values = [("", ""); 18];
+    let mut values = [("", ""); 20];
     let mut len = 0;
     let mut i = 0;
-    while i < 18 {
+    while i < 20 {
         if flags[i] {
             values[len] = MODE_INVENTORY[i];
             len += 1;
@@ -218,7 +237,7 @@ const fn enabled_modes() -> ([(&'static str, &'static str); 18], usize) {
     }
     (values, len)
 }
-const ENABLED_MODES: ([(&str, &str); 18], usize) = enabled_modes();
+const ENABLED_MODES: ([(&str, &str); 20], usize) = enabled_modes();
 pub const MODES: &[(&str, &str)] = ENABLED_MODES.0.split_at(ENABLED_MODES.1).0;
 
 pub const KEY_TIPS: &[&str] = if squad_protocol::readback::ENABLED

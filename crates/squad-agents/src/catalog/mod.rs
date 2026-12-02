@@ -26,6 +26,8 @@ const BUILTIN_MODELS: &[u8] = include_bytes!("builtin-models.json");
 #[derive(Clone, Debug, Default, Deserialize, Serialize)]
 pub struct Hint {
     #[serde(default)]
+    pub proven: Option<Proof>,
+    #[serde(default)]
     pub note: String,
     #[serde(default)]
     pub order: Option<u32>,
@@ -34,13 +36,38 @@ pub struct Hint {
     #[serde(default)]
     pub recommended_judge: bool,
 }
+fn proof_version() -> u64 {
+    1
+}
+
+/// Additive v1 extension: old clients ignore it; absent proof means unproven.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+pub struct Proof {
+    pub ballot: bool,
+    pub attack: bool,
+    pub ruling: bool,
+    pub revise: bool,
+    pub checked: String,
+}
+impl Proof {
+    pub fn complete(&self) -> bool {
+        self.ballot
+            && self.attack
+            && self.ruling
+            && self.revise
+            && chrono::NaiveDate::parse_from_str(&self.checked, "%Y-%m-%d").is_ok()
+    }
+}
 #[derive(Deserialize)]
 pub struct Catalog {
     schema_version: u64,
+    #[serde(default = "proof_version")]
+    proof_version: u64,
     models: BTreeMap<String, Hint>,
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Candidate {
+    pub proven: Option<Proof>,
     pub model_id: String,
     /// Derived exclusively from OpenRouter prompt AND completion prices.
     pub free: bool,
@@ -151,6 +178,8 @@ impl fmt::Display for Status {
 }
 #[derive(Debug)]
 pub struct LoadedCatalog {
+    /// All catalog models with complete proof, including paid models.
+    pub proven: BTreeSet<String>,
     /// Already excludes hidden, vanished, paid and non-tool models; safe picker input.
     pub candidates: Vec<Candidate>,
     pub status: Status,
@@ -307,7 +336,7 @@ pub fn parse_catalog(bytes: &[u8]) -> Result<Catalog, &'static str> {
         return Err("file too large");
     }
     // Read the version before the entries: future shapes are ignored as a whole.
-    let value: serde_json::Value =
+    let mut value: serde_json::Value =
         serde_json::from_slice(bytes).map_err(|_| "invalid catalog JSON")?;
     if value
         .get("schema_version")
@@ -315,6 +344,24 @@ pub fn parse_catalog(bytes: &[u8]) -> Result<Catalog, &'static str> {
         != Some(1)
     {
         return Err("unsupported schema");
+    }
+    // Future proof shapes must not prevent use of the unchanged presentation hints.
+    if value
+        .get("proof_version")
+        .is_some_and(|v| v.as_u64() != Some(1))
+    {
+        if let Some(models) = value
+            .get_mut("models")
+            .and_then(serde_json::Value::as_object_mut)
+        {
+            for hint in models
+                .values_mut()
+                .filter_map(serde_json::Value::as_object_mut)
+            {
+                hint.remove("proven");
+            }
+        }
+        value["proof_version"] = serde_json::json!(1);
     }
     let mut catalog: Catalog =
         serde_json::from_value(value).map_err(|_| "invalid catalog entries")?;
@@ -324,6 +371,9 @@ pub fn parse_catalog(bytes: &[u8]) -> Result<Catalog, &'static str> {
     catalog.models.retain(|id, _| valid_id(id));
     for hint in catalog.models.values_mut() {
         hint.note = sanitize_note(&hint.note);
+        if catalog.proof_version != 1 {
+            hint.proven = None;
+        }
     }
     Ok(catalog)
 }
@@ -397,6 +447,7 @@ pub fn merge(models: &[u8], catalog: &Catalog) -> Result<Vec<Candidate>, &'stati
             continue;
         }
         candidates.push(Candidate {
+            proven: hint.proven,
             model_id: model.id,
             free: true,
             note: (!hint.note.is_empty()).then_some(hint.note),
@@ -602,7 +653,17 @@ pub async fn load_with(options: &LoadOptions, fetcher: &impl Fetcher, now: u64) 
     {
         let _ = save(&dir.join("previous.json"), &bytes);
     }
-    LoadedCatalog { candidates, status }
+    let proven = catalog
+        .models
+        .iter()
+        .filter(|(_, h)| !h.hidden && h.proven.as_ref().is_some_and(Proof::complete))
+        .map(|(id, _)| id.clone())
+        .collect();
+    LoadedCatalog {
+        candidates,
+        status,
+        proven,
+    }
 }
 
 #[cfg(test)]

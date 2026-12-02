@@ -1,0 +1,24 @@
+ SQUAD   /   01a22b85-5e27-70c6-beaa-7db556870f07
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $17.35 · remaining $182.64 · 7 unknown
+member0 · 0      │member2 · streaming
+live W0 L0       ▌  SOURCE_fixture/member2
+member1 · 1
+live W0 L0       │member3 · streaming
+member2 · 2      ▌  SOURCE_fixture/member3
+live W0 L0
+member3 · 3      │member4 · streaming
+live W0 L0       ▌  SOURCE_fixture/member4
+member4 · 4
+live W0 L0       │member5 · streaming
+member5 · 5      ▌  SOURCE_fixture/member5
+live W0 L0
+perplexity · son │perplexity · streaming
+live W0 L0       ▌  SOURCE_perplexity/sonar-pro-search
+
+Next: Wait for accounting to settle, or press Esc to dismiss this notice. Cost
+unknown: pending is a held reserve, unknown counts calls without a final cost.
+Open F8 for budget details before another run.
+Esc stop
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

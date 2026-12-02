@@ -1,0 +1,24 @@
+PRD saved: design-a-synthetic-b-1-prd.md
+Saved to design-a-synthetic-b-1-prd.md
+Saved so far: plan, attack, patched plan, nancy, PRD, 3 findings
+Now what?
+Suggested path: PRD → Attack → Revise the PRD
+
+Keep going
+> 1. [b] 💣 Blow it up · ~$0.34: Everyone attacks the plan; keep the holes that…
+  2. [n] !  Negative Nancy · ~$0.71: Every model lists why it fails; revise, re…
+  3. [w] ▤  Revise the PRD · ~$0.94: Turn everything so far into a build spec a…
+  4. [p] ✎  Patch the holes · ~$0.03: Rewrite the plan against the findings so …
+  5. [g] ♨  Grill the plan · ~$0.32: Cross-examine the current final plan
+  6. [f] ⚒  Forge it · ~$0.56: Merge all final accepted entries
+  7. [r] ↻  Rematch · ~$0.66: Same prompt, same models, run it again
+  8. [a] ?  Ask the champion · ~$0.03: One-on-one chat about the plan
+
+Finish
+  9. [q] →  I'm leaving with my result as is
+
+
+
+
+↑/↓ j/k · number/letter · Enter · Esc leave
+$ / @ / F1 / palette: normal prompt; result kept

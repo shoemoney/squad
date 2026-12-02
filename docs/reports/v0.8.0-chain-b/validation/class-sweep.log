@@ -1,0 +1,18 @@
+   Compiling squad-tui v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.8.0-chain-b-75f29bc1245b7593/crates/squad-tui)
+    Finished `test` profile [unoptimized] target(s) in 6.13s
+     Running tests/chain_b.rs (/data/cache/targets/chain-b/debug/deps/chain_b-819c5c919deeb0cf)
+
+running 10 tests
+test work_cards_never_regress_to_running_within_a_settled_attempt ... ok
+test limits_notice_alone_never_keeps_a_live_timer ... ok
+test presence_only_footer_names_the_member_and_stops_after_settlement ... ok
+test replay_and_terminal_tournament_entries_stop_waiting ... ok
+test settled_debate_and_grill_cards_retire_waiting_and_streaming_rows ... ok
+test visible_retry_hint_works_for_every_provider_failure_live_and_resumed ... ok
+test room_footer_hints_work_in_idle_running_and_failed_states ... ok
+test committed_ranking_settles_the_exact_judge_card ... ok
+test run08_round_two_answer_replay_retires_old_judge_clock ... ok
+test terminal_peer_vote_details_never_wait_for_missing_ballots ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+

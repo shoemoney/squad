@@ -177,15 +177,14 @@ async fn save(d: &Driven, session_id: Option<&str>) -> (String, String) {
         squad_tui::save::plan(&app.session, None, None, EventId::new(), dir.path().into())
             .unwrap_or_else(|e| panic!("{:?}: {e}", d.kind));
     job.meta.session_id = session_id.map(str::to_owned);
-    let ack = match squad_tui::save::save_file(&d.room, job).await {
-        RequestResult::Internal(InternalResult::Text { text }) => text,
-        other => panic!("{:?}: {other:?}", d.kind),
-    };
-    let path = ack.rsplit("→ ").next().unwrap().trim();
-    let body = std::fs::read_to_string(path).unwrap();
+    let result = squad_tui::save::save_artifact(&d.room, job).await.unwrap();
+    let ack = result.acknowledgement;
+    let path = result.path;
+    let body = std::fs::read_to_string(&path).unwrap();
     assert!(
-        std::path::Path::new(path).starts_with(dir.path()),
-        "{path} not under {}",
+        path.starts_with(dir.path()),
+        "{} not under {}",
+        path.display(),
         dir.path().display()
     );
     (ack, body)
@@ -194,25 +193,53 @@ async fn save(d: &Driven, session_id: Option<&str>) -> (String, String) {
 fn check_result(d: &Driven, ack: &str, saved: &str, topic: &str) {
     let kind = d.kind;
     let mut lines = saved.lines();
-    let first = lines.next().unwrap();
-    assert!(
-        first.starts_with("<!-- Squad /save") && first.contains("/export"),
-        "{kind:?}: first line must name /save and /export: {first}"
-    );
     let title = lines.next().unwrap();
     assert!(title.starts_with("# "), "{kind:?}: title first: {title}");
     assert!(
-        title.contains(topic),
-        "{kind:?}: title carries the topic: {title}"
+        saved.contains("`/export "),
+        "{kind:?}: evidence export command missing"
     );
+    if kind == ContestKind::BassAckwardsPrd {
+        let exported_title = d.full.lines().find(|l| l.starts_with("# ")).unwrap();
+        assert_eq!(title, exported_title, "the PRD keeps its own title");
+    } else {
+        assert!(
+            title.contains(topic),
+            "{kind:?}: title carries the topic: {title}"
+        );
+    }
     let appendix = saved
         .find("\n## Appendix: evidence and provenance")
         .unwrap_or_else(|| panic!("{kind:?}: appendix heading missing"));
     let main = &saved[..appendix];
-    let result_at = main
-        .find("\n## Result\n\n")
-        .unwrap_or_else(|| panic!("{kind:?}: result missing"));
-    let paragraph = main[result_at + 13..].split("\n\n").next().unwrap();
+    for width in [80, 82] {
+        let rendered = squad_tui::markdown::rendered_lines(main, width);
+        for line in rendered {
+            let text = line.to_string();
+            assert!(
+                !text.trim_start().starts_with("# ")
+                    && !text.trim_start().starts_with("##")
+                    && !text.contains("**"),
+                "{kind:?}: {text}"
+            );
+            assert!(line.width() <= width, "{kind:?}: {text}");
+        }
+    }
+    let paragraph = if kind == ContestKind::BassAckwardsPrd {
+        assert!(
+            main.contains("## Overview")
+                && main.contains("## Requirements")
+                && main.contains("## Definition of done")
+        );
+        main.split("\n\n")
+            .find(|p| !p.starts_with('#') && !p.is_empty())
+            .unwrap()
+    } else {
+        let result_at = main
+            .find("\n## Result\n\n")
+            .unwrap_or_else(|| panic!("{kind:?}: result missing"));
+        main[result_at + 13..].split("\n\n").next().unwrap()
+    };
     assert!(
         paragraph.trim().len() > 20,
         "{kind:?}: result paragraph too thin: {paragraph:?}"
@@ -432,10 +459,6 @@ async fn partial(index: usize, scenario: &str) {
         std::fs::write(format!("{dir}/{name}.partial.export.md"), &d.full).unwrap();
     }
     let mut lines = saved.lines();
-    assert!(
-        lines.next().unwrap().starts_with("<!-- Squad /save"),
-        "{saved}"
-    );
     assert!(
         lines
             .next()

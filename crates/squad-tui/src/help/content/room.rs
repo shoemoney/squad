@@ -163,3 +163,27 @@ pub static Sessions: HelpTopic = HelpTopic {
     tips: &[],
     see_also: &[HelpContext::Composer],
 };
+
+#[allow(non_upper_case_globals)]
+pub static GuidedMenus: HelpTopic = HelpTopic {
+    id: "guided-menus",
+    title: "Guided menus and expert mode",
+    summary: "Choose Build a plan, Break something or Just chat. Arrows and Enter select; numbers and displayed letters choose directly. Enter the requested material, then choose everyone or type member names. Normal cost approval still applies. Esc goes back at each step, and opens plain chat at the first screen. After every contest, Now what? saves the result and offers follow-ups in fresh context. Its leave option returns to the start menu (guided) or prompt (expert). Ctrl+G controls both menu forms.",
+    keys: &[
+        ("Enter", "Choose / next / start"),
+        ("Esc", "Back / plain chat"),
+        ("Ctrl+G", "Toggle expert mode"),
+        ("F1", "Open help"),
+        ("Ctrl+C", "Exit"),
+    ],
+    commands: &[
+        ("$", "Every mode, grouped by purpose"),
+        ("normal prompt", "Type @ for recipients"),
+        ("--expert / --guided", "Override the saved menu preference"),
+    ],
+    tips: &[
+        "Now what? groups Keep going and Finish. Its displayed w choice writes or revises the PRD, with the original question, current plan and fixed, surviving or accepted findings in fresh context. The private session chain manifest survives quit and resume; new startup plans create separate chains.",
+        "$, @, /, Ctrl+P or F1 leave any menu for the normal prompt. Ctrl+G persists the preference. After three completed contests, the expert offer appears once; every answer dismisses it permanently.",
+    ],
+    see_also: &[HelpContext::Composer, HelpContext::Palette],
+};

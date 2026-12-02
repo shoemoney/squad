@@ -1,0 +1,42 @@
+/var/tmp/ref-tuis-demo/yazi-140x42/project/empty
+   docs          │                              No items                              │
+  empty        │                                                                    │
+   src           │                                                                    │
+   big.bin       │                                                                    │
+   Cargo.toml    │                                                                    │
+   data.json     │                                                                    │
+   main.rs       │                                                                    │
+  󰈙 notes.txt     │                                                                    │
+  󰂺 README.md     │                                                                    │
+   script.sh     │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+                  │                                                                    │
+ NOR  0B                                                                                                                   Top   0/0  

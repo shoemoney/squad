@@ -197,12 +197,40 @@ impl HistoryReader for ScopedReaders {
                         }
                     });
                 }
+                let fallback: bool = db.query_row("SELECT json_extract(scheduling_meta,'$.failedModels') IS NOT NULL FROM work WHERE work_id=?", [id.to_string()], |r|r.get(0)).map_err(|e|map_error(e.into()))?;
+                if fallback && work.kind.new_mode_kind().is_some() {
+                    let (_, binding) = crate::work::template(db, id).map_err(map_error)?.ok_or(ReaderError::NotFound)?;
+                    let (length, output, supported, prices): (u32, Option<u32>, String, String) = db.query_row("SELECT context_length,max_output,supported_params_json,pricing_json FROM catalog WHERE slug=?", [binding.model.as_str()], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?))).map_err(|e|map_error(e.into()))?;
+                    let supported: Vec<String> = serde_json::from_str(&supported).map_err(|_|ReaderError::NotRunnable)?;
+                    if let Some(entry) = history.last_mut() {
+                        let mut frozen: serde_json::Value = serde_json::from_str(&entry.content).map_err(|_|ReaderError::NotRunnable)?;
+                        let data: Option<String> = db.query_row("SELECT json_extract(scheduling_meta,'$.fallbackData') FROM work WHERE work_id=?",[id.to_string()],|r|r.get(0)).map_err(|e|map_error(e.into()))?;
+                        if let Some(data) = data { frozen["data"] = serde_json::from_str(&data).map_err(|_|ReaderError::NotRunnable)?; }
+                        frozen["contextLength"] = length.into();
+                        frozen["outputLimit"] = output.unwrap_or(length).into();
+                        frozen["supportsReasoning"] = supported.iter().any(|p|p=="reasoning").into();
+                        if frozen.get("model").is_some() {
+                            frozen["model"] = serde_json::json!({"id":binding.model,"context_length":length,"output_limit":output.unwrap_or(length),"supported_parameters":supported,"reasoning_efforts":[],"pricing":serde_json::from_str::<serde_json::Value>(&prices).map_err(|_|ReaderError::NotRunnable)?});
+                        }
+                        entry.content = serde_json::to_string(&frozen).map_err(|_|ReaderError::NotRunnable)?;
+                    }
+                }
                 Ok(history)
             })
         })
     }
 }
 impl WorkReader for ScopedReaders {
+    fn patch_validation(&self, id: WorkId) -> ReaderFuture<'_, Option<PatchValidation>> {
+        Box::pin(async move {
+            self.read(move |db, owner| {
+            owned(db, owner, id)?;
+            let raw: Option<String> = db.query_row("SELECT json_extract(scheduling_meta,'$.patchValidation') FROM work WHERE work_id=?", [id.to_string()], |r|r.get(0)).map_err(|_|ReaderError::NotFound)?;
+            raw.map(|raw| serde_json::from_str(&raw).map_err(|_|ReaderError::NotRunnable)).transpose()
+        })
+        })
+    }
+
     fn prompt_values_for_work(
         &self,
         id: WorkId,

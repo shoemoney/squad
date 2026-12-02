@@ -1,0 +1,24 @@
+[38;2;89;89;89m SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, +2 more
+[39mFree models: no charge
+[1m[38;2;157;70;28mernie · FREE    [0m [38;2;157;70;28m│[39m  [1mPhase M2.P1 — Notify[0m
+[38;2;89;89;89mready           [39m [38;2;157;70;28m│[39m  • [ ] M2.P1.L1 — Deliver outage alerts (owner: Operator;
+[1m[38;2;105;77;175msuper · FREE    [0m [38;2;157;70;28m│[39m  needs: Page available; after: M1.P1.L1; done: D2; risk:
+[38;2;89;89;89mready           [39m [38;2;157;70;28m│[39m  Delivery failure)
+[1m[38;2;0;117;91multra · FREE    [0m [38;2;157;70;28m│[39m  [1mAppendix[0m
+[38;2;89;89;89mready           [39m [38;2;157;70;28m│[39m  [1mChecks[0m
+[1m[38;2;39;96;183mlightning · FREE[0m [38;2;157;70;28m│[39m  • Every line maps to DoD: true
+[38;2;89;89;89mready           [39m [38;2;157;70;28m│[39m  • Every DoD item served: false
+[1m[38;2;97;99;104mgemma · FREE    [0m [38;2;157;70;28m│[39m  • No missing dependency: true
+[38;2;89;89;89mready           [39m [38;2;157;70;28m│[39m  • No dependency cycle: true
+[1m[38;2;161;53;103mparticle · FREE [0m [38;2;157;70;28m│[39m  • Uncovered DoD: D3
+[38;2;89;89;89mready           [39m [38;2;157;70;28m│[39m  PRD saved to /tmp/squad-reference-evidence-resume-99v_wjqw
+[1m[38;2;84;110;0mflint · FREE    [0m [38;2;157;70;28m│[39m  /case-6/data/sessions/01a2343a-d617-7007-97d1-41620ec12eb7
+[38;2;89;89;89mready           [39m [38;2;157;70;28m│[39m  /exports/prd-status-page-01a2343a-ff1c-722a-af5e-
+[1m[38;2;0;111;131mnano · FREE     [0m [38;2;157;70;28m│[39m  4415788c1e96.md
+[38;2;89;89;89mready           [39m [38;2;157;70;28m│[39m  /save · /export bass_ackwards_prd
+[38;2;138;86;0m+1 more · scroll[39m [38;2;157;70;28m [39m
+[1m[38;2;138;86;0mbass_ackwards_prd · Complete · Saved spec available[0m
+[38;2;138;86;0m/save · /export bass_ackwards_prd · Esc dismiss[39m
+PRD saved: design-an-offline-sh-1-prd.md
+>[b]low it up [n]ancy [w]rite PRD [p]atch [g]rill [f]orge [r]ematch [a]sk [q]uit
+Saved · free · Enter choose · Esc leave · $/@/F1 prompt

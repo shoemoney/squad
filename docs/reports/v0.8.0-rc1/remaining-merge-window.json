@@ -1,0 +1,33 @@
+{
+  "steering_received_utc": "2026-12-02T07:59:00Z",
+  "deadline_utc": "2026-12-02T09:29:00Z",
+  "exclude": [
+    "feat/v0.9.0-help-everywhere"
+  ],
+  "deadline_applies_to": [
+    "perf/v0.8.0-event-loop"
+  ],
+  "final_gate_requires": [
+    "Merge final chain-c and chain-d heads, including any newer chain-d fetched head",
+    "Prove Enter-only PTY to saved -prd.md, deferred menu prices and Patch format fail-over as tests",
+    "One release full gate + branch CI green before scenario/capture evidence"
+  ],
+  "merge_policy": "Merge as pushed, focused checks, push each passing merge",
+  "event_loop_deadline_met": true,
+  "final_gate_authorized": true,
+  "completion_signal": "All required workers complete: final chain-C b6b2dba2 and chain-D17ef93ae included; optional G31c237d7 fetched once after local gate, merged and focused-green before CI",
+  "current_gate_head": "fba392fe",
+  "current_gate_purpose": "Final release CI after passing local Cargo gate9b8015b5 and optional G focus",
+  "capture_policy": "Run final scenario walk and regenerated captures once after chain-c/chain-d release gate and CI",
+  "chain_c_done": "b6b2dba2",
+  "chain_d_done": "17ef93ae",
+  "optional_polish_g": {
+    "rule": "After local release gate green, fetch once before CI; merge pushed polish-g commits with focused reader/transcript/wizard/theme checks and inspected snapshots; push, then CI is full proof",
+    "fix_limit_minutes": 20,
+    "do_not_wait": true,
+    "included_head": "31c237d7",
+    "merge": "319e5519",
+    "focus": "539 passed/0 failed/1 manual benchmark ignored; strict workspace Clippy pass"
+  },
+  "current_ci_run": 46891139608
+}

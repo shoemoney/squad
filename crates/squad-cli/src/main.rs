@@ -2,6 +2,7 @@ mod cli;
 mod doctor;
 mod logging;
 mod paths;
+mod resource_limits;
 
 use cli::{Cli, Command};
 use squad_protocol::ErrorCode;
@@ -35,9 +36,12 @@ impl CliFailure {
 
 fn main() -> ExitCode {
     let cli = Cli::validated();
+    resource_limits::warn_if_low();
     let json = matches!(&cli.command, Some(Command::Send(args)) if args.json)
         || matches!(&cli.command, Some(Command::Sessions { json: true }));
-    match run(cli) {
+    let result = run(cli);
+    squad_tui::startup::discard_handoff();
+    match result {
         Ok(code) => ExitCode::from(code),
         Err(error) => {
             if json {
@@ -64,6 +68,43 @@ fn main() -> ExitCode {
 }
 
 fn run(mut cli: Cli) -> Result<u8, CliFailure> {
+    if let Some(Command::Theme { command }) = &cli.command {
+        let dir = squad_tui::theme::data::config_dir();
+        match command {
+            cli::ThemeCommand::List => {
+                for name in squad_tui::theme::data::names(&dir) {
+                    println!("{name}");
+                }
+                eprintln!(
+                    "Next (recommended): squad --theme <name>\nCreate a theme: squad theme new my-theme --from dracula\nDone: this command has exited."
+                );
+            }
+            cli::ThemeCommand::New { name, from } => {
+                let path = squad_tui::theme::data::starter(name, from, &dir)?;
+                println!(
+                    "Created {}\nNext: edit the file, then squad --theme {name}. squad theme list lists alternatives.",
+                    path.display()
+                );
+            }
+        }
+        return Ok(0);
+    }
+    if let Some(addr) = cli.mcp_http {
+        match &mut cli.command {
+            None => {
+                cli.command = Some(Command::Mcp(Box::new(cli::Mcp {
+                    http: Some(addr),
+                    ..Default::default()
+                })))
+            }
+            Some(Command::Mcp(args)) => args.http = Some(addr),
+            _ => {
+                return Err("--mcp-http is used alone or with the mcp command"
+                    .to_owned()
+                    .into());
+            }
+        }
+    }
     let cwd =
         std::env::current_dir().map_err(|_| "Cannot resolve working directory.".to_owned())?;
     // One snapshot is passed to the sole configuration loader. Terminal detection
@@ -85,19 +126,40 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
     let mut effective = squad_protocol::config::EffectiveEnvironment::load(&options, &environment);
     effective.errors.extend(environment_errors);
     // Catalog discovery needs neither credentials nor a room/session allocation.
-    if let Some(Command::Catalog { refresh }) = &cli.command {
+    if let Some(Command::Catalog { refresh, command }) = &cli.command {
         if !effective.errors.is_empty() {
             return Err(CliFailure::config(squad_cli::onboarding::config_errors(
                 &effective.errors,
                 &options,
             )));
         }
+        if let Some(squad_cli::args::CatalogCommand::Prove {
+            free,
+            cheap,
+            model_ids,
+            max_usd,
+        }) = command
+        {
+            let config = effective
+                .validate(&options)
+                .map_err(|_| "Proof needs a valid key and configuration. Run squad doctor.")?;
+            eprintln!(
+                "Contest proof: four checks per model; paid calls require --max-usd.\n> Wait for the table and JSON patch (default, automatic)\n  Ctrl+C  Cancel and exit; completed requests remain accounted."
+            );
+            let output = squad_cli::async_runtime::build()
+                .map_err(|_| "Cannot start async runtime.")?
+                .block_on(squad_cli::catalog::prove(
+                    &config, *free, *cheap, model_ids, *max_usd,
+                ))?;
+            print!("{output}");
+            return Ok(0);
+        }
         let root = effective.data_dir(&options).map_err(|e| e.to_string())?;
         let mut catalog_options = squad_agents::catalog::LoadOptions::new(root);
         catalog_options.enabled = effective.catalog_enabled() && !cli.no_catalog_update;
         catalog_options.refresh = *refresh;
         println!("Loading model catalog");
-        let catalog = tokio::runtime::Runtime::new()
+        let catalog = squad_cli::async_runtime::build()
             .map_err(|_| "Cannot start async runtime.")?
             .block_on(squad_cli::catalog::load_catalog(
                 &catalog_options,
@@ -138,7 +200,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         if !(std::io::stdin().is_terminal() && std::io::stdout().is_terminal()) {
             return Err(CliFailure::config("Setup requires a terminal. Run `squad setup` in an interactive terminal to configure OPENROUTER_API_KEY.".into()));
         }
-        let saved = tokio::runtime::Runtime::new()
+        let saved = squad_cli::async_runtime::build()
             .map_err(|_| "Cannot start setup runtime.")?
             .block_on(squad_cli::wizard::run(
                 &options,
@@ -375,7 +437,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         if let Ok(root) = effective.data_dir(&options) {
             let mut catalog_options = squad_agents::catalog::LoadOptions::new(root);
             catalog_options.enabled = false; // Doctor inspects local copies; catalog --refresh fetches.
-            let catalog = tokio::runtime::Runtime::new()
+            let catalog = squad_cli::async_runtime::build()
                 .map_err(|_| "Cannot start async runtime.")?
                 .block_on(squad_cli::catalog::load_catalog(
                     &catalog_options,
@@ -401,7 +463,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                 .text
                 .replace("Online checks not run (use --online).\n", "");
             if let Ok(config) = &config {
-                let checks = tokio::runtime::Runtime::new()
+                let checks = squad_cli::async_runtime::build()
                     .map_err(|_| "Cannot start async runtime.")?
                     .block_on(doctor::online(
                         config,
@@ -453,7 +515,8 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         let config =
             config.map_err(|errors| squad_cli::onboarding::config_errors(&errors, &options));
         let stdio = args.http.is_none();
-        let runtime = tokio::runtime::Runtime::new().map_err(|_| "Cannot start async runtime.")?;
+        let runtime =
+            squad_cli::async_runtime::build().map_err(|_| "Cannot start async runtime.")?;
         let result = runtime.block_on(squad_cli::mcp::run(config, *args));
         if stdio {
             // The blocking stdio fallback can leave a read pending until EOF.
@@ -465,9 +528,16 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             message,
         });
     }
-    let config = config.map_err(|errors| {
+    let mut config = config.map_err(|errors| {
         CliFailure::config(squad_cli::onboarding::config_errors(&errors, &options))
     })?;
+    config.guided_menus = if cli.expert {
+        Some(false)
+    } else if cli.guided {
+        Some(true)
+    } else {
+        None
+    };
     squad_core::room::check_data_dir(&config.data_dir).map_err(|error| CliFailure {
         code: error.code,
         message: error.message,
@@ -510,7 +580,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
     };
     let interactive = cli.command.is_none();
     let mut exit_session = session.as_ref().map(|s| s.id.clone());
-    let result = tokio::runtime::Runtime::new()
+    let result = squad_cli::async_runtime::build()
         .map_err(|_| "Cannot start async runtime.")?
         .block_on(async {
             if let Some(startup) = &mut startup {

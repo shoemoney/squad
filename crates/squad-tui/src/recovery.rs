@@ -8,7 +8,9 @@ use ratatui::{
     text::Line,
     widgets::{Clear, Paragraph, Widget, Wrap},
 };
-use squad_protocol::{RecoveryAction, RecoveryDecision, constants};
+use squad_protocol::{
+    EventId, RecoveryAction, RecoveryDecision, Request, SavedFollowup, constants,
+};
 
 pub fn decision(app: &App) -> Option<&RecoveryDecision> {
     let error = app.session.error_payload.as_ref()?;
@@ -34,9 +36,69 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
     if key.code == KeyCode::F(1) {
         return false;
     }
+    if let KeyCode::Char(marker @ ('$' | '@')) = key.code
+        && !key
+            .modifiers
+            .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT)
+    {
+        if let Some((_, mode, material, recipients)) = app.guided.admission_origin.as_ref() {
+            // Keep the material in place while the user changes mode or seats.
+            // The empty token has a trailing space so even a leading combining
+            // mark in the material cannot put the caret inside a grapheme.
+            let (draft, cursor) = if marker == '$' {
+                (format!("{recipients}  {material}"), recipients.len() + 1)
+            } else {
+                (format!(" {mode} {material}"), 0)
+            };
+            if crate::widgets::input::validate_input(&draft).is_err() {
+                app.notice = Some(
+                    "Material is too long for this command. Choose Edit or Cancel; Ctrl+C exits."
+                        .into(),
+                );
+                app.dirty = true;
+                return true;
+            }
+            app.input.save_for_replacement();
+            app.input.restore_submission(&draft);
+            app.input.move_to(cursor, false);
+            app.guided.admission_origin = None;
+            app.guided.screen = None;
+            app.submitted_draft = None;
+        }
+        app.session.dismiss_error();
+        app.focus_input = true;
+        app.refresh_preview();
+        return false;
+    }
     if key.modifiers.contains(KeyModifiers::CONTROL) && key.code == KeyCode::Char('c') {
         app.quit = true;
         return true;
+    }
+    let guided = app.guided_menus_enabled() && app.guided.admission_origin.is_some();
+    if guided && !matches!(key.code, KeyCode::PageUp | KeyCode::PageDown) {
+        let mut menu = recovery_menu(recovery);
+        match menu.key(*key) {
+            crate::widgets::menu::Choice::Pending => {
+                let selected = menu.selected;
+                if let Some(recovery) = app
+                    .session
+                    .error_payload
+                    .as_mut()
+                    .and_then(|e| e.recovery.as_mut())
+                {
+                    for (i, o) in recovery.options.iter_mut().enumerate() {
+                        o.selected = i == selected;
+                    }
+                }
+                app.dirty = true;
+                return true;
+            }
+            crate::widgets::menu::Choice::Selected(index) => {
+                let option = recovery.options[index].clone();
+                return apply_option(app, option);
+            }
+            crate::widgets::menu::Choice::Prompt => return false,
+        }
     }
     let selected = recovery
         .options
@@ -91,6 +153,16 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
             app.notice = None;
             app.recovery_scroll = 0;
             match option.action {
+                RecoveryAction::RaiseLimit => {
+                    if let Some(limit) = option.draft.and_then(|s| s.parse().ok()) {
+                        app.pending = Some(Request::RaiseDailyLimit {
+                            request_id: EventId::new(),
+                            limit_micros: limit,
+                        });
+                        app.now_what.unavailable_actions.clear();
+                        app.rebuild_now_what();
+                    }
+                }
                 RecoveryAction::Models => {
                     app.recovery_entry_tokens = Some(
                         option
@@ -101,10 +173,27 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
                     app.quit = true;
                 }
                 RecoveryAction::Edit | RecoveryAction::Cancel => {
-                    app.focus_input = true;
+                    if !app.return_to_guided_admission(option.action == RecoveryAction::Edit) {
+                        app.focus_input = true;
+                    }
                 }
                 RecoveryAction::Submit => {
                     if let Some(draft) = option.draft {
+                        if let Ok(source) = serde_json::from_str::<SavedFollowup>(&draft) {
+                            if let (Some(prior), Some(action)) =
+                                (app.now_what.result.clone(), app.now_what.blocked_action)
+                            {
+                                app.now_what.lineage = Some((prior, action));
+                            }
+                            app.pending = Some(Request::FollowupStart {
+                                request_id: EventId::new(),
+                                source,
+                            });
+                            app.now_what.menu = None;
+                            app.now_what.unavailable_actions.clear();
+                            app.dirty = true;
+                            return true;
+                        }
                         app.input.save_for_replacement();
                         let _ = app.input.apply(EditorAction::Insert(draft));
                         app.refresh_preview();
@@ -123,8 +212,52 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
     true
 }
 
+fn apply_option(app: &mut App, option: squad_protocol::RecoveryOption) -> bool {
+    // Reuse the same recovery actions; only selection/painting is shared with menus.
+    let origin = app.guided.admission_origin.take();
+    let event_key = KeyEvent::new(
+        KeyCode::Char(option.key.chars().next().unwrap_or('q')),
+        KeyModifiers::NONE,
+    );
+    let handled = key(app, &event_key);
+    app.guided.admission_origin = origin;
+    if matches!(option.action, RecoveryAction::Cancel | RecoveryAction::Edit) {
+        app.return_to_guided_admission(option.action == RecoveryAction::Edit);
+    }
+    handled
+}
+fn recovery_menu(recovery: &RecoveryDecision) -> crate::widgets::menu::Menu<usize> {
+    use crate::widgets::menu::{Menu, OptionRow};
+    let options = recovery
+        .options
+        .iter()
+        .enumerate()
+        .map(|(i, o)| OptionRow {
+            key: o.key.chars().next().unwrap_or('q'),
+            label: o.label.clone(),
+            compact_label: None,
+            description: String::new(),
+            price: None,
+            action: i,
+        })
+        .collect();
+    let exit = recovery
+        .options
+        .iter()
+        .position(|o| o.action == RecoveryAction::Cancel)
+        .unwrap_or(recovery.options.len() - 1);
+    let mut menu = Menu::new(vec![], options, exit);
+    menu.selected = recovery
+        .options
+        .iter()
+        .position(|o| o.selected)
+        .unwrap_or(0);
+    menu.groups = vec![(0, "Ways forward".into())];
+    menu.hint = String::new();
+    menu
+}
 pub fn render(app: &App, frame: &mut Frame<'_>) {
-    if app.help.is_some() {
+    if app.help.is_some() || app.palette.is_some() {
         return;
     }
     let Some(recovery) = decision(app) else {
@@ -151,7 +284,12 @@ pub fn render(app: &App, frame: &mut Frame<'_>) {
         })
         .collect::<Vec<_>>();
     let options = Paragraph::new(options).wrap(Wrap { trim: false });
-    let rows = options.line_count(inner.width) as u16;
+    let guided = app.guided_menus_enabled() && app.guided.admission_origin.is_some();
+    let rows = if guided {
+        recovery.options.len() as u16 + 3
+    } else {
+        options.line_count(inner.width) as u16
+    };
     let text_rows = inner.height.saturating_sub(rows + 3);
     Paragraph::new("Request cannot start as configured")
         .style(app.theme.accent())
@@ -171,14 +309,16 @@ pub fn render(app: &App, frame: &mut Frame<'_>) {
         .wrap(Wrap { trim: false })
         .scroll((scroll, 0))
         .render(details, frame.buffer_mut());
-    options.render(
-        Rect {
-            y: details.bottom(),
-            height: rows,
-            ..inner
-        },
-        frame.buffer_mut(),
-    );
+    let options_area = Rect {
+        y: details.bottom(),
+        height: rows,
+        ..inner
+    };
+    if guided {
+        recovery_menu(recovery).render(options_area, frame.buffer_mut(), &app.theme, false);
+    } else {
+        options.render(options_area, frame.buffer_mut());
+    }
     Paragraph::new("↑/↓ select · Enter choose · PgUp/PgDn details · Esc cancel · Ctrl+C exit")
         .render(
             Rect {

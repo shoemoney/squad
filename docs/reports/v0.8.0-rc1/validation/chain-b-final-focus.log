@@ -1,0 +1,186 @@
+   Compiling squad-tui v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-tui)
+   Compiling squad-cli v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 14.33s
+     Running tests/pty.rs (/data/cache/targets/v080-rc1/debug/deps/pty-899b971d69f0c939)
+
+running 32 tests
+test stdin_eof_from_start_exits ... ok
+test default_roster_upgrade_notice_stays_visible_before_any_provider_call ... ok
+test missing_key_starts_masked_wizard_and_quit_restores_terminal_without_saving ... ok
+test foreground_browser_opener_does_not_block_wizard_quit ... ok
+test master_close_during_startup_exits ... ok
+test startup_draws_before_catalog_and_ctrl_c_cancels_and_restores ... ok
+test wizard_all_failed_picker_has_retry_back_and_quit ... ok
+test wizard_rejected_key_retries_and_quit_leaves_no_config ... ok
+test startup_signals_discard_empty_new_sessions ... ok
+test sigint_exits_130_after_restoring_the_terminal ... ok
+test too_small_terminal_shows_the_resize_message_and_recovers_on_resize ... ok
+test setup_command_with_a_valid_key_opens_the_picker_then_the_room ... ok
+test at_all_hello_streams_replies_and_ctrl_c_restores_the_terminal ... ok
+test wizard_paid_scan_needs_consent_and_defaults_to_free_seats ... ok
+test hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recovers ... ok
+test signal_mid_stream_restart_accounts_each_provider_call_once ... ok
+test a_terminal_reporting_a_white_background_gets_the_light_theme_unless_overridden ... ok
+test startup_reports_each_seat_before_the_last_probe_finishes ... ok
+test guided_pty::guided_pty_back_escape_expert_and_saved_offer ... ok
+test no_color_renders_without_colour_and_colour_is_the_default ... ok
+test master_close_idle_and_overlay_exit_without_a_signal ... ok
+test guided_pty::guided_pty_each_door_starts_a_real_offline_contest ... ok
+test session_switch_then_models_keeps_destination_and_scan_ledger ... ok
+test canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery ... ok
+test a_silent_terminal_neither_hangs_startup_nor_leaks_probe_bytes_into_the_composer ... ok
+test signals_during_stream_leave_work_resumable ... ok
+test an_explicit_theme_or_no_color_never_asks_the_terminal_anything ... ok
+test terminating_signals_after_master_close_are_bounded ... ok
+test guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume ... ok
+test guided_pty::guided_and_expert_pty_chain_from_start_to_result_and_back ... ok
+test startup_ping_recovery_cases_at_both_sizes ... ok
+test wizard_free_path_and_room_picker_work_at_both_sizes ... ok
+
+test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.56s
+
+     Running tests/chain_b.rs (/data/cache/targets/v080-rc1/debug/deps/chain_b-5c4da0cba8fda271)
+
+running 10 tests
+test work_cards_never_regress_to_running_within_a_settled_attempt ... ok
+test limits_notice_alone_never_keeps_a_live_timer ... ok
+test presence_only_footer_names_the_member_and_stops_after_settlement ... ok
+test replay_and_terminal_tournament_entries_stop_waiting ... ok
+test settled_debate_and_grill_cards_retire_waiting_and_streaming_rows ... ok
+test visible_retry_hint_works_for_every_provider_failure_live_and_resumed ... ok
+test room_footer_hints_work_in_idle_running_and_failed_states ... ok
+test run08_round_two_answer_replay_retires_old_judge_clock ... ok
+test committed_ranking_settles_the_exact_judge_card ... ok
+test terminal_peer_vote_details_never_wait_for_missing_ballots ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+
+     Running tests/now_what.rs (/data/cache/targets/v080-rc1/debug/deps/now_what-43756adc13b1a2e1)
+
+running 37 tests
+test menu_keys_preselection_and_escape_exit ... ok
+test reusable_input_step_has_visible_continue_and_back_controls ... ok
+test startup_shows_catalog_price_before_enter_and_keeps_normal_admission ... ok
+test followups_have_only_the_saved_material_and_original_question ... ok
+test expert_offer_waits_until_the_result_menu_is_dismissed ... ok
+test failed_contest_with_saved_material_does_not_offer_save_recovery ... ok
+test leaving_a_result_waits_for_presence_then_returns_with_the_draft_intact ... ok
+test failed_cost_quote_keeps_the_cause_and_model_repair_choices ... ok
+test expert_paid_confirmation_names_the_approval_and_keeps_its_price ... ok
+test typing_a_command_cancels_deferred_return_and_its_waiting_notice ... ok
+test nancy_is_live_in_both_result_menu_and_break_door ... ok
+test tenth_and_later_menu_rows_use_aligned_letter_keys_only ... ok
+test selected_details_do_not_move_action_rows_and_icons_are_single_code_points ... ok
+test icons_and_expert_choices_preserve_unavailable_style_and_reason ... ok
+test a_long_failed_plan_cannot_push_the_menu_and_exit_off_screen ... ok
+test free_rooms_label_followups_free_and_patch_requires_findings ... ok
+test failed_champion_reply_has_failure_wording_and_retries_the_same_action ... ok
+test oversized_plan_keeps_choices_and_recovery_changes_input_before_retry ... ok
+test saving_menus_keep_options_visible_but_wait_until_followups_are_ready ... ok
+test background_save_keeps_the_start_menu_open_after_leaving_the_result ... ok
+test failed_reply_and_revision_preselect_and_name_retry_in_both_forms ... ok
+test shared_guidance_setting_controls_result_menus_and_leave_destination ... ok
+test cost_is_visible_before_a_paid_followup_and_confirmation_can_back_out ... ok
+test one_to_one_actions_use_only_their_recipient_for_context_and_price ... ok
+test restored_result_keeps_startup_choices_from_covering_its_keys ... ok
+test forging_a_new_plan_retires_findings_about_the_old_plan ... ok
+test failed_champion_save_retries_the_exact_job_without_a_contest_lifecycle ... ok
+test read_result_is_local_scrollable_and_returns_without_losing_choices ... ok
+test scripted_results_restore_without_a_user_event_but_late_updates_do_not_mask_new_work ... ok
+test a_restored_result_never_masks_newer_chat_and_current_reply_results_still_restore ... ok
+test help_coverage_commands_and_palette_leave_the_menu_without_losing_result ... ok
+test deterministic_failures_select_repair_and_disable_unchanged_retry ... ok
+test nancy_patch_targets_revised_plan_and_remains_listed_without_findings ... ok
+test suggested_path_follows_findings_then_patch_nancy_and_build_spec ... ok
+test menu_snapshots_all_themes_sizes_and_end_states ... ok
+test every_result_kind_has_identical_visible_actions_in_both_forms_at_both_sizes ... ok
+test visible_result_menu_hints_execute_in_every_terminal_state_and_mode ... ok
+
+test result: ok. 37 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.14s
+
+     Running tests/plan_chains.rs (/data/cache/targets/v080-rc1/debug/deps/plan_chains-5577a2194ff7d218)
+
+running 13 tests
+test admitted_script_intent_keeps_lineage_when_later_ordinary_input_is_queued ... ok
+test nine_choices_and_group_labels_fit_and_scroll_without_losing_exit ... ok
+test manifest_restores_chain_pending_action_and_distinct_new_plans ... ok
+test failed_save_resumes_the_same_job_without_losing_path_or_request_identity ... ok
+test patch_preserves_ledger_and_recommends_patch_while_findings_remain ... ok
+test resumed_result_does_not_cover_newer_ordinary_work_but_retains_patch_reply_identity ... ok
+test unadmitted_intent_returns_to_choices_without_automatically_repeating_paid_work ... ok
+test saved_prd_with_open_findings_recommends_patch_and_groups_revision_under_keep_going ... ok
+test scripted_prd_freshness_uses_its_first_state_not_later_workflow_progress ... ok
+test changed_file_and_manifest_write_failure_never_queue_a_followup ... ok
+test corrupt_chain_menu_preserves_file_and_restores_followups ... ok
+test resume_settled_patch_reopens_same_menu_default_and_reminds_user ... ok
+test write_prd_is_present_for_every_mode_and_terminal_state ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.70s
+
+     Running tests/polish_d.rs (/data/cache/targets/v080-rc1/debug/deps/polish_d-03c71bb39f516365)
+
+running 8 tests
+test session_identity_is_a_detail_in_the_picker_and_f7 ... ok
+test model_picker_footer_is_one_row_with_help_and_exit_at_every_supported_width ... ok
+test theme_preview_restore_and_keep_request_a_full_clear_and_paint_in_one_draw ... ok
+test human_titles_and_saved_followups_keep_raw_material_private ... ok
+test attached_saved_material_scrolls_to_the_last_section_and_home ... ok
+test guided_action_rows_keep_only_keys_labels_prices_and_wrapped_selected_details ... ok
+test theme_switch_recolours_retained_report_rows_like_a_fresh_frame ... ok
+test every_result_strip_keeps_all_keys_on_one_row_at_supported_widths ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.22s
+
+     Running tests/polish_e.rs (/data/cache/targets/v080-rc1/debug/deps/polish_e-60fc3710750a20de)
+
+running 4 tests
+test path_and_comment_helpers_handle_unicode_and_multiline_metadata ... ok
+test patch_save_keeps_dispositions_readable_and_machine_tags_in_room_evidence_only ... ok
+test reader_starts_at_title_hides_legacy_comments_and_preserves_filename ... ok
+test theme_preview_retains_populated_room_and_restores_on_escape ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/terminal_states.rs (/data/cache/targets/v080-rc1/debug/deps/terminal_states-1cfc08eb961462a4)
+
+running 30 tests
+test compact_styled_reports_preserve_severity_and_split_identifiers ... ok
+test compact_report_hides_diagnostics_but_preserves_answer ... ok
+test failed_rank_report_explains_insufficient_comparisons ... ok
+test help_lifecycle_accessor_distinguishes_running_from_latest_result ... ok
+test accepted_verdict_case_offers_followup_without_waiting ... ok
+test lifecycle_summaries_use_actual_cell_width_and_rounded_numbers ... ok
+test lifecycle_waits_for_real_human_step_and_terminal_wins ... ok
+test pinned_bar_uses_room_width_instead_of_sidebar_transcript_width ... ok
+test a_debate_with_no_judge_outside_it_says_so_in_plain_words ... ok
+test presence_only_work_retains_scoped_clock_and_execution_activity ... ok
+test readback_reports_complete_with_open_questions ... ok
+test unjudged_debate_is_complete_and_offers_save ... ok
+test resumed_work_clock_excludes_the_offline_gap_and_keeps_live_catchup_time ... ok
+test partial_result_action_is_shared_with_recovery_help ... ok
+test running_contests_never_recommend_rerunning_after_a_member_failure ... ok
+test outcome_bar_dismisses_and_clears_on_new_request_and_clear ... ok
+test outcome_bar_has_one_bold_headline_and_an_action_row_at_normal_weight ... ok
+test outcome_bar_survives_scroll_and_notice_at_80x24 ... ok
+test refused_local_save_clears_draft_keeps_history_and_recipient_label ... ok
+test footer_uses_the_running_attempts_published_limits_and_retry_status ... ok
+test queued_human_command_dismissal_does_not_hide_terminal_transition ... ok
+test accepted_case_title_uses_owning_debate_live_and_resume ... ok
+test terminal_tournament_ignores_stale_provider_clock ... ok
+test terminal_debate_preserves_committed_arguments ... ok
+test terminal_rank_keeps_report_without_comparison_phase ... ok
+test dead_end_unjudged_rejected_and_expired_debates_have_the_menu ... ok
+test terminal_cleanup_preserves_explicit_judge_conversations ... ok
+test lifecycle_all_modes_commands_replay_and_resume ... ok
+test dead_end_every_contest_terminal_outcome_opens_now_what ... ok
+test all_modes_terminal_cards_live_restore_and_replay ... ok
+
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.11s
+
+     Running tests/tournament.rs (/data/cache/targets/v080-rc1/debug/deps/tournament-915f8a077e35248a)
+
+running 1 test
+test committed_states_snapshot_and_replay_cues ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+

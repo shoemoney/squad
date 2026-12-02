@@ -1,0 +1,42 @@
+[2m SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, nano, gemma_26b
+[0mFree models: no charge
+[1mernie · FREE        [0m │  or prove its release checks under load.","member":"ernie","round":2},{"afterRevision":true,"evidence":"The
+[2mready               [0m │  supplied plan does not bound demand or prove its release checks under load.","member":"flint","round":2},{"
+[1msuper · FREE        [0m │  afterRevision":true,"evidence":"The supplied plan does not bound demand or prove its release checks under load.","
+[2mready               [0m │  member":"lightning","round":2},{"afterRevision":true,"evidence":"The supplied plan does not bound demand or prove
+[1multra · FREE        [0m │  its release checks under load.","member":"ultra","round":2},{"afterRevision":true,"evidence":"The supplied plan
+[2mready               [0m │  does not bound demand or prove its release checks under load.","member":"nano","round":2},{"afterRevision":true,"
+[1mlightning · FREE    [0m │  evidence":"The supplied plan does not bound demand or prove its release checks under load.","member":"super","
+[2mready               [0m │  round":2},{"afterRevision":true,"evidence":"The supplied plan does not bound demand or prove its release checks
+[1mgemma · FREE        [0m │  under load.","member":"gemma_26b","round":2},{"afterRevision":true,"evidence":"The supplied plan does not bound
+[2mready               [0m │  demand or prove its release checks under load.","member":"particle","round":2},{"afterRevision":true,"evidence":"
+[1mparticle · FREE     [0m │  The supplied plan does not bound demand or prove its release checks under load.","member":"flint","round":3},{"
+[2mready               [0m │  afterRevision":true,"evidence":"The supplied plan does not bound demand or prove its release checks under load.","
+[1mflint · FREE        [0m │  member":"ernie","round":3},{"afterRevision":true,"evidence":"The supplied plan does not bound demand or prove its
+[2mready               [0m │  release checks under load.","member":"gemma","round":3},{"afterRevision":true,"evidence":"The supplied plan does
+[1mnano · FREE         [0m │  not bound demand or prove its release checks under load.","member":"nano","round":3},{"afterRevision":true,"
+[2mready               [0m │  evidence":"The supplied plan does not bound demand or prove its release checks under load.","member":"lightning","
+[2m28 tok · $0.000     [0m │  round":3},{"afterRevision":true,"evidence":"The supplied plan does not bound demand or prove its release checks
+[1mgemma_26b · FREE    [0m │  under load.","member":"super","round":3},{"afterRevision":true,"evidence":"The supplied plan does not bound demand
+[2mready               [0m │  or prove its release checks under load.","member":"particle","round":3},{"afterRevision":true,"evidence":"The
+                     │  supplied plan does not bound demand or prove its release checks under load.","member":"ultra","round":3},{"
+                     │  afterRevision":true,"evidence":"The supplied plan does not bound demand or prove its release checks under load.","
+                     │  member":"gemma_26b","round":3}],"reasonId":"R2","severity":"high","status":"new_after_revision","title":"Capacity
+                     │  can still fail under bursts"},"handling":"Raised after revision; not yet handled.","id":"F3","source":"01a23444-
+                     │  11c3-77c9-be9d-d4cd45f8829c","status":"surviving"}
+                     │  Preserve fixed changes and accepted-risk rationales. Retain unresolved risks as open requirements with
+                     │  verification steps.
+
+                     │[1mnano · complete
+[0m                     │  PATCHED_CHAIN_PLAN: authenticate requests and enforce a bounded queue.
+                     │  [F1] fixed: requests now require authorization.
+                     │  [F2] accepted: deploy behind a capacity gate with a named operator.
+                     │  [F3] accepted: monitor residual capacity during staged rollout.
+
+Expert mode on · Ctrl+G restores guidance
+
+Using: the patched plan, 33 words, 1 surviving finding, 2 fixed
+Follow-up estimate: free
+Normal budget admission still applies.
+>[y]Continue to admission  [q]back
+free · Enter choose · Esc leave · $/@/F1 prompt

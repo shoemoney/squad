@@ -1,42 +1,42 @@
-[2m SQUAD · FREE: super, ultra
-[0mFree models: no charge
-[1msuper · FREE        [0m │  Argument from super.
-[2mready               [0m │  Round 7 · @ultra
-[2m1 win, 0 losses     [0m │  Argument from ultra.
-[2m28 tok · $0.000     [0m │  Round 8 · @ultra
-[1multra · FREE        [0m │  Argument from ultra.
-[2mready               [0m │  Round 8 · @super
-[2m0 wins, 1 loss      [0m │  Argument from super.
-[2m28 tok · $0.000     [0m │  Round 9 · @ultra
-                     │  Argument from ultra.
-                     │  Round 9 · @super
-                     │  Argument from super.
-                     │  Round 10 · @super
-                     │  Argument from super.
-                     │  Round 10 · @ultra
-                     │  Argument from ultra.
-                     │  /save · /export debate · F7 details
+🏆 Debate complete! super is your winner.
+Saved to compare-designs-1.md
+Saved so far: plan
+Now what?
 
-                     │[1m▾ Accepted verdict · @judge · Judge: ernie[0m
-                     │Follow-up to accepted verdict
-                     │Debate · Compare designs @judge
-                     │Ask a follow-up with @judge
-                     │[Follow up] · quotes this verdict to @judge only
+[1mKeep going[0m
+[1;7m> 1. [b] Blow it up 💣 · free: Everyone attacks the plan; keep the holes that survive[0m
+  2. [n] Negative Nancy · free: Every model lists why it fails; revise, repeat
+[2m  3. [p] Patch the holes · free: No surviving findings yet. Run an attack, write the PRD, or leave.[0m
+  4. [g] Grill the plan · free: Cross-examine the current final plan
+  5. [f] Forge it · free: Merge all final accepted entries
+  6. [r] Rematch · free: Same prompt, same models, run it again
+  7. [a] Ask the champion · free: One-on-one chat about the plan
 
-                     │[2m╭────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-[0m                     │[2m│VERDICT[0m                                                                                                             [2m│
-[0m                     │[2m│[0;1mTie on score · judge picked @super[0m                                                                                  [2m│
-[0m                     │[2m│Weighted score[0m                                                                                                      [2m│
-[0m                     │[2m│[0msuper [1m5.00[0m : [1m5.00[0m ultra                                                                                             [2m│
-[0m                     │[1;2m│[0;2mRound tally 70 : 70 · Judge: ernie[0m                                                                                  [2m│
-[0m                     │[2m│[0;1mDecision[0m                                                                                                            [2m│
-[0m                     │[2m│[0mTie breaker                                                                                                         [2m│
-[0m                     │[2m│[0;1mTakeaway · What to steal from the loser[0m                                                                             [2m│
-[0m                     │[2m│[0mF7 Expand scores & reasons · Follow up with @judge                                                                  [2m│
-[0m                     │[1;2m╰[0;2m────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-[0m
-[1mdebate · Complete · Tie on score · judge picked @super[0m
-/save · /export debate · F7 details · Esc dismiss
-[1m─ Input · To squad [0;2m─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-[0m> [2m@all your question…  ·  F1 help[0m
-[2mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
+[1mFinish[0m
+  8. [w] Write the PRD · free: Turn everything so far into a build spec and save it
+  9. [q] I'm leaving with my winner as is
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+↑/↓ j/k · number/letter · Enter · Esc leave
+$ / @ / F1 / palette: normal prompt; result kept

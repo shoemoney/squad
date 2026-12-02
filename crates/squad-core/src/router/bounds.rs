@@ -184,30 +184,13 @@ pub fn price(
             } else { e })?;
             // An executor call reserves the same reasoning allowance as its request
             // (visible tokens stay V1), and only when the model reasons.
-            let reasoning = if !reasoning_model
-                && matches!(step.kind, WorkKind::Reply | WorkKind::JudgeTournament)
-            {
-                0
-            } else if step.kind.is_executor() {
-                if reasoning_model {
-                    reasoning_budget(constants::effective_effort(&step.kind, binding.effort))
-                } else {
-                    0
-                }
-            } else if step.kind == WorkKind::JudgeTournament {
-                if reasoning_model {
-                    reasoning_budget(constants::DEFAULT_FINAL_JUDGE_REASONING_EFFORT)
-                } else {
-                    0
-                }
-            } else if target == "judge" {
-                reasoning_budget(binding.effort)
-                    .max(reasoning_budget(constants::NEW_MODE_JUDGE_REASONING_EFFORT))
+            let reasoning = if reasoning_model {
+                reasoning_budget(constants::effective_effort(&step.kind, binding.effort))
             } else {
-                reasoning_budget(binding.effort)
+                0
             };
             let own_input = step.template + MESSAGE_FRAME + step.schema + step.data;
-            let visible = if matches!(step.kind, WorkKind::Reply | WorkKind::JudgeTournament) {
+            let visible = if output_limit.is_some() {
                 let limit = output_limit.unwrap_or(u32::MAX);
                 let remaining = limit.checked_sub(reasoning).filter(|n| *n > 0)
                     .ok_or_else(||StoreError::DomainOwned(ErrorCode::MODEL_PARAMETER_UNSUPPORTED,format!("{target} ({}) allows {limit} completion tokens, but {:?} reserves {reasoning} reasoning tokens and needs visible output. Choose a model with a larger output limit, or cancel.",binding.model,step.kind)))?;
@@ -218,7 +201,7 @@ pub fn price(
             let output = u64::from(visible) + u64::from(reasoning);
             let repair_input =
                 if let Some(extra) = step.repair_extra.filter(|_| !step.kind.is_executor()) {
-                    own_input + artifact(step.visible) + extra
+                    own_input + artifact(visible) + extra
                 } else {
                     own_input
                 };
@@ -245,10 +228,17 @@ pub fn price(
         out.estimated_usd += f64::from(step.calls) * first;
         let share = squad_store::accounting::reservation_micros(worst)
             .map_err(|_| invalid("Invalid step reservation"))?;
-        let kind = kind_key(&step.kind);
+        let kind = if matches!(
+            step.kind,
+            WorkKind::BlowItUpAttack | WorkKind::BlowItUpChallenge | WorkKind::NegativeNancyAttack
+        ) {
+            format!("{}:{}", kind_key(&step.kind), step.target)
+        } else {
+            kind_key(&step.kind)
+        };
         let entry = out.shares.entry(kind.clone()).or_insert(0);
         *entry = (*entry).max(share);
-        let bound = out.input_bounds.entry(kind.clone()).or_insert(0);
+        let bound = out.input_bounds.entry(kind_key(&step.kind)).or_insert(0);
         *bound = (*bound).max(input);
         *attempts_by_kind.entry(kind).or_insert(0) +=
             i64::from(step.calls) * i64::from(step.attempts);
@@ -298,6 +288,51 @@ pub fn price(
             .ok_or_else(|| invalid("Reservation overflow"))?;
     }
     Ok(out)
+}
+
+/// Catalog-only ceiling for an engine step list, before admission has frozen
+/// prompts/history and capabilities. Each attempt is bounded by the model's
+/// entire context for both input and output. Deliberately conservative: the
+/// authoritative reservation can only be smaller for an admissible plan.
+/// Missing/uncappable prices fail closed; callers must request an admission quote.
+pub fn catalog_ceiling(models: &[Model], steps: &[Step]) -> Result<f64> {
+    let mut shares = BTreeMap::<String, i64>::new();
+    let mut counts = BTreeMap::<String, i64>::new();
+    for step in steps {
+        let mut largest = 0;
+        for target in std::iter::once(&step.target).chain(&step.alternatives) {
+            let model = models
+                .iter()
+                .find(|m| m.nick.to_string() == *target)
+                .ok_or_else(|| invalid("Missing preview model"))?;
+            if model.context_length == 0 {
+                return Err(invalid("Missing model context"));
+            }
+            let prices = squad_store::accounting::CatalogPrices::for_model(
+                model.resolved_slug.as_str(),
+                &model.pricing,
+                &[],
+            )?;
+            let cost = prices.cost(model.context_length, model.context_length);
+            largest = largest.max(
+                squad_store::accounting::reservation_micros(cost)
+                    .map_err(|_| invalid("Invalid preview reservation"))?,
+            );
+        }
+        let kind = kind_key(&step.kind);
+        shares
+            .entry(kind.clone())
+            .and_modify(|v| *v = (*v).max(largest))
+            .or_insert(largest);
+        *counts.entry(kind).or_default() += i64::from(step.calls) * i64::from(step.attempts);
+    }
+    let total = shares
+        .iter()
+        .try_fold(0_i64, |sum, (kind, share)| {
+            sum.checked_add(share.checked_mul(counts[kind])?)
+        })
+        .ok_or_else(|| invalid("Preview overflow"))?;
+    Ok(total as f64 / 1e6)
 }
 
 #[cfg(test)]
@@ -363,5 +398,69 @@ mod fee_tests {
         let failure = price(&db, &bindings, &steps).unwrap_err();
         assert_eq!(failure.domain_code(), Some(ErrorCode::COST_UNKNOWN));
         assert!(failure.to_string().contains("perplexity/sonar-pro-search"));
+    }
+    #[test]
+    fn fallback_member_is_priced_with_judge_reasoning_effort() {
+        let db = Connection::open_in_memory().unwrap();
+        db.execute_batch("CREATE TABLE catalog (slug TEXT, context_length INTEGER, pricing_json TEXT, supported_params_json TEXT, max_output INTEGER);").unwrap();
+        db.execute("INSERT INTO catalog VALUES ('fixture/model',1000000,'{\"prompt\":\"0\",\"completion\":\"0.000001\"}','[\"reasoning\"]',65536)",[]).unwrap();
+        let bindings = BTreeMap::from([(
+            "member".into(),
+            ExecutorBinding {
+                model: "fixture/model".parse().unwrap(),
+                effort: ReasoningEffort::Low,
+            },
+        )]);
+        let step = Step {
+            kind: WorkKind::BlowItUpRule,
+            target: "member".into(),
+            alternatives: vec![],
+            template: 0,
+            schema: 0,
+            data: 0,
+            visible: 4096,
+            calls: 1,
+            attempts: 1,
+            repair_extra: None,
+        };
+        let priced = price(&db, &bindings, &[step]).unwrap();
+        assert_eq!(
+            priced.reserved_micros,
+            i64::from(4096 + reasoning_budget(constants::NEW_MODE_JUDGE_REASONING_EFFORT))
+        );
+    }
+
+    #[test]
+    fn cumulative_tournament_bound_includes_three_rounds_at_forty_percent() {
+        let db = Connection::open_in_memory().unwrap();
+        db.execute_batch("CREATE TABLE catalog (slug TEXT, context_length INTEGER, pricing_json TEXT, supported_params_json TEXT, max_output INTEGER);").unwrap();
+        db.execute("INSERT INTO catalog VALUES ('fixture/model',1000000,'{\"prompt\":\"0\",\"completion\":\"0\",\"request\":\"0.4\"}','[]',65536)",[]).unwrap();
+        let bindings = BTreeMap::from([(
+            "member".into(),
+            ExecutorBinding {
+                model: "fixture/model".parse().unwrap(),
+                effort: ReasoningEffort::Low,
+            },
+        )]);
+        let steps = (0..3)
+            .map(|_| Step {
+                kind: WorkKind::Reply,
+                target: "member".into(),
+                alternatives: vec![],
+                template: 0,
+                schema: 0,
+                data: 0,
+                visible: 4096,
+                calls: 1,
+                attempts: 1,
+                repair_extra: None,
+            })
+            .collect::<Vec<_>>();
+        let priced = price(&db, &bindings, &steps).unwrap();
+        assert_eq!(priced.reserved_micros, 1_200_000);
+        assert!(
+            priced.reserved_usd() > 1.0,
+            "MCP max_usd checks the cumulative worstCaseUsd, not the rolling hold"
+        );
     }
 }

@@ -97,7 +97,7 @@ fn automatic_open_and_each_bare_trigger_tab_and_reopen_list_everything() {
             "/",
             SLASH_COMMANDS
                 .iter()
-                .chain(std::iter::once(&("/sessions", "List and switch sessions")))
+                .chain(typeahead::LOCAL_COMMANDS.iter())
                 .map(|(n, _)| *n)
                 .collect(),
         ),
@@ -150,7 +150,7 @@ fn empty_partial_and_next_token_tab_menus() {
         if text.is_empty() {
             assert_eq!(
                 app.completion.items.len(),
-                4 + typeahead::MODES.len() + SLASH_COMMANDS.len() + 1
+                4 + typeahead::MODES.len() + SLASH_COMMANDS.len() + typeahead::LOCAL_COMMANDS.len()
             );
             // Keep the released layout snapshot independent of optional modes;
             // the registry and parser checks use the full menu above.
@@ -167,6 +167,12 @@ fn empty_partial_and_next_token_tab_menus() {
                     ]
                     .contains(&item.as_str())
             });
+            app.completion.descriptions = app
+                .completion
+                .items
+                .iter()
+                .map(|item| typeahead::describe(item, &app.session.snapshot.models))
+                .collect();
             insta::assert_snapshot!("starter_menu", screen(&mut app, 80));
         }
     }
@@ -609,4 +615,20 @@ fn cap_rejection_restores_text_and_shows_the_exact_reason() {
     assert_eq!(app.session.last_error.as_deref(), Some(reason));
     let screen = screen(&mut app, 200);
     assert!(screen.contains("Daily max of $150.00 reached."), "{screen}");
+}
+
+#[test]
+fn nancy_spellings_explain_the_mode_in_the_listing() {
+    for spelling in ["$negative_nancy", "$why_it_fails"] {
+        assert!(
+            typeahead::MODES
+                .iter()
+                .any(|(name, description)| *name == spelling
+                    && *description == squad_protocol::negative_nancy::DESCRIPTION)
+        );
+        assert_eq!(
+            typeahead::describe(spelling, &[]),
+            squad_protocol::negative_nancy::DESCRIPTION
+        );
+    }
 }

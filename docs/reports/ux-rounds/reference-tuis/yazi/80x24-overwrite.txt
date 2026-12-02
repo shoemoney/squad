@@ -1,0 +1,24 @@
+/var/tmp/ref-tuis-demo/yazi-80x24/project
+  proj…│  docs                               │          No items
+          │ empty                             │
+          │  src                                │
+          │  big.bin                            │
+          │  C╭────────────────Overwrite file?─────────────────╮
+          │  d│       Will overwrite the following file:       │
+          │  m│────────────────────────────────────────────────│
+          │ 󰈙 n│ 󰂺                                              │
+          │ 󰂺 R│ /var/tmp/ref-tuis-demo/yazi-80x24/project/READ │
+          │  s│ ME.md                                          │
+          │    │                                                │
+          │    │                                                │
+          │    │                                                │
+          │    │                                                │
+          │    │                                                │
+          │    │                                                │
+          │    │────────────────────────────────────────────────│
+          │    │         [Y]es                    (N)o          │
+          │    ╰────────────────────────────────────────────────╯
+          │                                      │
+          │                                      │
+          │                                      │
+ NOR  2B  empty                                    drwxrwxr-x  20%   2/10 

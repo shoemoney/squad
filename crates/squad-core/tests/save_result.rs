@@ -20,7 +20,6 @@ fn meta(partial: bool) -> ResultMeta {
 fn partial_forecast_renders_its_frame_in_human_terms_with_the_label_on_top() {
     let saved = result::render(PARTIAL_FORECAST, ContestKind::Forecast, &meta(true));
     let mut lines = saved.lines();
-    assert!(lines.next().unwrap().starts_with("<!-- Squad /save"));
     assert_eq!(
         lines.next().unwrap(),
         "# Forecast: Will the project launch by 2027-12-31?"
@@ -48,15 +47,14 @@ fn partial_forecast_renders_its_frame_in_human_terms_with_the_label_on_top() {
 }
 
 #[test]
-fn both_first_lines_name_the_artifact_and_the_other_command() {
+fn saved_title_opens_the_document_and_appendix_names_the_evidence_command() {
     assert!(result::export_note().starts_with("<!-- Squad /export"));
     assert!(result::export_note().contains("/save"));
     let saved = result::render(PARTIAL_FORECAST, ContestKind::Forecast, &meta(true));
     let first = saved.lines().next().unwrap();
-    assert!(
-        first.contains("/save") && first.contains("/export forecast"),
-        "{first}"
-    );
+    assert!(first.starts_with("# Forecast:"), "{first}");
+    assert!(saved.contains("`/export forecast "));
+    assert!(saved.contains("<details>"));
 }
 
 #[test]
@@ -86,7 +84,7 @@ fn topic_title_shortens_uuids() {
     let mut m = meta(false);
     m.topic = "Review 01a228a1-1f30-70dd-a385-6e9fd6dd5abd".into();
     let saved = result::render_answers("## @a\n\nAnswer\n", &m);
-    assert_eq!(saved.lines().nth(1).unwrap(), "# Forecast: Review 01a228a1");
+    assert_eq!(saved.lines().next().unwrap(), "# Forecast: Review 01a228a1");
 }
 
 #[test]
@@ -143,4 +141,110 @@ fn quoted_tournament_answer_with_trailing_newline_has_no_stray_quote() {
         "{saved}"
     );
     assert!(!saved.lines().any(|line| line == ">"), "{saved}");
+}
+
+#[test]
+fn every_saved_contest_kind_opens_with_a_markdown_title() {
+    for kind in [
+        ContestKind::Survey,
+        ContestKind::Debate,
+        ContestKind::Tournament,
+        ContestKind::Grill,
+        ContestKind::Census,
+        ContestKind::Crosscheck,
+        ContestKind::Probe,
+        ContestKind::Forge,
+        ContestKind::Forecast,
+        ContestKind::Decide,
+        ContestKind::Negotiate,
+        ContestKind::BlowItUp,
+        ContestKind::NegativeNancy,
+        ContestKind::Rank,
+        ContestKind::Readback,
+        ContestKind::Debugging,
+        ContestKind::Trace,
+        ContestKind::Tune,
+        ContestKind::BassAckwardsPrd,
+    ] {
+        for partial in [false, true] {
+            let saved = result::render("# Result\n\nA usable result.\n", kind, &meta(partial));
+            assert!(saved.starts_with("# "), "{kind:?}: {saved}");
+            assert!(!saved.lines().take(20).any(|line| line.contains("<!--")));
+        }
+    }
+}
+
+#[test]
+fn nancy_saves_the_revision_then_deduplicated_risks_without_internal_locators() {
+    let full = "Reasons this will fail\n\nOne risk remains.\n\n### high · R1 · Burst overload · 2 members · survived\nAlready raised: 1\n\n- @alpha, before revision round 1: No capacity limit.\n- @alpha, before revision round 2: Still no capacity limit.\n- @beta, after revision round 3: Bursts exhaust memory.\n\nREVISED PLAN\n\n## Durable queue\n\nUse a durable queue.\n\nWhat the revision fixed\n- R1 · rejected: Capacity evidence is not available.\n\nSaved report: /internal/session/results/report.md\n\n## Target snapshot\n\nOriginal plan\n";
+    let saved = result::render(
+        full,
+        ContestKind::NegativeNancy,
+        &ResultMeta {
+            label: "Negative Nancy".into(),
+            scope: "negative_nancy".into(),
+            topic: "Queue".into(),
+            ..Default::default()
+        },
+    );
+    let main = saved.split(result::APPENDIX_HEADING).next().unwrap();
+    assert!(main.contains("## Durable queue"));
+    assert!(
+        main.find("Use a durable queue.").unwrap() < main.find("### Risks still open").unwrap()
+    );
+    assert!(main.contains("**Burst overload:** No capacity limit. Raised by alpha, beta. Capacity evidence is not available."), "{main}");
+    assert!(
+        !main.contains("R1") && !main.contains("/internal/") && !main.contains("round 2"),
+        "{main}"
+    );
+}
+
+#[test]
+fn resaving_a_legacy_prd_moves_its_serialized_input_out_of_the_deliverable() {
+    let record = serde_json::json!({"id":"F1","source":"01900000-0000-7000-8000-000000000001","detail":{"title":"Stale writes","exploit":"Expired workers can commit.","occurrences":[{"member":"alpha"}]},"status":"fixed","handling":"Fence result writes."});
+    let full = format!(
+        "# Queue PRD\n\nChecks passed: 4/4.\n\n**End result:** Original question:\nQueue\n\nCurrent best version:\n## Original plan\n\nFinding ledger (fixed, surviving and deliberately accepted):\n\nSaved evidence 1:\n{record}\n**Starting point:** Not stated.\n\n## Overview\nA durable queue with fenced workers.\n\n## Definition of done\n- Stale workers cannot commit.\n\n## Milestones\nBuild the queue.\n\n## Appendix\n\n### Checks\nChecks passed.\n\n## Full contest record\n"
+    );
+    let saved = result::render(
+        &full,
+        ContestKind::BassAckwardsPrd,
+        &ResultMeta {
+            label: "PRD".into(),
+            scope: "bass_ackwards_prd".into(),
+            topic: "Queue".into(),
+            ..Default::default()
+        },
+    );
+    assert!(saved.starts_with("# Queue PRD\n\nA durable queue with fenced workers."));
+    let opening = saved.lines().take(20).collect::<Vec<_>>().join("\n");
+    assert!(
+        !opening.contains('{') && !opening.contains("01900000") && !opening.contains("<!--"),
+        "{opening}"
+    );
+    assert!(saved.contains("## Requirements") && saved.contains("## Risks addressed"));
+    assert!(
+        saved.contains("**Stale writes:**")
+            && saved.contains("Raised by alpha. Fence result writes.")
+    );
+    assert!(!saved.contains("Original plan") && !saved.contains("Saved evidence 1"));
+}
+
+#[test]
+fn partial_prd_keeps_its_machine_source_record_in_the_collapsed_appendix() {
+    let source = serde_json::json!({"endResult":"Saved evidence 1:\n{\"source\":\"01900000-0000-7000-8000-000000000001\"}"});
+    let full = format!(
+        "# Bass ackwards PRD\n\nNo PRD saved. State: stopped.\n\n## Full contest record\n\n### bass_ackwards_prd.setup\n\n```json\n{source}\n```\n"
+    );
+    let saved = result::render(&full, ContestKind::BassAckwardsPrd, &meta(true));
+    let (main, appendix) = saved.split_once(result::APPENDIX_HEADING).unwrap();
+    assert!(main.starts_with("# ") && main.contains("PARTIAL"));
+    assert!(
+        !main.contains('{') && !main.contains("Saved evidence") && !main.contains("01900000"),
+        "{main}"
+    );
+    assert!(
+        appendix.contains("<details>")
+            && appendix.contains("```json")
+            && appendix.contains("01900000-0000-7000-8000-000000000001")
+    );
 }

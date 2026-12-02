@@ -1,0 +1,39 @@
+{
+  "source_commit": "837c99f72629617e8a3346317c4f916356706d66",
+  "integration_commit": "d30852e071130f5146ecf025bb01ac2faba5b292",
+  "host": "dev3",
+  "exit_status": 0,
+  "cargo_build_jobs": 8,
+  "test_parallelism": "default",
+  "timeout_multiplier": 1,
+  "raw_cargo_summary_counts": {
+    "passed": 2738,
+    "failed": 0,
+    "ignored": 15
+  },
+  "summary_count": 378,
+  "elapsed": "elapsed_seconds=1040.65",
+  "build_lines": [
+    "Finished `dev` profile [unoptimized + debuginfo] target(s) in 29.57s",
+    "Finished `test` profile [unoptimized + debuginfo] target(s) in 3m 50s",
+    "Finished `dev` profile [unoptimized + debuginfo] target(s) in 16.10s",
+    "Finished `release` profile [optimized] target(s) in 1m 29s",
+    "Finished `release` profile [optimized] target(s) in 0.21s",
+    "Finished `release` profile [optimized] target(s) in 0.11s",
+    "Finished `release` profile [optimized] target(s) in 0.11s",
+    "Finished `release` profile [optimized] target(s) in 0.11s",
+    "Finished `release` profile [optimized] target(s) in 0.11s",
+    "Finished `release` profile [optimized] target(s) in 0.11s",
+    "Finished `release` profile [optimized] target(s) in 0.11s",
+    "Finished `release` profile [optimized] target(s) in 0.11s",
+    "Finished `release` profile [optimized] target(s) in 0.11s",
+    "Finished `release` profile [optimized] target(s) in 0.11s",
+    "Finished `release` profile [optimized] target(s) in 0.11s",
+    "Finished `release` profile [optimized] target(s) in 0.11s",
+    "Finished `release` profile [optimized] target(s) in 0.11s",
+    "Finished `release` profile [optimized] target(s) in 0.12s",
+    "Finished `release` profile [optimized] target(s) in 0.12s",
+    "Finished `release` profile [optimized] target(s) in 0.11s"
+  ],
+  "command": "env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG bash -c 'cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast'"
+}

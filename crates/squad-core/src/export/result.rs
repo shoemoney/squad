@@ -13,7 +13,7 @@ pub use squad_agents::agents::tournament::{
 use squad_protocol::ContestKind;
 use std::fmt::Write;
 
-/// First line of a `/save` file; `/export` output starts with [`EXPORT_NOTE`].
+/// Metadata prefix used only by the full-evidence `/export` file.
 pub const EXPORT_NOTE_PREFIX: &str = "<!-- Squad /export";
 pub const PARTIAL_LABEL: &str = "PARTIAL — stopped before completion";
 
@@ -23,15 +23,8 @@ pub fn export_note() -> String {
         "{EXPORT_NOTE_PREFIX} · complete transcript and evidence. For the shareable result, run /save. -->\n"
     )
 }
-/// The same promise, for `/save` output.
-pub fn save_note(scope: &str) -> String {
-    format!(
-        "<!-- Squad /save · shareable result. For the complete transcript and evidence, run /export {scope} in the original room for its latest contest; see the appendix for this exact contest. -->\n"
-    )
-}
-
 /// Run facts the exporter cannot see; the caller reads them from its session.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct ResultMeta {
     /// Capitalised mode name, such as `Survey`.
     pub label: String,
@@ -1003,6 +996,98 @@ fn negotiate(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     })
 }
 
+fn negative_nancy(doc: &Doc, _meta: &ResultMeta) -> Option<Parts> {
+    let at = doc
+        .preamble
+        .find("Reasons this will fail")
+        .map(|i| &doc.preamble[i..])?;
+    let summary = at
+        .lines()
+        .skip(1)
+        .find(|l| !l.trim().is_empty())
+        .unwrap_or("Review the surviving failure reasons before using the revision.")
+        .to_owned();
+    let stop = doc.index("Target snapshot").unwrap_or(doc.secs.len());
+    let mut addressed = String::new();
+    let mut open = String::new();
+    // The revised plan can contain its own Markdown headings, so it may span
+    // several parsed sections (or the preamble when there are no findings).
+    let source = format!(
+        "{}{}",
+        doc.preamble,
+        doc.secs
+            .iter()
+            .map(|s| { format!("{} {}\n{}", "#".repeat(s.level), s.title, s.body) })
+            .collect::<String>()
+    );
+    let (plan, dispositions) = source
+        .split_once("REVISED PLAN\n\n")
+        .map(|(_, tail)| {
+            tail.split_once("\n\nWhat the revision fixed\n")
+                .unwrap_or((tail, ""))
+        })
+        .unwrap_or(("No revised plan recorded.", ""));
+    for section in &doc.secs[..stop] {
+        let fields = section.title.split(" · ").collect::<Vec<_>>();
+        if fields.len() < 5 {
+            continue;
+        }
+        let mut members = std::collections::BTreeSet::new();
+        let mut evidence = None;
+        for line in section.body.lines().take_while(|l| *l != "REVISED PLAN") {
+            if let Some((member, rest)) = line.strip_prefix("- @").and_then(|l| l.split_once(',')) {
+                members.insert(member);
+                if evidence.is_none() {
+                    evidence = rest.split_once(": ").map(|(_, text)| text);
+                }
+            }
+        }
+        let prefix = format!("- {} · ", fields[1]);
+        let handling = dispositions
+            .lines()
+            .find(|l| l.starts_with(&prefix))
+            .and_then(|l| l.split_once(": ").map(|(_, why)| why))
+            .unwrap_or("Unresolved; verify before release.");
+        let who = if members.is_empty() {
+            String::new()
+        } else {
+            format!(
+                " Raised by {}.",
+                members.into_iter().collect::<Vec<_>>().join(", ")
+            )
+        };
+        let line = format!(
+            "- **{}:** {}{who} {handling}\n",
+            fields[2],
+            evidence.unwrap_or("Review before release.")
+        );
+        if fields[4].to_lowercase().contains("fixed") {
+            addressed.push_str(&line);
+        } else {
+            open.push_str(&line);
+        }
+    }
+    if addressed.is_empty() {
+        addressed.push_str("- None recorded.\n");
+    }
+    if open.is_empty() {
+        open.push_str("- None recorded.\n");
+    }
+    let body = format!(
+        "### Revised plan\n\n{}\n\n### Risks addressed\n\n{addressed}\n### Risks still open\n\n{open}",
+        clean(plan)
+    );
+    let appendix = doc
+        .find("Target snapshot")
+        .map(|s| sec_md(s, 0))
+        .unwrap_or_default();
+    Some(Parts {
+        summary,
+        body: squeeze(&body),
+        appendix,
+    })
+}
+
 fn blow_it_up(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     let h1_body = &doc.preamble;
     let at = h1_body.find("WHAT SURVIVED").map(|i| &h1_body[i..])?;
@@ -1261,7 +1346,8 @@ fn partial(doc: &Doc, meta: &ResultMeta) -> Parts {
     let min = doc.secs.iter().map(|s| s.level).min().unwrap_or(3);
     let shift = 3usize.saturating_sub(min);
     let mut body = clean(&doc.preamble);
-    for s in &doc.secs {
+    let evidence_at = doc.index("Full contest record").unwrap_or(doc.secs.len());
+    for s in &doc.secs[..evidence_at] {
         if s.title == "Squad transcript" {
             body.push_str("\n\n");
             body.push_str(&clean(&s.body));
@@ -1287,7 +1373,10 @@ fn partial(doc: &Doc, meta: &ResultMeta) -> Parts {
             meta.label.to_lowercase()
         ),
         body: squeeze(&body),
-        appendix: String::new(),
+        appendix: doc.secs[evidence_at..]
+            .iter()
+            .map(|s| format!("{} {}\n\n{}\n", "#".repeat(s.level.max(3)), s.title, s.body))
+            .collect(),
     }
 }
 
@@ -1317,6 +1406,7 @@ fn parts(kind: ContestKind, doc: &Doc, meta: &ResultMeta) -> Option<Parts> {
         ContestKind::Decide => decide(doc, meta),
         ContestKind::Negotiate => negotiate(doc, meta),
         ContestKind::BlowItUp => blow_it_up(doc, meta),
+        ContestKind::NegativeNancy => negative_nancy(doc, meta),
         ContestKind::Rank => rank(doc, meta),
         ContestKind::Readback => readback(doc, meta),
         ContestKind::Debugging => debugging(doc, meta),
@@ -1345,6 +1435,8 @@ fn strip_saved_line(full: &str) -> &str {
 /// whole, cleaned of JSON, rather than dropped.
 pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
     let mut doc = parse(strip_saved_line(strip_note(full)));
+    doc.secs
+        .retain(|s| s.title != "Saved follow-up raw evidence");
     // Provider evidence is already sanitized at transport. Keep its original
     // text in the appendix instead of turning raw JSON into a cleaned summary.
     let diagnostics = if kind == ContestKind::Tournament {
@@ -1359,10 +1451,63 @@ pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
             .retain(|s| !s.title.starts_with("Provider diagnostic ·"));
     }
     let parts = parts(kind, &doc, meta).unwrap_or_else(|| unrecognised(&doc, meta));
-    let mut rendered = compose(parts, meta);
+    let mut rendered = if kind == ContestKind::BassAckwardsPrd
+        && !meta.partial
+        && doc.index("Appendix").is_some()
+    {
+        let mut prd = String::new();
+        let legacy = doc
+            .secs
+            .first()
+            .is_some_and(|s| s.body.contains("**End result:**"));
+        if legacy {
+            let overview = doc.secs.iter().rposition(|s| s.title == "Overview");
+            if let Some(start) = overview {
+                let _ = write!(
+                    prd,
+                    "# {}\n\n{}\n\n",
+                    doc.secs[0].title,
+                    clean(&doc.secs[start].body)
+                );
+                for sec in doc.secs[start..]
+                    .iter()
+                    .take_while(|s| s.title != "Appendix")
+                {
+                    prd.push_str(&sec_md(sec, 0));
+                    if sec.title == "Overview"
+                        && doc.find("Requirements").is_none()
+                        && let Some(done) = doc.find("Definition of done")
+                    {
+                        let _ = write!(prd, "## Requirements\n\n{}\n\n", clean(&done.body));
+                    }
+                }
+                prd.push_str(&super::bass_ackwards_prd::readable_risks(full));
+            } else {
+                let _ = write!(
+                    prd,
+                    "# {}\n\nThis legacy PRD has no recorded Overview. Inspect the complete evidence before using it.\n\n",
+                    doc.secs[0].title
+                );
+            }
+        } else {
+            for sec in doc.secs.iter().take_while(|s| s.title != "Appendix") {
+                prd.push_str(&sec_md(sec, 0));
+            }
+        }
+        // Preserve the provenance appendix generated by the shared composer.
+        let wrapped = compose(parts, meta);
+        if let Some((_, provenance)) = wrapped.split_once("## How this was produced") {
+            prd.push_str("## How this was produced");
+            prd.push_str(provenance);
+        }
+        prd
+    } else {
+        compose(parts, meta)
+    };
     for raw in diagnostics {
-        rendered.push_str(&raw);
-        rendered.push('\n');
+        if let Some(at) = rendered.rfind("</details>") {
+            rendered.insert_str(at, &format!("{raw}\n"));
+        }
     }
     rendered
 }
@@ -1388,8 +1533,13 @@ pub fn render_answers(answers: &str, meta: &ResultMeta) -> String {
 }
 
 fn compose(parts: Parts, meta: &ResultMeta) -> String {
-    let topic = trunc(&shorten_uuids(&meta.topic.replace('`', "")), 110);
-    let mut out = save_note(&meta.scope);
+    let topic = meta
+        .topic
+        .strip_prefix("Original question:\n")
+        .and_then(|text| text.split("\n\n").next())
+        .unwrap_or(&meta.topic);
+    let topic = trunc(&shorten_uuids(&topic.replace('`', "")), 110);
+    let mut out = String::new();
     let _ = write!(out, "# {}: {topic}\n\n", meta.label);
     if meta.partial {
         let _ = write!(
@@ -1467,7 +1617,7 @@ fn compose(parts: Parts, meta: &ResultMeta) -> String {
         "- **Session:** {}",
         session.as_deref().unwrap_or("not recorded")
     );
-    out.push_str("\n## Appendix: evidence and provenance\n\n");
+    out.push_str("\n## Appendix: evidence and provenance\n\n<details>\n<summary>Evidence and provenance</summary>\n\n");
     if let Some(id) = &meta.contest_id {
         let _ = writeln!(out, "- **Contest ID:** `{id}`");
     }
@@ -1484,6 +1634,7 @@ fn compose(parts: Parts, meta: &ResultMeta) -> String {
         out.push_str(appendix);
         out.push('\n');
     }
+    out.push_str("\n</details>\n");
     out
 }
 

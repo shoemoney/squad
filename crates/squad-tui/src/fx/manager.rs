@@ -290,8 +290,9 @@ impl<C: Clock> FxManager<C> {
         let now = self.clock.now();
         self.protected.clone_from(&ctx.protected);
         self.streams = ctx.streams;
-        self.periodic =
-            ctx.spinners || (!self.policy().snap && (ctx.daily_spend_pulse || ctx.pending_pick));
+        // A pending pick is state, not an animation. Registered candidate
+        // effects already wake through `active` while they are changing.
+        self.periodic = ctx.spinners || (!self.policy().snap && ctx.daily_spend_pulse);
         self.ambience = ctx.ambience;
         if !ctx.pending_pick {
             self.active

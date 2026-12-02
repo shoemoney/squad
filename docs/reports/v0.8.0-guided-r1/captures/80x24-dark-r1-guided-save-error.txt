@@ -1,0 +1,24 @@
+🏆 Congratulations! Gemma 26B is your champion.
+0 findings remain · 0 fixed
+No saved result yet. Choose Save what exists to retry.
+Now what?
+Permission denied saving /tmp/squad-onramp-hzff48bc/case-16/home/design-a-save-…
+[Tournament] → Blow it up → Patch → Negative Nancy → PRD
+
+Keep going
+  1. [b] 💣 Blow it up · free: Everyone attacks the plan; keep the holes that s…
+  2. [n] !  Negative Nancy · free: Every model lists why it fails; revise, repe…
+  3. [p] ✎  Patch the holes · free: No surviving findings yet. Run an attack, w…
+  4. [g] ♨  Grill the plan · free: Cross-examine the current final plan
+  5. [f] ⚒  Forge it · free: Merge all final accepted entries
+  6. [r] ↻  Rematch · free: Same prompt, same models, run it again
+  7. [a] ?  Ask the champion · free: One-on-one chat about the plan
+> 8. [s] ↓  Save what exists · free: Retry saving the result to disk
+
+Finish
+  9. [w] ▤  Write the PRD (build spec) · free: Turn everything so far into a bu…
+  -. [q] →  Back to the room · free
+
+
+↑/↓ choose · Enter select · q/Esc: back to the room · Ctrl+C: exit Squad
+Ctrl+P palette · $ modes / @ model / F1 help: normal prompt; result kept

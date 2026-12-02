@@ -1,0 +1,2224 @@
+[
+  {
+    "case": "21-guided-start",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-21-guided-start.txt",
+      "80x24-dark-21-guided-start.png",
+      "80x24-dark-21-guided-start.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter"
+    ],
+    "commit": "398b4a0ea19a906e30ae9fc1ee0f7d4da1ebdf3b",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-gefw3k5l/case-1/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-gefw3k5l/case-1/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-gefw3k5l/case-1/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:38177/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:38177/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:38177/test-catalog/catalog.json",
+        "/home/shoemoney/.t3/worktrees/Squad/feat-v0.8.0-start-menu--7ba2fd32e047ab31/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-gefw3k5l/case-1/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-gefw3k5l/case-1/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-gefw3k5l/case-1/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "21-guided-build",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-21-guided-build.txt",
+      "80x24-dark-21-guided-build.png",
+      "80x24-dark-21-guided-build.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p"
+    ],
+    "commit": "398b4a0ea19a906e30ae9fc1ee0f7d4da1ebdf3b",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-gefw3k5l/case-1/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-gefw3k5l/case-1/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-gefw3k5l/case-1/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:38177/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:38177/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:38177/test-catalog/catalog.json",
+        "/home/shoemoney/.t3/worktrees/Squad/feat-v0.8.0-start-menu--7ba2fd32e047ab31/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-gefw3k5l/case-1/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-gefw3k5l/case-1/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-gefw3k5l/case-1/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "21-guided-input",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-21-guided-input.txt",
+      "80x24-dark-21-guided-input.png",
+      "80x24-dark-21-guided-input.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter"
+    ],
+    "commit": "398b4a0ea19a906e30ae9fc1ee0f7d4da1ebdf3b",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-gefw3k5l/case-1/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-gefw3k5l/case-1/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-gefw3k5l/case-1/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:38177/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:38177/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:38177/test-catalog/catalog.json",
+        "/home/shoemoney/.t3/worktrees/Squad/feat-v0.8.0-start-menu--7ba2fd32e047ab31/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-gefw3k5l/case-1/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-gefw3k5l/case-1/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-gefw3k5l/case-1/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "21-guided-participants",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-21-guided-participants.txt",
+      "80x24-dark-21-guided-participants.png",
+      "80x24-dark-21-guided-participants.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Propose a service"
+      },
+      "Enter"
+    ],
+    "commit": "398b4a0ea19a906e30ae9fc1ee0f7d4da1ebdf3b",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-gefw3k5l/case-1/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-gefw3k5l/case-1/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-gefw3k5l/case-1/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:38177/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:38177/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:38177/test-catalog/catalog.json",
+        "/home/shoemoney/.t3/worktrees/Squad/feat-v0.8.0-start-menu--7ba2fd32e047ab31/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-gefw3k5l/case-1/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-gefw3k5l/case-1/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-gefw3k5l/case-1/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "21-guided-break",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-21-guided-break.txt",
+      "80x24-dark-21-guided-break.png",
+      "80x24-dark-21-guided-break.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Propose a service"
+      },
+      "Enter",
+      "Escape",
+      "Escape",
+      "q",
+      "b"
+    ],
+    "commit": "398b4a0ea19a906e30ae9fc1ee0f7d4da1ebdf3b",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-gefw3k5l/case-1/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-gefw3k5l/case-1/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-gefw3k5l/case-1/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:38177/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:38177/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:38177/test-catalog/catalog.json",
+        "/home/shoemoney/.t3/worktrees/Squad/feat-v0.8.0-start-menu--7ba2fd32e047ab31/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-gefw3k5l/case-1/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-gefw3k5l/case-1/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-gefw3k5l/case-1/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "21-guided-expert",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-21-guided-expert.txt",
+      "80x24-dark-21-guided-expert.png",
+      "80x24-dark-21-guided-expert.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Propose a service"
+      },
+      "Enter",
+      "Escape",
+      "Escape",
+      "q",
+      "b",
+      "q",
+      "C-g"
+    ],
+    "commit": "398b4a0ea19a906e30ae9fc1ee0f7d4da1ebdf3b",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-gefw3k5l/case-1/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-gefw3k5l/case-1/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-gefw3k5l/case-1/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:38177/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:38177/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:38177/test-catalog/catalog.json",
+        "/home/shoemoney/.t3/worktrees/Squad/feat-v0.8.0-start-menu--7ba2fd32e047ab31/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-gefw3k5l/case-1/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-gefw3k5l/case-1/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-gefw3k5l/case-1/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "21-guided-offer",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-21-guided-offer.txt",
+      "80x24-dark-21-guided-offer.png",
+      "80x24-dark-21-guided-offer.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Propose a service"
+      },
+      "Enter",
+      "Escape",
+      "Escape",
+      "q",
+      "b",
+      "q",
+      "C-g",
+      "C-g",
+      "Escape",
+      "C-u",
+      {
+        "paste": "@all $survey Why test software? Trial 1"
+      },
+      "Enter",
+      "C-u",
+      {
+        "paste": "@all $survey Why test software? Trial 2"
+      },
+      "Enter",
+      "C-u",
+      {
+        "paste": "@all $survey Why test software? Trial 3"
+      },
+      "Enter"
+    ],
+    "commit": "398b4a0ea19a906e30ae9fc1ee0f7d4da1ebdf3b",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-gefw3k5l/case-1/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-gefw3k5l/case-1/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-gefw3k5l/case-1/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:38177/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:38177/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:38177/test-catalog/catalog.json",
+        "/home/shoemoney/.t3/worktrees/Squad/feat-v0.8.0-start-menu--7ba2fd32e047ab31/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-gefw3k5l/case-1/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-gefw3k5l/case-1/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-gefw3k5l/case-1/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "21-guided-start",
+    "size": "80x24",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-light-21-guided-start.txt",
+      "80x24-light-21-guided-start.png",
+      "80x24-light-21-guided-start.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter"
+    ],
+    "commit": "398b4a0ea19a906e30ae9fc1ee0f7d4da1ebdf3b",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-gefw3k5l/case-2/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-gefw3k5l/case-2/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-gefw3k5l/case-2/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:38177/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:38177/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:38177/test-catalog/catalog.json",
+        "/home/shoemoney/.t3/worktrees/Squad/feat-v0.8.0-start-menu--7ba2fd32e047ab31/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-gefw3k5l/case-2/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-gefw3k5l/case-2/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-gefw3k5l/case-2/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "21-guided-build",
+    "size": "80x24",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-light-21-guided-build.txt",
+      "80x24-light-21-guided-build.png",
+      "80x24-light-21-guided-build.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p"
+    ],
+    "commit": "398b4a0ea19a906e30ae9fc1ee0f7d4da1ebdf3b",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-gefw3k5l/case-2/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-gefw3k5l/case-2/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-gefw3k5l/case-2/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:38177/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:38177/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:38177/test-catalog/catalog.json",
+        "/home/shoemoney/.t3/worktrees/Squad/feat-v0.8.0-start-menu--7ba2fd32e047ab31/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-gefw3k5l/case-2/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-gefw3k5l/case-2/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-gefw3k5l/case-2/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "21-guided-input",
+    "size": "80x24",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-light-21-guided-input.txt",
+      "80x24-light-21-guided-input.png",
+      "80x24-light-21-guided-input.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter"
+    ],
+    "commit": "398b4a0ea19a906e30ae9fc1ee0f7d4da1ebdf3b",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-gefw3k5l/case-2/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-gefw3k5l/case-2/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-gefw3k5l/case-2/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:38177/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:38177/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:38177/test-catalog/catalog.json",
+        "/home/shoemoney/.t3/worktrees/Squad/feat-v0.8.0-start-menu--7ba2fd32e047ab31/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-gefw3k5l/case-2/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-gefw3k5l/case-2/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-gefw3k5l/case-2/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "21-guided-participants",
+    "size": "80x24",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-light-21-guided-participants.txt",
+      "80x24-light-21-guided-participants.png",
+      "80x24-light-21-guided-participants.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Propose a service"
+      },
+      "Enter"
+    ],
+    "commit": "398b4a0ea19a906e30ae9fc1ee0f7d4da1ebdf3b",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-gefw3k5l/case-2/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-gefw3k5l/case-2/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-gefw3k5l/case-2/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:38177/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:38177/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:38177/test-catalog/catalog.json",
+        "/home/shoemoney/.t3/worktrees/Squad/feat-v0.8.0-start-menu--7ba2fd32e047ab31/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-gefw3k5l/case-2/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-gefw3k5l/case-2/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-gefw3k5l/case-2/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "21-guided-break",
+    "size": "80x24",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-light-21-guided-break.txt",
+      "80x24-light-21-guided-break.png",
+      "80x24-light-21-guided-break.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Propose a service"
+      },
+      "Enter",
+      "Escape",
+      "Escape",
+      "q",
+      "b"
+    ],
+    "commit": "398b4a0ea19a906e30ae9fc1ee0f7d4da1ebdf3b",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-gefw3k5l/case-2/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-gefw3k5l/case-2/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-gefw3k5l/case-2/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:38177/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:38177/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:38177/test-catalog/catalog.json",
+        "/home/shoemoney/.t3/worktrees/Squad/feat-v0.8.0-start-menu--7ba2fd32e047ab31/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-gefw3k5l/case-2/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-gefw3k5l/case-2/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-gefw3k5l/case-2/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "21-guided-expert",
+    "size": "80x24",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-light-21-guided-expert.txt",
+      "80x24-light-21-guided-expert.png",
+      "80x24-light-21-guided-expert.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Propose a service"
+      },
+      "Enter",
+      "Escape",
+      "Escape",
+      "q",
+      "b",
+      "q",
+      "C-g"
+    ],
+    "commit": "398b4a0ea19a906e30ae9fc1ee0f7d4da1ebdf3b",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-gefw3k5l/case-2/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-gefw3k5l/case-2/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-gefw3k5l/case-2/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:38177/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:38177/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:38177/test-catalog/catalog.json",
+        "/home/shoemoney/.t3/worktrees/Squad/feat-v0.8.0-start-menu--7ba2fd32e047ab31/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-gefw3k5l/case-2/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-gefw3k5l/case-2/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-gefw3k5l/case-2/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "21-guided-offer",
+    "size": "80x24",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-light-21-guided-offer.txt",
+      "80x24-light-21-guided-offer.png",
+      "80x24-light-21-guided-offer.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Propose a service"
+      },
+      "Enter",
+      "Escape",
+      "Escape",
+      "q",
+      "b",
+      "q",
+      "C-g",
+      "C-g",
+      "Escape",
+      "C-u",
+      {
+        "paste": "@all $survey Why test software? Trial 1"
+      },
+      "Enter",
+      "C-u",
+      {
+        "paste": "@all $survey Why test software? Trial 2"
+      },
+      "Enter",
+      "C-u",
+      {
+        "paste": "@all $survey Why test software? Trial 3"
+      },
+      "Enter"
+    ],
+    "commit": "398b4a0ea19a906e30ae9fc1ee0f7d4da1ebdf3b",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-gefw3k5l/case-2/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-gefw3k5l/case-2/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-gefw3k5l/case-2/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:38177/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:38177/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:38177/test-catalog/catalog.json",
+        "/home/shoemoney/.t3/worktrees/Squad/feat-v0.8.0-start-menu--7ba2fd32e047ab31/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-gefw3k5l/case-2/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-gefw3k5l/case-2/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-gefw3k5l/case-2/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "21-guided-start",
+    "size": "80x24",
+    "theme": "mono",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-mono-21-guided-start.txt",
+      "80x24-mono-21-guided-start.png",
+      "80x24-mono-21-guided-start.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter"
+    ],
+    "commit": "398b4a0ea19a906e30ae9fc1ee0f7d4da1ebdf3b",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-gefw3k5l/case-3/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-gefw3k5l/case-3/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-gefw3k5l/case-3/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=mono",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:38177/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:38177/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:38177/test-catalog/catalog.json",
+        "NO_COLOR=1",
+        "/home/shoemoney/.t3/worktrees/Squad/feat-v0.8.0-start-menu--7ba2fd32e047ab31/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-gefw3k5l/case-3/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-gefw3k5l/case-3/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-gefw3k5l/case-3/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "21-guided-build",
+    "size": "80x24",
+    "theme": "mono",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-mono-21-guided-build.txt",
+      "80x24-mono-21-guided-build.png",
+      "80x24-mono-21-guided-build.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p"
+    ],
+    "commit": "398b4a0ea19a906e30ae9fc1ee0f7d4da1ebdf3b",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-gefw3k5l/case-3/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-gefw3k5l/case-3/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-gefw3k5l/case-3/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=mono",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:38177/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:38177/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:38177/test-catalog/catalog.json",
+        "NO_COLOR=1",
+        "/home/shoemoney/.t3/worktrees/Squad/feat-v0.8.0-start-menu--7ba2fd32e047ab31/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-gefw3k5l/case-3/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-gefw3k5l/case-3/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-gefw3k5l/case-3/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "21-guided-input",
+    "size": "80x24",
+    "theme": "mono",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-mono-21-guided-input.txt",
+      "80x24-mono-21-guided-input.png",
+      "80x24-mono-21-guided-input.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter"
+    ],
+    "commit": "398b4a0ea19a906e30ae9fc1ee0f7d4da1ebdf3b",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-gefw3k5l/case-3/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-gefw3k5l/case-3/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-gefw3k5l/case-3/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=mono",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:38177/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:38177/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:38177/test-catalog/catalog.json",
+        "NO_COLOR=1",
+        "/home/shoemoney/.t3/worktrees/Squad/feat-v0.8.0-start-menu--7ba2fd32e047ab31/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-gefw3k5l/case-3/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-gefw3k5l/case-3/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-gefw3k5l/case-3/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "21-guided-participants",
+    "size": "80x24",
+    "theme": "mono",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-mono-21-guided-participants.txt",
+      "80x24-mono-21-guided-participants.png",
+      "80x24-mono-21-guided-participants.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Propose a service"
+      },
+      "Enter"
+    ],
+    "commit": "398b4a0ea19a906e30ae9fc1ee0f7d4da1ebdf3b",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-gefw3k5l/case-3/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-gefw3k5l/case-3/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-gefw3k5l/case-3/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=mono",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:38177/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:38177/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:38177/test-catalog/catalog.json",
+        "NO_COLOR=1",
+        "/home/shoemoney/.t3/worktrees/Squad/feat-v0.8.0-start-menu--7ba2fd32e047ab31/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-gefw3k5l/case-3/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-gefw3k5l/case-3/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-gefw3k5l/case-3/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "21-guided-break",
+    "size": "80x24",
+    "theme": "mono",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-mono-21-guided-break.txt",
+      "80x24-mono-21-guided-break.png",
+      "80x24-mono-21-guided-break.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Propose a service"
+      },
+      "Enter",
+      "Escape",
+      "Escape",
+      "q",
+      "b"
+    ],
+    "commit": "398b4a0ea19a906e30ae9fc1ee0f7d4da1ebdf3b",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-gefw3k5l/case-3/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-gefw3k5l/case-3/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-gefw3k5l/case-3/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=mono",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:38177/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:38177/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:38177/test-catalog/catalog.json",
+        "NO_COLOR=1",
+        "/home/shoemoney/.t3/worktrees/Squad/feat-v0.8.0-start-menu--7ba2fd32e047ab31/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-gefw3k5l/case-3/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-gefw3k5l/case-3/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-gefw3k5l/case-3/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "21-guided-expert",
+    "size": "80x24",
+    "theme": "mono",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-mono-21-guided-expert.txt",
+      "80x24-mono-21-guided-expert.png",
+      "80x24-mono-21-guided-expert.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Propose a service"
+      },
+      "Enter",
+      "Escape",
+      "Escape",
+      "q",
+      "b",
+      "q",
+      "C-g"
+    ],
+    "commit": "398b4a0ea19a906e30ae9fc1ee0f7d4da1ebdf3b",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-gefw3k5l/case-3/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-gefw3k5l/case-3/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-gefw3k5l/case-3/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=mono",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:38177/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:38177/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:38177/test-catalog/catalog.json",
+        "NO_COLOR=1",
+        "/home/shoemoney/.t3/worktrees/Squad/feat-v0.8.0-start-menu--7ba2fd32e047ab31/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-gefw3k5l/case-3/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-gefw3k5l/case-3/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-gefw3k5l/case-3/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "21-guided-offer",
+    "size": "80x24",
+    "theme": "mono",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-mono-21-guided-offer.txt",
+      "80x24-mono-21-guided-offer.png",
+      "80x24-mono-21-guided-offer.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Propose a service"
+      },
+      "Enter",
+      "Escape",
+      "Escape",
+      "q",
+      "b",
+      "q",
+      "C-g",
+      "C-g",
+      "Escape",
+      "C-u",
+      {
+        "paste": "@all $survey Why test software? Trial 1"
+      },
+      "Enter",
+      "C-u",
+      {
+        "paste": "@all $survey Why test software? Trial 2"
+      },
+      "Enter",
+      "C-u",
+      {
+        "paste": "@all $survey Why test software? Trial 3"
+      },
+      "Enter"
+    ],
+    "commit": "398b4a0ea19a906e30ae9fc1ee0f7d4da1ebdf3b",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-gefw3k5l/case-3/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-gefw3k5l/case-3/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-gefw3k5l/case-3/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=mono",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:38177/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:38177/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:38177/test-catalog/catalog.json",
+        "NO_COLOR=1",
+        "/home/shoemoney/.t3/worktrees/Squad/feat-v0.8.0-start-menu--7ba2fd32e047ab31/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-gefw3k5l/case-3/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-gefw3k5l/case-3/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-gefw3k5l/case-3/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "21-guided-start",
+    "size": "140x42",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-dark-21-guided-start.txt",
+      "140x42-dark-21-guided-start.png",
+      "140x42-dark-21-guided-start.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter"
+    ],
+    "commit": "398b4a0ea19a906e30ae9fc1ee0f7d4da1ebdf3b",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-gefw3k5l/case-4/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-gefw3k5l/case-4/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-gefw3k5l/case-4/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:38177/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:38177/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:38177/test-catalog/catalog.json",
+        "/home/shoemoney/.t3/worktrees/Squad/feat-v0.8.0-start-menu--7ba2fd32e047ab31/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-gefw3k5l/case-4/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-gefw3k5l/case-4/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-gefw3k5l/case-4/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "21-guided-build",
+    "size": "140x42",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-dark-21-guided-build.txt",
+      "140x42-dark-21-guided-build.png",
+      "140x42-dark-21-guided-build.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p"
+    ],
+    "commit": "398b4a0ea19a906e30ae9fc1ee0f7d4da1ebdf3b",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-gefw3k5l/case-4/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-gefw3k5l/case-4/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-gefw3k5l/case-4/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:38177/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:38177/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:38177/test-catalog/catalog.json",
+        "/home/shoemoney/.t3/worktrees/Squad/feat-v0.8.0-start-menu--7ba2fd32e047ab31/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-gefw3k5l/case-4/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-gefw3k5l/case-4/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-gefw3k5l/case-4/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "21-guided-input",
+    "size": "140x42",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-dark-21-guided-input.txt",
+      "140x42-dark-21-guided-input.png",
+      "140x42-dark-21-guided-input.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter"
+    ],
+    "commit": "398b4a0ea19a906e30ae9fc1ee0f7d4da1ebdf3b",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-gefw3k5l/case-4/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-gefw3k5l/case-4/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-gefw3k5l/case-4/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:38177/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:38177/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:38177/test-catalog/catalog.json",
+        "/home/shoemoney/.t3/worktrees/Squad/feat-v0.8.0-start-menu--7ba2fd32e047ab31/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-gefw3k5l/case-4/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-gefw3k5l/case-4/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-gefw3k5l/case-4/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "21-guided-participants",
+    "size": "140x42",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-dark-21-guided-participants.txt",
+      "140x42-dark-21-guided-participants.png",
+      "140x42-dark-21-guided-participants.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Propose a service"
+      },
+      "Enter"
+    ],
+    "commit": "398b4a0ea19a906e30ae9fc1ee0f7d4da1ebdf3b",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-gefw3k5l/case-4/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-gefw3k5l/case-4/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-gefw3k5l/case-4/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:38177/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:38177/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:38177/test-catalog/catalog.json",
+        "/home/shoemoney/.t3/worktrees/Squad/feat-v0.8.0-start-menu--7ba2fd32e047ab31/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-gefw3k5l/case-4/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-gefw3k5l/case-4/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-gefw3k5l/case-4/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "21-guided-break",
+    "size": "140x42",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-dark-21-guided-break.txt",
+      "140x42-dark-21-guided-break.png",
+      "140x42-dark-21-guided-break.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Propose a service"
+      },
+      "Enter",
+      "Escape",
+      "Escape",
+      "q",
+      "b"
+    ],
+    "commit": "398b4a0ea19a906e30ae9fc1ee0f7d4da1ebdf3b",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-gefw3k5l/case-4/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-gefw3k5l/case-4/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-gefw3k5l/case-4/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:38177/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:38177/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:38177/test-catalog/catalog.json",
+        "/home/shoemoney/.t3/worktrees/Squad/feat-v0.8.0-start-menu--7ba2fd32e047ab31/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-gefw3k5l/case-4/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-gefw3k5l/case-4/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-gefw3k5l/case-4/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "21-guided-expert",
+    "size": "140x42",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-dark-21-guided-expert.txt",
+      "140x42-dark-21-guided-expert.png",
+      "140x42-dark-21-guided-expert.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Propose a service"
+      },
+      "Enter",
+      "Escape",
+      "Escape",
+      "q",
+      "b",
+      "q",
+      "C-g"
+    ],
+    "commit": "398b4a0ea19a906e30ae9fc1ee0f7d4da1ebdf3b",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-gefw3k5l/case-4/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-gefw3k5l/case-4/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-gefw3k5l/case-4/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:38177/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:38177/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:38177/test-catalog/catalog.json",
+        "/home/shoemoney/.t3/worktrees/Squad/feat-v0.8.0-start-menu--7ba2fd32e047ab31/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-gefw3k5l/case-4/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-gefw3k5l/case-4/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-gefw3k5l/case-4/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "21-guided-offer",
+    "size": "140x42",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-dark-21-guided-offer.txt",
+      "140x42-dark-21-guided-offer.png",
+      "140x42-dark-21-guided-offer.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Propose a service"
+      },
+      "Enter",
+      "Escape",
+      "Escape",
+      "q",
+      "b",
+      "q",
+      "C-g",
+      "C-g",
+      "Escape",
+      "C-u",
+      {
+        "paste": "@all $survey Why test software? Trial 1"
+      },
+      "Enter",
+      "C-u",
+      {
+        "paste": "@all $survey Why test software? Trial 2"
+      },
+      "Enter",
+      "C-u",
+      {
+        "paste": "@all $survey Why test software? Trial 3"
+      },
+      "Enter"
+    ],
+    "commit": "398b4a0ea19a906e30ae9fc1ee0f7d4da1ebdf3b",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-gefw3k5l/case-4/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-gefw3k5l/case-4/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-gefw3k5l/case-4/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:38177/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:38177/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:38177/test-catalog/catalog.json",
+        "/home/shoemoney/.t3/worktrees/Squad/feat-v0.8.0-start-menu--7ba2fd32e047ab31/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-gefw3k5l/case-4/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-gefw3k5l/case-4/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-gefw3k5l/case-4/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "21-guided-start",
+    "size": "140x42",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-light-21-guided-start.txt",
+      "140x42-light-21-guided-start.png",
+      "140x42-light-21-guided-start.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter"
+    ],
+    "commit": "398b4a0ea19a906e30ae9fc1ee0f7d4da1ebdf3b",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-gefw3k5l/case-5/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-gefw3k5l/case-5/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-gefw3k5l/case-5/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:38177/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:38177/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:38177/test-catalog/catalog.json",
+        "/home/shoemoney/.t3/worktrees/Squad/feat-v0.8.0-start-menu--7ba2fd32e047ab31/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-gefw3k5l/case-5/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-gefw3k5l/case-5/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-gefw3k5l/case-5/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "21-guided-build",
+    "size": "140x42",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-light-21-guided-build.txt",
+      "140x42-light-21-guided-build.png",
+      "140x42-light-21-guided-build.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p"
+    ],
+    "commit": "398b4a0ea19a906e30ae9fc1ee0f7d4da1ebdf3b",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-gefw3k5l/case-5/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-gefw3k5l/case-5/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-gefw3k5l/case-5/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:38177/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:38177/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:38177/test-catalog/catalog.json",
+        "/home/shoemoney/.t3/worktrees/Squad/feat-v0.8.0-start-menu--7ba2fd32e047ab31/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-gefw3k5l/case-5/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-gefw3k5l/case-5/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-gefw3k5l/case-5/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "21-guided-input",
+    "size": "140x42",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-light-21-guided-input.txt",
+      "140x42-light-21-guided-input.png",
+      "140x42-light-21-guided-input.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter"
+    ],
+    "commit": "398b4a0ea19a906e30ae9fc1ee0f7d4da1ebdf3b",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-gefw3k5l/case-5/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-gefw3k5l/case-5/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-gefw3k5l/case-5/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:38177/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:38177/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:38177/test-catalog/catalog.json",
+        "/home/shoemoney/.t3/worktrees/Squad/feat-v0.8.0-start-menu--7ba2fd32e047ab31/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-gefw3k5l/case-5/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-gefw3k5l/case-5/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-gefw3k5l/case-5/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "21-guided-participants",
+    "size": "140x42",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-light-21-guided-participants.txt",
+      "140x42-light-21-guided-participants.png",
+      "140x42-light-21-guided-participants.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Propose a service"
+      },
+      "Enter"
+    ],
+    "commit": "398b4a0ea19a906e30ae9fc1ee0f7d4da1ebdf3b",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-gefw3k5l/case-5/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-gefw3k5l/case-5/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-gefw3k5l/case-5/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:38177/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:38177/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:38177/test-catalog/catalog.json",
+        "/home/shoemoney/.t3/worktrees/Squad/feat-v0.8.0-start-menu--7ba2fd32e047ab31/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-gefw3k5l/case-5/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-gefw3k5l/case-5/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-gefw3k5l/case-5/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "21-guided-break",
+    "size": "140x42",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-light-21-guided-break.txt",
+      "140x42-light-21-guided-break.png",
+      "140x42-light-21-guided-break.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Propose a service"
+      },
+      "Enter",
+      "Escape",
+      "Escape",
+      "q",
+      "b"
+    ],
+    "commit": "398b4a0ea19a906e30ae9fc1ee0f7d4da1ebdf3b",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-gefw3k5l/case-5/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-gefw3k5l/case-5/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-gefw3k5l/case-5/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:38177/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:38177/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:38177/test-catalog/catalog.json",
+        "/home/shoemoney/.t3/worktrees/Squad/feat-v0.8.0-start-menu--7ba2fd32e047ab31/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-gefw3k5l/case-5/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-gefw3k5l/case-5/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-gefw3k5l/case-5/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "21-guided-expert",
+    "size": "140x42",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-light-21-guided-expert.txt",
+      "140x42-light-21-guided-expert.png",
+      "140x42-light-21-guided-expert.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Propose a service"
+      },
+      "Enter",
+      "Escape",
+      "Escape",
+      "q",
+      "b",
+      "q",
+      "C-g"
+    ],
+    "commit": "398b4a0ea19a906e30ae9fc1ee0f7d4da1ebdf3b",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-gefw3k5l/case-5/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-gefw3k5l/case-5/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-gefw3k5l/case-5/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:38177/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:38177/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:38177/test-catalog/catalog.json",
+        "/home/shoemoney/.t3/worktrees/Squad/feat-v0.8.0-start-menu--7ba2fd32e047ab31/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-gefw3k5l/case-5/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-gefw3k5l/case-5/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-gefw3k5l/case-5/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "21-guided-offer",
+    "size": "140x42",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-light-21-guided-offer.txt",
+      "140x42-light-21-guided-offer.png",
+      "140x42-light-21-guided-offer.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Propose a service"
+      },
+      "Enter",
+      "Escape",
+      "Escape",
+      "q",
+      "b",
+      "q",
+      "C-g",
+      "C-g",
+      "Escape",
+      "C-u",
+      {
+        "paste": "@all $survey Why test software? Trial 1"
+      },
+      "Enter",
+      "C-u",
+      {
+        "paste": "@all $survey Why test software? Trial 2"
+      },
+      "Enter",
+      "C-u",
+      {
+        "paste": "@all $survey Why test software? Trial 3"
+      },
+      "Enter"
+    ],
+    "commit": "398b4a0ea19a906e30ae9fc1ee0f7d4da1ebdf3b",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-gefw3k5l/case-5/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-gefw3k5l/case-5/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-gefw3k5l/case-5/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:38177/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:38177/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:38177/test-catalog/catalog.json",
+        "/home/shoemoney/.t3/worktrees/Squad/feat-v0.8.0-start-menu--7ba2fd32e047ab31/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-gefw3k5l/case-5/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-gefw3k5l/case-5/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-gefw3k5l/case-5/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "21-guided-start",
+    "size": "140x42",
+    "theme": "mono",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-mono-21-guided-start.txt",
+      "140x42-mono-21-guided-start.png",
+      "140x42-mono-21-guided-start.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter"
+    ],
+    "commit": "398b4a0ea19a906e30ae9fc1ee0f7d4da1ebdf3b",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-gefw3k5l/case-6/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-gefw3k5l/case-6/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-gefw3k5l/case-6/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=mono",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:38177/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:38177/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:38177/test-catalog/catalog.json",
+        "NO_COLOR=1",
+        "/home/shoemoney/.t3/worktrees/Squad/feat-v0.8.0-start-menu--7ba2fd32e047ab31/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-gefw3k5l/case-6/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-gefw3k5l/case-6/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-gefw3k5l/case-6/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "21-guided-build",
+    "size": "140x42",
+    "theme": "mono",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-mono-21-guided-build.txt",
+      "140x42-mono-21-guided-build.png",
+      "140x42-mono-21-guided-build.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p"
+    ],
+    "commit": "398b4a0ea19a906e30ae9fc1ee0f7d4da1ebdf3b",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-gefw3k5l/case-6/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-gefw3k5l/case-6/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-gefw3k5l/case-6/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=mono",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:38177/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:38177/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:38177/test-catalog/catalog.json",
+        "NO_COLOR=1",
+        "/home/shoemoney/.t3/worktrees/Squad/feat-v0.8.0-start-menu--7ba2fd32e047ab31/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-gefw3k5l/case-6/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-gefw3k5l/case-6/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-gefw3k5l/case-6/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "21-guided-input",
+    "size": "140x42",
+    "theme": "mono",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-mono-21-guided-input.txt",
+      "140x42-mono-21-guided-input.png",
+      "140x42-mono-21-guided-input.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter"
+    ],
+    "commit": "398b4a0ea19a906e30ae9fc1ee0f7d4da1ebdf3b",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-gefw3k5l/case-6/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-gefw3k5l/case-6/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-gefw3k5l/case-6/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=mono",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:38177/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:38177/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:38177/test-catalog/catalog.json",
+        "NO_COLOR=1",
+        "/home/shoemoney/.t3/worktrees/Squad/feat-v0.8.0-start-menu--7ba2fd32e047ab31/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-gefw3k5l/case-6/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-gefw3k5l/case-6/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-gefw3k5l/case-6/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "21-guided-participants",
+    "size": "140x42",
+    "theme": "mono",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-mono-21-guided-participants.txt",
+      "140x42-mono-21-guided-participants.png",
+      "140x42-mono-21-guided-participants.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Propose a service"
+      },
+      "Enter"
+    ],
+    "commit": "398b4a0ea19a906e30ae9fc1ee0f7d4da1ebdf3b",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-gefw3k5l/case-6/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-gefw3k5l/case-6/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-gefw3k5l/case-6/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=mono",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:38177/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:38177/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:38177/test-catalog/catalog.json",
+        "NO_COLOR=1",
+        "/home/shoemoney/.t3/worktrees/Squad/feat-v0.8.0-start-menu--7ba2fd32e047ab31/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-gefw3k5l/case-6/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-gefw3k5l/case-6/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-gefw3k5l/case-6/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "21-guided-break",
+    "size": "140x42",
+    "theme": "mono",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-mono-21-guided-break.txt",
+      "140x42-mono-21-guided-break.png",
+      "140x42-mono-21-guided-break.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Propose a service"
+      },
+      "Enter",
+      "Escape",
+      "Escape",
+      "q",
+      "b"
+    ],
+    "commit": "398b4a0ea19a906e30ae9fc1ee0f7d4da1ebdf3b",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-gefw3k5l/case-6/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-gefw3k5l/case-6/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-gefw3k5l/case-6/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=mono",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:38177/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:38177/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:38177/test-catalog/catalog.json",
+        "NO_COLOR=1",
+        "/home/shoemoney/.t3/worktrees/Squad/feat-v0.8.0-start-menu--7ba2fd32e047ab31/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-gefw3k5l/case-6/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-gefw3k5l/case-6/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-gefw3k5l/case-6/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "21-guided-expert",
+    "size": "140x42",
+    "theme": "mono",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-mono-21-guided-expert.txt",
+      "140x42-mono-21-guided-expert.png",
+      "140x42-mono-21-guided-expert.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Propose a service"
+      },
+      "Enter",
+      "Escape",
+      "Escape",
+      "q",
+      "b",
+      "q",
+      "C-g"
+    ],
+    "commit": "398b4a0ea19a906e30ae9fc1ee0f7d4da1ebdf3b",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-gefw3k5l/case-6/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-gefw3k5l/case-6/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-gefw3k5l/case-6/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=mono",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:38177/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:38177/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:38177/test-catalog/catalog.json",
+        "NO_COLOR=1",
+        "/home/shoemoney/.t3/worktrees/Squad/feat-v0.8.0-start-menu--7ba2fd32e047ab31/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-gefw3k5l/case-6/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-gefw3k5l/case-6/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-gefw3k5l/case-6/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "21-guided-offer",
+    "size": "140x42",
+    "theme": "mono",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-mono-21-guided-offer.txt",
+      "140x42-mono-21-guided-offer.png",
+      "140x42-mono-21-guided-offer.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "p",
+      "Enter",
+      {
+        "paste": "Propose a service"
+      },
+      "Enter",
+      "Escape",
+      "Escape",
+      "q",
+      "b",
+      "q",
+      "C-g",
+      "C-g",
+      "Escape",
+      "C-u",
+      {
+        "paste": "@all $survey Why test software? Trial 1"
+      },
+      "Enter",
+      "C-u",
+      {
+        "paste": "@all $survey Why test software? Trial 2"
+      },
+      "Enter",
+      "C-u",
+      {
+        "paste": "@all $survey Why test software? Trial 3"
+      },
+      "Enter"
+    ],
+    "commit": "398b4a0ea19a906e30ae9fc1ee0f7d4da1ebdf3b",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-gefw3k5l/case-6/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-gefw3k5l/case-6/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-gefw3k5l/case-6/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=mono",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:38177/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:38177/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:38177/test-catalog/catalog.json",
+        "NO_COLOR=1",
+        "/home/shoemoney/.t3/worktrees/Squad/feat-v0.8.0-start-menu--7ba2fd32e047ab31/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-gefw3k5l/case-6/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-gefw3k5l/case-6/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-gefw3k5l/case-6/home",
+      "fixture": "free"
+    }
+  }
+]

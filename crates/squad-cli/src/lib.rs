@@ -1,5 +1,6 @@
 //! Frontend command implementation. Runtime ownership stays with squad-core.
 pub mod args;
+pub mod async_runtime;
 pub mod buslog;
 pub mod catalog;
 pub mod diagnostics;

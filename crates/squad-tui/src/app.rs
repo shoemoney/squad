@@ -47,6 +47,10 @@ impl EscapeAction {
     }
 }
 pub struct App {
+    pub readiness_admission: crate::readiness_admission::Admission,
+    pub now_what: crate::now_what::NowWhat,
+
+    pub guided: crate::guided::Guidance,
     pub recovery_scroll: u16,
     pub recovery_entry_tokens: Option<u32>,
     pub picker_requested: bool,
@@ -64,6 +68,7 @@ pub struct App {
     pub storage_errors: Option<std::sync::Arc<std::sync::Mutex<Option<String>>>>,
     pub help: Option<crate::widgets::help::HelpState>,
     pub session_id: Option<String>,
+    pub session_name: Option<String>,
     pub composed: crate::composed::Composed,
     pub session: Session,
     pub input: InputState,
@@ -97,6 +102,8 @@ pub struct App {
     pub awaiting_ack: bool,
     pub pending_updates: Vec<VariableUpdate>,
     pub notice: Option<String>,
+    pub status_notices: Vec<String>,
+    pub status_scroll: u16,
     accounting_dismissed: Option<(String, u32)>,
     pub stop_confirmation: Option<Duration>,
     stop_was_contest: bool,
@@ -115,10 +122,12 @@ pub struct App {
     pub input_events: InputEvents,
     pub preview: Result<validation::ValidatedInput, squad_protocol::parser::ParseError>,
     pub theme: crate::theme::Theme,
+    pub theme_picker: Option<crate::theme::picker::Picker>,
+    pub theme_manual: bool,
     pub draws: u64,
     pub feed_items: u64,
     pub max_feed_batch: usize,
-    submitted_draft: Option<String>,
+    pub(crate) submitted_draft: Option<String>,
     submitted_recipients: Vec<String>,
     /// Status-line label shown from submit until the first visible response.
     pub working: Option<String>,
@@ -160,7 +169,7 @@ impl App {
                     p.status,
                     squad_protocol::PresenceStatus::Thinking
                         | squad_protocol::PresenceStatus::Streaming
-                )
+                ) && p.work_id.is_none_or(|id| self.session.work_in_flight(id))
             })
             .count() as u32
     }
@@ -181,6 +190,9 @@ impl App {
             return crate::help::HelpContext::ModelCheck;
         }
         use crate::help::HelpContext as H;
+        if self.guided.screen.is_some() || self.now_what.menu.is_some() {
+            return H::GuidedMenus;
+        }
         if self.session_picker.is_some() {
             return H::Sessions;
         }
@@ -269,10 +281,28 @@ impl App {
         H::Composer
     }
 
-    pub fn new(caps: TerminalCaps) -> Self {
+    pub fn new(mut caps: TerminalCaps) -> Self {
         let clock = SystemClock::default();
         let theme = crate::theme::Theme::with_mode(caps.color, caps.theme);
-        Self {
+        let (theme, theme_notice) = if let Some(name) = &caps.theme_name {
+            match crate::theme::Theme::named(caps.color, name, &crate::theme::data::config_dir()) {
+                Ok(theme) => (theme, None),
+                Err(error) => {
+                    caps.theme_auto = true;
+                    let notice = format!(
+                        "{error} · Falling back to {}. /theme chooses another; Esc returns.",
+                        theme.name()
+                    );
+                    (theme, Some(notice))
+                }
+            }
+        } else {
+            (theme, None)
+        };
+        let mut app = Self {
+            theme_picker: None,
+            theme_manual: !caps.theme_auto,
+            guided: Default::default(),
             terminal_replies: Default::default(),
             palette_replay: false,
             palette_edit_tail: None,
@@ -286,6 +316,7 @@ impl App {
             help: None,
             session: Session::default(),
             session_id: None,
+            session_name: None,
             composed: crate::composed::Composed::default(),
             input: InputState::new(),
             quotes: Quotes::default(),
@@ -316,6 +347,8 @@ impl App {
             awaiting_ack: false,
             pending_updates: vec![],
             notice: None,
+            status_notices: Vec::new(),
+            status_scroll: 0,
             accounting_dismissed: None,
             stop_confirmation: None,
             stop_was_contest: false,
@@ -328,6 +361,8 @@ impl App {
             last_recipients: vec![],
             fx: FxManager::new(clock.clone(), caps),
             clock,
+            now_what: Default::default(),
+            readiness_admission: Default::default(),
             picker_requested: false,
             input_events: InputEvents::default(),
             preview: validation::validate("", &Default::default(), &Default::default()),
@@ -340,12 +375,19 @@ impl App {
             working: None,
             recovery_scroll: 0,
             recovery_entry_tokens: None,
+        };
+        if theme_notice.is_some() {
+            app.notice = theme_notice;
         }
+        app
     }
     pub fn now(&self) -> Duration {
         self.clock.now()
     }
     pub fn queue(&mut self, mut request: Request) {
+        if !self.awaiting_ack && !self.palette_replay && self.readiness_intercept(&request) {
+            return;
+        }
         if let Request::UserMessage {
             parsed: ParsedInput::Tournament { .. },
             input,
@@ -421,6 +463,11 @@ impl App {
             self.help = Some(help);
             self.clear_submitted_input();
             self.dirty = true;
+            return;
+        }
+        if self.input.text().trim() == "/theme" {
+            self.clear_submitted_input();
+            self.open_themes();
             return;
         }
         if self.input.text().trim() == "/sessions" {
@@ -534,6 +581,12 @@ impl App {
         }
     }
     pub fn acknowledge(&mut self, result: RequestResult) {
+        let budget_recovery = matches!(&result, RequestResult::Rejected { error, .. } if error.recovery.as_ref().is_some_and(|r|r.details["budget"]==true));
+        let followup_error = if let RequestResult::Rejected { error, .. } = &result {
+            Some(error.text.to_string())
+        } else {
+            None
+        };
         self.session.note_result(&result);
         self.awaiting_ack = false;
         self.pending_updates.clear();
@@ -545,6 +598,17 @@ impl App {
         }
         match result {
             RequestResult::Rejected { error, .. } => {
+                if std::mem::take(&mut self.now_what.quote_pending)
+                    && let Some(action) = self.now_what.confirmation
+                {
+                    if budget_recovery {
+                        self.now_what.blocked_action = Some(action);
+                        self.now_what.confirmation = None;
+                        self.now_what.menu = None;
+                    } else {
+                        self.show_followup_recovery(action, error.text.to_string());
+                    }
+                }
                 let message = actions::notice_message(error.text.as_str());
                 if let Some(path) = &self.export_path {
                     self.export_alternative = None;
@@ -557,7 +621,7 @@ impl App {
                         self.export_alternative = Some(alternative.display().to_string());
                         self.export_error = Some(format!(
                             "{message}\nTry: {} · Tab uses this name",
-                            alternative.display()
+                            crate::startup::path_line(&alternative, 40)
                         ));
                     }
                 }
@@ -586,6 +650,39 @@ impl App {
                 self.dirty = true;
                 return;
             }
+            RequestResult::Internal(InternalResult::FollowupQuote { estimate }) => {
+                self.now_what.quote_pending = false;
+                if let Some(menu) = self.now_what.menu.as_mut()
+                    && let Some(line) = menu
+                        .title
+                        .iter_mut()
+                        .find(|line| line.starts_with("Calculating likely"))
+                {
+                    *line = format!(
+                        "Likely ${:.2}; at most ${:.2}. Remaining today: ${:.2}.{}",
+                        estimate.estimated_usd,
+                        (estimate.reserved_usd * 100.0).ceil() / 100.0,
+                        estimate.remaining_usd,
+                        if estimate.reserved_usd > estimate.remaining_usd {
+                            " This exceeds the remaining daily limit; choose a smaller version at admission."
+                        } else {
+                            ""
+                        }
+                    );
+                    menu.options[0].label = "Continue to admission".into();
+                    menu.options[0].compact_label = Some("Continue to admission".into());
+                    menu.options[0].price = Some(if estimate.reserved_usd == 0.0 {
+                        "free".into()
+                    } else {
+                        format!(
+                            "at most ${:.2}",
+                            (estimate.reserved_usd * 100.0).ceil() / 100.0
+                        )
+                    });
+                    menu.unavailable.remove(&0);
+                    menu.hint = "Enter: continue to admission · q/Esc: back to the result · Ctrl+C: exit Squad".into();
+                }
+            }
             RequestResult::Internal(InternalResult::Text { text }) => {
                 if self.export_inflight {
                     self.export_path = None;
@@ -600,6 +697,25 @@ impl App {
                 }
             }
             _ => {}
+        }
+        if let Some(message) = followup_error
+            && let Some((mut prior, action)) = self.now_what.lineage.take()
+        {
+            prior.error = Some(message.clone());
+            self.now_what.result = Some(prior);
+            self.now_what.pending_reply = None;
+            self.now_what.pending_request = None;
+            self.now_what.confirmation = None;
+            self.now_what
+                .unavailable_actions
+                .insert(action, message.clone());
+            if budget_recovery {
+                self.now_what.blocked_action = Some(action);
+                self.now_what.menu = None;
+            } else {
+                self.show_followup_recovery(action, message);
+            }
+            let _ = self.persist_plan_chains();
         }
         self.export_inflight = false;
         self.submitted_draft = None;
@@ -676,18 +792,18 @@ impl App {
                 self.reply_action_hints(true)
             ),
             (false, Some(r)) => format!(
-                "{} {} · {} · ↑/↓ Move · Space Select · Enter Actions{}",
+                "{} {}{} · {} · ↑/↓ Move · Space Select · Enter Actions",
                 if self.msg_selected.contains(&r.event_id) {
                     "[x]"
                 } else {
                     "[ ]"
                 },
                 r.author,
+                self.reply_action_hints(false),
                 crate::markdown::sanitize(&r.content)
                     .chars()
                     .take(60)
-                    .collect::<String>(),
-                self.reply_action_hints(false)
+                    .collect::<String>()
             ),
             (false, None) => "No quotable message".into(),
         });
@@ -812,6 +928,50 @@ impl App {
                 .unwrap_or_else(|| "selection".into())
         ));
         self.dirty = true;
+    }
+    pub fn room_title(&self) -> String {
+        let prompt = self
+            .session
+            .snapshot
+            .events
+            .iter()
+            .find_map(|e| match &e.content {
+                squad_protocol::EnvelopePayload::UserMessage(m)
+                    if squad_protocol::saved_followup_source(m.input.text.as_str()).is_none() =>
+                {
+                    Some(m.body.clone())
+                }
+                squad_protocol::EnvelopePayload::UserMessage(_) => None,
+                payload => squad_protocol::stored_question(payload),
+            });
+        squad_protocol::room_title(self.session_name.as_deref(), prompt.as_deref())
+    }
+    fn open_followup_details(&mut self) -> bool {
+        let focused = self
+            .msg_focus
+            .and_then(|id| self.session.snapshot.context.record(id))
+            .and_then(|r| r.message_id);
+        let display = if self.msg_focus.is_some() {
+            focused.and_then(|id| self.session.followup_cards.get(&id))
+        } else {
+            self.session.followup_cards.values().next_back()
+        };
+        let Some(display) = display else {
+            return false;
+        };
+        let session = self
+            .session_id
+            .as_ref()
+            .map(|id| format!("\n\nSession: {id}"))
+            .unwrap_or_default();
+        self.transient = Some(format!(
+            "Saved material\n{}\n\n{}{session}\n\nEsc: return to room · Ctrl+C: exit",
+            display.message,
+            display.rows.join("\n")
+        ));
+        self.status_scroll = 0;
+        self.dirty = true;
+        true
     }
     pub fn open_search(&mut self) {
         self.search_open = true;
@@ -1002,13 +1162,7 @@ impl App {
                 .any(|c| c.state.as_ref().is_some_and(crate::session::contest_active))
     }
     fn reply_running(&self) -> bool {
-        self.session.snapshot.participants.iter().any(|p| {
-            p.queue_depth > 0
-                || matches!(
-                    p.status,
-                    PresenceStatus::Thinking | PresenceStatus::Streaming
-                )
-        })
+        self.session.execution_in_flight()
     }
     pub fn escape_action(&self, now: Duration) -> EscapeAction {
         use EscapeAction::*;
@@ -1112,7 +1266,7 @@ impl App {
                 self.stop_was_contest = self.contest_running();
                 if self.stop_was_contest {
                     self.notice =
-                        Some("Press Esc again within 2 s to stop the active contest.".into());
+                        Some("▶ [Enter: keep running] · Esc again within 2 s: stop contest · Ctrl+C: exit".into());
                 }
             }
             Outcome => {
@@ -1162,7 +1316,7 @@ impl App {
             }
             self.help = Some(help);
         }
-        if self.tips_enabled && self.tip_epoch != now.as_secs() / 8 {
+        if self.tips_visible() && self.tip_epoch != now.as_secs() / 8 {
             self.tip_epoch = now.as_secs() / 8;
             self.dirty = true;
         }
@@ -1187,7 +1341,7 @@ impl App {
                 .provider_wait_hint(squad_protocol::DateTime::from(std::time::SystemTime::now()))
                 .map(|_| Duration::from_secs(self.now().as_secs() + 1)),
             self.session.transcript.batch_deadline,
-            self.tips_enabled
+            self.tips_visible()
                 .then(|| Duration::from_secs((self.tip_epoch + 1) * 8)),
             self.terminal_replies
                 .deadline()
@@ -1196,6 +1350,19 @@ impl App {
         .into_iter()
         .flatten()
         .min()
+    }
+    /// The rotating tip belongs to the empty transcript's welcome panel. Keep
+    /// its eight-second cadence only while that panel can actually show it.
+    fn tips_visible(&self) -> bool {
+        self.tips_enabled
+            && self.guided_menus_enabled()
+            && self.viewport_size.width >= crate::layout::MIN_WIDTH
+            && self.viewport_size.height >= crate::layout::MIN_HEIGHT
+            && self.composed.transcript.is_empty()
+            && self.guided.screen.is_none()
+            && self.input.text().is_empty()
+            && !self.completion_open
+            && !self.search_open
     }
     /// Select a source-backed claim marker in the latest Trace projection.
     pub fn select_trace_claim(&mut self, marker: &str) -> bool {
@@ -1250,7 +1417,9 @@ impl App {
             bindings::matches(key, Action::Participants)
                 || matches!(key.code, KeyCode::Up | KeyCode::Down)
         } else if !self.session.snapshot.preflights.is_empty() {
-            bindings::matches(key, Action::Confirm) || bindings::matches(key, Action::Cancel)
+            bindings::matches(key, Action::Confirm)
+                || bindings::matches(key, Action::Cancel)
+                || key.code == KeyCode::Enter
         } else {
             !key.modifiers
                 .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT)
@@ -1315,7 +1484,7 @@ impl App {
         let events = self.terminal_replies.push(event);
         let mut caps = self.fx.caps().clone();
         caps.apply_background(self.terminal_replies.background);
-        if caps.theme != self.theme.mode() {
+        if !self.theme_manual && caps.theme != self.theme.mode() {
             self.theme = crate::theme::Theme::with_mode(caps.color, caps.theme);
             self.dirty = true;
         }
@@ -1324,6 +1493,63 @@ impl App {
         }
     }
     fn handle_filtered(&mut self, event: Event, now: Duration) {
+        if self.readiness_event(&event) {
+            return;
+        }
+        if self.theme_picker.is_some() {
+            self.theme_event(event);
+            return;
+        }
+        if matches!(&event, Event::Paste(_))
+            || matches!(&event, Event::Key(key) if key.kind == KeyEventKind::Press)
+        {
+            self.now_what.return_to_start = false;
+            if self
+                .notice
+                .as_deref()
+                .is_some_and(|n| n.starts_with("> Wait: returning to start"))
+            {
+                self.notice = None;
+            }
+        }
+        if let Event::Key(key) = &event
+            && key.kind == KeyEventKind::Press
+            && bindings::matches(key, Action::Guidance)
+        {
+            self.toggle_guidance();
+            return;
+        }
+        if matches!(&event, Event::Key(key) if key.kind == KeyEventKind::Press && key.code == KeyCode::F(1))
+            && self.help.is_none()
+            && self.palette.is_none()
+            && (self.guided.screen.is_some() || self.now_what.menu.is_some())
+        {
+            let mut help = crate::widgets::help::HelpState::from_app(self, self.help_context());
+            self.add_recovery_help(&mut help);
+            self.guided.screen = None;
+            self.now_what.menu = None;
+            self.now_what.confirmation = None;
+            self.help = Some(help);
+            self.dirty = true;
+            return;
+        }
+        // Menu escape handling changes the help context. Capture discovery first
+        // so the palette contains the same scoped entries the menu advertised.
+        let menu_palette = if matches!(&event, Event::Key(key) if key.kind == KeyEventKind::Press && bindings::matches(key, Action::Palette))
+            && self.palette.is_none()
+            && self.palette_fits()
+        {
+            Some(crate::palette::Palette::from_app(self))
+        } else {
+            None
+        };
+        if self.help.is_none() && self.palette.is_none() && self.guided_event(&event) {
+            self.dirty = true;
+            return;
+        }
+        if self.help.is_none() && self.palette.is_none() && self.now_what_event(&event) {
+            return;
+        }
         if let Event::Resize(width, height) = event {
             self.viewport_size = (width, height).into();
             if !self.palette_fits() {
@@ -1343,7 +1569,8 @@ impl App {
             && bindings::matches(key, Action::Palette)
             && self.palette_fits()
         {
-            self.palette = Some(crate::palette::Palette::from_app(self));
+            self.palette =
+                Some(menu_palette.unwrap_or_else(|| crate::palette::Palette::from_app(self)));
             self.dirty = true;
             return;
         }
@@ -1478,6 +1705,10 @@ impl App {
             }
             if key.code != KeyCode::Esc && self.stop_confirmation.take().is_some() {
                 self.notice = None;
+                if key.code == KeyCode::Enter {
+                    self.dirty = true;
+                    return;
+                }
             }
             // Settle animation without consuming the key. Input always proceeds.
             self.fx.settle();
@@ -1487,6 +1718,37 @@ impl App {
             }
             if key.kind == KeyEventKind::Press && bindings::matches(key, Action::Escape) {
                 self.escape(now);
+                return;
+            }
+            if bindings::matches(key, Action::Detail)
+                && self.transient.as_deref().is_some_and(|s| {
+                    s.starts_with("Status details\n") || s.starts_with("Saved material\n")
+                })
+            {
+                self.transient = None;
+                self.dirty = true;
+                return;
+            }
+            if self.transient.as_deref().is_some_and(|s| {
+                s.starts_with("Status details\n") || s.starts_with("Saved material\n")
+            }) && matches!(
+                key.code,
+                KeyCode::Up
+                    | KeyCode::Down
+                    | KeyCode::PageUp
+                    | KeyCode::PageDown
+                    | KeyCode::Home
+                    | KeyCode::End
+            ) {
+                self.status_scroll = match key.code {
+                    KeyCode::Home => 0,
+                    KeyCode::End => u16::MAX,
+                    KeyCode::Up => self.status_scroll.saturating_sub(1),
+                    KeyCode::PageUp => self.status_scroll.saturating_sub(10),
+                    KeyCode::PageDown => self.status_scroll.saturating_add(10),
+                    _ => self.status_scroll.saturating_add(1),
+                };
+                self.dirty = true;
                 return;
             }
             // Visible read-only surfaces own all keys, including otherwise-global actions.
@@ -1652,6 +1914,9 @@ impl App {
                     crate::help::bindings::ENTER
                         if !self.focus_input && !self.participant_details =>
                     {
+                        if self.open_followup_details() {
+                            return;
+                        }
                         self.activate_message_action();
                         return;
                     }
@@ -1716,7 +1981,33 @@ impl App {
                         crate::help::bindings::Action::Detail,
                     ) =>
                     {
+                        if self.open_followup_details() {
+                            return;
+                        }
+                        if !self.status_notices.is_empty() {
+                            self.status_scroll = 0;
+                            let identity = self
+                                .session_id
+                                .as_ref()
+                                .map(|id| format!("Session: {id}\n"))
+                                .unwrap_or_default();
+                            self.transient = Some(format!(
+                                "Status details\n{identity}{}\n{}\nEsc: close · Ctrl+C: exit",
+                                self.status_notices.join("\n\n"),
+                                self.session.contest_call_details()
+                            ));
+                            self.dirty = true;
+                            return;
+                        }
                         if !crate::widgets::contest_status::any_details(&self.session) {
+                            if let Some(id) = &self.session_id {
+                                self.transient = Some(format!(
+                                    "{}\nSession: {id}\nEsc: return to room · Ctrl+C: exit",
+                                    self.room_title()
+                                ));
+                                self.dirty = true;
+                                return;
+                            }
                             self.notice = Some(format!(
                                 "{} expands scores and reports · no expandable evidence is available yet",
                                 bindings::key(Action::Detail)
@@ -1779,11 +2070,12 @@ impl App {
                         return;
                     }
                     _ if (bindings::matches(key, Action::Confirm)
-                        || bindings::matches(key, Action::Cancel))
+                        || bindings::matches(key, Action::Cancel)
+                        || key.code == KeyCode::Enter)
                         && !self.session.snapshot.preflights.is_empty()
                         && !self.awaiting_ack =>
                     {
-                        if bindings::matches(key, Action::Cancel) {
+                        if !bindings::matches(key, Action::Confirm) {
                             self.submitted_draft = None;
                             self.submitted_recipients.clear();
                         }
@@ -1847,6 +2139,9 @@ impl App {
             && let Some(action) = self.input_events.translate(event)
         {
             if action == EditorAction::Submit {
+                if self.input.text().trim().is_empty() && self.open_followup_details() {
+                    return;
+                }
                 self.submit();
             } else {
                 self.edit(action);
@@ -1884,7 +2179,9 @@ impl App {
     }
     pub fn refresh_preview(&mut self) {
         let raw = self.input.text();
-        let source = if crate::help::command_query(raw).is_some() || raw.trim() == "/sessions" {
+        let source = if crate::help::command_query(raw).is_some()
+            || matches!(raw.trim(), "/sessions" | "/theme")
+        {
             "/help"
         } else {
             raw
@@ -1970,7 +2267,10 @@ impl App {
     pub fn fx_context(&self, protected: Vec<ratatui::layout::Rect>) -> FxContext {
         FxContext {
             protected,
-            streams: self.session.transcript.streaming(),
+            // The transcript's streaming caret and comet tail are static
+            // between deltas (Bubble::apply's Streaming branch ignores time).
+            // Feed/batch changes already dirty the app; a held stream must not
+            // arm a continuous animation timer. Finite cue effects still do.
             pending_pick: self.session.pick.is_some(),
             ..FxContext::default()
         }

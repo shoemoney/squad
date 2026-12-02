@@ -25,6 +25,8 @@ pub struct SquadConfig {
     pub banners: BannerMode,
     pub fx: EffectsMode,
     pub tips: bool,
+    /// Process override; persisted menu preferences live in the data directory.
+    pub guided_menus: Option<bool>,
     pub fx_explicit: bool,
     pub fx_debug: bool,
 }
@@ -941,6 +943,7 @@ impl EffectiveEnvironment {
                     BannerMode::On
                 }
             },
+            guided_menus: None,
             tips: match get("SQUAD_TIPS", "on").as_str() {
                 "on" => true,
                 "off" => false,

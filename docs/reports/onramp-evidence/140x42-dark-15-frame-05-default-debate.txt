@@ -1,42 +1,42 @@
- SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, nano, gemma_26b
-Free models: no charge
-ernie · FREE         │  Round 7 · @ernie
-ready                │  Argument from ernie.
-1 win, 0 losses      │  Round 8 · @ernie
-28 tok · $0.000      │  Argument from ernie.
-super · FREE         │  Round 8 · @super
-ready                │  Argument from super.
-0 wins, 1 loss       │  Round 9 · @super
-28 tok · $0.000      │  Argument from super.
-ultra · FREE         │  Round 9 · @ernie
-ready                │  Argument from ernie.
-28 tok · $0.000      │  Round 10 · @ernie
-lightning · FREE     │  Argument from ernie.
-ready                │  Round 10 · @super
-28 tok · $0.000      │  Argument from super.
-gemma · FREE         │  /save · /export debate · F7 details
-ready
-28 tok · $0.000      │▾ Accepted verdict · @judge · Judge: ultra
-particle · FREE      │Follow-up to accepted verdict
-ready                │Debate · Compare designs @judge
-28 tok · $0.000      │Ask a follow-up with @judge
-flint · FREE         │[Follow up] · quotes this verdict to @judge only
-ready
-28 tok · $0.000      │╭────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-nano · FREE          ││VERDICT                                                                                                             │
-ready                ││Tie on score · judge picked @ernie                                                                                  │
-28 tok · $0.000      ││Weighted score                                                                                                      │
-gemma_26b · FREE     ││ernie 5.00 : 5.00 super                                                                                             │
-ready                ││Round tally 70 : 70 · Judge: ultra                                                                                  │
-28 tok · $0.000      ││Judge model changed to ultra because @ernie is debating.                                                            │
-                     ││Decision                                                                                                            │
-                     ││Tie breaker                                                                                                         │
-                     ││Takeaway · What to steal from the loser                                                                             │
-                     ││F7 Expand scores & reasons · Follow up with @judge                                                                  │
-                     │╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+🏆 Debate complete! ernie is your winner.
+Saved to compare-designs-1.md
+Saved so far: plan
+Now what?
 
-debate · Complete · Tie on score · judge picked @ernie
-/save · /export debate · F7 details · Esc dismiss
-─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-> @all your question…  ·  F1 help
-INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
+Keep going
+> 1. [b] Blow it up 💣 · free: Everyone attacks the plan; keep the holes that survive
+  2. [n] Negative Nancy · free: Every model lists why it fails; revise, repeat
+  3. [p] Patch the holes · free: No surviving findings yet. Run an attack, write the PRD, or leave.
+  4. [g] Grill the plan · free: Cross-examine the current final plan
+  5. [f] Forge it · free: Merge all final accepted entries
+  6. [r] Rematch · free: Same prompt, same models, run it again
+  7. [a] Ask the champion · free: One-on-one chat about the plan
+
+Finish
+  8. [w] Write the PRD · free: Turn everything so far into a build spec and save it
+  9. [q] I'm leaving with my winner as is
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+↑/↓ j/k · number/letter · Enter · Esc leave
+$ / @ / F1 / palette: normal prompt; result kept

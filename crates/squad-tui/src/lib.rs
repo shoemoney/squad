@@ -37,4 +37,16 @@ pub mod palette;
 pub mod session_picker;
 pub mod wizard;
 
+pub mod now_what;
+
+pub mod guided;
 pub mod recovery;
+
+pub mod plan_chain;
+
+pub mod followup_sources;
+
+pub mod followup_recovery;
+
+mod followup_prices;
+pub mod readiness_admission;

@@ -1,0 +1,18 @@
+{
+  "checkpoint_head": "aca5d061",
+  "purpose": "Retain helpers before cleaning dedicated cache while waiting for chain-c/d; not final capture provenance",
+  "binaries": [
+    {
+      "source": "/data/cache/targets/v080-rc1/debug/squad",
+      "retained": "/data/review-kit/bin/squad-checkpoint-before-chain-cd-aca5d061",
+      "bytes": 696517888,
+      "sha256": "6ff63997d39d3e1905891d3ccf965c65764bc09231675d461e69a4078f77348f"
+    },
+    {
+      "source": "/data/cache/targets/v080-rc1/debug/examples/mock_openrouter",
+      "retained": "/data/review-kit/bin/mock_openrouter-checkpoint-before-chain-cd-aca5d061",
+      "bytes": 333913600,
+      "sha256": "80f629a29257d93adb57fcf3c14ea14cb39a9e480ceb986bf67ae0d8bc399671"
+    }
+  ]
+}

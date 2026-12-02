@@ -98,7 +98,11 @@ impl WorkCard {
     }
     /// A newer attempt replaces an older one; stale events never regress a card.
     pub fn accepts(&self, next: &WorkCard) -> bool {
-        next.attempt >= self.attempt
+        next.attempt > self.attempt
+            || (next.attempt == self.attempt
+                && (self.status == next.status
+                    || matches!(self.status, WorkStatus::Queued)
+                    || (self.status == WorkStatus::Running && next.status != WorkStatus::Queued)))
     }
 }
 
@@ -126,6 +130,7 @@ pub fn outcome(state: &ContestState) -> RunOutcome {
         ContestState::Decide(s) => format!("{:?}", s.state).to_ascii_lowercase(),
         ContestState::Negotiate(s) => format!("{:?}", s.state).to_ascii_lowercase(),
         ContestState::BlowItUp(s) => format!("{:?}", s.state).to_ascii_lowercase(),
+        ContestState::NegativeNancy(s) => format!("{:?}", s.state).to_ascii_lowercase(),
         ContestState::Readback(s) => format!("{:?}", s.state).to_ascii_lowercase(),
         ContestState::Debugging(s) => format!("{:?}", s.state).to_ascii_lowercase(),
         ContestState::Trace(s) => format!("{:?}", s.state).to_ascii_lowercase(),
@@ -195,17 +200,17 @@ pub fn terminal_lines(state: &ContestState) -> Option<Vec<String>> {
         RunOutcome::Stopped => (
             "Stopped",
             "The contest ended before all work finished.",
-            "Run it again: edit and resubmit the contest command.",
+            "Run it again: Enter for Retry in the result menu · m: change models · q: back to room.",
         ),
         RunOutcome::Failed => (
             "Failed",
             "The contest could not produce a complete result.",
-            "Run it again: edit and resubmit the contest command.",
+            "Run it again: Enter for Retry in the result menu · m: change models · q: back to room.",
         ),
         RunOutcome::Cancelled => (
             "Cancelled",
             "The contest was cancelled before it finished.",
-            "Run it again: edit and resubmit the contest command.",
+            "Run it again: Enter for Retry in the result menu · m: change models · q: back to room.",
         ),
     };
     // All state variants share this public field; selection states have no reason.
@@ -215,11 +220,23 @@ pub fn terminal_lines(state: &ContestState) -> Option<Vec<String>> {
     let explanation = match reason {
         // The core refuses a debate with this reason only when no model outside it can judge.
         _ if no_judge => "A debate needs a judge that is not debating.".into(),
+        "JUDGE_INVALID_VERDICT" | "JUDGE_INVALID_MODE_OUTPUT" => {
+            "The judge could not return a usable decision.".into()
+        }
+        "PROVIDER_ERROR" => "The model provider could not finish the request.".into(),
+        "PROVIDER_TIMEOUT" => "The model timed out.".into(),
+        "PROVIDER_NETWORK_ERROR" => "The connection dropped.".into(),
         "insufficient_comparisons" => {
             "Too few valid comparisons were returned to rank the items.".into()
         }
         "" | "stopped" | "cancelled" | "completed" | "complete" => fallback.into(),
-        other => other.replace('_', " "),
+        other
+            if (other.contains('_') && !other.chars().any(char::is_whitespace))
+                || other == "tree cycle or depth exceeds four" =>
+        {
+            squad_protocol::human::humanize(other)
+        }
+        other => other.into(),
     };
     let heading = if matches!(state, ContestState::Debate(s) if s.state == DebateStatus::CompleteUnjudged)
     {
@@ -231,7 +248,7 @@ pub fn terminal_lines(state: &ContestState) -> Option<Vec<String>> {
         format!("Save the result: {}", command("/save"))
     } else if no_judge {
         format!(
-            "Draft kept for editing.\n▶ Enter: send the edited draft as chat.\nModels: type {}, press Enter, then r to retry.\nCredits: open openrouter.ai/credits.\nEsc: dismiss · Ctrl+C: quit",
+            "Draft kept for editing.\n\n▶ Enter: send the edited draft as chat.\n\nModels: type {}, press Enter, then r to retry.\n\nCredits: open openrouter.ai/credits.\n\nEsc: dismiss · Ctrl+C: quit",
             command("/models")
         )
     } else {
@@ -301,6 +318,9 @@ pub fn terminal_report_details(payload: &EnvelopePayload, details: bool) -> Opti
         "blow_it_up.report" => report!(blow_it_up::BlowItUpReport, |r| {
             squad_core::export::blow_it_up::report_text(r, details)
         }),
+        "negative_nancy.report" => report!(negative_nancy::NegativeNancyReport, |r| {
+            squad_core::export::negative_nancy::report_text(r, details)
+        }),
         "readback.report" => report!(readback::ReadbackReport, |r| {
             squad_core::export::readback::report_text(r, details)
         }),
@@ -350,6 +370,7 @@ pub fn identity(state: &ContestState) -> (ContestId, u64, ContestKind) {
         ContestState::Decide(s) => fields!(s, ContestKind::Decide),
         ContestState::Negotiate(s) => fields!(s, ContestKind::Negotiate),
         ContestState::BlowItUp(s) => fields!(s, ContestKind::BlowItUp),
+        ContestState::NegativeNancy(s) => fields!(s, ContestKind::NegativeNancy),
         ContestState::Readback(s) => fields!(s, ContestKind::Readback),
         ContestState::Debugging(s) => fields!(s, ContestKind::Debugging),
         ContestState::Trace(s) => fields!(s, ContestKind::Trace),
@@ -404,6 +425,7 @@ pub fn export_needs_id(session: &crate::session::Session, state: &ContestState) 
             EnvelopePayload::DecideState(s) => (s.contest_id, ContestKind::Decide),
             EnvelopePayload::NegotiateState(s) => (s.contest_id, ContestKind::Negotiate),
             EnvelopePayload::BlowItUpState(s) => (s.contest_id, ContestKind::BlowItUp),
+            EnvelopePayload::NegativeNancyState(s) => (s.contest_id, ContestKind::NegativeNancy),
             EnvelopePayload::ReadbackState(s) => (s.contest_id, ContestKind::Readback),
             EnvelopePayload::DebuggingState(s) => (s.contest_id, ContestKind::Debugging),
             EnvelopePayload::TraceState(s) => (s.contest_id, ContestKind::Trace),
@@ -461,8 +483,10 @@ pub fn has_details(state: &ContestState) -> bool {
             | ContestKind::Survey
             | ContestKind::Probe
             | ContestKind::Forge
+            | ContestKind::BassAckwardsPrd
             | ContestKind::Decide
             | ContestKind::BlowItUp
+            | ContestKind::NegativeNancy
             | ContestKind::Readback
             | ContestKind::Debugging
             | ContestKind::Trace
@@ -471,7 +495,12 @@ pub fn has_details(state: &ContestState) -> bool {
 }
 pub fn any_details(session: &crate::session::Session) -> bool {
     // Typed setup events can publish a live widget before its first state event.
-    !session.provider_limit_details().is_empty()
+    session
+        .transcript
+        .cards
+        .values()
+        .any(|card| card.author != Actor::Me && crate::transcript::structured_body(&card.text))
+        || !session.provider_limit_details().is_empty()
         || !session.debates.is_empty()
         || !crate::failure_groups::collapse(session, false)
             .leaders
@@ -503,6 +532,44 @@ pub fn action_row(session: &crate::session::Session, state: &ContestState) -> St
     }
 }
 
+pub(crate) fn event_contest_id(payload: &EnvelopePayload) -> Option<ContestId> {
+    Some(match payload {
+        EnvelopePayload::DebateState(s) => s.debate_id,
+        EnvelopePayload::TournamentState(s) => s.contest_id,
+        EnvelopePayload::CensusState(s) => s.contest_id,
+        EnvelopePayload::SurveyState(s) => s.contest_id,
+        EnvelopePayload::ProbeState(s) => s.contest_id,
+        EnvelopePayload::GrillState(s) => s.contest_id,
+        EnvelopePayload::ForgeState(s) => s.contest_id,
+        EnvelopePayload::TuneState(s) => s.contest_id,
+        EnvelopePayload::BassAckwardsPrdState(s) => s.contest_id,
+        EnvelopePayload::ForecastState(s) => s.contest_id,
+        EnvelopePayload::DecideState(s) => s.contest_id,
+        EnvelopePayload::NegotiateState(s) => s.contest_id,
+        EnvelopePayload::BlowItUpState(s) => s.contest_id,
+        EnvelopePayload::NegativeNancyState(s) => s.contest_id,
+        EnvelopePayload::ReadbackState(s) => s.contest_id,
+        EnvelopePayload::DebuggingState(s) => s.contest_id,
+        EnvelopePayload::TraceState(s) => s.contest_id,
+        EnvelopePayload::RankState(s) => s.contest_id,
+        EnvelopePayload::CrosscheckState(s) => s.contest_id,
+        EnvelopePayload::ContestState(s) => identity(s).0,
+        _ => return None,
+    })
+}
+
+pub(crate) fn is_contest_control(text: &str) -> bool {
+    let text = text.trim_start();
+    ["/answer", "/continue", "/stop", "/accept", "/cancel"]
+        .iter()
+        .any(|cmd| {
+            text == *cmd
+                || text
+                    .strip_prefix(cmd)
+                    .is_some_and(|tail| tail.starts_with(char::is_whitespace))
+        })
+}
+
 pub fn latest_contest(session: &crate::session::Session) -> Option<ContestId> {
     if let Some(state) = &session.snapshot.context.active_contest
         && crate::session::contest_active(state)
@@ -510,44 +577,15 @@ pub fn latest_contest(session: &crate::session::Session) -> Option<ContestId> {
         return Some(identity(state).0);
     }
     for event in session.snapshot.events.iter().rev() {
-        let id = match &event.content {
-            EnvelopePayload::UserMessage(m) => {
-                let text = m.input.text.as_str().trim_start();
-                if ["/answer", "/continue", "/stop", "/accept", "/cancel"]
-                    .iter()
-                    .any(|cmd| {
-                        text == *cmd
-                            || text
-                                .strip_prefix(cmd)
-                                .is_some_and(|tail| tail.starts_with(char::is_whitespace))
-                    })
-                {
-                    continue;
-                }
-                return None;
+        if let EnvelopePayload::UserMessage(m) = &event.content {
+            if is_contest_control(m.input.text.as_str()) {
+                continue;
             }
-            EnvelopePayload::DebateState(s) => s.debate_id,
-            EnvelopePayload::TournamentState(s) => s.contest_id,
-            EnvelopePayload::CensusState(s) => s.contest_id,
-            EnvelopePayload::SurveyState(s) => s.contest_id,
-            EnvelopePayload::ProbeState(s) => s.contest_id,
-            EnvelopePayload::GrillState(s) => s.contest_id,
-            EnvelopePayload::ForgeState(s) => s.contest_id,
-            EnvelopePayload::TuneState(s) => s.contest_id,
-            EnvelopePayload::BassAckwardsPrdState(s) => s.contest_id,
-            EnvelopePayload::ForecastState(s) => s.contest_id,
-            EnvelopePayload::DecideState(s) => s.contest_id,
-            EnvelopePayload::NegotiateState(s) => s.contest_id,
-            EnvelopePayload::BlowItUpState(s) => s.contest_id,
-            EnvelopePayload::ReadbackState(s) => s.contest_id,
-            EnvelopePayload::DebuggingState(s) => s.contest_id,
-            EnvelopePayload::TraceState(s) => s.contest_id,
-            EnvelopePayload::RankState(s) => s.contest_id,
-            EnvelopePayload::CrosscheckState(s) => s.contest_id,
-            EnvelopePayload::ContestState(s) => identity(s).0,
-            _ => continue,
-        };
-        return Some(id);
+            return None;
+        }
+        if let Some(id) = event_contest_id(&event.content) {
+            return Some(id);
+        }
     }
     None
 }
@@ -556,21 +594,45 @@ pub fn latest_contest(session: &crate::session::Session) -> Option<ContestId> {
 pub fn compact_report(text: &str) -> String {
     compact_rows(text)
         .into_iter()
+        .filter(|row| row.text.trim() != ".")
         .map(|row| row.text)
         .collect::<Vec<_>>()
         .join("\n")
 }
+/// Fit file locators only when painting; the report retains its usable path.
+pub fn compact_report_for_width(text: &str, width: usize) -> String {
+    compact_report(text)
+        .lines()
+        .map(|line| {
+            for prefix in ["PRD saved to ", "Saved report: "] {
+                if let Some(path) = line.strip_prefix(prefix) {
+                    let shown = crate::startup::path_line(
+                        std::path::Path::new(path),
+                        width.saturating_sub(prefix.len()),
+                    );
+                    return format!("{prefix}{shown}");
+                }
+            }
+            line.to_owned()
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
 struct CompactRow {
     source: usize,
     text: String,
     redactions: Vec<std::ops::Range<usize>>,
 }
 fn compact_rows(text: &str) -> Vec<CompactRow> {
+    compact_rows_policy(text, true)
+}
+fn compact_rows_policy(text: &str, collapse: bool) -> Vec<CompactRow> {
     let mut visible = Vec::new();
     let mut hidden = false;
     for (source, line) in text.lines().enumerate() {
         // File locators must remain usable, including their UUID path components.
-        if line.starts_with("PRD saved to ") {
+        if collapse && (line.starts_with("PRD saved to ") || line.starts_with("Saved report: ")) {
             visible.push(CompactRow {
                 source,
                 text: line.to_owned(),
@@ -579,23 +641,24 @@ fn compact_rows(text: &str) -> Vec<CompactRow> {
             continue;
         }
         let heading = line.trim_start_matches('#').trim();
-        if [
-            "Complete attributed question-and-answer appendix",
-            "Borda",
-            "Provenance",
-            "Steals and fatal flaws",
-            "Judge reasons and seams",
-            "CYCLES",
-            "Prediction matrix",
-            "Dropped check",
-            "Chao1 provenance",
-            "Split pairs:",
-            "Skipped",
-            "Diagnostics",
-            "Checks and provenance",
-        ]
-        .iter()
-        .any(|prefix| heading.starts_with(prefix))
+        if collapse
+            && [
+                "Complete attributed question-and-answer appendix",
+                "Borda",
+                "Provenance",
+                "Steals and fatal flaws",
+                "Judge reasons and seams",
+                "CYCLES",
+                "Prediction matrix",
+                "Dropped check",
+                "Chao1 provenance",
+                "Split pairs:",
+                "Skipped",
+                "Diagnostics",
+                "Checks and provenance",
+            ]
+            .iter()
+            .any(|prefix| heading.starts_with(prefix))
         {
             hidden = true;
         }
@@ -650,6 +713,27 @@ fn compact_rows(text: &str) -> Vec<CompactRow> {
 pub fn compact_styled_report(
     lines: &[ratatui::text::Line<'static>],
 ) -> Vec<ratatui::text::Line<'static>> {
+    compact_styled_report_for_width(lines, 52)
+}
+
+pub fn compact_styled_report_for_width(
+    lines: &[ratatui::text::Line<'static>],
+    width: usize,
+) -> Vec<ratatui::text::Line<'static>> {
+    styled_rows_policy(lines, width, true)
+}
+/// Remove machine identifiers from live widgets without changing their row geometry.
+/// F7 retains the original rows and export commands.
+pub fn human_styled_rows(
+    lines: &[ratatui::text::Line<'static>],
+) -> Vec<ratatui::text::Line<'static>> {
+    styled_rows_policy(lines, usize::MAX, false)
+}
+fn styled_rows_policy(
+    lines: &[ratatui::text::Line<'static>],
+    width: usize,
+    collapse: bool,
+) -> Vec<ratatui::text::Line<'static>> {
     use ratatui::text::Span;
     let mut source = Vec::new();
     for line in lines {
@@ -676,11 +760,17 @@ pub fn compact_styled_report(
         .map(ToString::to_string)
         .collect::<Vec<_>>()
         .join("\n");
-    compact_rows(&text)
+    compact_rows_policy(&text, collapse)
         .into_iter()
-        .map(|row| {
+        .map(|mut row| {
+            if collapse {
+                row.text = compact_report_for_width(&row.text, width);
+            }
             let mut line = source[row.source].clone();
             if line.to_string() != row.text {
+                if row.redactions.is_empty() {
+                    return ratatui::text::Line::styled(row.text, line.style);
+                }
                 let mut spans = Vec::new();
                 let mut offset = 0;
                 for span in &line.spans {
@@ -731,6 +821,7 @@ pub fn owned_summary(kind: ContestKind, text: &str) -> String {
         ContestKind::Decide => "Winner",
         ContestKind::Negotiate => "Opening",
         ContestKind::BlowItUp => "Surviving attack",
+        ContestKind::NegativeNancy => "Surviving attack",
         ContestKind::Readback => "Final reading",
         ContestKind::Debugging => "Next test",
         ContestKind::Trace => "Supported claims",
@@ -772,6 +863,17 @@ pub fn owned_summary(kind: ContestKind, text: &str) -> String {
 
 /// Clip by terminal cells, retaining whole words where possible and marking omission.
 pub fn fit_summary(text: &str, width: usize) -> String {
+    let plain = crate::markdown::plain_summary(text);
+    let plain = crate::markdown::rendered_lines(
+        &plain,
+        unicode_width::UnicodeWidthStr::width(plain.as_str()).saturating_add(8),
+    )
+    .into_iter()
+    .map(|line| line.to_string().trim().to_owned())
+    .filter(|line| !line.is_empty())
+    .collect::<Vec<_>>()
+    .join(" ");
+    let text = plain.as_str();
     use unicode_segmentation::UnicodeSegmentation;
     use unicode_width::UnicodeWidthStr;
     if text.width() <= width {
@@ -868,7 +970,9 @@ pub fn result_summary(session: &crate::session::Session, state: &ContestState) -
                                 format!(" · {missing}")
                             }
                         },
-                        v.champion_answer().unwrap_or("Did not answer")
+                        crate::markdown::plain_summary(
+                            v.champion_answer().unwrap_or("Did not answer")
+                        )
                     )
             })
         });
@@ -1013,6 +1117,10 @@ fn artifact_summary(a: &ContestArtifact) -> Option<String> {
                 r.findings.len()
             ))
         ),
+        "negative_nancy.report" => typed!(
+            negative_nancy::NegativeNancyReport,
+            |r: &negative_nancy::NegativeNancyReport| Some(r.summary.clone())
+        ),
         "readback.report" => typed!(readback::ReadbackReport, |r: &readback::ReadbackReport| {
             let open = r.rounds.last().and_then(|round| {
                 round.ledger.as_ref().map(|ledger| {
@@ -1124,6 +1232,15 @@ pub(crate) fn presentation_report_for(owner: Option<ContestKind>, text: &str) ->
             continue;
         }
         let mut row = (*line).to_owned();
+        for prefix in ["PRD saved to ", "Saved report: "] {
+            if let Some(path) = line.strip_prefix(prefix) {
+                row = format!(
+                    "{prefix}{}",
+                    crate::startup::path_line(std::path::Path::new(path), 40)
+                );
+                break;
+            }
+        }
         if owner.is_none_or(|kind| kind == ContestKind::Rank) {
             let ranked_row = row
                 .split_once('.')

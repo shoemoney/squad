@@ -2,7 +2,7 @@
 source: crates/squad-tui/tests/ui_composed.rs
 expression: output
 ---
- SQUAD   /   main   ·   many minds, one room
+ SQUAD / How should we build a reliable · Resumed: 10 messages
 $0.42 ▰▒▱▱▱▱▱▱ $2.00 · pending $0.16 · remaining $1.42
 claude · claude-opus claude vs openai · Round 3 of 3 · total 24 : 21
 ready                │▌  process dies between those steps, the client retries with the same identity and receives the original receipt. No

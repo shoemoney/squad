@@ -1,0 +1,28 @@
+---
+source: crates/squad-tui/tests/guided_menus.rs
+expression: "frame(&mut a, w, h)"
+---
+ SQUAD / New room
+Free · paid requests disabled · request limits apply
+·····            >[p]lan  [b]reak  [c]hat  ·  Type $ to choose a mode
+ready
+····
+ready
+·····
+ready
+·····
+ready
+·······
+ready
+····
+ready
+
+
+
+
+
+
+
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

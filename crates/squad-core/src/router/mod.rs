@@ -2,6 +2,7 @@
 pub mod accounting;
 pub mod authorization;
 pub mod bounds;
+mod budget_recovery;
 pub mod cases;
 pub mod census;
 pub mod clear;
@@ -10,6 +11,9 @@ pub(crate) mod crosscheck;
 pub mod debates;
 pub mod ephemeral;
 pub mod executor;
+pub(crate) mod failover;
+mod followups;
+pub(crate) mod fresh;
 pub mod grill;
 pub mod picks;
 pub mod preflight;
@@ -255,7 +259,38 @@ impl Router {
             );
         let human = owner.is_none();
         let original_id = request_id(&request);
-        let mut outcome = self.process_request(request, owner)?;
+        let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+        let baseline = self.engine_config.as_ref().map_or(self.daily_max, |c| {
+            squad_store::accounting::reported_micros(c.budget.daily_max_usd)
+                .unwrap_or(self.daily_max)
+        });
+        self.daily_max = self
+            .store
+            .call(move |db| squad_store::accounting::effective_daily_max(db, &day, baseline))?;
+        let followup = match &request {
+            Request::FollowupStart { source, .. } => Some(source.clone()),
+            _ => None,
+        };
+        let mut outcome = match self.process_request(request, owner) {
+            Ok(outcome) => outcome,
+            Err(error)
+                if followup.is_some()
+                    && error.domain_code() == Some(ErrorCode::DAILY_MAX_REACHED) =>
+            {
+                CommitOutcome {
+                    result: rejected(original_id, error),
+                    events: vec![],
+                    duplicate: false,
+                }
+            }
+            Err(error) => return Err(error),
+        };
+        if let Some(source) = followup
+            && let RequestResult::Rejected { error, .. } = &mut outcome.result
+            && error.code == ErrorCode::DAILY_MAX_REACHED
+        {
+            *error = self.followup_budget_recovery(original_id, source, error.clone())?;
+        }
         if human
             && !outcome.duplicate
             && let Some(scope) = &mut self.engine_scope
@@ -283,6 +318,9 @@ impl Router {
                     scope.insert(s.contest_id);
                 }
                 if let EnvelopePayload::BlowItUpState(s) = &event.content {
+                    scope.insert(s.contest_id);
+                }
+                if let EnvelopePayload::NegativeNancyState(s) = &event.content {
                     scope.insert(s.contest_id);
                 }
                 if let EnvelopePayload::ReadbackState(s) = &event.content {
@@ -383,6 +421,7 @@ impl Router {
                         | EnvelopePayload::DecideState(_)
                         | EnvelopePayload::NegotiateState(_)
                         | EnvelopePayload::BlowItUpState(_)
+                        | EnvelopePayload::NegativeNancyState(_)
                         | EnvelopePayload::ReadbackState(_)
                         | EnvelopePayload::DebuggingState(_)
                         | EnvelopePayload::TraceState(_)
@@ -502,30 +541,139 @@ impl Router {
                 duplicate: false,
             });
         }
+        if let Request::RaiseDailyLimit {
+            request_id,
+            limit_micros,
+        } = &request
+        {
+            let id = *request_id;
+            let limit = *limit_micros;
+            let current = self.daily_max;
+            let outcome = self.store.commit(id, "me".into(), squad_store::commit::digest(&request)?, move |tx, group| {
+                if limit <= current { return Err(StoreError::Domain(ErrorCode::INVALID_COMMAND,"Choose a higher daily limit, or go back")); }
+                let day = group.accepted_at.with_timezone(&chrono::Local).format("%Y-%m-%d").to_string();
+                group.push(tx, envelope(id, Actor::System, vec![Recipient::Me], EnvelopePayload::SystemNotice(SystemNotice { code: Text::new(format!("DAILY_LIMIT_OVERRIDE:{day}:{limit}")).map_err(|_|StoreError::Unavailable)?, text: Text::new(format!("Today's limit is now ${:.2}. Choose the step again to continue, or go back.", limit as f64 / 1e6)).map_err(|_|StoreError::Unavailable)?, work_id:None, debate_id:None, case_id:None, contest_id:None })))?;
+                group.push(tx, envelope(id, Actor::System, vec![Recipient::Me], EnvelopePayload::BudgetState(squad_store::accounting::budget(tx, &day, limit)?)))?;
+                Ok(group.accepted(id))
+            })?;
+            self.daily_max = limit;
+            return Ok(outcome);
+        }
+        if let Request::FollowupQuote { request_id, source } = &request {
+            let request_id = *request_id;
+            let source = source.clone();
+            let roster = self.roster.clone();
+            let bindings = self.bindings.clone();
+            let config = self.engine_config.clone();
+            let max = self.daily_max;
+            let estimate = self.store.call(move |db| {
+                let tx = db.transaction()?;
+                let resolved = followups::resolve(&tx, request_id, source, &roster)?;
+                let parsed = resolved.parsed.ok_or(StoreError::Unavailable)?;
+                let kind = new_mode_parsed_kind(&parsed).ok_or(StoreError::Domain(
+                    ErrorCode::INVALID_COMMAND,
+                    "Quote available at admission for this action",
+                ))?;
+                let mut group = squad_store::commit::CommitGroup::speculative(&tx)?;
+                let result = new_mode_prepare(
+                    kind,
+                    &tx,
+                    &mut group,
+                    request_id,
+                    &resolved.input,
+                    &parsed,
+                    &NewModeAdmission {
+                        bindings: &bindings,
+                        config: config.as_ref(),
+                        daily_max: i64::MAX,
+                        confirmation_threshold: -1.0,
+                        preconfirmed: false,
+                    },
+                )?;
+                let RequestResult::PendingConfirmation {
+                    preflight: PendingPreflight::Contest(plan),
+                    ..
+                } = result
+                else {
+                    return Err(StoreError::Unavailable);
+                };
+                let mut estimate = plan.estimate;
+                let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+                let spend = squad_store::accounting::daily(&tx, &day)?;
+                estimate.remaining_usd =
+                    (max - spend.spent_micros - spend.reserved_micros).max(0) as f64 / 1e6;
+                tx.rollback()?;
+                Ok(estimate)
+            })?;
+            return Ok(CommitOutcome {
+                result: RequestResult::Internal(InternalResult::FollowupQuote { estimate }),
+                events: vec![],
+                duplicate: false,
+            });
+        }
         let id = request_id(&request);
         let digest = squad_store::commit::digest(&request)?;
         let roster = self.roster.clone();
         let bindings = self.bindings.clone();
         let engine_config = self.engine_config.clone();
-        let self_threshold = self.confirmation_threshold;
+        // MCP previews must never dispatch before their caller checks the bounded cost.
+        let preview = matches!(
+            request,
+            Request::ContestPreview { .. } | Request::GrillPlanPreview { .. }
+        );
+        let admission_threshold = if preview {
+            -1.0
+        } else {
+            self.confirmation_threshold
+        };
+        let self_threshold = admission_threshold;
         let clear = matches!(request, Request::Clear { .. });
         let storage_capacity = self.storage_capacity;
         let generates = admits_generation(&request);
         let defaults = self.variable_defaults;
         let tournament_max = self.daily_max;
-        let tournament_threshold = self.confirmation_threshold;
+        let tournament_threshold = admission_threshold;
         let tournament_config = self.engine_config.clone();
         let config = self.engine_config.clone();
         let max = self.daily_max;
-        let threshold = self.confirmation_threshold;
+        let threshold = admission_threshold;
         let survey_config = self.engine_config.clone();
         let survey_max = self.daily_max;
-        let survey_threshold = self.confirmation_threshold;
+        let survey_threshold = admission_threshold;
         let outcome=self.store.commit(id,"me".into(),digest,move |tx,group| {
             if generates && let Some((code,text))=storage_refusal(squad_store::storage::ensure_capacity(tx,storage_capacity)) {
                 return Ok(RequestResult::Rejected {request_id:id,error:error(code,text)});
             }
+            if let Request::ContestPreview {parsed,..}=&request
+                && !matches!(parsed, ParsedInput::NegativeNancy {..}|ParsedInput::BlowItUp {..}|ParsedInput::Tournament {..}|ParsedInput::Forge {..}) {
+                return Err(StoreError::Domain(ErrorCode::INVALID_COMMAND,"ContestPreview accepts only supported contest modes"));
+            }
+            let literal=if let Request::ContestPreview {material,focus,..}=&request {Some((material.clone(),focus.clone()))}else{None};
+            let mut patch_validation = None;
+            let (request,fresh,stored_reference) = match request {
+                Request::FollowupStart {request_id,source} => {
+                    let resolved=followups::resolve(tx,request_id,source,&roster)?;
+                    patch_validation = resolved.patch_validation;
+                    if let Some(setup)=resolved.grill {
+                        return grill::prepare(tx,group,id,resolved.input,setup,&bindings,max,threshold,false,engine_config.as_ref().ok_or(StoreError::Unavailable)?,false);
+                    }
+                    (Request::UserMessage{input:resolved.input,parsed:resolved.parsed.ok_or(StoreError::Unavailable)?,preconfirmed:false},true,true)
+                }
+                Request::FreshMessage {input,parsed} | Request::ContestPreview {input,parsed,..} => {
+                    if input.quote.is_some() || input.reply_to.is_some() { return Err(StoreError::Domain(ErrorCode::INVALID_COMMAND,"Fresh follow-ups cannot reference room history")); }
+                    (Request::UserMessage {input,parsed,preconfirmed:false},true,false)
+                }
+                request => (request,false,false),
+            };
             match request {
+                Request::GrillPlanPreview { input, plan, participants, rounds, focus } => {
+                    let unique: std::collections::BTreeSet<_> = participants.iter().collect();
+                    if participants.len()<2 || unique.len()!=participants.len() || participants.iter().any(|n|!roster.contains(n)) || !(1..=10).contains(&rounds) || plan.trim().is_empty() {
+                        return Err(StoreError::Domain(ErrorCode::INVALID_COMMAND,"Grill needs 2 or more distinct roster members, 1 to 10 rounds and a nonempty plan"));
+                    }
+                    let setup=GrillSetup {contest_id:ContestId::new(),leader:participants[0].clone(),grillers:participants[1..].to_vec(),source_message_id:input.message_id,initial_plan:plan,focus,total_rounds:u32::from(rounds)};
+                    return grill::prepare(tx,group,id,input,setup,&bindings,max,threshold,false,engine_config.as_ref().ok_or(StoreError::Unavailable)?,false);
+                }
                 Request::QuestionStart {input,parsed,preconfirmed} => {
                     questions::prepare(tx,group,id,input,parsed,preconfirmed,&roster,&bindings,
                         engine_config.as_ref().ok_or(StoreError::Unavailable)?,max,threshold)?;
@@ -548,13 +696,22 @@ impl Router {
                 Request::UserMessage {input,parsed,preconfirmed}=> {
                     let meta=parser::SubmissionMeta {quote:input.quote.clone().unwrap_or_default(),reply_to:input.reply_to.clone().unwrap_or_default()};
                     let ctx=snapshot(tx,roster.clone())?;
-                    let authoritative=match parse(input.text.as_str(),&meta,&ctx) {Ok(parsed)=>parsed,Err(e)=>return Ok(RequestResult::Rejected {request_id:id,error:error(e.code,e.message)})};
+                    let authoritative=if stored_reference { parsed.clone() } else { match parse(input.text.as_str(),&meta,&ctx) {Ok(parsed)=>parsed,Err(e)=>return Ok(RequestResult::Rejected {request_id:id,error:error(e.code,e.message)})} };
                     if authoritative!=parsed {return Err(StoreError::Domain(ErrorCode::INVALID_COMMAND,"Parsed input does not match authoritative state"));}
+                    let mut parsed=parsed;
+                    if let Some((material,focus))=literal {
+                        match &mut parsed {
+                            ParsedInput::NegativeNancy {source,scope,..}|ParsedInput::BlowItUp {source,scope,..}=>{*source=parser::PlanSource::Pasted{text:material};*scope=focus;}
+                            ParsedInput::Forge {brief,constraints,..}=>{*brief=material;*constraints=focus;}
+                            ParsedInput::Tournament {prompt,..}=>{*prompt=material;if let Some(focus)=focus {prompt.push_str("\nReview focus: ");prompt.push_str(&focus);}}
+                            _=>return Err(StoreError::Domain(ErrorCode::INVALID_COMMAND,"Unsupported literal contest")),
+                        }
+                    }
                     if let Some(kind)=new_mode_parsed_kind(&parsed) { return preflight::prepare_new_mode(kind,tx,group,id,&input,&parsed,&NewModeAdmission{bindings:&bindings,config:engine_config.as_ref(),daily_max:max,confirmation_threshold:threshold,preconfirmed}); }
                     if matches!(parsed,ParsedInput::Survey {..}) {return survey::admit(tx,group,id,input,parsed,&bindings,survey_max,survey_threshold,preconfirmed,survey_config.as_ref());}
-                    if matches!(parsed,ParsedInput::QuestionFirst {..}) {picks::collect(tx,group,id,input,parsed,&bindings)?;return Ok(group.accepted(id));}
+                    if matches!(parsed,ParsedInput::QuestionFirst {..}) {picks::collect(tx,group,id,input,parsed,&bindings,fresh)?;return Ok(group.accepted(id));}
                     if let ParsedInput::Tournament { input: conversation, entrants, prompt } = &parsed {
-                        return tournaments::prepare(tx,group,id,input,conversation,entrants,prompt,&bindings,tournament_max,tournament_threshold,tournament_config.as_ref(),preconfirmed);
+                        return tournaments::prepare(tx,group,id,input,conversation,entrants,prompt,&bindings,tournament_max,tournament_threshold,tournament_config.as_ref(),preconfirmed,fresh);
                     }
                     if matches!(parsed,ParsedInput::Crosscheck{..}) { return crosscheck::prepare(tx,group,id,input,parsed,&bindings,max,self_threshold,preconfirmed,engine_config.as_ref()); }
                     if let ParsedInput::Grill {input:conversation,leader,grillers,rounds,focus,plan_selection}=&parsed {
@@ -571,6 +728,7 @@ impl Router {
                         variables::apply(tx,group,id,&conversation.variable_updates)?;
                         return probe::prepare(tx,group,id,input,participants.clone(),brief.clone(),&bindings,max,threshold,preconfirmed,engine_config.as_ref());
                     }
+                    if fresh && matches!(parsed,ParsedInput::Debate{..}) { return Err(StoreError::Domain(ErrorCode::INVALID_COMMAND,"Fresh debates require question-first collection")); }
                     if let ParsedInput::Debate {input:conversation,..}=&parsed {
                         variables::apply(tx,group,id,&conversation.variable_updates)?;
                         let request=Request::UserMessage {input,parsed,preconfirmed};
@@ -587,7 +745,15 @@ impl Router {
                         if !squad_store::cases::followup(tx,group,id,input.clone(),question.clone(),quotes.clone(),binding)? {cases::standalone(tx,group,id,input,question.clone(),quotes,binding)?;}
                         return Ok(group.accepted(id));
                     }
-                    ordinary_message(tx,group,id,input,parsed,&roster,&bindings)?;
+                    ordinary_message_context(tx,group,id,input,parsed,&roster,&bindings,fresh)?;
+                    if let Some(patch) = &patch_validation {
+                        tx.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.patchValidation',json(?)) WHERE trigger_event_id=?",params![serde_json::to_string(patch)?,id.to_string()])?;
+                        group.push(tx,envelope(id,Actor::System,vec![Recipient::Me],EnvelopePayload::SystemNotice(SystemNotice {
+                            code:Text::new("PATCH_FINDING_IDS").unwrap(),
+                            text:Text::new(format!("Patch checks use the server-issued finding IDs: {}. Unknown finding IDs in plan text are ignored.",patch.finding_ids.join(", "))).map_err(|_|StoreError::Unavailable)?,
+                            work_id:None,debate_id:None,case_id:None,contest_id:None,
+                        })))?;
+                    }
                 }
                 Request::ContestConfirm {contest_id,plan_id,..} if squad_store::schema::validate_contest_kind(tx,contest_id,ContestKind::Grill)? => return grill::resolve(tx,group,id,contest_id,plan_id,false,max),
                 Request::ContestCancel {contest_id,plan_id,..} if squad_store::schema::validate_contest_kind(tx,contest_id,ContestKind::Grill)? => return grill::resolve(tx,group,id,contest_id,plan_id,true,max),
@@ -1190,12 +1356,19 @@ fn trace_outcome(request_id: EventId, outcome: &CommitOutcome) {
 
 pub fn request_id(request: &Request) -> EventId {
     match request {
-        Request::UserMessage { input, .. } | Request::QuestionStart { input, .. } => input
+        Request::UserMessage { input, .. }
+        | Request::ContestPreview { input, .. }
+        | Request::GrillPlanPreview { input, .. }
+        | Request::QuestionStart { input, .. }
+        | Request::FreshMessage { input, .. } => input
             .message_id
             .to_string()
             .parse()
             .expect("same UUID version"),
-        Request::QuestionConfirm { request_id, .. }
+        Request::RaiseDailyLimit { request_id, .. }
+        | Request::FollowupQuote { request_id, .. }
+        | Request::FollowupStart { request_id, .. }
+        | Request::QuestionConfirm { request_id, .. }
         | Request::QuestionCancel { request_id, .. }
         | Request::Stop { request_id, .. }
         | Request::Regen { request_id, .. }
@@ -1241,6 +1414,9 @@ pub(crate) fn load_new_mode_state(
         ContestKind::Decide => Ok(ContestState::Decide(decide::load_state(db, id)?)),
         ContestKind::Negotiate => Ok(ContestState::Negotiate(negotiate::load_state(db, id)?)),
         ContestKind::BlowItUp => Ok(ContestState::BlowItUp(blow_it_up::load_state(db, id)?)),
+        ContestKind::NegativeNancy => Ok(ContestState::NegativeNancy(negative_nancy::load_state(
+            db, id,
+        )?)),
         ContestKind::Readback => Ok(ContestState::Readback(readback::load_state(db, id)?)),
         ContestKind::Debugging => Ok(ContestState::Debugging(debugging::load_state(db, id)?)),
         ContestKind::Trace => Ok(ContestState::Trace(trace::load_state(db, id)?)),
@@ -1369,6 +1545,7 @@ fn snapshot(db: &rusqlite::Connection, roster: Vec<MemberNick>) -> Result<parser
                 | ContestKind::Decide
                 | ContestKind::Negotiate
                 | ContestKind::BlowItUp
+                | ContestKind::NegativeNancy
                 | ContestKind::Readback
                 | ContestKind::Debugging
                 | ContestKind::Trace
@@ -1402,6 +1579,8 @@ fn snapshot(db: &rusqlite::Connection, roster: Vec<MemberNick>) -> Result<parser
             ctx.active_contest = Some(ContestState::Negotiate(state));
         } else if let Ok(state) = serde_json::from_str::<BlowItUpState>(&raw) {
             ctx.active_contest = Some(ContestState::BlowItUp(state));
+        } else if let Ok(state) = serde_json::from_str::<NegativeNancyState>(&raw) {
+            ctx.active_contest = Some(ContestState::NegativeNancy(state));
         } else if let Ok(state) = serde_json::from_str::<ReadbackState>(&raw) {
             ctx.active_contest = Some(ContestState::Readback(state));
         } else if let Ok(state) = serde_json::from_str::<DebuggingState>(&raw) {
@@ -1452,7 +1631,11 @@ fn admits_generation(request: &Request) -> bool {
             parsed,
             ParsedInput::Assignment { .. } | ParsedInput::Slash { .. }
         ),
-        Request::QuestionStart { .. }
+        Request::FollowupStart { .. }
+        | Request::FreshMessage { .. }
+        | Request::ContestPreview { .. }
+        | Request::GrillPlanPreview { .. }
+        | Request::QuestionStart { .. }
         | Request::QuestionConfirm { confirm: true, .. }
         | Request::ContestConfirm { .. }
         | Request::DebateConfirm { .. }
@@ -1490,6 +1673,7 @@ pub mod decide;
 pub mod negotiate;
 
 pub mod blow_it_up;
+pub mod negative_nancy;
 
 pub mod readback;
 
@@ -1518,6 +1702,9 @@ pub(crate) fn new_mode_prepare(
         ContestKind::Decide => decide::prepare(tx, group, id, input, parsed, admission),
         ContestKind::Negotiate => negotiate::prepare(tx, group, id, input, parsed, admission),
         ContestKind::BlowItUp => blow_it_up::prepare(tx, group, id, input, parsed, admission),
+        ContestKind::NegativeNancy => {
+            negative_nancy::prepare(tx, group, id, input, parsed, admission)
+        }
         ContestKind::Readback => readback::prepare(tx, group, id, input, parsed, admission),
         ContestKind::Debugging => debugging::prepare(tx, group, id, input, parsed, admission),
         ContestKind::Trace => trace::prepare(tx, group, id, input, parsed, admission),
@@ -1541,6 +1728,7 @@ pub(crate) fn new_mode_accepted_work(
         ContestKind::Decide => decide::accepted_work(tx, work, artifact, seq),
         ContestKind::Negotiate => negotiate::accepted_work(tx, work, artifact, seq),
         ContestKind::BlowItUp => blow_it_up::accepted_work(tx, work, artifact, seq),
+        ContestKind::NegativeNancy => negative_nancy::accepted_work(tx, work, artifact, seq),
         ContestKind::Readback => readback::accepted_work(tx, work, artifact, seq),
         ContestKind::Debugging => debugging::accepted_work(tx, work, artifact, seq),
         ContestKind::Trace => trace::accepted_work(tx, work, artifact, seq),
@@ -1563,6 +1751,7 @@ pub(crate) fn new_mode_human_answer(
         ContestKind::Decide => decide::human_answer(tx, pending, complete),
         ContestKind::Negotiate => negotiate::human_answer(tx, pending, complete),
         ContestKind::BlowItUp => blow_it_up::human_answer(tx, pending, complete),
+        ContestKind::NegativeNancy => negative_nancy::human_answer(tx, pending, complete),
         ContestKind::Readback => readback::human_answer(tx, pending, complete),
         ContestKind::Debugging => debugging::human_answer(tx, pending, complete),
         ContestKind::Trace => trace::human_answer(tx, pending, complete),
@@ -1586,6 +1775,7 @@ pub(crate) fn new_mode_stop(
         ContestKind::Decide => decide::stop(tx, group, id, contest),
         ContestKind::Negotiate => negotiate::stop(tx, group, id, contest),
         ContestKind::BlowItUp => blow_it_up::stop(tx, group, id, contest),
+        ContestKind::NegativeNancy => negative_nancy::stop(tx, group, id, contest),
         ContestKind::Readback => readback::stop(tx, group, id, contest),
         ContestKind::Debugging => debugging::stop(tx, group, id, contest),
         ContestKind::Trace => trace::stop(tx, group, id, contest),
@@ -1607,6 +1797,7 @@ pub(crate) fn new_mode_recover(
         ContestKind::Decide => decide::recover(tx, contest),
         ContestKind::Negotiate => negotiate::recover(tx, contest),
         ContestKind::BlowItUp => blow_it_up::recover(tx, contest),
+        ContestKind::NegativeNancy => negative_nancy::recover(tx, contest),
         ContestKind::Readback => readback::recover(tx, contest),
         ContestKind::Debugging => debugging::recover(tx, contest),
         ContestKind::Trace => trace::recover(tx, contest),
@@ -1624,6 +1815,7 @@ pub(crate) fn new_mode_parsed_kind(parsed: &ParsedInput) -> Option<ContestKind> 
         ParsedInput::Decide { .. } => Some(ContestKind::Decide),
         ParsedInput::Negotiate { .. } => Some(ContestKind::Negotiate),
         ParsedInput::BlowItUp { .. } => Some(ContestKind::BlowItUp),
+        ParsedInput::NegativeNancy { .. } => Some(ContestKind::NegativeNancy),
         ParsedInput::Readback { .. } => Some(ContestKind::Readback),
         ParsedInput::Debugging { .. } => Some(ContestKind::Debugging),
         ParsedInput::Trace { .. } => Some(ContestKind::Trace),
@@ -1657,6 +1849,20 @@ fn ordinary_message(
     parsed: ParsedInput,
     roster: &[MemberNick],
     bindings: &BTreeMap<String, ExecutorBinding>,
+) -> Result<()> {
+    ordinary_message_context(tx, group, id, input, parsed, roster, bindings, false)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn ordinary_message_context(
+    tx: &rusqlite::Transaction<'_>,
+    group: &mut squad_store::commit::CommitGroup,
+    id: EventId,
+    input: UserMessageInput,
+    parsed: ParsedInput,
+    roster: &[MemberNick],
+    bindings: &BTreeMap<String, ExecutorBinding>,
+    fresh: bool,
 ) -> Result<()> {
     let meta = parser::SubmissionMeta {
         quote: input.quote.clone().unwrap_or_default(),
@@ -1777,9 +1983,14 @@ fn ordinary_message(
         let held = held
             .map(|id| id.parse().map_err(|_| StoreError::Unavailable))
             .transpose()?;
+        let context = if fresh {
+            ContextId(format!("followup:{id}:{nick}"))
+        } else {
+            ContextId(nick.to_string())
+        };
         let projection = squad_store::history::attributed(
             &event,
-            ContextId(nick.to_string()),
+            context.clone(),
             "ordinary.input",
             HistoryRole::User,
             None,
@@ -1796,7 +2007,7 @@ fn ordinary_message(
             in_reply_to_message_id: Some(input.message_id),
             kind: WorkKind::Reply,
             target: Target::Member(nick.clone()),
-            context_id: ContextId(nick.to_string()),
+            context_id: context,
             trigger_event_id: id,
             history_through: HistoryPosition::new(1).expect("positive"),
             attempt: 1,

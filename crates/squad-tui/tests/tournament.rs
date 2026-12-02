@@ -179,6 +179,12 @@ fn committed_states_snapshot_and_replay_cues() {
                 &mut b,
                 &Palette::new(ColorTier::NoColor),
             );
+            if state.state.is_terminal() {
+                assert!(
+                    !text(&b).contains(" · waiting"),
+                    "settled entries cannot wait"
+                );
+            }
             insta::assert_snapshot!(format!("{label}_{width}"), text(&b));
         }
     }

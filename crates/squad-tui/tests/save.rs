@@ -117,13 +117,13 @@ async fn forge_winner_is_saved_alone_with_default_name_and_0600() {
         format!(
             "Saved Forge result ({} lines) → {}",
             body.lines().count(),
-            path.display()
+            squad_tui::startup::path_line(&path, 48)
         )
     );
     let (main, appendix) = body
         .split_once("## Appendix: evidence and provenance")
         .unwrap();
-    assert!(main.starts_with("<!-- Squad /save"));
+    assert!(main.starts_with("# Forge:"));
     assert!(main.contains("# Forge: Write a launch plan for Squad!"));
     assert!(main.contains("## Full result\n\nThe winning artifact body.\nSecond line.\n"));
     assert!(main.contains("Fusion by @alpha beat the best draft."));
@@ -153,7 +153,7 @@ async fn saving_twice_never_overwrites() {
             format!(
                 "Saved Forge result ({} lines) → {}",
                 std::fs::read_to_string(&path).unwrap().lines().count(),
-                path.display()
+                squad_tui::startup::path_line(&path, 48)
             )
         );
     }
@@ -174,7 +174,7 @@ async fn explicit_path_is_relative_to_cwd_and_refuses_existing_files() {
         format!(
             "Saved Forge result ({} lines) → {}",
             std::fs::read_to_string(&plan).unwrap().lines().count(),
-            plan.display()
+            squad_tui::startup::path_line(&plan, 48)
         )
     );
     let second = save::save_file(&room, job(&app, Some("out/plan.md"), dir.path().into())).await;
@@ -356,7 +356,7 @@ async fn rank_uses_own_setup_after_unrelated_failed_prompt() {
         format!(
             "Saved Rank result ({} lines) → {}",
             std::fs::read_to_string(&impact).unwrap().lines().count(),
-            impact.display()
+            squad_tui::startup::path_line(&impact, 48)
         )
     );
     assert!(dir.path().join("impact-1.md").exists());
@@ -405,7 +405,7 @@ async fn missing_save_folder_explains_path_and_restores_draft() {
         error.text.as_str(),
         format!(
             "Folder {} does not exist. Try: /save out.md",
-            dir.path().join("nope").display()
+            squad_tui::startup::path_line(&dir.path().join("nope"), 40)
         )
     );
     app.acknowledge(result);
@@ -434,7 +434,7 @@ async fn permission_denied_names_destination() {
         error.text.as_str(),
         format!(
             "Permission denied saving {}. Try: /save out.md in a writable folder.",
-            path.display()
+            squad_tui::startup::path_line(&path, 48)
         )
     );
 }
@@ -734,4 +734,21 @@ async fn completed_pick_saves_answers_without_partial_label() {
             .unwrap()
             .contains("Collected answer")
     );
+}
+
+#[tokio::test]
+async fn guided_autosave_reuses_a_manual_save_by_exact_contest_provenance() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut app = app();
+    finished_forge(&mut app);
+    let room = Stub(FORGE_EXPORT.into());
+    let saved = save::save_artifact(&room, job(&app, None, dir.path().into()))
+        .await
+        .unwrap();
+    let again = save::save_once(&room, job(&app, None, dir.path().into()))
+        .await
+        .unwrap();
+    assert_eq!(saved.path, again.path);
+    assert_eq!(saved.markdown, again.markdown);
+    assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
 }

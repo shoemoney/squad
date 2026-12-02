@@ -1,0 +1,42 @@
+ SQUAD   /   01a22b80-56ea-7165-97f2-602b87c400a5
+$0.00 ▱▱▱▱▱▱▱▱ $200.┌ Help · Esc / ? / F1 close ───────────────────────────────────────────────────────────────────────┐
+member0 · 0         │Participant selection                                                                             │
+idle W0 L0          │Now running: Participant selection · AWAITING_PICK                                                │
+28 tok · $0.000     │Work is progressing; /stop stops active work.                                                     │
+member1 · 1         │F7 details                                                                                        │
+idle W0 L0          │/help pick: mode reference                                                                        │
+28 tok · $0.000     │See also: /help participants · budget and pending reserves                                        │
+member2 · 2         │/help: Open contextual help                                                                       │
+idle W0 L0          │Choose from the eligible members by typing the @names. Other room messages remain available while │
+28 tok · $0.000     │selection waits.                                                                                  │
+member3 · 3         │Local keys                                                                                        │
+idle W0 L0          │F1: Help                                                                                          │
+28 tok · $0.000     │g: Global keys                                                                                    │
+member4 · 4         │                                                                                                  │
+idle W0 L0          │                                                                                                  │
+28 tok · $0.000     │                                                                                                  │
+member5 · 5         │                                                                                                  │
+idle W0 L0          │                                                                                                  │
+28 tok · $0.000     │                                                                                                  │
+perplexity · sonar-p│                                                                                                  │
+idle W0 L0          │                                                                                                  │
+28 tok · $0.000     │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+debate · waiting for│                                                                                                  │
+Choose 2: @member0 @│Topics: Participant selection · / search · Tab index                                              │
+─ Input · To squad ·│1-12 of 12 · end                                                                                  │────────────────────
+> @all your question└ PgUp/PgDn scroll · Tab index · / search · g globals ─────────────────────────────────────────────┘
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

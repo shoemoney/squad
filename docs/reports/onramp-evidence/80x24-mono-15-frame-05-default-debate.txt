@@ -1,24 +1,24 @@
- SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, +2 more
-Free models: no charge
-ernie · FREE     │Debate · Compare designs @judge
-ready            │Ask a follow-up with @judge
-1 win, 0 losses  │[Follow up] · quotes this verdict to @judge only
-super · FREE
-ready            │╭────────────────────────────────────────────────────────────╮
-0 wins, 1 loss   ││VERDICT                                                     │
-ultra · FREE     ││Tie on score · judge picked @ernie                          │
-ready            ││Weighted score                                              │
-lightning · FREE ││ernie 5.00 : 5.00 super                                     │
-ready            ││Round tally 70 : 70 · Judge: ultra                          │
-gemma · FREE     ││Judge model changed to ultra because @ernie is debating.    │
-ready            ││Decision                                                    │
-particle · FREE  ││Tie breaker                                                 │
-ready            ││Takeaway · What to steal from the loser                     │
-flint · FREE     ││F7 Expand scores & reasons · Follow up with @judge          │
-ready            │╰────────────────────────────────────────────────────────────╯
-+2 more · scroll
-debate · Complete · Tie on score · judge picked @ernie
-/save · /export debate · F7 details · Esc dismiss
-─ Input · To squad ─────────────────────────────────────────────────────────────
-> @all your question…  ·  F1 help
-INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
+🏆 Debate complete! ernie is your winner.
+Saved to compare-designs-1.md
+Saved so far: plan
+Now what?
+
+Keep going
+> 1. [b] Blow it up 💣 · free: Everyone attacks the plan; keep the holes that s…
+  2. [n] Negative Nancy · free: Every model lists why it fails; revise, repeat
+  3. [p] Patch the holes · free: No surviving findings yet. Run an attack, writ…
+  4. [g] Grill the plan · free: Cross-examine the current final plan
+  5. [f] Forge it · free: Merge all final accepted entries
+  6. [r] Rematch · free: Same prompt, same models, run it again
+  7. [a] Ask the champion · free: One-on-one chat about the plan
+
+Finish
+  8. [w] Write the PRD · free: Turn everything so far into a build spec and sav…
+  9. [q] I'm leaving with my winner as is
+
+
+
+
+
+↑/↓ j/k · number/letter · Enter · Esc leave
+$ / @ / F1 / palette: normal prompt; result kept

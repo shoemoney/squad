@@ -1,0 +1,463 @@
+use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
+use ratatui::{Terminal, backend::TestBackend};
+use squad_protocol::*;
+use squad_tui::{
+    app::App,
+    fx::TerminalCaps,
+    guided::{Door, Screen},
+};
+use std::time::Duration;
+fn app() -> App {
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+    app.session.snapshot.context.roster = ["alpha", "beta", "gamma", "delta", "epsilon", "zeta"]
+        .map(|n| n.parse().unwrap())
+        .to_vec();
+    app.open_start_menu();
+    app
+}
+fn key(app: &mut App, code: KeyCode) {
+    app.handle(
+        Event::Key(KeyEvent::new(code, KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+}
+fn paste(app: &mut App, text: &str) {
+    app.handle(Event::Paste(text.into()), Duration::ZERO);
+}
+fn frame(app: &mut App, w: u16, h: u16) -> String {
+    let mut term = Terminal::new(TestBackend::new(w, h)).unwrap();
+    term.draw(|f| squad_tui::ui::render(app, f, Duration::ZERO))
+        .unwrap();
+    term.backend()
+        .buffer()
+        .content
+        .chunks(w as usize)
+        .map(|row| {
+            row.iter()
+                .map(|c| c.symbol())
+                .collect::<String>()
+                .trim_end()
+                .to_owned()
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+#[test]
+fn doors_build_parser_checked_contest_requests() {
+    for (door, expected, input) in [
+        ('p', "tournament", "Propose a service"),
+        (
+            'b',
+            "blow_it_up",
+            "All requests are accepted without authentication.",
+        ),
+    ] {
+        let mut a = app();
+        key(&mut a, KeyCode::Char(door));
+        key(&mut a, KeyCode::Enter);
+        paste(&mut a, input);
+        key(&mut a, KeyCode::Enter);
+        assert!(matches!(a.guided.screen, Some(Screen::Participants(..))));
+        key(&mut a, KeyCode::Enter);
+        assert!(a.guided.screen.is_none());
+        assert!(a.pending.is_some(), "{} {:?}", expected, a.notice);
+        assert!(
+            matches!(&a.pending,Some(Request::UserMessage{input,..}) if input.text.as_str().contains(expected))
+        );
+    }
+}
+#[test]
+fn every_mode_appears_once_and_can_submit_valid_input() {
+    let build = squad_tui::guided::modes(Door::Build);
+    let break_modes = squad_tui::guided::modes(Door::Break);
+    assert_eq!(
+        build.len() + break_modes.len(),
+        19,
+        "doors list canonical modes once; aliases stay available in completion"
+    );
+    assert!(
+        squad_tui::typeahead::MODES
+            .iter()
+            .any(|(m, _)| *m == "$why_it_fails")
+    );
+    assert!(!break_modes.iter().any(|(m, _)| *m == "$why_it_fails"));
+    assert!(build.iter().any(|(m, _)| *m == "$census"));
+    for (m, _) in squad_tui::typeahead::MODES {
+        let mut a = app();
+        let d = squad_tui::guided::door(m);
+        a.guided.screen = Some(Screen::Input(d, (*m).into()));
+        let input = match *m {
+            "$trace" => "Retention\n--\nRecords are retained for thirty days.",
+            "$crosscheck" => "Maintain service\n--\nKeep the service available; no extra staff.",
+            "$rank" => "user impact\n--\nRepair data loss\nImprove search\nRefresh icons",
+            "$tune" => "PROMPT answer clearly\n--\nprovide helpful concise answers",
+            "$negotiate" => "Reliable delivery -- Supplier needs cash",
+            _ => "Build a database service",
+        };
+        paste(&mut a, input);
+        key(&mut a, KeyCode::Enter);
+        key(&mut a, KeyCode::Enter);
+        assert!(a.pending.is_some(), "{m}: {:?}", a.notice);
+    }
+}
+#[test]
+fn back_and_escape_at_each_step_and_normal_command_escape() {
+    for door in ['p', 'b'] {
+        let mut a = app();
+        key(&mut a, KeyCode::Char(door));
+        key(&mut a, KeyCode::Enter);
+        paste(&mut a, "A plan");
+        key(&mut a, KeyCode::Enter);
+        key(&mut a, KeyCode::Esc);
+        assert!(matches!(a.guided.screen, Some(Screen::Input(..))));
+        assert!(!a.input.text().is_empty());
+        key(&mut a, KeyCode::Esc);
+        assert!(matches!(a.guided.screen, Some(Screen::Modes(..))));
+        key(&mut a, KeyCode::Char('q'));
+        assert_eq!(a.guided.screen, Some(Screen::Start));
+        key(&mut a, KeyCode::Esc);
+        assert!(a.guided.screen.is_none());
+        assert!(a.pending.is_none());
+    }
+    for screen in [
+        Screen::Start,
+        Screen::Modes(Door::Build),
+        Screen::Input(Door::Build, "$tournament".into()),
+        Screen::Participants(Door::Break, "$blow_it_up".into(), "A plan".into()),
+        Screen::Offer,
+    ] {
+        for escape in [KeyCode::Char('$'), KeyCode::Char('@'), KeyCode::F(1)] {
+            let mut a = app();
+            a.guided.screen = Some(screen.clone());
+            key(&mut a, escape);
+            assert!(a.guided.screen.is_none(), "{screen:?} {escape:?}");
+            assert!(a.pending.is_none());
+            if escape == KeyCode::F(1) {
+                assert!(a.help.is_some());
+            }
+        }
+        let mut a = app();
+        a.guided.screen = Some(screen.clone());
+        a.handle(
+            Event::Key(KeyEvent::new(KeyCode::Char('p'), KeyModifiers::CONTROL)),
+            Duration::ZERO,
+        );
+        assert!(a.guided.screen.is_none());
+        assert!(a.palette.is_some());
+    }
+}
+#[test]
+fn expert_toggle_palette_and_persistence_and_flags() {
+    let root = tempfile::tempdir().unwrap();
+    let mut a = app();
+    a.configure_guidance(root.path(), None);
+    a.open_start_menu();
+    let binding = squad_tui::palette::Palette::from_app(&a)
+        .entries
+        .into_iter()
+        .find(|e| e.description.contains("expert / guided"))
+        .unwrap();
+    a.run_palette_entry(&binding, Duration::ZERO).unwrap();
+    assert!(!a.guided_menus_enabled());
+    assert!(frame(&mut a, 80, 24).contains(squad_tui::guided::COMPACT));
+    key(&mut a, KeyCode::Char('c'));
+    assert!(!frame(&mut a, 80, 24).contains("Ask everyone:"));
+    let mut next = app();
+    next.configure_guidance(root.path(), None);
+    assert!(!next.guided_menus_enabled());
+    next.configure_guidance(root.path(), Some(true));
+    assert!(next.guided_menus_enabled());
+    next.configure_guidance(root.path(), Some(false));
+    next.open_start_menu();
+    assert!(!next.guided_menus_enabled());
+    key(&mut next, KeyCode::Char('p'));
+    assert!(matches!(
+        next.guided.screen,
+        Some(Screen::Modes(Door::Build))
+    ));
+}
+fn complete(a: &mut App, id: ContestId) {
+    a.session.contests.insert(
+        id,
+        squad_tui::session::ContestView {
+            state: Some(ContestState::Generic(GenericContestState {
+                contest_id: id,
+                kind: ContestKind::Crosscheck,
+                state_version: 1,
+                status: Text::new("COMPLETE").unwrap(),
+                step_id: None,
+                artifact_event_ids: vec![],
+                terminal_reason: None,
+            })),
+            ..Default::default()
+        },
+    );
+    a.track_completed_contests();
+}
+#[test]
+fn offer_after_three_successes_once_for_every_answer_and_reopen() {
+    for answer in [
+        KeyCode::Char('y'),
+        KeyCode::Char('n'),
+        KeyCode::Char('d'),
+        KeyCode::Esc,
+    ] {
+        let root = tempfile::tempdir().unwrap();
+        let mut a = app();
+        a.configure_guidance(root.path(), None);
+        for _ in 0..2 {
+            complete(&mut a, ContestId::new());
+            assert_ne!(a.guided.screen, Some(Screen::Offer));
+        }
+        complete(&mut a, ContestId::new());
+        assert_eq!(a.guided.screen, Some(Screen::Offer));
+        let ids = a.guided.completed.clone();
+        a.track_completed_contests();
+        assert_eq!(a.guided.completed, ids);
+        key(&mut a, answer);
+        assert!(a.guided.answered_offer);
+        complete(&mut a, ContestId::new());
+        assert_eq!(
+            a.guided.screen,
+            if answer == KeyCode::Char('y') {
+                None
+            } else {
+                Some(Screen::Start)
+            }
+        );
+        let mut b = app();
+        b.configure_guidance(root.path(), None);
+        b.track_completed_contests();
+        assert_ne!(b.guided.screen, Some(Screen::Offer));
+        assert_eq!(b.guided_menus_enabled(), answer != KeyCode::Char('y'));
+    }
+}
+#[test]
+fn input_file_and_invalid_path_recovery_and_participant_selection() {
+    let root = tempfile::tempdir().unwrap();
+    let path = root.path().join("plan.md");
+    std::fs::write(&path, "All requests are accepted.").unwrap();
+    let mut a = app();
+    a.guided.screen = Some(Screen::Input(Door::Break, "$blow_it_up".into()));
+    paste(&mut a, "file:/does-not-exist");
+    key(&mut a, KeyCode::Enter);
+    assert!(a.notice.as_ref().unwrap().contains("Esc goes back"));
+    assert!(a.pending.is_none());
+    assert!(frame(&mut a, 80, 24).contains("Cannot inspect that file."));
+    a.input.save_for_replacement();
+    paste(&mut a, &format!("file:{}", path.display()));
+    key(&mut a, KeyCode::Enter);
+    paste(&mut a, "alpha beta gamma");
+    key(&mut a, KeyCode::Enter);
+    assert!(a.pending.is_some());
+    assert!(
+        matches!(&a.pending,Some(Request::UserMessage{input,..}) if input.text.as_str().starts_with("@alpha @beta @gamma $blow_it_up ```"))
+    );
+}
+#[test]
+fn snapshots_every_screen_size_and_theme() {
+    let screens = [
+        ("start", Screen::Start),
+        ("build", Screen::Modes(Door::Build)),
+        ("break", Screen::Modes(Door::Break)),
+        ("input", Screen::Input(Door::Build, "$tournament".into())),
+        (
+            "participants",
+            Screen::Participants(Door::Build, "$tournament".into(), "A plan".into()),
+        ),
+        ("offer", Screen::Offer),
+    ];
+    for theme in ["dark", "light", "mono"] {
+        for (w, h) in [(80, 24), (140, 42)] {
+            for (name, screen) in &screens {
+                let mut a = app();
+                a.theme = squad_tui::theme::Theme::with_mode(
+                    if theme == "mono" {
+                        squad_tui::fx::ColorTier::NoColor
+                    } else {
+                        squad_tui::fx::ColorTier::TrueColor
+                    },
+                    match theme {
+                        "light" => squad_tui::fx::ThemeMode::Light,
+                        "mono" => squad_tui::fx::ThemeMode::Mono,
+                        _ => squad_tui::fx::ThemeMode::Dark,
+                    },
+                );
+                a.guided.screen = Some(screen.clone());
+                let text = frame(&mut a, w, h);
+                assert!(text.contains("Ctrl+G: expert/guided"), "{theme} {w} {name}");
+                insta::assert_snapshot!(format!("guided_{name}_{theme}_{w}x{h}"), text);
+            }
+            let mut a = app();
+            a.guided.enabled = false;
+            insta::assert_snapshot!(
+                format!("guided_expert_{theme}_{w}x{h}"),
+                frame(&mut a, w, h)
+            );
+        }
+    }
+}
+
+#[test]
+fn new_sessions_share_menu_preferences_and_pending_work_skips_start() {
+    let root = tempfile::tempdir().unwrap();
+    let first = root
+        .path()
+        .join("sessions")
+        .join(EventId::new().to_string());
+    let second = root
+        .path()
+        .join("sessions")
+        .join(EventId::new().to_string());
+    let mut a = app();
+    a.configure_guidance(&first, None);
+    a.toggle_guidance();
+    let mut b = app();
+    b.configure_guidance(&second, None);
+    assert!(!b.guided_menus_enabled());
+    b.guided.screen = None;
+    b.session.snapshot.participants.push(Presence {
+        nick: "alpha".parse().unwrap(),
+        status: PresenceStatus::Thinking,
+        work_id: None,
+        queue_depth: 1,
+        error_code: None,
+        observed_at: "2026-12-01T00:00:00Z".parse().unwrap(),
+    });
+    b.open_start_menu();
+    assert!(b.guided.screen.is_none());
+}
+
+#[test]
+fn resumed_history_keeps_start_choices_compact_and_new_work_dismisses_them() {
+    let mut a = app();
+    a.session.restored_messages = Some(3);
+    let text = frame(&mut a, 80, 24);
+    assert!(text.contains(squad_tui::guided::COMPACT));
+    assert!(!text.contains("What are you here to do?"));
+    a.session.snapshot.participants.push(Presence {
+        nick: "alpha".parse().unwrap(),
+        status: PresenceStatus::Thinking,
+        work_id: None,
+        queue_depth: 0,
+        error_code: None,
+        observed_at: "2026-12-01T00:00:00Z".parse().unwrap(),
+    });
+    a.track_completed_contests();
+    assert!(a.guided.screen.is_none());
+}
+
+#[test]
+fn process_overrides_do_not_change_the_saved_mode_when_counting_contests() {
+    for saved in [true, false] {
+        let root = tempfile::tempdir().unwrap();
+        let mut a = app();
+        a.configure_guidance(root.path(), None);
+        if !saved {
+            a.toggle_guidance();
+        }
+        let mut b = app();
+        b.configure_guidance(root.path(), Some(!saved));
+        complete(&mut b, ContestId::new());
+        let mut c = app();
+        c.configure_guidance(root.path(), None);
+        assert_eq!(c.guided_menus_enabled(), saved);
+        assert_eq!(c.guided.completed.len(), 1);
+    }
+}
+
+#[test]
+fn expert_toggle_answers_an_open_expert_offer() {
+    let mut a = app();
+    for _ in 0..3 {
+        complete(&mut a, ContestId::new());
+    }
+    assert_eq!(a.guided.screen, Some(Screen::Offer));
+    a.handle(
+        Event::Key(KeyEvent::new(KeyCode::Char('g'), KeyModifiers::CONTROL)),
+        Duration::ZERO,
+    );
+    assert!(!a.guided_menus_enabled());
+    assert!(a.guided.answered_offer);
+    assert!(a.guided.screen.is_none());
+}
+
+#[test]
+fn expert_offer_waits_for_ordinary_replies_to_finish() {
+    let mut a = app();
+    a.session.snapshot.participants.push(Presence {
+        nick: "alpha".parse().unwrap(),
+        status: PresenceStatus::Thinking,
+        work_id: None,
+        queue_depth: 0,
+        error_code: None,
+        observed_at: "2026-12-01T00:00:00Z".parse().unwrap(),
+    });
+    for _ in 0..3 {
+        complete(&mut a, ContestId::new());
+    }
+    assert!(a.guided.screen.is_none());
+    a.session.snapshot.participants[0].status = PresenceStatus::Idle;
+    a.track_completed_contests();
+    assert_eq!(a.guided.screen, Some(Screen::Offer));
+}
+
+#[test]
+fn back_from_long_material_keeps_mode_choices_and_exit_visible_at_eighty_columns() {
+    let mut a = app();
+    key(&mut a, KeyCode::Char('p'));
+    key(&mut a, KeyCode::Enter);
+    let material = "A paragraph of the plan.\n".repeat(30);
+    paste(&mut a, &material);
+    key(&mut a, KeyCode::Esc);
+    let text = frame(&mut a, 80, 24);
+    assert!(
+        text.contains("census") && text.contains("0/[q] Back") && text.contains("normal prompt")
+    );
+    assert_eq!(a.input.text(), material);
+    key(&mut a, KeyCode::Enter);
+    assert!(matches!(a.guided.screen, Some(Screen::Input(..))));
+    assert_eq!(a.input.text(), material);
+    assert!(a.pending.is_none());
+}
+
+#[test]
+fn expert_offer_defaults_to_keep_guidance_and_explains_the_change() {
+    let mut a = app();
+    for _ in 0..3 {
+        complete(&mut a, ContestId::new());
+    }
+    assert_eq!(a.guided.screen, Some(Screen::Offer));
+    assert_eq!(a.guided.selected, 1);
+    let text = frame(&mut a, 80, 24);
+    assert!(text.contains("Keep guidance"));
+    assert!(text.contains("one-line shortcuts") && text.contains("Ctrl+G brings guidance back"));
+    a.handle(
+        Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    assert!(a.guided_menus_enabled());
+    assert!(a.guided.answered_offer);
+}
+
+#[test]
+fn guided_participants_use_display_names_and_numbers_resolve_to_roster_members() {
+    let mut a = app();
+    a.session.snapshot.context.roster = ["gemma_26b", "openai", "super"]
+        .map(|n| n.parse().unwrap())
+        .to_vec();
+    a.guided.screen = Some(Screen::Participants(
+        Door::Build,
+        "$tournament".into(),
+        "Build a queue service".into(),
+    ));
+    let text = frame(&mut a, 80, 24);
+    assert!(text.contains("[1] Gemma 26B") && text.contains("[2] OpenAI"));
+    assert!(!text.contains("gemma_26b"));
+    paste(&mut a, "1 2 3");
+    key(&mut a, KeyCode::Enter);
+    assert!(
+        matches!(&a.pending, Some(Request::UserMessage { input, .. })
+        if input.text.as_str().starts_with("@gemma_26b @openai @super $tournament"))
+    );
+}

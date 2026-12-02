@@ -1,1 +1,6 @@
-{"seconds": 877.9851935119368, "built": true, "build_seconds": 10.04666341515258}
+{
+  "seconds": 704.2243938529864,
+  "built": false,
+  "build_seconds": null,
+  "scope": "Resumed capture pass only; previously verified retained narrow cases were captured before this pass. See resume.json."
+}

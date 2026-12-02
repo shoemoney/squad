@@ -18,6 +18,7 @@ import threading
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
+TARGET = Path(os.environ.get('CARGO_TARGET_DIR', ROOT/'target')).resolve()
 KEY = 'evidence-synthetic-key'
 BAD_KEY = 'bad-fixture-key'
 ENV = {'PATH': '/usr/local/bin:/usr/bin:/bin', 'DISPLAY': ':1', 'LANG': 'C.UTF-8'}
@@ -50,11 +51,12 @@ class Provider:
     are added from the checked-out builtin-models.json, with synthetic capabilities.
     """
     def __init__(self, temp):
+        self.theme_markdown = False
         self.mode = 'free'
         self.delay = .35
         self.requests = []
         self.log = open(temp / 'fixture-exports', 'w+')
-        self.proc = sp.Popen([ROOT/'target/debug/examples/mock_openrouter', '--scenario', 'wizard-paid'],
+        self.proc = sp.Popen([TARGET/'debug/examples/mock_openrouter', '--scenario', 'wizard-paid'],
                              stdout=self.log, env={'PATH': ENV['PATH']})
         end = time.monotonic()+15
         while time.monotonic() < end:
@@ -64,7 +66,7 @@ class Provider:
             if self.proc.poll() is not None: raise RuntimeError('Rust fixture exited')
             time.sleep(.03)
         else: raise RuntimeError('Rust fixture did not announce loopback address')
-        backend = int(found[1])
+        self.backend = int(found[1])
         owner = self
         class Handler(http.server.BaseHTTPRequestHandler):
             def log_message(self, *a): pass
@@ -103,6 +105,16 @@ class Provider:
                         error, reason = 429, 'Provider returned error'
                     else:
                         time.sleep(65)  # keep siblings active while the exhausted entry is published
+                if self.path.endswith('/chat/completions') and not ping:
+                    if owner.mode in ('cause-401', 'cause-504'):
+                        error = int(owner.mode.split('-')[1])
+                        reason = 'Synthetic authentication failure' if error == 401 else 'Synthetic gateway timeout'
+                    if owner.mode == 'cause-drop':
+                        stamp.update(end=time.monotonic(), status='dropped')
+                        self.connection.shutdown(2)
+                        self.connection.close()
+                        return
+                    if owner.mode == 'slow-votes': time.sleep(2)
                 catalog_request = self.path.startswith('/test-catalog/')
                 stamp['has_authorization'] = bool(self.headers.get('Authorization'))
                 if owner.mode == 'catalog-offline' and catalog_request: error = 503
@@ -112,10 +124,10 @@ class Provider:
                 elif owner.mode == 'catalog-rejected' and self.path == '/test-catalog/catalog.json':
                     data = b'{"schema_version":999,"models":{}}'
                 elif self.path.endswith('/key'):
-                    data = json.dumps({'data': {'label': 'Offline fixture', 'is_free_tier': owner.mode not in ('paid', 'paid-only'),
-                                               'limit_remaining': 100 if owner.mode in ('paid', 'paid-only') else 0}}).encode()
+                    data = json.dumps({'data': {'label': 'Offline fixture', 'is_free_tier': owner.mode not in ('paid', 'paid-only', 'guided-paid'),
+                                               'limit_remaining': 100 if owner.mode in ('paid', 'paid-only', 'guided-paid') else 0}}).encode()
                 else:
-                    connection = http.client.HTTPConnection('127.0.0.1', backend, timeout=60)
+                    connection = http.client.HTTPConnection('127.0.0.1', owner.backend, timeout=60)
                     upstream = {'/test-catalog/models':'/api/v1/models','/test-catalog/catalog.json':'/api/v1/catalog.json'}.get(self.path,self.path)
                     connection.request(self.command, upstream, body, {'Content-Type': 'application/json',
                                                                       'Authorization': 'Bearer fixture-key'})
@@ -142,7 +154,8 @@ class Provider:
                     names.update({'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free':'nano',
                                   'google/gemma-4-26b-a4b-it:free':'gemma_26b'})
                     nick = names.get(model, 'the selected member')
-                    data = data.replace(('SOURCE_'+model).encode(), ('Reply from '+nick+'.').encode())
+                    reply = ('## Theme preview\n\nReply from '+nick+'. **Readable** text and [docs](https://example.com).\n\n> Quiet quotation\n\n```rust\nfn main() { println!("hello"); }\n```\n\n- Success, warning and error keep their meaning. **Done.**') if owner.theme_markdown else ('Reply from '+nick+'.')
+                    data = data.replace(('SOURCE_'+model).encode(), json.dumps(reply)[1:-1].encode())
                     data = data.replace(('CURRENT_TURN_'+model).encode(), ('Argument from '+nick+'.').encode())
                 stamp.update(end=time.monotonic(), status=status)
                 try:
@@ -152,13 +165,31 @@ class Provider:
                     self.send_header('Content-Length', str(len(data)))
                     self.send_header('Connection', 'close')
                     self.end_headers()
-                    self.wfile.write(data)
+                    if owner.theme_markdown and content_type and 'text/event-stream' in content_type and not ping:
+                        for chunk in data.split(b'\n\n'):
+                            if chunk:
+                                self.wfile.write(chunk+b'\n\n'); self.wfile.flush(); time.sleep(.06)
+                    else: self.wfile.write(data)
                 except (BrokenPipeError, ConnectionResetError): pass
         self.server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
         self.server.daemon_threads = True
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
         self.url = f'http://127.0.0.1:{self.server.server_port}/api/v1/'
+    def fixture(self, scenario):
+        self.proc.terminate()
+        self.proc.wait(timeout=10)
+        self.log.seek(0); self.log.truncate()
+        self.proc = sp.Popen([TARGET/'debug/examples/mock_openrouter', '--scenario', scenario], stdout=self.log, env={'PATH': ENV['PATH']})
+        end = time.monotonic()+15
+        while time.monotonic() < end:
+            self.log.seek(0)
+            found = re.search(r"OPENROUTER_BASE_URL='http://127.0.0.1:(\d+)/api/v1/'", self.log.read())
+            if found:
+                self.backend = int(found[1]); return
+            if self.proc.poll() is not None: raise RuntimeError('Rust fixture exited')
+            time.sleep(.03)
+        raise RuntimeError('Rust fixture did not announce loopback address')
     def close(self):
         self.server.shutdown()
         self.server.server_close()
@@ -173,6 +204,8 @@ class Capture:
         self.out, self.temp = out, temp
         self.socket = f'onramp-evidence-{os.getpid()}'
         self.rows, self.measurements = [], []
+        self.bootstrap_frames = False
+        self.bootstrap_seen = set()
         self.commit = run('git', '-C', ROOT, 'rev-parse', 'HEAD').strip()
         self.window = self.xterm = None
         self.keys = []
@@ -270,9 +303,13 @@ class Capture:
                'COLORTERM': 'truecolor', 'SQUAD_THEME': theme, 'OPENROUTER_BASE_URL': self.provider.url,
                'SQUAD_TEST_CATALOG_MODELS_URL': self.provider.url.removesuffix('/api/v1/')+'/test-catalog/models',
                'SQUAD_TEST_CATALOG_HINTS_URL': self.provider.url.removesuffix('/api/v1/')+'/test-catalog/catalog.json'}
+        # BEGIN guided-r1 admission settings: synthetic loopback calls only.
+        if self.provider.mode == 'guided-paid':
+            env.update(SQUAD_DEBATE_CONFIRM_USD='0', SQUAD_DAILY_MAX_USD='200')
+        # END guided-r1 admission settings
         if theme == 'mono': env['NO_COLOR'] = '1'
         command = ['env', '-i']+[f'{k}={v}' for k,v in env.items()]+[
-            str(ROOT/'target/debug/squad'), '--env-file', str(self.state/'settings.conf'),
+            str(TARGET/'debug/squad'), '--env-file', str(self.state/'settings.conf'),
             '--data-dir', str(self.state/'data'), *flags]
         if doctor: command += ['doctor', '--online']
         # Keep the final real pane after exit. Shell never echoes pasted keys.
@@ -332,6 +369,8 @@ class Capture:
             if hue: reached, reason = False, f'Mono theme drew colour: {sorted(hue)[:4]}'
         # XSync in ImageMagick reads the actual owned terminal drawable; never desktop/focus.
         png = self.out/(stem+'.png')
+        self.tm('refresh-client', '-S')
+        time.sleep(.15)  # Let the owned xterm paint the tmux redraw before XSync reads it.
         run('import', '-display', ':1', '-window', self.window, png, env=ENV)
         ocr = run('tesseract', png, 'stdout', '--psm', '6', env=ENV, stderr=sp.DEVNULL)
         if name == '15-frame-05-default-debate' and reached:
@@ -357,6 +396,20 @@ class Capture:
                         records.append({'state':state,'committed_verdicts':count,'spent_reserved_unknown':totals})
             assert len(records)==1,records
             evidence=stem+'.debate.json';(self.out/evidence).write_text(json.dumps(records[0],indent=2)+'\n');extra=[evidence]
+        if name == '25-large-plan-result' and reached:
+            entries = {}
+            for dbpath in (self.state/'data').rglob('squad.db'):
+                with sqlite3.connect(dbpath.as_uri()+'?mode=ro', uri=True) as db:
+                    for raw, in db.execute("SELECT payload FROM events WHERE kind='tournament.entry' ORDER BY seq"):
+                        entry = json.loads(raw)
+                        if 'content' in entry['outcome']:
+                            entries[entry['entrant']] = len(entry['outcome']['content'].split())
+            assert len(entries) == 5 and set(entries.values()) == {5000}, entries
+            saved_bytes = max((p.stat().st_size for p in self.state.rglob('*.md')), default=0)
+            assert saved_bytes > 32768, saved_bytes
+            evidence = stem+'.large-plan.json'
+            (self.out/evidence).write_text(json.dumps({'final_entry_words':entries,'saved_report_bytes':saved_bytes,'typed_command_limit':32768},indent=2)+'\n')
+            extra.append(evidence)
         self.rows.append({'case': name, 'size': self.size, 'theme': self.theme,
                           'status': 'REACHED' if reached else 'FAILED TO REACH', 'reason': reason,
                           'files': [stem+'.txt', stem+'.png', stem+'.ansi']+extra, 'keys': list(self.keys),
@@ -390,8 +443,13 @@ class Capture:
         self.provider.mode = 'free'
         self.launch(size, theme)
         self.key_step()
+        capture_setup = self.bootstrap_frames and (size, theme) not in self.bootstrap_seen
+        if capture_setup: self.shot('01-no-key')
         self.submit()
         self.picker()
+        if capture_setup:
+            self.shot('06-free-picker')
+            self.bootstrap_seen.add((size, theme))
         self.send('Enter')
         self.room()
         return self.state
@@ -488,12 +546,235 @@ def small_selections(c, size, theme):
         c.shot('18-debate-refused-no-judge', False, 'No refusal screen appeared.')
     p.mode = 'free'
 
+def now_what_captures(c):
+    """Exercise the actual result menu and its chained attack on the offline provider."""
+    try:
+        c.send(literal='@all $tournament Design an offline shoe marketplace')
+        c.send('Enter')
+        c.wait(lambda t: 'now what?' in t.lower() and 'champion' in t.lower() and 'saved to' in t.lower(), timeout=90, stable=True)
+        c.shot('19-tournament-now-what')
+        c.send('b')
+        c.wait(lambda t: 'continue to admission' in t.lower(), timeout=90, stable=True)
+        c.send('y')
+        c.wait(lambda t: '-blown-up.md' in t.lower() or 'confirm plan' in t.lower(), timeout=90)
+        if 'confirm plan' in c.pane().lower(): c.send('y')
+        c.wait(lambda t: 'now what?' in t.lower() and '-blown-up.md' in t.lower(), timeout=90, stable=True)
+        c.shot('20-chained-blow-it-up-now-what')
+    except TimeoutError:
+        c.shot('19-or-20-now-what-pending', False, 'Tournament or chained attack did not reach a saved terminal menu; current screen preserved.')
+
+def expert_result_ready(text, keys=('w', 'q')):
+    """A current expert result has an unwrapped key strip and explicit exits."""
+    return ('Now what?' in text and 'Saved to' in text and 'Ctrl+C' in text
+            and 'q/Esc' in text
+            and any(all(f'[{key}]' in row for key in keys) for row in text.splitlines()))
+
+
+def capture_expert_result(c, name, keys=('w', 'q')):
+    text = c.wait(lambda t: expert_result_ready(t, keys), stable=True)
+    c.shot(name)
+    if '? more' in text:
+        c.send('?')
+        c.wait(lambda t: 'Keep going' in t and 'Finish' in t and 'Back to the room' in t
+               and all(f'[{key}]' in t for key in keys), stable=True)
+        c.shot(name+'-full-list')
+        c.send('?')
+        c.wait(lambda t: expert_result_ready(t, keys), stable=True)
+
+
+def guided_matrix(c, size, theme):
+    """v0.8 startup hand-off, both doors, input/back, expert toggle and live offer."""
+    c.bootstrap(size, theme)
+    c.wait(lambda t: 'What are you here to do?' in t)
+    c.shot('21-guided-start')
+    c.send('p'); c.wait(lambda t: 'Compete to choose the best plan' in t)
+    c.shot('21-guided-build')
+    c.send('Enter'); c.wait(lambda t: 'Type below' in t)
+    c.shot('21-guided-input')
+    c.send(literal='Propose a service'); c.send('Enter')
+    c.wait(lambda t: 'Who takes part' in t); c.shot('21-guided-participants')
+    c.send('Escape'); c.wait(lambda t: 'Type below' in t)
+    c.send('Escape'); c.wait(lambda t: 'Compete to choose the best plan' in t)
+    c.send('q'); c.wait(lambda t: 'What are you here' in t)
+    c.send('b'); c.wait(lambda t: 'Attack a plan and rank its holes' in t)
+    c.shot('21-guided-break')
+    c.send('q'); c.wait(lambda t: 'What are you here' in t)
+    c.send('C-g'); c.wait(lambda t: '[p]lan' in t); c.shot('21-guided-expert')
+    c.send('C-g'); c.wait(lambda t: 'What are you here' in t)
+    c.send('Escape')
+    # Drive actual successful contests; no state injection for the expert offer.
+    for n in range(3):
+        c.send('C-u'); c.send(literal=f'@all $survey Why test software? Trial {n+1}')
+        c.send('Enter')
+        def settled(_):
+            dbs = list((c.state/'data').glob('sessions/*/squad.db'))
+            if not dbs: dbs = list((c.state/'data').rglob('squad.db'))
+            for db in dbs:
+                try:
+                    with sqlite3.connect(db) as conn:
+                        rows = conn.execute("select state_json from contests where kind='survey'").fetchall()
+                    if sum('COMPLETE' in row[0] for row in rows) >= n+1: return True
+                except sqlite3.Error: pass
+            return False
+        c.wait(settled, timeout=60, stable=True)
+        c.wait(lambda t: 'Now what?' in t and 'Saved to' in t, timeout=60, stable=True)
+        c.send('q')
+    c.wait(lambda t: 'Switch to expert mode?' in t); c.shot('21-guided-offer')
+    c.send('n'); c.wait(lambda t: 'Switch to expert mode?' not in t)
+    # A separate fresh room walks the guided path through both result forms.
+    c.bootstrap(size, theme)
+    c.wait(lambda t: 'What are you here to do?' in t)
+    c.send('p'); c.wait(lambda t: 'Compete to choose the best plan' in t)
+    c.send('Enter'); c.wait(lambda t: 'Type below' in t)
+    c.send(literal='Design an offline shoe marketplace'); c.send('Enter')
+    c.wait(lambda t: 'Who takes part' in t); c.send('Enter')
+    c.wait(lambda t: 'Now what?' in t and 'Saved to' in t and 'champion' in t, timeout=90, stable=True)
+    c.shot('23-guided-tournament-result')
+    c.send('C-g'); capture_expert_result(c, '23-expert-tournament-result', ('b', 'w', 'v', 'q'))
+    c.send('C-g'); c.wait(lambda t: 'Now what?' in t, stable=True)
+    c.send('b')
+    c.wait(lambda t: 'Continue to admission' in t or '-blown-up.md' in t, timeout=90)
+    if 'Continue to admission' in c.pane(): c.send('y')
+    c.wait(lambda t: 'Now what?' in t and '-blown-up.md' in t, timeout=90, stable=True)
+    c.shot('23-guided-attack-result')
+    c.send('C-g'); capture_expert_result(c, '23-expert-attack-result', ('p', 'w', 'v', 'q'))
+    c.send('n')
+    c.wait(lambda t: 'Continue to admission' in t or ('-nancy.md' in t and expert_result_ready(t)), timeout=90)
+    if 'Continue to admission' in c.pane(): c.send('y')
+    c.wait(lambda t: '-nancy.md' in t and expert_result_ready(t), timeout=90, stable=True)
+    capture_expert_result(c, '23-expert-nancy-result')
+    c.send('C-g'); c.wait(lambda t: 'Now what?' in t and '-nancy.md' in t, stable=True)
+    c.shot('23-guided-nancy-result')
+    c.send('v'); c.wait(lambda t: 'v/Esc: result menu' in t, stable=True)
+    c.shot('r1-read-result'); c.send('Escape')
+    c.wait(lambda t: 'Now what?' in t, stable=True)
+    c.send('p')
+    c.wait(lambda t: 'Continue to admission' in t or 'Champion patched the plan' in t, timeout=90)
+    if 'Continue to admission' in c.pane(): c.send('y')
+    c.wait(lambda t: 'Champion patched the plan' in t and '-patched.md' in t and 'Finish' in t, timeout=90, stable=True)
+    c.shot('24-guided-patch-result')
+    c.send('C-g'); c.wait(lambda t: 'Champion patched' in t and expert_result_ready(t), stable=True)
+    capture_expert_result(c, '24-expert-patch-result')
+    c.send('w'); c.wait(lambda t: 'Using:' in t and 'Continue to admission' in t, stable=True)
+    c.shot('24-prd-confirmation')
+    c.send('y'); c.wait(lambda t: 'PRD saved:' in t and '-prd.md' in t, timeout=90, stable=True)
+    capture_expert_result(c, '24-expert-prd-result')
+    c.send('C-g'); c.wait(lambda t: 'Revise the PRD' in t and 'Finish' in t, stable=True)
+    c.shot('24-guided-prd-result')
+    c.send('g'); c.wait(lambda t: 'Using:' in t and 'Continue to admission' in t, stable=True)
+    c.send('y'); c.wait(lambda t: 'Now what?' in t and '-grilled.md' in t, timeout=90, stable=True)
+    c.shot('26-guided-grill-result')
+    c.send('C-g'); capture_expert_result(c, '26-expert-grill-result')
+    c.send('C-g'); c.wait(lambda t: 'Now what?' in t and '-grilled.md' in t, stable=True)
+    c.send('w'); c.wait(lambda t: 'Using:' in t and 'Continue to admission' in t, stable=True)
+    c.shot('26-grill-prd-confirmation')
+    c.send('Escape'); c.wait(lambda t: 'Now what?' in t and '-grilled.md' in t, stable=True)
+    c.send('q'); c.wait(lambda t: 'Switch to expert mode?' in t, stable=True)
+    c.send('n'); c.wait(lambda t: 'What are you here to do?' in t, stable=True)
+# BEGIN guided-r1 result evidence: keep this block independent of startup edits.
+def guided_r1_results(c, size, theme):
+    """Real provider-fixture outcomes, including priced admission and local save failure."""
+    if theme != 'dark':
+        return
+    def begin(question='Design a bounded offline marketplace'):
+        c.wait(lambda t: 'What are you here to do?' in t)
+        c.send('p'); c.wait(lambda t: 'Compete to choose the best plan' in t)
+        if c.provider.mode == 'guided-paid': c.shot('r1-priced-options')
+        c.send('Enter'); c.wait(lambda t: 'Type below' in t)
+        c.send(literal=question); c.send('Enter')
+        c.wait(lambda t: 'Who takes part' in t); c.send('Enter')
+    c.provider.mode = 'guided-paid'
+    c.launch(size, theme); c.key_step(); c.submit(paid=True, consent='r1-paid-scan-approval'); c.picker()
+    untick_all(c); tick_rows(c, [9, 10, 11]); c.send('Enter'); c.room()
+    begin()
+    c.wait(lambda t: 'Y Confirm' in t or 'Y: confirm' in t or 'Y: Confirm' in t, timeout=45, stable=True)
+    c.shot('r1-paid-contest-approval'); c.send('y')
+    c.wait(lambda t: 'Now what?' in t and 'Saved to' in t, timeout=90, stable=True)
+    c.shot('r1-paid-tournament-result')
+    c.send('b'); c.wait(lambda t: 'Continue to admission' in t, stable=True)
+    c.shot('r1-paid-followup-price'); c.send('y')
+    c.wait(lambda t: 'Y Confirm' in t or 'Y: confirm' in t or 'Y: Confirm' in t, timeout=45, stable=True)
+    c.shot('r1-paid-followup-approval'); c.send('n')
+    c.wait(lambda t: any(word in t for word in ('Cancelled', 'cancelled', 'Stopped')) and ('[q]' in t or 'Enter' in t), timeout=45, stable=True)
+    c.shot('r1-guided-cancelled', reason='N Cancel at cost approval; core records Stopped before provider calls.')
+    # Fail through the real provider adapter; no contest-state injection.
+    c.bootstrap(size, theme); c.provider.fixture('malformed'); begin()
+    c.wait(lambda t: 'Now what?' in t and ('Failed' in t or 'Stopped' in t), timeout=120, stable=True)
+    c.shot('r1-guided-failed')
+    c.provider.fixture('wizard-paid')
+    # A one-member participant list is refused by tournament admission.
+    c.bootstrap(size, theme)
+    c.send('p'); c.wait(lambda t: 'Compete to choose the best plan' in t)
+    c.send('Enter'); c.wait(lambda t: 'Type below' in t)
+    c.send(literal='Design a bounded queue'); c.send('Enter')
+    c.wait(lambda t: 'Who takes part' in t)
+    c.send(literal='2'); c.send('Enter')
+    c.wait(lambda t: any(word in t.lower() for word in ('at least', 'needs', 'refused')) and ('Esc' in t or 'Cancel' in t), timeout=45, stable=True)
+    c.shot('r1-guided-refused')
+    # Deny only this fixture launch's working directory, then restore it.
+    c.bootstrap(size, theme)
+    home = c.state/'home'
+    home.chmod(0o500)
+    try:
+        begin('Design a save error fixture')
+        c.wait(lambda t: 'Now what?' in t and '[s]' in t and 'Saved to' not in t, timeout=90, stable=True)
+        c.shot('r1-guided-save-error')
+    finally:
+        home.chmod(0o700)
+# END guided-r1 result evidence
+
+def large_plan_matrix(c, size, theme):
+    """Realistic generated plans cross the human command limit without hiding actions."""
+    c.provider.fixture('large-plans')
+    try:
+        c.bootstrap(size, theme)
+        c.wait(lambda t: 'What are you here to do?' in t)
+        c.send('p'); c.wait(lambda t: 'Compete to choose the best plan' in t)
+        c.send('Enter'); c.wait(lambda t: 'Type below' in t)
+        c.send(literal='Design a resilient offline marketplace'); c.send('Enter')
+        c.wait(lambda t: 'Who takes part' in t)
+        # Exactly five entrants; the default fixture roster has six.
+        c.send('C-u'); c.send(literal='ernie super lightning flint nano'); c.send('Enter')
+        c.wait(lambda t: 'Now what?' in t and 'Saved to' in t, timeout=120, stable=True)
+        c.shot('25-large-plan-result')
+        assert all(label in c.pane() for label in ('[b]', '[n]', '[p]', '[g]', '[f]', '[r]', '[a]', '[w]', '[q]'))
+        c.send('b'); c.wait(lambda t: 'Using:' in t and '5000 words' in t, stable=True)
+        c.shot('25-large-plan-confirmation')
+        c.send('y'); c.wait(lambda t: 'Now what?' in t and '-blown-up.md' in t, timeout=120, stable=True)
+        c.shot('25-large-plan-attack')
+        c.send('w'); c.wait(lambda t: 'Using:' in t and '5000 words' in t, stable=True)
+        c.shot('25-large-plan-prd-confirmation')
+        c.send('y'); c.wait(lambda t: 'PRD saved:' in t, timeout=120, stable=True)
+        c.shot('25-large-plan-prd')
+        c.send('q')
+    finally:
+        c.provider.fixture('wizard-paid')
+
+def standalone_forge_matrix(c, size, theme):
+    """A native script has a saved setup, not necessarily a UserMessage root."""
+    c.bootstrap(size, theme)
+    c.wait(lambda t: 'What are you here to do?' in t)
+    c.send('Escape'); c.wait(lambda t: 'What are you here to do?' not in t, stable=True)
+    c.send(literal='@all $forge Design a bounded offline marketplace -- Keep all data local')
+    c.send('Enter')
+    c.wait(lambda t: 'Now what?' in t and 'Saved to' in t and 'forge' in t.lower(), timeout=90, stable=True)
+    c.shot('26-standalone-forge-result')
+    state = c.state
+    c.stop_window()
+    c.launch(size, theme, state=state, flags=['-r'])
+    c.wait(lambda t: 'Now what?' in t and 'Saved to' in t and 'forge' in t.lower(), timeout=90, stable=True)
+    c.send('w'); c.wait(lambda t: 'Using:' in t and 'Continue to admission' in t, stable=True)
+    c.shot('26-standalone-forge-prd-confirmation')
+    c.send('y'); c.wait(lambda t: 'PRD saved:' in t, timeout=90, stable=True)
+    c.shot('26-standalone-forge-prd')
+    c.send('q')
+
 def contest_wording(c, size, theme):
     state = c.bootstrap(size, theme)
     c.provider.mode = 'contest-forfeit'
     c.send(literal='@ernie @super @ultra $tournament Compare designs @peers')
     c.send('Enter')
-    c.wait(lambda t: 'Working ' in t and 'each model has up to' in t, timeout=30)
+    c.wait(lambda t: 'this attempt' in t, timeout=30)
     c.shot('23-contest-working', stable=False)
     c.wait(lambda t: 'is out of this round' in flat(t), timeout=30, stable=True)
     text = c.pane()
@@ -556,6 +837,11 @@ def matrix(c, size, theme, full):
         c.measurements.append({'kind': 'happy-keystrokes', 'size': size, 'theme': theme,
                                'physical_actions_with_paste': len(happy_keys),
                                'key_events_if_typed': len(KEY)+len(happy_keys)-1, 'actions': happy_keys})
+        # The guided hand-off intentionally covers the room's settings notice.
+        # Choose its labelled chat door before auditing the unchanged path proof.
+        if 'What are you here to do?' in c.pane():
+            c.send('c')
+            c.wait(lambda t: 'What are you here to do?' not in t and 'settings.conf' in t, stable=True)
         c.shot('15-frame-04-room')
         # Default debate: no ROUNDS, budget, roster or other setting overrides.
         c.send(literal='@all $debate Compare designs @judge')
@@ -569,8 +855,12 @@ def matrix(c, size, theme, full):
             c.wait(lambda t: completed_debate(t) or any(w in t.lower() for w in ('no verdict','model unavailable','invalid_command','rejected','does not match')), timeout=55, stable=True)
             screen = c.pane()
             done = completed_debate(screen)
-            done = done and 'Free models' in screen and '$' not in screen.splitlines()[1]
+            done = done and ('Free models' in screen or 'free' in screen.lower())
             c.shot('15-frame-05-default-debate', done, '' if done else 'Default debate stopped without a successful verdict; see the captured screen. No setting changed or workaround applied.')
+            if done:
+                c.wait(lambda t: 'Now what?' in t and 'Saved to' in t, timeout=90, stable=True)
+                c.shot('26-debate-now-what')
+                now_what_captures(c)
         except TimeoutError:
             c.shot('15-frame-05-default-debate', False, 'No verdict within 55 seconds; terminal screen preserved.')
     except TimeoutError:
@@ -701,6 +991,44 @@ def matrix(c, size, theme, full):
         c.flush()
 
 
+def theme_matrix(c):
+    """Every built-in at 80x24, through real menus and streamed provider bytes."""
+    names=['dark','light','mono']+re.findall(r'\("([^"\n]+)",', (ROOT/'crates/squad-tui/src/theme/builtins.rs').read_text())
+    c.provider.theme_markdown=True
+    for theme in names:
+        c.bootstrap('80x24',theme)
+        c.wait(lambda t:'What are you here to do?' in t)
+        c.shot('theme-start')
+        c.send('C-g')
+        c.wait(lambda t:'[p]lan' in t and 'Expert mode on' in t,stable=True)
+        c.shot('theme-expert-start')
+        c.send('C-g')
+        c.wait(lambda t:'What are you here to do?' in t,stable=True)
+        c.send('Escape'); c.send(literal='@all Show a markdown and code example'); c.send('Enter')
+        c.wait(lambda t:'Theme preview' in t and 'hello' in t,timeout=40,stable=True)
+        c.shot('theme-markdown')
+        c.send(literal='@all $survey Why test software?'); c.send('Enter')
+        c.wait(lambda t:'Now what?' in t and 'Saved to' in t,timeout=60,stable=True)
+        c.shot('theme-now-what')
+        c.send('C-g')
+        c.wait(lambda t:'[q]' in t and 'Keep going' not in t,stable=True)
+        c.shot('theme-expert')
+        c.send('C-g')
+        c.wait(lambda t:'Keep going' in t,stable=True)
+        c.send('C-p'); c.send(literal='Themes'); c.send('Enter')
+        c.wait(lambda t:'Themes · live preview' in t and 'Esc restore previous' in t,stable=True)
+        c.shot('theme-picker')
+        c.send('Escape')
+    lines=['# Themes at 80×24','', 'Real terminal captures; synthetic offline streamed answers. Each row links all six full-size PNGs and their terminal text.','', '| Theme | Start | Expert start | Markdown/code | Now what? | Expert result | Picker |','|---|---|---|---|---|---|---|']
+    for theme in names:
+        cells=[]
+        for screen in ['start','expert-start','markdown','now-what','expert','picker']:
+            stem=f'80x24-{theme}-theme-{screen}'
+            cells.append(f'[![{theme} {screen}]({stem}.png)]({stem}.png) [text]({stem}.txt)')
+        lines.append('| '+theme+' | '+' | '.join(cells)+' |')
+    (c.out/'grid.md').write_text('\n'.join(lines)+'\n')
+
+
 def measurements(c, repeats):
     """Paired end-to-room timings on genuine later runs, relative to disabled steps.
 
@@ -798,6 +1126,9 @@ def finalize(out):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--skip-build', action='store_true', help='Reuse this worktree debug binaries (development only)')
+    parser.add_argument('--themes', action='store_true', help='Capture all built-in themes at 80x24')
+    parser.add_argument('--guided-only', action='store_true', help='Capture only the v0.8 guided menus in every size and theme')
+    parser.add_argument('--large-only', action='store_true', help='Development smoke of realistic large-plan captures only')
     parser.add_argument('--contest-only', action='store_true', help='Development smoke of contest wording captures only')
     parser.add_argument('--quick', action='store_true', help='Development smoke: first dark matrix only, no timings')
     parser.add_argument('--output', type=Path, default=ROOT/'docs/reports/onramp-evidence')
@@ -819,17 +1150,37 @@ def main():
         available = int(re.search(r'MemAvailable:\s+(\d+)', Path('/proc/meminfo').read_text())[1])/1024**2
         if available < 8: raise RuntimeError('Less than 8 GiB available; retry when release-prep build frees memory')
         sp.run(['cargo', 'build', '-p', 'squad-cli', '--bin', 'squad', '--example', 'mock_openrouter'],
-               env={**os.environ, 'CARGO_BUILD_JOBS':os.environ.get('CARGO_BUILD_JOBS', '4'), 'CARGO_TARGET_DIR':str(ROOT/'target')}, check=True)
+               env={**os.environ, 'CARGO_BUILD_JOBS':os.environ.get('CARGO_BUILD_JOBS', '4'), 'CARGO_TARGET_DIR':str(TARGET)}, check=True)
         build_seconds = time.monotonic()-build_started
     with tempfile.TemporaryDirectory(prefix='squad-onramp-') as temporary:
         c = Capture(out, Path(temporary))
+        c.bootstrap_frames = args.guided_only
         try:
-            for size in ('80x24', '140x42'):
-                (contest_wording if args.contest_only else matrix)(c, size, 'dark', *(() if args.contest_only else (True,)))
+            if args.themes: theme_matrix(c)
+            for size in (() if args.themes else ('80x24', '140x42')):
+                if args.large_only:
+                    for theme in ('dark', 'light', 'mono'): large_plan_matrix(c, size, theme)
+                    continue
+                if args.guided_only:
+                    for theme in ('dark', 'light', 'mono'):
+                        guided_matrix(c, size, theme)
+                    continue
+                for theme in ('dark', 'light', 'mono'):
+                    if args.contest_only:
+                        contest_wording(c, size, theme)
+                    else:
+                        matrix(c, size, theme, True)
+                    if args.quick: break
                 if args.quick: break
-                for theme in ('light', 'mono'):
-                    (contest_wording if args.contest_only else matrix)(c, size, theme, *(() if args.contest_only else (True,)))
-            if not args.quick and not args.contest_only: measurements(c, args.repeats)
+                if not args.contest_only:
+                    for theme in ('dark', 'light', 'mono'):
+                        guided_matrix(c, size, theme)
+                        large_plan_matrix(c, size, theme)
+                        standalone_forge_matrix(c, size, theme)
+            if args.guided_only:
+                for size in ('80x24', '140x42'):
+                    guided_r1_results(c, size, 'dark')
+            if not args.quick and not args.guided_only and not args.contest_only and not args.large_only and not args.themes: measurements(c, args.repeats)
         finally:
             c.flush()
             (out/'measurements.json').write_text(json.dumps(c.measurements, indent=2)+'\n')

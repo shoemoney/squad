@@ -559,7 +559,7 @@ async fn restart_mid_hunt_reuses_accepted_outputs_and_stop_fences_work() {
     assert!(export.contains("Found 1; estimated 0.0 to 0.0 still unfound."));
     assert!(export.contains(CENSUS_RANGE_NOTE));
     assert!(export.contains(CENSUS_CAVEAT));
-    assert!(export.contains("estimateLow=0, estimateHigh=0"));
+    assert!(export.contains("estimate lower bound=0, estimate upper bound=0"));
     assert!(export.contains("f1=0, f2=0"));
     assert!(!export.to_lowercase().contains("confidence"));
     assert!(export.contains("Finder"));

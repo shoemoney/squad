@@ -199,3 +199,194 @@ fn rejected_debate_planning_with_a_contest_id_still_gets_a_decision() {
         .details = serde_json::json!({"preStart":true});
     assert!(recovery::decision(&app).is_some());
 }
+
+#[test]
+fn guided_refusal_uses_shared_choices_and_cancel_keeps_original_material() {
+    use squad_tui::guided::{Door, Screen};
+    for edit in [false, true] {
+        let mut app = app();
+        app.session
+            .error_payload
+            .as_mut()
+            .unwrap()
+            .recovery
+            .as_mut()
+            .unwrap()
+            .options
+            .push(RecoveryOption {
+                entry_tokens: None,
+                key: "e".into(),
+                label: "Edit the question".into(),
+                selected: false,
+                action: RecoveryAction::Edit,
+                draft: None,
+            });
+        app.guided.admission_origin = Some((
+            Door::Build,
+            "$tournament".into(),
+            "ORIGINAL_GUIDED_MATERIAL".into(),
+            "@all".into(),
+        ));
+        app.input
+            .apply(squad_tui::widgets::input::EditorAction::Insert(
+                "@all $tournament GENERATED_COMMAND".into(),
+            ))
+            .unwrap();
+        let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+        terminal
+            .draw(|f| squad_tui::ui::render(&mut app, f, Duration::ZERO))
+            .unwrap();
+        let text = terminal
+            .backend()
+            .buffer()
+            .content
+            .iter()
+            .map(|c| c.symbol())
+            .collect::<String>();
+        assert!(text.contains("Ways forward"));
+        assert!(text.contains("Cancel"));
+        let decision = app
+            .session
+            .error_payload
+            .as_ref()
+            .unwrap()
+            .recovery
+            .as_ref()
+            .unwrap();
+        let key = if edit {
+            KeyCode::Char(
+                decision
+                    .options
+                    .iter()
+                    .find(|o| o.action == RecoveryAction::Edit)
+                    .unwrap()
+                    .key
+                    .chars()
+                    .next()
+                    .unwrap(),
+            )
+        } else {
+            KeyCode::Esc
+        };
+        assert!(recovery::key(
+            &mut app,
+            &KeyEvent::new(key, KeyModifiers::NONE)
+        ));
+        assert_eq!(app.input.text(), "ORIGINAL_GUIDED_MATERIAL");
+        assert!(app.pending.is_none());
+        assert!(app.session.error_payload.is_none());
+        if edit {
+            assert_eq!(
+                app.guided.screen,
+                Some(Screen::Input(Door::Build, "$tournament".into()))
+            );
+        } else {
+            assert_eq!(app.guided.screen, Some(Screen::Modes(Door::Build)));
+        }
+    }
+}
+
+#[test]
+fn palette_is_visible_above_a_guided_refusal_and_closes_back_to_choices() {
+    use crossterm::event::Event;
+    let mut app = app();
+    app.guided.admission_origin = Some((
+        squad_tui::guided::Door::Build,
+        "$tournament".into(),
+        "KEEP_MATERIAL".into(),
+        "@all".into(),
+    ));
+    app.handle(
+        Event::Key(KeyEvent::new(KeyCode::Char('p'), KeyModifiers::CONTROL)),
+        Duration::ZERO,
+    );
+    assert!(app.palette.is_some());
+    let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+    terminal
+        .draw(|f| squad_tui::ui::render(&mut app, f, Duration::ZERO))
+        .unwrap();
+    let text = terminal
+        .backend()
+        .buffer()
+        .content
+        .iter()
+        .map(|c| c.symbol())
+        .collect::<String>();
+    assert!(
+        text.contains("Commands") && text.contains("Filter:"),
+        "{text}"
+    );
+    assert!(
+        !text.contains("Request cannot start as configured"),
+        "refusal must not cover palette"
+    );
+    app.handle(
+        Event::Key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    assert!(app.palette.is_none());
+    assert!(recovery::decision(&app).is_some());
+    assert!(
+        app.guided
+            .admission_origin
+            .as_ref()
+            .unwrap()
+            .2
+            .contains("KEEP_MATERIAL")
+    );
+}
+
+#[test]
+fn command_and_member_completion_leave_refusal_with_material_and_draft_intact() {
+    use crossterm::event::Event;
+    for marker in ['$', '@'] {
+        let mut app = app();
+        app.session.snapshot.context.roster =
+            vec!["member0".parse().unwrap(), "member1".parse().unwrap()];
+        app.guided.admission_origin = Some((
+            squad_tui::guided::Door::Build,
+            "$tournament".into(),
+            "KEEP_MATERIAL\nwith Unicode e\u{301}".into(),
+            "@all".into(),
+        ));
+        app.input
+            .apply(squad_tui::widgets::input::EditorAction::Insert(
+                "@all $tournament GENERATED_DRAFT".into(),
+            ))
+            .unwrap();
+        app.handle(
+            Event::Key(KeyEvent::new(KeyCode::Char(marker), KeyModifiers::NONE)),
+            Duration::ZERO,
+        );
+        assert!(app.session.error_payload.is_none());
+        assert!(app.guided.screen.is_none());
+        assert!(app.pending.is_none());
+        assert!(
+            app.input
+                .text()
+                .contains("KEEP_MATERIAL\nwith Unicode e\u{301}")
+        );
+        assert!(app.completion_open, "{marker}: {}", app.input.text());
+        if marker == '$' {
+            assert!(app.input.text().starts_with("@all $ "));
+        } else {
+            assert!(app.input.text().starts_with("@ $tournament "));
+        }
+        let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+        terminal
+            .draw(|f| squad_tui::ui::render(&mut app, f, Duration::ZERO))
+            .unwrap();
+        let text = terminal
+            .backend()
+            .buffer()
+            .content
+            .iter()
+            .map(|c| c.symbol())
+            .collect::<String>();
+        assert!(!text.contains("Request cannot start as configured"));
+        app.input
+            .apply(squad_tui::widgets::input::EditorAction::HistoryPrevious)
+            .unwrap();
+        assert_eq!(app.input.text(), "@all $tournament GENERATED_DRAFT");
+    }
+}

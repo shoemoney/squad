@@ -131,7 +131,7 @@ pub fn render_geometry_with_palette(
     let lines = renderer.row_count();
     let shown = lines.min(usize::from(area.height - bh));
     for (i, line) in renderer
-        .visible_rows(0..shown)
+        .visible_rows_themed(0..shown, palette)
         .lines
         .into_iter()
         .enumerate()

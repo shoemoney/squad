@@ -42,7 +42,22 @@ fn list_cli_names_every_scenario() {
         scenario_list().lines().collect::<Vec<_>>(),
         [
             "happy",
+            "patch-champion-429",
+            "patch-format",
+            "patch-length",
+            "judge-429",
+            "patch-all-429",
+            "attack-degraded",
+            "attack-unusable",
+            "attack-single",
+            "attack-fallback",
+            "attack-unruled",
+            "mcp-free",
             "ping-all-pass",
+            "ready-shaky",
+            "proof-cheap",
+            "ready-repair",
+            "ready-unusable",
             "ping-member-failed",
             "ping-rate-limited",
             "ping-timeout",
@@ -67,8 +82,9 @@ fn list_cli_names_every_scenario() {
             "fail-once-429",
             "fail-once-500",
             "soak",
+            "large-plans",
             "peer-jury",
-            "peer-showcase"
+            "peer-showcase",
         ]
     );
 }

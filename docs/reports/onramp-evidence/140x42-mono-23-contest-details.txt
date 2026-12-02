@@ -7,9 +7,9 @@ thinking             │▾ TOURNAMENT · ANSWERING
 ultra · FREE         │Compare designs
 thinking             │Peer voting · entrants score each other blind · round 1 · survivors ernie, super, ultra
 lightning · FREE     │Provider diagnostics · F7 show/hide details
-ready                │baidu/ernie-5.5-flash-preview:free · work 01a232be-51dd-7701-a43e-7a2319c1e727 · attempt 1
+ready                │baidu/ernie-5.5-flash-preview:free · work 01a23440-6aa8-7544-871c-2ebbf9592d96 · attempt 1
 gemma · FREE         │OpenRouter HTTP 429: Provider returned error; rate-limit retries exhausted: 3
-ready                │baidu/ernie-5.5-flash-preview:free · work 01a232be-51dd-7701-a43e-7a2319c1e727 · attempt 2
+ready                │baidu/ernie-5.5-flash-preview:free · work 01a23440-6aa8-7544-871c-2ebbf9592d96 · attempt 2
 particle · FREE      │OpenRouter HTTP 429: Provider returned error; rate-limit retries exhausted: 3
 ready                │▾ ROUND 1 · 3 REMAIN
 flint · FREE         │@ernie · forfeit

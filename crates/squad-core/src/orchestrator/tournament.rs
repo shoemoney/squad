@@ -195,9 +195,10 @@ impl Router {
                             for nick in &s.survivors {
                                 // The setup is delivered only once. Existing member history
                                 // remains private and all later ordinary work stays held.
-                                if s.round==1 && s.replay==0 { squad_store::history::project(tx,&squad_store::history::attributed(&e,ContextId(nick.to_string()),"tournament.setup",HistoryRole::User,Some("squad".into()),setup.prompt.clone()))?; }
+                                if s.round==1 && s.replay==0 { squad_store::history::project(tx,&squad_store::history::attributed(&e,crate::router::fresh::context(tx,contest,nick)?,"tournament.setup",HistoryRole::User,Some("squad".into()),setup.prompt.clone()))?; }
                                 let mut w=work(&s,&setup,e.base.id,Target::Member(nick.clone()),None,&pack);
-                                let boundary:i64=tx.query_row("SELECT MAX(pos) FROM history WHERE context_id=?",[nick.as_str()],|r|r.get(0))?;w.history_through=HistoryPosition::new(boundary).map_err(|_|gate::invalid())?;
+                                w.context_id=crate::router::fresh::context(tx,contest,nick)?;
+                                let boundary:i64=tx.query_row("SELECT MAX(pos) FROM history WHERE context_id=?",[&w.context_id.0],|r|r.get(0))?;w.history_through=HistoryPosition::new(boundary).map_err(|_|gate::invalid())?;
                                 squad_store::work::insert(tx,&w,&bindings[nick.as_str()],None)?;
                                 crate::router::contests::queued(tx,group,&w)?;
                             }

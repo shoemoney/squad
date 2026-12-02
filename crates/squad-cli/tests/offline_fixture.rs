@@ -180,6 +180,7 @@ async fn run_roster(command: &str, scenario: &str, malformed: bool, full_roster:
     )
     .await
     .expect("live balance must converge to the durable reservation release");
+    assert_fixture_transcript_is_human(&room, command).await;
     room.shutdown().await.unwrap();
 }
 macro_rules! mode {
@@ -193,6 +194,10 @@ macro_rules! mode {
 mode!(
     happy_debate,
     "@member0 @member1 $debate Compare designs @judge"
+);
+mode!(
+    happy_negative_nancy,
+    "@all $negative_nancy Deploy without a rollback plan"
 );
 mode!(happy_tournament, "@all $tournament Propose a service");
 mode!(happy_grill, "@all $grill Build a database service");
@@ -230,9 +235,22 @@ mode!(
 
 #[test]
 fn list_names_every_scenario() {
-    assert_eq!(offline::SCENARIOS.len(), 28);
+    assert_eq!(offline::SCENARIOS.len(), 44);
     for name in [
+        "patch-champion-429",
+        "patch-all-429",
+        "judge-429",
+        "ready-shaky",
+        "ready-repair",
+        "ready-unusable",
+        "proof-cheap",
+        "attack-degraded",
+        "attack-unusable",
+        "attack-single",
+        "attack-fallback",
+        "attack-unruled",
         "happy",
+        "mcp-free",
         "slow",
         "auth-401",
         "rate-429",
@@ -248,6 +266,7 @@ fn list_names_every_scenario() {
         "soak",
         "peer-jury",
         "peer-showcase",
+        "large-plans",
         "ping-timeout-response",
     ] {
         assert!(offline::SCENARIOS.contains(&name));
@@ -800,4 +819,107 @@ async fn session_navigation_uses_real_index_and_failed_destination_keeps_current
     assert_eq!(navigation.list().unwrap()[0].id, second.id);
     next.shutdown().await.unwrap();
     current.shutdown().await.unwrap();
+}
+
+mode!(
+    happy_negative_nancy_1,
+    "@all $negative_nancy --rounds 1 All requests are accepted without authentication."
+);
+mode!(
+    happy_negative_nancy_3,
+    "@all $negative_nancy --rounds 3 All requests are accepted without authentication."
+);
+mode!(
+    happy_negative_nancy_5,
+    "@all $negative_nancy --rounds 5 All requests are accepted without authentication."
+);
+help_mode!(help_example_negative_nancy, NegativeNancy);
+
+mode!(
+    happy_why_it_fails_alias,
+    "@all $why_it_fails --rounds 1 All requests are accepted without authentication."
+);
+
+// Exercise every mode's production transcript after every event and in
+// saved history. Raw artifacts remain available through F7.
+async fn assert_fixture_transcript_is_human(room: &RoomHandle, command: &str) {
+    use squad_tui::{
+        composed::Composed,
+        fx::{FeedOrigin, FxQueue},
+        session::Session,
+    };
+    let mut session = Session::default();
+    let mut composed = Composed::default();
+    let mut queue = FxQueue::new();
+    let mut cursor = None;
+    loop {
+        let page = room.events_after(cursor, 500).await.unwrap();
+        if page.is_empty() {
+            break;
+        }
+        cursor = page.last().map(|e| e.commit.seq);
+        for event in page {
+            session.reduce(
+                FeedItem::Committed(event),
+                FeedOrigin::Live,
+                Duration::ZERO,
+                &mut queue,
+            );
+            assert_rendered_transcript(&session, &mut composed, command);
+        }
+    }
+    assert_rendered_transcript(&session, &mut composed, command);
+}
+fn assert_rendered_transcript(
+    session: &squad_tui::session::Session,
+    composed: &mut squad_tui::composed::Composed,
+    command: &str,
+) {
+    use ratatui::{buffer::Buffer, layout::Rect};
+    use squad_tui::fx::{ColorTier, Palette};
+    let palette = Palette::new(ColorTier::NoColor);
+    composed.prepare(session, 80, &palette);
+    let area = Rect::new(0, 0, 80, 24);
+    for top in (0..composed.transcript.total_rows()).step_by(24) {
+        let mut buffer = Buffer::empty(area);
+        squad_tui::widgets::transcript::render(
+            &composed.transcript,
+            top,
+            area,
+            &mut buffer,
+            &palette,
+        );
+        for y in 0..24 {
+            let line = (0..80).map(|x| buffer[(x, y)].symbol()).collect::<String>();
+            assert_human_line(command, &line);
+        }
+    }
+    if let Some(notice) = &session.last_error {
+        assert_human_line(command, notice);
+    }
+}
+fn assert_human_line(command: &str, line: &str) {
+    assert!(
+        !line.contains("{\"") && !line.contains("\":"),
+        "serialized object in {command}: {line}"
+    );
+    let uuid = line.as_bytes().windows(36).any(|value| {
+        value.iter().enumerate().all(|(i, b)| {
+            if [8, 13, 18, 23].contains(&i) {
+                *b == b'-'
+            } else {
+                b.is_ascii_hexdigit()
+            }
+        })
+    });
+    assert!(!uuid, "internal identifier in {command}: {line}");
+    for word in line.split(|c: char| !c.is_ascii_alphanumeric()) {
+        let camel = word.as_bytes().windows(3).any(|b| {
+            b[0].is_ascii_lowercase() && b[1].is_ascii_uppercase() && b[2].is_ascii_lowercase()
+        });
+        assert!(
+            !camel || ["OpenRouter", "PgUp", "PgDn", "Chao1"].contains(&word),
+            "internal camelCase key in {command}: {line}"
+        );
+    }
 }

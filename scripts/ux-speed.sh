@@ -2,6 +2,12 @@
 # Run pre-built measurements five times, capturing contemporaneous shared-host load.
 # Usage: scripts/ux-speed.sh OUTPUT COMMAND [ARGS...]
 # Build first; this runner intentionally never builds while sampling.
+# Render-path allocation/frame matrix (offline, no provider process):
+# CARGO_TARGET_DIR=/data/cache/targets/perf-render CARGO_BUILD_JOBS=8 \
+#   CARGO_PROFILE_BENCH_DEBUG=1 cargo bench -p squad-tui --bench render_path --no-run
+# scripts/ux-speed.sh docs/reports/perf-v080/after.log <prebuilt render_path binary>
+# RENDER_FRAMES (default 200), RENDER_MESSAGES and RENDER_SCENARIO select samples.
+# RENDER_ENFORCE=1 enables the 8ms p95 and 32-allocation unchanged-frame gates.
 set -euo pipefail
 if [[ ${1:-} == --startup ]]; then
     shift
@@ -32,8 +38,8 @@ with tempfile.TemporaryDirectory(prefix="squad-speed-") as root:
                 if mode == "resume": command.append("-r")
                 print(f"mode={mode} run={run+1} seed={seed} scenario={scenario}", flush=True)
                 subprocess.run(["uptime"], check=True)
-                count = subprocess.run(["pgrep", "-x", "-c", "cargo|rustc"], capture_output=True, text=True)
-                print("cargo_rustc_processes=" + count.stdout.strip(), flush=True)
+                count = subprocess.run(["pgrep", "-x", "cargo|rustc"], capture_output=True, text=True)
+                print("cargo_rustc_processes=" + str(len(count.stdout.splitlines())), flush=True)
                 start = time.monotonic()
                 subprocess.run(["tmux", "-L", server, "new-session", "-d", "-s", "speed", "-x", width, "-y", height, shlex.join(command)], check=True)
                 while True:
@@ -73,8 +79,8 @@ mkdir -p -- "$(dirname -- "$output")"
 status=0
 for run in 1 2 3 4 5; do
     {
-        echo "run=$run date=$(date -Is) host=$(hostname)"
-        printf 'cargo_rustc_processes='; pgrep -x -c 'cargo|rustc' || true
+        echo "run=$run date=$(date -u +%Y-%m-%dT%H:%M:%SZ) host=$(hostname)"
+        printf 'cargo_rustc_processes='; { pgrep -x 'cargo|rustc' || true; } | wc -l
         uptime
         printf 'command='; printf '%q ' "$@"; echo
         if "$@"; then

@@ -1,0 +1,42 @@
+ SQUAD · FREE: Ernie, Super, Ultra, Lightning, Gemma, Particle, Flint, Nano, Gemma 26B
+Free models: no charge
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Who takes part in tournament? · free                                                                                                     │
+│ > Enter: everyone (all) · or type model numbers below                                                                                    │
+│ Available: [1] Ernie · [2] Super · [3] Ultra · [4] Lightning · [5] Gemma · [6] Particle · [7] Flint · [8] Nano · [9] Gemma 26B           │
+│ Enter starts via normal cost approval · Esc back · Ctrl+C exits                                                                          │
+│ $ / @ / Ctrl+P / F1: normal prompt · Ctrl+G: expert/guided                                                                               │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

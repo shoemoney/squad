@@ -105,7 +105,24 @@ pub fn export(
     id: Option<ContestId>,
 ) -> Result<String, ExportError> {
     check_scope(&scope, id)?;
-    let body = render(&source.snapshot()?, scope, id)?;
+    let snapshot = source.snapshot()?;
+    let mut body = render(&snapshot, scope.clone(), id)?;
+    for event in &snapshot.events {
+        if let EnvelopePayload::UserMessage(message) = &event.content
+            && saved_followup_source(message.input.text.as_str()).is_some()
+            && (scope == ExportScope::Room || message.contest_id.or(message.debate_id) == id)
+        {
+            heading(&mut body, "Saved follow-up raw evidence");
+            paragraph(
+                &mut body,
+                &format!(
+                    "```json\n{}\n```",
+                    serde_json::to_string_pretty(message)
+                        .map_err(|_| ExportError::InvalidSnapshot)?
+                ),
+            );
+        }
+    }
     Ok(result::export_note() + &body)
 }
 /// Read-only adapter entry point; no model, runtime, credential, or terminal access.
@@ -137,6 +154,50 @@ pub fn render(
     scope: ExportScope,
     id: Option<ContestId>,
 ) -> Result<String, ExportError> {
+    let mut public = snapshot.clone();
+    for e in &snapshot.events {
+        let EnvelopePayload::UserMessage(m) = &e.content else {
+            continue;
+        };
+        let Some(display) = followup_display(&m.input, &snapshot.events) else {
+            continue;
+        };
+        let material = display.readable();
+        let contest = m
+            .contest_id
+            .or(m.debate_id)
+            .unwrap_or_else(|| m.input.message_id.to_string().parse().expect("same UUID"));
+        for projected in &mut public.events {
+            match &mut projected.content {
+                EnvelopePayload::UserMessage(p) if p.input.message_id == m.input.message_id => {
+                    p.body = material.clone()
+                }
+                EnvelopePayload::BlowItUpSetup(p)
+                | EnvelopePayload::NegativeNancySetup(p)
+                | EnvelopePayload::ForgeSetup(p)
+                | EnvelopePayload::BassAckwardsPrdSetup(p)
+                    if p.contest_id == contest =>
+                {
+                    for key in ["target", "brief", "endResult"] {
+                        if p.settings.get(key).is_some() {
+                            p.settings[key] = material.clone().into();
+                        }
+                    }
+                }
+                EnvelopePayload::GrillSetup(p) if p.contest_id == contest => {
+                    p.initial_plan = material.clone()
+                }
+                _ => {}
+            }
+        }
+    }
+    render_public(&public, scope, id)
+}
+fn render_public(
+    snapshot: &ExportSnapshot,
+    scope: ExportScope,
+    id: Option<ContestId>,
+) -> Result<String, ExportError> {
     check_scope(&scope, id)?;
     match scope {
         ExportScope::Tune => {
@@ -159,6 +220,9 @@ pub fn render(
         }
         ExportScope::BlowItUp => {
             return blow_it_up::render(snapshot, id.ok_or(ExportError::ContestIdRequired)?);
+        }
+        ExportScope::NegativeNancy => {
+            return negative_nancy::render(snapshot, id.ok_or(ExportError::ContestIdRequired)?);
         }
         ExportScope::Readback => {
             return readback::render(snapshot, id.ok_or(ExportError::ContestIdRequired)?);
@@ -238,6 +302,7 @@ pub fn render(
             ExportScope::Decide => ContestKind::Decide,
             ExportScope::Negotiate => ContestKind::Negotiate,
             ExportScope::BlowItUp => ContestKind::BlowItUp,
+            ExportScope::NegativeNancy => ContestKind::NegativeNancy,
             ExportScope::Readback => ContestKind::Readback,
             ExportScope::Debugging => ContestKind::Debugging,
             ExportScope::Trace => ContestKind::Trace,
@@ -919,8 +984,11 @@ fn contest_id(p: &EnvelopePayload) -> Option<ContestId> {
         EnvelopePayload::NegotiateState(s) => Some(s.contest_id),
         EnvelopePayload::NegotiatePreflight(s) => Some(s.contest_id),
         EnvelopePayload::BlowItUpSetup(s) => Some(s.contest_id),
+        EnvelopePayload::NegativeNancySetup(s) => Some(s.contest_id),
         EnvelopePayload::BlowItUpState(s) => Some(s.contest_id),
+        EnvelopePayload::NegativeNancyState(s) => Some(s.contest_id),
         EnvelopePayload::BlowItUpPreflight(s) => Some(s.contest_id),
+        EnvelopePayload::NegativeNancyPreflight(s) => Some(s.contest_id),
         EnvelopePayload::ReadbackSetup(s) => Some(s.contest_id),
         EnvelopePayload::ReadbackState(s) => Some(s.contest_id),
         EnvelopePayload::ReadbackPreflight(s) => Some(s.contest_id),
@@ -1099,6 +1167,7 @@ pub mod decide;
 pub mod negotiate;
 
 pub mod blow_it_up;
+pub mod negative_nancy;
 
 pub mod readback;
 

@@ -44,6 +44,7 @@ fn judge_name(session: &Session, slug: &str) -> String {
 pub struct Composed {
     pub transcript: TranscriptView,
     pub outcome_bar: Vec<String>,
+    pub completion_footer: bool,
     outcome_width: Option<u16>,
     outcome_dirty: bool,
     dismissed_outcome: Option<(ContestId, u64)>,
@@ -62,6 +63,7 @@ pub struct Composed {
     card_revision: u64,
     pub started: bool,
     pub verdict_expanded: bool,
+    pub session_id: Option<String>,
     pub active_cues: Vec<crate::fx::TimedCue>,
     pub anchor: Option<widgets::transcript::TranscriptAnchor>,
     pub top: usize,
@@ -131,6 +133,9 @@ fn debate_title(session: &Session, owner: ContestId) -> Option<String> {
         .or_else(|| setup.map(|s| s.topic_text.clone()))
 }
 fn rows(buffer: &Buffer, height: usize) -> Vec<Line<'static>> {
+    let mut clean = buffer.clone();
+    crate::markdown::sanitize_buffer(&mut clean);
+    let buffer = &clean;
     (0..height.min(usize::from(buffer.area.height)))
         .map(|y| {
             let mut spans = Vec::new();
@@ -168,6 +173,11 @@ impl Composed {
         });
         self.outcome_bar.clear();
         self.signature = None;
+    }
+    /// Theme-switch-only invalidation: retained report rows contain concrete colours.
+    pub(crate) fn invalidate_theme(&mut self) {
+        self.terminal_cache.clear();
+        self.invalidate_artifacts();
     }
     pub fn invalidate_artifacts(&mut self) {
         self.signature = None;
@@ -373,7 +383,20 @@ impl Composed {
                 Actor::Judge => "judge".into(),
                 Actor::System => "system".into(),
             };
-            let mut model = TranscriptMessage::new(card.id, author, &card.text);
+            let structured = crate::transcript::structured_body(&card.text);
+            let body = if !self.verdict_expanded && card.author != Actor::Me && structured {
+                if card.complete {
+                    "Structured reply received · F7 shows the full reply."
+                } else {
+                    "Preparing a structured reply · F7 details."
+                }
+            } else {
+                &card.text
+            };
+            let mut model = TranscriptMessage::new(card.id, author, body);
+            if let Some(display) = session.followup_cards.get(&card.id) {
+                model.after_body.push(Line::raw(display.attachment.clone()));
+            }
             model.slot = session
                 .snapshot
                 .context
@@ -525,6 +548,7 @@ impl Composed {
                         verdict.judge_model = format!("{judge_name} ({})", value.completed.model);
                     }
                     verdict.show_criterion_reasons = self.verdict_expanded;
+                    verdict.show_hints = !self.completion_footer;
                     verdict.prepare_banner(body_width.saturating_sub(2), &mut self.banners);
                     verdict.round_scores = session.contests[id].scores.values().cloned().collect();
                     let rect = scratch.area;
@@ -581,6 +605,11 @@ impl Composed {
                     continue;
                 }
                 let mut view = source.clone();
+                if let Some(owner) = view.opened.contest_id.or(view.opened.debate_id) {
+                    view.settled |= session
+                        .contest_lifecycle(owner)
+                        .is_some_and(|s| s.status.is_terminal());
+                }
                 if let Some(owner) = view.opened.contest_id.or(view.opened.debate_id)
                     && let CaseMaterial::Debate { setup, .. } = &mut view.opened.material
                     && let Some(topic) = debate_title(session, owner)
@@ -819,6 +848,14 @@ impl Composed {
                         view.killed_expanded = expanded;
                         Some(("BLOW IT UP", widgets::blow_it_up::styled_lines(&view)))
                     }
+                    Some(ContestState::NegativeNancy(_)) => {
+                        let mut view = contest.negative_nancy.clone();
+                        view.details_expanded = expanded;
+                        Some((
+                            "Reasons this will fail",
+                            widgets::negative_nancy::styled_lines(&view),
+                        ))
+                    }
                     Some(ContestState::Debugging(_)) => Some((
                         "DEBUG",
                         widgets::debugging::styled_lines(&contest.debugging),
@@ -862,6 +899,9 @@ impl Composed {
                     ),
                     Some(ContestState::BlowItUp(_)) => {
                         widgets::blow_it_up::render(&contest.blow_it_up)
+                    }
+                    Some(ContestState::NegativeNancy(_)) => {
+                        widgets::negative_nancy::render(&contest.negative_nancy)
                     }
                     Some(ContestState::Readback(_)) => widgets::readback::render(&contest.readback),
                     Some(ContestState::Debugging(_)) => {
@@ -992,6 +1032,11 @@ impl Composed {
                         view.killed_expanded = expanded;
                         widgets::blow_it_up::terminal_report(&view)
                     }
+                    ContestState::NegativeNancy(_) => {
+                        let mut view = contest.negative_nancy.clone();
+                        view.details_expanded = expanded;
+                        widgets::negative_nancy::terminal_report(&view)
+                    }
                     ContestState::Negotiate(_) => {
                         let mut report = contest.negotiate.clone();
                         report.artifacts.retain(|_, artifact| {
@@ -1121,7 +1166,9 @@ impl Composed {
                             if view.champion.is_some() {
                                 lines.push(format!(
                                     "Champion's final answer: {}",
-                                    view.champion_answer().unwrap_or("Did not answer")
+                                    crate::markdown::plain_summary(
+                                        view.champion_answer().unwrap_or("Did not answer")
+                                    )
                                 ));
                             }
                         }
@@ -1142,7 +1189,9 @@ impl Composed {
                             lines.push(format!("Champion: @{champion}"));
                             lines.push(format!(
                                 "Champion's final answer: {}",
-                                view.champion_answer().unwrap_or("Did not answer")
+                                crate::markdown::plain_summary(
+                                    view.champion_answer().unwrap_or("Did not answer")
+                                )
                             ));
                         }
                         if !view.placements.is_empty() {
@@ -1181,6 +1230,20 @@ impl Composed {
                         lines.push(summary);
                     }
                 }
+                if self.completion_footer
+                    && widgets::contest_status::outcome(state)
+                        == widgets::contest_status::RunOutcome::Complete
+                {
+                    for line in &mut lines {
+                        *line = line
+                            .lines()
+                            .filter(|row| {
+                                !row.starts_with("Next:") && *row != "Save the result: /save"
+                            })
+                            .collect::<Vec<_>>()
+                            .join("\n");
+                    }
+                }
                 let key = identity(id);
                 models.retain(|model| model.id != key);
                 self.graphics.remove(&key);
@@ -1196,11 +1259,34 @@ impl Composed {
                 if !expanded {
                     lines = lines
                         .into_iter()
-                        .map(|s| widgets::contest_status::compact_report(&s))
+                        .map(|s| {
+                            widgets::contest_status::compact_report_for_width(
+                                &s,
+                                usize::from(body_width),
+                            )
+                        })
                         .collect();
                 }
-                let action = widgets::contest_status::action_row(session, state);
-                lines.push(action.clone());
+                let action =
+                    if !expanded && widgets::contest_status::export_needs_id(session, state) {
+                        "F7 details: export this earlier result".into()
+                    } else {
+                        widgets::contest_status::action_row(session, state)
+                    };
+                let show_action = !self.completion_footer
+                    || widgets::contest_status::outcome(state)
+                        != widgets::contest_status::RunOutcome::Complete;
+                if show_action {
+                    lines.push(action.clone());
+                }
+                if self.completion_footer && !show_action {
+                    styled_report.retain(|line| {
+                        let text = line.to_string();
+                        !text.contains("F7 Expand scores")
+                            && !text.contains("F7 Collapse details")
+                            && !text.trim_start().starts_with("Next:")
+                    });
+                }
                 let mut model = TranscriptMessage::new(key, title, lines.join("\n"));
                 model.presentation.report_revision = self.terminal_exports as u64;
                 if !styled_report.is_empty()
@@ -1212,19 +1298,34 @@ impl Composed {
                 {
                     let mut styled: Vec<Line<'static>> = lines
                         .iter()
-                        .take(lines.len().saturating_sub(1))
+                        .take(lines.len().saturating_sub(usize::from(show_action)))
                         .flat_map(|text| {
                             crate::markdown::rendered_lines(text, usize::from(body_width))
                         })
                         .collect();
                     if expanded {
-                        styled.extend(styled_report);
-                    } else {
-                        styled.extend(widgets::contest_status::compact_styled_report(
+                        styled.extend(crate::markdown::rendered_report_lines(
                             &styled_report,
+                            usize::from(body_width),
+                        ));
+                    } else {
+                        let compact = widgets::contest_status::compact_styled_report_for_width(
+                            &styled_report,
+                            usize::from(body_width),
+                        )
+                        .into_iter()
+                        .filter(|line| {
+                            show_action || !line.to_string().trim_start().starts_with("Next:")
+                        })
+                        .collect::<Vec<_>>();
+                        styled.extend(crate::markdown::rendered_report_lines(
+                            &compact,
+                            usize::from(body_width),
                         ));
                     }
-                    styled.push(Line::from(format!("  {action}")));
+                    if show_action {
+                        styled.push(Line::from(format!("  {action}")));
+                    }
                     let height = styled
                         .iter()
                         .map(|line| line.width().div_ceil(usize::from(body_width.max(1))) * 2 + 1)
@@ -1303,8 +1404,28 @@ impl Composed {
                 model.widget_rows.extend(progress);
             }
         }
+        if !self.verdict_expanded {
+            for model in &mut models {
+                model.widget_rows = widgets::contest_status::human_styled_rows(&model.widget_rows);
+                if model.author == "CONTEST" {
+                    let lines = model
+                        .source
+                        .lines()
+                        .map(|line| Line::raw(line.to_owned()))
+                        .collect::<Vec<_>>();
+                    model.source = widgets::contest_status::human_styled_rows(&lines)
+                        .iter()
+                        .map(ToString::to_string)
+                        .collect::<Vec<_>>()
+                        .join("\n");
+                }
+            }
+        }
         if self.verdict_expanded {
-            let details = session.contest_call_details();
+            let mut details = session.contest_call_details();
+            if let Some(id) = &self.session_id {
+                details = format!("Session: {id}\n{details}");
+            }
             if !details.is_empty() {
                 models.push(TranscriptMessage::new(
                     identity("ffffffff-ffff-7fff-bfff-ffffffffffff"),

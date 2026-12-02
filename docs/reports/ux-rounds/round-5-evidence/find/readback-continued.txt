@@ -1,0 +1,42 @@
+ SQUAD   /   01a22b85-f522-76dc-8d3b-63b2c4ccd3d4
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0          │READBACK
+idle W0 L0           │  Complete with open items
+n/a tok · n/a        │  no readings chosen
+member1 · 1          │  Save the result: /save
+idle W0 L0           │  Complete with 3 open items
+n/a tok · n/a        │  • For how long?
+member2 · 2          │  • When?
+idle W0 L0           │  • Who initiates retries?
+n/a tok · n/a        │  Result: no_readings_chosen
+member3 · 3          │  Final spec
+idle W0 L0           │  The service retains records. The operator deletes backups. The client retries requests.
+n/a tok · n/a        │  Convergence
+member4 · 4          │  Round │ Version │ Readings │ Entries │ Resolved │ Open │ Cut
+idle W0 L0           │  1 │ 1 │ 6 │ 3 │ 0 │ 3 │ 0
+n/a tok · n/a        │  Round 1
+member5 · 5          │  1. For how long?
+idle W0 L0           │  │ The service retains records.
+n/a tok · n/a        │  Records expire or persist
+perplexity · sonar-p │  • a. Retain for thirty days — @member1
+idle W0 L0           │  • b. Retain forever — @member0
+n/a tok · n/a        │  Chosen meaning: OPEN
+                     │  2. When?
+                     │  │ The operator deletes backups.
+                     │  Backup lifetime differs
+                     │  • a. Delete daily — @member1
+                     │  • b. Delete on request — @member0
+                     │  Chosen meaning: OPEN
+                     │  3. Who initiates retries?
+                     │  │ The client retries requests.
+                     │  Duplicate side effects may be automatic or manually initiated
+                     │  • a. Retry automatically — @member1
+                     │  • b. Retry only on request — @member0
+                     │  Chosen meaning: OPEN
+                     │  /save · /export readback · F7 details
+
+readback · Complete with open items · Final reading: 3 open items
+/save · /export readback · F7 details · Esc dismiss
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

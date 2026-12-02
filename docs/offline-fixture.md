@@ -57,6 +57,7 @@ TERM=xterm-16color scripts/offline-room.sh --scenario happy
 | human-steps | Happy contracts, including normal engine pauses for human input |
 | fail-once-429 | Stateful. The first two completion requests for `member0` get HTTP 429 with Retry-After: 0; every later request, and every other member, succeeds. `--delay-ms` (default 1000) holds each successful reply back, so a retry can be caught in flight |
 | fail-once-500 | Same, with HTTP 500 |
+| large-plans | Happy structured contracts, with exactly 5,000 words per ordinary member answer and tournament entry. Unique model/reply markers verify final-plan selection. Short filler keeps each entry within the existing tournament output ceiling while the saved report exceeds the human command-size limit. |
 | soak | Happy contracts, but an ordinary reply is a 2.9 KB Markdown answer with unique `SOAK-<n>-<p>` markers (heading, bold, list, quote, code fence). Pair it with `--members 12` |
 | peer-showcase | A scripted peer-voted tournament for recordings. Five members (`--members 5`, `fixture/member0` to `member4`) write distinct pitches, every voter scores every other entry with its own critique, and the scores are fixed: round 1 eliminates `member4`, round 2 `member3`, round 3 `member2`, and `member1` beats `member0` in the final with 9. Replies are delayed and staggered by `--delay-ms` (default 1000) so votes arrive one after another. Start it with `@all $tournament <brief> @peers`; `docs/demo/peer-tournament.tape` records it |
 
@@ -98,6 +99,7 @@ when offered. Use a fresh room or wait until the preceding contest is terminal.
 @all $decide Choose a database
 @all $negotiate Reliable delivery -- Supplier needs cash
 @all $blow_it_up ```All requests are accepted without authentication.``` -- access abuse
+@all $negative_nancy --rounds 3 All requests are accepted without authentication.
 @all $readback The service retains records. The operator deletes backups. The client retries requests.
 @all $debug DNS resolution fails
 @all $bass_ackwards_prd a self-hosted status page for a small SaaS, live with alerts
@@ -180,7 +182,7 @@ show streaming and timing. Effects default to off for stable comparisons.
 ## Regression checks
 
 `CARGO_BUILD_JOBS=8 cargo test -p squad-cli --test offline_fixture` boots the same
-server in-process and drives all eighteen modes through RoomHandle. It asserts
+server in-process and drives all nineteen modes through RoomHandle. It asserts
 terminal success and checks that a terminal report has not hidden failed work.
 It supplies real picks, human answers and Census continuation requests where
 needed. The suite also checks every failure scenario, streaming delay, scenario
@@ -294,3 +296,19 @@ contracts as the other members. No fixture request reaches a provider.
 `doctor --online` can now validate `/api/v1/key`: happy returns synthetic key
 metadata, while `auth-401` rejects it. This tests the CLI path and its feedback,
 not real credential validity or billing.
+
+### Attack recovery chain (v0.8.0)
+
+`attack-degraded` makes two of five attackers unusable on both attempts, rejects the
+first ruling and the first patch, and wraps valid attack JSON in prose and fences.
+`attack-unusable` rejects every attack; it ends with `insufficient_attacks` after
+one repair per member. `attack-fallback` exhausts the original judge and succeeds
+with another member; `attack-unruled` exhausts both and retains unruled findings.
+`attack-single` retains the lone accepted attack for patching despite failed quorum.
+These scenarios use synthetic prices and only the loopback provider.
+
+Run `cargo test -p squad-cli --test attack_chain` for the saved-result path through
+Tournament, Blow it up, Patch the holes, Negative Nancy and a byte-checked saved PRD,
+plus all-unusable, judge-fallback, unruled-patch and lone-attacker terminal cases.
+Use `scripts/offline-room.sh --scenario attack-degraded` for interactive inspection;
+seat `fixture/member0` through `fixture/member4` and `fixture/judge` to match the test.

@@ -1,0 +1,9 @@
+   Compiling squad-cli v0.6.0 (/home/shoemoney/.t3/worktrees/Squad/perf-r6-memory-growth-19c98660e2436ee9/crates/squad-cli)
+    Finished `release` profile [optimized + debuginfo] target(s) in 12.00s
+     Running unittests src/lib.rs (target/release/deps/squad_cli-221e3eacdc1e00c7)
+
+running 1 test
+test async_runtime::tests::default_pool_is_bounded_and_explicit_override_is_preserved ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 37 filtered out; finished in 0.00s
+

@@ -4,7 +4,7 @@ use squad_core::router::Router;
 use squad_protocol::*;
 use squad_store::Store;
 
-pub const STARTS: [(&str, &str); 11] = [
+pub const STARTS: [(&str, &str); 12] = [
     ("forge", "@all $forge Write a short launch post"),
     (
         "forecast",
@@ -18,6 +18,10 @@ pub const STARTS: [(&str, &str); 11] = [
     (
         "blow_it_up",
         "@all $blow_it_up Deploy without a rollback plan",
+    ),
+    (
+        "negative_nancy",
+        "@all $negative_nancy Deploy without a rollback plan",
     ),
     ("readback", "@all $readback Keep records for thirty days"),
     ("debug", "@all $debug Requests stall\n--\nInspect logs only"),

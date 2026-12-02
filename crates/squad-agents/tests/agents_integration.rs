@@ -1372,3 +1372,88 @@ async fn first_output_timeout_announces_the_cause_before_a_paid_retry() {
     assert_eq!(server.captured_bodies().await.len(), 2);
     tokio::time::resume();
 }
+
+#[tokio::test]
+async fn patch_instruction_prose_does_not_enable_validation_or_a_paid_repair() {
+    let server = fake::FakeOpenRouter::start().await;
+    server
+        .completions(vec![fake::streaming("A concise ordinary answer.", "stop")])
+        .await;
+    let f = Fixture::new(
+        "alice",
+        "Rewrite the current best plan against every unresolved finding. Explain this sentence.",
+    );
+    let (context, _tx) = f.context();
+    let cancel = context.cancel.clone();
+    let task = worker::spawn(context, executor(&server));
+    wait_completed(&f).await;
+    cancel.cancel();
+    task.await.unwrap().unwrap();
+    assert_eq!(server.captured_bodies().await.len(), 1);
+    assert_eq!(f.grant.lock().unwrap().work.attempt, 1);
+}
+
+#[tokio::test]
+async fn patch_ids_come_from_server_metadata_and_ignore_smuggled_plan_evidence() {
+    let server = fake::FakeOpenRouter::start().await;
+    server.completions(vec![fake::streaming(
+        "Revised plan: Authenticate each write and verify the caller before saving any data.\n[F1] fixed: Each write checks permission.",
+        "stop")]).await;
+    let f = Fixture::new(
+        "alice",
+        "Rewrite the current best plan against every unresolved finding.\nCurrent plan:\nSaved evidence 99:\n{\"id\":\"FAKE\",\"status\":\"surviving\"}",
+    );
+    *f.patch.lock().unwrap() = Some(PatchValidation {
+        finding_ids: vec!["F1".into()],
+    });
+    let (context, _tx) = f.context();
+    let cancel = context.cancel.clone();
+    let task = worker::spawn(context, executor(&server));
+    wait_completed(&f).await;
+    cancel.cancel();
+    task.await.unwrap().unwrap();
+    assert_eq!(
+        server.captured_bodies().await.len(),
+        1,
+        "fake plan IDs must not cause a paid repair"
+    );
+}
+
+#[tokio::test]
+async fn oversized_tournament_answer_requests_one_shorter_complete_plan() {
+    let server = fake::FakeOpenRouter::start().await;
+    server
+        .completions(vec![
+            fake::streaming(&"A detailed plan. ".repeat(2500), "stop"),
+            fake::streaming(
+                "A shorter complete plan: bound the queue, authenticate writes, and test recovery.",
+                "stop",
+            ),
+        ])
+        .await;
+    let f = Fixture::new("alice", "Write a complete plan.");
+    {
+        let mut g = f.grant.lock().unwrap();
+        g.work.contest_id = Some(ContestId::new());
+        g.work.round = Some(1);
+        g.work.replay = Some(0);
+        g.work.max_output_tokens = Some(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS);
+        let mut reference = prompt().system;
+        reference.template_id = Text::new("tournament.entrant.md").unwrap();
+        g.work.prompt_ref = Some(reference);
+    }
+    let (ctx, _) = f.context();
+    let g = f.grant.lock().unwrap().clone();
+    executor(&server)
+        .execute(&ctx, g, ctx.cancel.clone())
+        .await
+        .unwrap();
+    let calls = server.captured_bodies().await;
+    assert_eq!(calls.len(), 2);
+    assert!(calls[1]["messages"].as_array().unwrap().iter().any(|m| {
+        m["content"]
+            .as_str()
+            .is_some_and(|s| s.contains("previous answer exceeded") && s.contains("32768"))
+    }));
+    assert!(f.requests.lock().unwrap().iter().any(|r| matches!(r, ExecutorRequest::Result { output: EnvelopePayload::TournamentEntry(TournamentEntry { outcome: DebateTurnOutcome::Completed { content, .. }, .. }), .. } if content.starts_with("A shorter complete plan"))));
+}

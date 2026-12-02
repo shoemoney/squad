@@ -225,3 +225,31 @@ async fn keyless_catalog_uses_only_explicit_loopback_test_urls() {
     );
     assert!(server.received_requests().await.unwrap().is_empty());
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn unknown_model_at_startup_is_a_nonzero_configuration_error() {
+    use wiremock::{Mock, MockServer, ResponseTemplate, matchers::path};
+    let server = MockServer::start().await;
+    Mock::given(path("/api/v1/models")).respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({"data":[{"id":"fixture/healthy","context_length":100000,"supported_parameters":[],"pricing":{"prompt":"0","completion":"0"}}]}))).mount(&server).await;
+    let root = tempfile::tempdir().unwrap();
+    let base = format!("{}/api/v1/", server.uri());
+    for ping in ["on", "off"] {
+        let out = run(
+            root.path(),
+            &["send", "--no-catalog-update", "@stale hello"],
+            &[
+                ("SQUAD_PING", ping),
+                ("OPENROUTER_API_KEY", "fixture-key"),
+                ("OPENROUTER_BASE_URL", &base),
+                ("SQUAD_MODEL_STALE", "particle-ai/particle-1:free"),
+                ("SQUAD_JUDGE_MODEL", "fixture/healthy"),
+            ],
+        );
+        assert!(!out.status.success());
+        let text = String::from_utf8(out.stderr).unwrap();
+        assert!(
+            text.contains("Unknown OpenRouter model in SQUAD_MODEL_STALE"),
+            "{text}"
+        );
+    }
+}

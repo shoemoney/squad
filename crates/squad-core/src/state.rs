@@ -269,6 +269,8 @@ pub fn snapshot(
                 serde_json::from_str(&json).map(ContestState::Negotiate)
             } else if kind == "blow_it_up" {
                 serde_json::from_str(&json).map(ContestState::BlowItUp)
+            } else if kind == "negative_nancy" {
+                serde_json::from_str(&json).map(ContestState::NegativeNancy)
             } else if kind == "readback" {
                 serde_json::from_str(&json).map(ContestState::Readback)
             } else if kind == "debug" {
@@ -346,7 +348,9 @@ pub fn snapshot(
             day: spend.day,
             spent_usd: spend.spent_micros as f64 / 1e6,
             reserved_usd: spend.reserved_micros as f64 / 1e6,
-            limit_usd: daily_max_micros as f64 / 1e6,
+            limit_usd: squad_store::accounting::effective_daily_max(db, day, daily_max_micros)?
+                as f64
+                / 1e6,
             unknown_calls: u64::from(spend.unknown_calls),
             has_unreconciled_charges: spend.unknown_calls != 0,
         },

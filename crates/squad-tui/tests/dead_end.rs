@@ -50,7 +50,7 @@ fn dead_end_room_empty_error_cap_unknown_render_real_footer() {
         terminal
             .draw(|f| squad_tui::ui::render(&mut app, f, Duration::ZERO))
             .unwrap();
-        let frame: String = terminal.backend().buffer().content[80 * 15..80 * 19]
+        let frame: String = terminal.backend().buffer().content[..]
             .iter()
             .map(|c| c.symbol())
             .collect();
@@ -341,6 +341,7 @@ fn ping_recovery_always_names_a_way_forward_at_both_sizes() {
                     response: None,
                     latency_ms: 15,
                     cached_age_seconds: None,
+                    readiness: None,
                 })
                 .collect();
             let report = squad_core::ping::PingReport {
@@ -468,6 +469,7 @@ fn result(nick: &str, free: bool, ok: bool, detail: &str) -> squad_core::ping::P
         response: None,
         latency_ms: 20,
         cached_age_seconds: None,
+        readiness: None,
     }
 }
 
@@ -644,7 +646,7 @@ fn first_run_screens_stay_readable_and_honest_in_mono_and_at_both_sizes() {
 #[test]
 fn saved_line_says_where_and_who_can_read_it() {
     let line = squad_tui::startup::saved_line(std::path::Path::new("/srv/squad/settings.env"));
-    assert!(line.contains("/srv/squad/settings.env"));
+    assert!(line.contains("settings.env") && !line.contains("/srv/squad"));
     if cfg!(unix) {
         assert!(line.contains("Only you can read it"));
     }
@@ -688,4 +690,145 @@ fn first_run_screens_never_panic_in_tiny_or_odd_terminals() {
         squad_tui::startup::render_ping_help_themed(&theme, area, &mut buffer);
         squad_tui::startup::render_scan_help_themed(&theme, area, &mut buffer);
     }
+}
+
+#[test]
+fn dead_end_guided_screens_always_show_next_back_and_exit() {
+    use squad_tui::guided::{Door, Screen};
+    let screens = [
+        Screen::Start,
+        Screen::Modes(Door::Build),
+        Screen::Modes(Door::Break),
+        Screen::Input(Door::Build, "$tournament".into()),
+        Screen::Participants(Door::Build, "$tournament".into(), "A plan".into()),
+        Screen::Offer,
+    ];
+    for screen in screens {
+        let mut app = App::new(TerminalCaps::resolve(|_| None, false, Size::new(80, 24)).unwrap());
+        app.guided.screen = Some(screen.clone());
+        let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+        terminal
+            .draw(|f| squad_tui::ui::render(&mut app, f, Duration::ZERO))
+            .unwrap();
+        let text: String = terminal
+            .backend()
+            .buffer()
+            .content
+            .iter()
+            .map(|c| c.symbol())
+            .collect();
+        assert!(
+            text.contains("Enter")
+                && text.contains("Esc")
+                && text.contains("Ctrl+G")
+                && text.contains("normal prompt"),
+            "{screen:?}: {text}"
+        );
+        app.notice = Some("Cannot open plan. Edit path; Esc back.".into());
+        terminal
+            .draw(|f| squad_tui::ui::render(&mut app, f, Duration::ZERO))
+            .unwrap();
+        let text: String = terminal
+            .backend()
+            .buffer()
+            .content
+            .iter()
+            .map(|c| c.symbol())
+            .collect();
+        assert!(
+            text.contains("Cannot open plan.") && text.contains("normal prompt"),
+            "{screen:?}: {text}"
+        );
+    }
+}
+
+#[path = "support/nancy_view.rs"]
+mod nancy_view;
+#[test]
+fn dead_end_nancy_complete_failed_stopped_show_options_and_exit() {
+    use squad_protocol::*;
+    for status in [
+        NegativeNancyStatus::Complete,
+        NegativeNancyStatus::Failed,
+        NegativeNancyStatus::Stopped,
+    ] {
+        let session = nancy_view::session(status);
+        let view = &session.contests.values().next().unwrap().negative_nancy;
+        let text = squad_tui::widgets::negative_nancy::render(view).join("\n");
+        for option in ["Next:", "> /save", "/export negative_nancy", "/quit"] {
+            assert!(text.contains(option), "{status:?}: {text}");
+        }
+    }
+}
+
+#[test]
+fn theme_picker_shows_keep_restore_and_exit_without_work() {
+    let mut a = App::new(TerminalCaps::resolve(|_| None, false, Size::new(80, 24)).unwrap());
+    let previous = a.theme.name().to_owned();
+    a.handle(
+        crossterm::event::Event::Paste("/theme".into()),
+        Duration::ZERO,
+    );
+    a.submit();
+    let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+    terminal
+        .draw(|f| squad_tui::ui::render(&mut a, f, Duration::ZERO))
+        .unwrap();
+    let text: String = terminal
+        .backend()
+        .buffer()
+        .content
+        .iter()
+        .map(|c| c.symbol())
+        .collect();
+    for label in ["Enter keep", "Esc restore previous", "Ctrl+C exit"] {
+        assert!(text.contains(label), "missing {label}: {text}");
+    }
+    a.handle(
+        crossterm::event::Event::Key(crossterm::event::KeyEvent::new(
+            crossterm::event::KeyCode::Esc,
+            crossterm::event::KeyModifiers::NONE,
+        )),
+        Duration::ZERO,
+    );
+    assert_eq!(a.theme.name(), previous);
+    assert!(a.theme_picker.is_none() && a.pending.is_none());
+}
+
+#[tokio::test]
+async fn accounting_wait_is_only_offered_after_provider_execution_ends() {
+    use squad_protocol::*;
+    use squad_tui::session::{FakeRoom, RoomPort};
+    let room = FakeRoom::default();
+    let work_id = WorkId::new();
+    let mut work = WorkStateEvent {
+        work_id,
+        trigger_event_id: EventId::new(),
+        target: Target::Member("member0".parse().unwrap()),
+        context_id: ContextId("main".into()),
+        attempt: 1,
+        status: WorkStatus::Running,
+        error: None,
+        debate_id: None,
+        case_id: None,
+        contest_id: None,
+    };
+    room.commit(Actor::System, EnvelopePayload::WorkState(work.clone()));
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, Size::new(80, 24)).unwrap());
+    app.session.restore(room.state().await);
+    app.session.snapshot.daily_spend.unknown_calls = 1;
+    assert!(app.session.execution_in_flight());
+    assert_ne!(help::dead_end(&app), Some(DeadEnd::Accounting));
+    let message = help::recovery_message(&app, DeadEnd::Accounting);
+    assert!(message.contains("Models are working"));
+    assert!(!message.contains("Wait for accounting to settle"));
+    work.status = WorkStatus::Completed;
+    room.commit(Actor::System, EnvelopePayload::WorkState(work));
+    app.session.restore(room.state().await);
+    app.session.snapshot.daily_spend.unknown_calls = 1;
+    assert!(!app.session.execution_in_flight());
+    assert_eq!(help::dead_end(&app), Some(DeadEnd::Accounting));
+    assert!(
+        help::recovery_message(&app, DeadEnd::Accounting).contains("Wait for accounting to settle")
+    );
 }

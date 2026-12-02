@@ -1,0 +1,24 @@
+PRD saved: design-an-offline-sh-1-prd.md
+1 finding remains · 2 fixed. Review before using the plan.
+Saved to design-an-offline-sh-1-prd.md
+Now what?
+Tournament → Blow it up → Patch → Negative Nancy → [PRD]
+
+Keep going
+  1. [b] 💣 Blow it up · free: Everyone attacks the plan; keep the holes that s…
+  2. [n] !  Negative Nancy · free: Every model lists why it fails; revise, repe…
+  3. [w] ▤  Revise the PRD · free: Turn everything so far into a build spec and…
+> 4. [p] ✎  Patch the holes · free: Rewrite the plan against the findings so far
+  5. [g] ♨  Grill the plan · free: Cross-examine the current final plan
+  6. [f] ⚒  Forge it · free: Merge all final accepted entries
+  7. [r] ↻  Rematch · free: Same prompt, same models, run it again
+  8. [a] ?  Ask the champion · free: One-on-one chat about the plan
+  9. [v] ▤  Read the result · free: Open the saved report
+
+Finish
+  -. [q] →  Back to the room · free
+
+
+    Rewrite the plan against the findings so far
+↑/↓ choose · Enter select · q/Esc: back to the room · Ctrl+C: exit Squad
+Ctrl+P palette · $ modes / @ model / F1 help: normal prompt; result kept

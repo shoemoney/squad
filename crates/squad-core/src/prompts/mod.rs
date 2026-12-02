@@ -212,6 +212,7 @@ pub mod inputs_decide;
 pub mod inputs_negotiate;
 
 pub mod inputs_blow_it_up;
+pub mod inputs_negative_nancy;
 
 pub mod inputs_readback;
 

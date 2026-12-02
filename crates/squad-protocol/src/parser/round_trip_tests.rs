@@ -54,6 +54,7 @@ fn format_valid(ast: &ParsedInput, ctx: &ParseContext) -> String {
         | ParsedInput::Decide { .. }
         | ParsedInput::Negotiate { .. }
         | ParsedInput::BlowItUp { .. }
+        | ParsedInput::NegativeNancy { .. }
         | ParsedInput::Readback { .. }
         | ParsedInput::Debugging { .. }
         | ParsedInput::Trace { .. }

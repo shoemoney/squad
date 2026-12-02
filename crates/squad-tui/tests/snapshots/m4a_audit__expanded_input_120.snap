@@ -2,12 +2,12 @@
 source: crates/squad-tui/tests/m4a_audit.rs
 expression: "draw(&mut app, width, height)"
 ---
- SQUAD   /   main   ·   many minds, one room
+ SQUAD / New room
 Free · paid requests disabled · request limits apply
 alpha                ╭ Start here ──────────────────────────────────────────────────────────────╮
 ready                │ Ask everyone: @all <question>                                            │
 beta                 │ Ask one: @alpha …                                                        │
-ready                │ Run a contest: type $ to see 18 modes                                    │
+ready                │ Run a contest: type $ to see 19 modes                                    │
 gamma                │ Ctrl+P commands · F1 help · Ctrl+C quit                                  │
 ready                ╰──────────────────────────────────────────────────────────────────────────╯
 
@@ -26,10 +26,10 @@ ready                ╰──────────────────�
 
 
 
-Next: Write @all and a question, then press Enter.
 
 
 
+Next: Write @all and a question, then press Enter. · F7 details
 ─ Input · To squad ──────────────────────────────────────────────────────────────────────────────────────── line 10/10 ─
 > line 1
   line 2

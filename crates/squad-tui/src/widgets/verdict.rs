@@ -18,6 +18,7 @@ pub struct VerdictView {
     pub substitution_warning: Option<String>,
     pub round_scores: Vec<DebateRoundScore>,
     pub show_criterion_reasons: bool,
+    pub show_hints: bool,
     pub scroll: usize,
     pub winner_art: Option<std::sync::Arc<squad_core::banner::RenderedBanner>>,
 }
@@ -37,6 +38,7 @@ impl VerdictView {
             substitution_warning: None,
             round_scores: vec![],
             show_criterion_reasons: false,
+            show_hints: true,
             scroll: 0,
             winner_art: None,
         })
@@ -89,7 +91,7 @@ pub fn render(view: &VerdictView, area: Rect, buf: &mut Buffer, palette: &Palett
     // frame is the quiet rule colour, and the winner's line alone is bold in its own colour.
     let accent = heading_style(palette);
     let frame = match palette.role(Role::Rule) {
-        Color::Reset => Style::default().add_modifier(Modifier::DIM),
+        Color::Reset => Style::default().add_modifier(Modifier::ITALIC),
         rule => Style::default().fg(rule),
     };
     let winner = &view.verdict.verdict.winner;
@@ -273,14 +275,16 @@ pub fn render(view: &VerdictView, area: Rect, buf: &mut Buffer, palette: &Palett
             }
         }
     }
-    c.line(
-        if view.show_criterion_reasons {
-            "F7 Collapse details · Follow up with @judge"
-        } else {
-            "F7 Expand scores & reasons · Follow up with @judge"
-        },
-        body,
-    );
+    if view.show_hints {
+        c.line(
+            if view.show_criterion_reasons {
+                "F7 Collapse details · Follow up with @judge"
+            } else {
+                "F7 Expand scores & reasons · Follow up with @judge"
+            },
+            body,
+        );
+    }
     c.line("", body);
     out.content_height = c.row;
     out.card = Rect::new(
@@ -353,7 +357,7 @@ fn quiet_style(palette: &Palette) -> Style {
         Color::Reset if palette.mode == ThemeMode::Light => {
             Style::default().add_modifier(Modifier::ITALIC)
         }
-        Color::Reset => Style::default().add_modifier(Modifier::DIM),
+        Color::Reset => Style::default().add_modifier(Modifier::ITALIC),
         muted => Style::default().fg(muted),
     }
 }
@@ -404,7 +408,7 @@ mod label_style_tests {
     }
 
     #[test]
-    fn dark_labels_keep_their_weight_and_dim() {
+    fn dark_labels_keep_their_weight_and_readable_muted_colour() {
         for tier in [
             ColorTier::TrueColor,
             ColorTier::Indexed256,
@@ -412,7 +416,8 @@ mod label_style_tests {
         ] {
             let dark = palette(tier, ThemeMode::Dark);
             assert!(!heading_style(&dark).add_modifier.contains(Modifier::BOLD));
-            assert!(quiet_style(&dark).add_modifier.contains(Modifier::DIM));
+            assert!(!quiet_style(&dark).add_modifier.contains(Modifier::DIM));
+            assert_ne!(quiet_style(&dark).fg, Some(Color::Reset));
         }
     }
 

@@ -91,7 +91,14 @@ pub fn insert(
                 .get("settings")
                 .or_else(|| value.get("base").and_then(|b| b.get("settings")))
                 .and_then(|s| s.get("attemptShares"))
-                .and_then(|s| s.get(kind.as_str().unwrap_or_default()))
+                .and_then(|s| {
+                    let target = match &work.target {
+                        Target::Member(n) => n.as_str(),
+                        Target::Judge => "judge",
+                    };
+                    s.get(format!("{}:{target}", kind.as_str().unwrap_or_default()))
+                        .or_else(|| s.get(kind.as_str().unwrap_or_default()))
+                })
                 .and_then(|n| n.as_i64())
                 .filter(|n| *n > 0);
             let (plan_id, reserved, calls) = if work.kind.grill_composition().is_some() {
@@ -237,6 +244,30 @@ pub fn check_fence(
     epoch: u64,
     now: DateTime,
 ) -> Result<Work> {
+    check_ownership(db, id, key, attempt, fence, epoch, Some(now))
+}
+
+/// Failure cannot authorize output or another call. A current owner may settle
+/// its expired attempt; replacement, stop and clear still invalidate its fence.
+pub fn check_failure_fence(
+    db: &Connection,
+    id: WorkId,
+    key: &ExecutorKey,
+    attempt: u32,
+    fence: u64,
+    epoch: u64,
+) -> Result<Work> {
+    check_ownership(db, id, key, attempt, fence, epoch, None)
+}
+fn check_ownership(
+    db: &Connection,
+    id: WorkId,
+    key: &ExecutorKey,
+    attempt: u32,
+    fence: u64,
+    epoch: u64,
+    now: Option<DateTime>,
+) -> Result<Work> {
     let (work, _) = template(db, id)?.ok_or(crate::StoreError::Domain(
         ErrorCode::STALE_WORK_ATTEMPT,
         "Stale work attempt",
@@ -247,7 +278,7 @@ pub fn check_fence(
             "Executor does not own work",
         ));
     }
-    let valid:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE work_id=?1 AND status='running' AND attempt=?2 AND lease_fence=?3 AND epoch=?4 AND epoch=(SELECT epoch FROM room_meta) AND lease_owner=?5 AND lease_until>?6 AND (execution_deadline IS NULL OR execution_deadline>?6))",params![id.to_string(),attempt,fence as i64,epoch as i64,encode(key)?,now.to_rfc3339()],|r|r.get(0))?;
+    let valid:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE work_id=?1 AND status='running' AND attempt=?2 AND lease_fence=?3 AND epoch=?4 AND epoch=(SELECT epoch FROM room_meta) AND lease_owner=?5 AND (?6 IS NULL OR (lease_until>?6 AND (execution_deadline IS NULL OR execution_deadline>?6))))",params![id.to_string(),attempt,fence as i64,epoch as i64,encode(key)?,now.map(|n| n.to_rfc3339())],|r|r.get(0))?;
     if !valid {
         return Err(crate::StoreError::Domain(
             ErrorCode::STALE_WORK_ATTEMPT,
@@ -267,6 +298,6 @@ pub fn check_fence(
 pub fn finish(db: &Connection, id: WorkId, status: WorkStatus, event: Cursor) -> Result<()> {
     crate::accounting::release_unstarted_work(db, id)?;
     let status = serde_json::to_value(status)?;
-    if db.execute("UPDATE work SET status=?1,runnable=0,lease_fence=lease_fence+1,completed_event_seq=?2,error_json=CASE WHEN ?1='completed' THEN NULL ELSE error_json END WHERE work_id=?3 AND status='running'",params![status.as_str(),event.get(),id.to_string()])?!=1 {return Err(invalid("Work already terminal"));}
+    if db.execute("UPDATE work SET status=?1,runnable=0,lease_fence=lease_fence+1,completed_event_seq=?2,error_json=CASE WHEN ?1='completed' THEN NULL ELSE error_json END WHERE work_id=?3 AND status IN ('queued','running')",params![status.as_str(),event.get(),id.to_string()])?!=1 {return Err(invalid("Work already terminal"));}
     Ok(())
 }

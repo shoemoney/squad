@@ -1,0 +1,24 @@
+ SQUAD   /   01a234e5-6524-702e-a1d3-268cc369d718
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+claude · PAID    │  The contest has finished.
+ready            │  Save the result: /save
+fable · PAID     │  Champion: @claude
+ready            │  Champion's final answer: Reply from the selected member.
+openai · PAID    ┏ Preflight ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+ready            ┃ Members    claude vs fable vs openai                        ┃
+                 ┃ Mode       blow_it_up                                       ┃
+                 ┃ Cost       7 calls · estimate $0.1944 · reserve $0.5640 ·   ┃
+                 ┃            remaining $199.9993                              ┃
+                 ┃ Search     Search fees: Sonar Pro Search per request;       ┃
+                 ┃            unbounded fees refused.                          ┃
+                 ┃ Breakdown  3 participants · 7 model calls ·                 ┃
+                 ┃            15 reserved attempts                             ┃
+                 ┃ Y Confirm · N Cancel                                        ┃
+                 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+                 │BLOW IT UP
+                 │preflight
+
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

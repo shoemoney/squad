@@ -1,0 +1,315 @@
+//! Project canonical event identities for the next saved-result action.
+use crate::{
+    app::App,
+    now_what::{Action, ResultPlan},
+};
+use serde::{Deserialize, Serialize};
+use squad_protocol::*;
+use std::collections::BTreeMap;
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct ChainReferences {
+    pub question: EventId,
+    pub plan: Option<EventId>,
+    pub final_entries: Vec<EventId>,
+    pub findings: Vec<EventId>,
+}
+fn belongs(e: &EnvelopePayload, id: ContestId) -> bool {
+    match e {
+        EnvelopePayload::UserMessage(m) => {
+            m.contest_id == Some(id)
+                || m.debate_id.is_some_and(|d| d.to_string() == id.to_string())
+                || m.case_id.is_some_and(|c| c.to_string() == id.to_string())
+        }
+        EnvelopePayload::BassAckwardsPrdSetup(s) => s.contest_id == id,
+        EnvelopePayload::TournamentSetup(s) => s.contest_id == id,
+        EnvelopePayload::DebateSetup(s) => s.debate_id.to_string() == id.to_string(),
+        payload => stored_script_setup(payload).is_some_and(|setup| setup.contest_id == id),
+    }
+}
+impl App {
+    pub fn refresh_chain_references(&mut self) {
+        let Some(result) = &mut self.now_what.result else {
+            return;
+        };
+        if result.chain.is_none() {
+            result.chain = Some(crate::plan_chain::PlanChain {
+                references: None,
+                id: EventId::new(),
+                question: result.question.clone(),
+                files: vec![],
+                plan: result.plan.clone().unwrap_or_default(),
+                plan_label: "plan".into(),
+                findings: vec![],
+            });
+        }
+        let chain = result.chain.as_mut().expect("chain initialized");
+        let events = &self.session.snapshot.events;
+        if chain.references.is_none() {
+            let question = events
+                .iter()
+                .rev()
+                .find(|e| belongs(&e.content, result.id) && stored_question(&e.content).is_some())
+                .or_else(|| {
+                    events.iter().rev().find(|e| {
+                        stored_question(&e.content).as_deref() == Some(chain.question.as_str())
+                    })
+                });
+            if let Some(question) = question {
+                chain.question = stored_question(&question.content).expect("selected question");
+                chain.references = Some(ChainReferences {
+                    question: question.base.id,
+                    plan: None,
+                    final_entries: vec![],
+                    findings: vec![],
+                });
+            }
+        }
+        let Some(refs) = &mut chain.references else {
+            return;
+        };
+        let root = events
+            .iter()
+            .find(|e| e.base.id == refs.question)
+            .and_then(|e| match &e.content {
+                EnvelopePayload::TournamentSetup(s) => Some(s.contest_id),
+                EnvelopePayload::UserMessage(m) => m.contest_id.or_else(|| {
+                    m.debate_id
+                        .map(|id| id.to_string().parse().expect("same UUID"))
+                }),
+                EnvelopePayload::DebateSetup(s) => {
+                    Some(s.debate_id.to_string().parse().expect("same UUID"))
+                }
+                _ => None,
+            });
+        let competition = matches!(result.kind, ContestKind::Tournament | ContestKind::Debate);
+        if (refs.final_entries.is_empty() || competition)
+            && let Some(root) = if competition { Some(result.id) } else { root }
+        {
+            let mut latest = BTreeMap::new();
+            for e in events {
+                if let EnvelopePayload::TournamentEntry(entry) = &e.content
+                    && entry.contest_id == root
+                    && matches!(entry.outcome, DebateTurnOutcome::Completed { .. })
+                {
+                    latest.insert(entry.entrant.clone(), e.base.id);
+                }
+                if let EnvelopePayload::DebateTurn(turn) = &e.content
+                    && turn.debate_id.to_string() == root.to_string()
+                    && matches!(turn.outcome, DebateTurnOutcome::Completed { .. })
+                {
+                    latest.insert(turn.speaker.clone(), e.base.id);
+                }
+            }
+            if !latest.is_empty() {
+                refs.final_entries = latest.into_values().collect();
+            }
+        }
+        let patch_reply = matches!(result.action, Some(Action::Patch | Action::Ask));
+        let selected = if patch_reply {
+            events.iter().rev().find(|e|matches!(&e.content,EnvelopePayload::MessageFinal(m) if m.completed.generation.message_id.to_string()==result.id.to_string() || m.in_reply_to_message_id.to_string()==result.id.to_string()))
+        } else if result.kind == ContestKind::Tournament {
+            result.champion.as_ref().and_then(|champion|events.iter().rev().find(|e|matches!(&e.content,EnvelopePayload::TournamentEntry(t) if t.contest_id==result.id && t.entrant.as_str()==champion && matches!(t.outcome,DebateTurnOutcome::Completed{..}))))
+        } else if result.kind == ContestKind::Debate {
+            result.champion.as_ref().and_then(|champion|events.iter().rev().find(|e|matches!(&e.content,EnvelopePayload::DebateTurn(t) if t.debate_id.to_string()==result.id.to_string() && t.speaker.as_str()==champion && matches!(t.outcome,DebateTurnOutcome::Completed{..}))))
+        } else {
+            events.iter().rev().find(|e| match &e.content {
+                EnvelopePayload::ContestArtifact(a) => {
+                    a.contest_id == result.id && stored_plan(&e.content).is_some()
+                }
+                EnvelopePayload::ContestReport(r) => {
+                    r.contest_id == result.id && stored_plan(&e.content).is_some()
+                }
+                EnvelopePayload::NegativeNancyState(s) => {
+                    s.contest_id == result.id && s.finished.is_some()
+                }
+                EnvelopePayload::GrillPlan(p) => p.contest_id == result.id,
+                EnvelopePayload::CensusReport(r) => r.contest_id == result.id,
+                EnvelopePayload::CrosscheckReport(r) => r.contest_id == result.id,
+                EnvelopePayload::SurveyReport(r) => r.contest_id == result.id,
+                EnvelopePayload::ProbeReport(r) => r.contest_id == result.id,
+                _ => false,
+            })
+        };
+        if refs.plan.is_none() && result.kind == ContestKind::BlowItUp
+            && let Some(e) = events.iter().find(|e| {
+                matches!(&e.content, EnvelopePayload::BlowItUpSetup(setup) if setup.contest_id == result.id)
+            }) {
+            refs.plan = Some(e.base.id);
+            if let Some(plan) = stored_plan(&e.content) {
+                chain.plan = plan;
+                result.plan = Some(chain.plan.clone());
+            }
+        }
+        if let Some(e) = selected {
+            if !matches!(result.action, Some(Action::Ask | Action::BlowUp))
+                && result.kind != ContestKind::BlowItUp
+                || result.action == Some(Action::Patch)
+            {
+                refs.plan = Some(e.base.id);
+                if let Some(plan) = stored_plan(&e.content) {
+                    chain.plan = plan;
+                    result.plan = Some(chain.plan.clone());
+                }
+            }
+            if stored_findings(&e.content).is_some() && !refs.findings.contains(&e.base.id) {
+                refs.findings.push(e.base.id);
+            }
+        }
+        for e in events {
+            let contest = match &e.content {
+                EnvelopePayload::ContestArtifact(a) => Some(a.contest_id),
+                EnvelopePayload::ContestReport(r) => Some(r.contest_id),
+                _ => None,
+            };
+            if contest == Some(result.id)
+                && stored_findings(&e.content).is_some()
+                && !refs.findings.contains(&e.base.id)
+            {
+                refs.findings.push(e.base.id);
+            }
+        }
+        result.question = chain.question.clone();
+    }
+    pub fn followup_preview(
+        &self,
+        result: &ResultPlan,
+        action: Action,
+    ) -> Result<(SavedFollowup, FollowupContent), String> {
+        let mut source = source(result, action, &self.session.snapshot.context)?;
+        self.apply_followup_overrides(action, &mut source);
+        let content = resolve_saved_followup(&source, |id| {
+            self.session
+                .snapshot
+                .events
+                .iter()
+                .find(|e| e.base.id == id)
+                .map(|e| e.content.clone())
+        })?;
+        let bytes = content.material(source.mode, source.summary).len() as u64;
+        if let Some(model) = self
+            .session
+            .snapshot
+            .models
+            .iter()
+            .filter(|m| matches!(&m.nick,Actor::Member(n) if source.participants.contains(n)))
+            .filter(|m| m.context_length > 0)
+            .min_by_key(|m| m.context_length)
+            && bytes > model.context_length
+        {
+            return Err(format!(
+                "Plan estimate {bytes} tokens (conservative) exceeds {}'s {}-token context. Use a summary, run without that model or choose models.",
+                model.nick, model.context_length
+            ));
+        }
+        Ok((source, content))
+    }
+}
+pub fn source(
+    result: &ResultPlan,
+    action: Action,
+    context: &parser::ParseContext,
+) -> Result<SavedFollowup, String> {
+    if action == Action::Rematch
+        && let Some(repeat) = &result.repeat
+    {
+        return Ok(repeat.clone());
+    }
+    let refs = result
+        .chain
+        .as_ref()
+        .and_then(|c| c.references.as_ref())
+        .ok_or(
+            "Wait for the saved result. If none was produced, retry or choose different models.",
+        )?;
+    let mode = match action {
+        Action::BlowUp => FollowupMode::BlowItUp,
+        Action::Nancy => FollowupMode::NegativeNancy,
+        Action::Grill => FollowupMode::Grill,
+        Action::Forge => FollowupMode::Forge,
+        Action::Prd => FollowupMode::Prd,
+        Action::Patch => FollowupMode::Patch,
+        Action::Ask => FollowupMode::Ask,
+        Action::Rematch => match result.kind {
+            ContestKind::Tournament => FollowupMode::TournamentRematch,
+            ContestKind::Debate => FollowupMode::DebateRematch,
+            _ => FollowupMode::RepeatOriginal,
+        },
+        _ => return Err("Choose a saved-result action".into()),
+    };
+    if action == Action::Patch
+        && result.findings.is_none()
+        && result.chain.as_ref().is_none_or(|c| c.surviving() == 0)
+    {
+        return Err("No surviving findings yet. Run an attack, write the PRD, or leave.".into());
+    }
+    if action == Action::Ask && result.champion.is_none() {
+        return Err(
+            "No champion is available. Use @member at the prompt, write the PRD, or leave.".into(),
+        );
+    }
+    let plan = if action == Action::Rematch || action == Action::Prd {
+        if action == Action::Prd {
+            refs.plan
+        } else {
+            None
+        }
+    } else {
+        Some(
+            refs.plan
+                .or_else(|| {
+                    (action == Action::Forge)
+                        .then(|| refs.final_entries.first().copied())
+                        .flatten()
+                })
+                .ok_or("No final plan was produced. Retry, choose models or leave.")?,
+        )
+    };
+    let leader = result
+        .champion
+        .as_ref()
+        .and_then(|n| n.parse::<MemberNick>().ok())
+        .filter(|n| context.roster.contains(n));
+    if action == Action::Ask && leader.is_none() {
+        return Err("The champion is not seated. Choose models, use @member to discuss the saved plan, or leave.".into());
+    }
+    let mut leader = leader.or_else(|| context.roster.first().cloned());
+    if action == Action::Patch
+        && result.status == crate::session::LifecycleStatus::Failed
+        && let Some(next) = context.roster.iter().find(|n| Some(*n) != leader.as_ref())
+    {
+        leader = Some(next.clone());
+    }
+    let participants = if matches!(action, Action::Ask | Action::Patch) {
+        vec![leader.clone().ok_or("Choose a room member, or leave.")?]
+    } else if action == Action::Rematch {
+        result
+            .members
+            .iter()
+            .filter_map(|n| n.parse().ok())
+            .collect()
+    } else {
+        context.roster.clone()
+    };
+    Ok(SavedFollowup {
+        mode,
+        question: refs.question,
+        plan,
+        final_entries: if action == Action::Forge {
+            if refs.final_entries.is_empty() {
+                plan.into_iter().collect()
+            } else {
+                refs.final_entries.clone()
+            }
+        } else {
+            vec![]
+        },
+        findings: if matches!(action, Action::Prd | Action::Patch | Action::Ask) {
+            refs.findings.clone()
+        } else {
+            vec![]
+        },
+        participants,
+        leader,
+        summary: false,
+    })
+}

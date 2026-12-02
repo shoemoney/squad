@@ -240,6 +240,7 @@ pub fn prepare(
     threshold: f64,
     config: Option<&SquadConfig>,
     preconfirmed: bool,
+    fresh: bool,
 ) -> Result<RequestResult> {
     let active: bool = tx.query_row(
         "SELECT EXISTS(SELECT 1 FROM contests WHERE active=1)",
@@ -321,6 +322,9 @@ pub fn prepare(
         terminal_reason: None,
     };
     save(tx, group, id, &state, None)?;
+    if fresh {
+        super::fresh::mark(tx, contest)?;
+    }
     squad_store::contest_steps::private_map(
         tx,
         contest,
@@ -869,7 +873,7 @@ fn resolve_preflight(
                 tx,
                 &squad_store::history::attributed(
                     &e,
-                    ContextId(n.to_string()),
+                    super::fresh::context(tx, contest, &n)?,
                     "tournament.setup",
                     HistoryRole::User,
                     Some("squad".into()),
@@ -996,7 +1000,7 @@ pub(crate) fn finish(
             tx,
             &squad_store::history::attributed(
                 &e,
-                ContextId(row.nick.to_string()),
+                super::fresh::context(tx, state.contest_id, &row.nick)?,
                 "tournament.result",
                 HistoryRole::User,
                 Some("squad".into()),
@@ -1221,16 +1225,16 @@ pub(crate) fn bound_entry(
         || super::bounds::json_text(&judge_blind) > limit
         || super::bounds::json_text(&blind) > limit
     {
-        *content = format!(
-            "Did not answer: {} exceeded the tournament plan length allowance (up to {limit} encoded bytes). Choose shorter plans for another run.",
-            entry.entrant
-        );
+        entry.outcome = DebateTurnOutcome::Forfeit {
+            reason_code: ForfeitReason::Error,
+            text: Text::new(format!("Rejected: {} exceeded the tournament plan length allowance (up to {limit} encoded bytes) No accepted plan was saved.", entry.entrant)).map_err(|_| StoreError::Unavailable)?,
+        };
     }
     Ok(())
 }
 
 /// Publish an exhausted entrant immediately, without waiting for its siblings.
-pub(super) fn publish_forfeit(
+pub(crate) fn publish_forfeit(
     tx: &Transaction<'_>,
     group: &mut CommitGroup,
     id: EventId,
@@ -1372,21 +1376,22 @@ mod bound_tests {
                 },
             };
             bound_entry(&db, &work, &mut entry).unwrap();
-            let DebateTurnOutcome::Completed {
-                content,
-                usage: retained_usage,
-                ..
-            } = entry.outcome
-            else {
-                panic!()
-            };
-            assert_eq!(retained_usage, Some(usage.clone()));
-            if replaced {
-                assert!(content.starts_with("Did not answer:"));
-            } else {
-                assert_eq!(content, text);
+            match entry.outcome {
+                DebateTurnOutcome::Forfeit { text, .. } => {
+                    assert!(replaced);
+                    assert!(text.as_str().starts_with("Rejected:"));
+                }
+                DebateTurnOutcome::Completed {
+                    content,
+                    usage: retained_usage,
+                    ..
+                } => {
+                    assert!(!replaced);
+                    assert_eq!(retained_usage, Some(usage.clone()));
+                    assert_eq!(content, text);
+                    assert!(super::super::bounds::json_text(&content) <= 1024);
+                }
             }
-            assert!(super::super::bounds::json_text(&content) <= 1024);
         }
     }
 }

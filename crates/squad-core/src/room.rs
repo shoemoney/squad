@@ -402,16 +402,24 @@ impl RoomHandle {
             };
             RoomError::new(code, e.to_string())
         })?;
-        if !config.ping.enabled
-            && resolution
-                .members
-                .iter()
-                .chain(std::iter::once(&resolution.judge))
-                .any(|s| s.model.is_none() && !s.configured.starts_with('~'))
+        if let Some(seat) = resolution
+            .members
+            .iter()
+            .chain(std::iter::once(&resolution.judge))
+            .find(|s| s.model.is_none() && !s.configured.starts_with('~'))
         {
+            let variable = if seat.nick == "judge" {
+                "SQUAD_JUDGE_MODEL".into()
+            } else {
+                format!("SQUAD_MODEL_{}", seat.nick.to_uppercase())
+            };
             return Err(RoomError::new(
                 ErrorCode::CONFIG_INVALID,
-                "Unknown configured model; replace it in your environment file.",
+                squad_protocol::config::ConfigError::UnknownModel {
+                    variable,
+                    slug: seat.configured.clone(),
+                }
+                .to_string(),
             ));
         }
         let report = crate::ping::check(&client, &config, &resolution, &store, progress).await?;

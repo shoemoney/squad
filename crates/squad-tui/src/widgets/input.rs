@@ -242,7 +242,7 @@ impl InputState {
             },
         )
     }
-    fn move_to(&mut self, byte: usize, select: bool) {
+    pub(crate) fn move_to(&mut self, byte: usize, select: bool) {
         if select {
             self.anchor.get_or_insert(self.cursor);
         } else {
@@ -499,6 +499,11 @@ pub struct InputWidget;
 impl StatefulWidget for InputWidget {
     type State = InputState;
     fn render(self, area: Rect, buf: &mut Buffer, state: &mut InputState) {
+        Self::render_with_hint(area, buf, state, true);
+    }
+}
+impl InputWidget {
+    pub fn render_with_hint(area: Rect, buf: &mut Buffer, state: &mut InputState, show_help: bool) {
         if state.cursor_in(area).is_none() {
             return;
         }
@@ -569,10 +574,14 @@ impl StatefulWidget for InputWidget {
             buf.set_stringn(
                 area.x + GUTTER,
                 area.y,
-                format!(
-                    "@all your question…  ·  {} help",
-                    crate::help::bindings::key(crate::help::bindings::Action::Help)
-                ),
+                if show_help {
+                    format!(
+                        "@all your question…  ·  {} help",
+                        crate::help::bindings::key(crate::help::bindings::Action::Help)
+                    )
+                } else {
+                    "@all your question…".to_owned()
+                },
                 usize::from(area.width - GUTTER),
                 dim,
             );

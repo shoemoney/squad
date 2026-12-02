@@ -1,0 +1,24 @@
+/var/tmp/ref-tuis-demo/yazi-80x24/project/empty
+   docs  │               No items               │
+  empty│                                      │
+   src   │                                      │
+   ….bin │                                      │
+  ….toml │                                      │
+  ….json │                                      │
+   m….rs │                                      │
+  󰈙 ….txt │                                      │
+  󰂺 R….md │                                      │
+   s….sh │                                      │
+          │                                      │
+          │                                      │
+          │                                      │
+          │                                      │
+          │                                      │
+          │                                      │
+          │                                      │
+          │                                      │
+          │                                      │
+          │                                      │
+          │                                      │
+          │                                      │
+ NOR  0B                                                       Top   0/0  

@@ -1,0 +1,24 @@
+The connection dropped
+Saved to compare-designs-partial-1.md
+Check the connection, then try again; your draft is kept.
+Saved so far: plan
+Now what?
+Suggested path: Recover → Review result → Write the PRD
+
+Keep going
+  1. [b] 💣 Blow it up · free: No final plan was produced. Retry, choose models…
+  2. [n] !  Negative Nancy · free: No final plan was produced. Retry, choose mo…
+  3. [p] ✎  Patch the holes · free: No surviving findings yet. Run an attack, w…
+  4. [g] ♨  Grill the plan · free: No final plan was produced. Retry, choose mo…
+  5. [f] ⚒  Forge it · free: No final plan was produced. Retry, choose models o…
+> 6. [r] ↻  Retry · free: Same prompt, same models, run it again
+  7. [m] ⚙  Change models: Open the model picker
+  8. [a] ?  Ask the champion · free: No champion is available. Use @member at t…
+  9. [s] ↓  Save what exists: Retry saving the result to disk
+
+Finish
+  -. [w] ▤  Write the PRD · free: Turn everything so far into a build spec and …
+  -. [q] →  Leave with what exists
+
+↑/↓ j/k · number/letter · Enter · Esc leave
+$ / @ / F1 / palette: normal prompt; result kept

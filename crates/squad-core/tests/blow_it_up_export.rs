@@ -4,6 +4,12 @@ use squad_protocol::*;
 #[test]
 fn report_discloses_unchallenged_additions_and_skipped_members() {
     let r = BlowItUpReport {
+        provenance: vec![],
+        participant_judge: None,
+        unruled: false,
+        attack_answers: None,
+        challenge_answers: None,
+        participants: None,
         findings: vec![],
         killed: vec![],
         additions: vec![],
@@ -39,6 +45,12 @@ fn killed_appendix_is_collapsed_by_default_and_contains_quotes_when_expanded() {
         addition: false,
     };
     let r = BlowItUpReport {
+        provenance: vec![],
+        participant_judge: None,
+        unruled: false,
+        attack_answers: None,
+        challenge_answers: None,
+        participants: None,
         findings: vec![],
         killed: vec![KilledVector {
             vector,
@@ -61,4 +73,47 @@ fn killed_appendix_is_collapsed_by_default_and_contains_quotes_when_expanded() {
     assert!(text.contains("false_positive 2/3"));
     assert!(text.contains("All writes are authenticated."));
     assert!(text.contains("Check bypasses separately"));
+}
+
+#[test]
+fn unchallenged_vectors_use_their_titles_instead_of_internal_ids() {
+    let id = uuid::Uuid::now_v7().to_string();
+    let vector = PooledVector {
+        vector_id: id.parse().unwrap(),
+        title: "Unbounded queue overload".parse().unwrap(),
+        target_quote: "Accept every request".parse().unwrap(),
+        exploit: "Exhaust memory".parse().unwrap(),
+        severity: Severity::High,
+        likelihood: Likelihood::Likely,
+        blast_radius: "All requests".parse().unwrap(),
+        addition: false,
+    };
+    let pool = BlowItUpPool {
+        vectors: vec![vector],
+        provenance: vec![VectorProvenance {
+            vector_id: id.parse().unwrap(),
+            attacker: "alpha".parse().unwrap(),
+            local_id: "V1".parse().unwrap(),
+            addition: false,
+        }],
+    };
+    let tally = BlowItUpTally {
+        vectors: vec![VectorTally {
+            vector_id: id.parse().unwrap(),
+            accepted: 0,
+            false_positive: 0,
+            weak: 0,
+            status: VectorStatus::Unchallenged,
+        }],
+    };
+    let ruling = BlowItUpRuling {
+        findings: vec![],
+        killed_notes: vec![],
+    };
+    let report = squad_core::orchestrator::blow_it_up::report(&ruling, &pool, &tally, &[], vec![]);
+    assert_eq!(report.provenance, pool.provenance);
+    assert_eq!(report.unchallenged[0].as_str(), "Unbounded queue overload");
+    let text = export::blow_it_up::report_text(&report, false);
+    assert!(text.contains("Unbounded queue overload"));
+    assert!(!text.contains(&id));
 }

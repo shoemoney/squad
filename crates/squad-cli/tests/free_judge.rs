@@ -98,9 +98,31 @@ async fn exercise(mut cfg: config::SquadConfig, server: MockServer, all_pairs: b
     } else {
         OpenMode::Interactive
     };
-    let room = squad_core::RoomHandle::open(cfg.clone(), "main", mode)
-        .await
-        .unwrap();
+    let opened = squad_core::RoomHandle::open(cfg.clone(), "main", mode).await;
+    if cfg.judge.model == "fixture/missing" {
+        let error = opened
+            .err()
+            .expect("an unknown startup binding is a configuration error");
+        assert_eq!(error.code, ErrorCode::CONFIG_INVALID);
+        assert!(
+            error
+                .message
+                .contains("Unknown OpenRouter model in SQUAD_JUDGE_MODEL: fixture/missing"),
+            "{}",
+            error.message
+        );
+        assert!(
+            server
+                .received_requests()
+                .await
+                .unwrap()
+                .iter()
+                .all(|r| r.method.as_str() != "POST"),
+            "invalid startup bindings dispatch no provider calls"
+        );
+        return;
+    }
+    let room = opened.unwrap();
     let db = rusqlite::Connection::open(cfg.data_dir.join("squad.db")).unwrap();
     let ctx = parser::ParseContext {
         roster: cfg.agents.iter().map(|a| a.nick.clone()).collect(),
@@ -229,6 +251,7 @@ async fn wizard_two_member_roster_reaches_verdict_with_unticked_judge() {
                     response: None,
                     latency_ms: 0,
                     cached_age_seconds: None,
+                    readiness: None,
                 })
                 .collect::<Vec<_>>();
             let mut judge = results[if recommended == "unticked" { 12 } else { 0 }].clone();

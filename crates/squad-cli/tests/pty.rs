@@ -585,7 +585,15 @@ async fn provider(responses: Vec<wiremock::ResponseTemplate>) -> FakeOpenRouter 
 }
 
 fn ready_screen(screen: &str) -> bool {
-    screen.contains("SQUAD   /")
+    screen.contains("Ctrl+C")
+        && screen.lines().any(|line| {
+            line.trim_start()
+                .strip_prefix("SQUAD / ")
+                .is_some_and(|title| {
+                    let title = title.split(" · ").next().unwrap_or("").trim();
+                    !title.is_empty() && uuid::Uuid::parse_str(title).is_err()
+                })
+        })
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -602,7 +610,16 @@ async fn at_all_hello_streams_replies_and_ctrl_c_restores_the_terminal() {
     let mut pty = Pty::spawn(root.path(), Some(&server), &[("SQUAD_LOG_LEVEL", "debug")]);
     pty.wait_for("the room to render", ready_screen);
     let session = squad_cli::sessions::select(&root.path().join("data"), Some(""), false).unwrap();
-    assert!(pty.contents().contains(&session.id));
+    assert!(!pty.contents().contains(&session.id));
+    assert!(pty.contents().contains("SQUAD / New room"));
+    pty.send(b"\x1b[18~");
+    pty.wait_for("full session identity in F7 details", |s| {
+        s.contains(&format!("Session: {}", session.id))
+    });
+    pty.send(b"\x1b");
+    pty.wait_for("F7 details closed", |s| {
+        ready_screen(s) && !s.contains(&session.id)
+    });
     pty.send(b"@all hello");
     pty.wait_for("the draft in the input", |s| s.contains("@all hello"));
     pty.send(b"\r");
@@ -1374,7 +1391,12 @@ async fn wizard_rejected_key_retries_and_quit_leaves_no_config() {
     pty.wait_for("browser fallback", |s| s.contains("Copy this link"));
     pty.send(b"bad-fixture-key\r");
     pty.wait_for("rejected key", |s| s.contains("Key rejected"));
-    pty.send(b"fixture-key\r");
+    pty.send(b"\x1b[200~fixture-key\x1b[201~");
+    pty.wait_for("edited rejected key", |s| {
+        s.contains("Previous key was rejected. Press Enter to check this one.")
+    });
+    assert!(!pty.contents().contains("Key rejected;"));
+    pty.send(b"\r");
     pty.wait_for("model picker", |s| s.contains("Choose models"));
     pty.send(b"q");
     assert_eq!(pty.wait_exit().exit_code(), 0);
@@ -1441,7 +1463,11 @@ async fn wizard_paid_scan_needs_consent_and_defaults_to_free_seats() {
     );
     pty.wait_for("key wizard", |s| s.contains("Creating a key is free"));
     pty.send(b"fixture-key\r");
-    pty.wait_for("paid scan consent", |s| s.contains("Check paid models too"));
+    pty.wait_for("paid scan consent", |s| {
+        s.contains("Free scan: $0.00")
+            && s.contains("Optional paid scan (billed)")
+            && s.contains("No paid model is called unless you choose a.")
+    });
     assert!(server.ping_requests().is_empty());
     onramp_capture("paid-scan-consent-80x24", &pty);
     pty.send(b"a");
@@ -1449,10 +1475,26 @@ async fn wizard_paid_scan_needs_consent_and_defaults_to_free_seats() {
         s.contains("Choose models") && s.contains("PAID")
     });
     pty.wait_for("free-only default selection", |s| {
-        s.contains("9 ticked.") && s.contains("tick up to 12")
+        s.contains("7 ticked.") && s.contains("tick up to 12")
     });
-    assert_eq!(pty.contents().matches("[x]").count(), 9);
+    assert_eq!(pty.contents().matches("[x]").count(), 7);
     onramp_capture("paid-default-free-only-80x24", &pty);
+    let probes_before_retry = server.probe_requests().len();
+    pty.send(b"r");
+    pty.wait_for("retry paid-scan approval", |s| {
+        s.contains("Optional paid scan (billed)")
+            && s.contains("No paid model is called unless you choose a.")
+    });
+    assert_eq!(
+        server.probe_requests().len(),
+        probes_before_retry,
+        "retry waits for renewed consent"
+    );
+    pty.send(b"a");
+    pty.wait_for("fresh readiness after explicit retry", |s| {
+        s.contains("7 ticked.") && server.probe_requests().len() == 2 * probes_before_retry
+    });
+    assert_eq!(pty.contents().matches("[x]").count(), 7);
     // Enter on the untouched default must work; no unticking workaround.
     pty.send(b"\r");
     pty.wait_for("free room after approved paid scan", |s| {
@@ -1464,7 +1506,7 @@ async fn wizard_paid_scan_needs_consent_and_defaults_to_free_seats() {
             .lines()
             .filter(|l| l.starts_with("SQUAD_MODEL_"))
             .count(),
-        9
+        7
     );
     assert!(
         saved
@@ -1496,7 +1538,10 @@ async fn wizard_paid_scan_needs_consent_and_defaults_to_free_seats() {
     );
     quit.wait_for("key", |s| s.contains("Creating a key is free"));
     quit.send(b"fixture-key\r");
-    quit.wait_for("consent", |s| s.contains("Check paid models too"));
+    quit.wait_for("consent", |s| {
+        s.contains("Optional paid scan (billed)")
+            && s.contains("No paid model is called unless you choose a.")
+    });
     quit.send(b"q");
     assert_eq!(quit.wait_exit().exit_code(), 0);
     assert!(quit.contents().contains("No setup changes were saved."));
@@ -1675,35 +1720,42 @@ async fn session_switch_then_models_keeps_destination_and_scan_ledger() {
     pty.send(b"fixture-key\r");
     pty.wait_for("initial picker", |s| s.contains("Choose models"));
     pty.send(b"\r");
-    pty.wait_for("initial room", |s| {
-        s.contains("Input") && s.contains("FREE:")
-    });
+    let attempts = |dir: &Path| -> rusqlite::Result<i64> {
+        rusqlite::Connection::open_with_flags(
+            dir.join("squad.db"),
+            rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+        )?
+        .query_row("SELECT COUNT(*) FROM attempts", [], |r| r.get(0))
+    };
     let source = session_dir(root.path());
+    pty.wait_for("initial room with opened store", |s| {
+        s.contains("Input") && s.contains("FREE:") && attempts(&source).is_ok()
+    });
     let destination = squad_cli::sessions::select(&root.path().join("data"), None, true).unwrap();
     drop(squad_store::open(destination.data_dir.join("squad.db")).unwrap());
     pty.send(b"/sessions\r");
     pty.wait_for("session picker", |s| s.contains(&destination.id[..8]));
     pty.send(b"\r");
-    pty.wait_for("destination room", |s| {
-        s.contains("Input") && !s.contains("Enter switch")
+    // The empty destination has no application schema until navigation opens
+    // its room. Input and a cleared picker footer can precede that open during
+    // a partial terminal redraw. A read-only query must succeed before sampling
+    // the ledger; it must never create an empty database on a premature read.
+    pty.wait_for("destination room with opened store", |s| {
+        s.contains("Input")
+            && !s.contains("Enter switch")
+            && attempts(&destination.data_dir).is_ok()
     });
     assert_eq!(session_dir(root.path()), destination.data_dir);
-    let attempts = |dir: &Path| -> i64 {
-        rusqlite::Connection::open(dir.join("squad.db"))
-            .unwrap()
-            .query_row("SELECT COUNT(*) FROM attempts", [], |r| r.get(0))
-            .unwrap()
-    };
-    let source_before = attempts(&source);
-    let destination_before = attempts(&destination.data_dir);
+    let source_before = attempts(&source).unwrap();
+    let destination_before = attempts(&destination.data_dir).unwrap();
     pty.send(b"/models\r");
     pty.wait_for("destination picker", |s| s.contains("Choose models"));
     assert!(
-        attempts(&destination.data_dir) > destination_before,
+        attempts(&destination.data_dir).unwrap() > destination_before,
         "scan must use destination ledger"
     );
     assert_eq!(
-        attempts(&source),
+        attempts(&source).unwrap(),
         source_before,
         "source ledger must stay unchanged"
     );
@@ -1784,3 +1836,8 @@ async fn foreground_browser_opener_does_not_block_wizard_quit() {
     assert!(pidfile.exists());
     assert!(!wizard_config_path(root.path()).exists());
 }
+
+#[path = "../../squad-agents/tests/support/offline/mod.rs"]
+mod guided_offline;
+#[path = "support/guided_pty.rs"]
+mod guided_pty;

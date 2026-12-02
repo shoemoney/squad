@@ -1,24 +1,24 @@
-[38;2;89;89;89m SQUAD · FREE: super, ultra
-[39mFree models: no charge
-[1m[38;2;157;70;28msuper · FREE    [0m [38;2;157;70;28m│[39mFollow-up to accepted verdict
-[38;2;89;89;89mready           [39m [38;2;157;70;28m│[39mDebate · Compare designs @judge
-[38;2;89;89;89m1 win, 0 losses [39m [38;2;157;70;28m│[39mAsk a follow-up with @judge
-[1m[38;2;105;77;175multra · FREE    [0m [38;2;157;70;28m│[39m[Follow up] · quotes this verdict to @judge only
-[38;2;89;89;89mready           [39m [38;2;157;70;28m [39m
-[38;2;89;89;89m0 wins, 1 loss  [39m [38;2;157;70;28m│[38;2;118;118;118m╭────────────────────────────────────────────────────────────╮
-[39m                 [38;2;157;70;28m│[38;2;118;118;118m│[38;2;89;89;89mVERDICT[39m                                                     [38;2;118;118;118m│
-[39m                 [38;2;157;70;28m│[38;2;118;118;118m│[1m[38;2;138;86;0mTie on score · judge picked @super[0m                          [38;2;118;118;118m│
-[39m                 [38;2;157;70;28m│[38;2;118;118;118m│[38;2;89;89;89mWeighted score[39m                                              [38;2;118;118;118m│
-[39m                 [38;2;157;70;28m│[38;2;118;118;118m│[38;2;157;70;28msuper [1m5.00[0m : [1m[38;2;105;77;175m5.00[0m[38;2;105;77;175m ultra[39m                                     [38;2;118;118;118m│
-[39m                 [38;2;157;70;28m│[1m[38;2;118;118;118m│[0m[38;2;89;89;89mRound tally 70 : 70 · Judge: ernie[39m                          [38;2;118;118;118m│
-[39m                 [38;2;157;70;28m│[38;2;118;118;118m│[1m[38;2;138;86;0mDecision[0m                                                    [38;2;118;118;118m│
-[39m                 [38;2;157;70;28m│[38;2;118;118;118m│[39mTie breaker                                                 [38;2;118;118;118m│
-[39m                 [38;2;157;70;28m│[1m[38;2;118;118;118m│[38;2;138;86;0mTakeaway · What to steal from the loser[0m                     [38;2;118;118;118m│
-[39m                 [38;2;157;70;28m│[38;2;118;118;118m│[39mF7 Expand scores & reasons · Follow up with @judge          [38;2;118;118;118m│
-[39m                 [38;2;157;70;28m│[38;2;118;118;118m╰────────────────────────────────────────────────────────────╯
-[39m                 [38;2;157;70;28m [39m
-[1m[38;2;138;86;0mdebate · Complete · Tie on score · judge picked @super[0m
-[38;2;138;86;0m/save · /export debate · F7 details · Esc dismiss[39m
-[1m[38;2;138;86;0m─ Input · To squad [0m[38;2;118;118;118m─────────────────────────────────────────────────────────────
-[39m> [38;2;89;89;89m@all your question…  ·  F1 help[39m
-[38;2;89;89;89mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
+🏆 Debate complete! super is your winner.
+Saved to compare-designs-1.md
+Saved so far: plan
+Now what?
+
+[1m[38;2;138;86;0mKeep going[0m
+[1m[38;2;138;86;0m> 1. [b] Blow it up 💣 · free: Everyone attacks the plan; keep the holes that s…
+[0m  2. [n] Negative Nancy · free: Every model lists why it fails; revise, repeat
+[38;2;89;89;89m  3. [p] Patch the holes · free: No surviving findings yet. Run an attack, writ…
+[39m  4. [g] Grill the plan · free: Cross-examine the current final plan
+  5. [f] Forge it · free: Merge all final accepted entries
+  6. [r] Rematch · free: Same prompt, same models, run it again
+  7. [a] Ask the champion · free: One-on-one chat about the plan
+
+[1m[38;2;138;86;0mFinish[0m
+  8. [w] Write the PRD · free: Turn everything so far into a build spec and sav…
+  9. [q] I'm leaving with my winner as is
+
+
+
+
+
+↑/↓ j/k · number/letter · Enter · Esc leave
+$ / @ / F1 / palette: normal prompt; result kept

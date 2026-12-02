@@ -1,0 +1,11 @@
+   Compiling squad-agents v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-agents)
+   Compiling squad-store v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-store)
+   Compiling squad-core v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 17.43s
+     Running tests/grill_workflows.rs (/data/cache/targets/v080-rc1/debug/deps/grill_workflows-9226df330f496e1a)
+
+running 1 test
+test expired_attempts_retry_then_record_timeout_without_late_acceptance ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 2.52s
+

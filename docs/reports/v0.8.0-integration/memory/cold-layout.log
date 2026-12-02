@@ -1,0 +1,60 @@
+run=1 date=2026-12-01T09:21:16-06:00 host=dev2
+cargo_rustc_processes=0
+ 09:21:16 up 12 days, 13:06,  1 user,  load average: 4.95, 2.57, 2.63
+command=/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-6cd6e2a7fa14c41f/target/release/deps/ux_r4_speed-ad3a9ba9ad0efda6 --exact evicted_history_navigation_samples --ignored --nocapture --test-threads=1 
+
+running 1 test
+test evicted_history_navigation_samples ... cold_navigation messages=600 p99_ms=1.086 max_ms=3.676
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 1.42s
+
+exit_code=0
+run=2 date=2026-12-01T09:21:18-06:00 host=dev2
+cargo_rustc_processes=0
+ 09:21:18 up 12 days, 13:06,  1 user,  load average: 4.95, 2.57, 2.63
+command=/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-6cd6e2a7fa14c41f/target/release/deps/ux_r4_speed-ad3a9ba9ad0efda6 --exact evicted_history_navigation_samples --ignored --nocapture --test-threads=1 
+
+running 1 test
+test evicted_history_navigation_samples ... cold_navigation messages=600 p99_ms=1.085 max_ms=1.315
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 1.41s
+
+exit_code=0
+run=3 date=2026-12-01T09:21:19-06:00 host=dev2
+cargo_rustc_processes=0
+ 09:21:19 up 12 days, 13:06,  1 user,  load average: 4.95, 2.57, 2.63
+command=/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-6cd6e2a7fa14c41f/target/release/deps/ux_r4_speed-ad3a9ba9ad0efda6 --exact evicted_history_navigation_samples --ignored --nocapture --test-threads=1 
+
+running 1 test
+test evicted_history_navigation_samples ... cold_navigation messages=600 p99_ms=1.052 max_ms=1.500
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 1.40s
+
+exit_code=0
+run=4 date=2026-12-01T09:21:20-06:00 host=dev2
+cargo_rustc_processes=0
+ 09:21:20 up 12 days, 13:06,  1 user,  load average: 4.63, 2.54, 2.63
+command=/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-6cd6e2a7fa14c41f/target/release/deps/ux_r4_speed-ad3a9ba9ad0efda6 --exact evicted_history_navigation_samples --ignored --nocapture --test-threads=1 
+
+running 1 test
+test evicted_history_navigation_samples ... cold_navigation messages=600 p99_ms=1.163 max_ms=1.497
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 1.43s
+
+exit_code=0
+run=5 date=2026-12-01T09:21:22-06:00 host=dev2
+cargo_rustc_processes=0
+ 09:21:22 up 12 days, 13:06,  1 user,  load average: 4.63, 2.54, 2.63
+command=/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-6cd6e2a7fa14c41f/target/release/deps/ux_r4_speed-ad3a9ba9ad0efda6 --exact evicted_history_navigation_samples --ignored --nocapture --test-threads=1 
+
+running 1 test
+test evicted_history_navigation_samples ... cold_navigation messages=600 p99_ms=1.070 max_ms=1.370
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 1.41s
+
+exit_code=0

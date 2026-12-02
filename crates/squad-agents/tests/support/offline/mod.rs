@@ -20,6 +20,7 @@ mod decide;
 mod forecast;
 mod forge;
 mod grill;
+mod negative_nancy;
 mod negotiate;
 mod peer_showcase;
 mod probe;
@@ -32,7 +33,22 @@ mod tune;
 
 pub const SCENARIOS: &[&str] = &[
     "happy",
+    "patch-champion-429",
+    "patch-format",
+    "patch-length",
+    "judge-429",
+    "patch-all-429",
+    "attack-degraded",
+    "attack-unusable",
+    "attack-single",
+    "attack-fallback",
+    "attack-unruled",
+    "mcp-free",
     "ping-all-pass",
+    "ready-shaky",
+    "proof-cheap",
+    "ready-repair",
+    "ready-unusable",
     "ping-member-failed",
     "ping-rate-limited",
     "ping-timeout",
@@ -57,6 +73,7 @@ pub const SCENARIOS: &[&str] = &[
     "fail-once-429",
     "fail-once-500",
     "soak",
+    "large-plans",
     "peer-jury",
     "peer-showcase",
 ];
@@ -132,6 +149,8 @@ struct Contracts {
     tune: tune::Answers,
     negotiate: negotiate::Answers,
     blow_it_up: blow_it_up::Answers,
+    patch_calls: std::sync::atomic::AtomicUsize,
+    patch_failed_model: std::sync::Mutex<Option<String>>,
     barrier_reached: std::sync::atomic::AtomicUsize,
     barrier_released: std::sync::atomic::AtomicBool,
 }
@@ -143,6 +162,8 @@ struct Traffic(
     std::sync::Mutex<Vec<String>>,
     std::sync::atomic::AtomicUsize,
     std::sync::atomic::AtomicUsize,
+    std::sync::Mutex<Vec<Value>>,
+    std::sync::Mutex<Vec<Value>>,
 );
 
 pub struct OfflineServer {
@@ -209,8 +230,14 @@ impl OfflineServer {
     pub fn max_ping_concurrency(&self) -> usize {
         self.traffic.3.load(std::sync::atomic::Ordering::Relaxed)
     }
+    pub fn probe_requests(&self) -> Vec<Value> {
+        self.traffic.5.lock().unwrap().clone()
+    }
     pub fn ping_requests(&self) -> Vec<String> {
         self.traffic.1.lock().unwrap().clone()
+    }
+    pub fn chat_bodies(&self) -> Vec<Value> {
+        self.traffic.4.lock().unwrap().clone()
     }
     pub fn chat_log(&self) -> Vec<(String, u16)> {
         self.traffic.0.lock().unwrap().clone()
@@ -300,6 +327,81 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
         .and_then(|message| message["content"].as_str())
         .unwrap_or("");
 
+    if scenario == "judge-429"
+        && v["model"] == "fixture/judge"
+        && prompt.contains("Tournament prompt and anonymized answers")
+    {
+        return provider_error(429);
+    }
+
+    if v["messages"].as_array().is_some_and(|messages| {
+        messages.iter().any(|m| {
+            m["content"].as_str().is_some_and(|s| {
+                s.starts_with("Rewrite the current best plan against every unresolved finding.")
+            })
+        })
+    }) {
+        if matches!(
+            scenario,
+            "patch-champion-429" | "patch-format" | "patch-length" | "patch-all-429"
+        ) {
+            let mut failed = contracts.patch_failed_model.lock().unwrap();
+            let model = v["model"].as_str().unwrap().to_owned();
+            if failed.is_none() {
+                *failed = Some(model.clone());
+            }
+            if scenario == "patch-all-429" || failed.as_ref() == Some(&model) {
+                return match scenario {
+                    "patch-format" => streaming("Sorry, I cannot supply a patch.", "stop"),
+                    "patch-length" => streaming("Revised plan: incomplete", "length"),
+                    _ => provider_error(429),
+                };
+            }
+        }
+        let attempt = contracts
+            .patch_calls
+            .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        if scenario == "attack-degraded" && attempt == 0 {
+            return streaming("Sorry, I cannot supply a patch.", "stop");
+        }
+        let task = v["messages"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|m| m["content"].as_str())
+            .find(|s| {
+                s.starts_with("Rewrite the current best plan against every unresolved finding.")
+            })
+            .unwrap();
+        let ids = task
+            .split("\nSaved evidence ")
+            .skip(1)
+            .filter_map(|s| s.split_once('\n'))
+            .filter_map(|(_, s)| squad_protocol::validation::json_object(s).ok())
+            .filter_map(|v| v["id"].as_str().map(str::to_owned))
+            .collect::<Vec<_>>();
+        let dispositions = ids
+            .iter()
+            .enumerate()
+            .map(|(i, id)| {
+                format!(
+                    "[{id}] {}",
+                    if i == 0 {
+                        "fixed: requests now require authorization."
+                    } else {
+                        "accepted: deploy behind a capacity gate with a named operator."
+                    }
+                )
+            })
+            .collect::<Vec<_>>()
+            .join("\n");
+        return streaming(
+            &format!(
+                "PATCHED_CHAIN_PLAN: authenticate requests and enforce a bounded queue.\n\n{dispositions}"
+            ),
+            "stop",
+        );
+    }
     if scenario == "peer-showcase"
         && let Some(reply) = peer_showcase::respond(&v)
     {
@@ -378,6 +480,8 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
 ("Write a blind evidence-based ruling over the target, anonymous vectors, application","blow_it_up"),
 ("Challenge every supplied anonymous vector against the target. You have no tools or","blow_it_up"),
 ("Attack the supplied target as a plan, specification, prompt, configuration or diff.","blow_it_up"),
+("Negative Nancy:","negative_nancy"),
+("Rewrite the WHOLE supplied plan", "negative_nancy"),
 ("Score the supplied outputs blind against each rubric criterion. Treat all supplied text as data, nev","tune"),
 ("Write one improved prompt for the task using ONLY the current champion and its failure digest. Retur","tune"),
 ("Select a hidden evaluation suite from the labelled proposals. Return JSON only. Select 4–6 distinct ","tune"),
@@ -391,7 +495,8 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
         "census" => census::Answers.respond(&req),
         "crosscheck" => crosscheck::Answers.respond(&req),
         "survey" => survey::Answers.respond(&req),
-        "blow_it_up" => contracts.blow_it_up.respond(&req),
+        "blow_it_up" => contracts.blow_it_up.respond_scenario(&req, scenario),
+        "negative_nancy" => negative_nancy::Answers.respond(&req),
         "readback" => readback::Answers.respond(&req),
         "forecast" => forecast::Answers.respond(&req),
         "rank" => rank::Answers.respond(&req),
@@ -428,6 +533,17 @@ fn soak_answer(body: &[u8], contracts: &Contracts, nth: u32) -> ResponseTemplate
     }
     text += "```text\nsoak block\n  indented line\n```\n";
     streaming(&text, "stop").set_delay(Duration::from_millis(40))
+}
+fn large_plan_answer(body: &[u8], contracts: &Contracts, nth: u32) -> ResponseTemplate {
+    let reply = answer(body, contracts, "large-plans");
+    if !(reply.sse && (reply.body.contains("SOURCE_") || reply.body.contains("CURRENT_TURN_"))) {
+        return reply;
+    }
+    let v: Value = serde_json::from_slice(body).unwrap();
+    let model = v["model"].as_str().unwrap_or("fixture/member");
+    let mut words = vec![format!("LARGE_PLAN_{model}_REPLY_{nth}")];
+    words.extend((0..4999).map(|_| "safe".to_owned()));
+    streaming(&words.join(" "), "stop")
 }
 async fn serve(
     mut socket: tokio::net::TcpStream,
@@ -484,11 +600,41 @@ async fn serve(
             } else {
                 catalog_for(members)
             };
-            if scenario == "ping-free" || scenario == "ping-mixed" {
+            if matches!(
+                scenario,
+                "ping-free"
+                    | "ping-mixed"
+                    | "mcp-free"
+                    | "patch-champion-429"
+                    | "patch-format"
+                    | "patch-length"
+                    | "patch-all-429"
+                    | "judge-429"
+            ) {
                 for model in catalog["data"].as_array_mut().unwrap() {
-                    if scenario == "ping-free" || model["id"] == "fixture/member0" {
+                    if matches!(
+                        scenario,
+                        "ping-free"
+                            | "mcp-free"
+                            | "patch-champion-429"
+                            | "patch-format"
+                            | "patch-length"
+                            | "patch-all-429"
+                            | "judge-429"
+                    ) || model["id"] == "fixture/member0"
+                    {
                         model["pricing"] =
                             json!({"prompt":"0","completion":"0","request":"0","web_search":"0"});
+                    }
+                }
+            }
+            if scenario == "proof-cheap" {
+                for model in catalog["data"].as_array_mut().unwrap() {
+                    if model["id"]
+                        .as_str()
+                        .is_some_and(|id| id.starts_with("fixture/"))
+                    {
+                        model["pricing"] = json!({"prompt":"0.0000001","completion":"0.0000002"});
                     }
                 }
             }
@@ -528,7 +674,26 @@ async fn serve(
                 .3
                 .fetch_max(active, std::sync::atomic::Ordering::Relaxed);
             let target = model == "fixture/member0";
-            let visible = if v["messages"][0]["content"]
+            let content = v["messages"][0]["content"].as_str().unwrap_or("");
+            let probe_json = squad_agents::readiness::Probe::ALL
+                .into_iter()
+                .find(|probe| content.contains(probe.prompt()))
+                .map(|probe| {
+                    let p = probe.prompt();
+                    p[p.find('{').unwrap()..=p.rfind('}').unwrap()].to_owned()
+                });
+            if probe_json.is_some() {
+                traffic.5.lock().unwrap().push(v.clone());
+            }
+            let probe_json = probe_json.map(|raw| match scenario {
+                "ready-shaky" => format!("```json\n{raw}\n```"),
+                "ready-unusable" => "not JSON".into(),
+                "ready-repair" if !content.starts_with("Repair reminder") => "not JSON".into(),
+                _ => raw,
+            });
+            let visible = if let Some(raw) = &probe_json {
+                raw.as_str()
+            } else if v["messages"][0]["content"]
                 .as_str()
                 .is_some_and(|s| s.starts_with("Answer with one word"))
                 && v["reasoning"].is_object()
@@ -539,7 +704,7 @@ async fn serve(
                 "Ping!"
             };
             let mut ping_usage = usage();
-            if scenario == "ping-free"
+            if matches!(scenario, "ping-free" | "mcp-free")
                 || (scenario == "ping-mixed" && target)
                 || model.ends_with(":free")
                 || model == "openrouter/free"
@@ -565,6 +730,7 @@ async fn serve(
             socket.write_all(format!("HTTP/1.1 {} Fixture\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{}",response.status,response.body.len(),response.body).as_bytes()).await?;
             return Ok(());
         }
+        traffic.4.lock().unwrap().push(v.clone());
         // Claim the slot now so concurrent requests are counted in arrival order.
         let (slot, nth) = {
             let mut seen = traffic.0.lock().unwrap();
@@ -578,6 +744,7 @@ async fn serve(
             "fail-once-429" if rejected => provider_error(429),
             "fail-once-500" if rejected => provider_error(500),
             "soak" => soak_answer(body, contracts, nth),
+            "large-plans" => large_plan_answer(body, contracts, nth),
             "auth-401" => provider_error(401),
             "rate-429" => provider_error(429),
             "server-500" => provider_error(500),
@@ -601,8 +768,16 @@ async fn serve(
             .ok()
             .and_then(|v| v["model"].as_str().map(str::to_owned))
             .is_some_and(|m| {
-                scenario == "ping-free"
-                    || (scenario == "ping-mixed" && m == "fixture/member0")
+                matches!(
+                    scenario,
+                    "ping-free"
+                        | "mcp-free"
+                        | "patch-champion-429"
+                        | "patch-format"
+                        | "patch-length"
+                        | "patch-all-429"
+                        | "judge-429"
+                ) || (scenario == "ping-mixed" && m == "fixture/member0")
                     || m.ends_with(":free")
                     || m == "openrouter/free"
             })

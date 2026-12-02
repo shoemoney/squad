@@ -14,7 +14,7 @@
 [2mready           [0m [38;2;224;130;90m│[38;2;167;139;250m@super · waiting[39m
                  [38;2;224;130;90m│[38;2;25;195;154m@ultra · waiting[39m
 [38;2;255;210;63m+3 more · scroll[39m [38;2;224;130;90m [39m
-super: no response for 45s; stops at 90s · /stop cancels
+ultra: no response for 45s; stops at 90s · /stop cancels
 Next: Wait for accounting to settle, or press Esc to dismiss this notice. Cost
 unknown: pending is a held reserve, unknown counts calls without a final cost.
 Use /help participants for the budget terms before another run.

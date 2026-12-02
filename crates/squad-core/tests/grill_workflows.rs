@@ -869,7 +869,7 @@ async fn confirmation_rechecks_daily_cap_after_restart() {
         })
         .await;
     assert!(
-        matches!(&result,RequestResult::Rejected{error,..} if error.code==ErrorCode::DAILY_MAX_REACHED&&error.text.as_str().starts_with("Daily max of $0.05 reached. Raise SQUAD_DAILY_MAX_USD or wait until tomorrow. (Spent $")&&error.text.as_str().contains(" today; this request needs up to $1.291448 reserved.)")),
+        matches!(&result,RequestResult::Rejected{error,..} if error.code==ErrorCode::DAILY_MAX_REACHED&&error.text.as_str().starts_with("This step may cost up to $1.30;")&&error.text.as_str().contains("today's $0.05 limit")),
         "{result:?}"
     );
     assert_eq!(status(&f), "FAILED");
@@ -889,16 +889,19 @@ async fn expired_attempts_retry_then_record_timeout_without_late_acceptance() {
         // a timeout. Expire only the started attempt, in one statement, so the
         // row cannot change between the check and the backdating.
         f.wait(|| {
-            f.db()
-                .execute(
-                    "UPDATE work SET execution_deadline=?1 WHERE kind='grill.question' AND target='member1' AND status='running' AND attempt=?2 AND provider_may_have_started=1",
-                    rusqlite::params![
-                        (chrono::Utc::now() - chrono::Duration::milliseconds(1)).to_rfc3339(),
-                        attempt
-                    ],
-                )
-                .unwrap()
-                == 1
+            let mut db = f.db();
+            let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate).unwrap();
+            let now = chrono::Utc::now();
+            let changed = tx.execute(
+                "UPDATE work SET execution_deadline=?1 WHERE kind='grill.question' AND target='member1' AND status='running' AND attempt=?2 AND provider_may_have_started=1",
+                rusqlite::params![(now - chrono::Duration::milliseconds(1)).to_rfc3339(), attempt],
+            ).unwrap();
+            if changed == 1 {
+                // Force the generic scanner to win before the owning driver.
+                squad_store::leases::recover(&tx, false, now).unwrap();
+            }
+            tx.commit().unwrap();
+            changed == 1
         })
         .await;
     }

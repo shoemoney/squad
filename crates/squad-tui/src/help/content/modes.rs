@@ -349,6 +349,41 @@ pub static BlowItUp: HelpTopic = HelpTopic {
     see_also: &[HelpContext::Composer],
 };
 #[allow(non_upper_case_globals)]
+pub static NegativeNancy: HelpTopic = HelpTopic {
+    id: "negative_nancy",
+    title: "Negative Nancy",
+    summary: "Negative Nancy: every model lists the reasons it will fail, the plan is revised, then they try again. --rounds 1..5 changes each half (default 3); --author nick picks the rewriter. Blow It Up attacks once then challenges the attacks.",
+    keys: &[
+        super::super::bindings::hint(super::super::bindings::Action::Help),
+        super::super::bindings::hint(super::super::bindings::Action::Escape),
+        super::super::bindings::hint(super::super::bindings::Action::PageUp),
+        super::super::bindings::hint(super::super::bindings::Action::PageDown),
+    ],
+    commands: &[
+        (
+            "@all $why_it_fails --rounds 3 All requests are accepted without authentication.",
+            "Start the same mode using its plain alias",
+        ),
+        (
+            "@all $negative_nancy --rounds 3 All requests are accepted without authentication.",
+            "Start (use your configured roster)",
+        ),
+        ("/stop", "Stop active work"),
+        ("/save", "Save selected result"),
+        (
+            "/export negative_nancy",
+            "Export latest contest transcript and evidence for this mode",
+        ),
+    ],
+    tips: &[
+        "$why_it_fails is an alias for $negative_nancy. --rounds 1..5 changes each half (default 3); --author nick picks the rewriter.",
+        "Blow It Up attacks once then challenges the attacks. Negative Nancy only attacks, with one revision in the middle.",
+        "Results appear in the transcript. Esc twice within two seconds also stops the active contest.",
+        "Availability and participant requirements are checked before admission.",
+    ],
+    see_also: &[HelpContext::Composer],
+};
+#[allow(non_upper_case_globals)]
 pub static Readback: HelpTopic = HelpTopic {
     id: "readback",
     title: "Readback mode",

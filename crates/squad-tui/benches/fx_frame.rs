@@ -4,7 +4,7 @@ use criterion::{Criterion, criterion_group, criterion_main};
 use ratatui::{
     buffer::Buffer,
     layout::{Rect, Size},
-    style::{Color, Style},
+    style::Style,
     widgets::{Block, Borders, Paragraph, Widget},
 };
 use squad_tui::fx::{
@@ -33,7 +33,10 @@ fn setup() -> (FxManager<ManualClock>, ManualClock, Buffer, FxContext) {
         let key = FxKey::Custom(format!("stream-{stream}"));
         let pass = Pass::new(
             key.clone(),
-            fx::fade_from_fg(Color::DarkGray, (280, Interpolation::CubicOut)),
+            fx::fade_from_fg(
+                squad_tui::theme::legacy::QUIET,
+                (280, Interpolation::CubicOut),
+            ),
             Rect::new(1, stream * 4 + 1, 198, 1),
             PassAccess::Unprotected,
         );
@@ -44,7 +47,10 @@ fn setup() -> (FxManager<ManualClock>, ManualClock, Buffer, FxContext) {
         key.clone(),
         Pass::new(
             key,
-            fx::fade_from_fg(Color::DarkGray, (6500, Interpolation::CubicOut)),
+            fx::fade_from_fg(
+                squad_tui::theme::legacy::QUIET,
+                (6500, Interpolation::CubicOut),
+            ),
             Rect::new(1, 50, 198, 9),
             PassAccess::Unprotected,
         ),
@@ -99,11 +105,11 @@ fn frame(
         .render(buffer.area, buffer);
     for stream in 0..12 {
         Paragraph::new("gemini  ⠹  streaming  ▃▅▇")
-            .style(Style::default().fg(Color::Cyan))
+            .style(Style::default().fg(squad_tui::theme::legacy::LINK))
             .render(Rect::new(2, stream * 4 + 1, 196, 1), buffer);
         Paragraph::new("A streamed answer with stable body text, evidence and citations. Token batches continue without moving this text.\nA second line of body text remains protected from every glyph-changing buffer pass.").render(Rect::new(2,stream*4+2,196,2),buffer);
     }
-    Paragraph::new("VERDICT\nfit               8 : 7\nfeasibility       7 : 9\noriginality       9 : 6\nsurvivedAttacks   8 : 8\nWINNER: gemini\nWhat to steal from claude: a clear and testable plan").style(Style::default().fg(Color::Yellow)).render(Rect::new(2,50,196,9),buffer);
+    Paragraph::new("VERDICT\nfit               8 : 7\nfeasibility       7 : 9\noriginality       9 : 6\nsurvivedAttacks   8 : 8\nWINNER: gemini\nWhat to steal from claude: a clear and testable plan").style(Style::default().fg(squad_tui::theme::legacy::CODE)).render(Rect::new(2,50,196,9),buffer);
     manager.post(buffer, buffer.area, clock.now());
     black_box(&buffer.content);
 }

@@ -1,0 +1,42 @@
+The model timed out (504)
+Saved to compare-designs-partial-1.md
+The provider did not finish in time. Try again later or choose another model; your draft is kept.
+Saved so far: plan
+Now what?
+[38;2;255;210;63mSuggested path: Recover → Review result → Write the PRD[39m
+
+[1m[38;2;255;210;63mKeep going[0m
+[38;2;145;149;157m  1. [b] 💣 Blow it up · free: No final plan was produced. Retry, choose models or leave.[39m
+[38;2;145;149;157m  2. [n] !  Negative Nancy · free: No final plan was produced. Retry, choose models or leave.[39m
+[38;2;145;149;157m  3. [p] ✎  Patch the holes · free: No surviving findings yet. Run an attack, write the PRD, or leave.[39m
+[38;2;145;149;157m  4. [g] ♨  Grill the plan · free: No final plan was produced. Retry, choose models or leave.[39m
+[38;2;145;149;157m  5. [f] ⚒  Forge it · free: No final plan was produced. Retry, choose models or leave.[39m
+[1m[38;2;255;210;63m> 6. [r] ↻  Retry · free: Same prompt, same models, run it again[0m
+  7. [m] [38;2;255;210;63m⚙  [39mChange models: Open the model picker
+[38;2;145;149;157m  8. [a] ?  Ask the champion · free: No champion is available. Use @member at the prompt, write the PRD, or leave.[39m
+  9. [s] [38;2;255;210;63m↓  [39mSave what exists: Retry saving the result to disk
+
+[1m[38;2;255;210;63mFinish[0m
+  -. [w] [38;2;255;210;63m▤  [39mWrite the PRD · free: Turn everything so far into a build spec and save it
+  -. [q] [38;2;255;210;63m→  [39mLeave with what exists
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+↑/↓ j/k · number/letter · Enter · Esc leave
+$ / @ / F1 / palette: normal prompt; result kept

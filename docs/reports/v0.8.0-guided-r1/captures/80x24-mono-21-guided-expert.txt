@@ -1,0 +1,24 @@
+ SQUAD · FREE: Ernie, Super, Ultra, Lightning, Gemma, Particle, Flint, +2 more
+Free models: no charge
+ernie · FREE     >[p]lan  [b]reak  [c]hat  ·  Type $ to choose a mode
+ready
+super · FREE
+ready
+ultra · FREE
+ready
+lightning · FREE
+ready
+gemma · FREE
+ready
+particle · FREE
+ready
+flint · FREE
+ready
+nano · FREE
+ready
++1 more · scroll
+Expert mode on · Ctrl+G restores guidance
+Esc: back / plain chat · Ctrl+C: exit
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> Propose a service
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

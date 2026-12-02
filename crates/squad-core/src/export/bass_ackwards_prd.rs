@@ -31,19 +31,29 @@ pub fn render_document(
     } else {
         "Checks have findings; see Appendix → Checks."
     };
+    // The setup goal is model input, including the follow-up ledger. It is not
+    // document prose. Keep that machine record in the full contest export.
     let mut out = format!(
-        "# {}\n\n{}\n\n**End result:** {}\n**Starting point:** {}\n\n## Overview\n{}\n\n## Definition of done\n",
-        d.title,
-        checkline,
-        s.end_result,
-        s.today.as_deref().unwrap_or("Not stated."),
-        d.overview
+        "# {}\n\n## Overview\n{}\n\n## Requirements\n",
+        d.title, d.overview
     );
+    for item in &done.items {
+        let _ = writeln!(out, "- {}", item.test);
+    }
+    out.push_str("\n## Definition of done\n");
     for item in &done.items {
         let _ = writeln!(
             out,
-            "- {} — {} (verified by: {}; support: {})",
-            item.id, item.test, item.verified_by, item.support
+            "- {} — {} (verified by: {}; support: {}){}",
+            item.id,
+            item.test,
+            item.verified_by,
+            item.support,
+            if item.support < 2 {
+                "; not agreed by the squad"
+            } else {
+                ""
+            }
         );
     }
     let _ = write!(
@@ -96,6 +106,8 @@ pub fn render_document(
     for q in &d.open_questions {
         let _ = writeln!(out, "- {q}");
     }
+    out.push_str(&readable_risks(&s.end_result));
+    let _ = writeln!(out, "\n{checkline}");
     out.push_str("\n## Appendix\n\n### Single-source done items\n");
     for g in &done.single_source {
         let _ = writeln!(out, "- {}", g.text);
@@ -120,6 +132,16 @@ pub fn render(
     let mut saved = None;
     let mut state = None;
     for e in &snapshot.events {
+        if let EnvelopePayload::BassAckwardsPrdSetup(setup) = &e.content
+            && setup.contest_id == id
+        {
+            records.push((
+                "bass_ackwards_prd.setup".into(),
+                serde_json::json!({
+                    "endResult":setup.settings.get("endResult"), "today":setup.settings.get("today")
+                }),
+            ));
+        }
         if let EnvelopePayload::BassAckwardsPrdState(s) = &e.content
             && s.contest_id == id
         {
@@ -182,4 +204,76 @@ pub fn render(
         );
     }
     Ok(out)
+}
+
+/// Summarize retained findings once, without source IDs or repeated occurrences.
+pub fn readable_risks(material: &str) -> String {
+    let mut addressed = Vec::new();
+    let mut open = Vec::new();
+    for chunk in material.split("\nSaved evidence ").skip(1) {
+        let Some((_, raw)) = chunk.split_once('\n') else {
+            continue;
+        };
+        let mut stream = serde_json::Deserializer::from_str(raw).into_iter::<serde_json::Value>();
+        let Some(Ok(finding)) = stream.next() else {
+            continue;
+        };
+        let detail = &finding["detail"];
+        let title = detail["title"].as_str().unwrap_or("Retained risk");
+        let evidence = detail["exploit"]
+            .as_str()
+            .or_else(|| detail["occurrences"][0]["evidence"].as_str())
+            .unwrap_or("Review before release.");
+        let mut members = std::collections::BTreeSet::new();
+        if let Some(occurrences) = detail["occurrences"].as_array() {
+            for occurrence in occurrences {
+                if let Some(member) = occurrence["member"].as_str() {
+                    members.insert(member);
+                }
+            }
+        }
+        if let Some(member) = detail["raisedBy"].as_str() {
+            members.insert(member);
+        }
+        let who = if members.is_empty() {
+            String::new()
+        } else {
+            format!(
+                " Raised by {}.",
+                members.into_iter().collect::<Vec<_>>().join(", ")
+            )
+        };
+        let handling = finding["handling"]
+            .as_str()
+            .unwrap_or("Unresolved; verify before release.");
+        let line = format!(
+            "- **{title}:** {}{who} {}\n",
+            evidence.replace('\n', " "),
+            handling.replace('\n', " ")
+        );
+        let target = if finding["status"].as_str() == Some("fixed") {
+            &mut addressed
+        } else {
+            &mut open
+        };
+        if !target.contains(&line) {
+            target.push(line);
+        }
+    }
+    if addressed.is_empty() && open.is_empty() {
+        return String::new();
+    }
+    format!(
+        "\n## Risks addressed\n{}\n## Risks still open\n{}",
+        if addressed.is_empty() {
+            "- None recorded.\n".into()
+        } else {
+            addressed.concat()
+        },
+        if open.is_empty() {
+            "- None recorded.\n".into()
+        } else {
+            open.concat()
+        }
+    )
 }

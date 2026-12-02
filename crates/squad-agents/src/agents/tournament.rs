@@ -236,3 +236,22 @@ mod deadline_tests {
         }
     }
 }
+
+/// Admit the one reminder after a completed contest answer. Tournament entries and
+/// Nancy attacks share the same attempt identity, reservation and router gate.
+pub async fn remind_completed_answer(
+    context: &AgentContext,
+    grant: &ExecutionGrant,
+    input_tokens: Option<u64>,
+) -> Result<ExecutionGrant, ReaderError> {
+    if grant.work.attempt != 1
+        || grant.work.round.is_none()
+        || !matches!(
+            grant.work.kind,
+            WorkKind::Reply | WorkKind::NegativeNancyAttack
+        )
+    {
+        return Err(ReaderError::Forbidden);
+    }
+    crate::worker::start_attempt_sized(context, grant, 2, input_tokens).await
+}

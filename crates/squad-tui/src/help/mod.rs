@@ -24,6 +24,7 @@ macro_rules! contexts { ($($v:ident => $area:ident),+ $(,)?) => {
  pub fn topic(ctx: HelpContext) -> &'static HelpTopic { match ctx { $(HelpContext::$v => &content::$area::$v),+ } }
 }; }
 contexts! {
+GuidedMenus => room,
 Palette => palette,
 Startup => startup,
 ModelCheck => startup,
@@ -72,6 +73,7 @@ Forecast => modes,
 Decide => modes,
 Negotiate => modes,
 BlowItUp => modes,
+NegativeNancy => modes,
 Readback => modes,
 Debugging => modes,
 Trace => modes,
@@ -161,6 +163,9 @@ pub fn next_action(state: DeadEnd) -> NextAction {
     }
 }
 pub fn recovery_message(app: &crate::app::App, dead_end: DeadEnd) -> String {
+    if dead_end == DeadEnd::Accounting && app.session.execution_in_flight() {
+        return "Models are working. /stop cancels the active work · Esc dismisses this notice · F7 shows accounting details.".into();
+    }
     if matches!(
         dead_end,
         DeadEnd::ContestFailure
@@ -251,6 +256,7 @@ pub fn contest_context(state: &squad_protocol::ContestState) -> HelpContext {
         S::Decide(_) => HelpContext::Decide,
         S::Negotiate(_) => HelpContext::Negotiate,
         S::BlowItUp(_) => HelpContext::BlowItUp,
+        S::NegativeNancy(_) => HelpContext::NegativeNancy,
         S::Readback(_) => HelpContext::Readback,
         S::Debugging(_) => HelpContext::Debugging,
         S::Trace(_) => HelpContext::Trace,
@@ -394,7 +400,7 @@ pub fn dead_end(app: &crate::app::App) -> Option<DeadEnd> {
     {
         return None;
     }
-    if app.accounting_visible() {
+    if app.accounting_visible() && !app.session.execution_in_flight() {
         return Some(DeadEnd::Accounting);
     }
     if app.session.snapshot.events.is_empty()
@@ -428,6 +434,7 @@ pub fn kind_context(kind: squad_protocol::ContestKind) -> HelpContext {
         K::Decide => HelpContext::Decide,
         K::Negotiate => HelpContext::Negotiate,
         K::BlowItUp => HelpContext::BlowItUp,
+        K::NegativeNancy => HelpContext::NegativeNancy,
         K::Readback => HelpContext::Readback,
         K::Debugging => HelpContext::Debugging,
         K::Trace => HelpContext::Trace,
@@ -458,6 +465,8 @@ pub fn reference(
                 .map(|(name, _)| format!("{name} {}", command_hint(name)))
                 .collect::<Vec<_>>();
             lines.push("/sessions: List and switch sessions".into());
+            lines
+                .push("/theme: Preview themes · Up/Down preview · Enter keep · Esc restore".into());
             lines.push(format!(
                 "Export scopes: {}",
                 squad_protocol::parser::export_scopes().join(", ")

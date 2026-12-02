@@ -1,3 +1,5 @@
+#[path = "support/saved_followups.rs"]
+mod saved_followups;
 use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
 use ratatui::{Terminal, backend::TestBackend, layout::Size};
 use squad_tui::{
@@ -144,7 +146,12 @@ fn help_coverage_mode_start_examples_parse() {
                 .split_whitespace()
                 .find(|word| word.starts_with('$'))
                 .unwrap();
-            assert_eq!(t.id, mode.trim_start_matches('$'), "{context:?}");
+            assert_eq!(
+                squad_protocol::parser::Verb::from_name(t.id).expect("registered help mode"),
+                squad_protocol::parser::Verb::from_name(mode.trim_start_matches('$'))
+                    .expect("registered command spelling"),
+                "{context:?}"
+            );
             assert!(
                 squad_protocol::parse(command, &SubmissionMeta::default(), &ctx).is_ok(),
                 "{context:?}: {command}: {:?}",
@@ -319,7 +326,9 @@ fn every_help_token_is_registered() {
                         SLASH_COMMANDS
                             .iter()
                             .any(|(cmd, _)| *cmd == format!("/{word}"))
-                            || word == "sessions",
+                            || squad_tui::typeahead::LOCAL_COMMANDS
+                                .iter()
+                                .any(|(cmd, _)| *cmd == format!("/{word}")),
                         "{ctx:?}: /{word}"
                     );
                 } else {
@@ -370,6 +379,7 @@ fn every_binding_drives_real_dispatch() {
         let mut a = app();
         a.focus_input = false;
         match binding.action {
+            Action::Guidance => {}
             Action::Palette => {}
             Action::Editor | Action::Globals => unreachable!(),
             Action::Redraw | Action::Suspend => {}
@@ -437,6 +447,34 @@ fn every_binding_drives_real_dispatch() {
             }
             Action::Select => a.msg_focus = Some(EventId::new()),
             Action::Retry | Action::Regenerate | Action::Stop => {}
+            Action::MenuChoice => {
+                a.session.snapshot.context.roster = ["member0", "member1"]
+                    .into_iter()
+                    .map(|n| n.parse().unwrap())
+                    .collect();
+                let mut result = squad_tui::now_what::ResultPlan {
+                    repeat: None,
+                    chain: None,
+                    id: ContestId::new(),
+                    kind: ContestKind::Survey,
+                    question: "A plan".into(),
+                    rematch_prompt: "A plan".into(),
+                    rematch_command: None,
+                    plan: Some("A plan".into()),
+                    action: None,
+                    champion: None,
+                    members: vec!["member0".into(), "member1".into()],
+                    saved: None,
+                    root: None,
+                    findings: None,
+                    status: squad_tui::session::LifecycleStatus::Complete,
+                    error: None,
+                    can_save: true,
+                };
+                saved_followups::attach(&mut a, &mut result);
+                a.now_what.result = Some(result);
+                a.rebuild_now_what();
+            }
             Action::Confirm | Action::Cancel => {
                 a.session
                     .snapshot
@@ -468,6 +506,7 @@ fn every_binding_drives_real_dispatch() {
             Duration::ZERO,
         );
         match binding.action {
+            Action::Guidance => assert!(!a.guided_menus_enabled()),
             Action::Palette => assert!(a.palette.is_some()),
             Action::Editor | Action::Globals => unreachable!(),
             Action::Redraw => assert!(a.redraw),
@@ -503,6 +542,17 @@ fn every_binding_drives_real_dispatch() {
             Action::Retry => assert!(a.notice.as_deref().unwrap().contains("retry")),
             Action::Regenerate => assert!(matches!(a.pending, Some(Request::Regen { .. }))),
             Action::Stop => assert!(a.notice.as_deref().unwrap().contains("Stop")),
+            Action::MenuChoice => {
+                assert_eq!(
+                    a.now_what.confirmation,
+                    Some(squad_tui::now_what::Action::Prd)
+                );
+                assert!(
+                    matches!(&a.pending,Some(Request::FollowupQuote {source,..}) if source.mode==FollowupMode::Prd),
+                    "the menu requests a read-only quote before approving provider work"
+                );
+                assert!(a.now_what.quote_pending);
+            }
             Action::Confirm => assert!(matches!(a.pending, Some(Request::DebateConfirm { .. }))),
             Action::Cancel => assert!(matches!(a.pending, Some(Request::DebateCancel { .. }))),
         }
@@ -1345,4 +1395,63 @@ fn startup_teaches_ping_recovery_and_free_notice() {
     for text in ["/ping", "Retry", "quit", "Free", "Rate limits"] {
         assert!(topic.summary.contains(text), "{text}");
     }
+}
+
+#[test]
+fn help_coverage_guided_screens_leave_for_normal_help() {
+    use squad_tui::guided::{Door, Screen};
+    for screen in [
+        Screen::Start,
+        Screen::Modes(Door::Build),
+        Screen::Modes(Door::Break),
+        Screen::Input(Door::Build, "$tournament".into()),
+        Screen::Participants(Door::Build, "$tournament".into(), "A plan".into()),
+        Screen::Offer,
+    ] {
+        let mut app = app();
+        app.guided.screen = Some(screen);
+        assert_eq!(app.help_context(), HelpContext::GuidedMenus);
+        press(&mut app, KeyCode::F(1));
+        assert!(app.guided.screen.is_none());
+        assert_eq!(app.help.as_ref().unwrap().context, HelpContext::GuidedMenus);
+        assert!(app.pending.is_none());
+    }
+}
+
+#[test]
+fn help_coverage_nancy_is_distinct_from_blow_it_up_and_lists_rounds() {
+    let help = help::topic(HelpContext::NegativeNancy);
+    assert!(help.summary.contains("--rounds 1..5"));
+    assert!(help.summary.contains("Blow It Up"));
+    assert!(
+        help.commands
+            .iter()
+            .any(|(command, _)| command.contains("$negative_nancy"))
+    );
+    let ctx = squad_protocol::parser::ParseContext {
+        roster: ["alpha", "beta", "gamma"]
+            .map(|n| n.parse().unwrap())
+            .to_vec(),
+        ..Default::default()
+    };
+    for (command, _) in help.commands {
+        if command.contains("$negative_nancy") {
+            assert!(squad_protocol::parse(command, &Default::default(), &ctx).is_ok());
+        }
+    }
+}
+
+#[test]
+fn theme_help_teaches_preview_keep_and_restore() {
+    let reference = help::reference(HelpContext::Commands, &Default::default());
+    for label in ["/theme", "Up/Down preview", "Enter keep", "Esc restore"] {
+        assert!(reference.contains(label), "missing {label}: {reference}");
+    }
+    let mut a = app();
+    a.handle(Event::Paste("/theme".into()), Duration::ZERO);
+    press(&mut a, KeyCode::Enter);
+    assert!(a.theme_picker.is_some());
+    assert!(a.pending.is_none());
+    press(&mut a, KeyCode::F(1));
+    assert!(a.help.is_some());
 }

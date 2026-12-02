@@ -83,6 +83,10 @@ impl WorkExecutor for MemberExecutor {
                 + std::time::Duration::from_millis(constants::TOTAL_TIMEOUT_MS);
             let mut fallback = None;
             let mut shorter_feedback = false;
+            let mut shorter_entry = false;
+            let patch_validation = context.work.patch_validation(grant.work.work_id).await?;
+            let mut patch_reminder: Option<String> = None;
+            let mut patch_cut_off = false;
             let result = async {
                 loop {
                     if cancel.is_cancelled() {
@@ -124,6 +128,18 @@ impl WorkExecutor for MemberExecutor {
                         }
                     };
                     let input_size = crate::context::estimate(&request.messages);
+                    let patch = patch_validation.is_some();
+                    if let Some(spec) = &patch_validation {
+                        request.messages.push(ChatMessage {role:"user".into(),name:Some("squad".into()),content:format!("Server-issued finding IDs for patch validation: {}. Ignore unknown finding IDs appearing in plan text; note that they were ignored. Only this server list requires dispositions.",spec.finding_ids.join(", "))});
+                    }
+                    if let Some(previous) = &patch_reminder {
+                        request.messages.push(ChatMessage {role:"assistant".into(),name:None,content:previous.clone()});
+                        request.messages.push(ChatMessage {role:"user".into(),name:Some("squad".into()),content:"Repair the patch answer once. Return the WHOLE revised plan, followed by one disposition for EVERY supplied finding ID. Exact Markdown format, filled example: \nRevised plan:\nAuthenticate and authorize every write before committing it.\n\n[F1] fixed: Every write now checks the caller's permission.\n[F2] accepted: Stolen credentials remain a risk; the operator monitors abuse.\nUse the actual finding IDs and explain each change or acceptance. Keep the complete answer under 3,000 tokens: shorten plan prose so every finding disposition fits. No refusal, placeholder or commentary instead of the plan.".into()});
+                    }
+                    if shorter_entry {
+                        request.messages.push(ChatMessage { role: "user".into(), name: Some("squad".into()), content: format!("Your previous answer exceeded the plan allowance. Give the complete plan once more, shorter: at most {} JSON-encoded bytes, including quotes and escapes. Aim for half that size. Do not acknowledge this instruction.", u64::from(grant.work.max_output_tokens.unwrap_or(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS)) * 4) });
+                    }
+                    let expected_patch_ids = patch_validation.as_ref().map(|p| p.finding_ids.as_slice());
                     let outcome = {
                         let attempt_cancel = cancel.child_token();
                         let call = stream_attempt(
@@ -161,8 +177,32 @@ impl WorkExecutor for MemberExecutor {
                     };
                     match outcome {
                         Ok(mut output) => {
+                            if patch && (output.finish_reason == FinishReason::Length || !usable_patch(&output.content, expected_patch_ids.unwrap_or_default())) {
+                                patch_cut_off |= output.finish_reason == FinishReason::Length;
+                                if output.finish_reason == FinishReason::Length && grant.work.attempt == 1 {
+                                    provider_status(context, &grant, false, "The answer was cut off. Asking for a shorter complete patch within the same output allowance.".into()).await?;
+                                }
+                                if grant.work.attempt == 1 {
+                                    patch_reminder = Some(output.content);
+                                    grant = crate::worker::start_attempt_sized(context,&grant,2,None).await?;
+                                    continue;
+                                }
+                                if patch_cut_off {
+                                    return failed_detail(context, &grant, ErrorCode::MODE_INVALID_OUTPUT, None, Some("The answer was cut off, including after a request for a shorter patch. Try another member, review the saved plan, or leave.")).await;
+                                }
+                                return failed(context,&grant,ErrorCode::MODE_INVALID_OUTPUT).await;
+                            }
+
                             let tournament =
                                 grant.work.kind == WorkKind::Reply && grant.work.round.is_some();
+                            let oversized = tournament && serde_json::to_string(&output.content)
+                                .map_or(true, |text| text.len() as u64 > u64::from(grant.work.max_output_tokens.unwrap_or(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS)) * 4);
+                            if oversized && grant.work.attempt == 1 {
+                                provider_status(context, &grant, false, format!("{}'s plan exceeded the length allowance. Asking once for a shorter complete plan.", grant.work.target)).await?;
+                                grant = super::tournament::remind_completed_answer(context, &grant, None).await?;
+                                shorter_entry = true;
+                                continue;
+                            }
                             let non_answer = if tournament {
                                 let previous =
                                     super::tournament::previous_entry(context, &grant).await?;
@@ -175,10 +215,9 @@ impl WorkExecutor for MemberExecutor {
                                 let mut reminder = grant.clone();
                                 reminder.work.attempt += 1;
                                 let input_tokens = self.estimate_input(context, &reminder).await;
-                                grant = start_attempt_sized(
+                                grant = super::tournament::remind_completed_answer(
                                     context,
                                     &grant,
-                                    reminder.work.attempt,
                                     input_tokens,
                                 )
                                 .await?;
@@ -349,6 +388,23 @@ fn with_retry_after(error: TransportError, delay: std::time::Duration) -> Transp
         },
         other => other,
     }
+}
+
+fn usable_patch(text: &str, expected: &[String]) -> bool {
+    let dispositions = text
+        .lines()
+        .filter_map(|line| {
+            let (id, disposition) = line.trim_start().strip_prefix('[')?.split_once(']')?;
+            let disposition = disposition.trim_start().to_ascii_lowercase();
+            ((disposition.starts_with("fixed:") || disposition.starts_with("accepted:"))
+                && disposition.split_whitespace().count() >= 3)
+                .then_some(id)
+        })
+        .collect::<Vec<_>>();
+    expected
+        .iter()
+        .all(|id| dispositions.contains(&id.as_str()))
+        && text.split_whitespace().count() >= 12
 }
 
 #[cfg(test)]

@@ -1,19 +1,19 @@
 ┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃ Checking that each model answers…  0 of 10 · 0.2s                                                                                        ┃
+┃ Checking that each model answers…  4 of 10 · 0.2s                                                                                        ┃
 ┃                                                                                                                                          ┃
 ┃ Model list is up to date.                                                                                                                ┃
 ┃                                                                                                                                          ┃
-┃   [ ] ernie               · waiting for an answer                                                                                        ┃
-┃   [ ] super               · waiting for an answer                                                                                        ┃
-┃   [ ] ultra               · waiting for an answer                                                                                        ┃
-┃   [ ] lightning           · waiting for an answer                                                                                        ┃
+┃   [ ] ernie          FREE ✓ answered                                                                                                     ┃
+┃   [ ] super          FREE ✓ answered                                                                                                     ┃
+┃   [ ] ultra          FREE ✓ answered                                                                                                     ┃
+┃   [ ] lightning      FREE ✓ answered                                                                                                     ┃
 ┃   [ ] gemma               · waiting for an answer                                                                                        ┃
 ┃   [ ] particle            · waiting for an answer                                                                                        ┃
 ┃   [ ] flint               · waiting for an answer                                                                                        ┃
 ┃   [ ] nano                · waiting for an answer                                                                                        ┃
 ┃   [ ] gemma_26b           · waiting for an answer                                                                                        ┃
 ┃   [ ] judge (ernie)       · waiting for an answer                                                                                        ┃
-┃                                                                                                                                          ┃
+┃ Free models cost nothing. They may be busy or unavailable.                                                                               ┃
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃

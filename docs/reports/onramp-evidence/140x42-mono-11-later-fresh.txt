@@ -1,18 +1,18 @@
 ┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃ Checking that each model answers…  10 of 10 · 0.4s                                                                                       ┃
+┃ Checking that each model answers…  10 of 10 · 0.5s                                                                                       ┃
 ┃                                                                                                                                          ┃
 ┃ Model list is up to date.                                                                                                                ┃
 ┃                                                                                                                                          ┃
-┃   [ ] ernie          FREE ✓ answered (379 ms)                                                                                            ┃
-┃   [ ] super          FREE ✓ answered (379 ms)                                                                                            ┃
-┃   [ ] ultra          FREE ✓ answered (382 ms)                                                                                            ┃
-┃   [ ] lightning      FREE ✓ answered (381 ms)                                                                                            ┃
-┃   [ ] gemma          FREE ✓ answered (381 ms)                                                                                            ┃
-┃   [ ] particle       FREE ✓ answered (381 ms)                                                                                            ┃
-┃   [ ] flint          FREE ✓ answered (381 ms)                                                                                            ┃
-┃   [ ] nano           FREE ✓ answered (381 ms)                                                                                            ┃
-┃   [ ] gemma_26b      FREE ✓ answered (381 ms)                                                                                            ┃
-┃   [ ] judge (ernie)  FREE ✓ answered (380 ms)                                                                                            ┃
+┃   [ ] ernie          FREE ✓ answered (399 ms)                                                                                            ┃
+┃   [ ] super          FREE ✓ answered (399 ms)                                                                                            ┃
+┃   [ ] ultra          FREE ✓ answered (398 ms)                                                                                            ┃
+┃   [ ] lightning      FREE ✓ answered (394 ms)                                                                                            ┃
+┃   [ ] gemma          FREE ✓ answered (397 ms)                                                                                            ┃
+┃   [ ] particle       FREE ✓ answered (397 ms)                                                                                            ┃
+┃   [ ] flint          FREE ✓ answered (397 ms)                                                                                            ┃
+┃   [ ] nano           FREE ✓ answered (397 ms)                                                                                            ┃
+┃   [ ] gemma_26b      FREE ✓ answered (396 ms)                                                                                            ┃
+┃   [ ] judge (ernie)  FREE ✓ answered (396 ms)                                                                                            ┃
 ┃ Free models cost nothing. They may be busy or unavailable.                                                                               ┃
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃

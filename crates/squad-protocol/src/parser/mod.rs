@@ -82,6 +82,9 @@ pub fn help_examples() -> Vec<&'static str> {
     if crate::blow_it_up::ENABLED {
         examples.push("@all $blow_it_up brief");
     }
+    if crate::negative_nancy::ENABLED {
+        examples.push("@all $negative_nancy brief");
+    }
     if crate::readback::ENABLED {
         examples.push("@all $readback brief");
     }

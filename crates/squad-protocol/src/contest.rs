@@ -21,6 +21,8 @@ pub enum ContestKind {
     Negotiate,
     #[serde(rename = "blow_it_up")]
     BlowItUp,
+    #[serde(rename = "negative_nancy")]
+    NegativeNancy,
     #[serde(rename = "readback")]
     Readback,
     #[serde(rename = "debug")]
@@ -147,6 +149,8 @@ pub enum ContestState {
     Negotiate(NegotiateState),
     #[serde(rename = "blow_it_up")]
     BlowItUp(BlowItUpState),
+    #[serde(rename = "negative_nancy")]
+    NegativeNancy(NegativeNancyState),
     #[serde(rename = "readback")]
     Readback(ReadbackState),
     #[serde(rename = "debug")]
@@ -306,6 +310,8 @@ pub enum ContestTransition {
     Negotiate(NegotiateTransition),
     #[serde(rename = "blow_it_up")]
     BlowItUp(BlowItUpTransition),
+    #[serde(rename = "negative_nancy")]
+    NegativeNancy(NegativeNancyTransition),
     #[serde(rename = "readback")]
     Readback(ReadbackTransition),
     #[serde(rename = "debug")]
@@ -334,6 +340,7 @@ impl ContestKind {
             Self::Decide => "decide",
             Self::Negotiate => "negotiate",
             Self::BlowItUp => "blow_it_up",
+            Self::NegativeNancy => "negative_nancy",
             Self::Readback => "readback",
             Self::Debugging => "debug",
             Self::Trace => "trace",
@@ -356,6 +363,7 @@ impl ContestKind {
             Self::Decide => return decide::ENABLED,
             Self::Negotiate => return negotiate::ENABLED,
             Self::BlowItUp => return blow_it_up::ENABLED,
+            Self::NegativeNancy => return negative_nancy::ENABLED,
             Self::Readback => return readback::ENABLED,
             Self::Debugging => return debugging::ENABLED,
             Self::Trace => return trace::ENABLED,
@@ -446,6 +454,9 @@ impl ContestArtifact {
             }
             ContestKind::BlowItUp => {
                 blow_it_up::validate_artifact(self.artifact_kind.as_str(), body)
+            }
+            ContestKind::NegativeNancy => {
+                negative_nancy::validate_artifact(self.artifact_kind.as_str(), body)
             }
             ContestKind::Readback => readback::validate_artifact(self.artifact_kind.as_str(), body),
             ContestKind::Debugging => {

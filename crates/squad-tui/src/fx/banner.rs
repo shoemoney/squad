@@ -28,7 +28,7 @@ impl Default for Palette {
             left: super::palette::SIGNATURES[0],
             right: super::palette::SIGNATURES[3],
             gold: super::palette::GOLD,
-            background: Color::Rgb(12, 15, 22),
+            background: crate::theme::legacy::BANNER_BACKGROUND,
             tier: ColourTier::TrueColor,
         }
     }
@@ -293,7 +293,7 @@ impl Entrance {
                                         <= radius
                                     {
                                         glyph = '━';
-                                        colour = Color::White;
+                                        colour = crate::theme::legacy::TEXT;
                                     }
                                 }
                             }
@@ -346,7 +346,7 @@ impl Entrance {
                     {
                         buf[(x, y)]
                             .set_char('━')
-                            .set_style(Style::default().fg(Color::White));
+                            .set_style(Style::default().fg(crate::theme::legacy::TEXT));
                     }
                 }
             }
@@ -367,7 +367,7 @@ impl Entrance {
             self.palette.gold
         } else if matches!(self.kind, Banner::FinalRound) {
             if x < width / 2 {
-                Color::Rgb(235, 65, 54)
+                crate::theme::legacy::BANNER_ERROR
             } else {
                 self.palette.gold
             }
@@ -402,7 +402,7 @@ impl Entrance {
         let glint = (ms - 600.0) / 300.0 * f32::from(width);
         map_colour(
             if !done && (600.0..900.0).contains(&ms) && (f32::from(x) - glint).abs() < 1.5 {
-                Color::White
+                crate::theme::legacy::TEXT
             } else {
                 colour
             },

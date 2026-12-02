@@ -1,0 +1,42 @@
+ SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, nano, gemma_26b
+Free models: no charge
+ernie · FREE         │me · complete
+ready                │  Design an offline shoe marketplace
+super · FREE
+ready                │TOURNAMENT
+ultra · FREE         │  Complete
+ready                │  The contest has finished.
+lightning · FREE     │  Save the result: /save
+ready                │  Champion: @nano
+gemma · FREE         │  Champion's final answer: Reply from nano.
+ready                │  Final placements
+particle · FREE      │  1. @nano
+ready                │  2. @flint
+flint · FREE         │  3. @gemma
+ready                │  4. @particle
+nano · FREE          │  5. @gemma_26b
+ready                │  6. @lightning
+gemma_26b · FREE     │  7. @ernie
+ready                │  8. @super
+                     │  9. @ultra
+                     │  /save · /export tournament · F7 details
+
+
+
+
+
+
+
+
+
+
+
+tournament · Complete · Champion: @nano · Reply from nano.
+/save · /export tournament · F7 details · Esc dismiss
+Expert mode on · Ctrl+G restores guidance
+
+
+Esc close
+🏆 Congratulations! nano is your champion.
+>[b]low it up [n]ancy [p]atch [g]rill [f]orge [r]ematch [a]sk [w]rite PRD [q]uit
+Saved · free · Enter choose · Esc leave · $/@/F1 prompt

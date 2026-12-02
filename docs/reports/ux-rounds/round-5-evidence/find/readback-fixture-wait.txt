@@ -1,0 +1,42 @@
+ SQUAD   /   01a22b85-f522-76dc-8d3b-63b2c4ccd3d4
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $4.17 · remaining $195.82
+member0 · 0          │READBACK
+idle W0 L0           │  READBACK
+n/a tok · n/a        │  READ IT BACK — 1b 2a ... or /answer 3: your reading; /continue leaves unanswered entries open
+member1 · 1          │  0 of 3 answered
+idle W0 L0           │  1. The service retains records.
+n/a tok · n/a        │  For how long?
+member2 · 2          │  a. Retain for thirty days (1 members)
+idle W0 L0           │  b. Retain forever (1 members)
+n/a tok · n/a        │  2. The operator deletes backups.
+member3 · 3          │  When?
+idle W0 L0           │  a. Delete daily (1 members)
+n/a tok · n/a        │  b. Delete on request (1 members)
+member4 · 4          │  3. The client retries requests.
+idle W0 L0           │  Who initiates retries?
+n/a tok · n/a        │  a. Retry automatically (1 members)
+member5 · 5          │  b. Retry only on request (1 members)
+idle W0 L0           │  1b 2a or /answer 3: your own reading
+n/a tok · n/a
+perplexity · sonar-p
+idle W0 L0
+n/a tok · n/a
+
+
+
+
+
+
+
+
+
+
+readback · waiting for you · READ IT BACK — 1b 2a ... or /answer 3: your reading; /continue leaves unanswered entries open
+/answer 1: <your reading> · /continue leaves items open · F1 help
+@perplexity failed: Invalid readback response
+Next: Rerun the contest.
+
+Esc close
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

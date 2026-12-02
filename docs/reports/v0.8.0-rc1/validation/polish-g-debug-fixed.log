@@ -1,0 +1,69 @@
+   Compiling squad-tui v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.99s
+     Running tests/debugging_view.rs (/data/cache/targets/v080-rc1/debug/deps/debugging_view-174c4a6c012f707e)
+
+running 3 tests
+test discovery_uses_the_enabled_switch ... ok
+test committed_state_is_idempotent_and_pending_shape_is_visible ... ok
+test composed_differential_greys_only_eliminated_rows ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/m4a_audit.rs (/data/cache/targets/v080-rc1/debug/deps/m4a_audit-4e9b5832e87806a8)
+
+running 5 tests
+test four_mode_completion_protected_text_and_rejected_drafts_use_the_parser ... ok
+test census_pass_assignment_and_lookup_use_authoritative_parser ... ok
+test source_references_and_shared_script_progress_reach_the_ui ... ok
+test census_report_search_reveals_copy_and_quote_without_delivering ... ok
+stored new snapshot /home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-tui/tests/snapshots/m4a_audit__debug_120.snap.new
+test expanded_input_and_f12_redacted_diagnostics_snapshot_at_both_viewports ... FAILED
+
+failures:
+
+---- expanded_input_and_f12_redacted_diagnostics_snapshot_at_both_viewports stdout ----
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Snapshot Summary ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Snapshot file: crates/squad-tui/tests/snapshots/m4a_audit__debug_120.snap
+Snapshot: debug_120
+Source: crates/squad-tui/tests/m4a_audit.rs:150
+────────────────────────────────────────────────────────────────────────────────
+Expression: debug
+────────────────────────────────────────────────────────────────────────────────
+-old snapshot
++new results
+────────────┬───────────────────────────────────────────────────────────────────
+    1     1 │  SQUAD / New room
+    2     2 │ Free · paid requests disabled · request limits apply
+    3       │-alpha                ╭ Diagnostics ────────────────────────────────────────────────────────────────────────────────────╮
+    4       │-ready                │ Diagnostics · Esc / q / F12 close · draws 23 · feed 41                                          │
+    5       │-beta                 │ draws = frames · feed = events · max_feed_batch = peak events per tick                          │
+    6       │-ready                │                                                                                                 │
+    7       │-gamma                │ draws 23                                                                                        │
+    8       │-ready                │ feed_items 41                                                                                   │
+          3 │+                     ╭ Diagnostics ────────────────────────────────────────────────────────────────────────────────────╮
+          4 │+                     │ Diagnostics · Esc / q / F12 close · draws 23 · feed 41                                          │
+          5 │+                     │ draws = frames · feed = events · max_feed_batch = peak events per tick                          │
+          6 │+                     │                                                                                                 │
+          7 │+                     │ draws 23                                                                                        │
+          8 │+                     │ feed_items 41                                                                                   │
+    9     9 │                      │ max_feed_batch 17                                                                               │
+   10    10 │                      │                                                                                                 │
+   11    11 │                      │                                                                                                 │
+   12    12 │                      │                                                                                                 │
+────────────┴───────────────────────────────────────────────────────────────────
+To update snapshots run `cargo insta review` or set `INSTA_UPDATE=always`
+Stopped on the first failure. Run `cargo insta test` to run all snapshots.
+
+thread 'expanded_input_and_f12_redacted_diagnostics_snapshot_at_both_viewports' (3941448) panicked at /home/shoemoney/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/insta-1.49.0/src/runtime.rs:734:13:
+snapshot assertion for 'debug_120' failed in line 150
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    expanded_input_and_f12_redacted_diagnostics_snapshot_at_both_viewports
+
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+error: test failed, to rerun pass `-p squad-tui --test m4a_audit`
+error: 1 target failed:
+    `-p squad-tui --test m4a_audit`

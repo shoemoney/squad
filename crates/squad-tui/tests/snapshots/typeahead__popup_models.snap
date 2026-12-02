@@ -2,12 +2,12 @@
 source: crates/squad-tui/tests/typeahead.rs
 expression: "screen(&mut app, 80)"
 ---
- SQUAD   /   main   ·   many minds, one room
+ SQUAD / New room
 Free · paid requests disabled · request limits apply
 ···· · grok-reso ╭ Start here ─────────────────────────────────────────────────╮
 ready            │ Ask everyone: @all <question>                               │
 ········ · deeps │ Ask one: @grok …                                            │
-ready            │ Run a contest: type $ to see 18 modes                       │
+ready            │ Run a contest: type $ to see 19 modes                       │
 ······· · debora │ Ctrl+P commands · F1 help · Ctrl+C quit                     │
 ready            ╰─────────────────────────────────────────────────────────────╯
 
@@ -18,11 +18,11 @@ ready            ╰────────────────────
 
 
 
-
-Ne@grok  vendor/grok-resolved
+  @grok  vendor/grok-resolved
   @deepseek  vendor/deepseek-resolved
   @deborah  vendor/deborah-resolved
-Es@all  Every room member
+  @all  Every room member
+Next: Write @all and a question, then press Enter. · F7 details · Esc close
 ─ Input · To squad ─────────────────────────────────────────────────────────────
 > @
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

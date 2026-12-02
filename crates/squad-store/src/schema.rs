@@ -2,7 +2,7 @@
 use rusqlite::{Connection, TransactionBehavior};
 pub const INITIAL: &str = include_str!("../migrations/0001_initial.sql");
 /// Newest schema version this build writes.
-const CURRENT_VERSION: i64 = 23;
+const CURRENT_VERSION: i64 = 26;
 /// How long a statement waits for another connection's write lock.
 const BUSY_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
 /// Apply the shared durability and integrity settings to one connection.
@@ -97,6 +97,42 @@ pub fn migrate(connection: &mut Connection) -> rusqlite::Result<()> {
         if version < 23 {
             tx.execute_batch(include_str!("../migrations/0023_review_constraints.sql"))?;
         }
+        if version < 24 {
+            migrate_followup_contexts(&tx)?;
+        }
+        if version < 25 {
+            // Both v0.8 feature branches wrote v24: detect the Nancy layout,
+            // then preserve the other branch's contexts and local work objects.
+            let nancy: bool = tx.query_row(
+                "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE type='table' AND name='negative_nancy_runs')", [], |r| r.get(0),
+            )?;
+            if nancy {
+                migrate_followup_contexts(&tx)?;
+            } else {
+                let mut statement = tx.prepare("SELECT type,name,sql FROM sqlite_schema WHERE tbl_name='work' AND type IN ('index','trigger') AND sql IS NOT NULL ORDER BY type,name")?;
+                let dependents = statement
+                    .query_map([], |r| {
+                        Ok((
+                            r.get::<_, String>(0)?,
+                            r.get::<_, String>(1)?,
+                            r.get::<_, String>(2)?,
+                        ))
+                    })?
+                    .collect::<rusqlite::Result<Vec<_>>>()?;
+                drop(statement);
+                tx.execute_batch(include_str!("../migrations/0025_negative_nancy.sql"))?;
+                for (kind, name, sql) in dependents {
+                    tx.execute_batch(&format!(
+                        "DROP {kind} IF EXISTS \"{}\";",
+                        name.replace('"', "\"\"")
+                    ))?;
+                    tx.execute_batch(&sql)?;
+                }
+            }
+        }
+        if version < 26 {
+            tx.execute_batch(include_str!("../migrations/0026_judge_replacements.sql"))?;
+        }
         let invalid: bool = tx.query_row(
             "SELECT EXISTS(SELECT 1 FROM pragma_foreign_key_check)",
             [],
@@ -126,4 +162,37 @@ pub fn validate_contest_kind(
         rusqlite::params![id.to_string(), kind.as_str()],
         |row| row.get(0),
     )
+}
+
+/// Extend only ordinary/contest reply contexts while preserving the complete
+/// current work schema, indexes and hold/uniqueness triggers.
+fn migrate_followup_contexts(tx: &rusqlite::Transaction<'_>) -> rusqlite::Result<()> {
+    let sql: String = tx.query_row(
+        "SELECT sql FROM sqlite_schema WHERE type='table' AND name='work'",
+        [],
+        |r| r.get(0),
+    )?;
+    let suffix = sql.find('(').ok_or(rusqlite::Error::InvalidQuery)?;
+    if sql.matches("context_id = target").count() != 1 {
+        return Err(rusqlite::Error::InvalidQuery);
+    }
+    let definition = sql[suffix..].replace(
+        "context_id = target",
+        "context_id = target
+                OR (kind='reply' AND contest_id IS NULL AND step_id IS NULL
+                    AND context_id='followup:' || trigger_event_id || ':' || target)
+                OR (kind IN ('reply','debate.turn') AND contest_id IS NOT NULL AND step_id IS NULL
+                    AND context_id='contest:' || contest_id || ':followup:' || target)",
+    );
+    let mut statement=tx.prepare("SELECT sql FROM sqlite_schema WHERE tbl_name='work' AND type IN ('index','trigger') AND sql IS NOT NULL ORDER BY type,name")?;
+    let dependents = statement
+        .query_map([], |r| r.get::<_, String>(0))?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    drop(statement);
+    tx.execute_batch("PRAGMA legacy_alter_table=ON;")?;
+    tx.execute_batch(&format!("CREATE TABLE work_followup {definition}; INSERT INTO work_followup SELECT * FROM work; DROP TABLE work; ALTER TABLE work_followup RENAME TO work;"))?;
+    for sql in dependents {
+        tx.execute_batch(&sql)?;
+    }
+    tx.execute_batch("PRAGMA legacy_alter_table=OFF;")
 }

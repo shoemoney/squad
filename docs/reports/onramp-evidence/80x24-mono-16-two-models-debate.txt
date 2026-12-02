@@ -1,24 +1,24 @@
- SQUAD · FREE: super, ultra
-Free models: no charge
-super · FREE     │Follow-up to accepted verdict
-ready            │Debate · Compare designs @judge
-1 win, 0 losses  │Ask a follow-up with @judge
-ultra · FREE     │[Follow up] · quotes this verdict to @judge only
-ready
-0 wins, 1 loss   │╭────────────────────────────────────────────────────────────╮
-                 ││VERDICT                                                     │
-                 ││Tie on score · judge picked @super                          │
-                 ││Weighted score                                              │
-                 ││super 5.00 : 5.00 ultra                                     │
-                 ││Round tally 70 : 70 · Judge: ernie                          │
-                 ││Decision                                                    │
-                 ││Tie breaker                                                 │
-                 ││Takeaway · What to steal from the loser                     │
-                 ││F7 Expand scores & reasons · Follow up with @judge          │
-                 │╰────────────────────────────────────────────────────────────╯
+🏆 Debate complete! super is your winner.
+Saved to compare-designs-1.md
+Saved so far: plan
+Now what?
 
-debate · Complete · Tie on score · judge picked @super
-/save · /export debate · F7 details · Esc dismiss
-─ Input · To squad ─────────────────────────────────────────────────────────────
-> @all your question…  ·  F1 help
-INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
+Keep going
+> 1. [b] Blow it up 💣 · free: Everyone attacks the plan; keep the holes that s…
+  2. [n] Negative Nancy · free: Every model lists why it fails; revise, repeat
+  3. [p] Patch the holes · free: No surviving findings yet. Run an attack, writ…
+  4. [g] Grill the plan · free: Cross-examine the current final plan
+  5. [f] Forge it · free: Merge all final accepted entries
+  6. [r] Rematch · free: Same prompt, same models, run it again
+  7. [a] Ask the champion · free: One-on-one chat about the plan
+
+Finish
+  8. [w] Write the PRD · free: Turn everything so far into a build spec and sav…
+  9. [q] I'm leaving with my winner as is
+
+
+
+
+
+↑/↓ j/k · number/letter · Enter · Esc leave
+$ / @ / F1 / palette: normal prompt; result kept

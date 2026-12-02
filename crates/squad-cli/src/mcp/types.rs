@@ -1,5 +1,5 @@
 use rmcp::schemars::JsonSchema;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -46,4 +46,46 @@ pub struct ConfirmArgs {
 #[serde(deny_unknown_fields)]
 pub struct RunArgs {
     pub run_id: String,
+}
+
+/// Review material with the same contest engine, reports and daily cap as the terminal.
+#[derive(Clone, Debug, Deserialize, Serialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ModeArgs {
+    /// Supply exactly one of subject or path. Text is treated as material, never a command or filename.
+    pub subject: Option<String>,
+    /// UTF-8 file within the server working directory or --allow-path roots. Accepts a previous report_path.
+    pub path: Option<String>,
+    /// Optional review priorities, such as authentication, rollback or end-to-end tests.
+    pub focus: Option<String>,
+    /// Distinct roster nicknames (minimum 3; Grill minimum 2). First member authors revisions or leads Grill. Omitted: roster, restricted to verified free members if max_usd is absent.
+    #[serde(alias = "entrants")]
+    pub members: Option<Vec<String>>,
+    /// Hard USD ceiling for the complete bounded run including retries. Required to use any paid or unknown-price model. Daily cap also applies.
+    #[schemars(range(min = 0))]
+    pub max_usd: Option<f64>,
+    /// Negative Nancy attack rounds per half or Grill rounds: default 3, 1 to 5. Omit for other modes; tournament rounds follow entrant count.
+    #[schemars(range(min = 1, max = 5))]
+    pub rounds: Option<u8>,
+}
+
+/// Grill keeps its native 1–10 round range; Nancy remains limited to 1–5.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(transparent)]
+pub struct GrillArgs(pub ModeArgs);
+
+impl JsonSchema for GrillArgs {
+    fn schema_name() -> std::borrow::Cow<'static, str> {
+        "GrillArgs".into()
+    }
+
+    fn json_schema(generator: &mut rmcp::schemars::SchemaGenerator) -> rmcp::schemars::Schema {
+        let mut schema =
+            serde_json::to_value(ModeArgs::json_schema(generator)).expect("argument schema");
+        schema["properties"]["rounds"]["maximum"] = serde_json::json!(10);
+        schema["properties"]["rounds"]["description"] = serde_json::json!(
+            "Cross-examination rounds: default 3, from 1 to 10, matching the terminal Grill mode."
+        );
+        serde_json::from_value(schema).expect("Grill argument schema")
+    }
 }

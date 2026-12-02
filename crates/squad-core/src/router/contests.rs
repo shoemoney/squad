@@ -92,6 +92,15 @@ impl Router {
                                 super::blow_it_up::transition(tx, group, envelope_id, submission)?;
                                 return Ok(group.accepted(id));
                             }
+                            ContestKind::NegativeNancy => {
+                                super::negative_nancy::transition(
+                                    tx,
+                                    group,
+                                    envelope_id,
+                                    submission,
+                                )?;
+                                return Ok(group.accepted(id));
+                            }
                             ContestKind::Readback => {
                                 super::readback::transition(tx, group, envelope_id, submission)?;
                                 return Ok(group.accepted(id));
@@ -164,6 +173,11 @@ impl Router {
                             EnvelopePayload::BlowItUpSetup(_)
                             | EnvelopePayload::BlowItUpState(_)
                             | EnvelopePayload::BlowItUpPreflight(_) => Some(ContestKind::BlowItUp),
+                            EnvelopePayload::NegativeNancySetup(_)
+                            | EnvelopePayload::NegativeNancyState(_)
+                            | EnvelopePayload::NegativeNancyPreflight(_) => {
+                                Some(ContestKind::NegativeNancy)
+                            }
                             EnvelopePayload::ReadbackSetup(_)
                             | EnvelopePayload::ReadbackState(_)
                             | EnvelopePayload::ReadbackPreflight(_) => Some(ContestKind::Readback),
@@ -196,6 +210,9 @@ impl Router {
                                 }
                                 ContestKind::BlowItUp => {
                                     super::blow_it_up::produce(tx, group, envelope)?
+                                }
+                                ContestKind::NegativeNancy => {
+                                    super::negative_nancy::produce(tx, group, envelope)?
                                 }
                                 ContestKind::Readback => {
                                     super::readback::produce(tx, group, envelope)?
@@ -250,6 +267,10 @@ impl Router {
                             }
                             ContestKind::BlowItUp => {
                                 super::blow_it_up::barrier(tx, group, commit)?;
+                                return Ok(group.accepted(id));
+                            }
+                            ContestKind::NegativeNancy => {
+                                super::negative_nancy::barrier(tx, group, commit)?;
                                 return Ok(group.accepted(id));
                             }
                             ContestKind::Readback => {
@@ -321,7 +342,7 @@ fn produce(
             if score.scores.is_some() {
                 return Err(super::authorization::forbidden());
             }
-            let id:Option<String>=tx.query_row("SELECT work_id FROM work WHERE kind='judge.round' AND debate_id=? AND round=? AND attempt BETWEEN 1 AND 2 AND status='failed'",params![score.debate_id.to_string(),score.round],|r|r.get(0)).optional()?;
+            let id:Option<String>=tx.query_row("SELECT work_id FROM work WHERE kind='judge.round' AND debate_id=? AND round=? AND attempt BETWEEN 1 AND 2 AND status='failed' AND json_type(scheduling_meta,'$.replacedBy') IS NULL",params![score.debate_id.to_string(),score.round],|r|r.get(0)).optional()?;
             let id: WorkId = id
                 .ok_or_else(super::debates::invalid)?
                 .parse()
@@ -415,7 +436,7 @@ fn produce(
                     tx,
                     &squad_store::history::attributed(
                         &source,
-                        ContextId(nick.to_string()),
+                        super::fresh::context(tx, contest, &nick)?,
                         "debate.opening",
                         HistoryRole::User,
                         None,
@@ -450,7 +471,7 @@ fn produce(
                     tx,
                     &squad_store::history::attributed(
                         &source,
-                        ContextId(nick.to_string()),
+                        super::fresh::context(tx, contest, &nick)?,
                         "debate.setup",
                         HistoryRole::User,
                         None,

@@ -1,0 +1,469 @@
+use super::*;
+fn saved_result_screen(screen: &str, expert: bool) -> bool {
+    screen.contains("Saved to")
+        && if expert {
+            screen
+                .lines()
+                .any(|line| line.contains("[v]") && line.contains("[q]"))
+        } else {
+            screen.contains("[v]")
+        }
+}
+fn environment(url: &str) -> Vec<(&str, &str)> {
+    vec![
+        ("OPENROUTER_API_KEY", "fixture-key"),
+        ("OPENROUTER_BASE_URL", url),
+        ("SQUAD_MODEL_MEMBER0", "fixture/member0"),
+        ("SQUAD_MODEL_MEMBER1", "fixture/member1"),
+        ("SQUAD_MODEL_MEMBER2", "fixture/member2"),
+        ("SQUAD_JUDGE_MODEL", "fixture/judge"),
+        ("SQUAD_PING", "off"),
+        ("SQUAD_ROUNDS", "1"),
+        ("SQUAD_DAILY_MAX_USD", "200"),
+        ("SQUAD_DEBATE_CONFIRM_USD", "100"),
+        ("SQUAD_FX", "off"),
+        ("SQUAD_CATALOG", "off"),
+    ]
+}
+fn capture(pty: &Pty, name: &str) {
+    if let Ok(path) = std::env::var("SQUAD_M3_CAPTURE_DIR") {
+        let path = std::path::PathBuf::from(path);
+        std::fs::create_dir_all(&path).unwrap();
+        std::fs::write(path.join(format!("{name}.txt")), pty.contents()).unwrap();
+    }
+}
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn guided_pty_each_door_starts_a_real_offline_contest() {
+    if pty_deadline::run_test("guided_pty::guided_pty_each_door_starts_a_real_offline_contest") {
+        return;
+    }
+    for (door, mode, input) in [
+        (b"p".as_slice(), "tournament", "Propose a service"),
+        (
+            b"b".as_slice(),
+            "Blow it up",
+            "All requests are accepted without authentication.",
+        ),
+    ] {
+        let server = guided_offline::OfflineServer::start("happy", 0, 0)
+            .await
+            .unwrap();
+        let root = tempfile::tempdir().unwrap();
+        let mut pty = Pty::spawn_sized(root.path(), None, &environment(&server.base_url), 80, 24);
+        pty.wait_for("start menu", |s| s.contains("What are you here to do?"));
+        capture(&pty, "start");
+        pty.send(door);
+        pty.wait_for("door", |s| s.contains(mode));
+        capture(&pty, mode);
+        pty.send(b"\r");
+        pty.wait_for("input step", |s| s.contains("Type below"));
+        pty.send(input.as_bytes());
+        pty.send(b"\r");
+        pty.wait_for("participants", |s| s.contains("Who takes part"));
+        pty.send(b"\r");
+        pty.wait_for("contest admitted", |_| {
+            !work_statuses(root.path()).is_empty() && !server.chat_log().is_empty()
+        });
+        assert!(!server.chat_log().is_empty());
+        pty.send(b"\x03");
+        assert_eq!(pty.wait_exit().exit_code(), 0);
+        assert_restored(&pty);
+    }
+}
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn guided_pty_back_escape_expert_and_saved_offer() {
+    if pty_deadline::run_test("guided_pty::guided_pty_back_escape_expert_and_saved_offer") {
+        return;
+    }
+    let server = guided_offline::OfflineServer::start("happy", 0, 0)
+        .await
+        .unwrap();
+    let root = tempfile::tempdir().unwrap();
+    let mut pty = Pty::spawn_sized(root.path(), None, &environment(&server.base_url), 80, 24);
+    pty.wait_for("start", |s| s.contains("What are you here"));
+    pty.send(b"p");
+    pty.wait_for("build", |s| s.contains("Compete to choose"));
+    pty.send(b"\r");
+    pty.wait_for("input", |s| s.contains("Type below"));
+    pty.send(b"A plan\r");
+    pty.wait_for("participants", |s| s.contains("Who takes part"));
+    pty.send(b"\x1b");
+    pty.wait_for("back to input", |s| s.contains("Type below"));
+    pty.send(b"\x1b");
+    pty.wait_for("back to modes", |s| s.contains("Compete to choose"));
+    pty.send(b"q");
+    pty.wait_for("back to start", |s| s.contains("What are you here"));
+    pty.send(b"\x07");
+    pty.wait_for("expert", |s| s.contains("[p]lan"));
+    capture(&pty, "expert");
+    pty.send(b"\x07");
+    pty.wait_for("guided", |s| s.contains("What are you here"));
+    pty.send(b"\x1b");
+    pty.wait_for("plain chat", |s| !s.contains("What are you here"));
+    pty.send(b"\x03");
+    assert_eq!(pty.wait_exit().exit_code(), 0);
+    // Persisted prior successful contest identities are the same data written by the live reducer.
+    let preferences = root.path().join("data/menu-preferences.json");
+    std::fs::write(&preferences,serde_json::json!({"guided":true,"expertOfferAnswered":false,"completedContests":["one","two","three"]}).to_string()).unwrap();
+    let mut pty = Pty::spawn_sized(root.path(), None, &environment(&server.base_url), 80, 24);
+    pty.wait_for("one-time offer", |s| s.contains("Switch to expert mode?"));
+    capture(&pty, "offer");
+    pty.send(b"n");
+    pty.wait_for("offer dismissed", |s| !s.contains("Switch to expert mode?"));
+    pty.send(b"\x03");
+    assert_eq!(pty.wait_exit().exit_code(), 0);
+    let value: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(preferences).unwrap()).unwrap();
+    assert_eq!(value["expertOfferAnswered"], true);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn guided_and_expert_pty_chain_from_start_to_result_and_back() {
+    if pty_deadline::run_test(
+        "guided_pty::guided_and_expert_pty_chain_from_start_to_result_and_back",
+    ) {
+        return;
+    }
+    for expert in [false, true] {
+        let server = guided_offline::OfflineServer::start("happy", 0, 0)
+            .await
+            .unwrap();
+        let root = tempfile::tempdir().unwrap();
+        let mut pty = Pty::spawn_sized(root.path(), None, &environment(&server.base_url), 80, 24);
+        pty.wait_for("start menu", |s| s.contains("What are you here to do?"));
+        if expert {
+            pty.send(b"\x07");
+            pty.wait_for("expert start line", |s| s.contains("[p]lan"));
+            capture(&pty, "integration-expert-start");
+        } else {
+            capture(&pty, "integration-guided-start");
+        }
+        pty.send(b"p");
+        pty.wait_for("Build door", |s| {
+            s.contains("Compete to choose the best plan")
+        });
+        capture(&pty, "integration-build-door");
+        pty.send(b"\r");
+        pty.wait_for("plan question", |s| s.contains("Type below"));
+        pty.send(b"Design a useful offline marketplace\r");
+        pty.wait_for("participants", |s| s.contains("Who takes part"));
+        pty.send(b"\r");
+        pty.wait_for("saved tournament decision", |s| {
+            if expert {
+                s.contains("Congratulations!")
+                    && s.contains("[b]")
+                    && saved_result_screen(s, expert)
+            } else {
+                s.contains("Now what?") && s.contains("Saved to") && s.contains("champion")
+            }
+        });
+        capture(
+            &pty,
+            if expert {
+                "integration-expert-result"
+            } else {
+                "integration-guided-result"
+            },
+        );
+        if expert {
+            let contents = pty.contents();
+            let row = contents.lines().find(|line| line.contains("[b]")).unwrap();
+            for key in ['b', 'n', 'p', 'g', 'f', 'r', 'a', 'w', 'v', 'q'] {
+                assert!(row.contains(&format!("[{key}]")), "{row}");
+            }
+            assert!(row.contains("? more"));
+            pty.send(b"?");
+            pty.wait_for("full expert action list", |s| {
+                s.contains("Blow it up")
+                    && s.contains("Patch the holes")
+                    && s.contains("Write the PRD")
+                    && s.contains("Back to the room")
+            });
+            pty.send(b"?");
+            pty.wait_for("compact expert action row", |s| {
+                s.lines().any(|line| {
+                    line.contains("[b]") && line.contains("[q]") && line.contains("? more")
+                })
+            });
+        }
+        pty.send(b"b");
+        pty.wait_for("follow-up estimate", |s| {
+            s.contains("Continue to admission") && s.contains("Likely $")
+        });
+        pty.send(b"y");
+        pty.wait_for("saved attack decision", |s| {
+            if expert {
+                s.to_lowercase().contains("blow it up")
+                    && s.contains("[p]")
+                    && saved_result_screen(s, expert)
+            } else {
+                s.contains("Now what?") && s.contains("-blown-up.md")
+            }
+        });
+        capture(
+            &pty,
+            if expert {
+                "integration-expert-attack"
+            } else {
+                "integration-guided-attack"
+            },
+        );
+        pty.send(b"n");
+        pty.wait_for("Nancy admitted or estimated", |s| {
+            (s.contains("Continue to admission") && s.contains("Likely $"))
+                || s.lines().any(|line| {
+                    line.to_lowercase()
+                        .starts_with("negative nancy revised and tested")
+                })
+        });
+        if pty.contents().contains("Continue to admission") {
+            pty.send(b"y");
+        }
+        pty.wait_for("saved Nancy decision", |s| {
+            if expert {
+                s.to_lowercase().contains("negative nancy")
+                    && s.contains("[p]")
+                    && s.contains("[w]")
+                    && saved_result_screen(s, expert)
+            } else {
+                s.contains("Now what?") && s.contains("-nancy.md")
+            }
+        });
+        capture(
+            &pty,
+            if expert {
+                "integration-expert-nancy"
+            } else {
+                "integration-guided-nancy"
+            },
+        );
+        pty.send(b"p");
+        pty.wait_for("patch admitted or estimated", |s| {
+            s.contains("Continue to admission") || s.contains("Champion patched the plan")
+        });
+        if pty.contents().contains("Continue to admission") {
+            pty.send(b"y");
+        }
+        pty.wait_for("saved patch recommends PRD", |s| {
+            s.contains("Champion patched the plan")
+                && s.contains("[w]")
+                && saved_result_screen(s, expert)
+        });
+        capture(
+            &pty,
+            if expert {
+                "integration-expert-patch"
+            } else {
+                "integration-guided-patch"
+            },
+        );
+        pty.send(b"w");
+        pty.wait_for("PRD source and estimate", |s| {
+            s.contains("Using:") && s.contains("Continue to admission") && s.contains("Likely $")
+        });
+        assert!(pty.contents().contains("patched plan"));
+        pty.send(b"y");
+        pty.wait_for("saved PRD decision", |s| {
+            s.contains("PRD saved:") && s.contains("-prd.md") && s.contains("[w]")
+        });
+        capture(
+            &pty,
+            if expert {
+                "integration-expert-prd"
+            } else {
+                "integration-guided-prd"
+            },
+        );
+        if !expert {
+            assert!(pty.contents().contains("Revise the PRD"));
+        }
+        pty.send(b"q");
+        if !expert {
+            pty.wait_for("expert offer after third successful contest", |s| {
+                s.contains("Switch to expert mode?")
+            });
+            pty.send(b"n");
+        }
+        pty.wait_for("return destination", |s| {
+            if expert {
+                ready_screen(s)
+                    && !s.contains("Now what?")
+                    && !s.contains("What are you here to do?")
+            } else {
+                s.contains("What are you here to do?")
+            }
+        });
+        pty.send(b"\x03");
+        assert_eq!(pty.wait_exit().exit_code(), 0);
+        assert_restored(&pty);
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn guided_and_expert_pty_short_prd_path_survives_quit_and_resume() {
+    if pty_deadline::run_test(
+        "guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume",
+    ) {
+        return;
+    }
+    for expert in [false, true] {
+        let server = guided_offline::OfflineServer::start("happy", 0, 0)
+            .await
+            .unwrap();
+        let root = tempfile::tempdir().unwrap();
+        let mut pty = Pty::spawn_sized(root.path(), None, &environment(&server.base_url), 80, 24);
+        pty.wait_for("start", |s| s.contains("What are you here to do?"));
+        if expert {
+            pty.send(b"\x07");
+            pty.wait_for("expert start", |s| s.contains("[p]lan"));
+        }
+        pty.send(b"p");
+        pty.wait_for("build", |s| s.contains("Compete to choose the best plan"));
+        pty.send(b"\r");
+        pty.wait_for("question", |s| s.contains("Type below"));
+        pty.send(b"Design a bounded offline marketplace\r");
+        pty.wait_for("participants", |s| s.contains("Who takes part"));
+        pty.send(b"\r");
+        // The first menu frame can precede the asynchronous save. Expert mode
+        // omits the acknowledgement, so use the persisted result in both forms.
+        let manifest = super::session_dir(root.path()).join("plan-chains.json");
+        pty.wait_for("saved tournament has PRD option", |s| {
+            let saved = std::fs::read(&manifest)
+                .ok()
+                .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok())
+                .is_some_and(|m| {
+                    m["result"]["saved"]["path"].as_str().is_some_and(|path| {
+                        std::fs::metadata(path).is_ok_and(|m| m.is_file() && m.len() > 0)
+                    })
+                });
+            s.contains("Congratulations!")
+                && s.contains("[w]")
+                && saved
+                && saved_result_screen(s, expert)
+        });
+        pty.send(b"w");
+        pty.wait_for("PRD confirmation", |s| {
+            s.contains("Using:") && s.contains("Continue to admission") && s.contains("Likely $")
+        });
+        pty.send(b"y");
+        pty.wait_for("short path PRD saved", |s| {
+            s.contains("PRD saved:") && s.contains("-prd.md") && s.contains("[w]")
+        });
+        capture(
+            &pty,
+            if expert {
+                "short-expert-prd"
+            } else {
+                "short-guided-prd"
+            },
+        );
+        pty.send(b"\x03");
+        assert_eq!(pty.wait_exit().exit_code(), 0);
+        assert_restored(&pty);
+        let mut resumed =
+            Pty::spawn_sized(root.path(), None, &environment(&server.base_url), 80, 24);
+        resumed.wait_for("resumed PRD chain decision", |s| {
+            s.contains("PRD saved:") && s.contains("-prd.md") && s.contains("[w]")
+        });
+        if !expert {
+            assert!(resumed.contents().contains("[PRD]"));
+            assert!(resumed.contents().contains("0 findings remain"));
+            assert!(resumed.contents().contains("Revise the PRD"));
+        }
+        resumed.send(b"q");
+        resumed.wait_for("leave returned", |s| {
+            if expert {
+                !s.contains("[w]")
+            } else {
+                s.contains("What are you here to do?")
+                    || (s.contains("[p]lan") && s.contains("[b]reak") && s.contains("[c]hat"))
+            }
+        });
+        resumed.send(b"\x03");
+        assert_eq!(resumed.wait_exit().exit_code(), 0);
+        assert_restored(&resumed);
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn enter_only_guided_chain_saves_prd_reads_and_leaves() {
+    if pty_deadline::run_test("guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves") {
+        return;
+    }
+    let server = guided_offline::OfflineServer::start("happy", 0, 0)
+        .await
+        .unwrap();
+    let root = tempfile::tempdir().unwrap();
+    let mut pty = Pty::spawn_sized(root.path(), None, &environment(&server.base_url), 80, 24);
+    pty.wait_for("start", |s| s.contains("What are you here to do?"));
+    capture(&pty, "enter-01-start");
+    pty.send(b"\r");
+    pty.wait_for("build", |s| s.contains("Compete to choose the best plan"));
+    pty.send(b"\r");
+    pty.wait_for("question", |s| s.contains("Type below"));
+    // Material is the only text input; all decisions use Enter alone.
+    pty.send(b"Design a bounded offline marketplace\r");
+    pty.wait_for("participants", |s| s.contains("Who takes part"));
+    pty.send(b"\r");
+    for (name, saved) in [
+        ("enter-02-tournament", "Congratulations!"),
+        ("enter-03-attack", "-blown-up.md"),
+        ("enter-04-patch", "Champion patched the plan"),
+        ("enter-05-nancy", "-nancy.md"),
+        ("enter-06-prd", "PRD saved:"),
+    ] {
+        pty.wait_for(name, |s| {
+            s.contains(saved) && s.contains("Saved to") && s.contains("Now what?")
+        });
+        capture(&pty, name);
+        if name == "enter-06-prd" {
+            let manifest = super::session_dir(root.path()).join("plan-chains.json");
+            let chain: serde_json::Value =
+                serde_json::from_slice(&std::fs::read(manifest).unwrap()).unwrap();
+            let path = chain["result"]["saved"]["path"].as_str().unwrap();
+            assert!(path.ends_with("-prd.md"), "{path}");
+            let filename = std::path::Path::new(path)
+                .file_name()
+                .unwrap()
+                .to_str()
+                .unwrap();
+            assert!(
+                !filename.contains("rematch") && !filename.contains("partial"),
+                "{filename}"
+            );
+            let document = std::fs::read_to_string(path).unwrap();
+            assert!(
+                document.starts_with("# "),
+                "saved PRD must be readable Markdown: {document}"
+            );
+            assert!(document.contains("## Requirements"), "{document}");
+        }
+        pty.send(b"\r");
+        if name != "enter-06-prd" {
+            pty.wait_for("quoted next step", |s| s.contains("Continue to admission"));
+            capture(&pty, &format!("{name}-next"));
+            pty.send(b"\r");
+        }
+    }
+    pty.wait_for("PRD reader", |s| {
+        s.contains("back to room (selected)") && !s.contains("Now what?")
+    });
+    capture(&pty, "enter-07-reader");
+    pty.send(b"\r");
+    pty.wait_for("room or guidance preference", |s| {
+        s.contains("Switch to expert mode?") || s.contains("What are you here to do?")
+    });
+    if pty.contents().contains("Switch to expert mode?") {
+        pty.send(b"\r");
+        pty.wait_for("back to start", |s| s.contains("What are you here to do?"));
+    }
+    capture(&pty, "enter-08-left");
+    assert!(
+        work_statuses(root.path())
+            .iter()
+            .all(|(_, s)| s == "completed")
+    );
+    pty.send(b"\x03");
+    assert_eq!(pty.wait_exit().exit_code(), 0);
+    assert_restored(&pty);
+}

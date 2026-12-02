@@ -14,3 +14,6 @@ likelihood is likely/possible/unlikely. Do not claim external verification.
 
 Authorized input: {{mode_data_json}}
 Required schema: {{mode_schema_json}}
+
+Filled format example (replace sample IDs and quotations with the authorized input; cover every required item):
+{"vectors":[{"localId":"a1","title":"Unauthenticated writes","targetQuote":"All requests are accepted without authentication.","exploit":"An outsider overwrites stored data.","severity":"high","likelihood":"likely","blastRadius":"All stored data","diversity":true}]}

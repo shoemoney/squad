@@ -2,7 +2,6 @@
 use crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
 use ratatui::{
     Terminal,
-    backend::CrosstermBackend,
     widgets::{Paragraph, Widget, Wrap},
 };
 use squad_core::ping::PingResult;
@@ -264,8 +263,10 @@ async fn run_inner(
     let path = destination(options)?;
     let mut guard = squad_tui::terminal::TerminalGuard::enter_startup()
         .map_err(|_| "Cannot start setup terminal.")?;
-    let mut terminal = Terminal::new(CrosstermBackend::new(io::stdout()))
-        .map_err(|_| "Cannot start setup screen.")?;
+    let mut terminal = Terminal::new(squad_tui::terminal::FrameBackend::new(
+        squad_tui::terminal::TerminalOutput::default(),
+    ))
+    .map_err(|_| "Cannot start setup screen.")?;
     let mut seed_env = environment.clone();
     seed_env.insert(
         "OPENROUTER_API_KEY".into(),
@@ -310,7 +311,7 @@ async fn run_inner(
                     0,
                     "Checking saved key…",
                     Tone::Working,
-                    &squad_tui::startup::tidy_path(&path),
+                    &squad_tui::startup::path_line(&path, 48),
                 )
             })
             .map_err(|_| "Cannot draw setup.")?;
@@ -328,6 +329,7 @@ async fn run_inner(
         }
     }
     let mut scan_session: Option<crate::sessions::Session> = None;
+    let mut force_scan = false;
     'setup: loop {
         while !validated {
             let theme = setup_theme(guard.capabilities().background);
@@ -340,7 +342,7 @@ async fn run_inner(
                         key.chars().count(),
                         &status,
                         tone,
-                        &squad_tui::startup::tidy_path(&path),
+                        &squad_tui::startup::path_line(&path, 48),
                     )
                 })
                 .map_err(|_| "Cannot draw setup.")?;
@@ -379,7 +381,7 @@ async fn run_inner(
                                     key.chars().count(),
                                     "Checking your key with OpenRouter… Esc quits",
                                     Tone::Working,
-                                    &squad_tui::startup::tidy_path(&path),
+                                    &squad_tui::startup::path_line(&path, 48),
                                 )
                             })
                             .map_err(|_| "Cannot draw setup.")?;
@@ -405,6 +407,10 @@ async fn run_inner(
                     _ => (),
                 },
                 _ => (),
+            }
+            if status.starts_with("Key rejected") && !key.is_empty() {
+                status = "Previous key was rejected. Press Enter to check this one.".into();
+                tone = Tone::Plain;
             }
         }
         let mut include_paid = false;
@@ -502,6 +508,7 @@ async fn run_inner(
         env.insert("OPENROUTER_API_KEY".into(), key.clone());
         env.insert("OPENROUTER_BASE_URL".into(), base.clone());
         let mut scan = accepted_scan_config(options, &env, existing)?;
+        scan.ping.force |= force_scan;
         scan.judge.model = catalog
             .candidates
             .iter()
@@ -596,9 +603,18 @@ async fn run_inner(
                 response: None,
                 latency_ms: 0,
                 cached_age_seconds: None,
+                readiness: None,
             });
         }
+        let stale = report
+            .models
+            .iter()
+            .filter(|m| !m.ok && m.detail.contains("not found"))
+            .map(|m| m.nick.as_str())
+            .collect::<Vec<_>>();
+        let stale_notice = (!stale.is_empty()).then(||format!("Dropped unavailable bindings: {}. Choose the working models below, retry the scan, or go back.", stale.join(", ")));
         let mut picker = Picker::new(candidates, report, free_only);
+        picker.apply_proven(catalog.proven.clone());
         let prices = catalog_until_quit(
             async {
                 tokio::time::timeout(squad_agents::catalog::FETCH_TIMEOUT, async {
@@ -640,7 +656,14 @@ async fn run_inner(
 
         loop {
             let theme = setup_theme(guard.capabilities().background);
-            let judge_notice = debate_judge(&picker).and_then(|(_, notice)| notice);
+            let judge_notice = match (
+                stale_notice.as_deref(),
+                debate_judge(&picker).and_then(|(_, notice)| notice),
+            ) {
+                (Some(stale), Some(judge)) => Some(format!("{stale} {judge}")),
+                (Some(stale), None) => Some(stale.to_owned()),
+                (None, judge) => judge,
+            };
             terminal
                 .draw(|f| {
                     picker.render_themed_with_judge(
@@ -658,6 +681,9 @@ async fn run_inner(
                 return Ok(None);
             }
             if stopped(&input) {
+                if picker.low_ready() {
+                    return Ok(None);
+                }
                 validated = false;
                 status = "Nothing saved. Check your key again, or press Esc to quit.".into();
                 tone = Tone::Plain;
@@ -666,11 +692,36 @@ async fn run_inner(
             if let Event::Key(event) = input
                 && event.kind != KeyEventKind::Release
             {
+                if picker.low_ready() {
+                    let choice = match event.code {
+                        KeyCode::Char('e') => {
+                            picker.expert = true;
+                            picker.low_ready_ack = true;
+                            continue;
+                        }
+                        KeyCode::Enter => picker.low_ready_default(),
+                        KeyCode::Char('u') if picker.ready_count() > 0 => 0,
+                        KeyCode::Char('s') => 1,
+                        KeyCode::Char('a') => 2,
+                        KeyCode::Esc | KeyCode::Char('q') => return Ok(None),
+                        _ => continue,
+                    };
+                    match choice {
+                        0 => picker.low_ready_ack = true,
+                        1 => picker.include_shaky(),
+                        _ => {
+                            validated = false;
+                            continue 'setup;
+                        }
+                    }
+                    continue;
+                }
                 match event.code {
+                    KeyCode::Char('e')=>{picker.toggle_expert();},
                     KeyCode::Char('q')=>return Ok(None),
-                    KeyCode::Char('r')=>continue 'setup,
-                    KeyCode::Up|KeyCode::Char('k')=>picker.selected=picker.selected.saturating_sub(1),
-                    KeyCode::Down|KeyCode::Char('j')=>picker.selected=(picker.selected+1).min(picker.candidates.len().saturating_sub(1)),
+                    KeyCode::Char('r')=>{force_scan=true; continue 'setup;},
+                    KeyCode::Up|KeyCode::Char('k')=>picker.move_row(false),
+                    KeyCode::Down|KeyCode::Char('j')=>picker.move_row(true),
                     KeyCode::Char(' ')=>picker.toggle(),
                     KeyCode::Char('f')=>picker.select_free(),
                     KeyCode::Char('?')=>picker.message="Tick 1 to 12 members. FREE models cost nothing; PAID ones are charged to your OpenRouter credits. Enter saves and opens the room.".into(),
@@ -683,9 +734,8 @@ async fn run_inner(
                         for c in selected {env.insert(format!("SQUAD_MODEL_{}",c.nick.to_uppercase()),c.id.clone());}
                         env.insert("SQUAD_JUDGE_FALLBACKS".into(),fallback_names(&picker.candidates,&picker.checked,judge));
                         env.insert("SQUAD_JUDGE_MODEL".into(),judge.into());
-                        guard.restore().map_err(|_|"Cannot restore setup terminal.")?;
                         squad_tui::startup::announce_saved(&path);
-                        eprintln!("{}",squad_tui::startup::saved_line(&path));
+                        squad_tui::startup::handoff(guard, terminal);
                         return Ok(Some(SavedSetup{environment:env,path,resume:scan_session.as_ref().map(|s|s.id.clone())}));
                     }
                     _=>(),
@@ -720,13 +770,16 @@ fn accepted_scan_config(
     existing: Option<&SquadConfig>,
 ) -> Result<SquadConfig, String> {
     let accepted = load_scan_config(options, env)?;
-    Ok(if let Some(config) = existing {
+    let mut scan = if let Some(config) = existing {
         let mut config = config.clone();
         config.openrouter_api_key = accepted.openrouter_api_key;
         config
     } else {
         accepted
-    })
+    };
+    // Setup is a recovery scan, even when the room inherited --no-ping.
+    scan.ping.enabled = true;
+    Ok(scan)
 }
 
 /// Price only paid picker candidates, retaining useful estimates when another
@@ -757,6 +810,11 @@ fn scan_estimate(
             } else {
                 p.cost(32, 2048)
             };
+            total += 2.0
+                * p.cost(
+                    u64::from(squad_agents::readiness::INPUT_TOKENS),
+                    u64::from(squad_agents::readiness::TOKENS),
+                );
             priced += 1;
         } else {
             unpriced += 1;
@@ -782,7 +840,7 @@ async fn paid_scan_estimate(base: &str, key: &str, budget: f64) -> String {
                 String::new()
             };
             format!(
-                "Scan: about ${:.2} at most for {priced} models{missing}. Daily budget: ${budget:.2}.",
+                "Paid option only: about ${:.2} at most for {priced} models{missing}. Daily budget: ${budget:.2}.",
                 (estimate * 100.0).ceil() / 100.0
             )
         }
@@ -1091,6 +1149,7 @@ mod recheck_tests {
                         response: None,
                         latency_ms: 0,
                         cached_age_seconds: None,
+                        readiness: None,
                     })
                     .collect::<Vec<_>>();
                 let mut judge = results[if recommended == "unticked" { 12 } else { 0 }].clone();
@@ -1158,6 +1217,7 @@ mod alias_judge_recheck {
                 response: None,
                 latency_ms: 0,
                 cached_age_seconds: None,
+                readiness: None,
             })
             .collect::<Vec<_>>();
         let mut recommended = results[0].clone();
@@ -1238,11 +1298,11 @@ mod scan_price_tests {
             {"id":"unrelated/expensive", "context_length":4096, "pricing":{"prompt":"100", "completion":"100"}}
         ]})).unwrap();
         // Optional web-search prices do not make a text-only candidate unpriceable.
-        assert_eq!(scan_estimate(&catalog, 2.0), Some((0.01, 2, 5)));
+        assert_eq!(scan_estimate(&catalog, 2.0), Some((0.03, 2, 5)));
     }
 
     #[test]
-    fn estimate_covers_identity_retry_ping_and_fixed_fees() {
+    fn estimate_covers_identity_retry_ping_ballot_repair_and_fixed_fees() {
         let model = squad_agents::resolver::Model {
             id: "anthropic/claude-opus-latest".into(),
             context_length: 10000,
@@ -1252,9 +1312,60 @@ mod scan_price_tests {
             pricing: serde_json::json!({"prompt":"0.000001","completion":"0.000002","request":"0.001"}),
         };
         let catalog = BTreeMap::from([(model.id.clone(), model)]);
-        let expected = 96.0 * 0.000001 + 4112.0 * 0.000002 + 0.003;
+        // Existing alias retry + ping, plus a 1024-input/512-output ballot and repair.
+        // Every one of the five requests also incurs its fixed fee.
+        let expected = (96.0 + 2.0 * 1024.0) * 0.000001 + (4112.0 + 2.0 * 512.0) * 0.000002 + 0.005;
         assert!((scan_estimate(&catalog, 150.0).unwrap().0 - expected).abs() < 1e-9);
         assert_eq!(scan_estimate(&catalog, 0.01), Some((0.01, 1, 6)));
         assert_eq!(scan_estimate(&BTreeMap::new(), 150.0), None);
+    }
+}
+
+#[cfg(test)]
+mod stale_scan_tests {
+    use super::*;
+    use wiremock::{
+        Mock, MockServer, ResponseTemplate,
+        matchers::{method, path},
+    };
+    #[tokio::test]
+    async fn room_recovery_scan_drops_unknown_seat_and_keeps_healthy_seat_with_catalog_on_or_off() {
+        for catalog_enabled in ["on", "off"] {
+            let root = tempfile::tempdir().unwrap();
+            let server = MockServer::start().await;
+            Mock::given(method("GET")).and(path("/api/v1/models")).respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({"data":[{"id":"fixture/healthy","context_length":100000,"top_provider":{"max_completion_tokens":8192},"supported_parameters":[],"pricing":{"prompt":"0","completion":"0"}}]}))).mount(&server).await;
+            Mock::given(method("POST")).and(path("/api/v1/chat/completions")).respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({"id":"fixture","choices":[{"message":{"content":"Ping!"}}],"usage":{"prompt_tokens":1,"completion_tokens":1,"cost":0}}))).mount(&server).await;
+            let options = LoadOptions {
+                env_file: Some("/dev/null".into()),
+                data_dir: Some(root.path().into()),
+                working_dir: root.path().into(),
+                config_dir: None,
+                default_data_dir: root.path().into(),
+            };
+            let env = BTreeMap::from([
+                ("OPENROUTER_API_KEY".into(), "fixture-key".into()),
+                (
+                    "OPENROUTER_BASE_URL".into(),
+                    format!("{}/api/v1/", server.uri()),
+                ),
+                ("SQUAD_PING".into(), "off".into()),
+                ("SQUAD_CATALOG".into(), catalog_enabled.into()),
+                (
+                    "SQUAD_MODEL_STALE".into(),
+                    "particle-ai/particle-1:free".into(),
+                ),
+                ("SQUAD_MODEL_HEALTHY".into(), "fixture/healthy".into()),
+                ("SQUAD_JUDGE_MODEL".into(), "fixture/healthy".into()),
+            ]);
+            let existing = load_scan_config(&options, &env).unwrap();
+            assert!(!existing.ping.enabled);
+            let scan = accepted_scan_config(&options, &env, Some(&existing)).unwrap();
+            assert!(scan.ping.enabled);
+            let report = squad_core::ping::diagnose(&scan)
+                .await
+                .expect("recovery returns a picker report instead of a fatal unknown-model error");
+            assert!(report.models.iter().any(|m| m.nick == "stale" && !m.ok));
+            assert!(report.models.iter().any(|m| m.nick == "healthy" && m.ok));
+        }
     }
 }

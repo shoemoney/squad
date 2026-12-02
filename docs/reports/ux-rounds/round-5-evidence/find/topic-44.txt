@@ -1,0 +1,42 @@
+ SQUAD   /   01a22b86-6519-7052-90c3-8d5bd84068c5
+$0.00 ▱▱▱▱▱▱▱▱ $200.┌ Help · Esc / ? / F1 close ───────────────────────────────────────────────────────────────────────┐
+member0 · 0         │Debugging mode                                                                                    │
+idle W0 L0          │@all $debug Requests stall after deployment                                                       │
+n/a tok · n/a       │--                                                                                                │
+member1 · 1         │Inspect local logs only: Start (use your configured roster)                                       │
+idle W0 L0          │/stop: Stop active work                                                                           │
+n/a tok · n/a       │/save: Save selected result                                                                       │
+member2 · 2         │/export debug: Export latest contest transcript and evidence for this mode                        │
+idle W0 L0          │Narrow a failure with tests you run. Review the preflight, then follow progress and any human     │
+n/a tok · n/a       │prompts in the transcript.                                                                        │
+member3 · 3         │Tip: Results appear in the transcript. Esc twice within two seconds also stops the active contest.│
+idle W0 L0          │Tip: Availability and participant requirements are checked before admission.                      │
+n/a tok · n/a       │Local keys                                                                                        │
+member4 · 4         │F1: Help                                                                                          │
+idle W0 L0          │Esc: Close / stop / dismiss outcome                                                               │
+n/a tok · n/a       │PgUp: Page up                                                                                     │
+member5 · 5         │PgDn: Page down                                                                                   │
+idle W0 L0          │Enter inserts this example as a draft; review before sending.                                     │
+n/a tok · n/a       │g: Global keys                                                                                    │
+perplexity · sonar-p│                                                                                                  │
+idle W0 L0          │                                                                                                  │
+n/a tok · n/a       │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+Next: Write @all and│                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+Esc close           │Topics: Debugging mode · / search · Tab index                                                     │
+─ Input · To squad ·│1-18 of 18 · end                                                                                  │────────────────────
+> @all your question└ Enter insert example · PgUp/PgDn scroll · Tab index · g globals ─────────────────────────────────┘
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

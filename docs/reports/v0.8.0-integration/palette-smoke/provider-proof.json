@@ -1,0 +1,20 @@
+[
+  {
+    "theme": "dark",
+    "provider_calls_before": 52,
+    "provider_calls_after": 52,
+    "confirmation_reentry_submitted": false
+  },
+  {
+    "theme": "light",
+    "provider_calls_before": 104,
+    "provider_calls_after": 104,
+    "confirmation_reentry_submitted": false
+  },
+  {
+    "theme": "mono",
+    "provider_calls_before": 156,
+    "provider_calls_after": 156,
+    "confirmation_reentry_submitted": false
+  }
+]

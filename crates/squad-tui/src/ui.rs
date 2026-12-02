@@ -21,13 +21,39 @@ use std::time::Duration;
 
 pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     render_with_waits(app, frame, now, &squad_core::waiting_notices());
+    if app.readiness_admission.pending.is_some() {
+        crate::readiness_admission::render(
+            &app.readiness_admission,
+            &app.theme,
+            frame.area(),
+            frame.buffer_mut(),
+        );
+    }
+    crate::markdown::sanitize_buffer(frame.buffer_mut());
 }
 
 fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits: &[String]) {
     let area = frame.area();
     app.viewport_size = area.as_size();
-    let mut geometry =
-        layout::with_input_rows(area, app.input.desired_height(area.width, area.height));
+    // Choice lists retain the draft but reserve their rows; multiline editing
+    // resumes when the user returns to the material step or normal prompt.
+    let input_rows = if matches!(
+        app.guided.screen,
+        Some(
+            crate::guided::Screen::Start
+                | crate::guided::Screen::Modes(_)
+                | crate::guided::Screen::Offer
+        )
+    ) {
+        2
+    } else {
+        app.input.desired_height(area.width, area.height)
+    };
+    let mut geometry = layout::with_input_rows(area, input_rows);
+    if app.theme_picker.is_some() {
+        let panel = (area.width / 3).max(24).min(area.width);
+        geometry.transcript.width = geometry.transcript.width.saturating_sub(panel);
+    }
     app.input_area = geometry.input;
     let theme = app.theme.clone();
     if geometry.viewport == layout::Viewport::TooSmall {
@@ -45,8 +71,16 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         .session
         .last_error
         .clone()
+        .or_else(|| {
+            app.session
+                .phase_notice
+                .as_ref()
+                .map(|(_, text)| text.clone())
+        })
         .or_else(|| app.notice.clone());
-    if let Some(state) = crate::help::dead_end(app) {
+    if app.guided.screen.is_none()
+        && let Some(state) = crate::help::dead_end(app)
+    {
         let next = crate::help::recovery_message(app, state);
         notice = Some(match notice {
             Some(text) if text.starts_with("Storage operation failed:") => format!(
@@ -90,41 +124,120 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             app.session.transcript.new_activity()
         ));
     }
-    if notice.is_none() {
-        notice = app.working.clone().or_else(|| {
-            app.awaiting_ack
-                .then(|| "Waiting for acknowledgement…".into())
-        });
-    }
-    if let Some(wait) = app
+    let primary = app
         .session
         .provider_wait_hint(squad_protocol::DateTime::from(std::time::SystemTime::now()))
-    {
-        notice = Some(match notice {
-            Some(text) => format!("{wait}\n{text}"),
-            None => wait,
+        .or_else(|| {
+            app.awaiting_ack.then(|| {
+                app.working
+                    .clone()
+                    .unwrap_or_else(|| "Waiting for acknowledgement…".into())
+            })
         });
-    }
-    notice = with_waiting_notice(notice, waits);
+    let mut notices: Vec<String> = notice.into_iter().collect();
+    notices.extend(waits.iter().cloned());
     if app.search_open {
-        notice = Some(format!("{} · {}", app.search.status(), app.search.hint()));
+        notices.insert(
+            0,
+            format!("{} · {}", app.search.status(), app.search.hint()),
+        );
     }
-    // Notice text has a bounded, stable height while visible.
-    let rows = notice.as_ref().map_or(0, |text| {
-        (Paragraph::new(text.as_str())
-            .wrap(Wrap { trim: false })
-            .line_count(area.width) as u16
-            + 1)
-        .clamp(4, area.height.saturating_sub(12).max(4))
+    let complete_room = app
+        .session
+        .latest_lifecycle()
+        .is_some_and(|l| l.status == crate::session::LifecycleStatus::Complete)
+        && app.guided.screen.is_none()
+        && app.now_what.menu.is_none();
+    if complete_room {
+        notices.retain(|s| !s.starts_with("Expert mode on"));
+    }
+    app.status_notices.clone_from(&notices);
+    let exceptional = notices.first().map(|text| {
+        let mut suffix = if notices.len() > 1 {
+            format!(" · +{} notices · F7", notices.len() - 1)
+        } else {
+            " · F7 details".into()
+        };
+        let escape = app.escape_action(now).hint();
+        if !escape.is_empty() {
+            suffix.push_str(&format!(" · {escape}"));
+        }
+        let summary = if text.contains("Cost unknown: pending is a held reserve") {
+            "Cost unknown · Esc dismiss · F7: reserves and pending calls".to_owned()
+        } else if let Some(storage) = text.strip_prefix("Storage operation failed: ") {
+            storage
+                .split(" [store:")
+                .next()
+                .unwrap_or(storage)
+                .to_owned()
+        } else {
+            text.clone()
+        };
+        if app.session.phase_notice.is_some()
+            || app
+                .session
+                .error_payload
+                .as_ref()
+                .is_some_and(|e| e.contest_id.is_some())
+        {
+            crate::markdown::wrap_lines(
+                &[Line::raw(format!("{summary}{suffix}"))],
+                usize::from(area.width),
+            )
+            .into_iter()
+            .map(|line| line.to_string())
+            .collect::<Vec<_>>()
+        } else {
+            vec![compact_notice(
+                &summary,
+                area.width,
+                if complete_room { "" } else { &suffix },
+            )]
+        }
     });
+    let notice = primary
+        .into_iter()
+        .chain(exceptional.into_iter().flatten())
+        .collect::<Vec<_>>();
+    let rows = notice.len() as u16;
     geometry.transcript.height = geometry.transcript.height.saturating_sub(rows);
     geometry.participants.height = geometry.participants.height.saturating_sub(rows);
     geometry.divider.height = geometry.divider.height.saturating_sub(rows);
     let notice_area = Rect::new(area.x, geometry.input.y - rows, area.width, rows);
-    app.composed.set_outcome_width(area.width);
+    let compact_start_area = if matches!(app.guided.screen, Some(crate::guided::Screen::Start))
+        && app.compact_start_menu()
+    {
+        let line = Rect::new(
+            geometry.transcript.x,
+            geometry.transcript.y,
+            geometry.transcript.width,
+            1,
+        );
+        geometry.transcript.y += 1;
+        geometry.transcript.height = geometry.transcript.height.saturating_sub(1);
+        Some(line)
+    } else {
+        None
+    };
+    app.composed
+        .set_outcome_width(if app.theme_picker.is_some() {
+            area.width
+                .saturating_sub((area.width / 3).max(24).min(area.width))
+        } else {
+            area.width
+        });
+    if app.composed.completion_footer != complete_room {
+        app.composed.completion_footer = complete_room;
+        app.composed.invalidate_theme();
+    }
+    app.composed.session_id = app.session_id.clone();
     app.composed
         .prepare(&app.session, geometry.transcript.width, &theme.palette);
-    let outcome_rows = app.composed.outcome_bar.len().min(2) as u16;
+    let outcome_rows = app
+        .composed
+        .outcome_bar
+        .len()
+        .min(if complete_room { 1 } else { 2 }) as u16;
     geometry.transcript.height = geometry.transcript.height.saturating_sub(outcome_rows);
     geometry.participants.height = geometry.participants.height.saturating_sub(outcome_rows);
     geometry.divider.height = geometry.divider.height.saturating_sub(outcome_rows);
@@ -166,6 +279,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         app.composed
             .outcome_bar
             .iter()
+            .take(usize::from(outcome_rows))
             .enumerate()
             .map(|(row, text)| {
                 Line::styled(
@@ -180,20 +294,21 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             .collect::<Vec<_>>(),
     )
     .render(outcome_area, buffer);
-    Paragraph::new(app.session_id.as_ref().map_or_else(
-        || " SQUAD   /   main   ·   many minds, one room".to_owned(),
-        |id| format!(" SQUAD   /   {id}"),
-    ))
-    .style(theme.quiet_chrome())
-    .render(geometry.status, buffer);
-    if let (Some(id), Some(count)) = (&app.session_id, app.session.restored_messages)
-        && count > 0
-    {
-        Paragraph::new(format!(
-            " SQUAD   / Resumed session {id} · {count} messages"
-        ))
+    let restored = app
+        .session
+        .restored_messages
+        .filter(|count| *count > 0)
+        .map(|count| {
+            format!(
+                " · Resumed: {count} {}",
+                if count == 1 { "message" } else { "messages" }
+            )
+        })
+        .unwrap_or_default();
+    let room_headline = format!(" SQUAD / {}{restored}", app.room_title());
+    Paragraph::new(room_headline.clone())
+        .style(theme.quiet_chrome())
         .render(geometry.status, buffer);
-    }
     let free: Vec<_> = app
         .session
         .snapshot
@@ -201,7 +316,11 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         .iter()
         .filter(|m| m.free())
         .filter_map(|m| match &m.nick {
-            squad_protocol::Actor::Member(n) => Some(n.to_string()),
+            squad_protocol::Actor::Member(n) => Some(if app.guided.screen.is_some() {
+                crate::now_what::display_member(n.as_str())
+            } else {
+                n.to_string()
+            }),
             _ => None,
         })
         .collect();
@@ -212,7 +331,11 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         .iter()
         .filter(|m| !m.free())
         .filter_map(|m| match &m.nick {
-            squad_protocol::Actor::Member(n) => Some(n.to_string()),
+            squad_protocol::Actor::Member(n) => Some(if app.guided.screen.is_some() {
+                crate::now_what::display_member(n.as_str())
+            } else {
+                n.to_string()
+            }),
             squad_protocol::Actor::Judge => Some("judge".into()),
             _ => None,
         })
@@ -227,6 +350,10 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         } else {
             mixed_header(&paid_names, free.len(), width)
         };
+        let line = format!(
+            "{room_headline} · {}",
+            line.trim_start_matches(" SQUAD").trim_start_matches(" · ")
+        );
         Paragraph::new(line)
             .style(theme.quiet_chrome())
             .render(geometry.status, buffer);
@@ -318,7 +445,10 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     app.composed.roster_area = participants_area;
     app.composed.roster_rows = roster.total_rows;
     app.composed.logo = Rect::default();
-    if app.composed.transcript.is_empty() {
+    if app.composed.transcript.is_empty()
+        && app.guided.screen.is_none()
+        && app.guided_menus_enabled()
+    {
         let first = app
             .session
             .snapshot
@@ -327,8 +457,12 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             .first()
             .map(ToString::to_string)
             .unwrap_or_else(|| "all".into());
+        let mode_count = [crate::guided::Door::Build, crate::guided::Door::Break]
+            .into_iter()
+            .map(|door| crate::guided::modes(door).len())
+            .sum::<usize>();
         let mut guide = format!(
-            "Ask everyone: @all <question>\nAsk one: @{first} …\nRun a contest: type $ to see 18 modes\n{} commands · {}",
+            "Ask everyone: @all <question>\nAsk one: @{first} …\nRun a contest: type $ to see {mode_count} modes\n{} commands · {}",
             bindings::key(bindings::Action::Palette),
             bindings::help_quit_hint()
         );
@@ -556,37 +690,33 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
                 .set_string(title.right() - width, title.y, label, label_style);
         }
     }
-    frame.render_stateful_widget(InputWidget, editor, &mut app.input);
+    InputWidget::render_with_hint(
+        editor,
+        frame.buffer_mut(),
+        &mut app.input,
+        app.theme_picker.is_none(),
+    );
     if app.focus_input
+        && app.theme_picker.is_none()
+        && app.now_what.menu.is_none()
+        && crate::recovery::decision(app).is_none()
+        && app.guided.screen.as_ref().is_none_or(|screen| {
+            matches!(
+                screen,
+                crate::guided::Screen::Input(..) | crate::guided::Screen::Participants(..)
+            )
+        })
         && let Some((x, y)) = app.input.cursor_in(editor)
     {
         frame.set_cursor_position((x, y));
     }
-    if let Some(text) = notice {
-        let details = Rect {
-            height: notice_area.height.saturating_sub(1),
-            ..notice_area
-        };
-        let paragraph = Paragraph::new(text).wrap(Wrap { trim: false });
-        let clipped = paragraph.line_count(details.width) > usize::from(details.height);
-        paragraph.render(details, frame.buffer_mut());
-        let hint = app.escape_action(now).hint();
-        let hint = if hint.is_empty() && !app.session.transcript.follow {
-            "End: back to live"
-        } else {
-            hint
-        };
-        Paragraph::new(if clipped {
-            format!("… F1 for details · {hint}")
-        } else {
-            hint.into()
-        })
-        .style(theme.accent())
-        .render(
-            Rect::new(notice_area.x, details.bottom(), notice_area.width, 1),
-            frame.buffer_mut(),
-        );
-    }
+    Paragraph::new(
+        notice
+            .into_iter()
+            .map(|s| Line::raw(crate::markdown::sanitize(&s)))
+            .collect::<Vec<_>>(),
+    )
+    .render(notice_area, frame.buffer_mut());
     let footer = crate::help::bindings::key_strip(app.text_entry_focused());
     // The back-to-live prefix is part of the line, so the optional "commands" tail is
     // only added when everything still fits; it is never what gets clipped.
@@ -602,7 +732,22 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     } else {
         format!("{prefix}{footer}")
     };
-    Paragraph::new(footer)
+    let footer = if app.theme_picker.is_some() {
+        String::new()
+    } else if complete_room {
+        completion_hints(
+            app.session
+                .latest_lifecycle()
+                .expect("complete lifecycle")
+                .kind
+                .as_str(),
+            usize::from(geometry.help.width),
+            app.session.transcript.follow,
+        )
+    } else {
+        footer
+    };
+    Paragraph::new(footer.trim_end_matches([' ', '·']))
         .style(theme.quiet_chrome())
         .render(geometry.help, frame.buffer_mut());
     if app.participant_details
@@ -614,7 +759,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             transcript_area.width,
             transcript_area.height.min(12),
         );
-        Clear.render(details, frame.buffer_mut());
+        clear_overlay_rows(details, area, frame.buffer_mut());
         let mut lines = vec![ratatui::text::Line::styled(
             format!("↑/↓ choose · {}", bindings::close_hint("F8")),
             theme.quiet_chrome(),
@@ -645,11 +790,11 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             .min(geometry.transcript.height);
         let rect = Rect::new(
             geometry.transcript.x,
-            geometry.input.y - height,
+            geometry.transcript.bottom() - height,
             geometry.transcript.width,
             height,
         );
-        Clear.render(rect, frame.buffer_mut());
+        clear_overlay_rows(rect, area, frame.buffer_mut());
         Paragraph::new(text).render(rect, frame.buffer_mut());
     }
     if app.completion_open
@@ -658,12 +803,18 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         && !app.participant_details
         && app.export_path.is_none()
     {
-        let height = (app.completion.items.len().min(6) as u16).min(geometry.transcript.height);
+        let grouped = app
+            .completion
+            .items
+            .iter()
+            .all(|s| s.starts_with('$') && crate::typeahead::MODES.iter().any(|(m, _)| m == s));
+        let height = ((app.completion.items.len().min(6) + if grouped { 2 } else { 0 }) as u16)
+            .min(geometry.transcript.height);
         completion::render(
             &app.completion,
             Rect::new(
                 geometry.input.x + 2,
-                geometry.input.y - height,
+                geometry.transcript.bottom() - height,
                 geometry.input.width.saturating_sub(2),
                 height,
             ),
@@ -680,14 +831,14 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         let source = preflight::source_preview(plan, &app.session);
         let rect = preflight::dialog_rect(&view, &source, geometry.transcript, &theme);
         dialog = Some(rect);
-        Clear.render(rect, frame.buffer_mut());
+        clear_overlay_rows(rect, area, frame.buffer_mut());
         preflight::render_themed(&view, &source, rect, frame.buffer_mut(), &theme);
     }
     if let Some(text) = &app.transient {
         let ping = text.starts_with("Model ping check\n");
         let target = if ping { area } else { geometry.transcript };
         dialog = Some(target);
-        Clear.render(target, frame.buffer_mut());
+        clear_overlay_rows(target, area, frame.buffer_mut());
         let content = if ping {
             text.lines()
                 .map(|line| {
@@ -708,9 +859,20 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         } else {
             crate::markdown::rendered_lines(&content, usize::from(target.width.saturating_sub(4)))
         };
-        Paragraph::new(rendered)
-            .wrap(Wrap { trim: false })
-            .block(theme.overlay(if ping {
+        let status = text.starts_with("Status details\n") || text.starts_with("Saved material\n");
+        let paragraph = Paragraph::new(rendered).wrap(Wrap { trim: false });
+        if status {
+            let max = paragraph
+                .line_count(target.width.saturating_sub(2))
+                .saturating_sub(usize::from(target.height.saturating_sub(2)))
+                .min(usize::from(u16::MAX)) as u16;
+            app.status_scroll = app.status_scroll.min(max);
+        }
+        paragraph
+            .scroll((if status { app.status_scroll } else { 0 }, 0))
+            .block(theme.overlay(if status {
+                "↑/↓ PgUp/PgDn Home/End scroll · F7/Esc/q close"
+            } else if ping {
                 "Model ping · Esc Close · ? Help"
             } else {
                 "Esc / q close"
@@ -719,10 +881,12 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     }
     if let Some(path) = &mut app.export_path {
         dialog = Some(geometry.transcript.union(geometry.input));
-        Clear.render(geometry.transcript, frame.buffer_mut());
+        clear_overlay_rows(geometry.transcript, area, frame.buffer_mut());
         Paragraph::new(format!("Save Markdown export\n\nEnter a destination path below. Existing files are preserved.\nEnter Save · Esc Cancel\n{}", app.export_error.as_deref().unwrap_or(""))).wrap(Wrap { trim: false }).block(theme.overlay("Export")).render(geometry.transcript, frame.buffer_mut());
         frame.render_stateful_widget(InputWidget, geometry.input, path);
-        if let Some((x, y)) = path.cursor_in(geometry.input) {
+        if app.theme_picker.is_none()
+            && let Some((x, y)) = path.cursor_in(geometry.input)
+        {
             frame.set_cursor_position((x, y));
         }
     }
@@ -757,7 +921,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     app.fx.post(frame.buffer_mut(), area, now);
     if app.debug_open || app.fx.debug_tag().is_some() {
         let debug_rect = if app.debug_open {
-            Clear.render(geometry.transcript, frame.buffer_mut());
+            clear_overlay_rows(geometry.transcript, area, frame.buffer_mut());
             let panel = theme.panel("Diagnostics");
             let inner = panel.inner(geometry.transcript);
             panel.render(geometry.transcript, frame.buffer_mut());
@@ -842,16 +1006,84 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     {
         theme.dim_outside(frame.buffer_mut(), area, rect);
     }
+    if let Some(menu) = &app.now_what.menu {
+        if app.now_what.reading {
+            Clear.render(area, frame.buffer_mut());
+            if let Some(saved) = app.now_what.result.as_ref().and_then(|r| r.saved.as_ref()) {
+                Paragraph::new(crate::startup::path_line(
+                    &saved.path,
+                    usize::from(area.width),
+                ))
+                .style(theme.body())
+                .render(Rect::new(area.x, area.y, area.width, 1), frame.buffer_mut());
+                let reader = app
+                    .now_what
+                    .reader_markdown
+                    .get_or_insert_with(crate::markdown::MarkdownRenderer::new);
+                reader.update(
+                    "saved-result",
+                    &crate::markdown::without_comments(&saved.markdown),
+                    true,
+                    usize::from(area.width),
+                );
+                let start = usize::from(app.now_what.read_scroll);
+                reader.render_rows_themed(
+                    start..start + usize::from(area.height.saturating_sub(2)),
+                    Rect::new(
+                        area.x,
+                        area.y + 1,
+                        area.width,
+                        area.height.saturating_sub(2),
+                    ),
+                    frame.buffer_mut(),
+                    &theme.palette,
+                );
+                Paragraph::new(
+                    "Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit",
+                )
+                .style(theme.body())
+                .render(
+                    Rect::new(area.x, area.bottom().saturating_sub(1), area.width, 1),
+                    frame.buffer_mut(),
+                );
+            }
+        } else {
+            menu.render(
+                area,
+                frame.buffer_mut(),
+                &theme,
+                crate::now_what::expert_mode(app),
+            );
+        }
+    }
     if let Some(picker) = &app.session_picker {
         crate::session_picker::render(picker, area, frame.buffer_mut());
     }
+    if app.guided.screen.is_some() {
+        crate::guided::render(
+            app,
+            compact_start_area.unwrap_or(Rect::new(
+                area.x,
+                area.y + 2,
+                area.width,
+                notice_area.y.saturating_sub(area.y + 2),
+            )),
+            frame.buffer_mut(),
+        );
+    }
     if let Some(help) = &app.help {
         if let Some(rect) = crate::widgets::help::modal_rect(area) {
+            clear_overlay_rows(rect, area, frame.buffer_mut());
             theme.dim_outside(frame.buffer_mut(), area, rect);
         }
         crate::widgets::help::render_themed(help, area, frame.buffer_mut(), &theme);
     }
     if let Some(palette) = &app.palette {
+        clear_overlay_rows(
+            crate::widgets::palette::modal_rect(area),
+            area,
+            frame.buffer_mut(),
+        );
         theme.dim_outside(
             frame.buffer_mut(),
             area,
@@ -860,6 +1092,19 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         crate::widgets::palette::render_themed(palette, area, frame.buffer_mut(), &theme);
     }
     crate::recovery::render(app, frame);
+    if let Some(picker) = &app.theme_picker {
+        let preview = Rect::new(
+            area.x,
+            area.y,
+            area.width,
+            outcome_area
+                .y
+                .saturating_sub(area.y)
+                .saturating_add(3)
+                .min(area.height),
+        );
+        picker.render(preview, frame.buffer_mut(), &theme);
+    }
     theme.palette.finish_buffer(frame.buffer_mut());
 }
 
@@ -992,8 +1237,18 @@ fn participant_models(app: &App) -> Vec<crate::widgets::participants::Participan
                 version,
                 model,
                 slot,
-                presence: presence
-                    .map_or(squad_protocol::PresenceStatus::Idle, |p| p.status.clone()),
+                presence: presence.map_or(squad_protocol::PresenceStatus::Idle, |p| {
+                    if matches!(
+                        p.status,
+                        squad_protocol::PresenceStatus::Thinking
+                            | squad_protocol::PresenceStatus::Streaming
+                    ) && p.work_id.is_some_and(|id| !app.session.work_in_flight(id))
+                    {
+                        squad_protocol::PresenceStatus::Idle
+                    } else {
+                        p.status.clone()
+                    }
+                }),
                 queue_depth: presence.map_or(0, |p| p.queue_depth),
                 contest: app.session.probe_participant_status(nick),
                 tokens: latest
@@ -1206,14 +1461,23 @@ mod free_header_tests {
     }
 }
 
-// Keep the existing error, admission and preflight text first. Pacing feedback
-// occupies one additional line and the notice region wraps at the viewport.
-fn with_waiting_notice(notice: Option<String>, waits: &[String]) -> Option<String> {
-    match (notice, waits.first()) {
-        (Some(text), Some(wait)) => Some(format!("{text}\n{wait}")),
-        (None, Some(wait)) => Some(wait.clone()),
-        (notice, None) => notice,
+/// Keep one exceptional row; the full wrapped text remains available through F7.
+fn compact_notice(text: &str, width: u16, suffix: &str) -> String {
+    let budget = usize::from(width).saturating_sub(Line::raw(suffix).width());
+    let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    let mut head = String::new();
+    for ch in flat.chars() {
+        let mut next = head.clone();
+        next.push(ch);
+        if Line::raw(next.as_str()).width() + 1 > budget {
+            break;
+        }
+        head.push(ch);
     }
+    if head.len() < flat.len() {
+        head.push('…');
+    }
+    format!("{}{suffix}", head.trim_end_matches([' ', '·']))
 }
 
 #[cfg(test)]
@@ -1223,46 +1487,74 @@ mod waiting_tests {
     use ratatui::{Terminal, backend::TestBackend, layout::Size};
 
     #[test]
-    fn waits_and_errors_render_completely_at_80_columns() {
-        for (models, error) in [(1, false), (3, false), (1, true)] {
-            let mut app =
-                App::new(TerminalCaps::resolve(|_| None, false, Size::new(80, 24)).unwrap());
-            app.notice = Some("Admission hint stays visible.".into());
-            if error {
-                app.session.last_error = Some("Provider error: please retry.".into());
-            }
-            let subject = if models == 1 {
-                "1 model is"
-            } else {
-                "3 models are"
-            };
-            let wait = format!("{subject} rate limited. Next retry in 12 s. Esc twice to cancel.");
-            let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
-            terminal
-                .draw(|frame| {
-                    render_with_waits(&mut app, frame, Duration::ZERO, std::slice::from_ref(&wait))
-                })
-                .unwrap();
-            let screen = terminal
-                .backend()
-                .buffer()
-                .content
-                .chunks(80)
-                .map(|row| row.iter().map(|cell| cell.symbol()).collect::<String>())
-                .collect::<Vec<_>>()
-                .join("\n");
-            assert!(screen.contains(&wait), "{screen}");
-            let primary = if error {
-                "Provider error: please retry."
-            } else {
-                "Admission hint stays visible."
-            };
-            assert!(screen.contains(primary), "{screen}");
-            assert!(
-                screen.find(primary).unwrap() < screen.find(&wait).unwrap(),
-                "{screen}"
-            );
-            assert!(!screen.contains("F1 for details"), "{screen}");
-        }
+    fn nine_members_retain_fourteen_transcript_rows_with_recovery_and_waits() {
+        let mut app = App::new(TerminalCaps::resolve(|_| None, false, Size::new(80, 24)).unwrap());
+        app.guided.screen = None;
+        app.notice = Some("Recovery: change models before retrying.".into());
+        app.session.snapshot.participants = (0..9)
+            .map(|i| squad_protocol::Presence {
+                nick: format!("member{i}").parse().unwrap(),
+                status: squad_protocol::PresenceStatus::Idle,
+                work_id: None,
+                queue_depth: 0,
+                error_code: None,
+                observed_at: std::time::SystemTime::now().into(),
+            })
+            .collect();
+        let waits = vec![
+            "Rate limited: next retry in 12 s.".into(),
+            "Reserve held until settlement.".into(),
+        ];
+        let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+        terminal
+            .draw(|frame| render_with_waits(&mut app, frame, Duration::ZERO, &waits))
+            .unwrap();
+        assert!(
+            app.composed.viewport.height >= 14,
+            "{:?}",
+            app.composed.viewport
+        );
+        let screen = terminal
+            .backend()
+            .buffer()
+            .content
+            .chunks(80)
+            .map(|row| row.iter().map(|c| c.symbol()).collect::<String>())
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(screen.contains("Recovery: change models"), "{screen}");
+        assert!(screen.contains("+2 notices · F7"), "{screen}");
+        assert_eq!(app.status_notices.len(), 3);
     }
+}
+
+/// One completion hint row, retaining the export scope even in an 80-column room.
+pub fn completion_hints(scope: &str, width: usize, follow: bool) -> String {
+    let mut parts = vec![
+        "/save".to_owned(),
+        format!("/export {scope}"),
+        "F7 details".to_owned(),
+        "Esc back".to_owned(),
+        "Ctrl+G mode".to_owned(),
+        "Ctrl+C quit".to_owned(),
+    ];
+    if !follow {
+        parts.insert(0, "End: back to live".to_owned());
+        parts.retain(|part| part != "Ctrl+G mode");
+    }
+    let mut row = parts.join(" · ");
+    if unicode_width::UnicodeWidthStr::width(row.as_str()) > width {
+        row = row.replace("F7 details", "F7");
+    }
+    if unicode_width::UnicodeWidthStr::width(row.as_str()) > width {
+        row = row.replace("Esc back", "Esc");
+    }
+    row
+}
+
+pub fn clear_overlay_rows(rect: Rect, canvas: Rect, buffer: &mut ratatui::buffer::Buffer) {
+    Clear.render(
+        Rect::new(canvas.x, rect.y, canvas.width, rect.height).intersection(canvas),
+        buffer,
+    );
 }

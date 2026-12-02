@@ -8,13 +8,14 @@ use crate::{
 };
 use crossterm::event::Event;
 use ratatui::{Terminal, backend::Backend};
-use squad_protocol::RequestResult;
 use std::{future::pending, io, sync::Arc, time::Duration};
 use tokio::{
     sync::{broadcast, mpsc},
     time::Instant,
 };
 pub const FEED_BATCH: usize = 256;
+/// Bound input draining as well as feed draining so a ready frame cannot starve.
+pub const INPUT_BATCH: usize = 256;
 /// How long to wait for the terminal's reply to the background query before saying it is missing.
 pub const THEME_HINT_AFTER: Duration = Duration::from_secs(2);
 pub const THEME_HINT: &str = "Your terminal did not report its background colour, so the dark theme is in use. If text is hard to read, restart with SQUAD_THEME=light (or SQUAD_THEME=mono).";
@@ -288,47 +289,76 @@ where
         }
     };
     app.session.restore(room.state().await);
+    app.restore_plan_chain_intent();
+    app.refresh_chain_references();
+    app.restore_now_what();
+    app.open_start_menu();
+    app.track_completed_contests();
     app.refresh_preview();
     let epoch = Instant::now() - app.now();
     let mut last_draw = None;
     // Input bypasses stream/effect pacing, while queued input still coalesces before drawing.
     let mut input_pending = false;
+    let mut input_batch = 0;
+    let mut effect_at: Option<Duration> = None;
     let mut feed_open = true;
     // A terminal that never answers the background query leaves the dark theme in place, which
     // is unreadable on a white terminal. Say so once, after a grace period, with the way out.
-    let mut theme_hint = app.terminal_replies.probed
+    let mut theme_hint = app.fx.caps().wants_background_query()
+        && app.terminal_replies.probed
         && app.terminal_replies.background.is_none()
         && std::env::var_os("COLORFGBG").is_none();
     let theme_hint_at = Instant::now() + THEME_HINT_AFTER;
-    let mut ack: Option<tokio::task::JoinHandle<RequestResult>> = None;
+    let mut ack: Option<tokio::task::JoinHandle<crate::save::SaveAcknowledgement>> = None;
     let mut restoration: Option<tokio::task::JoinHandle<RoomSnapshot>> = None;
+    let mut result_save: Option<tokio::task::JoinHandle<crate::save::GuidedSave>> = None;
     let result = async {
         while !app.quit {
             let now = app.now(); app.expire(now);
+            if result_save.is_none() && ack.is_none() && let Some((id,job))=app.prepare_now_what() {
+                let room=room.clone();
+                result_save=Some(tokio::spawn(async move { (id,crate::save::save_once(&*room,job).await) }));
+            }
             if let Some(request) = app.pending.take() {
-                let room = room.clone(); ack = Some(tokio::spawn(async move { room.submit(request).await }));
+                let room = room.clone(); ack = Some(tokio::spawn(async move { (room.submit(request).await,None) }));
             }
             if let Some(job) = app.pending_save.take() {
-                let room = room.clone(); ack = Some(tokio::spawn(async move { crate::save::save_file(&*room, job).await }));
+                let room = room.clone(); ack = Some(tokio::spawn(async move { crate::save::save_file_recorded(&*room, job).await }));
             }
             if let Some(job) = app.pending_export.take() {
-                let room = room.clone(); ack = Some(tokio::spawn(async move { crate::actions::export_file(&*room, job).await }));
+                let room = room.clone(); ack = Some(tokio::spawn(async move { (crate::actions::export_file(&*room, job).await,None) }));
             }
+            // Keep an absolute animation deadline across maintenance wakeups;
+            // recomputing now + delay on every wake can postpone an effect.
+            effect_at = app.fx.next_wake().map(|delay| {
+                let next = now + delay;
+                effect_at.map_or(next, |at| at.min(next))
+            });
+            if !app.dirty { input_batch = 0; }
             let deadline = input_deadline(
                 now, app.dirty, input_pending,
-                frame_deadline(now, last_draw, app.dirty, app.ui_deadline(), app.fx.next_wake()),
+                frame_deadline(now, last_draw, app.dirty, app.ui_deadline(), effect_at.map(|at| at.saturating_sub(now))),
             ).map(|at| epoch + at);
+            let clock_second = now.as_secs();
             tokio::select! {
                 biased;
-                event = input.recv() => match event { Some(Ok(event)) => { app.handle(event, app.now()); input_pending |= app.dirty; if let Some(job) = deliver_copy_via(app, clipboard, tool) { copy_job = Some(job); } }, Some(Err(e)) if terminal::disconnection_error(&e) => { signalled = Some(1); app.quit = true; }, Some(Err(e)) => return Err(Box::new(e) as Box<dyn std::error::Error>), None => { if terminal::terminal_owned() { signalled = Some(1); } app.quit = true; } },
+                event = input.recv(), if input_batch < INPUT_BATCH => match event { Some(Ok(event)) => { input_batch += 1; app.handle(event, app.now()); input_pending |= app.dirty; if let Some(job) = deliver_copy_via(app, clipboard, tool) { copy_job = Some(job); } }, Some(Err(e)) if terminal::disconnection_error(&e) => { signalled = Some(1); app.quit = true; }, Some(Err(e)) => return Err(Box::new(e) as Box<dyn std::error::Error>), None => { if terminal::terminal_owned() { signalled = Some(1); } app.quit = true; } },
                 _ = wait_frame(deadline) => {
                     let started = std::time::Instant::now();
                     let now = app.now(); app.expire(now);
+                    app.dirty |= effect_at.is_some_and(|at| at <= now);
+                    // Provider wait labels contain a visible clock. Storage
+                    // mailbox polls and terminal reply expiry do not imply a
+                    // visual change: expire() marks actual changes dirty.
+                    app.dirty |= now.as_secs() != clock_second && app.session.provider_wait_hint(
+                        squad_protocol::DateTime::from(std::time::SystemTime::now())
+                    ).is_some();
+                    if !app.dirty && !app.redraw { continue; }
                     // Draw must happen ahead of another ready feed batch. A
                     // sustained burst cannot starve a frame once its deadline is due.
                     if std::mem::take(&mut app.redraw) { terminal.clear()?; }
                     terminal.draw(|frame| ui::render(app, frame, now))?;
-                    app.draws += 1; app.dirty = false; input_pending = false; last_draw = Some(app.now());
+                    app.draws += 1; app.dirty = false; input_pending = false; input_batch = 0; effect_at = None; last_draw = Some(app.now());
                     app.fx.observe_frame(FrameSample { draw_and_flush: started.elapsed(), bytes_per_second: 0, input_wait: Duration::ZERO });
                 },
                 signal = &mut exit_signal, if signalled.is_none() => { signalled = Some(signal); app.quit = true; },
@@ -342,13 +372,20 @@ where
                 },
                 _ = async { if theme_hint { tokio::time::sleep_until(theme_hint_at).await } else { pending().await } } => {
                     theme_hint = false;
-                    if app.terminal_replies.background.is_none() && app.notice.is_none() {
+                    if app.terminal_replies.background.is_none() && app.notice.is_none() && !app.theme_manual {
                         app.notice = Some(THEME_HINT.into());
                         app.dirty = true;
                     }
                 },
+                saved = async { match result_save.as_mut() { Some(task)=>task.await, None=>pending().await } } => {
+                    result_save=None;
+                    let (id,saved)=saved?; app.finish_now_what_save(id,saved);
+                },
                 response = async { match ack.as_mut() { Some(task) => task.await, None => pending().await } } => {
-                    ack = None; app.acknowledge(response?);
+                    ack = None;
+                    let (response,saved)=response?;
+                    if let Some((id,saved))=saved {app.now_what.saved.insert(id,saved);}
+                    app.acknowledge(response);
                 },
                 snapshot = async { match restoration.as_mut() { Some(task) => task.await, None => pending().await } } => {
                     restoration = None;
@@ -392,6 +429,14 @@ where
         task.abort();
         let _ = task.await;
     }
+    if let Some(task) = result_save {
+        if signalled.is_none() {
+            let (id, saved) = task.await?;
+            app.finish_now_what_save(id, saved);
+        } else {
+            task.abort();
+        }
+    }
     if let Some(task) = restoration {
         task.abort();
         let _ = task.await;
@@ -416,6 +461,17 @@ where
 }
 fn reduce(app: &mut App, delivery: FeedDelivery) {
     let now = app.now();
+    // Workers refresh presence every five seconds, including while idle.
+    // Keep the fresh timestamp in the reducer, but it is not displayed: only
+    // a changed status/queue/work/error (or visible diagnostics) needs paint.
+    let heartbeat = !app.debug_open
+        && app.fx.debug_tag().is_none()
+        && matches!(&delivery.item, squad_protocol::FeedItem::Presence(event)
+            if matches!(&event.content, squad_protocol::EnvelopePayload::Presence(next)
+                if app.session.snapshot.participants.iter().any(|old|
+                    old.nick == next.nick && old.status == next.status
+                    && old.work_id == next.work_id && old.queue_depth == next.queue_depth
+                    && old.error_code == next.error_code)));
     let old_pick = app.session.pick.as_ref().map(|p| p.request.contest_id);
     let was_active = app.session.active_contest();
     // Successful completion is the result reveal's trigger, not a cancellation.
@@ -431,7 +487,8 @@ fn reduce(app: &mut App, delivery: FeedDelivery) {
             if state.state == squad_protocol::DebateStatus::Completed));
     app.dirty |= app
         .session
-        .reduce(delivery.item, delivery.origin, now, app.fx.queue_mut());
+        .reduce(delivery.item, delivery.origin, now, app.fx.queue_mut())
+        && !heartbeat;
     if let Some(id) = old_pick
         && app
             .session
@@ -444,6 +501,7 @@ fn reduce(app: &mut App, delivery: FeedDelivery) {
     if was_active && !app.session.active_contest() && !completed {
         app.fx.settle();
     }
+    app.track_completed_contests();
     app.feed_items += 1;
 }
 fn recover(

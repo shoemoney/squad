@@ -55,6 +55,8 @@ jobs:
         run: cargo fmt --all -- --check
       - name: Clippy
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Ensure cargo-nextest
+        run: ./scripts/ci-ensure-nextest.sh
       - name: Nextest
         run: cargo nextest run --workspace --locked --profile ci
       - name: Documentation tests
@@ -126,9 +128,9 @@ jobs:
         run: |
           if command -v apt-get >/dev/null; then
             apt-get update
-            apt-get install -y sudo git curl ca-certificates
+            apt-get install -y sudo git curl ca-certificates python3
           else
-            dnf install -y sudo git curl-minimal ca-certificates shadow-utils
+            dnf install -y sudo git curl-minimal ca-certificates shadow-utils python3
           fi
           useradd --create-home --shell /bin/bash installer
           printf 'installer ALL=(ALL) NOPASSWD: ALL\n' > /etc/sudoers.d/installer

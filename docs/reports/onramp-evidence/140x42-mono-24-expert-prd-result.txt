@@ -1,0 +1,42 @@
+ SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, nano, gemma_26b
+Free models: no charge
+ernie · FREE         │  verification steps.
+ready                │  Starting point: Not stated.
+super · FREE         │  Overview
+ready                │  A hosted public page with alerts.
+ultra · FREE         │  Definition of done
+ready                │  • D1 — Public page is reachable (verified by: HTTP request; support: 9)
+lightning · FREE     │  • D2 — Outage alerts reach operators (verified by: Simulated outage; support: 9)
+ready                │  • D3 — History persists after restart (verified by: Restart test; support: 9)
+gemma · FREE         │  Dependency order
+ready                │  Critical path: M1.P1.L1 → M2.P1.L1
+particle · FREE      │  Can run in parallel: level 1: M1.P1.L1 · level 2: M2.P1.L1
+ready                │  Milestones
+flint · FREE         │  M1 — Foundation
+ready                │  Goal: Serve status
+nano · FREE          │  Serves: D1
+ready                │  Phase M1.P1 — Build
+28 tok · $0.000      │  • [ ] M1.P1.L1 — Deploy the public status page (owner: Developer; needs: Host available; after: ; done: D1; risk:
+gemma_26b · FREE     │  Host outage)
+ready                │  M2 — Alerts
+                     │  Goal: Notify operators
+                     │  Serves: D2
+                     │  Phase M2.P1 — Notify
+                     │  • [ ] M2.P1.L1 — Deliver outage alerts (owner: Operator; needs: Page available; after: M1.P1.L1; done: D2; risk:
+                     │  Delivery failure)
+                     │  Appendix
+                     │  Checks
+                     │  • Every line maps to DoD: true
+                     │  • Every DoD item served: false
+                     │  • No missing dependency: true
+                     │  • No dependency cycle: true
+                     │  • Uncovered DoD: D3
+                     │  PRD saved to /tmp/squad-reference-evidence-resume-99v_wjqw/case-119/data/sessions/01a23443-f055-777d-963c-
+                     │  0e1b7e42aeab/exports/prd-status-page-01a23444-27fa-73f6-b4c6-6e9efc5d7e52.md
+                     │  /save · /export bass_ackwards_prd
+
+bass_ackwards_prd · Complete · Saved spec available
+/save · /export bass_ackwards_prd · Esc dismiss
+PRD saved: design-an-offline-sh-1-prd.md
+>[b]low it up [n]ancy [w]rite PRD [p]atch [g]rill [f]orge [r]ematch [a]sk [q]uit
+Saved · free · Enter choose · Esc leave · $/@/F1 prompt

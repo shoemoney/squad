@@ -6,12 +6,15 @@
 
 mod highlight;
 
-use std::ops::Range;
+use std::{borrow::Cow, ops::Range};
 
 use pulldown_cmark::{CodeBlockKind, Event, Options, Parser, Tag, TagEnd};
 use ratatui::{
-    style::{Color, Modifier, Style},
+    buffer::Buffer,
+    layout::Rect,
+    style::{Modifier, Style},
     text::{Line, Span, Text},
+    widgets::Widget,
 };
 use unicode_segmentation::UnicodeSegmentation;
 use unicode_width::UnicodeWidthStr;
@@ -84,20 +87,36 @@ impl MarkdownRenderer {
     /// durable completion reconciles the whole message once (including references).
     /// Highlighting happens here, never in `visible_rows`.
     pub fn update(&mut self, attempt_key: &str, source: &str, complete: bool, width: usize) {
-        let source = sanitize(source);
+        // A matching sanitized prefix contains no pending terminal controls.
+        // Copy it and sanitize only the appended suffix. If the raw prefix had
+        // controls/CRLF, fall back to full sanitization (including split escapes).
+        let source = if source == self.source {
+            Cow::Borrowed(source)
+        } else if !self.source.is_empty()
+            && let Some(tail) = source.strip_prefix(&self.source)
+        {
+            let mut clean = String::with_capacity(source.len());
+            clean.push_str(&self.source);
+            sanitize_into(tail, &mut clean);
+            Cow::Owned(clean)
+        } else {
+            Cow::Owned(sanitize(source))
+        };
         let replaced = self.key != attempt_key
             || !source.starts_with(&self.source)
-            || (self.complete && (source != self.source || !complete));
+            || (self.complete && (source.as_ref() != self.source || !complete));
         if replaced {
             self.blocks.clear();
             self.fence.clear();
             self.source.clear();
             self.complete = false;
         }
-        let changed = source != self.source || complete != self.complete;
+        let changed = source.as_ref() != self.source || complete != self.complete;
         let old_width = self.width;
         let resized = old_width != width;
-        self.key = attempt_key.to_owned();
+        if self.key != attempt_key {
+            self.key = attempt_key.to_owned();
+        }
         self.width = width;
         if changed {
             let start = if complete {
@@ -139,7 +158,7 @@ impl MarkdownRenderer {
                 }
             }
             self.blocks.extend(parsed);
-            self.source = source;
+            self.source = source.into_owned();
             self.complete = complete;
         }
         if resized {
@@ -206,6 +225,76 @@ impl MarkdownRenderer {
 
     /// Clone only requested cached rows. Out-of-range/empty ranges yield empty text.
     pub fn visible_rows(&self, rows: Range<usize>) -> Text<'static> {
+        self.visible_rows_with_palette(rows, None)
+    }
+    /// Resolve semantic block roles at paint time, so live theme previews do not
+    /// invalidate parsing, wrapping, source offsets or syntax-state caches.
+    pub fn visible_rows_themed(
+        &self,
+        rows: Range<usize>,
+        palette: &crate::fx::Palette,
+    ) -> Text<'static> {
+        self.visible_rows_with_palette(rows, Some(palette))
+    }
+    /// Paint borrowed spans through Ratatui's own line renderer. A single scratch
+    /// vector is reused across the visible window; even Ratatui's internal span
+    /// clones then borrow their strings instead of allocating owned copies.
+    pub(crate) fn render_rows_themed(
+        &self,
+        rows: Range<usize>,
+        area: Rect,
+        buffer: &mut Buffer,
+        palette: &crate::fx::Palette,
+    ) {
+        let mut offset = 0;
+        let mut y = area.y;
+        let mut scratch = Line::default();
+        for block in &self.blocks {
+            let end = offset + block.wrapped.len();
+            if offset >= rows.end || y >= area.bottom() {
+                break;
+            }
+            let start = rows.start.saturating_sub(offset);
+            let stop = rows.end.saturating_sub(offset).min(block.wrapped.len());
+            if start < stop {
+                for source in &block.wrapped[start..stop] {
+                    let color = (!palette.legacy)
+                        .then(|| semantic_role(&block.kind, source))
+                        .flatten()
+                        .map(|role| palette.semantic(role));
+                    let themed = |mut style: Style| {
+                        if let Some(color) = color {
+                            style.fg = Some(color);
+                        }
+                        if palette.tier == crate::fx::ColorTier::NoColor {
+                            style = palette.mono_style(style);
+                        }
+                        style
+                    };
+                    scratch.style = themed(source.style);
+                    scratch.alignment = source.alignment;
+                    scratch.spans.clear();
+                    scratch.spans.extend(
+                        source
+                            .spans
+                            .iter()
+                            .map(|span| Span::styled(span.content.as_ref(), themed(span.style))),
+                    );
+                    (&scratch).render(Rect::new(area.x, y, area.width, 1), buffer);
+                    y += 1;
+                    if y >= area.bottom() {
+                        return;
+                    }
+                }
+            }
+            offset = end;
+        }
+    }
+    fn visible_rows_with_palette(
+        &self,
+        rows: Range<usize>,
+        palette: Option<&crate::fx::Palette>,
+    ) -> Text<'static> {
         let mut offset = 0;
         let mut lines = Vec::new();
         for block in &self.blocks {
@@ -217,12 +306,44 @@ impl MarkdownRenderer {
                 let start = rows.start.saturating_sub(offset);
                 let stop = rows.end.saturating_sub(offset).min(block.wrapped.len());
                 if start < stop {
-                    lines.extend_from_slice(&block.wrapped[start..stop]);
+                    for source in &block.wrapped[start..stop] {
+                        let mut line = source.clone();
+                        if let Some(palette) = palette.filter(|p| !p.legacy) {
+                            let role = semantic_role(&block.kind, &line);
+                            if let Some(role) = role {
+                                let color = palette.semantic(role);
+                                line.style.fg = Some(color);
+                                for span in &mut line.spans {
+                                    span.style.fg = Some(color);
+                                }
+                            }
+                        }
+                        lines.push(line);
+                    }
                 }
             }
             offset = end;
         }
         Text::from(lines)
+    }
+}
+
+fn semantic_role(kind: &BlockKind, line: &Line<'_>) -> Option<&'static str> {
+    match kind {
+        BlockKind::Heading => Some("heading"),
+        BlockKind::Code { language } if language == "diff" => {
+            match line
+                .spans
+                .iter()
+                .flat_map(|s| s.content.chars())
+                .find(|c| !c.is_whitespace())
+            {
+                Some('+') => Some("diff_added"),
+                Some('-') => Some("diff_removed"),
+                _ => None,
+            }
+        }
+        _ => None,
     }
 }
 
@@ -237,9 +358,42 @@ pub fn rendered_lines(source: &str, width: usize) -> Vec<Line<'static>> {
     renderer.visible_rows(0..rows).lines
 }
 
+/// Render report Markdown without losing semantic row colours during parsing.
+pub fn rendered_report_lines(source: &[Line<'_>], width: usize) -> Vec<Line<'static>> {
+    let mut text = String::new();
+    let mut styles = Vec::new();
+    for line in source {
+        let start = text.len();
+        text.push_str(&sanitize(&line.to_string()));
+        let style = line
+            .spans
+            .first()
+            .map_or(line.style, |span| line.style.patch(span.style));
+        if style != Style::default() {
+            styles.push((start..text.len(), style));
+        }
+        text.push('\n');
+    }
+    parse_styled_blocks(&text, 0, &mut FenceHighlighter::default(), &styles)
+        .into_iter()
+        .flat_map(|block| {
+            wrap_lines_policy(
+                &block.styled,
+                width.max(1),
+                !matches!(block.kind, BlockKind::Code { .. }),
+            )
+        })
+        .collect()
+}
+
 pub fn sanitize(input: &str) -> String {
-    let mut chars = input.chars().peekable();
     let mut output = String::with_capacity(input.len());
+    sanitize_into(input, &mut output);
+    output
+}
+
+fn sanitize_into(input: &str, output: &mut String) {
+    let mut chars = input.chars().peekable();
     while let Some(ch) = chars.next() {
         match ch {
             '\r' if chars.peek() == Some(&'\n') => {}
@@ -287,18 +441,29 @@ pub fn sanitize(input: &str) -> String {
                 }
             }
             '\n' | '\t' => output.push(ch),
-            c if c.is_control() => {}
+            c if c.is_control()
+                || matches!(c, '\u{061c}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}') =>
+                {}
             c => output.push(c),
         }
     }
-    output
 }
 
 fn parse_blocks(source: &str, base: usize, fence: &mut FenceHighlighter) -> Vec<MarkdownBlock> {
+    parse_styled_blocks(source, base, fence, &[])
+}
+
+fn parse_styled_blocks(
+    source: &str,
+    base: usize,
+    fence: &mut FenceHighlighter,
+    source_styles: &[(Range<usize>, Style)],
+) -> Vec<MarkdownBlock> {
     let options =
         Options::ENABLE_TABLES | Options::ENABLE_STRIKETHROUGH | Options::ENABLE_TASKLISTS;
     let mut blocks = Vec::new();
     let mut events = Vec::new();
+    let mut event_styles = Vec::new();
     let mut depth = 0usize;
     let mut start = 0;
     for (event, range) in Parser::new_ext(source, options).into_offset_iter() {
@@ -318,6 +483,16 @@ fn parse_blocks(source: &str, base: usize, fence: &mut FenceHighlighter) -> Vec<
             Event::Code(text) => Event::Code(sanitize(&text).into()),
             event => event,
         };
+        if !source_styles.is_empty() {
+            let source_offset = base + range.start;
+            let index = source_styles.partition_point(|(range, _)| range.end <= source_offset);
+            event_styles.push(
+                source_styles
+                    .get(index)
+                    .filter(|(range, _)| range.contains(&source_offset))
+                    .map_or(Style::default(), |(_, style)| *style),
+            );
+        }
         events.push(event);
         if depth == 0 {
             let kind = match &events[0] {
@@ -346,13 +521,13 @@ fn parse_blocks(source: &str, base: usize, fence: &mut FenceHighlighter) -> Vec<
                     .collect();
                 let mut lines = vec![Line::styled(
                     format!("```{language}"),
-                    Style::default().fg(Color::DarkGray),
+                    Style::default().fg(crate::theme::legacy::QUIET),
                 )];
                 lines.extend(fence.render((base + start, 0), language, &code));
                 code_source = Some(code);
                 lines
             } else {
-                render_events(&events, base + start, fence)
+                render_events(&events, &event_styles, base + start, fence)
             };
             blocks.push(MarkdownBlock {
                 kind,
@@ -373,6 +548,7 @@ fn parse_blocks(source: &str, base: usize, fence: &mut FenceHighlighter) -> Vec<
                 wrapped: Vec::new(),
             });
             events.clear();
+            event_styles.clear();
         }
     }
     blocks
@@ -380,6 +556,7 @@ fn parse_blocks(source: &str, base: usize, fence: &mut FenceHighlighter) -> Vec<
 
 fn render_events(
     events: &[Event<'_>],
+    event_styles: &[Style],
     offset: usize,
     fence: &mut FenceHighlighter,
 ) -> Vec<Line<'static>> {
@@ -413,7 +590,7 @@ fn render_events(
             }
             let mut code_lines = vec![Line::styled(
                 format!("```{language}"),
-                Style::default().fg(Color::DarkGray),
+                Style::default().fg(crate::theme::legacy::QUIET),
             )];
             code_lines.extend(fence.render((offset, index), language, &code));
             for mut line in code_lines {
@@ -422,7 +599,7 @@ fn render_events(
                         0,
                         Span::styled(
                             "│ ".repeat(quote_depth),
-                            Style::default().fg(Color::DarkGray),
+                            Style::default().fg(crate::theme::legacy::QUIET),
                         ),
                     );
                 }
@@ -430,7 +607,8 @@ fn render_events(
             }
             continue;
         }
-        let style = *styles.last().unwrap_or(&Style::default());
+        let semantic = event_styles.get(index).copied().unwrap_or_default();
+        let style = styles.last().copied().unwrap_or_default().patch(semantic);
         match event {
             Event::Start(tag) => match tag {
                 Tag::Emphasis => styles.push(style.add_modifier(Modifier::ITALIC)),
@@ -438,9 +616,11 @@ fn render_events(
                     styles.push(style.add_modifier(Modifier::BOLD))
                 }
                 Tag::Strikethrough => styles.push(style.add_modifier(Modifier::CROSSED_OUT)),
-                Tag::Link { .. } => {
-                    styles.push(style.fg(Color::Cyan).add_modifier(Modifier::UNDERLINED))
-                }
+                Tag::Link { .. } => styles.push(
+                    style
+                        .fg(crate::theme::legacy::LINK)
+                        .add_modifier(Modifier::UNDERLINED),
+                ),
                 Tag::BlockQuote(_) => {
                     flush(&mut lines, &mut spans);
                     quote_depth += 1;
@@ -454,7 +634,7 @@ fn render_events(
                     if quote_depth > 0 {
                         spans.push(Span::styled(
                             "│ ".repeat(quote_depth),
-                            Style::default().fg(Color::DarkGray),
+                            Style::default().fg(crate::theme::legacy::QUIET),
                         ));
                     }
                     spans.push(Span::raw("  ".repeat(lists.len().saturating_sub(1))));
@@ -478,7 +658,10 @@ fn render_events(
                 }
                 Tag::TableCell => {
                     if cell > 0 {
-                        spans.push(Span::styled(" │ ", Style::default().fg(Color::DarkGray)));
+                        spans.push(Span::styled(
+                            " │ ",
+                            Style::default().fg(crate::theme::legacy::QUIET),
+                        ));
                     }
                     cell += 1;
                     styles.push(if table_head {
@@ -519,7 +702,7 @@ fn render_events(
                 if spans.is_empty() && quote_depth > 0 {
                     spans.push(Span::styled(
                         "│ ".repeat(quote_depth),
-                        Style::default().fg(Color::DarkGray),
+                        Style::default().fg(crate::theme::legacy::QUIET),
                     ));
                 }
                 spans.push(Span::styled(text.to_string(), style));
@@ -528,15 +711,21 @@ fn render_events(
                 if spans.is_empty() && quote_depth > 0 {
                     spans.push(Span::styled(
                         "│ ".repeat(quote_depth),
-                        Style::default().fg(Color::DarkGray),
+                        Style::default().fg(crate::theme::legacy::QUIET),
                     ));
                 }
-                spans.push(Span::styled(code.to_string(), style.fg(Color::Yellow)));
+                spans.push(Span::styled(
+                    code.to_string(),
+                    style.fg(crate::theme::legacy::CODE).patch(semantic),
+                ));
             }
             Event::SoftBreak | Event::HardBreak => {
                 lines.push(Line::from(std::mem::take(&mut spans)));
             }
-            Event::Rule => spans.push(Span::styled("────", Style::default().fg(Color::DarkGray))),
+            Event::Rule => spans.push(Span::styled(
+                "────",
+                Style::default().fg(crate::theme::legacy::QUIET),
+            )),
             Event::TaskListMarker(done) => {
                 spans.push(Span::raw(if *done { "[x] " } else { "[ ] " }))
             }
@@ -565,7 +754,8 @@ fn wrap_lines_policy(lines: &[Line<'_>], width: usize, prose: bool) -> Vec<Line<
             .iter()
             .map(|span| span.content.as_ref())
             .collect();
-        let mut row = Vec::new();
+        let mut row: Vec<Span<'static>> = Vec::new();
+        let mut last_joinable = false;
         let mut cells = 0;
         let mut source_cells = 0;
         let mut soft_wrap = false;
@@ -626,7 +816,20 @@ fn wrap_lines_policy(lines: &[Line<'_>], width: usize, prose: bool) -> Vec<Line<
                 if prose && soft_wrap && row.is_empty() && crate::text::is_wrap_delimiter(part) {
                     continue;
                 }
-                row.push(Span::styled(part.to_owned(), style));
+                // Build ASCII style runs directly, avoiding per-grapheme
+                // allocation churn. Preserve Unicode span boundaries: joining
+                // them can change Ratatui clipping or contextual display width.
+                if let Some(last) = row.last_mut()
+                    && last.style == style
+                    && last_joinable
+                    && size > 0
+                    && part.is_ascii()
+                {
+                    last.content.to_mut().push_str(part);
+                } else {
+                    row.push(Span::styled(part.to_owned(), style));
+                }
+                last_joinable = size > 0 && part.is_ascii();
                 cells += size;
                 source_cells += size;
             }
@@ -645,10 +848,123 @@ fn padded(mut spans: Vec<Span<'static>>, padding: usize) -> Line<'static> {
 }
 
 fn trim_delimiters(row: &mut Vec<Span<'static>>) {
-    while row
-        .last()
-        .is_some_and(|s| crate::text::is_wrap_delimiter(&s.content))
-    {
-        row.pop();
+    while let Some(last) = row.last_mut() {
+        let end = last
+            .content
+            .grapheme_indices(true)
+            .rev()
+            .find(|(_, g)| !crate::text::is_wrap_delimiter(g))
+            .map_or(0, |(start, g)| start + g.len());
+        if end == 0 {
+            row.pop();
+        } else {
+            if end < last.content.len() {
+                last.content.to_mut().truncate(end);
+            }
+            break;
+        }
+    }
+}
+
+/// Final defence for terminal cells, including catalog labels, notices and paths.
+/// Structured presenters sanitize complete strings before layout; this also
+/// catches unsafe symbols from any presenter that bypasses those boundaries.
+pub fn sanitize_buffer(buffer: &mut ratatui::buffer::Buffer) {
+    for cell in &mut buffer.content {
+        if !cell.symbol().chars().any(|c| c.is_control() || matches!(c,
+            '\u{061c}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')) {
+            continue;
+        }
+        let clean = sanitize(cell.symbol());
+        cell.set_symbol(if clean.is_empty() { " " } else { &clean });
+    }
+}
+
+/// HTML comments are metadata, including in older saved artifacts.
+pub fn without_comments(text: &str) -> String {
+    let mut out = String::new();
+    let mut rest = text;
+    while let Some((before, comment)) = rest.split_once("<!--") {
+        out.push_str(before);
+        match comment.split_once("-->") {
+            Some((_, after)) => rest = after,
+            None => return out.trim_start().into(),
+        }
+    }
+    out.push_str(rest);
+    out.trim_start().into()
+}
+
+/// Strip block markers and empty punctuation from human result summaries.
+pub fn plain_summary(text: &str) -> String {
+    text.lines()
+        .filter(|l| l.trim() != ".")
+        .map(|line| {
+            let mut text = line
+                .trim_start()
+                .trim_start_matches('#')
+                .trim_start()
+                .to_owned();
+            // Compact summaries often prefix the model's heading with an owner label.
+            for level in (1..=6).rev() {
+                let marker = "#".repeat(level);
+                for separator in [": ", " · "] {
+                    text = text.replace(&format!("{separator}{marker} "), separator);
+                }
+            }
+            text
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+#[cfg(test)]
+mod paint_tests {
+    use super::*;
+    use crate::{fx::ColorTier, theme::Theme};
+
+    #[test]
+    fn borrowed_paint_matches_owned_lines_in_every_theme_and_clip() {
+        let source = "# Heading\n\n**bold** *italic* ~~strike~~ [link](https://example.invalid) `code` 世界 👩‍💻 e\u{301} ｶﾞ\n\n> quote\n\n- item\n\n| A | B |\n| - | - |\n| C | D |\n\n```diff\n+ added\n- removed\n context\n```\n\n```rust\nlet answer = 42;\n```";
+        for name in crate::theme::data::names(std::path::Path::new("/dev/null")) {
+            let theme = Theme::named(
+                ColorTier::TrueColor,
+                &name,
+                std::path::Path::new("/dev/null"),
+            )
+            .unwrap();
+            for width in [1, 4, 5, 28, 80, 140] {
+                let mut renderer = MarkdownRenderer::new();
+                renderer.update("paint", source, true, width);
+                for top in [
+                    0,
+                    1,
+                    renderer.row_count() / 2,
+                    renderer.row_count(),
+                    usize::MAX,
+                ] {
+                    let rows = top..top.saturating_add(9);
+                    let area = Rect::new(2, 1, width as u16, 9);
+                    let bounds = Rect::new(0, 0, width as u16 + 2, 10);
+                    let mut actual = Buffer::empty(bounds);
+                    let mut expected = actual.clone();
+                    renderer.render_rows_themed(rows.clone(), area, &mut actual, &theme.palette);
+                    let lines = renderer.visible_rows_themed(rows, &theme.palette);
+                    for (i, mut line) in lines.lines.into_iter().enumerate() {
+                        if theme.palette.tier == ColorTier::NoColor {
+                            line.style = theme.palette.mono_style(line.style);
+                            for span in &mut line.spans {
+                                span.style = theme.palette.mono_style(span.style);
+                            }
+                        }
+                        line.render(
+                            Rect::new(area.x, area.y + i as u16, area.width, 1),
+                            &mut expected,
+                        );
+                    }
+                    assert_eq!(actual, expected, "theme={name} width={width} top={top}");
+                }
+            }
+        }
     }
 }

@@ -4,7 +4,113 @@ All notable changes to Squad will be documented in this file, following
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.8.0] - 2026-12-02
+
+Squad started as a room where models debate. In 0.8.0 it helps you finish a plan: make a complete plan, pick a winner, find every reason it will fail, fix those, and save the PRD. A start menu asks what you are here for. It has three choices: Build a plan, Break something, and Just chat. After every contest, a **Now what?** menu suggests the next step (Tournament, then Blow it up, Patch the holes, Negative Nancy, and Write the PRD), and you can write the PRD at any point. Back to the room and Ctrl+C exit stay visible. Expert mode (Ctrl+G) turns the guidance off, puts each decision on one line, and keeps every existing command working. Negative Nancy (also `$why_it_fails`) has every model list all the reasons the plan will fail, then the plan is revised and attacked again. Squad ships 19 colour themes, chosen with `/theme`. Five direct MCP review tools expose the same contests. Among those tools, only Negative Nancy and Grill accept a rounds setting, both defaulting to three.
+
+### Upgrade note
+
+- The first start of v0.8.0 upgrades the database schema from version 23 to 26 in one step, with no downgrade path. A v0.7.0 build cannot open an upgraded database. Copy your data directory before upgrading.
+
+### Added and changed
+
+- Keep live status lines clear of overlays, refresh rejected-key guidance on edits, and carry attack authors through patched-plan risks while omitting unknown attribution.
+
+- Render saved readers and expanded review reports with the shared Markdown layout, preserving cached wrapping and live theme styles.
+
+- Replace exhausted single-member format failures automatically; identify cut-off patches and request a shorter complete answer. Retry names the next member.
+- Price Nancy attacks per member and omit repeated evidence from attack prompts; offer a computed cheaper roster within the remaining daily limit. Defer catalog-only menu prices until material is quoted.
+- Recover PRD completion criteria without consensus, disclose criteria not agreed by the squad, and save finished documents with `-prd.md` while keeping partial filenames separate.
+- Advance the guided chain with Enter through saved PRD, reading and return; keep rejected critiques in details, name unchallenged vectors, and scope failure notices to their step with readable PRD retry guidance.
+
+- Hide internal cache roots in result locators, avoid repeated PRD overviews, distinguish free scan consent from paid estimates, and reflow live theme previews with concise result summaries and one scoped completion hint row. Name MCP attack, revision and ruling stages without inflating the requested round count.
+
+- Show committed tournament judging results, scope footer actors and clocks to current work, restore settled Patch recovery menus on resume, and keep retry hints executable. Retire waiting rows when debates, replays and votes end.
+- Preserve failed judge calls as billable history while allowing an explicit replacement to take the unique judging slot; current and completed judge slots remain unique.
+
+- Quote saved follow-ups with the admission planner's likely and maximum costs; price Blow it up members individually, offer a computed affordable roster, and allow an explicit limit increase for today.
+- Fail over single-member chain steps to session-ranked room models after provider failures, retain failure events, skip recent failures, and keep paid replacements within the original quote and daily limit.
+- Keep model recovery scans in the picker when a configured model disappeared, including rooms started without ping or catalog updates; canceling setup after a stale binding keeps room recovery open, while startup errors retain a non-zero exit status.
+
+- Ask once for a shorter complete tournament plan when an answer exceeds the encoded-byte allowance; record exhausted oversized answers as rejected entries instead of completed placeholder plans.
+
+- Keep result-menu rows to keys, labels and prices, with wrapped selected details; keep picker Help and Quit on one footer row. Theme previews, restore and keep clear the terminal diff buffer and recolour retained report rows in one draw.
+
+- Use human room titles, collapse saved follow-up material into readable evidence cards, and fit expert action strips on one row from 80 columns with `?` for the full list.
+
+- Open saved results with their title; keep PRD input ledgers out of the deliverable, summarize addressed and open risks near the end, and collapse provenance. Keep the populated room visible during theme preview, shorten result paths, and transfer setup directly into the room without a shell flash.
+
+- Carry typed patch validation metadata and server-issued finding IDs; reject quoted or ambiguous embedded JSON answers.
+- Disclose participant fallback judges, exclude their own findings from the ruling, preserve those as “Unruled, kept”, and price fallback reasoning at judge effort.
+- Share attempt limits between leases, executor retries and watchdog settlement, preserving admitted tournament and census retries.
+- Confine MCP file reviews to safe project roots, refuse credential and binary files, redact the provider key before prompting, and require fresh spending approval for suggested follow-ups. Label failed and partial reviews with their terminal reason. Isolate HTTP tasks by session and bound retained task results by count and age.
+- Check strict contest ballots after startup ping; cache ready, shaky and not-ready results for seven days and include paid checks in approved scan estimates.
+- Add versioned catalog proof metadata and `squad catalog prove --free|--cheap|<model ids>`, with paid budget guards and a JSON merge patch for review.
+- Prefer ready or proven models in setup, explain shaky models, fold not-ready models behind expert mode, and confirm risky contest rosters with swapping preselected. Show readiness in models and doctor.
+
+- Reduce transcript frame allocations by painting cached Markdown with borrowed spans, preparing headers once and sanitizing only clean streaming suffixes; preserve existing cells, wrapping and themes.
+- Keep quiet rooms free of redraws and terminal writes; batch input and resize events, wake visible timers at their own cadence, and buffer terminal output once per frame.
+
+- Recommend cause-specific recovery for missing judges, rejected keys and context refusals; mark unchanged Retry unavailable with its reason. Offer Save recovery only after a save fails, align letter keys above nine rows, and reserve accounting-only wait instructions for idle providers.
+- Repair unusable or malformed attack, rebuttal, ruling and patch answers once with explicit examples, then disclose forfeits and answer counts. Retry failed rulings with a fallback judge, retain unruled findings for Patch, and end attack steps with no work left in flight. Resume clocks exclude time spent offline.
+- Settle expired provider failures and abandoned work across contest steps; a watchdog releases stalled barriers instead of leaving the room waiting forever.
+
+- Show remaining findings and saved reports above every result menu, with a local report reader and the same actions in guided and expert forms. Follow the suggested plan trail, keep guidance preselected at the expert offer, and name the room/exit controls consistently.
+- Stop showing provider working clocks for completed contests, even while the final presence update is pending.
+- Consolidate voting counts with the current vote clock; make F7 status details scrollable. Explain provider authentication, timeout and connection failures in result summaries. Raise dark and mono quiet-text contrast without terminal DIM.
+
+- Label provider clocks per attempt, reset them on attempt changes and exclude terminal execution from activity while billing settles. Compact room notices into one exceptional row with F7 details. Paid admission defaults to Cancel (Enter/Esc); literal Y approves. Preserve separate recovery paragraphs.
+
+- Keep next steps ready after standalone Forge, Forecast, Decide, Rank, Readback and Negotiate runs: write the PRD from the saved result, or run the original task again with its inputs and models.
+- Keep all next-step options visible for large plans. Follow-ups load the champion’s final plan from storage; Forge loads all final entries. Confirmations name the source and word count. Unavailable actions explain why and offer model selection, a labelled summary or back.
+- Keep guided choices and the original material after an admission refusal. Cancel returns to the door; Edit returns to the material step, including after choosing different models.
+- Keep theme-picker help and exit discoverable: F1 restores the previous palette and opens command help; show Ctrl+C exit alongside preview, keep and restore.
+
+- Add familiar editor colour themes with credited upstream palettes: Dracula, Gruvbox dark/light, Nord, Catppuccin Mocha/Latte, Solarized dark/light, Tokyo Night, One Dark, Monokai, Rosé Pine, Everforest dark, Kanagawa and GitHub dark/light.
+- Add `/theme` and a command-palette picker with live preview, Enter to save and Esc to restore. `--theme`, `SQUAD_THEME` and the saved setting choose a palette; terminal background detection remains automatic on first run.
+- Add `squad theme list` and `squad theme new <name> --from <built-in>` plus semantic TOML theme files, inheritance and recoverable file/line diagnostics. Keep the original dark/light/mono rendering and map new themes safely to true colour, 256 or 16 colours.
+- Show a suggested path and aligned icon column in grouped result menus, using semantic heading, trail and icon colours.
+- Audit every editor theme's role pairs and member colours for contrast, and add `scripts/onramp-evidence.py --themes` with an 80×24 screenshot grid.
+- MCP requires explicit catalog model IDs: unresolved `~` selectors are refused before unquoted generation probes, with the exact settings and configuration/retry steps.
+
+- Expose Negative Nancy, Blow It Up, peer-voted tournaments, Grill and Forge as direct MCP review tools with bounded paid authorization, free-only defaults, confined file inputs, structured results and chainable saved reports.
+- Emit contest progress and honor request/task cancellation through core reservation cleanup; support the tasks extension available in the pinned rmcp 3.11.0.
+- Add `--mcp-http` with generated private bearer credentials and explicit non-loopback opt-in, retaining stdio and Streamable HTTP.
+- Write the PRD from any result, or keep improving the plan. Group next steps into Keep going and Finish; recommend Patch after findings and Nancy after a patch. Saved PRDs preselect their reader, with attacks, revision and return-to-room actions also available.
+- Resume PRD drafting without starting it again, and revise a PRD that was started on its own.
+- Remember each plan’s saved files, current version and finding dispositions across quit/resume. PRDs use the latest plan, fixed and surviving reasons, accepted risks and original question in fresh context; the confirmation names the inputs and price. New plans start separate chains.
+- Detect macOS terminal loss during startup as well as room use; support Darwin terminal-loss fixtures without TIOCNOTTY, use native wizard config paths, and preserve the user's saved-plan directory spelling.
+- Fix BSD shell portability in the offline launcher and soak script; release provider fixture reactors at fixture teardown and warn about small open-file limits with a shell fix.
+- Document the macOS gate runner and its bounded reusable build cache.
+
+- Keep long rooms lighter by retaining at most 512 Markdown layouts and combining adjacent text with the same style. Older messages rebuild when visited; history, search and source anchors remain available.
+- Use at most four asynchronous worker threads by default on many-core machines, reducing spare allocator memory while keeping all members concurrent. `TOKIO_WORKER_THREADS` remains an explicit override.
+- Add offline memory-growth and terminal-timing checks, with pauses recorded when builds or low available RAM interrupt measurement.
+
+- Show a preselected “Now what?” menu when any contest completes, fails, stops or is cancelled. Save results automatically, reuse prior saves, and offer applicable follow-ups with material-specific price previews and normal budget admission.
+- Chain attacks, champion revisions, Forge, PRD, rematches and champion chat using isolated contexts and suffixed result files. Negative Nancy is available in the Break door and after saved results.
+- Use the same numbered choices, letter keys, back controls and compact expert lines throughout guidance. Existing commands, help and the palette remain available.
+
+- Guided start menu: Build a plan, Break something, or Just chat, followed by mode descriptions, material input and participant selection through the existing admission path. Every step has a back control and a route to normal commands.
+- Persisted expert mode with Ctrl+G, a command-palette entry, `--expert` / `--guided` overrides, a compact startup line and a one-time offer after three completed contests.
+- Group `$` suggestions by purpose. Leaving a result returns to the start menu in guided mode or the prompt in expert mode; Ctrl+C exits.
+- Add `$why_it_fails` as a plain alias for `$negative_nancy`, and explain the mode
+  beside its nickname in listings. Result headings use plain words.
+- Add Negative Nancy: the room lists only reasons a plan will fail, rewrites it once,
+  then attacks it again. Choose one to five rounds per half (three by default).
+- Keep repeated reasons together with who raised them and when. Show which reasons
+  the rewrite addressed, which survived, and which appeared afterward. Save the
+  complete rewritten plan and report beside a saved input, or in the session results.
+- Show the cost estimate and reservation, retain off-task replies after one reminder,
+  explain missing replies, and resume unfinished reviews after quitting.
+- Patch Nancy’s revised plan against its surviving findings. Keep existing rooms and queued follow-ups when upgrading either v0.8 development database.
+
+### Fixed
+
+- Preserve eliminated differential row colours through formatted Markdown, including wrapped text, inline code and table cells.
+- Name exhausted rate-limit failures as HTTP 429 in live and restored result menus, with retry-after guidance.
+- Print a copyable setup command for the actual built binary, including custom Cargo target directories and paths containing spaces.
+- CI: the `rust` job now installs cargo-nextest 0.9.152 itself (prebuilt binary, `cargo install` fallback, skipped when already present), so a brand-new self-hosted runner or a hosted runner no longer fails with "no such command: nextest".
 
 ## [0.7.0] - 2026-12-01
 
@@ -242,7 +348,7 @@ Read these if you are coming from 0.6.0.
 - Colour depth: `COLORTERM=truecolor|24bit` selects true colour, a TERM with 16 or fewer colours (`xterm-16color`, `linux`, `vt100`, `screen`…) selects the ANSI-16 mapping, and any other TERM gets the 256-colour palette. RGB is never emitted below true colour.
 - `NO_COLOR` with an empty value no longer disables colour (only a non-empty value does, as documented). `SQUAD_THEME=mono` is the same as `NO_COLOR`; focus, severity and identity then rely on bold, reverse, dim and the nick text.
 - Calmer bottom of the screen: the input rule is dim and only its label carries the accent, the outcome bar has one bold row, and the notice hint no longer shouts. No layout or wording changed.
-- `/save` writes an answer-first artifact for all eighteen modes: a title (mode and topic), a one-paragraph result, the full deliverable, how it was produced (members, judge, rounds, cost, date, session) and an appendix with the evidence and IDs. JSON is rendered as tables and lists, nothing before the appendix carries a UUID, and a stopped or failed contest is labelled `PARTIAL — stopped before completion` at the top. A saved Survey is about 80 lines of result instead of a transcript.
+- `/save` writes an answer-first artifact for all modes available in that release: a title (mode and topic), a one-paragraph result, the full deliverable, how it was produced (members, judge, rounds, cost, date, session) and an appendix with the evidence and IDs. JSON is rendered as tables and lists, nothing before the appendix carries a UUID, and a stopped or failed contest is labelled as a partial result at the top. A saved Survey is about 80 lines of result instead of a transcript.
 - Saved files are named from the contest's own topic in every mode (Debate, Crosscheck and PRD used to fall back to the mode name), and the acknowledgement says what was saved: `Saved Survey result (38 lines) → /abs/path`.
 - The first line of `/export` and of `/save` output says which one it is and how to get the other. `/export` is still the complete transcript and evidence.
 
@@ -335,7 +441,7 @@ Read these if you are coming from 0.6.0.
 - Search says what it could not find (`No matches for "dns" · edit or Esc`) and its hint lists every navigation key from the key table: `Enter/Down Next · Up/Shift+Enter Prev · Esc Close`.
 - Every CLI failure now prints one sentence, a `Fix:` line and no raw debug text (`Some(..)`, `os error N`, `Http(503)`). A catalog outage explains the cause, that it is usually temporary, the exact retry command and `squad doctor --online`. A table test covers every error code.
 - Leaving the TUI prints one tidy line, `Resume this session: squad -r <short-id> · a bare squad starts a new one.`, and a failed launch no longer prints a resume line.
-- Reports lead with the answer across all eighteen modes. Terminal diagnostics collapse behind Details, stale Census stop guidance is gone, and Readback recaps its open items.
+- Reports lead with the answer across all modes available in that release. Terminal diagnostics collapse behind Details, stale Census stop guidance is gone, and Readback recaps its open items.
 - `/save` saves the latest stopped or failed contest itself, by ID, with partial labels and an acknowledgement that names its prompt. A stopped question-first contest saves from its collected answers and never falls back to an older result.
 - Context help follows visible settings and message actions before expanded details, composer help includes the current mode and phase, and F1 explains armed stops. Human-step help keeps the pending question, choices, outcome labels and valid answer syntax. Debug and participant help explain F12 counters and budget spent, pending reserves, remaining funds and unknown costs.
 - Cache prepared terminal reports by contest state version, report revision, width and Details state; expose an export preparation counter for regression checks.

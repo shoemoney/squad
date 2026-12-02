@@ -264,7 +264,7 @@ fn prose_wraps_at_words_across_style_spans() {
         lines[1]
             .spans
             .iter()
-            .find(|s| s.content == "r")
+            .find(|s| s.content.starts_with("respon"))
             .unwrap()
             .style
             .fg,
@@ -274,7 +274,7 @@ fn prose_wraps_at_words_across_style_spans() {
         lines[1]
             .spans
             .iter()
-            .find(|s| s.content == "v")
+            .find(|s| s.content.ends_with("siveness"))
             .unwrap()
             .style
             .fg,
@@ -347,5 +347,32 @@ fn fitting_blocks_reuse_wrapped_rows_but_narrowing_reflows_code_tabs_and_prose()
             fresh.visible_rows(0..usize::MAX),
             "width={width}"
         );
+    }
+}
+
+#[test]
+fn sanitized_prefix_append_matches_fresh_for_split_terminal_controls() {
+    for source in [
+        "clean **text** 世界\n\nnext",
+        "clean\r\nnext\rline",
+        "clean\u{1b}[31mred\u{1b}[0m\n\nnext",
+        "clean\u{1b}]0;hidden\u{1b}\\visible",
+        "clean\u{9d}hidden\u{9c}visible\n\nnext",
+        "clean\u{1b}Ppayload\u{7}visible",
+        "clean\u{1b}(Bvisible\n\nnext",
+        "clean\u{0}\u{7}\u{9b}31mvisible",
+    ] {
+        let mut incremental = MarkdownRenderer::new();
+        for end in source.char_indices().map(|(i, _)| i).chain([source.len()]) {
+            incremental.update("same", &source[..end], false, 24);
+            let mut fresh = MarkdownRenderer::new();
+            fresh.update("same", &source[..end], false, 24);
+            assert_eq!(incremental.source(), sanitize(&source[..end]));
+            assert_eq!(
+                incremental.visible_rows(0..usize::MAX),
+                fresh.visible_rows(0..usize::MAX),
+                "source={source:?} end={end}"
+            );
+        }
     }
 }

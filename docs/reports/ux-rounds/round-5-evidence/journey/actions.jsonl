@@ -1,0 +1,329 @@
+{"time": 1796026045.3567, "action": "start", "scenario": ["happy"], "size": "80x24", "members": 12}
+{"time": 1796026047.4124928, "action": "capture", "name": "first-screen"}
+{"time": 1796026047.4575229, "action": "X11 keys", "keys": ["F1"], "keystrokes": 1}
+{"time": 1796026054.047158, "action": "capture", "name": "first-screen-80"}
+{"time": 1796026054.185954, "action": "capture", "name": "help-first"}
+{"time": 1796026054.2136686, "action": "CLI", "args": ["--help"], "exit": 0}
+{"time": 1796026054.2556577, "action": "CLI", "args": ["doctor"], "exit": 0}
+{"time": 1796026071.0845213, "action": "capture", "name": "first-screen-real"}
+{"time": 1796026071.1308365, "action": "X11 keys", "keys": ["F1"], "keystrokes": 1}
+{"time": 1796026071.4919815, "action": "capture", "name": "help-first"}
+{"time": 1796026077.9969518, "action": "keys", "keys": ["Escape", "F1"], "keystrokes": 2}
+{"time": 1796026078.0539553, "action": "capture", "name": "help"}
+{"time": 1796026078.0925019, "action": "CLI", "args": ["mcp", "--help"], "exit": 0}
+{"time": 1796026078.1209078, "action": "CLI", "args": ["send", "--help"], "exit": 0}
+{"time": 1796026078.1495402, "action": "CLI", "args": ["export", "--help"], "exit": 0}
+{"time": 1796026078.1772163, "action": "CLI", "args": ["models", "--help"], "exit": 0}
+{"time": 1796026078.2042859, "action": "CLI", "args": ["sessions", "--help"], "exit": 0}
+{"time": 1796026078.2319577, "action": "CLI", "args": ["doctor", "--help"], "exit": 0}
+{"time": 1796026078.2587895, "action": "CLI", "args": ["help", "--help"], "exit": 2}
+{"time": 1796026082.3547466, "action": "keys", "keys": ["C-u"], "keystrokes": 1}
+{"time": 1796026082.3795004, "action": "keys", "keys": ["F1"], "keystrokes": 1}
+{"time": 1796026082.7424526, "action": "capture", "name": "help-open"}
+{"time": 1796026095.6417968, "action": "X11 keys", "keys": ["Escape"], "keystrokes": 1}
+{"time": 1796026095.8696287, "action": "literal", "text": "$", "keystrokes": 1}
+{"time": 1796026095.9283824, "action": "capture", "name": "mode-menu"}
+{"time": 1796026100.15798, "action": "keys", "keys": ["Tab"], "keystrokes": 1}
+{"time": 1796026100.1829998, "action": "keys", "keys": ["F1"], "keystrokes": 1}
+{"time": 1796026100.4445271, "action": "capture", "name": "debate-help"}
+{"time": 1796026105.9725182, "action": "keys", "keys": ["Escape"], "keystrokes": 1}
+{"time": 1796026106.0995646, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026106.3607442, "action": "capture", "name": "debate-insert"}
+{"time": 1796026106.3861063, "action": "keys", "keys": ["F1"], "keystrokes": 1}
+{"time": 1796026106.648062, "action": "capture", "name": "debate-insert-help"}
+{"time": 1796026111.151361, "action": "keys", "keys": ["Tab"], "keystrokes": 1}
+{"time": 1796026111.2096677, "action": "capture", "name": "help-index"}
+{"time": 1796026111.2339685, "action": "literal", "text": "debate", "keystrokes": 6}
+{"time": 1796026111.2912772, "action": "capture", "name": "help-index-filter"}
+{"time": 1796026117.078438, "action": "literal", "text": "/debate", "keystrokes": 7}
+{"time": 1796026117.101595, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026117.3636992, "action": "capture", "name": "help-debate-topic"}
+{"time": 1796026121.0634546, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026121.1903875, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026123.2577531, "action": "capture", "name": "debate-progress"}
+{"time": 1796026129.0349908, "action": "literal", "text": "@member0 @member1", "keystrokes": 17}
+{"time": 1796026129.0792756, "action": "X11 keys", "keys": ["Return"], "keystrokes": 1}
+{"time": 1796026132.1450446, "action": "capture", "name": "debate-finished"}
+{"time": 1796026132.1697657, "action": "literal", "text": "/save", "keystrokes": 5}
+{"time": 1796026132.1938736, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026132.5599544, "action": "capture", "name": "debate-save"}
+{"time": 1796026138.5041733, "action": "keys", "keys": ["Escape"], "keystrokes": 1}
+{"time": 1796026138.529073, "action": "keys", "keys": ["C-p"], "keystrokes": 1}
+{"time": 1796026138.5545785, "action": "literal", "text": "tournament", "keystrokes": 10}
+{"time": 1796026138.610234, "action": "capture", "name": "palette-tournament"}
+{"time": 1796026138.6354554, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026138.699363, "action": "capture", "name": "tournament-draft"}
+{"time": 1796026145.093863, "action": "literal", "text": " Propose a service", "keystrokes": 18}
+{"time": 1796026145.1187286, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026153.1826794, "action": "capture", "name": "tournament-finished"}
+{"time": 1796026153.2069063, "action": "literal", "text": "/save", "keystrokes": 5}
+{"time": 1796026153.2318196, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026153.4953945, "action": "capture", "name": "tournament-save"}
+{"time": 1796026165.4579413, "action": "keys", "keys": ["Escape"], "keystrokes": 1}
+{"time": 1796026165.4816592, "action": "literal", "text": "/export tournament", "keystrokes": 18}
+{"time": 1796026165.5064273, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026165.7697475, "action": "capture", "name": "export-tournament"}
+{"time": 1796026165.7945, "action": "keys", "keys": ["Escape"], "keystrokes": 1}
+{"time": 1796026165.8261666, "action": "resize", "size": ["140", "42"]}
+{"time": 1796026166.2187762, "action": "capture", "name": "wide"}
+{"time": 1796026173.166944, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026173.19106, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026173.481468, "action": "capture", "name": "export-saved"}
+{"time": 1796026173.5070295, "action": "keys", "keys": ["Escape"], "keystrokes": 1}
+{"time": 1796026173.5309944, "action": "keys", "keys": ["C-u"], "keystrokes": 1}
+{"time": 1796026173.5704417, "action": "literal", "text": "@all JOURNEY-000 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026173.594264, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026173.818832, "action": "literal", "text": "@all JOURNEY-001 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026173.843887, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026174.0688329, "action": "literal", "text": "@all JOURNEY-002 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026174.0929546, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026174.3184845, "action": "literal", "text": "@all JOURNEY-003 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026174.3417592, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026174.5662956, "action": "literal", "text": "@all JOURNEY-004 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026174.5922146, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026174.8166883, "action": "literal", "text": "@all JOURNEY-005 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026174.8412395, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026175.0679705, "action": "literal", "text": "@all JOURNEY-006 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026175.0932214, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026175.3185368, "action": "literal", "text": "@all JOURNEY-007 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026175.3424652, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026175.5661702, "action": "literal", "text": "@all JOURNEY-008 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026175.5901868, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026175.8140342, "action": "literal", "text": "@all JOURNEY-009 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026175.8381793, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026176.0634046, "action": "literal", "text": "@all JOURNEY-010 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026176.088658, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026176.3133533, "action": "literal", "text": "@all JOURNEY-011 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026176.3383334, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026176.5621343, "action": "literal", "text": "@all JOURNEY-012 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026176.586241, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026176.8109465, "action": "literal", "text": "@all JOURNEY-013 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026176.8348844, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026177.0610619, "action": "literal", "text": "@all JOURNEY-014 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026177.0887454, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026177.3131804, "action": "literal", "text": "@all JOURNEY-015 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026177.3362288, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026177.5605452, "action": "literal", "text": "@all JOURNEY-016 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026177.5840669, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026177.8098092, "action": "literal", "text": "@all JOURNEY-017 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026177.8349888, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026178.0593781, "action": "literal", "text": "@all JOURNEY-018 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026178.0857358, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026178.310527, "action": "literal", "text": "@all JOURNEY-019 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026178.3360083, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026178.5628548, "action": "literal", "text": "@all JOURNEY-020 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026178.5890086, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026178.814878, "action": "literal", "text": "@all JOURNEY-021 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026178.841041, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026179.0671365, "action": "literal", "text": "@all JOURNEY-022 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026179.0923293, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026179.3172286, "action": "literal", "text": "@all JOURNEY-023 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026179.3415642, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026179.565987, "action": "literal", "text": "@all JOURNEY-024 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026179.5900776, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026179.8156419, "action": "literal", "text": "@all JOURNEY-025 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026179.8408487, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026180.0667503, "action": "literal", "text": "@all JOURNEY-026 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026180.0950565, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026180.3223617, "action": "literal", "text": "@all JOURNEY-027 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026180.3497536, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026180.5757139, "action": "literal", "text": "@all JOURNEY-028 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026180.6020854, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026180.8268209, "action": "literal", "text": "@all JOURNEY-029 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026180.8535318, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026181.0794835, "action": "literal", "text": "@all JOURNEY-030 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026181.1044345, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026181.3292122, "action": "literal", "text": "@all JOURNEY-031 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026181.3538191, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026181.5794008, "action": "literal", "text": "@all JOURNEY-032 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026181.6050045, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026181.831223, "action": "literal", "text": "@all JOURNEY-033 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026181.8567867, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026182.0835953, "action": "literal", "text": "@all JOURNEY-034 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026182.10915, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026182.335206, "action": "literal", "text": "@all JOURNEY-035 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026182.3590214, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026182.5828772, "action": "literal", "text": "@all JOURNEY-036 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026182.6068037, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026182.831417, "action": "literal", "text": "@all JOURNEY-037 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026182.8558588, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026183.0812175, "action": "literal", "text": "@all JOURNEY-038 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026183.106186, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026183.3310041, "action": "literal", "text": "@all JOURNEY-039 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026183.3563306, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026189.651647, "action": "capture", "name": "large-room"}
+{"time": 1796026189.6761775, "action": "keys", "keys": ["C-f"], "keystrokes": 1}
+{"time": 1796026189.7009308, "action": "literal", "text": "JOURNEY-000", "keystrokes": 11}
+{"time": 1796026189.785668, "action": "capture", "name": "search-old"}
+{"time": 1796026189.8112671, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026189.8976512, "action": "capture", "name": "search-jump"}
+{"time": 1796026189.922826, "action": "keys", "keys": ["Escape"], "keystrokes": 1}
+{"time": 1796026189.9462938, "action": "keys", "keys": ["PageUp"], "keystrokes": 1}
+{"time": 1796026190.0340884, "action": "capture", "name": "page-up"}
+{"time": 1796026213.2294757, "action": "keys", "keys": ["End"], "keystrokes": 1}
+{"time": 1796026213.2532797, "action": "keys", "keys": ["C-u"], "keystrokes": 1}
+{"time": 1796026213.2897065, "action": "keys", "keys": ["C-u"], "keystrokes": 1}
+{"time": 1796026213.3148565, "action": "literal", "text": "@all JOURNEY-040 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026213.4892845, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026214.065087, "action": "keys", "keys": ["C-u"], "keystrokes": 1}
+{"time": 1796026214.0902169, "action": "literal", "text": "@all JOURNEY-041 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026214.2647915, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026214.8391423, "action": "keys", "keys": ["C-u"], "keystrokes": 1}
+{"time": 1796026214.8631792, "action": "literal", "text": "@all JOURNEY-042 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026215.0373287, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026215.6134593, "action": "keys", "keys": ["C-u"], "keystrokes": 1}
+{"time": 1796026215.6394923, "action": "literal", "text": "@all JOURNEY-043 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026215.8136077, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026216.3879178, "action": "keys", "keys": ["C-u"], "keystrokes": 1}
+{"time": 1796026216.411906, "action": "literal", "text": "@all JOURNEY-044 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026216.5881467, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026217.1656334, "action": "keys", "keys": ["C-u"], "keystrokes": 1}
+{"time": 1796026217.197113, "action": "literal", "text": "@all JOURNEY-045 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026217.3716512, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026217.9462674, "action": "keys", "keys": ["C-u"], "keystrokes": 1}
+{"time": 1796026217.9712317, "action": "literal", "text": "@all JOURNEY-046 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026218.1461804, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026218.7220726, "action": "keys", "keys": ["C-u"], "keystrokes": 1}
+{"time": 1796026218.7476757, "action": "literal", "text": "@all JOURNEY-047 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026218.9221473, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026219.4958298, "action": "keys", "keys": ["C-u"], "keystrokes": 1}
+{"time": 1796026219.5216665, "action": "literal", "text": "@all JOURNEY-048 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026219.696828, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026220.2712128, "action": "keys", "keys": ["C-u"], "keystrokes": 1}
+{"time": 1796026220.295601, "action": "literal", "text": "@all JOURNEY-049 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026220.4698486, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026221.0442338, "action": "keys", "keys": ["C-u"], "keystrokes": 1}
+{"time": 1796026221.0692525, "action": "literal", "text": "@all JOURNEY-050 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026221.243643, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026221.8177695, "action": "keys", "keys": ["C-u"], "keystrokes": 1}
+{"time": 1796026221.8415518, "action": "literal", "text": "@all JOURNEY-051 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026222.0171638, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026222.5915132, "action": "keys", "keys": ["C-u"], "keystrokes": 1}
+{"time": 1796026222.615676, "action": "literal", "text": "@all JOURNEY-052 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026222.791825, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026223.3656118, "action": "keys", "keys": ["C-u"], "keystrokes": 1}
+{"time": 1796026223.3910782, "action": "literal", "text": "@all JOURNEY-053 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026223.565889, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026224.1400135, "action": "keys", "keys": ["C-u"], "keystrokes": 1}
+{"time": 1796026224.1638763, "action": "literal", "text": "@all JOURNEY-054 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026224.3381758, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026224.912861, "action": "keys", "keys": ["C-u"], "keystrokes": 1}
+{"time": 1796026224.9376464, "action": "literal", "text": "@all JOURNEY-055 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026225.1115866, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026225.6863914, "action": "keys", "keys": ["C-u"], "keystrokes": 1}
+{"time": 1796026225.7107942, "action": "literal", "text": "@all JOURNEY-056 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026225.8854613, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026226.4593542, "action": "keys", "keys": ["C-u"], "keystrokes": 1}
+{"time": 1796026226.4832602, "action": "literal", "text": "@all JOURNEY-057 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026226.6600285, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026227.2343066, "action": "keys", "keys": ["C-u"], "keystrokes": 1}
+{"time": 1796026227.2580373, "action": "literal", "text": "@all JOURNEY-058 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026227.4326327, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026228.0063944, "action": "keys", "keys": ["C-u"], "keystrokes": 1}
+{"time": 1796026228.0303748, "action": "literal", "text": "@all JOURNEY-059 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026228.2043543, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026228.7785206, "action": "keys", "keys": ["C-u"], "keystrokes": 1}
+{"time": 1796026228.8046021, "action": "literal", "text": "@all JOURNEY-060 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026228.9815118, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026229.5569525, "action": "keys", "keys": ["C-u"], "keystrokes": 1}
+{"time": 1796026229.580951, "action": "literal", "text": "@all JOURNEY-061 Please explain software testing.", "keystrokes": 49}
+{"time": 1796026229.754785, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026241.2779453, "action": "keys", "keys": ["C-u"], "keystrokes": 1}
+{"time": 1796026241.3012836, "action": "literal", "text": "unfinished draft", "keystrokes": 16}
+{"time": 1796026241.3249192, "action": "keys", "keys": ["Up"], "keystrokes": 1}
+{"time": 1796026241.6144578, "action": "capture", "name": "history-previous"}
+{"time": 1796026241.6397374, "action": "keys", "keys": ["Escape"], "keystrokes": 1}
+{"time": 1796026241.9275677, "action": "capture", "name": "history-draft-restored"}
+{"time": 1796026241.9532123, "action": "keys", "keys": ["C-u"], "keystrokes": 1}
+{"time": 1796026241.9792275, "action": "bracketed paste", "text": "line one\nline two\nline three", "keystrokes": 1}
+{"time": 1796026242.365722, "action": "capture", "name": "multiline-paste"}
+{"time": 1796026242.3905845, "action": "keys", "keys": ["C-j"], "keystrokes": 1}
+{"time": 1796026242.4142134, "action": "literal", "text": "line four", "keystrokes": 9}
+{"time": 1796026242.7006593, "action": "capture", "name": "multiline-edit"}
+{"time": 1796026251.8389788, "action": "keys", "keys": ["C-p"], "keystrokes": 1}
+{"time": 1796026251.8638105, "action": "literal", "text": "Ctrl+J", "keystrokes": 6}
+{"time": 1796026252.1490166, "action": "capture", "name": "palette-key-search"}
+{"time": 1796026252.1746964, "action": "keys", "keys": ["C-u"], "keystrokes": 1}
+{"time": 1796026252.19878, "action": "literal", "text": "theme", "keystrokes": 5}
+{"time": 1796026252.4801989, "action": "capture", "name": "palette-theme"}
+{"time": 1796026252.5054536, "action": "keys", "keys": ["Escape"], "keystrokes": 1}
+{"time": 1796026252.529102, "action": "keys", "keys": ["C-a", "Backspace"], "keystrokes": 2}
+{"time": 1796026252.554286, "action": "keys", "keys": ["F6"], "keystrokes": 1}
+{"time": 1796026252.5778897, "action": "keys", "keys": ["F1"], "keystrokes": 1}
+{"time": 1796026252.86546, "action": "capture", "name": "transcript-help"}
+{"time": 1796026261.7623122, "action": "keys", "keys": ["Escape"], "keystrokes": 1}
+{"time": 1796026261.7866342, "action": "keys", "keys": ["Up"], "keystrokes": 1}
+{"time": 1796026262.0787547, "action": "capture", "name": "selected-message"}
+{"time": 1796026262.1049492, "action": "literal", "text": "q", "keystrokes": 1}
+{"time": 1796026281.736625, "action": "capture", "name": "resumed"}
+{"time": 1796026281.7629406, "action": "keys", "keys": ["Escape"], "keystrokes": 1}
+{"time": 1796026281.7868934, "action": "keys", "keys": ["F6"], "keystrokes": 1}
+{"time": 1796026281.8111043, "action": "keys", "keys": ["Up"], "keystrokes": 1}
+{"time": 1796026281.835561, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026282.1252959, "action": "capture", "name": "message-actions"}
+{"time": 1796026290.3368306, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026290.3645384, "action": "literal", "text": "why", "keystrokes": 3}
+{"time": 1796026290.6543121, "action": "capture", "name": "quote-composer"}
+{"time": 1796026290.6794178, "action": "keys", "keys": ["C-p"], "keystrokes": 1}
+{"time": 1796026290.7039902, "action": "literal", "text": "newline", "keystrokes": 7}
+{"time": 1796026290.728903, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026291.0185044, "action": "capture", "name": "palette-newline-runs"}
+{"time": 1796026291.0435815, "action": "keys", "keys": ["C-c"], "keystrokes": 1}
+{"time": 1796026291.4272456, "action": "capture", "name": "quit-resume-hint"}
+{"action": "create saved session", "index": 0, "command": "/tmp/squad-journey-hgtzw8ae/launch.sh", "keys": ["C-c"]}
+{"action": "create saved session", "index": 1, "command": "/tmp/squad-journey-hgtzw8ae/launch.sh", "keys": ["C-c"]}
+{"action": "create saved session", "index": 2, "command": "/tmp/squad-journey-hgtzw8ae/launch.sh", "keys": ["C-c"]}
+{"action": "create saved session", "index": 3, "command": "/tmp/squad-journey-hgtzw8ae/launch.sh", "keys": ["C-c"]}
+{"action": "create saved session", "index": 4, "command": "/tmp/squad-journey-hgtzw8ae/launch.sh", "keys": ["C-c"]}
+{"action": "create saved session", "index": 5, "command": "/tmp/squad-journey-hgtzw8ae/launch.sh", "keys": ["C-c"]}
+{"action": "create saved session", "index": 6, "command": "/tmp/squad-journey-hgtzw8ae/launch.sh", "keys": ["C-c"]}
+{"action": "create saved session", "index": 7, "command": "/tmp/squad-journey-hgtzw8ae/launch.sh", "keys": ["C-c"]}
+{"action": "create saved session", "index": 8, "command": "/tmp/squad-journey-hgtzw8ae/launch.sh", "keys": ["C-c"]}
+{"action": "create saved session", "index": 9, "command": "/tmp/squad-journey-hgtzw8ae/launch.sh", "keys": ["C-c"]}
+{"action": "create saved session", "index": 10, "command": "/tmp/squad-journey-hgtzw8ae/launch.sh", "keys": ["C-c"]}
+{"time": 1796026309.5763361, "action": "CLI", "args": ["sessions"], "exit": 0}
+{"action": "restart original room with SQUAD_THEME=light", "keys": []}
+{"time": 1796026323.0185032, "action": "capture", "name": "theme-light"}
+{"time": 1796026323.044301, "action": "keys", "keys": ["Escape"], "keystrokes": 1}
+{"time": 1796026323.0694988, "action": "keys", "keys": ["C-f"], "keystrokes": 1}
+{"time": 1796026323.0944812, "action": "literal", "text": "JOURNEY-000", "keystrokes": 11}
+{"time": 1796026323.4850764, "action": "capture", "name": "large-search-restored"}
+{"time": 1796026323.51086, "action": "keys", "keys": ["Escape"], "keystrokes": 1}
+{"time": 1796026323.536218, "action": "keys", "keys": ["C-p"], "keystrokes": 1}
+{"time": 1796026323.5628052, "action": "literal", "text": "session", "keystrokes": 7}
+{"time": 1796026323.8448303, "action": "capture", "name": "palette-sessions"}
+{"time": 1796026331.7366197, "action": "keys", "keys": ["Enter"], "keystrokes": 1}
+{"time": 1796026332.0172093, "action": "capture", "name": "palette-mouse-run"}
+{"time": 1796026332.0424798, "action": "keys", "keys": ["Escape"], "keystrokes": 1}
+{"time": 1796026332.0662787, "action": "keys", "keys": ["End"], "keystrokes": 1}
+{"time": 1796026332.357496, "action": "capture", "name": "theme-light-settled"}
+{"time": 1796026332.391371, "action": "resize", "size": ["80", "24"]}
+{"time": 1796026332.6603613, "action": "capture", "name": "large-room-80"}
+{"time": 1796026332.686936, "action": "keys", "keys": ["C-c"], "keystrokes": 1}
+{"action": "restart original room with SQUAD_THEME=mono", "keys": []}
+{"time": 1796026344.3570626, "action": "capture", "name": "theme-mono"}
+{"time": 1796026344.393963, "action": "keys", "keys": ["C-c"], "keystrokes": 1}
+{"time": 1796026344.4307342, "action": "CLI", "args": ["-r", "01a22b7e", "export", "--help"], "exit": 0}
+{"time": 1796026344.5226777, "action": "CLI", "args": ["doctor", "--online"], "exit": 1}
+{"time": 1796026360.3975942, "action": "CLI", "args": ["export", "room", "--help"], "exit": 0}
+{"time": 1796026360.4295907, "action": "CLI", "args": ["export", "debate", "--help"], "exit": 0}
+{"time": 1796026360.4600513, "action": "CLI", "args": ["export", "grill", "--help"], "exit": 0}
+{"time": 1796026360.4890337, "action": "CLI", "args": ["export", "tournament", "--help"], "exit": 0}
+{"time": 1796026360.5184662, "action": "CLI", "args": ["export", "census", "--help"], "exit": 0}
+{"time": 1796026360.5464966, "action": "CLI", "args": ["export", "crosscheck", "--help"], "exit": 0}
+{"time": 1796026360.575649, "action": "CLI", "args": ["export", "survey", "--help"], "exit": 0}
+{"time": 1796026360.601948, "action": "CLI", "args": ["export", "probe", "--help"], "exit": 0}
+{"time": 1796026360.6293561, "action": "CLI", "args": ["export", "forge", "--help"], "exit": 0}
+{"time": 1796026360.6571195, "action": "CLI", "args": ["export", "tune", "--help"], "exit": 0}
+{"time": 1796026360.68865, "action": "CLI", "args": ["export", "bass_ackwards_prd", "--help"], "exit": 0}
+{"time": 1796026360.7163858, "action": "CLI", "args": ["export", "forecast", "--help"], "exit": 0}
+{"time": 1796026360.7440975, "action": "CLI", "args": ["export", "decide", "--help"], "exit": 0}
+{"time": 1796026360.7714071, "action": "CLI", "args": ["export", "negotiate", "--help"], "exit": 0}
+{"time": 1796026360.7989852, "action": "CLI", "args": ["export", "blow_it_up", "--help"], "exit": 0}
+{"time": 1796026360.8260715, "action": "CLI", "args": ["export", "readback", "--help"], "exit": 0}
+{"time": 1796026360.8531432, "action": "CLI", "args": ["export", "debug", "--help"], "exit": 0}
+{"time": 1796026360.8799934, "action": "CLI", "args": ["export", "trace", "--help"], "exit": 0}
+{"time": 1796026360.9074621, "action": "CLI", "args": ["export", "rank", "--help"], "exit": 0}
+{"time": 1796026361.6429014, "action": "CLI", "args": ["-r", "01a22b7e", "export", "room", "-o", "/home/shoemoney/.t3/worktrees/Squad/docs-ux-round-5-journey-6bd6e7979d8b5a23/docs/reports/ux-rounds/round-5-evidence/journey/artifacts/full-room.md"], "exit": 0}
+{"time": 1796026367.8254638, "action": "CLI", "args": ["-r", "01a22b7e", "send", "@member0 CLI fixture check", "--json"], "exit": 0}
+{"action": "prescribed launcher smoke", "command": "scripts/offline-room.sh --run --scenario happy", "keys": ["C-c"]}

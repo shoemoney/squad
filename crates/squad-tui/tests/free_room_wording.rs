@@ -75,7 +75,13 @@ fn mixed_room_keeps_existing_budget_and_accounting_wording() {
         "{text}"
     );
     // Check the complete advice across its wrapping at 80 columns.
-    let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(text.contains("F7"));
+    let flat = app
+        .status_notices
+        .join(" ")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
     assert!(
         flat.contains(
             "Cost unknown: pending is a held reserve, unknown counts calls without a final cost."
@@ -97,7 +103,11 @@ fn free_member_header_does_not_invent_a_judge_seat() {
             app.session.snapshot.models.push(model(Actor::Judge, "0"));
         }
         let rows = screen(&mut app);
-        assert!(rows[0].contains("SQUAD · FREE: alpha"), "{}", rows[0]);
+        assert!(
+            rows[0].contains("SQUAD / New room · FREE: alpha"),
+            "{}",
+            rows[0]
+        );
         assert!(!rows[0].contains("judge"), "{}", rows[0]);
     }
 }

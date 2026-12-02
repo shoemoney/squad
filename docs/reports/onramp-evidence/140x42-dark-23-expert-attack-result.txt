@@ -1,0 +1,42 @@
+ SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, nano, gemma_26b
+Free models: no charge
+ernie · FREE         │  7. @ultra
+ready                │  8. @particle
+super · FREE         │  9. @gemma
+ready                │  /save · /export tournament · F7 details
+ultra · FREE
+ready                │me · complete
+lightning · FREE     │  Original question:
+ready                │  Design an offline shoe marketplace
+gemma · FREE         │  Current best version:
+ready                │  Reply from super.
+particle · FREE
+ready                │  Complete
+flint · FREE         │  reported
+ready                │  Save the result: /save
+nano · FREE          │WHAT SURVIVED
+ready                │
+gemma_26b · FREE     │### high / likely · Unauthenticated arbitrary requests · score 9
+ready                │
+                     │Any outsider submits requests.
+                     │
+                     │Blast radius: All stored data
+                     │
+                     │Mitigation: Authenticate and authorize each request.
+                     │
+                     │Rebuttal: survived. Residual: Credentials may still be abused.
+                     │
+                     │Blind finders: 9
+                     │
+                     │Killed appendix · 0 vectors (collapsed)
+                     │  /save · /export blow_it_up · F7 details
+
+blow_it_up · Complete · Surviving findings: 1
+/save · /export blow_it_up · F7 details · Esc dismiss
+Expert mode on · Ctrl+G restores guidance
+
+
+Esc close
+blow it up · Complete
+[b]low it up [n]ancy >[p]atch [g]rill [f]orge [r]ematch [a]sk [w]rite PRD [q]uit
+Saved · free · Enter choose · Esc leave · $/@/F1 prompt

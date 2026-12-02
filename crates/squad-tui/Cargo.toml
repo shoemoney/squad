@@ -8,9 +8,11 @@ repository.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+serde.workspace = true
 squad-protocol = { workspace = true }
 squad-core = { workspace = true }
 serde_json = { workspace = true }
+toml = "1.2"
 ratatui = { version = "0.30", features = ["unstable-rendered-line-info"] }
 crossterm = { workspace = true }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "signal"] }
@@ -34,6 +36,7 @@ tokio = { version = "1", features = ["test-util"] }
 insta = { workspace = true }
 proptest = { workspace = true }
 criterion = "0.7"
+stats_alloc = "0.1"
 
 [lints]
 workspace = true
@@ -48,4 +51,8 @@ harness = false
 
 [[bench]]
 name = "composed_streams"
+harness = false
+
+[[bench]]
+name = "render_path"
 harness = false

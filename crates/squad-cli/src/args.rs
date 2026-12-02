@@ -12,6 +12,15 @@ use squad_protocol::{ContestId, ExportScope};
     propagate_version = true
 )]
 pub struct Cli {
+    /// Colour theme (squad theme list shows available names)
+    #[arg(long, global = true)]
+    pub theme: Option<String>,
+    /// Use compact decision menus (preference persists when toggled in the room)
+    #[arg(long, global = true, conflicts_with = "guided")]
+    pub expert: bool,
+    /// Show guided decision menus
+    #[arg(long, global = true, conflicts_with = "expert")]
+    pub guided: bool,
     /// Skip startup reachability requests
     #[arg(
         long = "no-ping",
@@ -46,6 +55,9 @@ pub struct Cli {
     /// Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)
     #[arg(long, global = true)]
     pub no_catalog_update: bool,
+    /// Serve MCP over authenticated Streamable HTTP (shortcut for mcp --http ADDR)
+    #[arg(long, value_name = "ADDR")]
+    pub mcp_http: Option<std::net::SocketAddr>,
     #[command(subcommand)]
     pub command: Option<Command>,
 }
@@ -160,7 +172,7 @@ impl Parser for Cli {
 fn normalization_value_arg(arg: &str) -> bool {
     matches!(
         arg,
-        "--env-file" | "--data-dir" | "--bus-log" | "--quote" | "-o"
+        "--env-file" | "--data-dir" | "--bus-log" | "--quote" | "--theme" | "--from" | "-o"
     )
 }
 
@@ -181,6 +193,14 @@ fn has_positional(args: impl Iterator<Item = std::ffi::OsString>) -> bool {
 
 #[derive(Debug, Subcommand)]
 pub enum Command {
+    /// List themes or create a custom TOML theme
+    #[command(
+        after_help = "Examples:\n  squad theme list\n  squad theme new my-theme --from dracula"
+    )]
+    Theme {
+        #[command(subcommand)]
+        command: ThemeCommand,
+    },
     /// Set up an OpenRouter key and choose a roster interactively
     #[command(
         after_help = "Examples:\n  squad setup\n  squad setup --env-file ~/.config/squad/.env"
@@ -203,15 +223,19 @@ pub enum Command {
     Export(Export),
     /// List free tool-capable models; public OpenRouter/repo GETs send no user data
     #[command(
-        after_help = "Examples:\n  squad catalog\n  squad catalog --refresh\n  squad --no-catalog-update catalog\nCached for one day. Set SQUAD_CATALOG=off in config or environment to disable fetches."
+        after_help = "Examples:\n  squad catalog\n  squad catalog --refresh\n  squad --no-catalog-update catalog\nCached for one day. Set SQUAD_CATALOG=off in config or environment to disable fetches.\nProven models passed recorded ballot, attack, ruling and revision checks. Ready models passed your ballot check within seven days."
     )]
     Catalog {
         /// Ignore both one-day caches (the off switch still wins)
         #[arg(long)]
         refresh: bool,
+        #[command(subcommand)]
+        command: Option<CatalogCommand>,
     },
     /// Print the resolved roster in roster order
-    #[command(after_help = "Examples:\n  squad models")]
+    #[command(
+        after_help = "Examples:\n  squad models\nProven models passed recorded ballot, attack, ruling and revision checks. Ready models passed your ballot check within seven days."
+    )]
     Models,
     /// List your sessions, newest first, with the id to resume each one
     #[command(
@@ -239,14 +263,20 @@ pub enum Command {
     },
 }
 
-#[derive(Debug, Args)]
+#[derive(Debug, Default, Args)]
 pub struct Mcp {
     /// Allow MCP clients to approve paid runs without human confirmation in the TUI
     #[arg(long)]
     pub allow_self_confirm: bool,
     /// Listen on a loopback address for Streamable HTTP; otherwise use stdio
-    #[arg(long, value_name = "ADDR")]
+    #[arg(long, alias = "mcp-http", value_name = "ADDR")]
     pub http: Option<std::net::SocketAddr>,
+    /// Explicitly permit a non-loopback listener. Keep bearer authentication and use TLS off-host.
+    #[arg(long, requires = "http")]
+    pub allow_remote: bool,
+    /// Additional canonical directory roots whose files MCP mode tools may read
+    #[arg(long, value_name = "DIR")]
+    pub allow_path: Vec<PathBuf>,
     /// Private bearer-token file for HTTP clients; never pass a token as an argument
     #[arg(long, requires = "http", conflicts_with = "oauth_issuer")]
     pub token_file: Option<PathBuf>,
@@ -314,6 +344,7 @@ impl Export {
             ExportScope::Decide,
             ExportScope::Negotiate,
             ExportScope::BlowItUp,
+            ExportScope::NegativeNancy,
             ExportScope::Readback,
             ExportScope::Debugging,
             ExportScope::Trace,
@@ -712,4 +743,55 @@ mod resume_tests {
             matches!(cli.command, Some(Command::Send(Send { message, .. })) if message == "1234567")
         );
     }
+    #[test]
+    fn expert_and_guided_flags_are_global_and_exclusive() {
+        assert!(Cli::try_parse_from(["squad", "--expert"]).unwrap().expert);
+        assert!(Cli::try_parse_from(["squad", "--guided"]).unwrap().guided);
+        assert!(Cli::try_parse_from(["squad", "--guided", "--expert"]).is_err());
+        assert!(
+            Cli::try_parse_from(["squad", "doctor", "--expert"])
+                .unwrap()
+                .expert
+        );
+    }
+}
+
+#[derive(Debug, Subcommand)]
+pub enum ThemeCommand {
+    /// Print built-in and custom theme names without opening a room
+    #[command(after_help = "Examples:\n  squad theme list")]
+    List,
+    /// Create a TOML starter without replacing an existing file
+    #[command(
+        after_help = "Examples:\n  squad theme new my-theme --from dracula\n  squad --theme my-theme"
+    )]
+    New {
+        /// New theme name: lowercase letters, digits, hyphens or underscores
+        name: String,
+        /// Built-in palette to inherit and copy into the starter
+        #[arg(long, default_value = "dracula")]
+        from: String,
+    },
+}
+
+/// Explicit proof uses model generations; catalog discovery alone never does.
+#[derive(clap::Subcommand, Debug, Clone)]
+pub enum CatalogCommand {
+    /// Validate ballot, attack, ruling and revise contracts; emit a catalog JSON patch
+    #[command(
+        after_help = "Examples:\n  squad catalog prove --free\n  squad catalog prove --cheap --max-usd 0.25\n  squad catalog prove vendor/model --max-usd 0.05\nCheap means input + output prices total at most $2 per million tokens. Paid proof requires --max-usd. No catalog file is changed."
+    )]
+    Prove {
+        /// Prove current free models without paid generations
+        #[arg(long, conflicts_with = "cheap")]
+        free: bool,
+        /// Include models with combined input/output text cost at most $2 per million tokens
+        #[arg(long)]
+        cheap: bool,
+        /// Exact provider model IDs to prove instead of an inventory selector
+        model_ids: Vec<String>,
+        /// Maximum paid proof spend in USD; paid models require this option
+        #[arg(long)]
+        max_usd: Option<f64>,
+    },
 }

@@ -22,16 +22,11 @@ pub async fn execute(
             return failed_with(context, grant, ErrorCode::PROVIDER_ERROR, Some(&e)).await;
         }
     };
-    let result = serde_json::from_str::<Value>(validation::strip_code_fence(&output.content))
-        .map_err(|_| validation::ValidationError {
-            message: "Return one complete JSON object; shorten prose if output was truncated"
-                .into(),
-        })
-        .and_then(|v| {
-            validate_shape(&grant.work.kind, &v)
-                .and_then(|()| validate(&grant.work.kind, data, &v))
-                .map(|()| v)
-        });
+    let result = validation::json_object(&output.content).and_then(|v| {
+        validate_shape(&grant.work.kind, &v)
+            .and_then(|()| validate(&grant.work.kind, data, &v))
+            .map(|()| v)
+    });
     match result {
         Ok(body) => {
             let actor = match &grant.work.target {
@@ -69,13 +64,12 @@ pub async fn execute(
             )
         }
         Err(reason) => {
-            let judge = grant.work.target == Target::Judge;
-            let repair = (!already_repaired && grant.work.attempt < if judge { 3 } else { 2 })
-                .then(|| JudgeRepairData {
-                    attempt: grant.work.attempt + 1,
-                    rejected_output: output.content,
-                    validation_errors: vec![reason.message],
-                });
+            let repair = (!already_repaired && grant.work.attempt < 2).then(|| JudgeRepairData {
+                attempt: grant.work.attempt + 1,
+                rejected_output: output.content,
+                validation_errors: vec![reason.message],
+            });
+            let repairing = repair.is_some();
             acknowledged(
                 context
                     .submit
@@ -91,7 +85,7 @@ pub async fn execute(
                             } else {
                                 ErrorCode::MODE_INVALID_OUTPUT
                             },
-                            text: Text::new("Invalid Blow It Up output").unwrap(),
+                            text: Text::new(if repairing { "This answer did not match the required format; trying one repair with the schema and example." } else if already_repaired && grant.work.attempt > 1 { "This member forfeited the step: its answer still did not match the required format after one repair. Other members continue; review the result, rerun, or leave." } else { "This slot was forfeited: no usable answer within its allowed attempts. Review the partial result, rerun, or leave." }).unwrap(),
                             retryable: false,
                             related_event_id: Some(grant.work.trigger_event_id),
                             work_id: Some(grant.work.work_id),

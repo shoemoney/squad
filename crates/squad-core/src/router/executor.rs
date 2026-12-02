@@ -76,7 +76,7 @@ pub fn account(
     )
 }
 
-fn terminal(
+pub(crate) fn terminal(
     tx: &rusqlite::Transaction<'_>,
     group: &mut CommitGroup,
     id: EventId,
@@ -126,7 +126,7 @@ pub fn failed(
     let id = EventId::new();
     let digest = squad_store::commit::digest(&(work_id, attempt, fence, epoch, &failure))?;
     store.commit(id, serde_json::to_string(&owner)?, digest, move |tx, group| {
-        let work = squad_store::work::check_fence(tx, work_id, &owner, attempt, fence, epoch, group.accepted_at)?;
+        let work = squad_store::work::check_failure_fence(tx, work_id, &owner, attempt, fence, epoch)?;
         if work.kind == WorkKind::Reply && work.round.is_some() && failure.code == ErrorCode::PROVIDER_TIMEOUT && failure.provider_message.is_none() {
             failure.text = Text::new(super::tournaments::entry_timeout_text(&work)).map_err(|_| StoreError::Unavailable)?;
         }
@@ -138,17 +138,25 @@ pub fn failed(
         if matches!(failure.provider_status, Some(400 | 404 | 413 | 422)) || failure.code == ErrorCode::CONTEXT_TOO_LARGE {
             failure.retryable = false;
             failure.retry_action = None;
+            if super::failover::try_next(tx, group, id, &work, &failure)? { return Ok(group.accepted(id)); }
             terminal(tx, group, id, &work, failure)?;
             super::tournaments::publish_forfeit(tx, group, id, &work)?;
             super::picks::refresh(tx,group,id)?;
+            return Ok(group.accepted(id));
+        }
+        if (failure.provider_status == Some(429) || failure.code == ErrorCode::PROVIDER_TIMEOUT)
+            && super::failover::try_next(tx, group, id, &work, &failure)? {
             return Ok(group.accepted(id));
         }
         let repair_used: bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM judge_repairs WHERE work_id=?1 UNION ALL SELECT 1 FROM mode_repairs WHERE work_id=?1)",[work_id.to_string()],|r|r.get(0))?;
         let failure_class=if matches!(failure.code,ErrorCode::JUDGE_INVALID_VERDICT|ErrorCode::JUDGE_INVALID_MODE_OUTPUT|ErrorCode::MODE_INVALID_OUTPUT) { crate::orchestrator::types::FailureClass::InvalidOutput } else if failure.code==ErrorCode::PROVIDER_TIMEOUT { crate::orchestrator::types::FailureClass::Timeout } else { crate::orchestrator::types::FailureClass::Transport };
         // Judge transport/deadline failures are terminal; only invalid output
         // receives a repair attempt. The shared policy still chooses the outcome.
-        let budget=if matches!(work.kind,WorkKind::Judge|WorkKind::JudgeRound|WorkKind::SurveyExtract|WorkKind::SurveyReport) && failure_class!=crate::orchestrator::types::FailureClass::InvalidOutput { attempt as u8 } else {crate::orchestrator::rounds::attempt_limit(&work.kind)};
-        let decision=if work.kind==WorkKind::JudgeTournament && attempt<3 { crate::orchestrator::types::AttemptDecision::Retry{work_id,next_attempt:attempt+1,repair:failure_class==crate::orchestrator::types::FailureClass::InvalidOutput} } else { crate::orchestrator::rounds::failure_policy(work_id,&work.kind,attempt,budget,repair_used,failure_class) };
+        let budget=if work.kind == WorkKind::BlowItUpRule {
+            let ordinal:u32=tx.query_row("SELECT ordinal FROM contest_steps WHERE step_id=?",[work.step_id.ok_or(StoreError::Unavailable)?.to_string()],|r|r.get(0))?;
+            if ordinal==4 {1}else{2}
+        } else if matches!(work.kind,WorkKind::Judge|WorkKind::JudgeRound|WorkKind::SurveyExtract|WorkKind::SurveyReport) && failure_class!=crate::orchestrator::types::FailureClass::InvalidOutput { attempt as u8 } else {crate::orchestrator::rounds::attempt_limit(&work.kind)};
+        let decision=if work.kind==WorkKind::JudgeTournament && attempt<u32::from(constants::attempt_limit(&work.kind)) { crate::orchestrator::types::AttemptDecision::Retry{work_id,next_attempt:attempt+1,repair:failure_class==crate::orchestrator::types::FailureClass::InvalidOutput} } else { crate::orchestrator::rounds::failure_policy(work_id,&work.kind,attempt,budget,repair_used,failure_class) };
         if failure.code == ErrorCode::PROVIDER_TIMEOUT && failure.provider_message.is_some()
             && matches!(decision, crate::orchestrator::types::AttemptDecision::Retry { repair: false, .. }) {
             group.push(tx, envelope(id, Actor::System, vec![Recipient::Me], EnvelopePayload::SystemNotice(SystemNotice {
@@ -168,7 +176,7 @@ pub fn failed(
                 tx.execute("UPDATE work SET status='queued',lease_fence=lease_fence+1,lease_owner=NULL,lease_until=NULL,execution_deadline=NULL WHERE work_id=?",[work_id.to_string()])?;
                 return Ok(group.accepted(id));
         }
-        if work.kind.census_composition().is_some() && attempt < if work.kind.census_judge(){3}else{2} && !(work.kind.census_judge() && repair_used && failure.code==ErrorCode::JUDGE_INVALID_MODE_OUTPUT) {
+        if work.kind.census_composition().is_some() && attempt < u32::from(constants::attempt_limit(&work.kind)) && !(work.kind.census_judge() && repair_used && failure.code==ErrorCode::JUDGE_INVALID_MODE_OUTPUT) {
             if let Some(repair)=repair {
                 if !work.kind.census_judge() || repair.attempt!=attempt+1 || failure.code!=ErrorCode::JUDGE_INVALID_MODE_OUTPUT {return Err(super::authorization::forbidden());}
                 tx.execute("UPDATE work SET attempt=? WHERE work_id=?",params![repair.attempt,work_id.to_string()])?;
@@ -192,7 +200,7 @@ pub fn failed(
             }
 
             if !matches!(decision, crate::orchestrator::types::AttemptDecision::Retry { repair: true, .. }) { return Err(super::authorization::forbidden()); }
-            let limit = u32::from(if work.kind == WorkKind::JudgeRound { constants::ROUND_JUDGE_ATTEMPTS } else { constants::FINAL_JUDGE_ATTEMPTS });
+            let limit = u32::from(constants::attempt_limit(&work.kind));
             if !matches!(owner, ExecutorKey::Case(_)) || !matches!(work.kind, WorkKind::Judge | WorkKind::JudgeRound | WorkKind::JudgeTournament | WorkKind::CrosscheckGoal | WorkKind::CrosscheckNormalize | WorkKind::CrosscheckRule | WorkKind::SurveyExtract | WorkKind::SurveyReport | WorkKind::ProbeReport) || !matches!(failure.code,ErrorCode::JUDGE_INVALID_VERDICT|ErrorCode::JUDGE_INVALID_MODE_OUTPUT) || repair.attempt != attempt + 1 || attempt >= limit {
                 return Err(super::authorization::forbidden());
             }
@@ -208,6 +216,9 @@ pub fn failed(
         }
         if work.contest_id.is_some() && matches!(decision, crate::orchestrator::types::AttemptDecision::Retry { repair: false, .. }) {
             tx.execute("UPDATE work SET status='queued',lease_fence=lease_fence+1,lease_owner=NULL,lease_until=NULL,execution_deadline=CASE WHEN kind LIKE 'probe.%' OR kind LIKE 'grill.%' THEN NULL ELSE execution_deadline END WHERE work_id=?",[work_id.to_string()])?;
+            return Ok(group.accepted(id));
+        }
+        if super::failover::try_next(tx, group, id, &work, &failure)? {
             return Ok(group.accepted(id));
         }
         let stops_contest = failure.code == ErrorCode::DAILY_MAX_REACHED;
@@ -238,7 +249,7 @@ pub fn start(
         // Extend before checking the old execution deadline; lease, owner, epoch
         // and fence checks still apply, and a failed check rolls this back.
         let reminder = attempt == 2 && record.attempt == 1
-            && tx.query_row("SELECT EXISTS(SELECT 1 FROM work w JOIN attempts a ON a.work_id=w.work_id AND a.attempt=1 WHERE w.work_id=? AND w.kind='reply' AND w.contest_id IS NOT NULL AND w.round IS NOT NULL AND a.ended_at IS NOT NULL AND a.outcome='completed')", [work_id.to_string()], |r| r.get::<_, bool>(0))?;
+            && tx.query_row("SELECT EXISTS(SELECT 1 FROM work w JOIN attempts a ON a.work_id=w.work_id AND a.attempt=1 WHERE w.work_id=? AND ((w.kind IN ('reply','negative_nancy.attack') AND w.contest_id IS NOT NULL AND w.round IS NOT NULL) OR (w.kind='reply' AND w.context_id LIKE 'followup:%')) AND a.ended_at IS NOT NULL AND a.outcome='completed')", [work_id.to_string()], |r| r.get::<_, bool>(0))?;
         if reminder {
             let work = squad_store::work::template(tx, work_id)?.ok_or(StoreError::Unavailable)?.0;
             let ms = squad_agents::agents::tournament::generation_timeout_ms(work.max_output_tokens.unwrap_or(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS));
@@ -250,13 +261,13 @@ pub fn start(
         if attempt != work.attempt {
             // Completed replies may advance only for the single tournament reminder.
             let prior_ended: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM attempts WHERE work_id=? AND attempt=? AND ended_at IS NOT NULL AND outcome='failed')", params![work_id.to_string(), work.attempt], |r| r.get(0))?;
-            if work.kind != WorkKind::Reply || attempt != work.attempt + 1 || attempt > u32::from(constants::REPLY_ATTEMPTS) || !(prior_ended || reminder) {
+            if !matches!(work.kind, WorkKind::Reply|WorkKind::NegativeNancyAttack) || attempt != work.attempt + 1 || attempt > u32::from(constants::REPLY_ATTEMPTS) || !(prior_ended || reminder) {
                 return Err(StoreError::Domain(ErrorCode::STALE_WORK_ATTEMPT, "Unauthorized attempt"));
             }
             tx.execute("UPDATE work SET attempt=? WHERE work_id=?", params![attempt, work_id.to_string()])?;
             work.attempt = attempt;
         }
-        if work.kind==WorkKind::JudgeTournament || (work.kind==WorkKind::Reply && work.round.is_some()) {
+        if matches!(work.kind,WorkKind::NegativeNancyAttack|WorkKind::NegativeNancyRevision) || work.kind==WorkKind::JudgeTournament || (work.kind==WorkKind::Reply && work.round.is_some()) {
             let ms=if work.kind==WorkKind::JudgeTournament {constants::TOURNAMENT_JUDGE_DEADLINE_MS}else{squad_agents::agents::tournament::generation_timeout_ms(work.max_output_tokens.unwrap_or(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS))};
             let deadline=record.deadline.unwrap_or(group.accepted_at+chrono::Duration::milliseconds(ms as i64));
             tx.execute("UPDATE work SET execution_deadline=COALESCE(execution_deadline,?) WHERE work_id=?",params![deadline.to_rfc3339(),work_id.to_string()])?;record.deadline=Some(deadline);
@@ -353,7 +364,7 @@ pub fn credit_rate_limit_wait(
     store.commit(id, serde_json::to_string(&owner)?, digest, move |tx, group| {
         let work = squad_store::work::check_fence(tx, work_id, &owner, attempt, fence, epoch, group.accepted_at)?;
         let started: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM attempts WHERE work_id=? AND attempt=? AND epoch=? AND ended_at IS NULL)", params![work_id.to_string(), attempt, epoch as i64], |r| r.get(0))?;
-        if work.kind != WorkKind::Reply || work.contest_id.is_none() || work.round.is_none() || !started {
+        if !matches!(work.kind,WorkKind::Reply|WorkKind::NegativeNancyAttack|WorkKind::NegativeNancyRevision) || work.contest_id.is_none() || work.round.is_none() || !started {
             return Err(super::authorization::forbidden());
         }
         let (deadline, prior): (String, u32) = tx.query_row(

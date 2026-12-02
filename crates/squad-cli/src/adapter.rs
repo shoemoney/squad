@@ -308,6 +308,15 @@ impl RoomApi for RoomHandle {
                         )),
                     );
                 }
+                EnvelopePayload::NegativeNancyState(s)
+                | EnvelopePayload::ContestState(ContestState::NegativeNancy(s)) => {
+                    scripted.insert(
+                        s.contest_id,
+                        squad_tui::widgets::contest_status::outcome(&ContestState::NegativeNancy(
+                            s.clone(),
+                        )),
+                    );
+                }
                 EnvelopePayload::ReadbackState(s)
                 | EnvelopePayload::ContestState(ContestState::Readback(s)) => {
                     scripted.insert(
@@ -496,6 +505,53 @@ impl<R: RoomApi> RoomApi for Arc<R> {
         R::relevant(state, request, event)
     }
 }
+// Startup stays strict; a room being reopened must keep configuration failures in recovery.
+fn reopening_configuration_report(
+    config: &mut SquadConfig,
+    failure: &squad_core::room::RoomError,
+) -> Option<squad_core::ping::PingReport> {
+    if failure.code != ErrorCode::CONFIG_INVALID {
+        return None;
+    }
+    let mut notice = failure.message.clone();
+    if let Some(binding) = failure.message.strip_prefix("Unknown OpenRouter model in ")
+        && let Some((variable, model)) = binding.strip_suffix('.').and_then(|v| v.split_once(": "))
+    {
+        config.agents.retain(|agent| {
+            variable != format!("SQUAD_MODEL_{}", agent.nick.as_str().to_uppercase())
+                || agent.model != model
+        });
+        config
+            .judge
+            .conflict_fallbacks
+            .retain(|nick| config.agents.iter().any(|agent| agent.nick == *nick));
+        if variable == "SQUAD_JUDGE_MODEL" && config.judge.model == model {
+            config.judge.model = config
+                .agents
+                .first()
+                .map(|a| a.model.clone())
+                .unwrap_or_default();
+        }
+        notice = format!(
+            "Dropped unavailable binding {variable}: {model}. Choose models, retry, or go back."
+        );
+    }
+    Some(squad_core::ping::PingReport {
+        models: vec![squad_core::ping::PingResult {
+            readiness: None,
+            nick: "setup".into(),
+            model: String::new(),
+            free: false,
+            price_known: false,
+            ok: false,
+            detail: notice.clone(),
+            response: None,
+            latency_ms: 0,
+            cached_age_seconds: None,
+        }],
+        notice: Some(notice),
+    })
+}
 pub struct Runtime {
     pub config: SquadConfig,
 }
@@ -507,7 +563,9 @@ impl Runtime {
         mut session_id: Option<String>,
         environment: &std::collections::BTreeMap<String, String>,
     ) -> Result<(u8, Option<String>), RoomError> {
+        let guided_override = config.guided_menus;
         let mut draft = None;
+        let mut reopening_room = false;
         'room: loop {
             let (room, guard, terminal) = loop {
                 let (tx, rx) = tokio::sync::mpsc::unbounded_channel();
@@ -567,9 +625,15 @@ impl Runtime {
                         break (Arc::new(room), guard, terminal);
                     }
                     Err(e) => {
-                        if let Ok(report) =
+                        let report =
                             serde_json::from_str::<squad_core::ping::PingReport>(&e.message)
-                        {
+                                .ok()
+                                .or_else(|| {
+                                    reopening_room
+                                        .then(|| reopening_configuration_report(&mut config, &e))
+                                        .flatten()
+                                });
+                        if let Some(report) = report {
                             let (action, next) =
                                 squad_tui::startup::recover(&report, guard, terminal, &config)
                                     .await
@@ -627,6 +691,16 @@ impl Runtime {
                                         retryable: false,
                                     })?;
                                     let Some(saved) = saved else {
+                                        if reopening_room {
+                                            startup =
+                                                squad_tui::startup::StartupSession::begin(&config)
+                                                    .map_err(|e| RoomError {
+                                                        code: ErrorCode::INTERNAL_ERROR,
+                                                        message: e.to_string(),
+                                                        retryable: false,
+                                                    })?;
+                                            continue;
+                                        }
                                         return Ok((crate::wizard::quit_exit_code(), session_id));
                                     };
                                     {
@@ -698,6 +772,7 @@ impl Runtime {
                     session_id = final_session.clone();
                     shutdown?;
                     if picker {
+                        reopening_room = true;
                         draft = Some(final_draft);
                         let cwd = std::env::current_dir().map_err(|_| RoomError {
                             code: ErrorCode::UNAVAILABLE,
@@ -736,6 +811,7 @@ impl Runtime {
                                 }
                             })?;
                         config = next;
+                        config.guided_menus = guided_override;
                         continue 'room;
                     }
                     return Ok((0, final_session));
@@ -786,6 +862,49 @@ impl crate::lifecycle::Runtime for Runtime {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn reopening_drops_only_unknown_binding_and_keeps_recovery_available() {
+        let root = tempfile::tempdir().unwrap();
+        let options = squad_protocol::config::LoadOptions {
+            env_file: Some("/dev/null".into()),
+            data_dir: Some(root.path().into()),
+            working_dir: root.path().into(),
+            config_dir: None,
+            default_data_dir: root.path().into(),
+        };
+        let environment = BTreeMap::from([
+            ("OPENROUTER_API_KEY".into(), "fixture".into()),
+            ("SQUAD_MODEL_STALE".into(), "fixture/gone".into()),
+            ("SQUAD_MODEL_HEALTHY".into(), "fixture/healthy".into()),
+            ("SQUAD_JUDGE_MODEL".into(), "fixture/healthy".into()),
+        ]);
+        let mut config = SquadConfig::load_with_env(&options, &environment).unwrap();
+        let failure = squad_core::room::RoomError::new(
+            ErrorCode::CONFIG_INVALID,
+            "Unknown OpenRouter model in SQUAD_MODEL_STALE: fixture/gone.",
+        );
+        let report = reopening_configuration_report(&mut config, &failure).unwrap();
+        assert!(report.failed());
+        assert!(!report.can_continue());
+        assert!(
+            report
+                .notice
+                .unwrap()
+                .contains("Dropped unavailable binding")
+        );
+        assert!(!config.agents.iter().any(|a| a.nick.as_str() == "stale"));
+        assert!(config.agents.iter().any(|a| a.nick.as_str() == "healthy"));
+        assert_eq!(config.judge.model, "fixture/healthy");
+        let judge = squad_core::room::RoomError::new(
+            ErrorCode::CONFIG_INVALID,
+            "Unknown OpenRouter model in SQUAD_JUDGE_MODEL: fixture/healthy.",
+        );
+        assert!(reopening_configuration_report(&mut config, &judge).is_some());
+        assert!(!config.judge.model.is_empty());
+        let other = squad_core::room::RoomError::new(ErrorCode::INTERNAL_ERROR, "fixture");
+        assert!(reopening_configuration_report(&mut config, &other).is_none());
+    }
+
     fn state() -> State {
         State {
             room: RoomState {

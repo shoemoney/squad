@@ -2,12 +2,12 @@
 source: crates/squad-tui/tests/snapshots.rs
 expression: screen
 ---
- SQUAD   /   main   ·   many minds, one room
+ SQUAD / New room
 Free · paid requests disabled · request limits apply
 claude           ╭ Start here ─────────────────────────────────────────────────╮
 ready            │ Ask everyone: @all <question>                               │
 gemini           │ Ask one: @claude …                                          │
-ready            │ Run a contest: type $ to see 18 modes                       │
+ready            │ Run a contest: type $ to see 19 modes                       │
 grok             │ Ctrl+P commands · F1 help · Ctrl+C quit                     │
 ready            ╰─────────────────────────────────────────────────────────────╯
 openai
@@ -17,12 +17,12 @@ ready
 
 
 
-
   @claude
-Ne@gemini
+  @gemini
   @grok
   @openai
-Es@all  Every room member
+  @all  Every room member
+Next: Write @all and a question, then press Enter. · F7 details · Esc close
 ─ Input · To squad ─────────────────────────────────────────────────────────────
 > @
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

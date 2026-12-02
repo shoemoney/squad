@@ -3715,7 +3715,7 @@ dependencies = [
 
 [[package]]
 name = "squad-agents"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "async-stream",
  "chrono",
@@ -3738,7 +3738,7 @@ dependencies = [
 
 [[package]]
 name = "squad-cli"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "axum",
  "chrono",
@@ -3754,6 +3754,7 @@ dependencies = [
  "reqwest",
  "rmcp",
  "rusqlite",
+ "rustix",
  "schemars",
  "serde",
  "serde_json",
@@ -3776,7 +3777,7 @@ dependencies = [
 
 [[package]]
 name = "squad-core"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "chrono",
  "figlet-rs",
@@ -3806,7 +3807,7 @@ dependencies = [
 
 [[package]]
 name = "squad-protocol"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "chrono",
  "http",
@@ -3826,7 +3827,7 @@ dependencies = [
 
 [[package]]
 name = "squad-store"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "chrono",
  "fs2",
@@ -3841,14 +3842,14 @@ dependencies = [
 
 [[package]]
 name = "squad-test-support"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "tokio",
 ]
 
 [[package]]
 name = "squad-tui"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "criterion",
  "crossterm",
@@ -3857,16 +3858,19 @@ dependencies = [
  "pulldown-cmark",
  "ratatui",
  "rustix",
+ "serde",
  "serde_json",
  "squad-agents",
  "squad-core",
  "squad-protocol",
  "squad-store",
  "squad-test-support",
+ "stats_alloc",
  "syntect",
  "tachyonfx",
  "tempfile",
  "tokio",
+ "toml",
  "unicode-segmentation",
  "unicode-width",
  "wiremock",
@@ -3909,6 +3913,12 @@ name = "static_assertions"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a2eb9349b6444b326872e140eb1cf5e7c522154d69e7a0ffb0fb81c06b37543f"
+
+[[package]]
+name = "stats_alloc"
+version = "0.1.10"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5c0e04424e733e69714ca1bbb9204c1a57f09f5493439520f9f68c132ad25eec"
 
 [[package]]
 name = "strsim"

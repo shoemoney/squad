@@ -212,8 +212,8 @@ pub async fn run(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let mut guard = crate::terminal::TerminalGuard::enter()?;
     guard.detect_background();
-    let terminal = ratatui::Terminal::new(ratatui::backend::CrosstermBackend::new(
-        crate::terminal::TerminalOutput,
+    let terminal = ratatui::Terminal::new(crate::terminal::FrameBackend::new(
+        crate::terminal::TerminalOutput::default(),
     ))?;
     run_started(config, room, guard, terminal, None).await
 }
@@ -244,6 +244,7 @@ pub struct RoomDraft {
     pub input: crate::widgets::input::InputState,
     pub quotes: crate::quotes::Quotes,
     pub entry_tokens: Option<u32>,
+    pub guided_origin: Option<(crate::guided::Door, String, String, String)>,
 }
 impl RoomDraft {
     pub fn capture(app: &crate::app::App) -> Self {
@@ -255,12 +256,18 @@ impl RoomDraft {
             input,
             quotes: app.quotes.clone(),
             entry_tokens: app.recovery_entry_tokens,
+            guided_origin: app.guided.admission_origin.clone(),
         }
     }
     pub fn restore(self, app: &mut crate::app::App) {
         app.input = self.input;
         app.quotes = self.quotes;
         app.recovery_entry_tokens = self.entry_tokens;
+        app.guided.admission_origin = self.guided_origin;
+        if app.guided.admission_origin.is_some() {
+            app.return_to_guided_admission(true);
+            return;
+        }
         if !app.input.text().is_empty() {
             app.notice = Some("Draft restored after model selection. Enter reviews its estimate; Esc keeps editing.".into());
         }
@@ -290,9 +297,11 @@ pub async fn run_started_navigable(
     caps.debug = config.fx_debug;
     if config.no_color {
         caps.color = crate::fx::ColorTier::NoColor;
+        caps.available_color = crate::fx::ColorTier::NoColor;
         caps.theme = crate::fx::ThemeMode::Mono;
     }
     let mut app = crate::app::App::new(caps.clone());
+    app.configure_readiness(&config);
     if let Some(draft) = draft {
         draft.restore(&mut app);
     }
@@ -300,6 +309,7 @@ pub async fn run_started_navigable(
     app.terminal_replies = guard.take_replies();
     app.session_id = session_id;
     app.tips_enabled = config.tips;
+    app.configure_guidance(&config.data_dir, config.guided_menus);
     app.input_events = crate::input_events::InputEvents {
         kitty: guard.capabilities().keyboard_enhancement,
     };
@@ -324,7 +334,9 @@ pub async fn run_started_navigable(
                 )));
                 break;
             }
-            match crossterm::event::poll(Duration::from_millis(30)) {
+            // Poll returns immediately for input; the timeout only bounds idle
+            // shutdown detection. Stay below the 500ms reader handoff budget.
+            match crossterm::event::poll(Duration::from_millis(250)) {
                 Ok(true) => {
                     if reader_stop.load(Ordering::Relaxed) {
                         break;
@@ -382,6 +394,9 @@ pub async fn run_started_navigable(
                 room = next_room;
                 app.quit = false;
                 let mut next = crate::app::App::new(caps.clone());
+                next.configure_readiness(&config);
+                next.theme = app.theme.clone();
+                next.theme_manual = app.theme_manual;
                 if let Some((input, quotes)) = saved.remove(&target) {
                     next.input = input;
                     next.quotes = quotes;
@@ -397,6 +412,7 @@ pub async fn run_started_navigable(
                 next.quit = false;
                 next.dirty = true;
                 next.tips_enabled = config.tips;
+                next.configure_guidance(&config.data_dir, config.guided_menus);
                 next.input_events = app.input_events;
                 saved.insert(
                     current,

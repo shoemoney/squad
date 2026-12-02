@@ -1,0 +1,24 @@
+tournament · Failed
+0 findings remain · 0 fixed
+Saved to design-a-bounded-off-partial-1.md
+JUDGE INVALID VERDICT
+Now what?
+Suggested path: Recover → Review result → Write the PRD
+
+Keep going
+  1. [b] 💣 Blow it up · free: No final plan was produced. Retry, choose models…
+  2. [n] !  Negative Nancy · free: No final plan was produced. Retry, choose mo…
+  3. [p] ✎  Patch the holes · free: No surviving findings yet. Run an attack, w…
+  4. [g] ♨  Grill the plan · free: No final plan was produced. Retry, choose mo…
+  5. [f] ⚒  Forge it · free: Merge all final accepted entries
+> 6. [r] ↻  Retry · free: Same prompt, same models, run it again
+  7. [m] ⚙  Change models: Open the model picker
+  8. [a] ?  Ask the champion · free: No champion is available. Use @member at t…
+  9. [s] ↓  Save what exists · free: Retry saving the result to disk
+
+Finish
+  -. [w] ▤  Write the PRD (build spec) · free: Turn everything so far into a bu…
+  -. [v] ▤  Read the result · free: Open the saved report
+  -. [q] →  Back to the room · free
+↑/↓ choose · Enter select · q/Esc: back to the room · Ctrl+C: exit Squad
+Ctrl+P palette · $ modes / @ model / F1 help: normal prompt; result kept

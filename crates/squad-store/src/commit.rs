@@ -19,6 +19,20 @@ pub struct CommitGroup {
     ids: Vec<EventId>,
 }
 impl CommitGroup {
+    /// A speculative group is only used inside a transaction that is rolled back.
+    pub fn speculative(tx: &Transaction<'_>) -> Result<Self> {
+        let (epoch, start) =
+            tx.query_row("SELECT epoch,next_event_seq FROM room_meta", [], |r| {
+                Ok((r.get(0)?, r.get(1)?))
+            })?;
+        Ok(Self {
+            accepted_at: chrono::Utc::now(),
+            epoch,
+            start,
+            ids: Vec::new(),
+        })
+    }
+
     pub fn push(&mut self, tx: &Transaction<'_>, envelope: ProducerEnvelope) -> Result<Cursor> {
         envelope
             .validate()

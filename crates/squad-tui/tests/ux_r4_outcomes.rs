@@ -6,7 +6,8 @@ use squad_tui::{
     session::{FakeRoom, RoomPort, Session},
 };
 
-const MODES: [&str; 18] = [
+const MODES: [&str; 19] = [
+    "negative_nancy",
     "debate",
     "tournament",
     "grill",
@@ -433,12 +434,23 @@ async fn cached_older_card_refreshes_export_target_without_resize_or_details_tog
     );
     composed.prepare(&session, 80, &palette);
     let text = &composed.transcript.message(card_id).unwrap().source;
-    assert!(text.contains(&format!("/export rank {older}")), "{text}");
+    assert!(
+        text.contains("F7 details: export this earlier result"),
+        "{text}"
+    );
+    assert!(!text.contains(&older.to_string()), "{text}");
     let exports = composed.terminal_exports;
     composed.prepare(&session, 80, &palette);
     assert_eq!(
         composed.terminal_exports, exports,
         "unchanged cards remain cached"
+    );
+    composed.toggle_verdict();
+    composed.prepare(&session, 80, &palette);
+    let details = &composed.transcript.message(card_id).unwrap().source;
+    assert!(
+        details.contains(&format!("/export rank {older}")),
+        "{details}"
     );
 }
 
@@ -537,7 +549,15 @@ async fn accepted_interim_results_survive_interruptions_without_a_final_report()
                 );
                 let body_evidence = match kind {
                     ContestKind::Debugging => "H1",
-                    ContestKind::BassAckwardsPrd => "/tmp/spec.md",
+                    ContestKind::BassAckwardsPrd => {
+                        let saved = session.contests[&id]
+                            .artifacts
+                            .values()
+                            .find(|a| a.artifact_kind.as_str() == "bass_ackwards_prd.saved")
+                            .unwrap();
+                        assert_eq!(saved.body.as_ref().unwrap()["path"], "/tmp/spec.md");
+                        "PRD saved to spec.md · in this session's folder"
+                    }
                     _ => expected,
                 };
                 assert!(
@@ -663,7 +683,7 @@ async fn typed_legacy_reports_do_not_require_optional_kind_metadata() {
 }
 
 #[tokio::test]
-async fn leftover_f7_admission_and_hints_match_capabilities_for_all_eighteen_modes() {
+async fn leftover_f7_admission_and_hints_match_capabilities_for_all_nineteen_modes() {
     use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
     use squad_tui::{app::App, fx::TerminalCaps};
     for mode in MODES {
@@ -678,10 +698,7 @@ async fn leftover_f7_admission_and_hints_match_capabilities_for_all_eighteen_mod
             Event::Key(KeyEvent::new(KeyCode::F(7), KeyModifiers::NONE)),
             std::time::Duration::ZERO,
         );
-        let expected = !matches!(
-            mode,
-            "forecast" | "crosscheck" | "tune" | "bass_ackwards_prd" | "negotiate"
-        );
+        let expected = !matches!(mode, "forecast" | "crosscheck" | "tune" | "negotiate");
         assert_eq!(
             app.composed.verdict_expanded, expected,
             "{mode}: {:?}",

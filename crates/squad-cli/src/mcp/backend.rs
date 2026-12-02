@@ -1,22 +1,29 @@
 //! MCP operations over the same room, receipts, and budget ledger as the CLI.
+pub mod modes;
+pub const ALIAS_PIN_REQUIRED: &str = "MCP aliases require explicit catalog model IDs";
 use super::types::{AskArgs, ConfirmArgs, RunArgs, StartArgs};
 use crate::{adapter::State, room_api::RoomApi};
 use serde_json::{Value, json};
 use squad_core::{room::RoomHandle, state::ContestActivity};
 use squad_protocol::{parser::SubmissionMeta, *};
-use std::collections::{BTreeMap, BTreeSet};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    sync::Arc,
+};
 use tokio::sync::{Mutex, MutexGuard};
 use uuid::Uuid;
 
 pub struct Backend {
     config: Result<SquadConfig, String>,
+    allow_paths: Vec<std::path::PathBuf>,
+    startup_pings: std::sync::atomic::AtomicBool,
     allow_self_confirm: bool,
     room: Mutex<RoomSlot>,
 }
 
 enum RoomSlot {
     Unopened,
-    Open(Box<RoomHandle>),
+    Open(Arc<RoomHandle>),
     Closed,
 }
 
@@ -68,9 +75,47 @@ impl Backend {
     pub fn new(config: Result<SquadConfig, String>, allow_self_confirm: bool) -> Self {
         Self {
             config,
+            allow_paths: Vec::new(),
+            startup_pings: std::sync::atomic::AtomicBool::new(true),
             allow_self_confirm,
             room: Mutex::new(RoomSlot::Unopened),
         }
+    }
+
+    /// Protocol discovery/roster calls must not incur implicit provider charges.
+    /// Embedded backend callers retain the configured health-check policy.
+    pub fn disable_startup_pings(&self) {
+        self.startup_pings
+            .store(false, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    pub fn with_allow_paths(mut self, paths: Vec<std::path::PathBuf>) -> Self {
+        self.allow_paths = paths;
+        self
+    }
+
+    async fn room_without_ping(&self) -> Result<MutexGuard<'_, RoomSlot>, BackendError> {
+        self.open_room(false).await
+    }
+
+    pub fn redact_result(
+        &self,
+        result: rmcp::model::CallToolResult,
+    ) -> rmcp::model::CallToolResult {
+        fn scrub(value: &mut Value, key: &config::OpenRouterApiKey) {
+            match value {
+                Value::String(s) => *s = key.redact(s),
+                Value::Array(a) => a.iter_mut().for_each(|v| scrub(v, key)),
+                Value::Object(o) => o.values_mut().for_each(|v| scrub(v, key)),
+                _ => {}
+            }
+        }
+        let Ok(config) = &self.config else {
+            return result;
+        };
+        let mut value = serde_json::to_value(&result).expect("tool result serializes");
+        scrub(&mut value, &config.openrouter_api_key);
+        serde_json::from_value(value).unwrap_or(result)
     }
 
     fn check_confirmation(&self, confirm: bool) -> Result<(), BackendError> {
@@ -84,6 +129,14 @@ impl Backend {
     }
 
     async fn room(&self) -> Result<MutexGuard<'_, RoomSlot>, BackendError> {
+        self.open_room(
+            self.startup_pings
+                .load(std::sync::atomic::Ordering::Relaxed),
+        )
+        .await
+    }
+
+    async fn open_room(&self, ping: bool) -> Result<MutexGuard<'_, RoomSlot>, BackendError> {
         let mut slot = self.room.lock().await;
         match &*slot {
             RoomSlot::Closed => {
@@ -101,7 +154,34 @@ impl Backend {
                 crate::explain::human(ErrorCode::CONFIG_INVALID, message, "squad doctor"),
             )
         })?;
-        let room = RoomHandle::open_headless(config.clone())
+        if !ping {
+            let aliases = config
+                .agents
+                .iter()
+                .filter(|a| a.model.starts_with('~'))
+                .map(|a| format!("SQUAD_MODEL_{}", a.nick.as_str().to_uppercase()))
+                .chain(
+                    config
+                        .judge
+                        .model
+                        .starts_with('~')
+                        .then_some("SQUAD_JUDGE_MODEL".to_owned()),
+                )
+                .collect::<Vec<_>>();
+            if !aliases.is_empty() {
+                return Err(BackendError::new(
+                    ErrorCode::CONFIG_INVALID,
+                    format!(
+                        "{ALIAS_PIN_REQUIRED}: {} unpriced selector(s) in {}. Alias identity requires generation probes whose price cannot be bounded before resolution. Run squad catalog and pin these variables to explicit model IDs, then restart. 0 provider calls started.",
+                        aliases.len(),
+                        aliases.join(", ")
+                    ),
+                ));
+            }
+        }
+        let mut mode_config = config.clone();
+        mode_config.ping.enabled &= ping;
+        let room = RoomHandle::open_headless(mode_config)
             .await
             .map_err(|error| {
                 let message = config.openrouter_api_key.redact(&error.message);
@@ -117,14 +197,14 @@ impl Backend {
                     )),
                 )
             })?;
-        *slot = RoomSlot::Open(Box::new(room));
+        *slot = RoomSlot::Open(Arc::new(room));
         Ok(slot)
     }
 
     pub async fn startup_checks(&self) -> Option<squad_core::ping::PingReport> {
         let slot = self.room.lock().await;
         match &*slot {
-            RoomSlot::Open(room) => Some(room.startup_checks().clone()),
+            RoomSlot::Open(room) => Some(room.as_ref().startup_checks().clone()),
             _ => None,
         }
     }

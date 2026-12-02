@@ -1,0 +1,30 @@
+╭─[1]─Status─────────────────────╮╭─[0]─Unstaged changes───────────────────────────────────────────╮
+│Squad(docs-ux-round-5-look-fad0b││                                                                │
+╰────────────────────────────────╯│                                                                │
+╭─[2]─[7mFiles [0m- Worktrees - Submod─╮│                                                                │
+│[1m▼ docs/reports/ux-rounds/round-5[0m▐│                                                                │
+│  ?? 16100--empty-size.txt      ││                                                                │
+│  ?? 16100--empty.ansi          ││                                                                │
+│  ?? 1610[1;7m╭──────────────────────────────────────────────────────────────────────────────╮[0m         │
+│  ?? 1610[1;7m│[0mThanks for using lazygit! Seriously you rock. Three things to share with you: [1;7m│[0m         │
+│  ?? 1610[1;7m│[0m                                                                              [1;7m│[0m         │
+╰─────────[1;7m│[0m 1) If you want to learn about lazygit's features, watch this vid:            [1;7m│[0m         │
+╭─[3]─[7mLoca[1m│[0m      [4mhttps://youtu.be/CPLdltN7wgE[0m                                            [1;7m│[0m         │
+│  * docs/[1;7m│[0m                                                                              [1;7m│[0m         │
+│6m  perf/[1;7m│[0m 2) Be sure to read the latest release notes at:                              [1;7m│[0m         │
+│15m main [1;7m│[0m      [4mhttps://github.com/jesseduffield/lazygit/releases[0m                       [1;7m│[0m         │
+│55m docs/[1;7m│[0m                                                                              [1;7m│[0m         │
+│55m ux/r5[1;7m│[0m 3) If lazygit has made your life easier, you can say thanks by clicking the  [1;7m│[0m         │
+│3h  ux/r4[1;7m│[0m    donate button at the bottom right. Donation does not grant priority       [1;7m│[0m         │
+╰─────────[1;7m│[0msupport,                                                                      [1;7m│[0m         │
+╭─[4]─[7mComm[1m│[0m    but it is much appreciated.                                               [1;7m│[0m         │
+│a7134115 [1;7m│[0m                                                                              [1;7m│[0m         │
+│60c233b0 [1;7m│[0mPress <enter> to get started.                                                 [1;7m│[0m         │
+│0989f216 [1;7m╰──────────────────────────────────────────────────────────────────────────────╯[0m         │
+│6c917e5f JS ○ fix(tui): 🎨 Perpl││                                                                │
+│04e286cb JS ◎─╮ merge: 🔀 ux/r4-││                                                                │
+╰───────────────────────1 of 300─╯╰────────────────────────────────────────────────────────────────╯
+╭─[5]─Stash──────────────────────╮╭─Command log────────────────────────────────────────────────────╮
+│                                ││Random tip: press 'd' on a commit to drop it (delete it)        │
+╰─────────────────────────0 of 0─╯╰────────────────────────────────────────────────────────────────╯
+Confirm: <enter> | Close/Cancel: <esc> | Copy to clipboard: <ctrl+o>      [4mDonate[0m [4mAsk Question[0m 0.66.3
