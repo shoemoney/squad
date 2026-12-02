@@ -2,7 +2,7 @@
 source: crates/squad-tui/tests/ui_composed.rs
 expression: output
 ---
- SQUAD   /   main   ·   many minds, one room
+ SQUAD / How should we build a reliable · Resumed: 10 messages
 $1.57 ▰▰▰▰▰▰▱▱ $2.00 · pending $0.10 · remaining $0.33
 claude · claude-opus │  responsive presentation should share one test harness.
 ready                │  Round 3 · @claude

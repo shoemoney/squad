@@ -38,7 +38,11 @@ def compare(catalog, response):
     hints = updated["models"]
     ids = free_tool_ids(response)
     added = [model_id for model_id in ids if model_id not in hints]
-    gone = [model_id for model_id in hints if model_id not in ids]
+    # Paid proof is curated evidence too; retain it while that exact model still exists.
+    present = {model.get("id") for model in response["data"]}
+    proven_ids = {model_id for model_id, hint in hints.items()
+                  if isinstance(hint.get("proven"), dict) and model_id in present}
+    gone = [model_id for model_id in hints if model_id not in ids and model_id not in proven_ids]
     for model_id in added:
         hints[model_id] = {"note": ""}
     for model_id in gone:

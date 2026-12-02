@@ -917,14 +917,10 @@ impl squad_tui::session_picker::SessionNavigation for Navigation {
                     .map(|row| squad_tui::session_picker::SessionEntry {
                         id: row.id,
                         label: format!(
-                            "{} · {} · {} msgs · {}",
-                            row.short_id,
+                            "{} · {} · {} msgs",
+                            squad_protocol::room_title(None, Some(&row.first_prompt)),
                             row.last_opened,
-                            row.messages,
-                            row.first_prompt
-                                .chars()
-                                .filter(|c| !c.is_control())
-                                .collect::<String>()
+                            row.messages
                         ),
                         unavailable: row.damaged,
                     })

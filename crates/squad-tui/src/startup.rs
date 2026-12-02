@@ -68,7 +68,7 @@ pub fn saved_line(path: &std::path::Path) -> String {
         ""
     };
     format!(
-        "Key and members saved to:\n{}\n{}",
+        "Key and members saved to: {} · {}",
         tidy_path(path),
         who.trim_start_matches(". ")
     )
@@ -369,6 +369,20 @@ fn fit_nick(nick: &str, width: usize) -> String {
 
 /// Terminal ownership begins synchronously, before the async worker pool and
 /// before polling the room-opening future.
+static HANDOFF: std::sync::Mutex<Option<(TerminalGuard, StartupTerminal)>> =
+    std::sync::Mutex::new(None);
+
+/// Move setup's live terminal into startup without leaving the alternate screen.
+pub fn handoff(guard: TerminalGuard, terminal: StartupTerminal) {
+    *HANDOFF.lock().unwrap_or_else(|e| e.into_inner()) = Some((guard, terminal));
+}
+
+/// Restore setup ownership if configuration or room allocation fails before startup.
+pub fn discard_handoff() {
+    let pending = HANDOFF.lock().unwrap_or_else(|e| e.into_inner()).take();
+    drop(pending);
+}
+
 pub struct StartupSession {
     guard: TerminalGuard,
     terminal: StartupTerminal,
@@ -427,8 +441,14 @@ impl StartupSession {
         Self::begin_with_notice(config, None)
     }
     pub fn begin_with_notice(config: &SquadConfig, notice: Option<String>) -> io::Result<Self> {
-        let mut guard = TerminalGuard::enter_startup()?;
-        let mut terminal = Terminal::new(CrosstermBackend::new(crate::terminal::TerminalOutput))?;
+        let pending = HANDOFF.lock().unwrap_or_else(|e| e.into_inner()).take();
+        let (mut guard, mut terminal) = match pending {
+            Some(session) => session,
+            None => (
+                TerminalGuard::enter_startup()?,
+                Terminal::new(CrosstermBackend::new(crate::terminal::TerminalOutput))?,
+            ),
+        };
         let mut screen = StartupScreen::new(config);
         screen.notice = notice;
         let started = Instant::now();
@@ -1020,4 +1040,54 @@ pub async fn recover(
             }
         }
     }
+}
+
+/// Fit one locator line, retaining both ends (especially the filename suffix).
+pub fn shorten_middle(text: &str, width: usize) -> String {
+    use unicode_width::UnicodeWidthChar;
+    if text.width() <= width {
+        return text.into();
+    }
+    if width == 0 {
+        return String::new();
+    }
+    let left = (width - 1) / 2;
+    let right = width - 1 - left;
+    let take = |chars: Vec<char>, budget: usize| {
+        let mut used = 0;
+        chars
+            .into_iter()
+            .take_while(|c| {
+                used += c.width().unwrap_or(0);
+                used <= budget
+            })
+            .collect::<String>()
+    };
+    let prefix = take(text.chars().collect(), left);
+    let suffix = take(text.chars().rev().collect(), right)
+        .chars()
+        .rev()
+        .collect::<String>();
+    format!("{prefix}…{suffix}")
+}
+
+pub fn path_line(path: &std::path::Path, width: usize) -> String {
+    let tidy = tidy_path(path).replace(['\n', '\r'], " ");
+    if tidy.width() <= width {
+        return tidy;
+    }
+    let name = path
+        .file_name()
+        .unwrap_or_default()
+        .to_string_lossy()
+        .replace(['\n', '\r'], " ");
+    if name.width() + 2 >= width {
+        return shorten_middle(&name, width);
+    }
+    let prefix_width = width - name.width() - 2;
+    let prefix = shorten_middle(
+        path.parent().map(tidy_path).as_deref().unwrap_or(""),
+        prefix_width,
+    );
+    format!("{prefix}…/{name}")
 }

@@ -47,6 +47,7 @@ impl EscapeAction {
     }
 }
 pub struct App {
+    pub readiness_admission: crate::readiness_admission::Admission,
     pub now_what: crate::now_what::NowWhat,
 
     pub guided: crate::guided::Guidance,
@@ -67,6 +68,7 @@ pub struct App {
     pub storage_errors: Option<std::sync::Arc<std::sync::Mutex<Option<String>>>>,
     pub help: Option<crate::widgets::help::HelpState>,
     pub session_id: Option<String>,
+    pub session_name: Option<String>,
     pub composed: crate::composed::Composed,
     pub session: Session,
     pub input: InputState,
@@ -314,6 +316,7 @@ impl App {
             help: None,
             session: Session::default(),
             session_id: None,
+            session_name: None,
             composed: crate::composed::Composed::default(),
             input: InputState::new(),
             quotes: Quotes::default(),
@@ -359,6 +362,7 @@ impl App {
             fx: FxManager::new(clock.clone(), caps),
             clock,
             now_what: Default::default(),
+            readiness_admission: Default::default(),
             picker_requested: false,
             input_events: InputEvents::default(),
             preview: validation::validate("", &Default::default(), &Default::default()),
@@ -381,6 +385,9 @@ impl App {
         self.clock.now()
     }
     pub fn queue(&mut self, mut request: Request) {
+        if !self.awaiting_ack && !self.palette_replay && self.readiness_intercept(&request) {
+            return;
+        }
         if let Request::UserMessage {
             parsed: ParsedInput::Tournament { .. },
             input,
@@ -871,6 +878,50 @@ impl App {
                 .unwrap_or_else(|| "selection".into())
         ));
         self.dirty = true;
+    }
+    pub fn room_title(&self) -> String {
+        let prompt = self
+            .session
+            .snapshot
+            .events
+            .iter()
+            .find_map(|e| match &e.content {
+                squad_protocol::EnvelopePayload::UserMessage(m)
+                    if squad_protocol::saved_followup_source(m.input.text.as_str()).is_none() =>
+                {
+                    Some(m.body.clone())
+                }
+                squad_protocol::EnvelopePayload::UserMessage(_) => None,
+                payload => squad_protocol::stored_question(payload),
+            });
+        squad_protocol::room_title(self.session_name.as_deref(), prompt.as_deref())
+    }
+    fn open_followup_details(&mut self) -> bool {
+        let focused = self
+            .msg_focus
+            .and_then(|id| self.session.snapshot.context.record(id))
+            .and_then(|r| r.message_id);
+        let display = if self.msg_focus.is_some() {
+            focused.and_then(|id| self.session.followup_cards.get(&id))
+        } else {
+            self.session.followup_cards.values().next_back()
+        };
+        let Some(display) = display else {
+            return false;
+        };
+        let session = self
+            .session_id
+            .as_ref()
+            .map(|id| format!("\n\nSession: {id}"))
+            .unwrap_or_default();
+        self.transient = Some(format!(
+            "Saved material\n{}\n\n{}{session}\n\nEsc: return to room · Ctrl+C: exit",
+            display.message,
+            display.rows.join("\n")
+        ));
+        self.status_scroll = 0;
+        self.dirty = true;
+        true
     }
     pub fn open_search(&mut self) {
         self.search_open = true;
@@ -1379,6 +1430,9 @@ impl App {
         }
     }
     fn handle_filtered(&mut self, event: Event, now: Duration) {
+        if self.readiness_event(&event) {
+            return;
+        }
         if self.theme_picker.is_some() {
             self.theme_event(event);
             return;
@@ -1604,29 +1658,25 @@ impl App {
                 return;
             }
             if bindings::matches(key, Action::Detail)
-                && self
-                    .transient
-                    .as_deref()
-                    .is_some_and(|s| s.starts_with("Status details\n"))
+                && self.transient.as_deref().is_some_and(|s| {
+                    s.starts_with("Status details\n") || s.starts_with("Saved material\n")
+                })
             {
                 self.transient = None;
                 self.dirty = true;
                 return;
             }
-            if self
-                .transient
-                .as_deref()
-                .is_some_and(|s| s.starts_with("Status details\n"))
-                && matches!(
-                    key.code,
-                    KeyCode::Up
-                        | KeyCode::Down
-                        | KeyCode::PageUp
-                        | KeyCode::PageDown
-                        | KeyCode::Home
-                        | KeyCode::End
-                )
-            {
+            if self.transient.as_deref().is_some_and(|s| {
+                s.starts_with("Status details\n") || s.starts_with("Saved material\n")
+            }) && matches!(
+                key.code,
+                KeyCode::Up
+                    | KeyCode::Down
+                    | KeyCode::PageUp
+                    | KeyCode::PageDown
+                    | KeyCode::Home
+                    | KeyCode::End
+            ) {
                 self.status_scroll = match key.code {
                     KeyCode::Home => 0,
                     KeyCode::End => u16::MAX,
@@ -1801,6 +1851,9 @@ impl App {
                     crate::help::bindings::ENTER
                         if !self.focus_input && !self.participant_details =>
                     {
+                        if self.open_followup_details() {
+                            return;
+                        }
                         self.activate_message_action();
                         return;
                     }
@@ -1865,10 +1918,18 @@ impl App {
                         crate::help::bindings::Action::Detail,
                     ) =>
                     {
+                        if self.open_followup_details() {
+                            return;
+                        }
                         if !self.status_notices.is_empty() {
                             self.status_scroll = 0;
+                            let identity = self
+                                .session_id
+                                .as_ref()
+                                .map(|id| format!("Session: {id}\n"))
+                                .unwrap_or_default();
                             self.transient = Some(format!(
-                                "Status details\n{}\n{}\nEsc: close · Ctrl+C: exit",
+                                "Status details\n{identity}{}\n{}\nEsc: close · Ctrl+C: exit",
                                 self.status_notices.join("\n\n"),
                                 self.session.contest_call_details()
                             ));
@@ -1876,6 +1937,14 @@ impl App {
                             return;
                         }
                         if !crate::widgets::contest_status::any_details(&self.session) {
+                            if let Some(id) = &self.session_id {
+                                self.transient = Some(format!(
+                                    "{}\nSession: {id}\nEsc: return to room · Ctrl+C: exit",
+                                    self.room_title()
+                                ));
+                                self.dirty = true;
+                                return;
+                            }
                             self.notice = Some(format!(
                                 "{} expands scores and reports · no expandable evidence is available yet",
                                 bindings::key(Action::Detail)
@@ -2007,6 +2076,9 @@ impl App {
             && let Some(action) = self.input_events.translate(event)
         {
             if action == EditorAction::Submit {
+                if self.input.text().trim().is_empty() && self.open_followup_details() {
+                    return;
+                }
                 self.submit();
             } else {
                 self.edit(action);

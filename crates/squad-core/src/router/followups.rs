@@ -3,6 +3,7 @@ use super::*;
 use rusqlite::Connection;
 use squad_protocol::followup::*;
 pub struct Resolved {
+    pub patch_validation: Option<PatchValidation>,
     pub input: UserMessageInput,
     pub parsed: Option<ParsedInput>,
     pub grill: Option<GrillSetup>,
@@ -72,6 +73,18 @@ pub fn resolve(
     }
     let content = resolve_saved_followup(&source, |event| payloads.get(&event).cloned())
         .map_err(|e| StoreError::DomainOwned(ErrorCode::INVALID_REFERENCE, e))?;
+    let patch_validation = (source.mode == FollowupMode::Patch).then(|| PatchValidation {
+        finding_ids: content
+            .findings
+            .iter()
+            .filter_map(|row| {
+                let row: serde_json::Value = serde_json::from_str(row).ok()?;
+                (row["status"] != "fixed")
+                    .then(|| row["id"].as_str().map(str::to_owned))
+                    .flatten()
+            })
+            .collect(),
+    });
     let material = content.material(source.mode, source.summary);
     let leader = source
         .leader
@@ -155,6 +168,7 @@ pub fn resolve(
             _ => plan_id.to_string().parse().expect("same UUID"),
         };
         return Ok(Resolved {
+            patch_validation,
             input,
             parsed: None,
             grill: Some(GrillSetup {
@@ -292,6 +306,7 @@ pub fn resolve(
                 _ => return Err(missing()),
             }
             return Ok(Resolved {
+                patch_validation,
                 input,
                 parsed: Some(parsed),
                 grill: None,
@@ -310,6 +325,7 @@ pub fn resolve(
         let parsed = parse(original.input.text.as_str(), &meta, &ctx)
             .map_err(|e| StoreError::DomainOwned(e.code, e.message))?;
         return Ok(Resolved {
+            patch_validation,
             input,
             parsed: Some(parsed),
             grill: None,
@@ -347,6 +363,7 @@ pub fn resolve(
         }
     }
     Ok(Resolved {
+        patch_validation,
         input,
         parsed: Some(parsed),
         grill: None,

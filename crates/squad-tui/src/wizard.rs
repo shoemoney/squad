@@ -22,6 +22,7 @@ pub const KEY_INTRO: &str =
     "Squad needs one OpenRouter key for free and paid models.\nCreating a key is free.";
 /// The most members one room can hold.
 pub const MAX_MEMBERS: usize = 12;
+pub const DEFAULT_ROSTER_SIZE: usize = squad_protocol::config::DEFAULT_MODELS.len();
 
 /// Keep a positive paid price from rounding down to an apparent zero charge.
 fn reply_price_hint(price: f64) -> String {
@@ -66,31 +67,38 @@ pub fn hint_line(theme: &Theme, pairs: &[(&str, &str)]) -> Line<'static> {
     Line::from(spans)
 }
 
-/// Pack key hints into as few lines as fit, never splitting one hint.
+/// Keep one footer row. Retry, expert and bulk selection hints yield first;
+/// help and the direct exit are retained at supported terminal widths.
 fn hint_lines(theme: &Theme, pairs: &[(&str, &str)], width: usize) -> Vec<Line<'static>> {
-    let mut lines = Vec::new();
-    let mut row: Vec<(&str, &str)> = Vec::new();
-    let mut used = 0;
-    for pair in pairs {
-        let wide = pair.0.width() + 1 + pair.1.width();
-        let next = if row.is_empty() {
-            wide
-        } else {
-            used + 3 + wide
+    let mut kept = pairs.to_vec();
+    let priority = |key: &str| match key {
+        "?" | "F1" | "q" | "Ctrl+C" => 100,
+        "Esc" => 90,
+        "Enter" => 80,
+        "Space" => 70,
+        "↑/↓" => 60,
+        "f" => 30,
+        "e" => 20,
+        "r" => 10,
+        _ => 40,
+    };
+    while hint_line(theme, &kept).width() > width {
+        let Some(index) = kept
+            .iter()
+            .enumerate()
+            .filter(|(_, (key, _))| priority(key) < 100)
+            .min_by_key(|(_, (key, _))| priority(key))
+            .map(|(i, _)| i)
+        else {
+            break;
         };
-        if !row.is_empty() && next > width {
-            lines.push(hint_line(theme, &row));
-            row.clear();
-            used = wide;
-        } else {
-            used = next;
-        }
-        row.push(*pair);
+        kept.remove(index);
     }
-    if !row.is_empty() {
-        lines.push(hint_line(theme, &row));
+    if kept.is_empty() {
+        vec![]
+    } else {
+        vec![hint_line(theme, &kept)]
     }
-    lines
 }
 
 /// The frame every first-run screen shares: the overlay surface with its title, the key
@@ -300,6 +308,9 @@ pub fn render_scan_consent(theme: &Theme, area: Rect, buffer: &mut Buffer, estim
 }
 
 pub struct Picker {
+    pub expert: bool,
+    pub low_ready_ack: bool,
+    pub proven: std::collections::BTreeSet<String>,
     pub candidates: Vec<PickerCandidate>,
     pub results: Vec<PingResult>,
     pub judge: Option<PingResult>,
@@ -332,6 +343,7 @@ impl Picker {
                         response: None,
                         latency_ms: 0,
                         cached_age_seconds: None,
+                        readiness: None,
                     });
                 // An unresolved seat has no authoritative price. Keep the catalog
                 // eligibility hint, but never make it selectable from that hint.
@@ -345,13 +357,19 @@ impl Picker {
             })
             .collect();
         // Free models first, paid below; each group keeps the catalog's own order.
-        pairs.sort_by_key(|(c, _)| (!c.free, c.order));
+        pairs.sort_by_key(|(c, r)| (readiness_order(r), !c.free, c.order));
         let (candidates, results): (Vec<_>, Vec<_>) = pairs.into_iter().unzip();
-        let mut remaining = MAX_MEMBERS;
+        let mut remaining = DEFAULT_ROSTER_SIZE;
         let checked = results
             .iter()
             .map(|r| {
-                let choose = remaining > 0 && r.price_known && r.ok && r.free;
+                let choose = remaining > 0
+                    && r.price_known
+                    && r.ok
+                    && (!free_only || r.free)
+                    && (r.free
+                        || r.contest_readiness() == squad_core::ping::readiness::Readiness::Ready)
+                    && readiness_order(r) == 0;
                 if choose {
                     remaining -= 1;
                 }
@@ -363,6 +381,9 @@ impl Picker {
             .position(|r| Self::selectable(r) && r.price_known && (!free_only || r.free))
             .unwrap_or(0);
         Self {
+            expert: false,
+            low_ready_ack: false,
+            proven: Default::default(),
             judge: report.models.iter().find(|r| r.nick == "judge").cloned(),
             candidates,
             results,
@@ -374,25 +395,165 @@ impl Picker {
             top: Cell::new(0),
         }
     }
+    pub fn apply_proven(&mut self, proven: std::collections::BTreeSet<String>) {
+        self.proven = proven
+            .into_iter()
+            .filter(|id| self.candidates.iter().any(|c| &c.id == id))
+            .collect();
+        let mut pairs: Vec<_> = self
+            .candidates
+            .drain(..)
+            .zip(self.results.drain(..))
+            .collect();
+        pairs.sort_by_key(|(c, r)| {
+            let priority =
+                if r.contest_readiness() == squad_core::ping::readiness::Readiness::NotReady {
+                    2
+                } else if self.proven.contains(&r.model) {
+                    0
+                } else {
+                    readiness_order(r)
+                };
+            (priority, !c.free, c.order)
+        });
+        (self.candidates, self.results) = pairs.into_iter().unzip();
+        let mut remaining = DEFAULT_ROSTER_SIZE;
+        self.checked = self
+            .results
+            .iter()
+            .map(|r| {
+                let choose = remaining > 0
+                    && r.ok
+                    && r.price_known
+                    && (!self.free_only || r.free)
+                    && r.contest_readiness() != squad_core::ping::readiness::Readiness::NotReady
+                    && (self.proven.contains(&r.model)
+                        || r.contest_readiness() == squad_core::ping::readiness::Readiness::Ready
+                        || (r.readiness.is_none() && r.free));
+                if choose {
+                    remaining -= 1;
+                }
+                choose
+            })
+            .collect();
+        self.selected = self
+            .results
+            .iter()
+            .position(|r| self.tickable(r))
+            .unwrap_or(0);
+    }
+    pub fn ready_count(&self) -> usize {
+        self.results
+            .iter()
+            .filter(|r| {
+                r.ok && r.price_known
+                    && (!self.free_only || r.free)
+                    && r.contest_readiness() != squad_core::ping::readiness::Readiness::NotReady
+                    && (readiness_order(r) == 0 || self.proven.contains(&r.model))
+            })
+            .count()
+    }
+    pub fn low_ready_default(&self) -> usize {
+        if self.ready_count() > 0 {
+            0
+        } else if self.results.iter().any(|r| {
+            r.ok && r.price_known
+                && (!self.free_only || r.free)
+                && r.contest_readiness() == squad_core::ping::readiness::Readiness::Shaky
+        }) {
+            1
+        } else {
+            2
+        }
+    }
+    pub fn low_ready(&self) -> bool {
+        !self.low_ready_ack
+            && self.results.iter().any(|r| r.readiness.is_some())
+            && self.ready_count() < 3
+    }
+    pub fn include_shaky(&mut self) {
+        self.low_ready_ack = true;
+        let mut remaining = DEFAULT_ROSTER_SIZE.saturating_sub(self.count());
+        for (tick, r) in self.checked.iter_mut().zip(&self.results) {
+            if !*tick
+                && remaining > 0
+                && r.ok
+                && r.price_known
+                && (!self.free_only || r.free)
+                && r.contest_readiness() == squad_core::ping::readiness::Readiness::Shaky
+            {
+                *tick = true;
+                remaining -= 1;
+            }
+        }
+    }
+    pub fn toggle_expert(&mut self) {
+        self.expert = !self.expert;
+        if !self.expert {
+            for (tick, r) in self.checked.iter_mut().zip(&self.results) {
+                if r.contest_readiness() == squad_core::ping::readiness::Readiness::NotReady {
+                    *tick = false;
+                }
+            }
+            if self.results.get(self.selected).is_some_and(|r| {
+                r.contest_readiness() == squad_core::ping::readiness::Readiness::NotReady
+            }) {
+                self.selected = self
+                    .results
+                    .iter()
+                    .position(|r| {
+                        r.contest_readiness() != squad_core::ping::readiness::Readiness::NotReady
+                    })
+                    .unwrap_or(0);
+            }
+        }
+    }
+    pub fn move_row(&mut self, down: bool) {
+        let visible = |i: usize| {
+            self.expert
+                || self.results[i].contest_readiness()
+                    != squad_core::ping::readiness::Readiness::NotReady
+        };
+        if down {
+            if let Some(i) = (self.selected + 1..self.results.len()).find(|i| visible(*i)) {
+                self.selected = i;
+            }
+        } else if let Some(i) = (0..self.selected).rev().find(|i| visible(*i)) {
+            self.selected = i;
+        }
+    }
     fn selectable(result: &PingResult) -> bool {
         result.ok || result.failure() == Some(FailureKind::Busy)
     }
     /// Whether this row can be ticked: it answered (or is only busy), its price is confirmed,
     /// and a free-tier key is not being asked to pay.
     fn tickable(&self, result: &PingResult) -> bool {
-        Self::selectable(result) && result.price_known && (!self.free_only || result.free)
+        Self::selectable(result)
+            && result.price_known
+            && (!self.free_only || result.free)
+            && (self.expert
+                || result.contest_readiness() != squad_core::ping::readiness::Readiness::NotReady)
     }
     /// True when no row can be ticked. The picker then offers no Save at all, so it never
     /// shows a list with nothing in it that can be chosen.
     pub fn nothing_works(&self) -> bool {
-        !self.results.iter().any(|r| self.tickable(r))
+        !self
+            .results
+            .iter()
+            .any(|r| Self::selectable(r) && r.price_known && (!self.free_only || r.free))
     }
     pub fn count(&self) -> usize {
         self.checked.iter().filter(|v| **v).count()
     }
     pub fn toggle(&mut self) {
         if let Some(result) = self.results.get(self.selected) {
-            if Self::selectable(result) && !result.price_known {
+            if result.contest_readiness() == squad_core::ping::readiness::Readiness::NotReady
+                && !self.expert
+            {
+                self.message =
+                    "Not ready for contests. Press e for expert mode, or choose a ready model."
+                        .into();
+            } else if Self::selectable(result) && !result.price_known {
                 self.message = "Price is unconfirmed; retry scan.".into();
             } else if Self::selectable(result) && (!self.free_only || result.free) {
                 if !self.checked[self.selected] && self.count() >= MAX_MEMBERS {
@@ -416,7 +577,11 @@ impl Picker {
         self.message.clear();
         let mut remaining = MAX_MEMBERS;
         for (checked, result) in self.checked.iter_mut().zip(&self.results) {
-            *checked = remaining > 0 && result.price_known && result.free && result.ok;
+            *checked = remaining > 0
+                && result.price_known
+                && result.free
+                && result.ok
+                && readiness_order(result) == 0;
             if *checked {
                 remaining -= 1;
             }
@@ -454,10 +619,54 @@ impl Picker {
         buffer: &mut Buffer,
         judge_notice: Option<&str>,
     ) {
+        if self.low_ready() {
+            let body = frame(
+                theme,
+                area,
+                buffer,
+                "Fewer than three ready models",
+                &[
+                    ("Enter", "Use default"),
+                    ("e", "Expert picker"),
+                    ("s", "Include shaky"),
+                    ("a", "Add paid key"),
+                    ("Esc/q", "Leave"),
+                ],
+            );
+            Paragraph::new(vec![
+                Line::raw(format!(
+                    "{} models are ready for contests.",
+                    self.ready_count()
+                )),
+                Line::raw("Tournaments need three entrants. Chat works with one."),
+                Line::raw(""),
+                Line::raw(if self.low_ready_default() == 0 {
+                    "> Enter/u Use the ones that are ready (default)"
+                } else {
+                    "  u       Use the ones that are ready (none available)"
+                }),
+                Line::raw(if self.low_ready_default() == 1 {
+                    "> Enter/s Include shaky ones (default); may fumble contests"
+                } else {
+                    "  s       Include shaky ones; they may fumble contests"
+                }),
+                Line::raw(if self.low_ready_default() == 2 {
+                    "> Enter/a Add a key for paid models (default)"
+                } else {
+                    "  a       Add a key for paid models"
+                }),
+                Line::raw("  e       Expert: choose not-ready models"),
+                Line::raw("  Esc/q  Leave setup"),
+            ])
+            .wrap(Wrap { trim: false })
+            .render(body, buffer);
+            return;
+        }
         if self.nothing_works() {
             return self.render_none(theme, area, buffer);
         }
-        let mut footer: Vec<(&str, &str)> = vec![("↑/↓", "Move"), ("Space", "Tick")];
+        let mut footer: Vec<(&str, &str)> =
+            vec![("↑/↓", "Move"), ("Space", "Tick"), ("e", "Expert")];
         if self.results.iter().any(|r| r.free && r.ok) {
             footer.push(("f", "All free"));
         }
@@ -474,7 +683,7 @@ impl Picker {
             theme,
             area,
             buffer,
-            "Squad setup · 3 of 3 · Choose models",
+            &format!("Choose models · {} proven", self.proven.len()),
             &footer,
         );
         let width = usize::from(body.width);
@@ -497,6 +706,16 @@ impl Picker {
         let mut bottom = detail;
         // Reserve the actual wrapped height before choosing how many rows to show.
         // Every warning and action must survive a narrow terminal.
+        if self
+            .results
+            .iter()
+            .any(|r| r.contest_readiness() == squad_core::ping::readiness::Readiness::Shaky)
+        {
+            bottom.push(Line::styled(
+                "Shaky: may fumble contests; fine for chat",
+                theme.warning(),
+            ));
+        }
         let summary_index = bottom.len();
         bottom.push(Line::raw(""));
         if count >= 2
@@ -595,7 +814,29 @@ impl Picker {
         let nick_width = 14;
         let status_width = 18;
         let mut last_free = None;
+        let mut unready_heading = false;
         for i in 0..self.candidates.len() {
+            if self.results[i].contest_readiness()
+                == squad_core::ping::readiness::Readiness::NotReady
+            {
+                if !unready_heading {
+                    display.push((
+                        None,
+                        Line::styled(
+                            if self.expert {
+                                "▾ Not ready for contests (expert)"
+                            } else {
+                                "▸ Not ready for contests · e Expert to expand"
+                            },
+                            theme.warning(),
+                        ),
+                    ));
+                    unready_heading = true;
+                }
+                if !self.expert {
+                    continue;
+                }
+            }
             let free = self.candidates[i].free;
             if last_free != Some(free) {
                 display.push((None, self.group_heading(theme, free)));
@@ -683,6 +924,23 @@ impl Picker {
 
     /// The status cell for a row: a symbol and a short word, so colour is never the only cue.
     fn status_cell(&self, theme: &Theme, r: &PingResult) -> (String, Style) {
+        if self.proven.contains(&r.model)
+            && r.contest_readiness() != squad_core::ping::readiness::Readiness::NotReady
+        {
+            return ("✓ proven".into(), theme.success());
+        }
+        match r.contest_readiness() {
+            squad_core::ping::readiness::Readiness::Ready => {
+                return ("✓ ready".into(), theme.success());
+            }
+            squad_core::ping::readiness::Readiness::Shaky => {
+                return ("! shaky".into(), theme.warning());
+            }
+            squad_core::ping::readiness::Readiness::NotReady => {
+                return ("✗ not ready".into(), theme.error());
+            }
+            _ => (),
+        }
         match r.failure() {
             None => ("✓ answered".into(), theme.success()),
             Some(FailureKind::Busy) => (format!("✗ {}", r.short_reason()), theme.warning()),
@@ -711,7 +969,13 @@ impl Picker {
             .clone()
             .filter(|n| !n.trim().is_empty())
             .unwrap_or_else(|| maker(&c.id));
-        let note = if !c.free {
+        let note = if r.contest_readiness() == squad_core::ping::readiness::Readiness::Shaky {
+            "may fumble contests; fine for chat".into()
+        } else if r.contest_readiness() == squad_core::ping::readiness::Readiness::NotReady {
+            r.readiness
+                .as_ref()
+                .map_or_else(|| "Contest output unusable".into(), |c| c.reason.clone())
+        } else if !c.free {
             self.reply_prices.get(&c.nick).map_or_else(
                 || "price unavailable; retry scan".into(),
                 |price| format!("{} per reply", reply_price_hint(*price)),
@@ -769,32 +1033,45 @@ impl Picker {
         ]);
         // One true sentence per kind that fits a single row at 80 columns, with the step that
         // helps: here the next step is always in this picker (untick, tick another, r).
-        let sentence = match r.failure() {
-            None => format!(
-                "{}Answered in {} ms.",
-                c.note
-                    .as_deref()
-                    .map(|n| format!("{n}. "))
-                    .unwrap_or_default(),
-                r.latency_ms
-            ),
-            Some(FailureKind::NeedsCredits) => r.explanation(),
-            Some(FailureKind::NotChecked) => {
-                "Paid, not checked yet. Press r, then a, to include paid models.".into()
+        let sentence = if let Some(check) = &r.readiness {
+            match check.status {
+                squad_core::ping::readiness::Readiness::Shaky => {
+                    "may fumble contests; fine for chat".into()
+                }
+                squad_core::ping::readiness::Readiness::NotReady => format!(
+                    "Not ready: {}. Expert mode can still select it.",
+                    check.reason
+                ),
+                _ => check.reason.clone(),
             }
-            Some(FailureKind::Busy) => {
-                "Busy (rate limited) right now. You can still tick it; it clears soon.".into()
+        } else {
+            match r.failure() {
+                None => format!(
+                    "{}Answered in {} ms.",
+                    c.note
+                        .as_deref()
+                        .map(|n| format!("{n}. "))
+                        .unwrap_or_default(),
+                    r.latency_ms
+                ),
+                Some(FailureKind::NeedsCredits) => r.explanation(),
+                Some(FailureKind::NotChecked) => {
+                    "Paid, not checked yet. Press r, then a, to include paid models.".into()
+                }
+                Some(FailureKind::Busy) => {
+                    "Busy (rate limited) right now. You can still tick it; it clears soon.".into()
+                }
+                Some(FailureKind::NotFound) => {
+                    "OpenRouter has no model by this name any more. Leave it unticked.".into()
+                }
+                Some(FailureKind::NoAccess) => {
+                    "OpenRouter would not let your key use this model. Leave it unticked.".into()
+                }
+                Some(FailureKind::TimedOut) => {
+                    "No answer in time. Leave it unticked, or press r to check again.".into()
+                }
+                Some(_) => r.explanation(),
             }
-            Some(FailureKind::NotFound) => {
-                "OpenRouter has no model by this name any more. Leave it unticked.".into()
-            }
-            Some(FailureKind::NoAccess) => {
-                "OpenRouter would not let your key use this model. Leave it unticked.".into()
-            }
-            Some(FailureKind::TimedOut) => {
-                "No answer in time. Leave it unticked, or press r to check again.".into()
-            }
-            Some(_) => r.explanation(),
         };
         let style = match r.failure() {
             None => Style::default(),
@@ -1010,4 +1287,13 @@ fn fit(text: &str, width: usize) -> String {
         _ => cut,
     };
     format!("{}…", text[..end].trim_end())
+}
+
+fn readiness_order(r: &PingResult) -> u8 {
+    use squad_core::ping::readiness::Readiness;
+    match r.contest_readiness() {
+        Readiness::Ready | Readiness::Unknown => 0,
+        Readiness::Shaky => 1,
+        Readiness::NotReady => 2,
+    }
 }

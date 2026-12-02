@@ -243,8 +243,10 @@ pub fn record(
                 continue;
             }
             let prefix = format!("[{}]", f.id);
-            if let Some(line) = saved
-                .markdown
+            if let Some(line) = result
+                .plan
+                .as_deref()
+                .unwrap_or(&saved.markdown)
                 .lines()
                 .find(|l| l.trim_start().starts_with(&prefix))
             {
@@ -327,11 +329,114 @@ impl App {
             Ok(None) => (),
             Err(e) => {
                 self.now_what.chain_error = Some(format!(
-                    "{e}. Preserve this file; repair it or start a new session. Esc: prompt · Ctrl+C: exit"
+                    "{e}. Choose a fresh chain, inspect the folder, or leave."
                 ));
-                self.notice.clone_from(&self.now_what.chain_error);
+                self.show_chain_recovery();
             }
         }
+    }
+    pub(crate) fn show_chain_recovery(&mut self) {
+        use crate::widgets::menu::{Menu, OptionRow};
+        let option = |key, label: &str, description: &str, action| OptionRow {
+            key,
+            label: label.into(),
+            compact_label: Some(label.into()),
+            description: description.into(),
+            price: Some("free".into()),
+            action,
+        };
+        self.now_what.menu = Some(Menu::new(
+            vec![
+                "Saved plan chain could not be loaded".into(),
+                self.now_what.chain_error.clone().unwrap_or_default(),
+            ],
+            vec![
+                option(
+                    'f',
+                    "Start a fresh chain from this result",
+                    "Preserve the bad file and enable follow-ups again.",
+                    Action::FreshChain,
+                ),
+                option(
+                    'o',
+                    "Open the file's folder path",
+                    "Show the folder path to inspect the saved file.",
+                    Action::ChainFolder,
+                ),
+                option(
+                    'q',
+                    "Leave",
+                    "Return to the room without changing the file.",
+                    Action::Leave,
+                ),
+            ],
+            2,
+        ));
+        self.dirty = true;
+    }
+    pub(crate) fn recover_plan_chain(&mut self, action: Action) {
+        match action {
+            Action::FreshChain => {
+                let Some(path) = self.now_what.chain_path.clone() else {
+                    return;
+                };
+                let stamp = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .unwrap_or_default()
+                    .as_nanos();
+                let bad = path.with_file_name(format!("plan-chains.json.bad-{stamp}"));
+                if let Err(error) = std::fs::rename(&path, &bad) {
+                    self.now_what.chain_error = Some(format!(
+                        "Cannot preserve the file: {error}. Choose retry, folder, or leave."
+                    ));
+                    self.show_chain_recovery();
+                    return;
+                }
+                self.now_what.chain_error = None;
+                self.now_what.chains.clear();
+                if let Some(result) = &mut self.now_what.result {
+                    // The visible result's committed references remain valid even
+                    // when the unrelated on-disk chain manifest is unreadable.
+                    let references = result.chain.as_ref().and_then(|c| c.references.clone());
+                    result.chain = None;
+                    record(result, None, None);
+                    if let Some(chain) = &mut result.chain {
+                        chain.references = references;
+                    }
+                }
+                self.notice = Some(format!(
+                    "Previous chain preserved at {}. Choose a follow-up or leave.",
+                    bad.display()
+                ));
+                if let Err(error) = self.persist_plan_chains() {
+                    self.notice = Some(error);
+                }
+                self.now_what.menu = None;
+                self.refresh_chain_references();
+                self.rebuild_now_what();
+            }
+            Action::ChainFolder => {
+                self.notice = Some(format!(
+                    "Folder: {} · [f] fresh chain · [q]/Esc leave",
+                    self.now_what
+                        .chain_path
+                        .as_ref()
+                        .and_then(|p| p.parent())
+                        .unwrap_or_else(|| std::path::Path::new("."))
+                        .display()
+                ));
+                if let Some(menu) = &mut self.now_what.menu {
+                    menu.title.truncate(2);
+                    menu.title.push(self.notice.clone().expect("folder notice"));
+                }
+            }
+            Action::Leave => {
+                self.now_what.menu = None;
+                self.focus_input = true;
+            }
+            _ => self.show_chain_recovery(),
+        }
+        self.dirty = true;
     }
     pub fn persist_plan_chains(&mut self) -> Result<(), String> {
         let Some(path) = &self.now_what.chain_path else {
@@ -438,4 +543,46 @@ impl App {
         self.now_what.unavailable_actions.clear();
         true
     }
+}
+
+/// The model's disposition tags remain in the room evidence; the saved patch
+/// presents each risk once by title instead of exposing its internal ledger ID.
+pub fn patch_document(text: &str, chain: Option<&PlanChain>) -> String {
+    let mut body = Vec::new();
+    let mut ledger = String::new();
+    let mut dispositions = BTreeMap::new();
+    for line in text.lines() {
+        if let Some((id, handling)) = line
+            .trim()
+            .strip_prefix('[')
+            .and_then(|l| l.split_once(']'))
+            && id
+                .strip_prefix('F')
+                .is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()))
+            && (handling.trim().starts_with("fixed:") || handling.trim().starts_with("accepted:"))
+        {
+            dispositions.insert(id.to_owned(), handling.trim().to_owned());
+        } else {
+            body.push(line);
+        }
+    }
+    if let Some(chain) = chain {
+        for (index, finding) in chain.findings.iter().enumerate() {
+            let detail = serde_json::from_str::<serde_json::Value>(&finding.detail)
+                .unwrap_or_else(|_| serde_json::json!({"title":finding.detail}));
+            let handling = dispositions.get(&finding.id).unwrap_or(&finding.handling);
+            let record = serde_json::json!({"detail":detail,"status":if finding.fixed || handling.starts_with("fixed:") {"fixed"} else {"surviving"},"handling":handling});
+            ledger.push_str(&format!("\nSaved evidence {index}:\n{record}\n"));
+        }
+    } else {
+        for (index, handling) in dispositions.values().enumerate() {
+            let record = serde_json::json!({"detail":{"title":"Retained risk"},"status":if handling.starts_with("fixed:") {"fixed"} else {"surviving"},"handling":handling});
+            ledger.push_str(&format!("\nSaved evidence {index}:\n{record}\n"));
+        }
+    }
+    format!(
+        "# Patched plan\n\n{}\n{}",
+        body.join("\n").trim(),
+        squad_core::export::bass_ackwards_prd::readable_risks(&ledger)
+    )
 }

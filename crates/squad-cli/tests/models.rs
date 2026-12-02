@@ -19,9 +19,10 @@ fn cache_order_and_concrete_judge_are_read_without_room_lock() {
     let _lock = squad_store::room_lock::RoomLock::acquire(&temp.path().join("main.lock")).unwrap();
     let output = squad_cli::models::run(temp.path(), None).unwrap();
     insta::assert_snapshot!(output, @"
-    alpha (member): p/alpha -> p/alpha-20261101 free=false
-    beta (member): p/beta -> p/beta-20261101 free=false
-    judge (judge): p/judge -> p/judge-20261101 free=false
+    MODEL READINESS (7-day contest check)
+    alpha (member): p/alpha -> p/alpha-20261101 free=false readiness=not checked
+    beta (member): p/beta -> p/beta-20261101 free=false readiness=not checked
+    judge (judge): p/judge -> p/judge-20261101 free=false readiness=not checked
     ");
 }
 

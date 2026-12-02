@@ -185,8 +185,15 @@ fn empty_room_teaches_live_roster_and_clear_and_resume() {
     );
     a.session.restore(a.session.snapshot.clone());
     let resumed = screen(&mut a);
-    assert!(resumed.contains("SQUAD   /"));
-    assert!(resumed.contains("Resumed session fixture-id · 1 messages"));
+    assert!(resumed.contains("SQUAD / New room · Resumed: 1 message"));
+    assert!(!resumed.contains("fixture-id"));
+    key(&mut a, KeyCode::F(7));
+    assert!(
+        a.transient
+            .as_deref()
+            .unwrap()
+            .contains("Session: fixture-id")
+    );
 }
 
 use squad_tui::session::{RoomError, RoomFeed, RoomFuture, RoomPort, RoomSnapshot};

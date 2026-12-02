@@ -21,6 +21,15 @@ use std::time::Duration;
 
 pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     render_with_waits(app, frame, now, &squad_core::waiting_notices());
+    if app.readiness_admission.pending.is_some() {
+        crate::readiness_admission::render(
+            &app.readiness_admission,
+            &app.theme,
+            frame.area(),
+            frame.buffer_mut(),
+        );
+    }
+    crate::markdown::sanitize_buffer(frame.buffer_mut());
 }
 
 fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits: &[String]) {
@@ -169,6 +178,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         None
     };
     app.composed.set_outcome_width(area.width);
+    app.composed.session_id = app.session_id.clone();
     app.composed
         .prepare(&app.session, geometry.transcript.width, &theme.palette);
     let outcome_rows = app.composed.outcome_bar.len().min(2) as u16;
@@ -227,20 +237,21 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             .collect::<Vec<_>>(),
     )
     .render(outcome_area, buffer);
-    Paragraph::new(app.session_id.as_ref().map_or_else(
-        || " SQUAD   /   main   ·   many minds, one room".to_owned(),
-        |id| format!(" SQUAD   /   {id}"),
-    ))
-    .style(theme.quiet_chrome())
-    .render(geometry.status, buffer);
-    if let (Some(id), Some(count)) = (&app.session_id, app.session.restored_messages)
-        && count > 0
-    {
-        Paragraph::new(format!(
-            " SQUAD   / Resumed session {id} · {count} messages"
-        ))
+    let restored = app
+        .session
+        .restored_messages
+        .filter(|count| *count > 0)
+        .map(|count| {
+            format!(
+                " · Resumed: {count} {}",
+                if count == 1 { "message" } else { "messages" }
+            )
+        })
+        .unwrap_or_default();
+    let room_headline = format!(" SQUAD / {}{restored}", app.room_title());
+    Paragraph::new(room_headline.clone())
+        .style(theme.quiet_chrome())
         .render(geometry.status, buffer);
-    }
     let free: Vec<_> = app
         .session
         .snapshot
@@ -282,6 +293,10 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         } else {
             mixed_header(&paid_names, free.len(), width)
         };
+        let line = format!(
+            "{room_headline} · {}",
+            line.trim_start_matches(" SQUAD").trim_start_matches(" · ")
+        );
         Paragraph::new(line)
             .style(theme.quiet_chrome())
             .render(geometry.status, buffer);
@@ -633,8 +648,13 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     {
         frame.set_cursor_position((x, y));
     }
-    Paragraph::new(notice.into_iter().map(Line::raw).collect::<Vec<_>>())
-        .render(notice_area, frame.buffer_mut());
+    Paragraph::new(
+        notice
+            .into_iter()
+            .map(|s| Line::raw(crate::markdown::sanitize(&s)))
+            .collect::<Vec<_>>(),
+    )
+    .render(notice_area, frame.buffer_mut());
     let footer = crate::help::bindings::key_strip(app.text_entry_focused());
     // The back-to-live prefix is part of the line, so the optional "commands" tail is
     // only added when everything still fits; it is never what gets clipped.
@@ -762,7 +782,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         } else {
             crate::markdown::rendered_lines(&content, usize::from(target.width.saturating_sub(4)))
         };
-        let status = text.starts_with("Status details\n");
+        let status = text.starts_with("Status details\n") || text.starts_with("Saved material\n");
         let paragraph = Paragraph::new(rendered).wrap(Wrap { trim: false });
         if status {
             let max = paragraph
@@ -913,22 +933,31 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         if app.now_what.reading {
             Clear.render(area, frame.buffer_mut());
             if let Some(saved) = app.now_what.result.as_ref().and_then(|r| r.saved.as_ref()) {
-                Paragraph::new(format!("Result · {}", saved.path.display()))
-                    .style(theme.body())
-                    .render(Rect::new(area.x, area.y, area.width, 1), frame.buffer_mut());
-                Paragraph::new(saved.markdown.as_str())
-                    .style(theme.body())
-                    .wrap(Wrap { trim: false })
-                    .scroll((app.now_what.read_scroll, 0))
-                    .render(
-                        Rect::new(
-                            area.x,
-                            area.y + 1,
-                            area.width,
-                            area.height.saturating_sub(2),
-                        ),
-                        frame.buffer_mut(),
-                    );
+                Paragraph::new(crate::startup::shorten_middle(
+                    &format!(
+                        "{} · {}",
+                        saved.path.file_name().unwrap_or_default().to_string_lossy(),
+                        crate::startup::tidy_path(&saved.path)
+                    ),
+                    usize::from(area.width),
+                ))
+                .style(theme.body())
+                .render(Rect::new(area.x, area.y, area.width, 1), frame.buffer_mut());
+                Paragraph::new(crate::markdown::sanitize(
+                    &crate::markdown::without_comments(&saved.markdown),
+                ))
+                .style(theme.body())
+                .wrap(Wrap { trim: false })
+                .scroll((app.now_what.read_scroll, 0))
+                .render(
+                    Rect::new(
+                        area.x,
+                        area.y + 1,
+                        area.width,
+                        area.height.saturating_sub(2),
+                    ),
+                    frame.buffer_mut(),
+                );
                 Paragraph::new(
                     "↑/↓ PgUp/PgDn scroll · v/Esc: result menu · q: room · Ctrl+C: exit Squad",
                 )

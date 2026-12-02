@@ -12,6 +12,42 @@ import time
 FIXTURES = Path(__file__).resolve().parents[2]/'docs/review-kit/fixtures'
 
 
+def fixture_reply(text):
+    return ('data: '+json.dumps({'id':'review-fixture', 'choices':[{'index':0,'delta':{'content':text},'finish_reason':None}]})+'\n\n' +
+            'data: '+json.dumps({'id':'review-fixture', 'choices':[{'index':0,'delta':{},'finish_reason':'stop'}],
+                               'usage':{'prompt_tokens':10,'completion_tokens':len(text)//4,'cost':0.00001}})+'\n\ndata: [DONE]\n\n').encode()
+
+
+def large_plan(scenario):
+    size = scenario.removeprefix('large-')
+    limit = {'32k':15872, '64k':32000, '74k':32700}[size]
+    text = (FIXTURES/f'result-{size}.md').read_text()[:limit]
+    # The production 8192-token / 32768-byte allowance remains unchanged.
+    assert len(json.dumps(text, ensure_ascii=False).encode()) <= 32768
+    return text
+
+
+def large_ranking(data):
+    chunks = []
+    for line in data.decode().splitlines():
+        if line.startswith('data: ') and line != 'data: [DONE]':
+            value = json.loads(line[6:])
+            for choice in value.get('choices', []):
+                chunks.append(choice.get('delta', {}).get('content', ''))
+    try:
+        value = json.loads(''.join(chunks))
+    except (ValueError, TypeError):
+        return None
+    rows = value.get('ranking') if isinstance(value, dict) else None
+    if not isinstance(rows, list) or not rows or not all(isinstance(row, dict) and 'label' in row and 'critique' in row for row in rows):
+        return None
+    critique = ('Verify the bounded queue, retained evidence and measurable recovery checks. '*20)[:1022]
+    assert len(json.dumps(critique).encode()) <= 1024
+    for row in rows:
+        row['critique'] = critique
+    return json.dumps(value)
+
+
 class Provider:
     def __init__(self, binary, root, scenario):
         self.mode = 'happy'
@@ -75,15 +111,19 @@ class Provider:
                     response = connection.getresponse()
                     status, content_type, data = response.status, response.getheader('Content-Type'), response.read()
                     connection.close()
-                    # Only replace generic plan generation; preserve every structured judge,
-                    # attack/revision/PRD contract supplied by mock_openrouter.
-                    if stream and status == 200 and (b'SOURCE_' in data or b'CURRENT_TURN_' in data):
-                        size = owner.scenario.removeprefix('large-') if owner.scenario.startswith('large-') else '74k' if owner.scenario == 'context-refused' else None
-                        if size:
-                            text = (FIXTURES/f'result-{size}.md').read_text()
-                            data = ('data: '+json.dumps({'id':'review-fixture', 'choices':[{'index':0,'delta':{'content':text},'finish_reason':None}]})+'\n\n' +
-                                    'data: '+json.dumps({'id':'review-fixture', 'choices':[{'index':0,'delta':{},'finish_reason':'stop'}],
-                                                       'usage':{'prompt_tokens':10,'completion_tokens':len(text)//4,'cost':0.00001}})+'\n\ndata: [DONE]\n\n').encode()
+                    # Valid bounded plans plus long valid ranking critiques make
+                    # a genuinely large saved result without relaxing app limits.
+                    if stream and status == 200 and owner.scenario.startswith('large-'):
+                        if b'SOURCE_' in data or b'CURRENT_TURN_' in data:
+                            text = large_plan(owner.scenario)
+                            stamp['fixture_answer_bytes'] = len(text.encode())
+                            stamp['fixture_answer_encoded_bytes'] = len(json.dumps(text,ensure_ascii=False).encode())
+                            data = fixture_reply(text)
+                        elif owner.scenario == 'large-74k':
+                            ranking = large_ranking(data)
+                            if ranking is not None:
+                                stamp['fixture_critique_encoded_bytes'] = 1024
+                                data = fixture_reply(ranking)
                 stamp['status'] = status
                 try:
                     self.send_response(status)

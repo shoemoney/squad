@@ -39,7 +39,9 @@ fn main() -> ExitCode {
     resource_limits::warn_if_low();
     let json = matches!(&cli.command, Some(Command::Send(args)) if args.json)
         || matches!(&cli.command, Some(Command::Sessions { json: true }));
-    match run(cli) {
+    let result = run(cli);
+    squad_tui::startup::discard_handoff();
+    match result {
         Ok(code) => ExitCode::from(code),
         Err(error) => {
             if json {
@@ -124,12 +126,33 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
     let mut effective = squad_protocol::config::EffectiveEnvironment::load(&options, &environment);
     effective.errors.extend(environment_errors);
     // Catalog discovery needs neither credentials nor a room/session allocation.
-    if let Some(Command::Catalog { refresh }) = &cli.command {
+    if let Some(Command::Catalog { refresh, command }) = &cli.command {
         if !effective.errors.is_empty() {
             return Err(CliFailure::config(squad_cli::onboarding::config_errors(
                 &effective.errors,
                 &options,
             )));
+        }
+        if let Some(squad_cli::args::CatalogCommand::Prove {
+            free,
+            cheap,
+            model_ids,
+            max_usd,
+        }) = command
+        {
+            let config = effective
+                .validate(&options)
+                .map_err(|_| "Proof needs a valid key and configuration. Run squad doctor.")?;
+            eprintln!(
+                "Contest proof: four checks per model; paid calls require --max-usd.\n> Wait for the table and JSON patch (default, automatic)\n  Ctrl+C  Cancel and exit; completed requests remain accounted."
+            );
+            let output = squad_cli::async_runtime::build()
+                .map_err(|_| "Cannot start async runtime.")?
+                .block_on(squad_cli::catalog::prove(
+                    &config, *free, *cheap, model_ids, *max_usd,
+                ))?;
+            print!("{output}");
+            return Ok(0);
         }
         let root = effective.data_dir(&options).map_err(|e| e.to_string())?;
         let mut catalog_options = squad_agents::catalog::LoadOptions::new(root);

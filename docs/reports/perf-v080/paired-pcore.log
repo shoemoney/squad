@@ -1,0 +1,335 @@
+run=1 date=2026-12-02T06:17:20Z host=mediabox
+cargo_rustc_processes=1
+ 00:17:20 up 13 days, 10:13,  1 user,  load average: 15.09, 13.99, 10.31
+command=python3 /tmp/render-paired.py
+variant=before
+messages=5 bytes=50750 viewport=80x24 scenario=unchanged frames=200 mean_us=67.715 p95_us=72.243 allocs_frame=437.0 reallocs_frame=9.0 bytes_frame=14900.0 parses=0
+messages=5 bytes=50750 viewport=80x24 scenario=line frames=200 mean_us=69.666 p95_us=73.891 allocs_frame=448.0 reallocs_frame=9.0 bytes_frame=15197.0 parses=0
+messages=5 bytes=50750 viewport=80x24 scenario=page frames=200 mean_us=72.193 p95_us=75.853 allocs_frame=438.8 reallocs_frame=9.0 bytes_frame=14924.7 parses=0
+messages=5 bytes=50750 viewport=80x24 scenario=stream frames=200 mean_us=95.363 p95_us=107.833 allocs_frame=375.2 reallocs_frame=16.7 bytes_frame=52208.1 parses=200
+messages=5 bytes=50750 viewport=80x24 scenario=theme frames=200 mean_us=43.449 p95_us=46.517 allocs_frame=327.0 reallocs_frame=9.0 bytes_frame=10778.0 parses=0
+messages=5 bytes=50750 viewport=140x42 scenario=unchanged frames=200 mean_us=120.006 p95_us=129.017 allocs_frame=815.0 reallocs_frame=12.0 bytes_frame=28507.0 parses=0
+messages=5 bytes=50750 viewport=140x42 scenario=line frames=200 mean_us=123.827 p95_us=131.389 allocs_frame=826.0 reallocs_frame=12.0 bytes_frame=28804.0 parses=0
+messages=5 bytes=50750 viewport=140x42 scenario=page frames=200 mean_us=119.683 p95_us=125.117 allocs_frame=814.9 reallocs_frame=12.0 bytes_frame=28463.9 parses=0
+messages=5 bytes=50750 viewport=140x42 scenario=stream frames=200 mean_us=141.770 p95_us=164.946 allocs_frame=678.7 reallocs_frame=19.7 bytes_frame=62947.8 parses=200
+messages=5 bytes=50750 viewport=140x42 scenario=theme frames=200 mean_us=77.190 p95_us=80.670 allocs_frame=579.0 reallocs_frame=12.0 bytes_frame=19558.0 parses=0
+messages=50 bytes=507500 viewport=80x24 scenario=unchanged frames=200 mean_us=64.403 p95_us=66.941 allocs_frame=437.0 reallocs_frame=9.0 bytes_frame=14900.0 parses=0
+messages=50 bytes=507500 viewport=80x24 scenario=line frames=200 mean_us=67.217 p95_us=70.840 allocs_frame=448.0 reallocs_frame=9.0 bytes_frame=15197.0 parses=0
+messages=50 bytes=507500 viewport=80x24 scenario=page frames=200 mean_us=65.691 p95_us=69.096 allocs_frame=445.3 reallocs_frame=9.1 bytes_frame=15135.7 parses=0
+messages=50 bytes=507500 viewport=80x24 scenario=stream frames=200 mean_us=87.332 p95_us=99.511 allocs_frame=375.2 reallocs_frame=16.7 bytes_frame=52208.1 parses=200
+messages=50 bytes=507500 viewport=80x24 scenario=theme frames=200 mean_us=38.952 p95_us=40.886 allocs_frame=327.0 reallocs_frame=9.0 bytes_frame=10778.0 parses=0
+messages=50 bytes=507500 viewport=140x42 scenario=unchanged frames=200 mean_us=117.208 p95_us=123.408 allocs_frame=815.0 reallocs_frame=12.0 bytes_frame=28507.0 parses=0
+messages=50 bytes=507500 viewport=140x42 scenario=line frames=200 mean_us=115.202 p95_us=119.474 allocs_frame=826.0 reallocs_frame=12.0 bytes_frame=28804.0 parses=0
+messages=50 bytes=507500 viewport=140x42 scenario=page frames=200 mean_us=117.060 p95_us=121.965 allocs_frame=820.3 reallocs_frame=12.1 bytes_frame=28593.5 parses=0
+messages=50 bytes=507500 viewport=140x42 scenario=stream frames=200 mean_us=132.871 p95_us=153.704 allocs_frame=678.7 reallocs_frame=19.7 bytes_frame=62947.8 parses=200
+messages=50 bytes=507500 viewport=140x42 scenario=theme frames=200 mean_us=72.948 p95_us=76.205 allocs_frame=579.0 reallocs_frame=12.0 bytes_frame=19558.0 parses=0
+messages=400 bytes=2088000 viewport=80x24 scenario=unchanged frames=200 mean_us=60.321 p95_us=62.893 allocs_frame=437.0 reallocs_frame=9.0 bytes_frame=14900.0 parses=0
+messages=400 bytes=2088000 viewport=80x24 scenario=line frames=200 mean_us=61.041 p95_us=63.892 allocs_frame=444.3 reallocs_frame=9.0 bytes_frame=15088.8 parses=0
+messages=400 bytes=2088000 viewport=80x24 scenario=page frames=200 mean_us=62.089 p95_us=66.449 allocs_frame=442.8 reallocs_frame=9.1 bytes_frame=15055.9 parses=0
+messages=400 bytes=2088000 viewport=80x24 scenario=stream frames=200 mean_us=72.643 p95_us=83.845 allocs_frame=375.2 reallocs_frame=16.7 bytes_frame=42315.1 parses=200
+messages=400 bytes=2088000 viewport=80x24 scenario=theme frames=200 mean_us=40.948 p95_us=43.314 allocs_frame=327.0 reallocs_frame=9.0 bytes_frame=10778.0 parses=0
+messages=400 bytes=2088000 viewport=140x42 scenario=unchanged frames=200 mean_us=76.365 p95_us=78.978 allocs_frame=815.0 reallocs_frame=12.0 bytes_frame=28507.0 parses=0
+messages=400 bytes=2088000 viewport=140x42 scenario=line frames=200 mean_us=77.051 p95_us=79.053 allocs_frame=819.0 reallocs_frame=12.2 bytes_frame=28543.2 parses=0
+messages=400 bytes=2088000 viewport=140x42 scenario=page frames=200 mean_us=78.317 p95_us=80.215 allocs_frame=815.2 reallocs_frame=12.3 bytes_frame=28427.7 parses=0
+messages=400 bytes=2088000 viewport=140x42 scenario=stream frames=200 mean_us=75.109 p95_us=90.791 allocs_frame=678.7 reallocs_frame=19.7 bytes_frame=53049.7 parses=200
+messages=400 bytes=2088000 viewport=140x42 scenario=theme frames=200 mean_us=48.329 p95_us=50.187 allocs_frame=579.0 reallocs_frame=12.0 bytes_frame=19558.0 parses=0
+variant=after
+messages=5 bytes=50750 viewport=80x24 scenario=unchanged frames=200 mean_us=43.371 p95_us=45.589 allocs_frame=4.0 reallocs_frame=6.0 bytes_frame=1088.0 parses=0
+messages=5 bytes=50750 viewport=80x24 scenario=line frames=200 mean_us=43.726 p95_us=46.010 allocs_frame=4.0 reallocs_frame=7.4 bytes_frame=1288.0 parses=0
+messages=5 bytes=50750 viewport=80x24 scenario=page frames=200 mean_us=43.845 p95_us=46.339 allocs_frame=4.8 reallocs_frame=7.0 bytes_frame=1249.2 parses=0
+messages=5 bytes=50750 viewport=80x24 scenario=stream frames=200 mean_us=47.084 p95_us=57.038 allocs_frame=37.0 reallocs_frame=14.1 bytes_frame=41731.4 parses=200
+messages=5 bytes=50750 viewport=80x24 scenario=theme frames=200 mean_us=29.174 p95_us=30.791 allocs_frame=5.0 reallocs_frame=6.0 bytes_frame=800.0 parses=0
+messages=5 bytes=50750 viewport=140x42 scenario=unchanged frames=200 mean_us=98.068 p95_us=103.397 allocs_frame=4.0 reallocs_frame=8.0 bytes_frame=1600.0 parses=0
+messages=5 bytes=50750 viewport=140x42 scenario=line frames=200 mean_us=94.295 p95_us=99.432 allocs_frame=4.0 reallocs_frame=9.3 bytes_frame=1782.4 parses=0
+messages=5 bytes=50750 viewport=140x42 scenario=page frames=200 mean_us=87.544 p95_us=91.905 allocs_frame=4.9 reallocs_frame=9.1 bytes_frame=1777.2 parses=0
+messages=5 bytes=50750 viewport=140x42 scenario=stream frames=200 mean_us=78.279 p95_us=101.300 allocs_frame=37.0 reallocs_frame=16.4 bytes_frame=42389.2 parses=200
+messages=5 bytes=50750 viewport=140x42 scenario=theme frames=200 mean_us=50.766 p95_us=53.394 allocs_frame=5.0 reallocs_frame=8.0 bytes_frame=1312.0 parses=0
+messages=50 bytes=507500 viewport=80x24 scenario=unchanged frames=200 mean_us=41.413 p95_us=44.540 allocs_frame=4.0 reallocs_frame=6.0 bytes_frame=1088.0 parses=0
+messages=50 bytes=507500 viewport=80x24 scenario=line frames=200 mean_us=40.927 p95_us=43.438 allocs_frame=4.0 reallocs_frame=7.4 bytes_frame=1288.0 parses=0
+messages=50 bytes=507500 viewport=80x24 scenario=page frames=200 mean_us=42.341 p95_us=44.316 allocs_frame=4.2 reallocs_frame=7.3 bytes_frame=1279.6 parses=0
+messages=50 bytes=507500 viewport=80x24 scenario=stream frames=200 mean_us=45.084 p95_us=53.583 allocs_frame=37.0 reallocs_frame=14.1 bytes_frame=41731.4 parses=200
+messages=50 bytes=507500 viewport=80x24 scenario=theme frames=200 mean_us=27.921 p95_us=29.242 allocs_frame=5.0 reallocs_frame=6.0 bytes_frame=800.0 parses=0
+messages=50 bytes=507500 viewport=140x42 scenario=unchanged frames=200 mean_us=86.660 p95_us=90.600 allocs_frame=4.0 reallocs_frame=8.0 bytes_frame=1600.0 parses=0
+messages=50 bytes=507500 viewport=140x42 scenario=line frames=200 mean_us=89.297 p95_us=92.674 allocs_frame=4.0 reallocs_frame=9.3 bytes_frame=1782.4 parses=0
+messages=50 bytes=507500 viewport=140x42 scenario=page frames=200 mean_us=88.702 p95_us=92.264 allocs_frame=4.3 reallocs_frame=9.4 bytes_frame=1878.6 parses=0
+messages=50 bytes=507500 viewport=140x42 scenario=stream frames=200 mean_us=78.001 p95_us=100.233 allocs_frame=37.0 reallocs_frame=16.4 bytes_frame=42389.2 parses=200
+messages=50 bytes=507500 viewport=140x42 scenario=theme frames=200 mean_us=52.451 p95_us=55.200 allocs_frame=5.0 reallocs_frame=8.0 bytes_frame=1312.0 parses=0
+messages=400 bytes=2088000 viewport=80x24 scenario=unchanged frames=200 mean_us=26.962 p95_us=27.344 allocs_frame=4.0 reallocs_frame=6.0 bytes_frame=1088.0 parses=0
+messages=400 bytes=2088000 viewport=80x24 scenario=line frames=200 mean_us=27.866 p95_us=29.988 allocs_frame=4.2 reallocs_frame=7.4 bytes_frame=1343.0 parses=0
+messages=400 bytes=2088000 viewport=80x24 scenario=page frames=200 mean_us=28.357 p95_us=29.222 allocs_frame=4.3 reallocs_frame=7.3 bytes_frame=1326.4 parses=0
+messages=400 bytes=2088000 viewport=80x24 scenario=stream frames=200 mean_us=26.914 p95_us=32.663 allocs_frame=37.0 reallocs_frame=14.1 bytes_frame=31838.4 parses=200
+messages=400 bytes=2088000 viewport=80x24 scenario=theme frames=200 mean_us=17.351 p95_us=17.484 allocs_frame=5.0 reallocs_frame=6.0 bytes_frame=800.0 parses=0
+messages=400 bytes=2088000 viewport=140x42 scenario=unchanged frames=200 mean_us=56.180 p95_us=58.059 allocs_frame=4.0 reallocs_frame=8.0 bytes_frame=1600.0 parses=0
+messages=400 bytes=2088000 viewport=140x42 scenario=line frames=200 mean_us=56.633 p95_us=58.293 allocs_frame=4.4 reallocs_frame=9.4 bytes_frame=1895.4 parses=0
+messages=400 bytes=2088000 viewport=140x42 scenario=page frames=200 mean_us=58.449 p95_us=60.259 allocs_frame=4.6 reallocs_frame=9.5 bytes_frame=1960.6 parses=0
+messages=400 bytes=2088000 viewport=140x42 scenario=stream frames=200 mean_us=48.625 p95_us=62.004 allocs_frame=37.0 reallocs_frame=16.4 bytes_frame=32491.2 parses=200
+messages=400 bytes=2088000 viewport=140x42 scenario=theme frames=200 mean_us=34.427 p95_us=34.848 allocs_frame=5.0 reallocs_frame=8.0 bytes_frame=1312.0 parses=0
+exit_code=0
+run=2 date=2026-12-02T06:17:25Z host=mediabox
+cargo_rustc_processes=1
+ 00:17:25 up 13 days, 10:13,  1 user,  load average: 14.52, 13.89, 10.30
+command=python3 /tmp/render-paired.py
+variant=before
+messages=5 bytes=50750 viewport=80x24 scenario=unchanged frames=200 mean_us=40.888 p95_us=42.061 allocs_frame=437.0 reallocs_frame=9.0 bytes_frame=14900.0 parses=0
+messages=5 bytes=50750 viewport=80x24 scenario=line frames=200 mean_us=40.984 p95_us=42.715 allocs_frame=448.0 reallocs_frame=9.0 bytes_frame=15197.0 parses=0
+messages=5 bytes=50750 viewport=80x24 scenario=page frames=200 mean_us=40.184 p95_us=41.541 allocs_frame=438.8 reallocs_frame=9.0 bytes_frame=14924.7 parses=0
+messages=5 bytes=50750 viewport=80x24 scenario=stream frames=200 mean_us=59.132 p95_us=65.983 allocs_frame=375.2 reallocs_frame=16.7 bytes_frame=52208.1 parses=200
+messages=5 bytes=50750 viewport=80x24 scenario=theme frames=200 mean_us=25.087 p95_us=25.628 allocs_frame=327.0 reallocs_frame=9.0 bytes_frame=10778.0 parses=0
+messages=5 bytes=50750 viewport=140x42 scenario=unchanged frames=200 mean_us=76.470 p95_us=79.408 allocs_frame=815.0 reallocs_frame=12.0 bytes_frame=28507.0 parses=0
+messages=5 bytes=50750 viewport=140x42 scenario=line frames=200 mean_us=78.191 p95_us=80.359 allocs_frame=826.0 reallocs_frame=12.0 bytes_frame=28804.0 parses=0
+messages=5 bytes=50750 viewport=140x42 scenario=page frames=200 mean_us=76.558 p95_us=78.776 allocs_frame=814.9 reallocs_frame=12.0 bytes_frame=28463.9 parses=0
+messages=5 bytes=50750 viewport=140x42 scenario=stream frames=200 mean_us=90.171 p95_us=104.947 allocs_frame=678.7 reallocs_frame=19.7 bytes_frame=62947.8 parses=200
+messages=5 bytes=50750 viewport=140x42 scenario=theme frames=200 mean_us=49.825 p95_us=51.700 allocs_frame=579.0 reallocs_frame=12.0 bytes_frame=19558.0 parses=0
+messages=50 bytes=507500 viewport=80x24 scenario=unchanged frames=200 mean_us=40.853 p95_us=41.367 allocs_frame=437.0 reallocs_frame=9.0 bytes_frame=14900.0 parses=0
+messages=50 bytes=507500 viewport=80x24 scenario=line frames=200 mean_us=41.849 p95_us=42.430 allocs_frame=448.0 reallocs_frame=9.0 bytes_frame=15197.0 parses=0
+messages=50 bytes=507500 viewport=80x24 scenario=page frames=200 mean_us=41.810 p95_us=42.684 allocs_frame=445.3 reallocs_frame=9.1 bytes_frame=15135.7 parses=0
+messages=50 bytes=507500 viewport=80x24 scenario=stream frames=200 mean_us=58.549 p95_us=66.969 allocs_frame=375.2 reallocs_frame=16.7 bytes_frame=52208.1 parses=200
+messages=50 bytes=507500 viewport=80x24 scenario=theme frames=200 mean_us=25.150 p95_us=25.647 allocs_frame=327.0 reallocs_frame=9.0 bytes_frame=10778.0 parses=0
+messages=50 bytes=507500 viewport=140x42 scenario=unchanged frames=200 mean_us=75.698 p95_us=78.296 allocs_frame=815.0 reallocs_frame=12.0 bytes_frame=28507.0 parses=0
+messages=50 bytes=507500 viewport=140x42 scenario=line frames=200 mean_us=77.966 p95_us=80.067 allocs_frame=826.0 reallocs_frame=12.0 bytes_frame=28804.0 parses=0
+messages=50 bytes=507500 viewport=140x42 scenario=page frames=200 mean_us=77.492 p95_us=80.192 allocs_frame=820.3 reallocs_frame=12.1 bytes_frame=28593.5 parses=0
+messages=50 bytes=507500 viewport=140x42 scenario=stream frames=200 mean_us=86.988 p95_us=102.782 allocs_frame=678.7 reallocs_frame=19.7 bytes_frame=62947.8 parses=200
+messages=50 bytes=507500 viewport=140x42 scenario=theme frames=200 mean_us=47.271 p95_us=47.848 allocs_frame=579.0 reallocs_frame=12.0 bytes_frame=19558.0 parses=0
+messages=400 bytes=2088000 viewport=80x24 scenario=unchanged frames=200 mean_us=41.260 p95_us=43.474 allocs_frame=437.0 reallocs_frame=9.0 bytes_frame=14900.0 parses=0
+messages=400 bytes=2088000 viewport=80x24 scenario=line frames=200 mean_us=42.599 p95_us=44.626 allocs_frame=444.3 reallocs_frame=9.0 bytes_frame=15088.8 parses=0
+messages=400 bytes=2088000 viewport=80x24 scenario=page frames=200 mean_us=43.167 p95_us=45.740 allocs_frame=442.8 reallocs_frame=9.1 bytes_frame=15055.9 parses=0
+messages=400 bytes=2088000 viewport=80x24 scenario=stream frames=200 mean_us=49.678 p95_us=57.440 allocs_frame=375.2 reallocs_frame=16.7 bytes_frame=42315.1 parses=200
+messages=400 bytes=2088000 viewport=80x24 scenario=theme frames=200 mean_us=26.283 p95_us=26.360 allocs_frame=327.0 reallocs_frame=9.0 bytes_frame=10778.0 parses=0
+messages=400 bytes=2088000 viewport=140x42 scenario=unchanged frames=200 mean_us=80.490 p95_us=83.498 allocs_frame=815.0 reallocs_frame=12.0 bytes_frame=28507.0 parses=0
+messages=400 bytes=2088000 viewport=140x42 scenario=line frames=200 mean_us=81.176 p95_us=83.709 allocs_frame=819.0 reallocs_frame=12.2 bytes_frame=28543.2 parses=0
+messages=400 bytes=2088000 viewport=140x42 scenario=page frames=200 mean_us=79.768 p95_us=82.458 allocs_frame=815.2 reallocs_frame=12.3 bytes_frame=28427.7 parses=0
+messages=400 bytes=2088000 viewport=140x42 scenario=stream frames=200 mean_us=76.610 p95_us=90.773 allocs_frame=678.7 reallocs_frame=19.7 bytes_frame=53049.7 parses=200
+messages=400 bytes=2088000 viewport=140x42 scenario=theme frames=200 mean_us=47.834 p95_us=49.025 allocs_frame=579.0 reallocs_frame=12.0 bytes_frame=19558.0 parses=0
+variant=after
+messages=5 bytes=50750 viewport=80x24 scenario=unchanged frames=200 mean_us=28.080 p95_us=28.433 allocs_frame=4.0 reallocs_frame=6.0 bytes_frame=1088.0 parses=0
+messages=5 bytes=50750 viewport=80x24 scenario=line frames=200 mean_us=28.610 p95_us=29.315 allocs_frame=4.0 reallocs_frame=7.4 bytes_frame=1288.0 parses=0
+messages=5 bytes=50750 viewport=80x24 scenario=page frames=200 mean_us=26.808 p95_us=28.609 allocs_frame=4.8 reallocs_frame=7.0 bytes_frame=1249.2 parses=0
+messages=5 bytes=50750 viewport=80x24 scenario=stream frames=200 mean_us=29.863 p95_us=35.638 allocs_frame=37.0 reallocs_frame=14.1 bytes_frame=41731.4 parses=200
+messages=5 bytes=50750 viewport=80x24 scenario=theme frames=200 mean_us=17.343 p95_us=17.498 allocs_frame=5.0 reallocs_frame=6.0 bytes_frame=800.0 parses=0
+messages=5 bytes=50750 viewport=140x42 scenario=unchanged frames=200 mean_us=56.037 p95_us=57.833 allocs_frame=4.0 reallocs_frame=8.0 bytes_frame=1600.0 parses=0
+messages=5 bytes=50750 viewport=140x42 scenario=line frames=200 mean_us=57.733 p95_us=59.614 allocs_frame=4.0 reallocs_frame=9.3 bytes_frame=1782.4 parses=0
+messages=5 bytes=50750 viewport=140x42 scenario=page frames=200 mean_us=60.875 p95_us=63.546 allocs_frame=4.9 reallocs_frame=9.1 bytes_frame=1777.2 parses=0
+messages=5 bytes=50750 viewport=140x42 scenario=stream frames=200 mean_us=55.063 p95_us=69.054 allocs_frame=37.0 reallocs_frame=16.4 bytes_frame=42389.2 parses=200
+messages=5 bytes=50750 viewport=140x42 scenario=theme frames=200 mean_us=37.292 p95_us=37.650 allocs_frame=5.0 reallocs_frame=8.0 bytes_frame=1312.0 parses=0
+messages=50 bytes=507500 viewport=80x24 scenario=unchanged frames=200 mean_us=29.640 p95_us=30.932 allocs_frame=4.0 reallocs_frame=6.0 bytes_frame=1088.0 parses=0
+messages=50 bytes=507500 viewport=80x24 scenario=line frames=200 mean_us=28.575 p95_us=29.410 allocs_frame=4.0 reallocs_frame=7.4 bytes_frame=1288.0 parses=0
+messages=50 bytes=507500 viewport=80x24 scenario=page frames=200 mean_us=28.656 p95_us=29.466 allocs_frame=4.2 reallocs_frame=7.3 bytes_frame=1279.6 parses=0
+messages=50 bytes=507500 viewport=80x24 scenario=stream frames=200 mean_us=29.749 p95_us=35.191 allocs_frame=37.0 reallocs_frame=14.1 bytes_frame=41731.4 parses=200
+messages=50 bytes=507500 viewport=80x24 scenario=theme frames=200 mean_us=17.721 p95_us=17.861 allocs_frame=5.0 reallocs_frame=6.0 bytes_frame=800.0 parses=0
+messages=50 bytes=507500 viewport=140x42 scenario=unchanged frames=200 mean_us=55.979 p95_us=58.109 allocs_frame=4.0 reallocs_frame=8.0 bytes_frame=1600.0 parses=0
+messages=50 bytes=507500 viewport=140x42 scenario=line frames=200 mean_us=56.108 p95_us=58.128 allocs_frame=4.0 reallocs_frame=9.3 bytes_frame=1782.4 parses=0
+messages=50 bytes=507500 viewport=140x42 scenario=page frames=200 mean_us=58.044 p95_us=60.243 allocs_frame=4.3 reallocs_frame=9.4 bytes_frame=1878.6 parses=0
+messages=50 bytes=507500 viewport=140x42 scenario=stream frames=200 mean_us=51.727 p95_us=64.756 allocs_frame=37.0 reallocs_frame=16.4 bytes_frame=42389.2 parses=200
+messages=50 bytes=507500 viewport=140x42 scenario=theme frames=200 mean_us=33.956 p95_us=34.727 allocs_frame=5.0 reallocs_frame=8.0 bytes_frame=1312.0 parses=0
+messages=400 bytes=2088000 viewport=80x24 scenario=unchanged frames=200 mean_us=28.350 p95_us=28.700 allocs_frame=4.0 reallocs_frame=6.0 bytes_frame=1088.0 parses=0
+messages=400 bytes=2088000 viewport=80x24 scenario=line frames=200 mean_us=28.873 p95_us=29.348 allocs_frame=4.2 reallocs_frame=7.4 bytes_frame=1343.0 parses=0
+messages=400 bytes=2088000 viewport=80x24 scenario=page frames=200 mean_us=29.462 p95_us=30.335 allocs_frame=4.3 reallocs_frame=7.3 bytes_frame=1326.4 parses=0
+messages=400 bytes=2088000 viewport=80x24 scenario=stream frames=200 mean_us=28.394 p95_us=33.726 allocs_frame=37.0 reallocs_frame=14.1 bytes_frame=31838.4 parses=200
+messages=400 bytes=2088000 viewport=80x24 scenario=theme frames=200 mean_us=17.895 p95_us=18.296 allocs_frame=5.0 reallocs_frame=6.0 bytes_frame=800.0 parses=0
+messages=400 bytes=2088000 viewport=140x42 scenario=unchanged frames=200 mean_us=57.263 p95_us=59.203 allocs_frame=4.0 reallocs_frame=8.0 bytes_frame=1600.0 parses=0
+messages=400 bytes=2088000 viewport=140x42 scenario=line frames=200 mean_us=57.475 p95_us=59.318 allocs_frame=4.4 reallocs_frame=9.4 bytes_frame=1895.4 parses=0
+messages=400 bytes=2088000 viewport=140x42 scenario=page frames=200 mean_us=59.865 p95_us=61.408 allocs_frame=4.6 reallocs_frame=9.5 bytes_frame=1960.6 parses=0
+messages=400 bytes=2088000 viewport=140x42 scenario=stream frames=200 mean_us=49.959 p95_us=63.561 allocs_frame=37.0 reallocs_frame=16.4 bytes_frame=32491.2 parses=200
+messages=400 bytes=2088000 viewport=140x42 scenario=theme frames=200 mean_us=35.260 p95_us=35.668 allocs_frame=5.0 reallocs_frame=8.0 bytes_frame=1312.0 parses=0
+exit_code=0
+run=3 date=2026-12-02T06:17:29Z host=mediabox
+cargo_rustc_processes=1
+ 00:17:29 up 13 days, 10:13,  1 user,  load average: 14.00, 13.79, 10.29
+command=python3 /tmp/render-paired.py
+variant=before
+messages=5 bytes=50750 viewport=80x24 scenario=unchanged frames=200 mean_us=42.387 p95_us=44.104 allocs_frame=437.0 reallocs_frame=9.0 bytes_frame=14900.0 parses=0
+messages=5 bytes=50750 viewport=80x24 scenario=line frames=200 mean_us=43.388 p95_us=43.871 allocs_frame=448.0 reallocs_frame=9.0 bytes_frame=15197.0 parses=0
+messages=5 bytes=50750 viewport=80x24 scenario=page frames=200 mean_us=41.096 p95_us=43.021 allocs_frame=438.8 reallocs_frame=9.0 bytes_frame=14924.7 parses=0
+messages=5 bytes=50750 viewport=80x24 scenario=stream frames=200 mean_us=61.407 p95_us=67.786 allocs_frame=375.2 reallocs_frame=16.7 bytes_frame=52208.1 parses=200
+messages=5 bytes=50750 viewport=80x24 scenario=theme frames=200 mean_us=26.786 p95_us=27.168 allocs_frame=327.0 reallocs_frame=9.0 bytes_frame=10778.0 parses=0
+messages=5 bytes=50750 viewport=140x42 scenario=unchanged frames=200 mean_us=79.139 p95_us=81.833 allocs_frame=815.0 reallocs_frame=12.0 bytes_frame=28507.0 parses=0
+messages=5 bytes=50750 viewport=140x42 scenario=line frames=200 mean_us=80.128 p95_us=82.651 allocs_frame=826.0 reallocs_frame=12.0 bytes_frame=28804.0 parses=0
+messages=5 bytes=50750 viewport=140x42 scenario=page frames=200 mean_us=79.581 p95_us=81.788 allocs_frame=814.9 reallocs_frame=12.0 bytes_frame=28463.9 parses=0
+messages=5 bytes=50750 viewport=140x42 scenario=stream frames=200 mean_us=92.272 p95_us=109.827 allocs_frame=678.7 reallocs_frame=19.7 bytes_frame=62947.8 parses=200
+messages=5 bytes=50750 viewport=140x42 scenario=theme frames=200 mean_us=48.204 p95_us=49.973 allocs_frame=579.0 reallocs_frame=12.0 bytes_frame=19558.0 parses=0
+messages=50 bytes=507500 viewport=80x24 scenario=unchanged frames=200 mean_us=41.395 p95_us=42.581 allocs_frame=437.0 reallocs_frame=9.0 bytes_frame=14900.0 parses=0
+messages=50 bytes=507500 viewport=80x24 scenario=line frames=200 mean_us=42.006 p95_us=42.808 allocs_frame=448.0 reallocs_frame=9.0 bytes_frame=15197.0 parses=0
+messages=50 bytes=507500 viewport=80x24 scenario=page frames=200 mean_us=42.104 p95_us=43.104 allocs_frame=445.3 reallocs_frame=9.1 bytes_frame=15135.7 parses=0
+messages=50 bytes=507500 viewport=80x24 scenario=stream frames=200 mean_us=59.353 p95_us=66.440 allocs_frame=375.2 reallocs_frame=16.7 bytes_frame=52208.1 parses=200
+messages=50 bytes=507500 viewport=80x24 scenario=theme frames=200 mean_us=25.178 p95_us=25.331 allocs_frame=327.0 reallocs_frame=9.0 bytes_frame=10778.0 parses=0
+messages=50 bytes=507500 viewport=140x42 scenario=unchanged frames=200 mean_us=78.300 p95_us=80.369 allocs_frame=815.0 reallocs_frame=12.0 bytes_frame=28507.0 parses=0
+messages=50 bytes=507500 viewport=140x42 scenario=line frames=200 mean_us=80.913 p95_us=82.828 allocs_frame=826.0 reallocs_frame=12.0 bytes_frame=28804.0 parses=0
+messages=50 bytes=507500 viewport=140x42 scenario=page frames=200 mean_us=80.713 p95_us=83.207 allocs_frame=820.3 reallocs_frame=12.1 bytes_frame=28593.5 parses=0
+messages=50 bytes=507500 viewport=140x42 scenario=stream frames=200 mean_us=90.534 p95_us=109.611 allocs_frame=678.7 reallocs_frame=19.7 bytes_frame=62947.8 parses=200
+messages=50 bytes=507500 viewport=140x42 scenario=theme frames=200 mean_us=50.081 p95_us=51.893 allocs_frame=579.0 reallocs_frame=12.0 bytes_frame=19558.0 parses=0
+messages=400 bytes=2088000 viewport=80x24 scenario=unchanged frames=200 mean_us=39.745 p95_us=41.134 allocs_frame=437.0 reallocs_frame=9.0 bytes_frame=14900.0 parses=0
+messages=400 bytes=2088000 viewport=80x24 scenario=line frames=200 mean_us=39.676 p95_us=41.171 allocs_frame=444.3 reallocs_frame=9.0 bytes_frame=15088.8 parses=0
+messages=400 bytes=2088000 viewport=80x24 scenario=page frames=200 mean_us=41.685 p95_us=44.132 allocs_frame=442.8 reallocs_frame=9.1 bytes_frame=15055.9 parses=0
+messages=400 bytes=2088000 viewport=80x24 scenario=stream frames=200 mean_us=48.995 p95_us=57.809 allocs_frame=375.2 reallocs_frame=16.7 bytes_frame=42315.1 parses=200
+messages=400 bytes=2088000 viewport=80x24 scenario=theme frames=200 mean_us=25.768 p95_us=25.922 allocs_frame=327.0 reallocs_frame=9.0 bytes_frame=10778.0 parses=0
+messages=400 bytes=2088000 viewport=140x42 scenario=unchanged frames=200 mean_us=82.946 p95_us=85.835 allocs_frame=815.0 reallocs_frame=12.0 bytes_frame=28507.0 parses=0
+messages=400 bytes=2088000 viewport=140x42 scenario=line frames=200 mean_us=84.496 p95_us=87.101 allocs_frame=819.0 reallocs_frame=12.2 bytes_frame=28543.2 parses=0
+messages=400 bytes=2088000 viewport=140x42 scenario=page frames=200 mean_us=86.068 p95_us=88.839 allocs_frame=815.2 reallocs_frame=12.3 bytes_frame=28427.7 parses=0
+messages=400 bytes=2088000 viewport=140x42 scenario=stream frames=200 mean_us=83.936 p95_us=100.844 allocs_frame=678.7 reallocs_frame=19.7 bytes_frame=53049.7 parses=200
+messages=400 bytes=2088000 viewport=140x42 scenario=theme frames=200 mean_us=53.638 p95_us=55.550 allocs_frame=579.0 reallocs_frame=12.0 bytes_frame=19558.0 parses=0
+variant=after
+messages=5 bytes=50750 viewport=80x24 scenario=unchanged frames=200 mean_us=29.849 p95_us=30.125 allocs_frame=4.0 reallocs_frame=6.0 bytes_frame=1088.0 parses=0
+messages=5 bytes=50750 viewport=80x24 scenario=line frames=200 mean_us=30.558 p95_us=30.958 allocs_frame=4.0 reallocs_frame=7.4 bytes_frame=1288.0 parses=0
+messages=5 bytes=50750 viewport=80x24 scenario=page frames=200 mean_us=29.674 p95_us=31.226 allocs_frame=4.8 reallocs_frame=7.0 bytes_frame=1249.2 parses=0
+messages=5 bytes=50750 viewport=80x24 scenario=stream frames=200 mean_us=32.966 p95_us=39.780 allocs_frame=37.0 reallocs_frame=14.1 bytes_frame=41731.4 parses=200
+messages=5 bytes=50750 viewport=80x24 scenario=theme frames=200 mean_us=19.287 p95_us=19.439 allocs_frame=5.0 reallocs_frame=6.0 bytes_frame=800.0 parses=0
+messages=5 bytes=50750 viewport=140x42 scenario=unchanged frames=200 mean_us=61.329 p95_us=63.659 allocs_frame=4.0 reallocs_frame=8.0 bytes_frame=1600.0 parses=0
+messages=5 bytes=50750 viewport=140x42 scenario=line frames=200 mean_us=61.611 p95_us=64.135 allocs_frame=4.0 reallocs_frame=9.3 bytes_frame=1782.4 parses=0
+messages=5 bytes=50750 viewport=140x42 scenario=page frames=200 mean_us=60.531 p95_us=62.468 allocs_frame=4.9 reallocs_frame=9.1 bytes_frame=1777.2 parses=0
+messages=5 bytes=50750 viewport=140x42 scenario=stream frames=200 mean_us=55.900 p95_us=69.693 allocs_frame=37.0 reallocs_frame=16.4 bytes_frame=42389.2 parses=200
+messages=5 bytes=50750 viewport=140x42 scenario=theme frames=200 mean_us=36.756 p95_us=37.533 allocs_frame=5.0 reallocs_frame=8.0 bytes_frame=1312.0 parses=0
+messages=50 bytes=507500 viewport=80x24 scenario=unchanged frames=200 mean_us=29.838 p95_us=30.081 allocs_frame=4.0 reallocs_frame=6.0 bytes_frame=1088.0 parses=0
+messages=50 bytes=507500 viewport=80x24 scenario=line frames=200 mean_us=30.611 p95_us=31.121 allocs_frame=4.0 reallocs_frame=7.4 bytes_frame=1288.0 parses=0
+messages=50 bytes=507500 viewport=80x24 scenario=page frames=200 mean_us=31.187 p95_us=31.832 allocs_frame=4.2 reallocs_frame=7.3 bytes_frame=1279.6 parses=0
+messages=50 bytes=507500 viewport=80x24 scenario=stream frames=200 mean_us=32.387 p95_us=38.622 allocs_frame=37.0 reallocs_frame=14.1 bytes_frame=41731.4 parses=200
+messages=50 bytes=507500 viewport=80x24 scenario=theme frames=200 mean_us=19.281 p95_us=19.411 allocs_frame=5.0 reallocs_frame=6.0 bytes_frame=800.0 parses=0
+messages=50 bytes=507500 viewport=140x42 scenario=unchanged frames=200 mean_us=61.431 p95_us=63.569 allocs_frame=4.0 reallocs_frame=8.0 bytes_frame=1600.0 parses=0
+messages=50 bytes=507500 viewport=140x42 scenario=line frames=200 mean_us=62.306 p95_us=64.626 allocs_frame=4.0 reallocs_frame=9.3 bytes_frame=1782.4 parses=0
+messages=50 bytes=507500 viewport=140x42 scenario=page frames=200 mean_us=62.124 p95_us=64.087 allocs_frame=4.3 reallocs_frame=9.4 bytes_frame=1878.6 parses=0
+messages=50 bytes=507500 viewport=140x42 scenario=stream frames=200 mean_us=57.924 p95_us=71.055 allocs_frame=37.0 reallocs_frame=16.4 bytes_frame=42389.2 parses=200
+messages=50 bytes=507500 viewport=140x42 scenario=theme frames=200 mean_us=41.721 p95_us=42.538 allocs_frame=5.0 reallocs_frame=8.0 bytes_frame=1312.0 parses=0
+messages=400 bytes=2088000 viewport=80x24 scenario=unchanged frames=200 mean_us=29.039 p95_us=29.267 allocs_frame=4.0 reallocs_frame=6.0 bytes_frame=1088.0 parses=0
+messages=400 bytes=2088000 viewport=80x24 scenario=line frames=200 mean_us=29.543 p95_us=30.101 allocs_frame=4.2 reallocs_frame=7.4 bytes_frame=1343.0 parses=0
+messages=400 bytes=2088000 viewport=80x24 scenario=page frames=200 mean_us=30.591 p95_us=33.239 allocs_frame=4.3 reallocs_frame=7.3 bytes_frame=1326.4 parses=0
+messages=400 bytes=2088000 viewport=80x24 scenario=stream frames=200 mean_us=29.801 p95_us=36.005 allocs_frame=37.0 reallocs_frame=14.1 bytes_frame=31838.4 parses=200
+messages=400 bytes=2088000 viewport=80x24 scenario=theme frames=200 mean_us=19.229 p95_us=19.443 allocs_frame=5.0 reallocs_frame=6.0 bytes_frame=800.0 parses=0
+messages=400 bytes=2088000 viewport=140x42 scenario=unchanged frames=200 mean_us=61.098 p95_us=63.077 allocs_frame=4.0 reallocs_frame=8.0 bytes_frame=1600.0 parses=0
+messages=400 bytes=2088000 viewport=140x42 scenario=line frames=200 mean_us=61.076 p95_us=64.592 allocs_frame=4.4 reallocs_frame=9.4 bytes_frame=1895.4 parses=0
+messages=400 bytes=2088000 viewport=140x42 scenario=page frames=200 mean_us=64.752 p95_us=68.133 allocs_frame=4.6 reallocs_frame=9.5 bytes_frame=1960.6 parses=0
+messages=400 bytes=2088000 viewport=140x42 scenario=stream frames=200 mean_us=56.580 p95_us=71.144 allocs_frame=37.0 reallocs_frame=16.4 bytes_frame=32491.2 parses=200
+messages=400 bytes=2088000 viewport=140x42 scenario=theme frames=200 mean_us=39.031 p95_us=42.029 allocs_frame=5.0 reallocs_frame=8.0 bytes_frame=1312.0 parses=0
+exit_code=0
+run=4 date=2026-12-02T06:17:33Z host=mediabox
+cargo_rustc_processes=1
+ 00:17:33 up 13 days, 10:13,  1 user,  load average: 13.44, 13.67, 10.27
+command=python3 /tmp/render-paired.py
+variant=before
+messages=5 bytes=50750 viewport=80x24 scenario=unchanged frames=200 mean_us=45.331 p95_us=47.443 allocs_frame=437.0 reallocs_frame=9.0 bytes_frame=14900.0 parses=0
+messages=5 bytes=50750 viewport=80x24 scenario=line frames=200 mean_us=46.470 p95_us=47.715 allocs_frame=448.0 reallocs_frame=9.0 bytes_frame=15197.0 parses=0
+messages=5 bytes=50750 viewport=80x24 scenario=page frames=200 mean_us=46.505 p95_us=48.270 allocs_frame=438.8 reallocs_frame=9.0 bytes_frame=14924.7 parses=0
+messages=5 bytes=50750 viewport=80x24 scenario=stream frames=200 mean_us=69.299 p95_us=78.452 allocs_frame=375.2 reallocs_frame=16.7 bytes_frame=52208.1 parses=200
+messages=5 bytes=50750 viewport=80x24 scenario=theme frames=200 mean_us=29.028 p95_us=29.893 allocs_frame=327.0 reallocs_frame=9.0 bytes_frame=10778.0 parses=0
+messages=5 bytes=50750 viewport=140x42 scenario=unchanged frames=200 mean_us=85.972 p95_us=88.433 allocs_frame=815.0 reallocs_frame=12.0 bytes_frame=28507.0 parses=0
+messages=5 bytes=50750 viewport=140x42 scenario=line frames=200 mean_us=86.338 p95_us=88.863 allocs_frame=826.0 reallocs_frame=12.0 bytes_frame=28804.0 parses=0
+messages=5 bytes=50750 viewport=140x42 scenario=page frames=200 mean_us=84.529 p95_us=86.863 allocs_frame=814.9 reallocs_frame=12.0 bytes_frame=28463.9 parses=0
+messages=5 bytes=50750 viewport=140x42 scenario=stream frames=200 mean_us=97.079 p95_us=113.468 allocs_frame=678.7 reallocs_frame=19.7 bytes_frame=62947.8 parses=200
+messages=5 bytes=50750 viewport=140x42 scenario=theme frames=200 mean_us=53.272 p95_us=54.794 allocs_frame=579.0 reallocs_frame=12.0 bytes_frame=19558.0 parses=0
+messages=50 bytes=507500 viewport=80x24 scenario=unchanged frames=200 mean_us=44.031 p95_us=44.803 allocs_frame=437.0 reallocs_frame=9.0 bytes_frame=14900.0 parses=0
+messages=50 bytes=507500 viewport=80x24 scenario=line frames=200 mean_us=44.811 p95_us=47.213 allocs_frame=448.0 reallocs_frame=9.0 bytes_frame=15197.0 parses=0
+messages=50 bytes=507500 viewport=80x24 scenario=page frames=200 mean_us=44.383 p95_us=45.754 allocs_frame=445.3 reallocs_frame=9.1 bytes_frame=15135.7 parses=0
+messages=50 bytes=507500 viewport=80x24 scenario=stream frames=200 mean_us=63.352 p95_us=69.284 allocs_frame=375.2 reallocs_frame=16.7 bytes_frame=52208.1 parses=200
+messages=50 bytes=507500 viewport=80x24 scenario=theme frames=200 mean_us=27.016 p95_us=27.155 allocs_frame=327.0 reallocs_frame=9.0 bytes_frame=10778.0 parses=0
+messages=50 bytes=507500 viewport=140x42 scenario=unchanged frames=200 mean_us=83.002 p95_us=85.978 allocs_frame=815.0 reallocs_frame=12.0 bytes_frame=28507.0 parses=0
+messages=50 bytes=507500 viewport=140x42 scenario=line frames=200 mean_us=84.093 p95_us=86.644 allocs_frame=826.0 reallocs_frame=12.0 bytes_frame=28804.0 parses=0
+messages=50 bytes=507500 viewport=140x42 scenario=page frames=200 mean_us=84.213 p95_us=87.626 allocs_frame=820.3 reallocs_frame=12.1 bytes_frame=28593.5 parses=0
+messages=50 bytes=507500 viewport=140x42 scenario=stream frames=200 mean_us=95.854 p95_us=110.523 allocs_frame=678.7 reallocs_frame=19.7 bytes_frame=62947.8 parses=200
+messages=50 bytes=507500 viewport=140x42 scenario=theme frames=200 mean_us=52.879 p95_us=55.051 allocs_frame=579.0 reallocs_frame=12.0 bytes_frame=19558.0 parses=0
+messages=400 bytes=2088000 viewport=80x24 scenario=unchanged frames=200 mean_us=41.399 p95_us=42.713 allocs_frame=437.0 reallocs_frame=9.0 bytes_frame=14900.0 parses=0
+messages=400 bytes=2088000 viewport=80x24 scenario=line frames=200 mean_us=41.372 p95_us=42.810 allocs_frame=444.3 reallocs_frame=9.0 bytes_frame=15088.8 parses=0
+messages=400 bytes=2088000 viewport=80x24 scenario=page frames=200 mean_us=42.545 p95_us=44.124 allocs_frame=442.8 reallocs_frame=9.1 bytes_frame=15055.9 parses=0
+messages=400 bytes=2088000 viewport=80x24 scenario=stream frames=200 mean_us=50.298 p95_us=57.214 allocs_frame=375.2 reallocs_frame=16.7 bytes_frame=42315.1 parses=200
+messages=400 bytes=2088000 viewport=80x24 scenario=theme frames=200 mean_us=27.111 p95_us=27.452 allocs_frame=327.0 reallocs_frame=9.0 bytes_frame=10778.0 parses=0
+messages=400 bytes=2088000 viewport=140x42 scenario=unchanged frames=200 mean_us=146.624 p95_us=153.072 allocs_frame=815.0 reallocs_frame=12.0 bytes_frame=28507.0 parses=0
+messages=400 bytes=2088000 viewport=140x42 scenario=line frames=200 mean_us=149.626 p95_us=155.103 allocs_frame=819.0 reallocs_frame=12.2 bytes_frame=28543.2 parses=0
+messages=400 bytes=2088000 viewport=140x42 scenario=page frames=200 mean_us=145.872 p95_us=153.601 allocs_frame=815.2 reallocs_frame=12.3 bytes_frame=28427.7 parses=0
+messages=400 bytes=2088000 viewport=140x42 scenario=stream frames=200 mean_us=136.505 p95_us=170.631 allocs_frame=678.7 reallocs_frame=19.7 bytes_frame=53049.7 parses=200
+messages=400 bytes=2088000 viewport=140x42 scenario=theme frames=200 mean_us=82.369 p95_us=86.224 allocs_frame=579.0 reallocs_frame=12.0 bytes_frame=19558.0 parses=0
+variant=after
+messages=5 bytes=50750 viewport=80x24 scenario=unchanged frames=200 mean_us=54.075 p95_us=58.222 allocs_frame=4.0 reallocs_frame=6.0 bytes_frame=1088.0 parses=0
+messages=5 bytes=50750 viewport=80x24 scenario=line frames=200 mean_us=51.624 p95_us=55.030 allocs_frame=4.0 reallocs_frame=7.4 bytes_frame=1288.0 parses=0
+messages=5 bytes=50750 viewport=80x24 scenario=page frames=200 mean_us=51.641 p95_us=55.543 allocs_frame=4.8 reallocs_frame=7.0 bytes_frame=1249.2 parses=0
+messages=5 bytes=50750 viewport=80x24 scenario=stream frames=200 mean_us=53.554 p95_us=63.418 allocs_frame=37.0 reallocs_frame=14.1 bytes_frame=41731.4 parses=200
+messages=5 bytes=50750 viewport=80x24 scenario=theme frames=200 mean_us=32.361 p95_us=33.960 allocs_frame=5.0 reallocs_frame=6.0 bytes_frame=800.0 parses=0
+messages=5 bytes=50750 viewport=140x42 scenario=unchanged frames=200 mean_us=106.106 p95_us=112.878 allocs_frame=4.0 reallocs_frame=8.0 bytes_frame=1600.0 parses=0
+messages=5 bytes=50750 viewport=140x42 scenario=line frames=200 mean_us=98.528 p95_us=103.006 allocs_frame=4.0 reallocs_frame=9.3 bytes_frame=1782.4 parses=0
+messages=5 bytes=50750 viewport=140x42 scenario=page frames=200 mean_us=102.172 p95_us=107.468 allocs_frame=4.9 reallocs_frame=9.1 bytes_frame=1777.2 parses=0
+messages=5 bytes=50750 viewport=140x42 scenario=stream frames=200 mean_us=94.361 p95_us=120.456 allocs_frame=37.0 reallocs_frame=16.4 bytes_frame=42389.2 parses=200
+messages=5 bytes=50750 viewport=140x42 scenario=theme frames=200 mean_us=66.223 p95_us=71.475 allocs_frame=5.0 reallocs_frame=8.0 bytes_frame=1312.0 parses=0
+messages=50 bytes=507500 viewport=80x24 scenario=unchanged frames=200 mean_us=52.190 p95_us=55.873 allocs_frame=4.0 reallocs_frame=6.0 bytes_frame=1088.0 parses=0
+messages=50 bytes=507500 viewport=80x24 scenario=line frames=200 mean_us=55.577 p95_us=58.620 allocs_frame=4.0 reallocs_frame=7.4 bytes_frame=1288.0 parses=0
+messages=50 bytes=507500 viewport=80x24 scenario=page frames=200 mean_us=56.884 p95_us=60.258 allocs_frame=4.2 reallocs_frame=7.3 bytes_frame=1279.6 parses=0
+messages=50 bytes=507500 viewport=80x24 scenario=stream frames=200 mean_us=54.375 p95_us=66.100 allocs_frame=37.0 reallocs_frame=14.1 bytes_frame=41731.4 parses=200
+messages=50 bytes=507500 viewport=80x24 scenario=theme frames=200 mean_us=33.373 p95_us=35.522 allocs_frame=5.0 reallocs_frame=6.0 bytes_frame=800.0 parses=0
+messages=50 bytes=507500 viewport=140x42 scenario=unchanged frames=200 mean_us=105.419 p95_us=110.982 allocs_frame=4.0 reallocs_frame=8.0 bytes_frame=1600.0 parses=0
+messages=50 bytes=507500 viewport=140x42 scenario=line frames=200 mean_us=102.631 p95_us=108.057 allocs_frame=4.0 reallocs_frame=9.3 bytes_frame=1782.4 parses=0
+messages=50 bytes=507500 viewport=140x42 scenario=page frames=200 mean_us=107.122 p95_us=112.351 allocs_frame=4.3 reallocs_frame=9.4 bytes_frame=1878.6 parses=0
+messages=50 bytes=507500 viewport=140x42 scenario=stream frames=200 mean_us=100.134 p95_us=122.117 allocs_frame=37.0 reallocs_frame=16.4 bytes_frame=42389.2 parses=200
+messages=50 bytes=507500 viewport=140x42 scenario=theme frames=200 mean_us=67.634 p95_us=72.115 allocs_frame=5.0 reallocs_frame=8.0 bytes_frame=1312.0 parses=0
+messages=400 bytes=2088000 viewport=80x24 scenario=unchanged frames=200 mean_us=48.422 p95_us=53.306 allocs_frame=4.0 reallocs_frame=6.0 bytes_frame=1088.0 parses=0
+messages=400 bytes=2088000 viewport=80x24 scenario=line frames=200 mean_us=48.563 p95_us=51.654 allocs_frame=4.2 reallocs_frame=7.4 bytes_frame=1343.0 parses=0
+messages=400 bytes=2088000 viewport=80x24 scenario=page frames=200 mean_us=49.950 p95_us=52.744 allocs_frame=4.3 reallocs_frame=7.3 bytes_frame=1326.4 parses=0
+messages=400 bytes=2088000 viewport=80x24 scenario=stream frames=200 mean_us=45.757 p95_us=54.786 allocs_frame=37.0 reallocs_frame=14.1 bytes_frame=31838.4 parses=200
+messages=400 bytes=2088000 viewport=80x24 scenario=theme frames=200 mean_us=30.180 p95_us=31.582 allocs_frame=5.0 reallocs_frame=6.0 bytes_frame=800.0 parses=0
+messages=400 bytes=2088000 viewport=140x42 scenario=unchanged frames=200 mean_us=96.989 p95_us=103.281 allocs_frame=4.0 reallocs_frame=8.0 bytes_frame=1600.0 parses=0
+messages=400 bytes=2088000 viewport=140x42 scenario=line frames=200 mean_us=98.649 p95_us=102.986 allocs_frame=4.4 reallocs_frame=9.4 bytes_frame=1895.4 parses=0
+messages=400 bytes=2088000 viewport=140x42 scenario=page frames=200 mean_us=99.312 p95_us=104.249 allocs_frame=4.6 reallocs_frame=9.5 bytes_frame=1960.6 parses=0
+messages=400 bytes=2088000 viewport=140x42 scenario=stream frames=200 mean_us=84.522 p95_us=109.183 allocs_frame=37.0 reallocs_frame=16.4 bytes_frame=32491.2 parses=200
+messages=400 bytes=2088000 viewport=140x42 scenario=theme frames=200 mean_us=57.230 p95_us=60.413 allocs_frame=5.0 reallocs_frame=8.0 bytes_frame=1312.0 parses=0
+exit_code=0
+run=5 date=2026-12-02T06:17:38Z host=mediabox
+cargo_rustc_processes=1
+ 00:17:38 up 13 days, 10:13,  1 user,  load average: 13.08, 13.60, 10.26
+command=python3 /tmp/render-paired.py
+variant=before
+messages=5 bytes=50750 viewport=80x24 scenario=unchanged frames=200 mean_us=44.015 p95_us=45.152 allocs_frame=437.0 reallocs_frame=9.0 bytes_frame=14900.0 parses=0
+messages=5 bytes=50750 viewport=80x24 scenario=line frames=200 mean_us=46.993 p95_us=50.227 allocs_frame=448.0 reallocs_frame=9.0 bytes_frame=15197.0 parses=0
+messages=5 bytes=50750 viewport=80x24 scenario=page frames=200 mean_us=47.260 p95_us=49.176 allocs_frame=438.8 reallocs_frame=9.0 bytes_frame=14924.7 parses=0
+messages=5 bytes=50750 viewport=80x24 scenario=stream frames=200 mean_us=69.435 p95_us=79.398 allocs_frame=375.2 reallocs_frame=16.7 bytes_frame=52208.1 parses=200
+messages=5 bytes=50750 viewport=80x24 scenario=theme frames=200 mean_us=30.080 p95_us=32.480 allocs_frame=327.0 reallocs_frame=9.0 bytes_frame=10778.0 parses=0
+messages=5 bytes=50750 viewport=140x42 scenario=unchanged frames=200 mean_us=89.863 p95_us=95.103 allocs_frame=815.0 reallocs_frame=12.0 bytes_frame=28507.0 parses=0
+messages=5 bytes=50750 viewport=140x42 scenario=line frames=200 mean_us=89.118 p95_us=91.825 allocs_frame=826.0 reallocs_frame=12.0 bytes_frame=28804.0 parses=0
+messages=5 bytes=50750 viewport=140x42 scenario=page frames=200 mean_us=86.292 p95_us=90.132 allocs_frame=814.9 reallocs_frame=12.0 bytes_frame=28463.9 parses=0
+messages=5 bytes=50750 viewport=140x42 scenario=stream frames=200 mean_us=99.554 p95_us=118.197 allocs_frame=678.7 reallocs_frame=19.7 bytes_frame=62947.8 parses=200
+messages=5 bytes=50750 viewport=140x42 scenario=theme frames=200 mean_us=53.858 p95_us=55.557 allocs_frame=579.0 reallocs_frame=12.0 bytes_frame=19558.0 parses=0
+messages=50 bytes=507500 viewport=80x24 scenario=unchanged frames=200 mean_us=44.200 p95_us=46.282 allocs_frame=437.0 reallocs_frame=9.0 bytes_frame=14900.0 parses=0
+messages=50 bytes=507500 viewport=80x24 scenario=line frames=200 mean_us=44.615 p95_us=45.678 allocs_frame=448.0 reallocs_frame=9.0 bytes_frame=15197.0 parses=0
+messages=50 bytes=507500 viewport=80x24 scenario=page frames=200 mean_us=45.562 p95_us=47.320 allocs_frame=445.3 reallocs_frame=9.1 bytes_frame=15135.7 parses=0
+messages=50 bytes=507500 viewport=80x24 scenario=stream frames=200 mean_us=63.099 p95_us=70.807 allocs_frame=375.2 reallocs_frame=16.7 bytes_frame=52208.1 parses=200
+messages=50 bytes=507500 viewport=80x24 scenario=theme frames=200 mean_us=27.842 p95_us=28.148 allocs_frame=327.0 reallocs_frame=9.0 bytes_frame=10778.0 parses=0
+messages=50 bytes=507500 viewport=140x42 scenario=unchanged frames=200 mean_us=83.410 p95_us=87.392 allocs_frame=815.0 reallocs_frame=12.0 bytes_frame=28507.0 parses=0
+messages=50 bytes=507500 viewport=140x42 scenario=line frames=200 mean_us=85.506 p95_us=88.408 allocs_frame=826.0 reallocs_frame=12.0 bytes_frame=28804.0 parses=0
+messages=50 bytes=507500 viewport=140x42 scenario=page frames=200 mean_us=85.467 p95_us=89.096 allocs_frame=820.3 reallocs_frame=12.1 bytes_frame=28593.5 parses=0
+messages=50 bytes=507500 viewport=140x42 scenario=stream frames=200 mean_us=96.604 p95_us=114.621 allocs_frame=678.7 reallocs_frame=19.7 bytes_frame=62947.8 parses=200
+messages=50 bytes=507500 viewport=140x42 scenario=theme frames=200 mean_us=52.979 p95_us=54.786 allocs_frame=579.0 reallocs_frame=12.0 bytes_frame=19558.0 parses=0
+messages=400 bytes=2088000 viewport=80x24 scenario=unchanged frames=200 mean_us=40.644 p95_us=42.179 allocs_frame=437.0 reallocs_frame=9.0 bytes_frame=14900.0 parses=0
+messages=400 bytes=2088000 viewport=80x24 scenario=line frames=200 mean_us=41.548 p95_us=42.984 allocs_frame=444.3 reallocs_frame=9.0 bytes_frame=15088.8 parses=0
+messages=400 bytes=2088000 viewport=80x24 scenario=page frames=200 mean_us=42.835 p95_us=44.892 allocs_frame=442.8 reallocs_frame=9.1 bytes_frame=15055.9 parses=0
+messages=400 bytes=2088000 viewport=80x24 scenario=stream frames=200 mean_us=50.883 p95_us=57.296 allocs_frame=375.2 reallocs_frame=16.7 bytes_frame=42315.1 parses=200
+messages=400 bytes=2088000 viewport=80x24 scenario=theme frames=200 mean_us=27.798 p95_us=28.082 allocs_frame=327.0 reallocs_frame=9.0 bytes_frame=10778.0 parses=0
+messages=400 bytes=2088000 viewport=140x42 scenario=unchanged frames=200 mean_us=84.536 p95_us=87.520 allocs_frame=815.0 reallocs_frame=12.0 bytes_frame=28507.0 parses=0
+messages=400 bytes=2088000 viewport=140x42 scenario=line frames=200 mean_us=84.711 p95_us=87.497 allocs_frame=819.0 reallocs_frame=12.2 bytes_frame=28543.2 parses=0
+messages=400 bytes=2088000 viewport=140x42 scenario=page frames=200 mean_us=84.820 p95_us=87.805 allocs_frame=815.2 reallocs_frame=12.3 bytes_frame=28427.7 parses=0
+messages=400 bytes=2088000 viewport=140x42 scenario=stream frames=200 mean_us=83.226 p95_us=98.281 allocs_frame=678.7 reallocs_frame=19.7 bytes_frame=53049.7 parses=200
+messages=400 bytes=2088000 viewport=140x42 scenario=theme frames=200 mean_us=52.170 p95_us=53.873 allocs_frame=579.0 reallocs_frame=12.0 bytes_frame=19558.0 parses=0
+variant=after
+messages=5 bytes=50750 viewport=80x24 scenario=unchanged frames=200 mean_us=29.022 p95_us=29.306 allocs_frame=4.0 reallocs_frame=6.0 bytes_frame=1088.0 parses=0
+messages=5 bytes=50750 viewport=80x24 scenario=line frames=200 mean_us=30.171 p95_us=30.664 allocs_frame=4.0 reallocs_frame=7.4 bytes_frame=1288.0 parses=0
+messages=5 bytes=50750 viewport=80x24 scenario=page frames=200 mean_us=29.616 p95_us=31.222 allocs_frame=4.8 reallocs_frame=7.0 bytes_frame=1249.2 parses=0
+messages=5 bytes=50750 viewport=80x24 scenario=stream frames=200 mean_us=32.363 p95_us=38.441 allocs_frame=37.0 reallocs_frame=14.1 bytes_frame=41731.4 parses=200
+messages=5 bytes=50750 viewport=80x24 scenario=theme frames=200 mean_us=18.739 p95_us=18.889 allocs_frame=5.0 reallocs_frame=6.0 bytes_frame=800.0 parses=0
+messages=5 bytes=50750 viewport=140x42 scenario=unchanged frames=200 mean_us=61.116 p95_us=62.863 allocs_frame=4.0 reallocs_frame=8.0 bytes_frame=1600.0 parses=0
+messages=5 bytes=50750 viewport=140x42 scenario=line frames=200 mean_us=61.985 p95_us=64.092 allocs_frame=4.0 reallocs_frame=9.3 bytes_frame=1782.4 parses=0
+messages=5 bytes=50750 viewport=140x42 scenario=page frames=200 mean_us=60.365 p95_us=62.008 allocs_frame=4.9 reallocs_frame=9.1 bytes_frame=1777.2 parses=0
+messages=5 bytes=50750 viewport=140x42 scenario=stream frames=200 mean_us=56.215 p95_us=69.885 allocs_frame=37.0 reallocs_frame=16.4 bytes_frame=42389.2 parses=200
+messages=5 bytes=50750 viewport=140x42 scenario=theme frames=200 mean_us=37.099 p95_us=37.825 allocs_frame=5.0 reallocs_frame=8.0 bytes_frame=1312.0 parses=0
+messages=50 bytes=507500 viewport=80x24 scenario=unchanged frames=200 mean_us=29.729 p95_us=30.146 allocs_frame=4.0 reallocs_frame=6.0 bytes_frame=1088.0 parses=0
+messages=50 bytes=507500 viewport=80x24 scenario=line frames=200 mean_us=30.002 p95_us=29.974 allocs_frame=4.0 reallocs_frame=7.4 bytes_frame=1288.0 parses=0
+messages=50 bytes=507500 viewport=80x24 scenario=page frames=200 mean_us=30.223 p95_us=30.815 allocs_frame=4.2 reallocs_frame=7.3 bytes_frame=1279.6 parses=0
+messages=50 bytes=507500 viewport=80x24 scenario=stream frames=200 mean_us=31.351 p95_us=37.520 allocs_frame=37.0 reallocs_frame=14.1 bytes_frame=41731.4 parses=200
+messages=50 bytes=507500 viewport=80x24 scenario=theme frames=200 mean_us=19.074 p95_us=19.341 allocs_frame=5.0 reallocs_frame=6.0 bytes_frame=800.0 parses=0
+messages=50 bytes=507500 viewport=140x42 scenario=unchanged frames=200 mean_us=61.760 p95_us=64.077 allocs_frame=4.0 reallocs_frame=8.0 bytes_frame=1600.0 parses=0
+messages=50 bytes=507500 viewport=140x42 scenario=line frames=200 mean_us=62.158 p95_us=64.410 allocs_frame=4.0 reallocs_frame=9.3 bytes_frame=1782.4 parses=0
+messages=50 bytes=507500 viewport=140x42 scenario=page frames=200 mean_us=62.452 p95_us=65.383 allocs_frame=4.3 reallocs_frame=9.4 bytes_frame=1878.6 parses=0
+messages=50 bytes=507500 viewport=140x42 scenario=stream frames=200 mean_us=60.488 p95_us=74.152 allocs_frame=37.0 reallocs_frame=16.4 bytes_frame=42389.2 parses=200
+messages=50 bytes=507500 viewport=140x42 scenario=theme frames=200 mean_us=39.621 p95_us=40.952 allocs_frame=5.0 reallocs_frame=8.0 bytes_frame=1312.0 parses=0
+messages=400 bytes=2088000 viewport=80x24 scenario=unchanged frames=200 mean_us=29.993 p95_us=30.458 allocs_frame=4.0 reallocs_frame=6.0 bytes_frame=1088.0 parses=0
+messages=400 bytes=2088000 viewport=80x24 scenario=line frames=200 mean_us=29.831 p95_us=31.097 allocs_frame=4.2 reallocs_frame=7.4 bytes_frame=1343.0 parses=0
+messages=400 bytes=2088000 viewport=80x24 scenario=page frames=200 mean_us=30.383 p95_us=31.197 allocs_frame=4.3 reallocs_frame=7.3 bytes_frame=1326.4 parses=0
+messages=400 bytes=2088000 viewport=80x24 scenario=stream frames=200 mean_us=29.790 p95_us=36.558 allocs_frame=37.0 reallocs_frame=14.1 bytes_frame=31838.4 parses=200
+messages=400 bytes=2088000 viewport=80x24 scenario=theme frames=200 mean_us=19.273 p95_us=19.471 allocs_frame=5.0 reallocs_frame=6.0 bytes_frame=800.0 parses=0
+messages=400 bytes=2088000 viewport=140x42 scenario=unchanged frames=200 mean_us=60.503 p95_us=62.334 allocs_frame=4.0 reallocs_frame=8.0 bytes_frame=1600.0 parses=0
+messages=400 bytes=2088000 viewport=140x42 scenario=line frames=200 mean_us=61.196 p95_us=62.784 allocs_frame=4.4 reallocs_frame=9.4 bytes_frame=1895.4 parses=0
+messages=400 bytes=2088000 viewport=140x42 scenario=page frames=200 mean_us=62.330 p95_us=64.446 allocs_frame=4.6 reallocs_frame=9.5 bytes_frame=1960.6 parses=0
+messages=400 bytes=2088000 viewport=140x42 scenario=stream frames=200 mean_us=52.345 p95_us=67.148 allocs_frame=37.0 reallocs_frame=16.4 bytes_frame=32491.2 parses=200
+messages=400 bytes=2088000 viewport=140x42 scenario=theme frames=200 mean_us=36.315 p95_us=36.738 allocs_frame=5.0 reallocs_frame=8.0 bytes_frame=1312.0 parses=0
+exit_code=0

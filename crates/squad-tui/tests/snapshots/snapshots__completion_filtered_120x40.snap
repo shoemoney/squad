@@ -2,7 +2,7 @@
 source: crates/squad-tui/tests/snapshots.rs
 expression: screen
 ---
- SQUAD   /   main   ·   many minds, one room
+ SQUAD / New room
 Free · paid requests disabled · request limits apply
 claude               ╭ Start here ──────────────────────────────────────────────────────────────╮
 ready                │ Ask everyone: @all <question>                                            │

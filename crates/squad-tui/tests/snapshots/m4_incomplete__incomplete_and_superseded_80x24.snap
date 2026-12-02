@@ -2,7 +2,7 @@
 source: crates/squad-tui/tests/m4_incomplete.rs
 expression: screen
 ---
- SQUAD   /   main   ·   many minds, one room
+ SQUAD / New room
 Free · paid requests disabled · request limits apply
                  │claude · superseded
                  │  ⟳ Replaced by @claude. This earlier attempt is kept for

@@ -556,6 +556,25 @@ def now_what_captures(c):
     except TimeoutError:
         c.shot('19-or-20-now-what-pending', False, 'Tournament or chained attack did not reach a saved terminal menu; current screen preserved.')
 
+def expert_result_ready(text, keys=('w', 'q')):
+    """A current expert result has an unwrapped key strip and explicit exits."""
+    return ('Now what?' in text and 'Saved to' in text and 'Ctrl+C' in text
+            and 'q/Esc' in text
+            and any(all(f'[{key}]' in row for key in keys) for row in text.splitlines()))
+
+
+def capture_expert_result(c, name, keys=('w', 'q')):
+    text = c.wait(lambda t: expert_result_ready(t, keys), stable=True)
+    c.shot(name)
+    if '? more' in text:
+        c.send('?')
+        c.wait(lambda t: 'Keep going' in t and 'Finish' in t and 'Back to the room' in t
+               and all(f'[{key}]' in t for key in keys), stable=True)
+        c.shot(name+'-full-list')
+        c.send('?')
+        c.wait(lambda t: expert_result_ready(t, keys), stable=True)
+
+
 def guided_matrix(c, size, theme):
     """v0.8 startup hand-off, both doors, input/back, expert toggle and live offer."""
     c.bootstrap(size, theme)
@@ -604,21 +623,19 @@ def guided_matrix(c, size, theme):
     c.wait(lambda t: 'Who takes part' in t); c.send('Enter')
     c.wait(lambda t: 'Now what?' in t and 'Saved to' in t and 'champion' in t, timeout=90, stable=True)
     c.shot('23-guided-tournament-result')
-    c.send('C-g'); c.wait(lambda t: '[b]low it up' in t, stable=True)
-    c.shot('23-expert-tournament-result')
+    c.send('C-g'); capture_expert_result(c, '23-expert-tournament-result', ('b', 'w', 'v', 'q'))
     c.send('C-g'); c.wait(lambda t: 'Now what?' in t, stable=True)
     c.send('b')
     c.wait(lambda t: 'Continue to admission' in t or '-blown-up.md' in t, timeout=90)
     if 'Continue to admission' in c.pane(): c.send('y')
     c.wait(lambda t: 'Now what?' in t and '-blown-up.md' in t, timeout=90, stable=True)
     c.shot('23-guided-attack-result')
-    c.send('C-g'); c.wait(lambda t: '[p]atch' in t, stable=True)
-    c.shot('23-expert-attack-result')
+    c.send('C-g'); capture_expert_result(c, '23-expert-attack-result', ('p', 'w', 'v', 'q'))
     c.send('n')
-    c.wait(lambda t: 'Continue to admission' in t or ('-nancy.md' in t and '[q]Back to the room' in t), timeout=90)
+    c.wait(lambda t: 'Continue to admission' in t or ('-nancy.md' in t and expert_result_ready(t)), timeout=90)
     if 'Continue to admission' in c.pane(): c.send('y')
-    c.wait(lambda t: '-nancy.md' in t and '[q]Back to the room' in t and 'Saved to' in t, timeout=90, stable=True)
-    c.shot('23-expert-nancy-result')
+    c.wait(lambda t: '-nancy.md' in t and expert_result_ready(t), timeout=90, stable=True)
+    capture_expert_result(c, '23-expert-nancy-result')
     c.send('C-g'); c.wait(lambda t: 'Now what?' in t and '-nancy.md' in t, stable=True)
     c.shot('23-guided-nancy-result')
     c.send('v'); c.wait(lambda t: 'v/Esc: result menu' in t, stable=True)
@@ -629,19 +646,18 @@ def guided_matrix(c, size, theme):
     if 'Continue to admission' in c.pane(): c.send('y')
     c.wait(lambda t: 'Champion patched the plan' in t and '-patched.md' in t and 'Finish' in t, timeout=90, stable=True)
     c.shot('24-guided-patch-result')
-    c.send('C-g'); c.wait(lambda t: '[w]rite PRD' in t and 'Champion patched' in t, stable=True)
-    c.shot('24-expert-patch-result')
+    c.send('C-g'); c.wait(lambda t: 'Champion patched' in t and expert_result_ready(t), stable=True)
+    capture_expert_result(c, '24-expert-patch-result')
     c.send('w'); c.wait(lambda t: 'Using:' in t and 'Continue to admission' in t, stable=True)
     c.shot('24-prd-confirmation')
     c.send('y'); c.wait(lambda t: 'PRD saved:' in t and '-prd.md' in t, timeout=90, stable=True)
-    c.shot('24-expert-prd-result')
+    capture_expert_result(c, '24-expert-prd-result')
     c.send('C-g'); c.wait(lambda t: 'Revise the PRD' in t and 'Finish' in t, stable=True)
     c.shot('24-guided-prd-result')
     c.send('g'); c.wait(lambda t: 'Using:' in t and 'Continue to admission' in t, stable=True)
     c.send('y'); c.wait(lambda t: 'Now what?' in t and '-grilled.md' in t, timeout=90, stable=True)
     c.shot('26-guided-grill-result')
-    c.send('C-g'); c.wait(lambda t: '[w]rite PRD' in t and 'Saved to' in t, stable=True)
-    c.shot('26-expert-grill-result')
+    c.send('C-g'); capture_expert_result(c, '26-expert-grill-result')
     c.send('C-g'); c.wait(lambda t: 'Now what?' in t and '-grilled.md' in t, stable=True)
     c.send('w'); c.wait(lambda t: 'Using:' in t and 'Continue to admission' in t, stable=True)
     c.shot('26-grill-prd-confirmation')

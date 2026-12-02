@@ -20,7 +20,9 @@ pub fn lines(state: &NegativeNancyState) -> Vec<String> {
         }
         .into(),
     );
-    out
+    out.into_iter()
+        .map(|line| crate::markdown::sanitize(&line))
+        .collect()
 }
 
 #[derive(Debug, Clone, Default)]
@@ -70,7 +72,9 @@ pub fn render(view: &View) -> Vec<String> {
                 .map(str::to_owned),
         );
     }
-    out
+    out.into_iter()
+        .map(|line| crate::markdown::sanitize(&line))
+        .collect()
 }
 pub fn severity_color(severity: squad_protocol::negative_nancy::Severity) -> ratatui::style::Color {
     severity_color_with_palette(severity, super::survey::palette())
@@ -105,6 +109,7 @@ pub fn styled_lines(view: &View) -> Vec<ratatui::text::Line<'static>> {
     render(view).into_iter().map(style_line).collect()
 }
 fn style_line(text: String) -> ratatui::text::Line<'static> {
+    let text = crate::markdown::sanitize(&text);
     use squad_protocol::negative_nancy::Severity;
     let severity = [
         Severity::Critical,

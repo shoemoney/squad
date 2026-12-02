@@ -2,7 +2,7 @@
 source: crates/squad-tui/tests/guided_menus.rs
 expression: "frame(&mut a, w, h)"
 ---
- SQUAD   /   main   ·   many minds, one room
+ SQUAD / New room
 Free · paid requests disabled · request limits apply
 ·····                >[p]lan  [b]reak  [c]hat  ·  Type $ to choose a mode
 ready

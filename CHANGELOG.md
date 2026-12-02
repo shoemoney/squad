@@ -8,11 +8,29 @@ All notable changes to Squad will be documented in this file, following
 
 Squad started as a room where models debate. In 0.8.0 it helps you finish a plan: make a complete plan, pick a winner, find every reason it will fail, fix those, and save the PRD. A start menu asks what you are here for. It has three choices: Build a plan, Break something, and Just chat. After every contest, a **Now what?** menu suggests the next step (Tournament, then Blow it up, Patch the holes, Negative Nancy, and Write the PRD), and you can write the PRD at any point. Back to the room and Ctrl+C exit stay visible. Expert mode (Ctrl+G) turns the guidance off, puts each decision on one line, and keeps every existing command working. Negative Nancy (also `$why_it_fails`) has every model list all the reasons the plan will fail, then the plan is revised and attacked again. Squad ships 19 colour themes, chosen with `/theme`. Five direct MCP review tools expose the same contests. Among those tools, only Negative Nancy and Grill accept a rounds setting, both defaulting to three.
 
+### Upgrade note
+
+- The first start of v0.8.0 upgrades the database schema from version 23 to 25 in one step, with no downgrade path. A v0.7.0 build cannot open an upgraded database. Copy your data directory before upgrading.
+
 ### Added and changed
 
+- Keep result-menu rows to keys, labels and prices, with wrapped selected details; keep picker Help and Quit on one footer row. Theme previews, restore and keep clear the terminal diff buffer and recolour retained report rows in one draw.
+
+- Use human room titles, collapse saved follow-up material into readable evidence cards, and fit expert action strips on one row from 80 columns with `?` for the full list.
+
+- Open saved results with their title; keep PRD input ledgers out of the deliverable, summarize addressed and open risks near the end, and collapse provenance. Keep the populated room visible during theme preview, shorten result paths, and transfer setup directly into the room without a shell flash.
+
+- Carry typed patch validation metadata and server-issued finding IDs; reject quoted or ambiguous embedded JSON answers.
+- Disclose participant fallback judges, exclude their own findings from the ruling, preserve those as “Unruled, kept”, and price fallback reasoning at judge effort.
+- Share attempt limits between leases, executor retries and watchdog settlement, preserving admitted tournament and census retries.
+- Confine MCP file reviews to safe project roots, refuse credential and binary files, redact the provider key before prompting, and require fresh spending approval for suggested follow-ups. Label failed and partial reviews with their terminal reason. Isolate HTTP tasks by session and bound retained task results by count and age.
+- Check strict contest ballots after startup ping; cache ready, shaky and not-ready results for seven days and include paid checks in approved scan estimates.
+- Add versioned catalog proof metadata and `squad catalog prove --free|--cheap|<model ids>`, with paid budget guards and a JSON merge patch for review.
+- Prefer ready or proven models in setup, explain shaky models, fold not-ready models behind expert mode, and confirm risky contest rosters with swapping preselected. Show readiness in models and doctor.
+
+- Reduce transcript frame allocations by painting cached Markdown with borrowed spans, preparing headers once and sanitizing only clean streaming suffixes; preserve existing cells, wrapping and themes.
 - Recommend cause-specific recovery for missing judges, rejected keys and context refusals; mark unchanged Retry unavailable with its reason. Offer Save recovery only after a save fails, align letter keys above nine rows, and reserve accounting-only wait instructions for idle providers.
-- Repair unusable attack replies once, fall back from an unusable judge, retain unruled findings for Patch, and end attack steps with no work left in flight. Resume clocks exclude time spent offline.
-- Repair malformed attack, rebuttal, ruling and patch answers once with explicit examples, then disclose forfeits and answer counts. Retry failed rulings with a fallback judge, retain unruled findings for patching, and exclude offline gaps from resumed work clocks.
+- Repair unusable or malformed attack, rebuttal, ruling and patch answers once with explicit examples, then disclose forfeits and answer counts. Retry failed rulings with a fallback judge, retain unruled findings for Patch, and end attack steps with no work left in flight. Resume clocks exclude time spent offline.
 - Settle expired provider failures and abandoned work across contest steps; a watchdog releases stalled barriers instead of leaving the room waiting forever.
 
 - Show remaining findings and saved reports above every result menu, with a local report reader and the same actions in guided and expert forms. Follow the suggested plan trail, keep guidance preselected at the expert offer, and name the room/exit controls consistently.

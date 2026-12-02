@@ -1,0 +1,42 @@
+┏ Choose models · 0 proven ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ FREE  no cost; limited and not always reliable                                                                                           ┃
+┃ > [x] model0         FREE ✓ ready            Offline fixture                                                                             ┃
+┃   [x] model1         FREE ✓ ready            Offline fixture                                                                             ┃
+┃   [x] model2         FREE ✓ ready            Offline fixture                                                                             ┃
+┃   [ ] model3         FREE ! shaky            may fumble contests; fine for chat                                                          ┃
+┃ ▸ Not ready for contests · e Expert to expand                                                                                            ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃ model0  OpenRouter ID: fixture/model0                                                                                                    ┃
+┃ Strict ballot passed                                                                                                                     ┃
+┃ Shaky: may fumble contests; fine for chat                                                                                                ┃
+┃ 3 ticked. You can tick up to 12.                                                                                                         ┃
+┃ Using free models. Have fun, but they are limited and not reliable.                                                                      ┃
+┃                                                                                                                                          ┃
+┃ ↑/↓ Move · Space Tick · e Expert · f All free · Enter Save and open · r Retry scan · Esc Back · q Quit · ? Help                          ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

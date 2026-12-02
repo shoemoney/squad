@@ -158,13 +158,14 @@ impl WorkExecutor for CensusExecutor {
             } else {
                 ErrorCode::MODE_INVALID_OUTPUT
             };
-            let repair = (kind.census_judge() && grant.work.attempt < 3 && !repaired).then(|| {
-                JudgeRepairData {
+            let repair = (kind.census_judge()
+                && grant.work.attempt < u32::from(constants::attempt_limit(kind))
+                && !repaired)
+                .then(|| JudgeRepairData {
                     attempt: grant.work.attempt + 1,
                     rejected_output: output.content,
                     validation_errors: vec![reason.clone()],
-                }
-            });
+                });
             acknowledged(
                 context
                     .submit

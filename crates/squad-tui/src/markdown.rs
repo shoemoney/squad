@@ -6,12 +6,15 @@
 
 mod highlight;
 
-use std::ops::Range;
+use std::{borrow::Cow, ops::Range};
 
 use pulldown_cmark::{CodeBlockKind, Event, Options, Parser, Tag, TagEnd};
 use ratatui::{
+    buffer::Buffer,
+    layout::Rect,
     style::{Modifier, Style},
     text::{Line, Span, Text},
+    widgets::Widget,
 };
 use unicode_segmentation::UnicodeSegmentation;
 use unicode_width::UnicodeWidthStr;
@@ -84,20 +87,36 @@ impl MarkdownRenderer {
     /// durable completion reconciles the whole message once (including references).
     /// Highlighting happens here, never in `visible_rows`.
     pub fn update(&mut self, attempt_key: &str, source: &str, complete: bool, width: usize) {
-        let source = sanitize(source);
+        // A matching sanitized prefix contains no pending terminal controls.
+        // Copy it and sanitize only the appended suffix. If the raw prefix had
+        // controls/CRLF, fall back to full sanitization (including split escapes).
+        let source = if source == self.source {
+            Cow::Borrowed(source)
+        } else if !self.source.is_empty()
+            && let Some(tail) = source.strip_prefix(&self.source)
+        {
+            let mut clean = String::with_capacity(source.len());
+            clean.push_str(&self.source);
+            sanitize_into(tail, &mut clean);
+            Cow::Owned(clean)
+        } else {
+            Cow::Owned(sanitize(source))
+        };
         let replaced = self.key != attempt_key
             || !source.starts_with(&self.source)
-            || (self.complete && (source != self.source || !complete));
+            || (self.complete && (source.as_ref() != self.source || !complete));
         if replaced {
             self.blocks.clear();
             self.fence.clear();
             self.source.clear();
             self.complete = false;
         }
-        let changed = source != self.source || complete != self.complete;
+        let changed = source.as_ref() != self.source || complete != self.complete;
         let old_width = self.width;
         let resized = old_width != width;
-        self.key = attempt_key.to_owned();
+        if self.key != attempt_key {
+            self.key = attempt_key.to_owned();
+        }
         self.width = width;
         if changed {
             let start = if complete {
@@ -139,7 +158,7 @@ impl MarkdownRenderer {
                 }
             }
             self.blocks.extend(parsed);
-            self.source = source;
+            self.source = source.into_owned();
             self.complete = complete;
         }
         if resized {
@@ -217,6 +236,60 @@ impl MarkdownRenderer {
     ) -> Text<'static> {
         self.visible_rows_with_palette(rows, Some(palette))
     }
+    /// Paint borrowed spans through Ratatui's own line renderer. A single scratch
+    /// vector is reused across the visible window; even Ratatui's internal span
+    /// clones then borrow their strings instead of allocating owned copies.
+    pub(crate) fn render_rows_themed(
+        &self,
+        rows: Range<usize>,
+        area: Rect,
+        buffer: &mut Buffer,
+        palette: &crate::fx::Palette,
+    ) {
+        let mut offset = 0;
+        let mut y = area.y;
+        let mut scratch = Line::default();
+        for block in &self.blocks {
+            let end = offset + block.wrapped.len();
+            if offset >= rows.end || y >= area.bottom() {
+                break;
+            }
+            let start = rows.start.saturating_sub(offset);
+            let stop = rows.end.saturating_sub(offset).min(block.wrapped.len());
+            if start < stop {
+                for source in &block.wrapped[start..stop] {
+                    let color = (!palette.legacy)
+                        .then(|| semantic_role(&block.kind, source))
+                        .flatten()
+                        .map(|role| palette.semantic(role));
+                    let themed = |mut style: Style| {
+                        if let Some(color) = color {
+                            style.fg = Some(color);
+                        }
+                        if palette.tier == crate::fx::ColorTier::NoColor {
+                            style = palette.mono_style(style);
+                        }
+                        style
+                    };
+                    scratch.style = themed(source.style);
+                    scratch.alignment = source.alignment;
+                    scratch.spans.clear();
+                    scratch.spans.extend(
+                        source
+                            .spans
+                            .iter()
+                            .map(|span| Span::styled(span.content.as_ref(), themed(span.style))),
+                    );
+                    (&scratch).render(Rect::new(area.x, y, area.width, 1), buffer);
+                    y += 1;
+                    if y >= area.bottom() {
+                        return;
+                    }
+                }
+            }
+            offset = end;
+        }
+    }
     fn visible_rows_with_palette(
         &self,
         rows: Range<usize>,
@@ -236,22 +309,7 @@ impl MarkdownRenderer {
                     for source in &block.wrapped[start..stop] {
                         let mut line = source.clone();
                         if let Some(palette) = palette.filter(|p| !p.legacy) {
-                            let role = match &block.kind {
-                                BlockKind::Heading => Some("heading"),
-                                BlockKind::Code { language } if language == "diff" => {
-                                    let text = line
-                                        .spans
-                                        .iter()
-                                        .map(|s| s.content.as_ref())
-                                        .collect::<String>();
-                                    match text.trim_start().chars().next() {
-                                        Some('+') => Some("diff_added"),
-                                        Some('-') => Some("diff_removed"),
-                                        _ => None,
-                                    }
-                                }
-                                _ => None,
-                            };
+                            let role = semantic_role(&block.kind, &line);
                             if let Some(role) = role {
                                 let color = palette.semantic(role);
                                 line.style.fg = Some(color);
@@ -270,6 +328,25 @@ impl MarkdownRenderer {
     }
 }
 
+fn semantic_role(kind: &BlockKind, line: &Line<'_>) -> Option<&'static str> {
+    match kind {
+        BlockKind::Heading => Some("heading"),
+        BlockKind::Code { language } if language == "diff" => {
+            match line
+                .spans
+                .iter()
+                .flat_map(|s| s.content.chars())
+                .find(|c| !c.is_whitespace())
+            {
+                Some('+') => Some("diff_added"),
+                Some('-') => Some("diff_removed"),
+                _ => None,
+            }
+        }
+        _ => None,
+    }
+}
+
 /// Remove ECMA-48 escape sequences and terminal controls before producing spans.
 /// Keep tabs/newlines for layout and normalize CRLF. Safe for metadata as well.
 /// Markdown drawn as rows, for surfaces that lay their own rows out: headings, emphasis, lists
@@ -282,8 +359,13 @@ pub fn rendered_lines(source: &str, width: usize) -> Vec<Line<'static>> {
 }
 
 pub fn sanitize(input: &str) -> String {
-    let mut chars = input.chars().peekable();
     let mut output = String::with_capacity(input.len());
+    sanitize_into(input, &mut output);
+    output
+}
+
+fn sanitize_into(input: &str, output: &mut String) {
+    let mut chars = input.chars().peekable();
     while let Some(ch) = chars.next() {
         match ch {
             '\r' if chars.peek() == Some(&'\n') => {}
@@ -331,11 +413,12 @@ pub fn sanitize(input: &str) -> String {
                 }
             }
             '\n' | '\t' => output.push(ch),
-            c if c.is_control() => {}
+            c if c.is_control()
+                || matches!(c, '\u{061c}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}') =>
+                {}
             c => output.push(c),
         }
     }
-    output
 }
 
 fn parse_blocks(source: &str, base: usize, fence: &mut FenceHighlighter) -> Vec<MarkdownBlock> {
@@ -728,6 +811,86 @@ fn trim_delimiters(row: &mut Vec<Span<'static>>) {
                 last.content.to_mut().truncate(end);
             }
             break;
+        }
+    }
+}
+
+/// Final defence for terminal cells, including catalog labels, notices and paths.
+/// Structured presenters sanitize complete strings before layout; this also
+/// catches unsafe symbols from any presenter that bypasses those boundaries.
+pub fn sanitize_buffer(buffer: &mut ratatui::buffer::Buffer) {
+    for cell in &mut buffer.content {
+        if !cell.symbol().chars().any(|c| c.is_control() || matches!(c,
+            '\u{061c}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')) {
+            continue;
+        }
+        let clean = sanitize(cell.symbol());
+        cell.set_symbol(if clean.is_empty() { " " } else { &clean });
+    }
+}
+
+/// HTML comments are metadata, including in older saved artifacts.
+pub fn without_comments(text: &str) -> String {
+    let mut out = String::new();
+    let mut rest = text;
+    while let Some((before, comment)) = rest.split_once("<!--") {
+        out.push_str(before);
+        match comment.split_once("-->") {
+            Some((_, after)) => rest = after,
+            None => return out.trim_start().into(),
+        }
+    }
+    out.push_str(rest);
+    out.trim_start().into()
+}
+
+#[cfg(test)]
+mod paint_tests {
+    use super::*;
+    use crate::{fx::ColorTier, theme::Theme};
+
+    #[test]
+    fn borrowed_paint_matches_owned_lines_in_every_theme_and_clip() {
+        let source = "# Heading\n\n**bold** *italic* ~~strike~~ [link](https://example.invalid) `code` 世界 👩‍💻 e\u{301} ｶﾞ\n\n> quote\n\n- item\n\n| A | B |\n| - | - |\n| C | D |\n\n```diff\n+ added\n- removed\n context\n```\n\n```rust\nlet answer = 42;\n```";
+        for name in crate::theme::data::names(std::path::Path::new("/dev/null")) {
+            let theme = Theme::named(
+                ColorTier::TrueColor,
+                &name,
+                std::path::Path::new("/dev/null"),
+            )
+            .unwrap();
+            for width in [1, 4, 5, 28, 80, 140] {
+                let mut renderer = MarkdownRenderer::new();
+                renderer.update("paint", source, true, width);
+                for top in [
+                    0,
+                    1,
+                    renderer.row_count() / 2,
+                    renderer.row_count(),
+                    usize::MAX,
+                ] {
+                    let rows = top..top.saturating_add(9);
+                    let area = Rect::new(2, 1, width as u16, 9);
+                    let bounds = Rect::new(0, 0, width as u16 + 2, 10);
+                    let mut actual = Buffer::empty(bounds);
+                    let mut expected = actual.clone();
+                    renderer.render_rows_themed(rows.clone(), area, &mut actual, &theme.palette);
+                    let lines = renderer.visible_rows_themed(rows, &theme.palette);
+                    for (i, mut line) in lines.lines.into_iter().enumerate() {
+                        if theme.palette.tier == ColorTier::NoColor {
+                            line.style = theme.palette.mono_style(line.style);
+                            for span in &mut line.spans {
+                                span.style = theme.palette.mono_style(span.style);
+                            }
+                        }
+                        line.render(
+                            Rect::new(area.x, area.y + i as u16, area.width, 1),
+                            &mut expected,
+                        );
+                    }
+                    assert_eq!(actual, expected, "theme={name} width={width} top={top}");
+                }
+            }
         }
     }
 }

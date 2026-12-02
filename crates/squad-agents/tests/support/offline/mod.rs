@@ -41,6 +41,10 @@ pub const SCENARIOS: &[&str] = &[
     "attack-unruled",
     "mcp-free",
     "ping-all-pass",
+    "ready-shaky",
+    "proof-cheap",
+    "ready-repair",
+    "ready-unusable",
     "ping-member-failed",
     "ping-rate-limited",
     "ping-timeout",
@@ -155,6 +159,7 @@ struct Traffic(
     std::sync::atomic::AtomicUsize,
     std::sync::atomic::AtomicUsize,
     std::sync::Mutex<Vec<Value>>,
+    std::sync::Mutex<Vec<Value>>,
 );
 
 pub struct OfflineServer {
@@ -220,6 +225,9 @@ impl OfflineServer {
     /// Every completion request so far as `(model, status served)`, oldest first.
     pub fn max_ping_concurrency(&self) -> usize {
         self.traffic.3.load(std::sync::atomic::Ordering::Relaxed)
+    }
+    pub fn probe_requests(&self) -> Vec<Value> {
+        self.traffic.5.lock().unwrap().clone()
     }
     pub fn ping_requests(&self) -> Vec<String> {
         self.traffic.1.lock().unwrap().clone()
@@ -577,6 +585,16 @@ async fn serve(
                     }
                 }
             }
+            if scenario == "proof-cheap" {
+                for model in catalog["data"].as_array_mut().unwrap() {
+                    if model["id"]
+                        .as_str()
+                        .is_some_and(|id| id.starts_with("fixture/"))
+                    {
+                        model["pricing"] = json!({"prompt":"0.0000001","completion":"0.0000002"});
+                    }
+                }
+            }
             catalog
         })
     } else if matches!(path, "/catalog.json" | "/api/v1/catalog.json") {
@@ -613,7 +631,26 @@ async fn serve(
                 .3
                 .fetch_max(active, std::sync::atomic::Ordering::Relaxed);
             let target = model == "fixture/member0";
-            let visible = if v["messages"][0]["content"]
+            let content = v["messages"][0]["content"].as_str().unwrap_or("");
+            let probe_json = squad_agents::readiness::Probe::ALL
+                .into_iter()
+                .find(|probe| content.contains(probe.prompt()))
+                .map(|probe| {
+                    let p = probe.prompt();
+                    p[p.find('{').unwrap()..=p.rfind('}').unwrap()].to_owned()
+                });
+            if probe_json.is_some() {
+                traffic.5.lock().unwrap().push(v.clone());
+            }
+            let probe_json = probe_json.map(|raw| match scenario {
+                "ready-shaky" => format!("```json\n{raw}\n```"),
+                "ready-unusable" => "not JSON".into(),
+                "ready-repair" if !content.starts_with("Repair reminder") => "not JSON".into(),
+                _ => raw,
+            });
+            let visible = if let Some(raw) = &probe_json {
+                raw.as_str()
+            } else if v["messages"][0]["content"]
                 .as_str()
                 .is_some_and(|s| s.starts_with("Answer with one word"))
                 && v["reasoning"].is_object()

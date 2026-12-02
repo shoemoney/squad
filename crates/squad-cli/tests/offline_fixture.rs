@@ -234,8 +234,12 @@ mode!(
 
 #[test]
 fn list_names_every_scenario() {
-    assert_eq!(offline::SCENARIOS.len(), 35);
+    assert_eq!(offline::SCENARIOS.len(), 39);
     for name in [
+        "ready-shaky",
+        "ready-repair",
+        "ready-unusable",
+        "proof-cheap",
         "attack-degraded",
         "attack-unusable",
         "attack-single",

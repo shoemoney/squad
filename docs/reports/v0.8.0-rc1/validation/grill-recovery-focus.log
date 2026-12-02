@@ -1,0 +1,35 @@
+   Compiling squad-store v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-store)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.73s
+     Running tests/grill_workflows.rs (/data/cache/targets/v080-rc1/debug/deps/grill_workflows-9226df330f496e1a)
+
+running 16 tests
+test confirmation_rechecks_daily_cap_after_restart ... ok
+test generation_identity_bound_readers_and_durable_deadline_are_enforced ... ok
+test voluntary_pass_finishes_early ... ok
+test real_floor_is_limited_to_selected_participants ... ok
+test invalid_pass_is_retried_and_skipped_without_survival ... ok
+test confirmation_cancel_and_restart_without_duplicate_calls ... ok
+test question_first_pick_reuses_ordinary_answers ... ok
+test sequential_floor_and_export ... ok
+test daily_refusal_before_any_grill_attempt ... ok
+test preflight_plan_expires_after_ten_minutes ... ok
+test leader_exhaustion_preserves_last_plan ... ok
+test cancellation_and_expiry_do_not_call_provider ... ok
+test quoted_plan_source_is_frozen_and_clear_removes_all_floor_records ... ok
+test expired_attempts_retry_then_record_timeout_without_late_acceptance ... ok
+test stop_fences_inflight_floor_and_releases_hold ... ok
+test restart_preserves_accepted_turns_and_frozen_prompts ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.08s
+
+     Running tests/attempt_recovery.rs (/data/cache/targets/v080-rc1/debug/deps/attempt_recovery-bcd10cb0c231ceab)
+
+running 5 tests
+test expired_unstarted_lease_reuses_ordinal_but_retains_deadline_and_frozen_boundary ... ok
+test expired_current_owner_can_fail_but_cannot_publish_or_fail_replacement ... ok
+test an_unstarted_repair_claim_does_not_inherit_the_previous_calls_started_flag ... ok
+test interrupted_round_calls_keep_two_attempt_limit_and_unknown_accounting ... ok
+test completing_work_clears_a_stale_expiry_error_but_failing_keeps_it ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.74s
+

@@ -301,6 +301,7 @@ pub async fn run_started_navigable(
         caps.theme = crate::fx::ThemeMode::Mono;
     }
     let mut app = crate::app::App::new(caps.clone());
+    app.configure_readiness(&config);
     if let Some(draft) = draft {
         draft.restore(&mut app);
     }
@@ -391,6 +392,7 @@ pub async fn run_started_navigable(
                 room = next_room;
                 app.quit = false;
                 let mut next = crate::app::App::new(caps.clone());
+                next.configure_readiness(&config);
                 next.theme = app.theme.clone();
                 next.theme_manual = app.theme_manual;
                 if let Some((input, quotes)) = saved.remove(&target) {

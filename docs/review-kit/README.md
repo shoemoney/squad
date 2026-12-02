@@ -38,9 +38,9 @@ are synthetic. No local or remote model runs.
 | Name | Journey |
 |---|---|
 | happy | Tournament to result menu |
-| large-32k | 32 KiB plan → Blow it up → Patch the holes → Negative Nancy → Write the PRD |
-| large-64k | Same journey with 64 KiB plan |
-| large-74k | Same journey with 74 KiB plan |
+| large-32k | At least 32 KiB saved result → Blow it up → Patch the holes → Negative Nancy → Write the PRD |
+| large-64k | Same journey with at least 64 KiB saved result |
+| large-74k | Same journey with at least 74 KiB saved result |
 | auth-401 | Synthetic HTTP 401 during contest |
 | rate-429 | Synthetic HTTP 429 with one-second Retry-After |
 | timeout-504 | Synthetic HTTP 504 during contest |
@@ -50,8 +50,7 @@ are synthetic. No local or remote model runs.
 | cancelled-contest | Delayed provider, stop contest, capture remaining choices |
 
 Fixtures contain only synthetic prose, exactly 32,768, 65,536 and 75,776 bytes.
-They are returned as candidate plans and saved by the app, rather than injected
-into SQLite. Compatible/incompatible rosters are checked in alongside them.
+Candidate plans use bounded prefixes that fit the unchanged 32 KiB tournament entry allowance. The 74 KiB case also returns valid 1,024-byte ranking critiques; the full saved report crosses 74 KiB. Before follow-ups, the driver verifies accepted entries, zero forfeiture messages and the actual saved-file size. `large-result-proof.json` records both plan and report bytes. No data is injected into SQLite. Compatible/incompatible rosters are checked in alongside them.
 
 ## Evidence and timing
 
