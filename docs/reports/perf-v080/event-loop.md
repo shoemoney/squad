@@ -298,3 +298,10 @@ reservation-release assertions are unchanged, as are all path-confinement,
 symlink, traversal and credential-file assertions. Focused validation passed:
 62 CLI library tests, 26 MCP integration tests and the core connection test.
 The failed inventory is retained as `gate-macos-fixture-failure.log.gz`.
+
+A later default-parallel gate passed every target except two CLI PTY cases:
+native `openpty` failed with OS error -6 before either app started. The complete
+32-case PTY target then passed unchanged with `RUST_TEST_THREADS=8` (42.50 s).
+The allocation-failure run and focused pass are retained. Final verification
+bounds test parallelism at eight to reduce host resource competition; it does
+not remove tests, assertions or deadlines. No service or kernel limit was changed.
