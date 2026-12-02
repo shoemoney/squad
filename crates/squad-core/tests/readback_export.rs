@@ -40,6 +40,10 @@ fn open_items_follow_the_document_title() {
         "lastRewriteNotReadBack":false, "convergence":[]
     }))
     .unwrap();
+    let audit = squad_core::export::readback::audit_text(&report);
+    assert!(audit.starts_with("Complete with 1 open items\n"));
+    assert!(audit.contains("# READBACK\n"));
+    assert!(audit.contains("For how long?"));
     for details in [false, true] {
         let text = report_text(&report, details);
         assert!(text.starts_with("# READBACK\n\nComplete with 1 open items"));

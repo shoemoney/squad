@@ -3,6 +3,16 @@ use squad_protocol::readback::*;
 use squad_protocol::*;
 use std::fmt::Write;
 pub fn report_text(report: &ReadbackReport, details: bool) -> String {
+    report_with_layout(report, details, true)
+}
+
+/// Preserve the audit preamble consumed by the shared shareable-result parser.
+/// Human reports use `report_text`, whose title remains the first line.
+pub fn audit_text(report: &ReadbackReport) -> String {
+    report_with_layout(report, true, false)
+}
+
+fn report_with_layout(report: &ReadbackReport, details: bool, title_first: bool) -> String {
     let mut out = format!(
         "# READBACK\n\nResult: {}\n\n## Final spec\n\n{}\n",
         squad_protocol::human::humanize(&report.reason),
@@ -36,7 +46,14 @@ pub fn report_text(report: &ReadbackReport, details: bool) -> String {
                     .collect::<Vec<_>>()
                     .join("\n")
             );
-            out.insert_str("# READBACK\n\n".len(), &recap);
+            out.insert_str(
+                if title_first {
+                    "# READBACK\n\n".len()
+                } else {
+                    0
+                },
+                &recap,
+            );
         }
     }
     if report.last_rewrite_not_read_back {
@@ -165,5 +182,5 @@ pub fn render(
         .ok_or(super::ExportError::ReportNotReady)?;
     let report = validation::decode::<ReadbackReport>(report)
         .map_err(|_| super::ExportError::InvalidSnapshot)?;
-    Ok(report_text(&report, true))
+    Ok(audit_text(&report))
 }
