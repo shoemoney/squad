@@ -1,0 +1,90 @@
+{
+  "capture": {
+    "binary": "7be64de8fe1b126cb19af6eba3430346e3d891f5018746af7186054713a61ab2",
+    "fixture_sha256": "dc61ef91b6917174a2eb5dec93eb8cc9298062802dd0a56deb4caa5534873032",
+    "tape": "a4232aec7d81b92f211a5a58ef4279310280654ad52f8cd2297d9080d9017791",
+    "mp4": "29282a28fe63b340b5270f8ad2e4af3667bcfbd100c5f14a5a34904fc905b9c9"
+  },
+  "plan": {
+    "payoff": "first-answer",
+    "shots": [
+      {
+        "moment": "key-screen",
+        "source": "free-scan",
+        "offset": -0.4,
+        "panels": [],
+        "kind": "room",
+        "seconds": 0.4
+      },
+      {
+        "moment": "free-scan",
+        "source": "free-scan",
+        "panels": [
+          {
+            "anchor": "free-scan",
+            "box": [
+              60,
+              162,
+              900,
+              32
+            ]
+          }
+        ]
+      },
+      {
+        "moment": "picker",
+        "source": "picker",
+        "panels": [
+          {
+            "anchor": "picker",
+            "box": [
+              60,
+              132,
+              650,
+              32
+            ]
+          }
+        ]
+      },
+      {
+        "moment": "first-answer",
+        "source": "first-answer",
+        "panels": [
+          {
+            "anchor": "first-answer",
+            "box": [
+              314,
+              252,
+              700,
+              63
+            ]
+          },
+          {
+            "anchor": "first-answer",
+            "box": [
+              314,
+              405,
+              700,
+              32
+            ]
+          },
+          {
+            "anchor": "first-answer",
+            "box": [
+              314,
+              466,
+              700,
+              33
+            ]
+          }
+        ],
+        "bonus": 0.9
+      }
+    ]
+  },
+  "scripts": {
+    "spotlight-camera-r6.py": "647714cce73048ad4e24c5669d3e22ea582c667a6fa52804d6e9e798395f1ef0",
+    "evidence.py": "3aa33e8c3dc891128029077e6134d40afabc186c1406dea5afe10b1cec9f262e",
+    "scan.py": "59e546193a3fe638dfcc89b82164d118b49e353f66319defd72e1cd60f30951c"
+  }
+}

@@ -66,7 +66,15 @@
     "failure/cause-and-options-420.png": "1f2cdcaacfe19e6254148f017770882fc0110a420b1b32a4b03e2512e9491c7f",
     "failure/repair-420.png": "3c4228e82941a2e1fb9891b0bf20523f6721cea251592a95afe970faf29ac6f6",
     "failure/gif-cause-and-options-420.png": "8c65a63ea46e6e8fae96cbabeda7f5976c49324e393c007810dd8aaf6cc7409a",
-    "failure/paste-420.png": "b5f379358fb872eb02909a6f585e29dcc90a185183ff0c81c09f4b9e564455ec"
+    "failure/paste-420.png": "b5f379358fb872eb02909a6f585e29dcc90a185183ff0c81c09f4b9e564455ec",
+    "first-run/contact.png": "c530f5db921520e69f8e7defbb9ccf49da109101fef7f20f80fc27d8af98cd23",
+    "first-run/strip-free-scan.png": "04378f42b52151a86071c1e1ba423b7e94348db419f5c39a1b47b833467ce089",
+    "first-run/strip-first-answer.png": "80e72e1b200131ee96dc2f418585f18d30d34be1c257b0de28a83df63323c5ca",
+    "first-run/strip-picker.png": "532031cff45bf6e9f907f09335d506cafa2e30f7511c65fe6305224ed96c31da",
+    "first-run/picker-420.png": "a75797d59169b940060aacc0d59cd4aa79bf73d506c9236205f530d43a7a6ea3",
+    "first-run/free-scan-420.png": "90a432eaac3eed731a7e1bdbdaea03e60979b46d6368872a4afb56858d790a04",
+    "first-run/gif-picker-420.png": "8c5da7ba5b009b6a4c9708954484020f9e715773759635793d40a680b20d2fd6",
+    "first-run/first-answer-420.png": "46828ec86bc37d550cfa93ec05ebc10dabf43187413aa362e453323f2b4401f0"
   },
   "method": "Opened each contact sheet, every-frame strip and 420 px render using image viewer; hashes identify inspected pixels."
 }

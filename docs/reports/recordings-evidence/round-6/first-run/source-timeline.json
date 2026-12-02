@@ -1,0 +1,33 @@
+{
+  "source_width": 1320,
+  "source_height": 900,
+  "raw_frame_count": 358,
+  "fps": 10,
+  "anchors": {
+    "free-scan": {
+      "raw_frame": 8,
+      "tape_line": 32,
+      "match_error": 0.2792207792207792,
+      "key_moment": true
+    },
+    "picker": {
+      "raw_frame": 116,
+      "tape_line": 37,
+      "match_error": 0.4384920634920635,
+      "key_moment": true
+    },
+    "room-open": {
+      "raw_frame": 235,
+      "tape_line": 53,
+      "match_error": 0.2701118326118326,
+      "key_moment": false
+    },
+    "first-answer": {
+      "raw_frame": 258,
+      "tape_line": 60,
+      "match_error": 0.21031746031746032,
+      "key_moment": true
+    }
+  },
+  "source_capture_sha256": "29282a28fe63b340b5270f8ad2e4af3667bcfbd100c5f14a5a34904fc905b9c9"
+}

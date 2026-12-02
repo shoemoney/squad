@@ -1,0 +1,334 @@
+{
+  "pass": true,
+  "method": "Original and contrast-normalized Tesseract word-box check with a two-character-cell right margin (source-window bottom: two pixels to exclude cut glyphs); every full-size key frame and every 420 px render. No zoom is exempt. App-level truncation is separately vetoed by visual findings.",
+  "source_cell_method": "Round 6 additionally checks actual source glyph pixels against a measured flat background in each row; two-cell right margin and two-pixel bottom margin unchanged. Symbol-only masked fields use the same pixel bound.",
+  "no_silent_speed_changes": true,
+  "checks": [
+    {
+      "image": "first-run/frames/first-answer.png",
+      "kind": "full-size key frame",
+      "width": 1320,
+      "height": 964,
+      "scope": "Sharp spotlight contents, OCR in isolated strip crops with analytical magnification for phone glyphs; published pixels unchanged. Source strips independently clear their bottom edge. Live background is unchanged source context.",
+      "panels": [
+        {
+          "box": [
+            78.0,
+            397.0,
+            1164.0,
+            105.0
+          ],
+          "character_cell_px": 26.031,
+          "required_right_margin_px": 53,
+          "recognized_words": 8,
+          "edge_boxes": [],
+          "symbol_cell_check": null,
+          "pass": true
+        },
+        {
+          "box": [
+            78.0,
+            512.0,
+            1164.0,
+            53.0
+          ],
+          "character_cell_px": 26.031,
+          "required_right_margin_px": 53,
+          "recognized_words": 3,
+          "edge_boxes": [],
+          "symbol_cell_check": null,
+          "pass": true
+        },
+        {
+          "box": [
+            78.0,
+            575.0,
+            1164.0,
+            55.0
+          ],
+          "character_cell_px": 26.031,
+          "required_right_margin_px": 53,
+          "recognized_words": 8,
+          "edge_boxes": [],
+          "symbol_cell_check": null,
+          "pass": true
+        }
+      ],
+      "pass": true
+    },
+    {
+      "image": "first-run/frames/free-scan.png",
+      "kind": "full-size key frame",
+      "width": 1320,
+      "height": 964,
+      "scope": "Sharp spotlight contents, OCR in isolated strip crops with analytical magnification for phone glyphs; published pixels unchanged. Source strips independently clear their bottom edge. Live background is unchanged source context.",
+      "panels": [
+        {
+          "box": [
+            78.0,
+            493.0,
+            1164.0,
+            41.0
+          ],
+          "character_cell_px": 20.247,
+          "required_right_margin_px": 41,
+          "recognized_words": 12,
+          "edge_boxes": [],
+          "symbol_cell_check": null,
+          "pass": true
+        }
+      ],
+      "pass": true
+    },
+    {
+      "image": "first-run/frames/picker.png",
+      "kind": "full-size key frame",
+      "width": 1320,
+      "height": 964,
+      "scope": "Sharp spotlight contents, OCR in isolated strip crops with analytical magnification for phone glyphs; published pixels unchanged. Source strips independently clear their bottom edge. Live background is unchanged source context.",
+      "panels": [
+        {
+          "box": [
+            78.0,
+            485.0,
+            1164.0,
+            57.0
+          ],
+          "character_cell_px": 28.034,
+          "required_right_margin_px": 57,
+          "recognized_words": 5,
+          "edge_boxes": [],
+          "symbol_cell_check": null,
+          "pass": true
+        }
+      ],
+      "pass": true
+    },
+    {
+      "image": "first-run/first-answer-420.png",
+      "kind": "420 px render",
+      "width": 420,
+      "height": 307,
+      "scope": "Sharp spotlight contents, OCR in isolated strip crops with analytical magnification for phone glyphs; published pixels unchanged. Source strips independently clear their bottom edge. Live background is unchanged source context.",
+      "panels": [
+        {
+          "box": [
+            24.82,
+            126.32,
+            370.36,
+            33.41
+          ],
+          "character_cell_px": 8.283,
+          "required_right_margin_px": 17,
+          "recognized_words": 12,
+          "edge_boxes": [],
+          "symbol_cell_check": null,
+          "pass": true
+        },
+        {
+          "box": [
+            24.82,
+            162.91,
+            370.36,
+            16.86
+          ],
+          "character_cell_px": 8.283,
+          "required_right_margin_px": 17,
+          "recognized_words": 3,
+          "edge_boxes": [],
+          "symbol_cell_check": null,
+          "pass": true
+        },
+        {
+          "box": [
+            24.82,
+            182.95,
+            370.36,
+            17.5
+          ],
+          "character_cell_px": 8.283,
+          "required_right_margin_px": 17,
+          "recognized_words": 6,
+          "edge_boxes": [],
+          "symbol_cell_check": null,
+          "pass": true
+        }
+      ],
+      "pass": true
+    },
+    {
+      "image": "first-run/free-scan-420.png",
+      "kind": "420 px render",
+      "width": 420,
+      "height": 307,
+      "scope": "Sharp spotlight contents, OCR in isolated strip crops with analytical magnification for phone glyphs; published pixels unchanged. Source strips independently clear their bottom edge. Live background is unchanged source context.",
+      "panels": [
+        {
+          "box": [
+            24.82,
+            156.86,
+            370.36,
+            13.05
+          ],
+          "character_cell_px": 6.442,
+          "required_right_margin_px": 13,
+          "recognized_words": 12,
+          "edge_boxes": [],
+          "symbol_cell_check": null,
+          "pass": true
+        }
+      ],
+      "pass": true
+    },
+    {
+      "image": "first-run/gif-picker-420.png",
+      "kind": "420 px render",
+      "width": 420,
+      "height": 307,
+      "scope": "Sharp spotlight contents, OCR in isolated strip crops with analytical magnification for phone glyphs; published pixels unchanged. Source strips independently clear their bottom edge. Live background is unchanged source context.",
+      "panels": [
+        {
+          "box": [
+            24.82,
+            154.32,
+            370.36,
+            18.14
+          ],
+          "character_cell_px": 8.92,
+          "required_right_margin_px": 18,
+          "recognized_words": 11,
+          "edge_boxes": [],
+          "symbol_cell_check": null,
+          "pass": true
+        }
+      ],
+      "pass": true
+    },
+    {
+      "image": "first-run/picker-420.png",
+      "kind": "420 px render",
+      "width": 420,
+      "height": 307,
+      "scope": "Sharp spotlight contents, OCR in isolated strip crops with analytical magnification for phone glyphs; published pixels unchanged. Source strips independently clear their bottom edge. Live background is unchanged source context.",
+      "panels": [
+        {
+          "box": [
+            24.82,
+            154.32,
+            370.36,
+            18.14
+          ],
+          "character_cell_px": 8.92,
+          "required_right_margin_px": 18,
+          "recognized_words": 11,
+          "edge_boxes": [],
+          "symbol_cell_check": null,
+          "pass": true
+        }
+      ],
+      "pass": true
+    },
+    {
+      "image": "first-run/window-sources/first-answer-panel-0.png",
+      "kind": "source whole-line window",
+      "width": 700,
+      "height": 63,
+      "character_cell_px": 15.655,
+      "method": "Flat-background source pixel/cell check; no rendered padding can conceal source clipping",
+      "ink_bbox": [
+        35,
+        4,
+        393,
+        61
+      ],
+      "required_right_margin_px": 32,
+      "right_gap": 307,
+      "bottom_gap": 2,
+      "recognized_words": 11,
+      "pass_": true,
+      "pass": true
+    },
+    {
+      "image": "first-run/window-sources/first-answer-panel-1.png",
+      "kind": "source whole-line window",
+      "width": 700,
+      "height": 32,
+      "character_cell_px": 15.655,
+      "method": "Flat-background source pixel/cell check; no rendered padding can conceal source clipping",
+      "ink_bbox": [
+        35,
+        3,
+        216,
+        30
+      ],
+      "required_right_margin_px": 32,
+      "right_gap": 484,
+      "bottom_gap": 2,
+      "recognized_words": 3,
+      "pass_": true,
+      "pass": true
+    },
+    {
+      "image": "first-run/window-sources/first-answer-panel-2.png",
+      "kind": "source whole-line window",
+      "width": 700,
+      "height": 33,
+      "character_cell_px": 15.655,
+      "method": "Flat-background source pixel/cell check; no rendered padding can conceal source clipping",
+      "ink_bbox": [
+        38,
+        3,
+        485,
+        30
+      ],
+      "required_right_margin_px": 32,
+      "right_gap": 215,
+      "bottom_gap": 3,
+      "recognized_words": 7,
+      "pass_": true,
+      "pass": true
+    },
+    {
+      "image": "first-run/window-sources/free-scan-panel-0.png",
+      "kind": "source whole-line window",
+      "width": 900,
+      "height": 32,
+      "character_cell_px": 15.655,
+      "method": "Flat-background source pixel/cell check; no rendered padding can conceal source clipping",
+      "ink_bbox": [
+        16,
+        3,
+        861,
+        29
+      ],
+      "required_right_margin_px": 32,
+      "right_gap": 39,
+      "bottom_gap": 3,
+      "recognized_words": 12,
+      "pass_": true,
+      "pass": true
+    },
+    {
+      "image": "first-run/window-sources/picker-panel-0.png",
+      "kind": "source whole-line window",
+      "width": 650,
+      "height": 32,
+      "character_cell_px": 15.655,
+      "method": "Flat-background source pixel/cell check; no rendered padding can conceal source clipping",
+      "ink_bbox": [
+        0,
+        0,
+        516,
+        29
+      ],
+      "required_right_margin_px": 32,
+      "right_gap": 134,
+      "bottom_gap": 3,
+      "recognized_words": 8,
+      "pass_": true,
+      "pass": true
+    }
+  ],
+  "failures": [],
+  "visual_review_required": true
+}
