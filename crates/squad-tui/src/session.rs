@@ -375,6 +375,7 @@ impl Session {
         let unread = self.transcript.unread_ids();
         let events = std::mem::take(&mut snapshot.events);
         self.snapshot = snapshot;
+        self.phase_notice = None;
         self.seen.clear();
         self.contests.clear();
         self.debates.clear();

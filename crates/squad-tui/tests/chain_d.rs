@@ -133,7 +133,7 @@ fn fallback_notice_fits_and_retires_when_judging_settles() {
     let mut a = app();
     let id = ContestId::new();
     let notice=SystemNotice { code:"JUDGE_FALLBACK".parse().unwrap(),text:"The judge could not rule after one retry. Participant openai will rule on other members’ findings; its own findings remain Unruled, kept.".parse().unwrap(),work_id:None,debate_id:None,case_id:None,contest_id:Some(id) };
-    feed(&mut a, EnvelopePayload::SystemNotice(notice));
+    feed(&mut a, EnvelopePayload::SystemNotice(notice.clone()));
     let text = screen(&mut a, "06-judge-fallback");
     assert!(
         text.contains("OpenAI is judging instead; its own findings stay unruled"),
@@ -146,6 +146,12 @@ fn fallback_notice_fits_and_retires_when_judging_settles() {
     assert!(!notice_line.contains('…'), "{text}");
     feed(&mut a, prd(id, "COMPLETE", 2, None));
     assert!(a.session.phase_notice.is_none());
+    feed(&mut a, EnvelopePayload::SystemNotice(notice));
+    a.session.restore(Default::default());
+    assert!(
+        a.session.phase_notice.is_none(),
+        "a different restored room cannot retain the prior fallback notice"
+    );
 }
 #[test]
 fn prd_failure_explains_consensus_and_offers_the_selected_retry() {
