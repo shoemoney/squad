@@ -52,6 +52,8 @@ pub struct App {
 
     pub guided: crate::guided::Guidance,
     pub recovery_scroll: u16,
+    pub recovery_menu_view: Option<(String, crate::widgets::menu::Menu<usize>)>,
+    pub recovery_dispatching: bool,
     pub recovery_entry_tokens: Option<u32>,
     pub picker_requested: bool,
     pub(crate) terminal_replies: crate::terminal::BackgroundReplies,
@@ -138,6 +140,31 @@ pub struct App {
 }
 impl App {
     fn add_recovery_help(&self, help: &mut crate::widgets::help::HelpState) {
+        if let Some(recovery) = crate::recovery::decision(self) {
+            let keys = recovery
+                .options
+                .iter()
+                .map(|o| format!("[{}] {}", o.key, o.label))
+                .collect::<Vec<_>>()
+                .join("\n");
+            help.notice = Some(format!(
+                "{}\nTab expands or folds More actions. Offered keys work directly:\n{keys}",
+                help.notice.take().unwrap_or_default()
+            ));
+        }
+        if let Some(menu) = &self.now_what.menu {
+            let keys = menu
+                .options
+                .iter()
+                .enumerate()
+                .map(|(i, option)| format!("{} [{}] {}", i + 1, option.key, option.label))
+                .collect::<Vec<_>>()
+                .join("\n");
+            help.notice = Some(format!(
+                "{}\nTab expands or folds More actions. All offered keys work directly:\n{keys}",
+                help.notice.take().unwrap_or_default()
+            ));
+        }
         if let Some(dead_end) = crate::help::dead_end(self)
             && matches!(
                 dead_end,
@@ -390,6 +417,8 @@ impl App {
             submitted_recipients: vec![],
             working: None,
             recovery_scroll: 0,
+            recovery_menu_view: None,
+            recovery_dispatching: false,
             recovery_entry_tokens: None,
         };
         if theme_notice.is_some() {
@@ -681,19 +710,30 @@ impl App {
                         .iter_mut()
                         .find(|line| line.starts_with("Calculating likely"))
                 {
-                    *line = format!(
-                        "Likely ${:.2}; at most ${:.2}. Remaining today: ${:.2}.{}",
-                        estimate.estimated_usd,
-                        (estimate.reserved_usd * 100.0).ceil() / 100.0,
-                        estimate.remaining_usd,
-                        if estimate.reserved_usd > estimate.remaining_usd {
-                            " This exceeds the remaining daily limit; choose a smaller version at admission."
-                        } else {
-                            ""
-                        }
-                    );
-                    menu.options[0].label = "Continue to admission".into();
-                    menu.options[0].compact_label = Some("Continue to admission".into());
+                    *line = if estimate.reserved_usd == 0.0 {
+                        format!(
+                            "Free with free models. Remaining today: ${:.2}.",
+                            estimate.remaining_usd
+                        )
+                    } else {
+                        format!(
+                            "Likely ${:.2}; at most ${:.2}. Remaining today: ${:.2}.{}",
+                            estimate.estimated_usd,
+                            (estimate.reserved_usd * 100.0).ceil() / 100.0,
+                            estimate.remaining_usd,
+                            if estimate.reserved_usd > estimate.remaining_usd {
+                                " This exceeds the remaining daily limit; choose a smaller version at admission."
+                            } else {
+                                ""
+                            }
+                        )
+                    };
+                    menu.options[0].label = if estimate.reserved_usd == 0.0 {
+                        "Continue to admission · free".into()
+                    } else {
+                        "Continue to admission · Enter starts paid work".into()
+                    };
+                    menu.options[0].compact_label = Some(menu.options[0].label.clone());
                     menu.options[0].price = Some(if estimate.reserved_usd == 0.0 {
                         "free".into()
                     } else {
@@ -703,7 +743,7 @@ impl App {
                         )
                     });
                     menu.unavailable.remove(&0);
-                    menu.hint = "Enter: continue to admission · q/Esc: back to the result · Ctrl+C: cancel / quit".into();
+                    menu.hint = "Enter continue · q/Esc Back · F1 help · Ctrl+C exit".into();
                 }
             }
             RequestResult::Internal(InternalResult::Text { text }) => {

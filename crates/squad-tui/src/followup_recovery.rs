@@ -76,9 +76,8 @@ impl App {
         // Context/budget alternatives come from the authoritative admission quote.
         menu.selected = 0;
         menu.groups = vec![(0, "Ways forward".into())];
-        menu.hint =
-            "↑/↓ choose · Enter · q/Esc back · Ctrl+C: cancel work / idle quit\nCtrl+P palette · $ modes / @ model / F1 help: prompt"
-                .into();
+        menu.folded_primary = Some(menu.selected);
+        menu.hint = "↓ Enter · q/Esc back · Ctrl+C quit · F1 help · $/@ prompt".into();
         self.session.dismiss_error();
         self.now_what.menu = Some(menu);
         self.dirty = true;

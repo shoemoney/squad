@@ -4,7 +4,7 @@ expression: text
 ---
  SQUAD / New room
 Free · paid requests disabled · request limits apply
-╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+╭ Start here · Ctrl+G: expert/guided ──────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │ What are you here to do?                                                                                                                 │
 │                                                                                                                                          │
 │ > 1. [p] Build a plan                                                                                                                    │
@@ -12,34 +12,34 @@ Free · paid requests disabled · request limits apply
 │   3. [c] Just chat                                                                                                                       │
 │                                                                                                                                          │
 │     Compete for the best plan; find risks, fix them, save the PRD                                                                        │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│ Enter chooses · Esc opens plain chat · q quits · Ctrl+C exits                                                                            │
-│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided                                                               │
+│     You provide: a goal or question, then choose models.                                                                                 │
+│     You get: a plan you can test, improve and save as a PRD.                                                                             │
+│     Cost: priced when you start.                                                                                                         │
+│ ↑/↓ Enter · Esc chat · q/Ctrl+C quit · F1/? help · $/@ normal prompt                                                                     │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 ─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 > @all your question…

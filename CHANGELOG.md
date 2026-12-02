@@ -30,6 +30,7 @@ All notable changes to Squad will be documented in this file, following
 - Restore a resumed room's own roster and paid scan class, preserving working saved model selections during recovery and keeping fresh setup's confirmed roster separate from provisional scans.
 - Carry a guided shorter-tournament recovery choice through confirmation so Enter does not cancel it.
 - Exercise the Enter-only chaos chain with a priced, small-context roster through a saved complete PRD and reader exit.
+- Fold result and failure actions behind More actions, preview guided choices, disclose paid continuation on the selected row, and keep retry notices clear of replacement progress.
 
 - Keep plain/quiet JSON behavior consistent, retain typed partial results in exit codes, and report plan destination errors as storage failures with the completed PRD retained.
 

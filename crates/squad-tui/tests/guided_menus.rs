@@ -438,7 +438,7 @@ fn back_from_long_material_keeps_mode_choices_and_exit_visible_at_eighty_columns
     key(&mut a, KeyCode::Esc);
     let text = frame(&mut a, 80, 24);
     assert!(
-        text.contains("census") && text.contains("0/[q] Back") && text.contains("normal prompt")
+        text.contains("Census") && text.contains("0/[q] Back") && text.contains("normal prompt")
     );
     assert_eq!(a.input.text(), material);
     key(&mut a, KeyCode::Enter);

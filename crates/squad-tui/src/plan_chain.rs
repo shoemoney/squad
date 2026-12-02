@@ -386,6 +386,9 @@ impl App {
             ],
             2,
         ));
+        let menu = self.now_what.menu.as_mut().unwrap();
+        menu.folded_primary = Some(menu.selected);
+        menu.hint = "↓ Enter · q/Esc room · Ctrl+C quit · F1 help".into();
         self.dirty = true;
     }
     pub(crate) fn recover_plan_chain(&mut self, action: Action) {

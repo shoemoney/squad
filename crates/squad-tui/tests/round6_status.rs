@@ -178,3 +178,89 @@ async fn voting_row_uses_committed_ballot_counts_and_current_attempt_clock() {
         "{line}"
     );
 }
+
+#[tokio::test]
+async fn assignment_failure_counts_retry_and_replacement_notice_have_separate_rows() {
+    use squad_protocol::*;
+    use squad_tui::session::FakeRoom;
+    let room = FakeRoom::default();
+    let id = ContestId::new();
+    let ids: Vec<_> = (0..4).map(|_| WorkId::new()).collect();
+    room.commit(
+        Actor::System,
+        EnvelopePayload::ContestStep(ContestStep {
+            contest_id: id,
+            step_id: StepId::new(),
+            ordinal: 1,
+            script_version: Text::new("v1").unwrap(),
+            move_name: ContestMove::Fanout,
+            inputs: vec![],
+            assignments: ids
+                .iter()
+                .enumerate()
+                .map(|(i, work)| ContestAssignment {
+                    target: Target::Member(format!("m{i}").parse().unwrap()),
+                    context_id: ContextId("main".into()),
+                    payload_refs: vec![],
+                    work_id: Some(*work),
+                })
+                .collect(),
+        }),
+    );
+    let error: ErrorPayload = serde_json::from_value(serde_json::json!({
+        "code":"PROVIDER_ERROR", "text":"fixture failure", "retryable":true,
+        "contestId":id,"workId":ids[0]
+    }))
+    .unwrap();
+    let event = |attempt, status, error| {
+        EnvelopePayload::WorkState(WorkStateEvent {
+            work_id: ids[0],
+            trigger_event_id: EventId::new(),
+            target: Target::Member("m0".parse().unwrap()),
+            context_id: ContextId("main".into()),
+            attempt,
+            status,
+            error,
+            debate_id: None,
+            case_id: None,
+            contest_id: Some(id),
+        })
+    };
+    room.commit(
+        Actor::System,
+        event(1, WorkStatus::Failed, Some(error.clone())),
+    );
+    room.commit(Actor::System, EnvelopePayload::Error(error.clone()));
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+    app.session.restore(room.state().await);
+    app.session.note_result(&RequestResult::Rejected {
+        request_id: EventId::new(),
+        error,
+    });
+    assert!(
+        app.session
+            .last_error
+            .as_ref()
+            .unwrap()
+            .contains("1/4 assignments failed")
+    );
+    app.session.phase_notice = Some((id, "Now running replacement member".into()));
+    let screen = draw(&mut app);
+    assert!(screen.contains("Now running replacement member"));
+    assert!(screen.contains("1/4 assignments failed"));
+    room.commit(Actor::System, event(2, WorkStatus::Running, None));
+    let committed = room.state().await.events.last().unwrap().clone();
+    app.session.reduce(
+        FeedItem::Committed(committed),
+        squad_tui::fx::FeedOrigin::Live,
+        Duration::ZERO,
+        &mut squad_tui::fx::FxQueue::new(),
+    );
+    assert!(app.session.last_error.is_none());
+    app.session.last_error = Some("old failure".into());
+    app.session.begin_request(&Request::Retry {
+        request_id: EventId::new(),
+        work_id: ids[0],
+    });
+    assert!(app.session.last_error.is_none());
+}

@@ -288,7 +288,7 @@ fn human_titles_and_saved_followups_keep_raw_material_private() {
     }
 }
 #[test]
-fn every_result_strip_keeps_all_keys_on_one_row_at_supported_widths() {
+fn every_result_folds_four_actions_and_expands_all_keys_at_supported_widths() {
     for kind in [
         ContestKind::Debate,
         ContestKind::Tournament,
@@ -326,16 +326,16 @@ fn every_result_strip_keeps_all_keys_on_one_row_at_supported_widths() {
             let rows = (0..50)
                 .map(|y| (0..width).map(|x| b[(x, y)].symbol()).collect::<String>())
                 .collect::<Vec<_>>();
-            let row = rows
-                .iter()
-                .find(|s| s.contains(&format!("[{}]", menu.options[0].key)))
-                .unwrap();
-            for o in &menu.options {
-                assert!(
-                    row.contains(&format!("[{}]", o.key)),
-                    "{kind:?} {width}: {row}"
-                );
-            }
+            let text = rows.join("\n");
+            assert!(text.contains("More actions"));
+            assert_eq!(
+                menu.options
+                    .iter()
+                    .filter(|o| text.contains(&format!("[{}]", o.key)))
+                    .count(),
+                4
+            );
+            assert!(text.contains(&format!("> [{}]", menu.options[menu.selected].key)));
             if kind == ContestKind::Tournament && [80, 98].contains(&width) {
                 save_buffer(&b, width, 24, "expert-strip");
             }
@@ -350,6 +350,9 @@ fn every_result_strip_keeps_all_keys_on_one_row_at_supported_widths() {
             menu.render(full.area, &mut full, &theme, true);
             let full_text = full.content.iter().map(|c| c.symbol()).collect::<String>();
             assert!(full_text.contains("Back to the room"));
+            for o in &menu.options {
+                assert!(full_text.contains(&format!("[{}]", o.key)));
+            }
             if kind == ContestKind::Tournament && width == 80 {
                 save_buffer(&full, width, 24, "expert-more");
             }
@@ -442,6 +445,8 @@ fn guided_action_rows_keep_only_keys_labels_prices_and_wrapped_selected_details(
             menu.render(b.area, &mut b, &theme, false);
             save_buffer(&b, width, 24, "guided-menu-rows");
         }
+        menu.key(KeyEvent::new(KeyCode::Tab, KeyModifiers::NONE));
+        assert!(menu.full_list);
         menu.title.push("Provider failure detail ".repeat(20));
         menu.unavailable.clear();
         for (i, o) in menu.options.iter_mut().enumerate() {
