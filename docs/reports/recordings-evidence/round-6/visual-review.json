@@ -8,7 +8,17 @@
     "hero/champion-next-step-420.png": "f36f509cd064ab15ce2ecc99f1984f97dffb33b8e2c0e3a32a88d03491c6dad5",
     "hero/camera-entry-b-420.png": "23dc512ffd77c6cc1a170982465f1184278398fd391db003813e1fba5a83db86",
     "hero/camera-entry-a-420.png": "a18a37f5a816f40a626dede63bd98966916720a3571b682f96f2a1e6aa80ca82",
-    "hero/elimination-420.png": "dff032770778a3f4f489f4ab4cf6713745408695e2a3489ad090e6e263d21662"
+    "hero/elimination-420.png": "dff032770778a3f4f489f4ab4cf6713745408695e2a3489ad090e6e263d21662",
+    "expert/contact.png": "2bcb6da899814651d0a7a570a5a006b5b999375216560e60b75339941c10f7b7",
+    "expert/strip-guided-menu.png": "499193f3f5334c4ab7ff3ffb35fa5b2cc1dfcd3bfc8e1df4357a2d535762f380",
+    "expert/strip-guided.png": "d95344ea4c62fa67083dc15ccd329f10d946b1a34aa87bfe2406b093598f7620",
+    "expert/strip-attack-result.png": "5a4069ce1cde0aaf81f448ea78b535c5311c98d0fe689dda122d7a138b447f09",
+    "expert/strip-expert.png": "7e141192f7ab058011714cc2c862895dc2a66fdf6ae7f8b331d4c9730b8c5ad4",
+    "expert/guided-menu-420.png": "d7b0845d9c5d99bd4f201ff95184431df4282b02ad7e84992720f91c9ad0bd65",
+    "expert/attack-result-420.png": "11f455073c30df00f4fc6bf42ef88e3d42d4070406b33474e0862d1827beced6",
+    "expert/expert-420.png": "db0103ac95edb5d41b5fd8228bf9bb1d6e10e225b5d5056fea3655eb263b1c63",
+    "expert/guided-420.png": "5e3bf481a96e59d753d83fba6acd19b3955539f40f90e52eda0ec80e115296a6",
+    "expert/gif-expert-420.png": "be40ee794757194adce279dfc7b64d74a56eb8e73b5e1bf02236ab41af975f75"
   },
   "method": "Opened each contact sheet, every-frame strip and 420 px render using image viewer; hashes identify inspected pixels."
 }
