@@ -30,22 +30,25 @@ Enter
 Sleep 700ms
 Enter
 Sleep 700ms
-Type "Design a job queue that survives a crash @peers"
-Enter
-Sleep 700ms
-Type "1 2 3"
-Sleep 700ms
+Type "@all $tournament Design a job queue that survives a crash @peers"
+Escape
 Enter
 Wait+Screen@15s /PEER VOTING/
 # moment: peer-vote
 Sleep 200ms
-Screenshot docs/reports/recordings-evidence/round-2/hero/steps/peer-vote.png
+
 Wait+Screen@15s /ELIMINATED/
 Sleep 300ms
 # moment: elimination
 Sleep 200ms
 Screenshot docs/reports/recordings-evidence/round-2/hero/steps/elimination.png
 Wait+Screen@15s /Now what\?/
+Type "v"
+Sleep 1s
+Screenshot docs/reports/recordings-evidence/round-2/hero/steps/entry-and-scores.png
+Sleep 2s
+Escape
+Up@70ms 8
 # moment: champion-next-step
 Sleep 200ms
 Screenshot docs/reports/recordings-evidence/round-2/hero/steps/champion-next-step.png

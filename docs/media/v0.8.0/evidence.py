@@ -17,10 +17,6 @@ height=int(run('ffprobe','-v','error','-select_streams','v:0','-show_entries','s
 if height == 840:
  staged=mp4.with_suffix('.captioned.mp4')
  vf="pad=iw:ih+52:0:52:color=0x11111b,drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf:text='offline fixture · Squad v0.8.0':fontcolor=0xcdd6f4:fontsize=26:x=20:y=9"
- if False:
-  for cut in json.loads((out/'edits.json').read_text())['cuts']:
-   at=cut['edited_start']; label=cut['label']
-   vf+=f",drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf:text='{label}':fontcolor=0xf9e2af:fontsize=26:x=900:y=9:enable='between(t,{at},{at+2})'"
  if name == 'expert':
   # Locate toggle snapshots in raw capture before adding badges; no timing guesses.
   with tempfile.TemporaryDirectory() as badge_tmp:
@@ -29,7 +25,7 @@ if height == 840:
    for moment in ['expert','guided-restored']:
     target=Image.open(out/'steps'/(moment+'.png')).convert('RGB').resize((132,84))
     errors=[sum(ImageStat.Stat(ImageChops.difference(target,Image.open(f).convert('RGB').resize((132,84)))).mean) for f in bf]
-    at=min(range(len(errors)),key=errors.__getitem__)/10
+    at=next(i for i,e in enumerate(errors) if e <= min(errors)+0.8)/10
     vf+=f",drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf:text='Ctrl+G':fontcolor=0xf9e2af:fontsize=28:x=1120:y=9:enable='between(t,{at},{at+1})'"
  run('ffmpeg','-v','error','-i',str(mp4),'-vf',vf,'-r','10','-c:v','libx264','-crf','18','-pix_fmt','yuv420p','-y',str(staged))
  staged.replace(mp4)
@@ -64,7 +60,7 @@ with tempfile.TemporaryDirectory(prefix='squad-evidence-') as tmp:
  for m in moments:
   start=min(max(0,m['matched_frame']),len(files)-round(fps))
   m['start_frame']=start; m['seconds']=start/fps
-  Image.open(files[m['matched_frame']]).save(out/'frames'/(m['name']+'.png'))
+  im=Image.open(files[m['matched_frame']]); im.save(out/'frames'/(m['name']+'.png')); im.resize((420,round(im.height*420/im.width))).save(out/(m['name']+'-420.png'))
   sheet(list(range(start,start+round(fps))),out/('strip-'+m['name']+'.png'),5)
  g=Image.open(gif)
  measure={'clip':name,'source_commit':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),'version':'0.8.0','fixture':True,'recorded':'2026-12-02','gif':{'bytes':gif.stat().st_size,'width':g.width,'height':g.height,'frame_count':g.n_frames,'duration':sum((g.seek(i) or g.info.get('duration',0))/1000 for i in range(g.n_frames))},'mp4':{'bytes':mp4.stat().st_size,'width':s['width'],'height':s['height'],'duration':duration,'frame_count':len(files),'fps':fps},'moment_derivation':{'method':'Match each named VHS Screenshot step to encoded frames by mean RGB error at 132x76 after excluding the caption strip. Every strip contains all consecutive encoded frames of one second.','moments':moments}}

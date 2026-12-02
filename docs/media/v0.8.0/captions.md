@@ -6,3 +6,5 @@ Recorded 2026-12-02 from the release build at the current integration merge (see
 Round-two clips replace the previous recordings as each evidence row is completed.
 
 - **guided-start:** Squad v0.8.0, offline fixture, 2026-12-02. Build a plan → Tournament → crash-safe job queue question → numbered participants. Ends with the free roster running the contest and substantive queue entries visible. No cuts.
+
+- **hero:** Squad v0.8.0, offline fixture, 2026-12-02. From Build a plan, a one-line peer tournament compares three crash-safe queue designs. Blind votes give 9/8/6, eliminate the snapshot design, and choose LedgerQueue. Read the six-line champion plan, then return to Now what? with Blow it up highlighted for four seconds. No cuts.

@@ -4,7 +4,17 @@ Release build at the integration merge and showcase fixture recorded in [build.j
 
 | Clip | GIF bytes | GIF duration | Source dimensions | MP4 duration | MP4 frames / fps | Review evidence |
 |---|---:|---:|---|---:|---|---|
+| [chain](../../../media/v0.8.0/chain.gif) | 3,852,258 | 25.00 s | 1320 × 892 | 25.00 s | 250 / 10 | [contact](chain/contact.png), [measure](chain/measure.json), [scan](chain/credential-scan.json) |
+| [expert](../../../media/v0.8.0/expert.gif) | 1,508,416 | 13.50 s | 1320 × 892 | 13.50 s | 135 / 10 | [contact](expert/contact.png), [measure](expert/measure.json), [scan](expert/credential-scan.json) |
 | [guided-start](../../../media/v0.8.0/guided-start.gif) | 1,097,924 | 13.10 s | 1320 × 892 | 13.10 s | 131 / 10 | [contact](guided-start/contact.png), [measure](guided-start/measure.json), [scan](guided-start/credential-scan.json) |
-| [hero](../../../media/v0.8.0/hero.gif) | 1,434,839 | 15.30 s | 1320 × 892 | 15.30 s | 153 / 10 | [contact](hero/contact.png), [measure](hero/measure.json), [scan](hero/credential-scan.json) |
+| [hero](../../../media/v0.8.0/hero.gif) | 2,069,160 | 18.90 s | 1320 × 892 | 18.90 s | 189 / 10 | [contact](hero/contact.png), [measure](hero/measure.json), [scan](hero/credential-scan.json) |
 
 All listed contact sheets and moment strips were opened with the image viewer before committing. [Product issues](product-bugs.md). [Captions](../../../media/v0.8.0/captions.md). [README swaps](../../../media/v0.8.0/README-swap.md).
+
+## Phone-width checks
+
+Each key moment also has a 420 px derivative beside its contact sheet. At that width I could read the short headings and counters: Build a plan / participant names (guided-start), champion and 9/8/6 scores (hero), finding headline and fenced-plan title (chain), theme name (themes), champion and Ctrl+G badge (expert), wizard step and FREE answered (first-run), Key rejected (failure), COMPLETE and finding titles (MCP). Long instructions, paths, menu descriptions and report paragraphs still require the full-size view; these are not claimed comfortably phone-readable.
+
+## Product limitations
+
+See [product-bugs.md](product-bugs.md) for retained issues and frame links. The fixture/free header shows names rather than a session UUID; the paid-header case is not exercised. No cuts conceal product behavior. The theme picker replaces the conversation while open; populated contest content is visible before and after it, not behind it.
