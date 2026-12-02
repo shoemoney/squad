@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Documentation
 
+- Record round-eight UX findings and offline capture evidence, including remaining review limits.
+
 - Lead the README with eight reviewed v0.8.0 offline-fixture recordings, retaining their exact captions and round-seven evidence.
 
 ### Fixed

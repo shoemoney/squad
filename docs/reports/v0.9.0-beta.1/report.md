@@ -163,3 +163,12 @@ A separate fmt + Clippy + workspace documentation-test command then exited zero.
 See [receipt](validation/checkpoint-gate.json) and the complete compressed logs.
 Standalone Linux/macOS CI will independently check the checkpoint before the
 next integration wave. No source change occurred during either sweep.
+
+## Round-eight documentation merge
+
+Merged `docs/ux-round-8` at `e21df8e0` via `5ca95433` while checkpoint CI tests
+the unchanged code at `5c72e83c`. All 624 added files are under docs; all 67
+local Markdown targets in the review resolve. The review is provisional and
+incomplete, with a 6.2/10 score; native capture and unexecuted matrix limits
+remain explicit. It is not a beta-readiness sign-off. Twelve incoming code/data
+lanes remain.
