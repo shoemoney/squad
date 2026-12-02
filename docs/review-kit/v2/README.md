@@ -38,7 +38,7 @@ Every entry in `scenarios.json` maps to a callable in `journeys.py:SCENARIOS`.
 | cost-confirmation | Threshold below real synthetic quote | Structural cost confirmation; `y` approval; completed result |
 | post-init-panic | Feature-gated panic after terminal initialization | Nonzero exit and exact stty/alternate-screen/cursor restoration |
 | chaos-chain | Native rotating failures across five chain steps | Distinct failed targets in durable work events; Enter-only dispatch; PRD saved, reader reached and left |
-| setup-no-key | Empty private settings | Key screen to saved ready room |
+| setup-no-key | Empty private settings and empty submission | Missing-key recovery state, then saved ready room |
 | setup-bad-key | Rejected synthetic credential, then replacement | Rejection state followed by saved ready room |
 | setup-good-key | Healthy synthetic credential | Picker to saved ready room |
 | transcript-65536 | Exact-size canonical fixture events | Real Squad resume renders markers; cursor/body acknowledgement samples recorded |

@@ -14,8 +14,11 @@ def require(value,message):
 def ready(r):
     r.launch(); r.wait('wizard.start'); r.shot('root')
 
-def setup_ready(r,bad=False,paid=False,all_fail=False):
+def setup_ready(r,bad=False,paid=False,all_fail=False,empty=False):
     r.launch(); r.wait('setup.key'); r.shot('no-key')
+    if empty:
+        r.send('Enter',label='submit-without-key')
+        r.wait(lambda s:s.get('id')=='setup.key' and s.get('problem')); r.shot('missing-credential-recovery')
     if bad:
         r.send(text='bad-fixture-key',label='masked-bad-credential'); r.send('Enter',label='check-bad')
         r.wait(lambda s:s.get('id')=='setup.key' and s.get('problem')); r.shot('rejected-credential')
@@ -210,7 +213,7 @@ SCENARIOS={
  'cost-confirmation':('happy',cost_confirmation,{'SQUAD_DEBATE_CONFIRM_USD':'0.000001'}),
  'post-init-panic':('happy',lambda r:lifecycle(r,'error-after-init'),{}),
  'chaos-chain':('chaos-chain',chaos,{}),
- 'setup-no-key':('wizard-free',lambda r:setup_ready(r),{}),
+ 'setup-no-key':('wizard-free',lambda r:setup_ready(r,empty=True),{}),
  'setup-bad-key':('wizard-free',lambda r:setup_ready(r,bad=True),{}),
  'setup-good-key':('wizard-free',lambda r:setup_ready(r),{}),
  'transcript-65536':('happy',transcript,{})}
