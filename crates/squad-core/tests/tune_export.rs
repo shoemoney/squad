@@ -49,7 +49,7 @@ fn report_uses_the_winning_prompt_byte_for_byte_and_lineage() {
         }],
         incomplete: false,
     };
-    let run = squad_store::tune::TuneRun {
+    let mut run = squad_store::tune::TuneRun {
         setup,
         proposals: BTreeMap::new(),
         suite: None,
@@ -81,4 +81,9 @@ fn report_uses_the_winning_prompt_byte_for_byte_and_lineage() {
     assert!(report.contains("Added precision"));
     assert!(report.contains("alice"));
     assert!(report.contains("Generation 1"));
+    run.report.as_mut().unwrap().reason = "holdout_unavailable".into();
+    let report = squad_core::export::tune::report(&run);
+    assert!(report.contains("Reason: holdout unavailable"));
+    assert!(!report.contains("holdout_unavailable"));
+    assert!(report.contains(prompt));
 }

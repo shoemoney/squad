@@ -31,8 +31,11 @@ pub fn report(run: &squad_store::tune::TuneRun) -> String {
         return "Tune is in progress. Committed work is retained below.\n".into();
     };
     let mut out = format!(
-        "# TUNE\n\n{}\n\nReason: `{}`\n\n## Winning prompt\n\n{}\n\n## Diff\n\n```diff\n{}```\n",
-        report.result_line, report.reason, report.prompt, report.diff
+        "# TUNE\n\n{}\n\nReason: {}\n\n## Winning prompt\n\n{}\n\n## Diff\n\n```diff\n{}```\n",
+        report.result_line,
+        squad_protocol::human::humanize(&report.reason),
+        report.prompt,
+        report.diff
     );
     let mut lineage = vec![];
     let mut id = Some(report.winner.as_str());
@@ -224,4 +227,32 @@ pub fn render(
     );
     out.push_str("\n```\n");
     Ok(out)
+}
+
+/// Explain an existing terminal code; this formatter does not assign terminal state.
+pub fn failure_result_line(terminal_code: &str) -> String {
+    let explanation = squad_protocol::human::humanize(terminal_code);
+    format!(
+        "Tune failed: {}. The train champion was not verified; committed work remains exportable.",
+        explanation.trim_end_matches('.')
+    )
+}
+
+#[cfg(test)]
+mod human_result_tests {
+    use super::*;
+
+    #[test]
+    fn failure_explains_the_stop_without_claiming_verified_scores() {
+        for reason in ["judge_failed", "holdout_unavailable", "insufficient_cases"] {
+            let line = failure_result_line(reason);
+            assert!(!line.contains(reason));
+            assert!(!line.contains(".."));
+            assert!(line.contains("The train champion was not verified"));
+            assert!(line.contains("committed work remains exportable"));
+        }
+        assert!(
+            failure_result_line("judge_failed").contains("The judge could not finish this step.")
+        );
+    }
 }

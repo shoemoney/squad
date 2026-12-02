@@ -5,7 +5,8 @@ use std::fmt::Write;
 pub fn report_text(report: &ReadbackReport, details: bool) -> String {
     let mut out = format!(
         "# READBACK\n\nResult: {}\n\n## Final spec\n\n{}\n",
-        report.reason, report.final_spec
+        squad_protocol::human::humanize(&report.reason),
+        report.final_spec
     );
     if let Some(round) = report.rounds.last()
         && let Some(ledger) = &round.ledger

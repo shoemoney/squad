@@ -6,6 +6,10 @@ All notable changes to Squad will be documented in this file, following
 
 ## [0.9.0-beta.1] - Unreleased
 
+- Explain Tune failures without internal reason codes; preserve Trace audit fields, Readback recap-first transcripts, and title-first saved documents.
+- Use readable explanation/check labels in Probe and preserve selected meanings in the offline Readback fixture.
+- Clarify Debug, Trace, Probe, Crosscheck, Readback and Tune input/help; render report reasons as readable text and keep Readback titles before open-item recaps.
+
 ### Documentation
 
 - Record round-eight UX findings and offline capture evidence, including remaining review limits.

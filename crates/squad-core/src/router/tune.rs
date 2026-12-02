@@ -1518,9 +1518,7 @@ fn finish(
         }
         "nothing_to_fix" => "Nothing to fix: the original already passes every train case.".into(),
         "no_improvement" => "The original stands. No variant beat it.".into(),
-        _ => format!(
-            "Tune failed: {reason}. The train champion was not verified; committed work remains exportable."
-        ),
+        _ => crate::export::tune::failure_result_line(&reason),
     };
     run.report = Some(TuneReport {
         reason: reason.clone(),
