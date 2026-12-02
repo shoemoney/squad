@@ -521,7 +521,7 @@ fn mode_label(mode: &str) -> String {
         _ => mode.trim_start_matches('$').replace('_', " "),
     }
 }
-fn input_hint(mode: &str) -> &'static str {
+pub(crate) fn input_hint(mode: &str) -> &'static str {
     match mode {
         "$trace" => "Question, then a line --, then source text.",
         "$crosscheck" => "Goal, then a line --, then the plan to audit.",

@@ -244,3 +244,23 @@ pub static ThemePicker: HelpTopic = HelpTopic {
     ],
     see_also: &[HelpContext::Commands],
 };
+
+#[allow(non_upper_case_globals)]
+pub static StatusDetails: HelpTopic = HelpTopic {
+    id: "status-details",
+    title: "Status details",
+    summary: "Read the current session, saved material and call status. Up/Down and PgUp/PgDn scroll the details. Esc closes the details and returns to the room; help closes back to the same status and scroll position. No work starts here.",
+    keys: &[
+        ("Up", "Scroll up"),
+        ("Down", "Scroll down"),
+        ("PgUp", "Previous page"),
+        ("PgDn", "Next page"),
+        ("Esc", "Close details"),
+        ("F1", "Help"),
+    ],
+    commands: &[],
+    tips: &[
+        "If work failed, read its cause and use the offered recovery choices after closing this view. For a missing result, return to the room and select its saved result. Opening these details never retries a call.",
+    ],
+    see_also: &[HelpContext::ResultReader, HelpContext::Error],
+};

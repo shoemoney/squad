@@ -66,6 +66,7 @@ TooSmall => startup,
 Composer => room,
 Commands => room,
 Settings => room,
+StatusDetails => room,
 Sessions => room,
 Transcript => room,
 Search => room,
@@ -760,6 +761,9 @@ pub fn surface_context(app: &crate::app::App, fallback: HelpContext) -> HelpCont
     if app.readiness_admission.pending.is_some() {
         return HelpContext::ReadinessGate;
     }
+    if app.palette.is_some() {
+        return HelpContext::Palette;
+    }
     if app.theme_picker.is_some() {
         return HelpContext::ThemePicker;
     }
@@ -770,6 +774,15 @@ pub fn surface_context(app: &crate::app::App, fallback: HelpContext) -> HelpCont
         )
     {
         return HelpContext::AdmissionWaiting;
+    }
+    if fallback == HelpContext::Settings
+        && app.transient.as_ref().is_some_and(|text| {
+            text.starts_with("Status details\n")
+                || text.starts_with("Saved material\n")
+                || text.contains("\nSession:")
+        })
+    {
+        return HelpContext::StatusDetails;
     }
     if fallback != HelpContext::GuidedMenus {
         return fallback;
@@ -784,10 +797,37 @@ pub fn surface_context(app: &crate::app::App, fallback: HelpContext) -> HelpCont
         Some(Screen::Start) => HelpContext::GuidedStart,
         Some(Screen::Modes(Door::Build)) => HelpContext::GuidedBuild,
         Some(Screen::Modes(Door::Break)) => HelpContext::GuidedBreak,
-        Some(Screen::Input(..)) => HelpContext::GuidedMaterial,
+        Some(Screen::Input(_, mode)) => mode_input_context(mode),
         Some(Screen::Participants(..)) => HelpContext::GuidedParticipants,
         Some(Screen::Offer) => HelpContext::GuidedOffer,
         None if app.now_what.menu.is_some() => HelpContext::ResultMenu,
         None => fallback,
+    }
+}
+
+/// The same mode answer is used for typed commands and guided material entry.
+pub fn mode_input_context(mode: &str) -> HelpContext {
+    match mode {
+        "$debate" => HelpContext::Debate,
+        "$grill" => HelpContext::Grill,
+        "$tournament" => HelpContext::Tournament,
+        "$census" => HelpContext::Census,
+        "$crosscheck" => HelpContext::Crosscheck,
+        "$survey" => HelpContext::Survey,
+        "$probe" => HelpContext::Probe,
+        "$forge" => HelpContext::Forge,
+        "$forecast" => HelpContext::Forecast,
+        "$decide" => HelpContext::Decide,
+        "$negotiate" => HelpContext::Negotiate,
+        "$blow_it_up" => HelpContext::BlowItUp,
+        "$negative_nancy" => HelpContext::NegativeNancy,
+        "$readback" => HelpContext::Readback,
+        "$debug" => HelpContext::Debugging,
+        "$trace" => HelpContext::Trace,
+        "$rank" => HelpContext::Rank,
+        "$tune" => HelpContext::Tune,
+        "$bass_ackwards_prd" => HelpContext::BassAckwardsPrd,
+        "$why_it_fails" => HelpContext::NegativeNancy,
+        _ => HelpContext::GuidedMaterial,
     }
 }

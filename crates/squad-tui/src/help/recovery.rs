@@ -123,7 +123,7 @@ pub fn repair(code: ErrorCode) -> &'static str {
             "This member already has too much queued work. Wait for it to finish, stop active work, or choose another member."
         }
         CONTEXT_TOO_LARGE => {
-            "The material exceeds a selected model’s context. Choose a computed smaller plan when offered, shorten the material, or use /models to choose larger-context models."
+            "The material exceeds a selected model’s context. Choose a computed smaller plan when offered, shorten the material, or inspect limits with /models and use the offered model-change repair."
         }
         PROVIDER_TIMEOUT | PROVIDER_NETWORK_ERROR | PROVIDER_ERROR => {
             "Check model configuration with squad doctor. For a failed ordinary reply, focus it before retrying; a contest must be started again after it ends."
@@ -318,5 +318,24 @@ pub fn fallback_decision() -> squad_protocol::RecoveryDecision {
             },
         ],
         details: serde_json::json!({"displayOnly":true}),
+    }
+}
+
+/// Explain the provider cause before generic result navigation.
+pub fn provider_repair(error: &squad_protocol::ErrorPayload) -> &'static str {
+    match error.provider_status {
+        Some(401 | 403) => {
+            "Fix the rejected key before starting again. Run squad doctor, correct the configured key, then return to this retained result."
+        }
+        Some(429) => {
+            "Wait for the provider's retry-after time, then retry or choose another model. Your result and material are kept."
+        }
+        Some(504) => {
+            "The provider timed out. Retry later or choose another model. Your result and material are kept."
+        }
+        _ if error.code == ErrorCode::PROVIDER_NETWORK_ERROR => {
+            "The connection dropped. Check the connection and reconnect to the saved session, then use its offered retry or model-change choice. Your material is kept."
+        }
+        _ => repair(error.code),
     }
 }

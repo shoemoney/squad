@@ -1946,6 +1946,24 @@ fn checked_in_audit_covers_the_runtime_help_inventory() {
                         text(&terminal).contains("What can I do here?"),
                         "theme preview must not paint over help"
                     );
+                    let area = ratatui::layout::Rect::new(0, 0, 80, 24);
+                    let mut expected = ratatui::buffer::Buffer::empty(area);
+                    squad_tui::widgets::help::render_themed(
+                        a.help.as_ref().unwrap(),
+                        area,
+                        &mut expected,
+                        &a.theme,
+                    );
+                    let modal = squad_tui::widgets::help::modal_rect(area).unwrap();
+                    for y in modal.top()..modal.bottom() {
+                        for x in modal.left()..modal.right() {
+                            assert_eq!(
+                                terminal.backend().buffer()[(x, y)].symbol(),
+                                expected[(x, y)].symbol(),
+                                "layout lane: theme must not paint over help at {x},{y}"
+                            );
+                        }
+                    }
                     press(&mut a, KeyCode::Esc);
                     assert_eq!(
                         a.theme.name(),
@@ -2753,4 +2771,263 @@ fn participant_selection_help_names_the_actual_count_eligible_members_and_failur
             assert!(a.pending.is_none());
         }
     }
+}
+
+#[test]
+fn every_mode_material_help_preserves_the_origin_and_handles_reader_controls() {
+    use squad_tui::guided::{Door, Screen};
+    for &context in HelpContext::ALL
+        .iter()
+        .filter(|context| help::costs::is_mode(**context))
+    {
+        let mut a = app();
+        let command = help::topic(context)
+            .commands
+            .iter()
+            .find_map(|(text, _)| text.split_whitespace().find(|word| word.starts_with('$')))
+            .unwrap()
+            .to_owned();
+        let screen = Screen::Input(Door::Build, command.clone());
+        a.guided.screen = Some(screen.clone());
+        a.guided.selected = 2;
+        a.input
+            .apply(EditorAction::Insert("My unchanged material".into()))
+            .unwrap();
+        let caret = a.input.cursor();
+        let expected = help::mode_input_context(&command);
+        assert_eq!(expected, context);
+        assert_ne!(expected, HelpContext::GuidedMaterial, "{command}");
+        press(&mut a, KeyCode::F(1));
+        assert_eq!(a.help.as_ref().unwrap().display_context(), expected);
+        if let Ok(directory) = std::env::var("SQUAD_BETA_HELP_CAPTURE_DIR") {
+            let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+            terminal
+                .draw(|frame| squad_tui::ui::render(&mut a, frame, Duration::ZERO))
+                .unwrap();
+            let frame = text(&terminal);
+            for answer in ["What can I do here?", "Enter:", "Esc:"] {
+                assert!(frame.contains(answer), "{context:?}: {answer}");
+            }
+            let directory = std::path::Path::new(&directory);
+            std::fs::create_dir_all(directory).unwrap();
+            let rows = terminal
+                .backend()
+                .buffer()
+                .content
+                .chunks(80)
+                .map(|row| row.iter().map(|cell| cell.symbol()).collect::<String>())
+                .collect::<Vec<_>>()
+                .join("\n");
+            std::fs::write(
+                directory.join(format!("80x24-{}.txt", help::topic(context).id)),
+                rows + "\n",
+            )
+            .unwrap();
+        }
+        press(&mut a, KeyCode::Tab);
+        assert!(a.help.as_ref().unwrap().index_open);
+        press(&mut a, KeyCode::Tab);
+        press(&mut a, KeyCode::Char('g'));
+        assert!(a.help.as_ref().unwrap().globals);
+        press(&mut a, KeyCode::Char('g'));
+        press(&mut a, KeyCode::Char('/'));
+        assert!(a.help.as_ref().unwrap().filtering);
+        press(&mut a, KeyCode::Esc);
+        if a.help.is_some() {
+            press(&mut a, KeyCode::Esc);
+        }
+        assert_eq!(a.guided.screen, Some(screen));
+        assert_eq!(a.guided.selected, 2);
+        assert_eq!(a.input.text(), "My unchanged material");
+        assert_eq!(a.input.cursor(), caret);
+        a.handle(
+            Event::Key(KeyEvent::new(KeyCode::Char('j'), KeyModifiers::CONTROL)),
+            Duration::ZERO,
+        );
+        assert!(
+            a.input.text().ends_with('\n'),
+            "{context:?}: advertised newline key"
+        );
+        assert!(a.pending.is_none());
+    }
+}
+
+#[test]
+fn status_details_help_explains_status_and_preserves_scroll() {
+    let mut a = app();
+    a.transient = Some("Status details\nA call is waiting for a response.".into());
+    a.status_scroll = 7;
+    press(&mut a, KeyCode::F(1));
+    assert_eq!(
+        a.help.as_ref().unwrap().display_context(),
+        HelpContext::StatusDetails
+    );
+    press(&mut a, KeyCode::Esc);
+    assert_eq!(a.status_scroll, 7);
+    assert!(a.transient.as_ref().unwrap().starts_with("Status details"));
+}
+
+#[test]
+fn shared_setup_and_room_reader_controls_do_what_their_footer_says() {
+    for &context in HelpContext::ALL {
+        for setup in [false, true] {
+            let mut state = if setup {
+                HelpState::read_only(context)
+            } else {
+                HelpState::new(context)
+            };
+            let key = |code| KeyEvent::new(code, KeyModifiers::NONE);
+            assert!(!state.key(&key(KeyCode::Tab)));
+            assert!(state.index_open, "{context:?}: Tab index");
+            state.key(&key(KeyCode::Down));
+            assert_eq!(state.selected, 1, "{context:?}: Down selects");
+            state.key(&key(KeyCode::Up));
+            assert_eq!(state.selected, 0);
+            state.key(&key(KeyCode::Tab));
+            assert!(!state.index_open);
+            state.key(&key(KeyCode::Char('g')));
+            assert!(state.globals);
+            state.key(&key(KeyCode::Char('g')));
+            assert!(!state.globals);
+            state.key(&key(KeyCode::PageDown));
+            assert!(state.scroll > 0);
+            state.key(&key(KeyCode::PageUp));
+            assert_eq!(state.scroll, 0);
+            state.key(&key(KeyCode::Char('/')));
+            assert!(state.filtering && state.index_open);
+            state.paste("tournament");
+            assert_eq!(state.filter, "tournament");
+            state.key(&key(KeyCode::Backspace));
+            assert_eq!(state.filter, "tournamen");
+            assert!(state.key(&key(KeyCode::Esc)));
+        }
+    }
+}
+
+#[test]
+fn failure_help_leads_with_repair_and_returns_to_the_same_choice() {
+    use squad_protocol::{ContestId, ContestKind, ErrorCode};
+    use squad_tui::session::LifecycleStatus;
+    for (status, code, http, answer) in [
+        (
+            LifecycleStatus::Failed,
+            Some(ErrorCode::PROVIDER_ERROR),
+            Some(401),
+            "Fix the rejected key",
+        ),
+        (
+            LifecycleStatus::Failed,
+            Some(ErrorCode::RATE_LIMITED),
+            Some(429),
+            "Wait for",
+        ),
+        (
+            LifecycleStatus::Failed,
+            Some(ErrorCode::PROVIDER_TIMEOUT),
+            Some(504),
+            "The provider timed out",
+        ),
+        (
+            LifecycleStatus::Failed,
+            Some(ErrorCode::CONTEXT_TOO_LARGE),
+            None,
+            "The material exceeds",
+        ),
+        (
+            LifecycleStatus::Failed,
+            Some(ErrorCode::PROVIDER_NETWORK_ERROR),
+            None,
+            "The connection dropped",
+        ),
+        (
+            LifecycleStatus::Cancelled,
+            None,
+            None,
+            "This run was cancelled",
+        ),
+        (
+            LifecycleStatus::Complete,
+            None,
+            None,
+            "The result is kept, but saving failed",
+        ),
+    ] {
+        let mut a = app();
+        let id = ContestId::new();
+        a.session.snapshot.context.roster = ["one", "two"]
+            .into_iter()
+            .map(|name| name.parse().unwrap())
+            .collect();
+        a.now_what.result = Some(squad_tui::now_what::ResultPlan {
+            chain: None,
+            repeat: None,
+            id,
+            kind: ContestKind::Survey,
+            question: "Keep this plan".into(),
+            rematch_prompt: "Keep this plan".into(),
+            rematch_command: None,
+            plan: Some("Retained evidence".into()),
+            action: None,
+            champion: None,
+            members: vec!["one".into(), "two".into()],
+            saved: None,
+            root: None,
+            findings: None,
+            status,
+            error: Some("fixture diagnostic".into()),
+            can_save: status == LifecycleStatus::Complete,
+        });
+        if let Some(code) = code {
+            a.session.error_payload = Some(serde_json::from_value(serde_json::json!({
+                "code":code,"text":"fixture diagnostic","retryable":false,"contestId":id,"providerStatus":http
+            })).unwrap());
+        }
+        a.rebuild_now_what();
+        let selected = a.now_what.menu.as_ref().unwrap().selected;
+        press(&mut a, KeyCode::F(1));
+        assert!(
+            a.help
+                .as_ref()
+                .unwrap()
+                .notice
+                .as_ref()
+                .unwrap()
+                .starts_with(answer),
+            "{answer}: {:?}",
+            a.help.as_ref().unwrap().notice
+        );
+        press(&mut a, KeyCode::Esc);
+        assert_eq!(a.now_what.menu.as_ref().unwrap().selected, selected);
+        assert_eq!(a.now_what.result.as_ref().unwrap().id, id);
+        assert!(a.pending.is_none());
+    }
+}
+
+#[test]
+fn palette_help_preserves_the_palette_query_and_selection() {
+    let mut a = app();
+    a.palette = Some(squad_tui::palette::Palette::from_app(&a));
+    a.palette.as_mut().unwrap().query = "help".into();
+    assert!(a.palette.as_ref().unwrap().matches().len() > 1);
+    a.palette.as_mut().unwrap().selected = 1;
+    a.input
+        .apply(EditorAction::Insert("Palette draft".into()))
+        .unwrap();
+    let before = a.palette.as_ref().unwrap().selected;
+    assert_eq!(
+        HelpState::from_app(&a, a.help_context()).display_context(),
+        HelpContext::Palette
+    );
+    press(&mut a, KeyCode::F(1));
+    assert_eq!(
+        a.help
+            .as_ref()
+            .expect("keys lane: palette F1 must dispatch to shared help")
+            .display_context(),
+        HelpContext::Palette
+    );
+    press(&mut a, KeyCode::Esc);
+    assert_eq!(a.palette.as_ref().unwrap().query, "help");
+    assert_eq!(a.palette.as_ref().unwrap().selected, before);
+    assert_eq!(a.input.text(), "Palette draft");
 }

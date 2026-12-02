@@ -81,10 +81,8 @@ pub static GuidedMaterial: HelpTopic = HelpTopic {
 pub static GuidedParticipants: HelpTopic = HelpTopic {
     id: "guided-participants",
     title: "Choose who takes part",
-    summary: "Choose everyone or enter the member names requested on screen. Enter advances to the normal cost preview. Esc returns to your material so you can edit it. Unavailable choices explain what needs changing.",
+    summary: "Leave the field empty for everyone, or enter space-separated model numbers or names shown on screen. Enter advances to the normal cost preview. Esc returns to your material so you can edit it. Unavailable choices explain what needs changing.",
     keys: &[
-        bindings::hint(Action::Up),
-        bindings::hint(Action::Down),
         bindings::hint(Action::Enter),
         bindings::hint(Action::Escape),
         bindings::hint(Action::Quit),

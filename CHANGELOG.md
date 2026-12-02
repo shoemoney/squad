@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Added and changed
 
+- Open every guided mode input on its own syntax and prerequisites. Keep theme previews through help, separate status details from settings, and lead failed-result help with the actual repair.
+
 - Explain live result options, follow-up approval costs and failed model-readiness checks. Keep all setup controls visible without reducing the model list, and keep help from choosing pending work or changing a browsed topic when checks finish.
 
 - Keep help open when key validation, catalog loading or model checks finish. Show the exact selected claim, eligible participants and startup recovery choices.

@@ -1470,6 +1470,35 @@ async fn wizard_paid_scan_needs_consent_and_defaults_to_free_seats() {
     });
     assert!(server.ping_requests().is_empty());
     onramp_capture("paid-scan-consent-80x24", &pty);
+    pty.send(b"\x1bOP");
+    pty.wait_for("shared consent help", |s| {
+        s.contains("Approve a model scan") && s.contains("Tab index")
+    });
+    pty.send(b"\t");
+    pty.wait_for("consent help index", |s| s.contains("Tab reader"));
+    onramp_capture("scan-help-index-80x24", &pty);
+    pty.send(b"\t");
+    pty.wait_for("consent help reader", |s| s.contains("Tab index"));
+    pty.send(b"g");
+    pty.wait_for("consent help globals", |s| s.contains("Room key reference"));
+    onramp_capture("scan-help-globals-80x24", &pty);
+    pty.send(b"g/trace");
+    pty.wait_for("consent help search", |s| {
+        s.contains("Type to search") && s.contains("Trace")
+    });
+    pty.send(b"\r");
+    pty.wait_for("mode topic during setup", |s| {
+        s.contains("Trace mode") && s.contains("Tab index") && !s.contains("Type to search")
+    });
+    assert!(!pty.contents().contains("Enter insert example"));
+    pty.send(b"\x1b");
+    pty.wait_for("consent restored after browsing", |s| {
+        s.contains("Optional paid scan (billed)") && !s.contains("Trace mode")
+    });
+    assert!(
+        server.ping_requests().is_empty(),
+        "Browsing help must not approve a scan"
+    );
     pty.send(b"a");
     pty.wait_for("paid candidates", |s| {
         s.contains("Choose models") && s.contains("PAID")

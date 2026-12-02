@@ -91,6 +91,7 @@ impl HelpState {
             || app.now_what.menu.is_some()
             || app.session_picker.is_some()
             || app.theme_picker.is_some()
+            || app.palette.is_some()
             || app.readiness_admission.pending.is_some()
             || app.export_path.is_some()
             || app.transient.is_some()
@@ -122,6 +123,79 @@ impl HelpState {
             .notice
             .clone()
             .or_else(|| app.session.last_error.clone());
+        if matches!(
+            routed,
+            HelpContext::GuidedStart
+                | HelpContext::GuidedBuild
+                | HelpContext::GuidedBreak
+                | HelpContext::GuidedOffer
+        ) {
+            help.notice = None;
+        }
+        if routed == HelpContext::Palette
+            && let Some(palette) = &app.palette
+        {
+            let selected = palette.selected_entry().map_or_else(
+                || "No matching action. Edit the filter or Esc to return.".to_owned(),
+                |entry| {
+                    format!(
+                        "Selected: {} ({}). {}{}",
+                        entry.title,
+                        entry.effect.label(),
+                        entry.description,
+                        entry
+                            .unavailable
+                            .as_ref()
+                            .map_or_else(String::new, |cause| format!(" Unavailable: {cause}"))
+                    )
+                },
+            );
+            help.notice = Some(format!(
+                "Find a command or topic without leaving your current task.\nFilter: {}\n{}\nClose help to keep filtering or choosing. Enter runs or inserts the selected action as labelled. Esc closes the palette; no action runs by opening help.",
+                palette.query, selected
+            ));
+        }
+        if let Some(crate::guided::Screen::Input(_, mode)) = &app.guided.screen {
+            let prerequisites = match mode.as_str() {
+                "$debate" => {
+                    "Choose two speakers and a separate judge; three different models are needed."
+                }
+                "$tournament" => {
+                    "Choose at least three entrants. Peer voting or a separate judge chooses winners."
+                }
+                _ => {
+                    "Choose the participants after entering the material. The next preview checks the format and cost."
+                }
+            };
+            help.notice = Some(format!(
+                "Enter material for {}.\n{}\nCtrl+J: insert a newline, or paste multiple lines.\n{}\nEnter: review participants next. Esc: return to mode selection with your material kept. Close help first to edit; opening help never submits.\nIf the format is refused, keep the draft and correct the named missing section.",
+                help::topic(routed).title,
+                crate::guided::input_hint(mode),
+                prerequisites
+            ));
+        }
+        if let Some(crate::guided::Screen::Participants(_, mode, _)) = &app.guided.screen {
+            let choices = app
+                .session
+                .snapshot
+                .context
+                .roster
+                .iter()
+                .enumerate()
+                .map(|(i, nick)| format!("{}: {}", i + 1, nick))
+                .collect::<Vec<_>>()
+                .join(" · ");
+            help.notice = Some(format!(
+                "Choose participants for {}.\nAvailable: {}\nCurrent choice: {}\nEnter: use these participants and review normal cost approval. Esc: return to the material. Close help first; this page never starts work.",
+                help::topic(help::mode_input_context(mode)).title,
+                choices,
+                if app.input.text().trim().is_empty() {
+                    "Everyone (default)"
+                } else {
+                    app.input.text()
+                }
+            ));
+        }
         if context == HelpContext::Confirm
             && !app.awaiting_ack
             && let Some(plan) = app.session.snapshot.preflights.first()
@@ -203,6 +277,37 @@ impl HelpState {
             } else {
                 "Choose your next step. Enter chooses the highlighted option; Esc leaves the result; Ctrl+C exits.".into()
             }];
+            if let Some(result) = &app.now_what.result {
+                use crate::session::LifecycleStatus;
+                let repair = if result.status == LifecycleStatus::Cancelled {
+                    Some(
+                        "This run was cancelled. Keep its partial evidence; starting again makes a new run. Use the offered return option to leave this result.",
+                    )
+                } else if result.status == LifecycleStatus::Complete && result.error.is_some() {
+                    Some(
+                        "The result is kept, but saving failed. Choose the offered save repair, use a new filename in a writable directory, or return with the result retained.",
+                    )
+                } else {
+                    None
+                };
+                if let Some(repair) = repair {
+                    lines.insert(0, repair.into());
+                }
+                if let Some(cause) = &result.error {
+                    lines.insert(1.min(lines.len()), crate::markdown::sanitize(cause));
+                }
+            }
+            if let Some(result) = &app.now_what.result
+                && let Some((cause, repair)) = app.session.provider_failure_summary(result.id)
+            {
+                lines.insert(0, format!("{repair}\n{cause}"));
+            }
+            if let Some(result) = &app.now_what.result
+                && let Some(error) = &app.session.error_payload
+                && error.contest_id == Some(result.id)
+            {
+                lines.insert(0, help::recovery::provider_repair(error).into());
+            }
             lines.extend(menu.title.clone());
             lines.extend(menu.options.iter().enumerate().map(|(index, option)| {
                 let unavailable = menu
@@ -248,7 +353,7 @@ impl HelpState {
                 .as_ref()
                 .map(|error| format!("{repair}\n{error}"));
         }
-        if context == HelpContext::Settings {
+        if matches!(routed, HelpContext::Settings | HelpContext::StatusDetails) {
             help.notice = app.transient.clone();
         }
         if routed == context
@@ -713,6 +818,9 @@ pub fn render_themed(state: &HelpState, area: Rect, buf: &mut Buffer, theme: &Th
     for (k, d) in t.keys {
         lines.push(Line::raw(format!("{k}: {d}")));
     }
+    if state.context == HelpContext::GuidedMenus && help::costs::is_mode(state.display_context()) {
+        lines.push(Line::raw("Command-prompt examples below include the mode command. In this guided step, enter only the material described above."));
+    }
     for (command, description) in t.commands {
         // The concrete answer and continuation consequence already lead this task.
         if state.context == HelpContext::HumanStep
@@ -749,7 +857,7 @@ pub fn render_themed(state: &HelpState, area: Rect, buf: &mut Buffer, theme: &Th
         )));
     }
     lines.extend(
-        help::reference(state.context, &state.vars)
+        help::reference(state.display_context(), &state.vars)
             .lines()
             .map(|line| Line::raw(line.to_owned())),
     );

@@ -275,9 +275,9 @@ def covered(row):
         keys = "Context controls listed in topic; F1/? where interactive; fatal startup exits print repair"
         exit = "Esc closes help and restores originating state; Ctrl+C exits"
         if state == "surface/ThemePicker":
-            after = "GENERIC Commands; owner hook discards picker. Mandatory runtime coverage fails until fixed."
-            keys = "Picker controls are visible; F1 currently leaves the picker"
-            exit = "Esc restores previous theme; Ctrl+C exits; exact help return still missing"
+            after = "ThemePicker topic and retained preview; keys/layout dispatch and layering handoff remains mandatory."
+            keys = "Picker controls are visible; help uses ThemePicker; close dispatch still needs keys lane"
+            exit = "Exact help close remains blocked by theme dispatch; mandatory audit fails until integrated"
         elif state == "surface/MissingKey":
             after = "Inline key/configuration repair plus CLI Fix; no interactive F1 loop"
             keys = "Setup/doctor commands and exit on the failure screen"
