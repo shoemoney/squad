@@ -1,0 +1,15 @@
+{
+  "code_head": "ccc07b15edeb617210a52473d2bb21ef0c7630da",
+  "incoming": "e959f2f9",
+  "merge": "a2cf1a0d",
+  "python_passed": 12,
+  "failed": 0,
+  "shellcheck_exit": 0,
+  "repairs": [
+    "Install matrix accumulates failed cases, continues cleanup and exits nonzero.",
+    "Catalog duplicate lookup paginates all open PRs; older proposal behind31 unrelated PRs blocks mutation."
+  ],
+  "proof_scope": "Seven worker install receipts demonstrate stable v0.8.0 Linux paths, not beta or macOS.",
+  "execution": "Parent checks mock Docker/HTTP/GitHub/push. No external action or provider call.",
+  "regression_evidence": "Original scripts fail two new cases; successful natural exit remains accepted."
+}

@@ -376,3 +376,7 @@ both domains. The complete Enter-only PRD run and all actual failure/replacement
 price, accounting, disclosure and terminal-restoration assertions pass without
 weaker deadlines or assertions. Initial failures and final receipts are retained.
 The full merged-union gate/CI and complete design score remain outstanding.
+
+## Catalog and installation integration
+
+Source e959f2f9 merged a2cf1a0d. The install matrix now exits nonzero after failed cases and cleanup; proposal discovery paginates open PRs so an older catalog branch cannot be missed. All12 Python checks and ShellCheck pass against the merged tooling, with two regression failures demonstrated against the original scripts. Every external operation is mocked. The worker seven install receipts cover stable v0.8.0 Linux, not beta or macOS; stable install pins and recording captions remain unchanged.
