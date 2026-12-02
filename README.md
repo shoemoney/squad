@@ -34,7 +34,7 @@
 |:--|:--|
 | 😖 **Pain** | You ask one model, get one confident answer, and cannot tell whether it is the best one or what it missed. |
 | ✨ **Potential** | What if up to twelve models shared one terminal room, argued head to head, attacked each other's plans, and a judge named the answer that survives, with blind steps in the modes that need them? |
-| ✅ **Proof** | This is the real v0.5.0 binary below, run end to end: ask, a judged debate, save, export, quit, resume. A full ten-round judged debate has a measured live mean of about **$2.81** ([source: docs/costs.md](docs/costs.md)). Install: `curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh \| bash` |
+| ✅ **Proof** | This is the real v0.5.0 binary below, run end to end: ask, a judged debate, save, export, quit, resume. A full ten-round judged debate has a measured live mean of about **$2.81** ([source: docs/costs.md](docs/costs.md)). Install with the one line below the clip. |
 
 ![Squad v0.5.0 on the offline fixture: six members answer an @all question, a judged debate runs, then /save, /export room, quit and squad -r resume the same session.](docs/media/squad-demo.gif)
 
