@@ -13,6 +13,10 @@ pub fn surface(app: &App) -> &'static str {
         "help"
     } else if app.palette.is_some() {
         "palette"
+    } else if app.theme_picker.is_some() {
+        "theme"
+    } else if app.participant_details {
+        "models"
     } else if app.stop_confirmation.is_some() {
         "cancellation"
     } else if app.guided.screen.is_some() {
@@ -35,8 +39,12 @@ pub fn snapshot(app: &App) -> Value {
         Some(Screen::Input(_, mode)) => ("wizard.input", Some(mode.as_str())),
         Some(Screen::Participants(_, mode, _)) => ("wizard.participants", Some(mode.as_str())),
         Some(Screen::Offer) => ("wizard.expert_offer", None),
+        None if app.now_what.reading => ("reader.ready", None),
+        None if app.now_what.confirmation.is_some() => ("decision.admission", None),
+        None if !app.session.snapshot.preflights.is_empty() => ("cost.confirmation", None),
         None if app.now_what.menu.is_some() => ("decision.ready", None),
         None if app.session.active_contest() => ("contest.running", None),
+        None if app.session.last_error.is_some() => ("failure.ready", None),
         None => ("room.ready", None),
     };
     let help = app.help.as_ref().map(|h| {
@@ -55,7 +63,9 @@ pub fn snapshot(app: &App) -> Value {
         .map(|o| o.action);
     json!({"schema":1,"id":id,"surface":surface(app),"mode":mode,
         "selected":app.guided.selected,"action":action,"help":help,
-        "quit":app.quit})
+        "quit":app.quit,"error":app.session.last_error.is_some(),
+        "saving":app.now_what.saving,"save_failed":app.now_what.retry_save.is_some(),
+        "outcome":app.now_what.result.as_ref().map(|r|r.status.label())})
 }
 
 struct Channel {
@@ -66,6 +76,21 @@ struct Channel {
 static CHANNEL: OnceLock<Option<Mutex<Channel>>> = OnceLock::new();
 
 pub fn observe(app: &App, input_origin: Option<&'static str>) {
+    publish(snapshot(app), input_origin);
+    if std::env::var_os("SQUAD_REVIEW_FAULT").as_deref() == Some(std::ffi::OsStr::new("after-init"))
+    {
+        panic!("synthetic review fault after terminal initialization");
+    }
+}
+
+pub fn setup(id: &'static str, selected: usize, problem: bool, help: bool) {
+    publish(
+        json!({"schema":1,"id":id,"selected":selected,"problem":problem,"help_open":help,"surface":"setup"}),
+        None,
+    );
+}
+
+fn publish(state: Value, input_origin: Option<&'static str>) {
     let channel = CHANNEL.get_or_init(|| {
         let path = std::env::var_os("SQUAD_REVIEW_STATE")?;
         let mut options = OpenOptions::new();
@@ -86,7 +111,6 @@ pub fn observe(app: &App, input_origin: Option<&'static str>) {
     let Ok(mut channel) = channel.lock() else {
         return;
     };
-    let state = snapshot(app);
     if state == channel.previous && input_origin.is_none() {
         return;
     }
