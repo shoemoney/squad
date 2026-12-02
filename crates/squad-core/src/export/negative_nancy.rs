@@ -6,9 +6,13 @@ pub fn report_text(r: &NegativeNancyReport, expanded: bool) -> String {
     for reason in &r.reasons {
         let _ = writeln!(
             out,
-            "### {} · {} · {} · {} members · {}\nAlready raised: {}\n",
+            "### {} · {}{} · {} members · {}\nAlready raised: {}\n",
             human::label(&reason.severity),
-            reason.reason_id,
+            if expanded {
+                format!("{} · ", reason.reason_id)
+            } else {
+                String::new()
+            },
             reason.title,
             reason.member_count,
             human::label(&reason.status),
@@ -39,7 +43,14 @@ pub fn report_text(r: &NegativeNancyReport, expanded: bool) -> String {
         let _ = writeln!(
             out,
             "- {} · {}: {}",
-            d.reason_id,
+            if expanded {
+                d.reason_id.as_str()
+            } else {
+                r.reasons
+                    .iter()
+                    .find(|reason| reason.reason_id == d.reason_id)
+                    .map_or("Finding", |reason| reason.title.as_str())
+            },
             if d.addressed { "addressed" } else { "rejected" },
             d.why
         );

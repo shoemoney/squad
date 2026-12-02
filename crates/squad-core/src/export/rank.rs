@@ -1,10 +1,18 @@
 //! Human report and full audit export. Never serialize private prompt/model maps.
 use squad_protocol::{rank::*, *};
 use std::fmt::Write;
+fn result_description(reason: &str) -> String {
+    match reason {
+        "ranked" => "Ranking complete.".into(),
+        "insufficient_comparisons" => "Too few usable comparisons to produce an order.".into(),
+        _ => squad_protocol::human::humanize(reason),
+    }
+}
 pub fn report_text(report: &RankReport, full: bool) -> String {
     let mut out = format!(
         "# RANK\n\nCriterion: {}\n\nResult: {}\n\n",
-        report.setup.criterion, report.reason
+        report.setup.criterion,
+        result_description(&report.reason)
     );
     let s = &report.setup;
     let _ = writeln!(
@@ -24,10 +32,13 @@ pub fn report_text(report: &RankReport, full: bool) -> String {
             let losses: u32 = t.wins.iter().map(|r| r[i]).sum();
             let _ = writeln!(
                 out,
-                "{}. {} — {} (score {:.9}; {wins}–{losses})",
+                "{}. {} (score {:.9}; {wins}–{losses})",
                 pos + 1,
-                s.items[i].item_id,
-                s.items[i].text,
+                if full {
+                    format!("{} — {}", s.items[i].item_id, s.items[i].text)
+                } else {
+                    s.items[i].text.clone()
+                },
                 t.scores[i]
             );
             if let Some(g) = t.gaps.get(pos) {
@@ -42,7 +53,19 @@ pub fn report_text(report: &RankReport, full: bool) -> String {
         if let Some(e) = &report.explanation {
             out.push_str("\n### Why the top items\n\n");
             for top in &e.top {
-                let _ = writeln!(out, "- {}: {}", top.item_id, top.why);
+                let _ = writeln!(
+                    out,
+                    "- {}: {}",
+                    if full {
+                        top.item_id.as_str()
+                    } else {
+                        s.items
+                            .iter()
+                            .find(|i| i.item_id == top.item_id)
+                            .map_or("Unknown item", |i| i.text.as_str())
+                    },
+                    top.why
+                );
             }
             let _ = writeln!(out, "\nCaveats: {}", e.caveats);
         }
@@ -53,11 +76,26 @@ pub fn report_text(report: &RankReport, full: bool) -> String {
             t.cycles.len()
         );
         for c in &t.cycles {
-            let ids = c.items.map(|i| s.items[i].item_id.clone());
+            let ids = c.items.map(|i| {
+                if full {
+                    s.items[i].item_id.clone()
+                } else {
+                    s.items[i].text.clone()
+                }
+            });
             let _ = writeln!(
                 out,
-                "- {}: {} → {} → {} → {} (margin {})",
-                c.cycle_id, ids[0], ids[1], ids[2], ids[0], c.margin
+                "- {}{} → {} → {} → {} (margin {})",
+                if full {
+                    format!("{}: ", c.cycle_id)
+                } else {
+                    String::new()
+                },
+                ids[0],
+                ids[1],
+                ids[2],
+                ids[0],
+                c.margin
             );
             if let Some(reading) = report
                 .explanation
@@ -77,13 +115,31 @@ pub fn report_text(report: &RankReport, full: bool) -> String {
                     .iter()
                     .map(|id| {
                         s.pairs.iter().find(|p| p.pair_id == *id).map_or_else(
-                            || id.clone(),
+                            || {
+                                if full {
+                                    id.clone()
+                                } else {
+                                    "Comparison unavailable".into()
+                                }
+                            },
                             |p| {
                                 format!(
-                                    "{}: {} vs {} ({}–{})",
-                                    id,
-                                    s.items[p.left].item_id,
-                                    s.items[p.right].item_id,
+                                    "{}{} vs {} ({}–{})",
+                                    if full {
+                                        format!("{id}: ")
+                                    } else {
+                                        String::new()
+                                    },
+                                    if full {
+                                        &s.items[p.left].item_id
+                                    } else {
+                                        &s.items[p.left].text
+                                    },
+                                    if full {
+                                        &s.items[p.right].item_id
+                                    } else {
+                                        &s.items[p.right].text
+                                    },
                                     t.wins[p.left][p.right],
                                     t.wins[p.right][p.left]
                                 )
@@ -101,7 +157,11 @@ pub fn report_text(report: &RankReport, full: bool) -> String {
                     out,
                     "- Component: {}",
                     c.iter()
-                        .map(|i| s.items[*i].item_id.as_str())
+                        .map(|i| if full {
+                            s.items[*i].item_id.as_str()
+                        } else {
+                            s.items[*i].text.as_str()
+                        })
                         .collect::<Vec<_>>()
                         .join(", ")
                 );
@@ -136,7 +196,12 @@ pub fn report_text(report: &RankReport, full: bool) -> String {
     if !report.skipped.is_empty() {
         let _ = writeln!(
             out,
-            "\nSkipped at rank.compare: {}\n",
+            "\n{}: {}\n",
+            if full {
+                "Skipped at rank.compare"
+            } else {
+                "Members without usable comparisons"
+            },
             report
                 .skipped
                 .iter()

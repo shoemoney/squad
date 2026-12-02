@@ -57,11 +57,18 @@ fn report_preserves_app_order_audit_and_judge_failure() {
         .unwrap();
     r.tally.as_mut().unwrap().split_pairs = vec![pair.pair_id.clone()];
     let human = report_text(&r, false);
-    assert!(human.contains("I2 vs I3 (2–1)"));
+    assert!(human.contains("Search vs Icons (2–1)"));
+    assert!(report_text(&r, true).contains("I2 vs I3 (2–1)"));
     let full = report_text(&r, true);
-    assert!(human.contains("1. I1 — Fix data loss"));
-    assert!(human.contains("judge_failed"));
-    assert!(human.contains("Skipped at rank.compare: @b"));
+    assert!(human.contains("1. Fix data loss"));
+    assert!(full.contains("1. I1 — Fix data loss"));
+    assert!(human.contains("The judge could not finish this step."));
+    assert!(!human.contains("judge_failed"));
+    assert!(human.contains("Members without usable comparisons: @b"));
+    assert!(full.contains("Skipped at rank.compare: @b"));
+    for internal in ["I1", "I2", "I3", "P1", "C1-2-3", "rank.compare"] {
+        assert!(!human.contains(internal), "human report leaks {internal}");
+    }
     assert!(full.contains("Win matrix and fitted strengths"));
     assert!(full.contains("All judgments"));
     assert!(!full.contains("promptRefs") && !full.contains("models"));

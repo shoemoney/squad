@@ -10,7 +10,7 @@ pub fn lines(state: &NegativeNancyState) -> Vec<String> {
         ),
     ];
     if let Some(reason) = &state.terminal_reason {
-        out.push(reason.to_string());
+        out.push(squad_protocol::human::humanize(reason.as_str()));
     }
     out.push(
         if state.state.is_terminal() {

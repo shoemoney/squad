@@ -681,22 +681,41 @@ fn grill(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     let at = doc
         .secs
         .iter()
-        .position(|s| s.title.starts_with("FINAL PLAN v"))?;
-    let end = doc.index("Complete attributed question-and-answer appendix")?;
-    let body = doc.span(at, end);
+        .rposition(|s| s.title.starts_with("FINAL PLAN v"))?;
+    // The exporter emits the appendix heading at the same level as its entries.
+    // Parsing may discard that empty heading; the final-plan section still owns
+    // the deliverable, and the following attributed questions own the evidence.
+    let end = doc
+        .index("Complete attributed question-and-answer appendix")
+        .filter(|&i| i > at)
+        .or_else(|| {
+            doc.secs
+                .iter()
+                .enumerate()
+                .skip(at + 1)
+                .find(|(_, s)| s.title.starts_with('@') && s.title.contains(" · question "))
+                .map(|(i, _)| i)
+        })
+        .unwrap_or(at + 1);
     let questions = doc.secs[end..]
         .iter()
-        .filter(|s| s.title.contains(" · question "))
+        .filter(|s| s.title.starts_with('@') && s.title.contains(" · question "))
         .count();
-    let mut appendix = String::new();
-    appendix.push_str(&doc.span(end, doc.secs.len()));
     Some(Parts {
         summary: format!(
-            "The final plan below survived {}.",
+            "The final plan was revised through {}. Review the answers before using it.",
             plural(questions, "attributed question", "attributed questions")
         ),
-        body,
-        appendix,
+        body: format!(
+            "### {}\n\n{}\n",
+            doc.secs[at]
+                .title
+                .split(" · ")
+                .next()
+                .unwrap_or("Final plan"),
+            clean(&doc.secs[at].body)
+        ),
+        appendix: doc.span(end, doc.secs.len()),
     })
 }
 
@@ -708,7 +727,12 @@ fn census(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         .iter()
         .rposition(|l| l.contains(" · reporting"))
         .unwrap_or(lines.len());
-    let report = lines[..to].join("\n");
+    let report = lines[..to]
+        .iter()
+        .copied()
+        .filter(|line| !line.starts_with("Chao1 provenance:"))
+        .collect::<Vec<_>>()
+        .join("\n");
     let mut it = report.lines();
     let head = it.next().unwrap_or("").to_owned();
     let rest: String = it.collect::<Vec<_>>().join("\n");
@@ -1140,37 +1164,49 @@ fn blow_it_up(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
 }
 
 fn rank(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
-    let h1 = doc.secs.first()?;
-    let stop = doc
-        .index("Win matrix and fitted strengths")
-        .unwrap_or(doc.secs.len());
-    let mut body = clean(&h1.body);
-    for s in &doc.secs[1..stop] {
-        body.push_str("\n\n");
-        body.push_str(&sec_md(s, 1));
-    }
     let order = doc.find("ORDER")?;
-    let top = order
+    let mut names = std::collections::BTreeMap::new();
+    let readable_order = order
         .body
         .lines()
-        .find(|l| l.starts_with("1. "))?
-        .trim_start_matches("1. ")
-        .to_owned();
-    let n = order
-        .body
-        .lines()
-        .filter(|l| l.chars().next().is_some_and(|c| c.is_ascii_digit()))
-        .count();
+        .map(|line| {
+            if let Some((position, rest)) = line.split_once(". ")
+                && position.chars().all(|c| c.is_ascii_digit())
+                && let Some((id, item)) = rest.split_once(" — ")
+            {
+                let name = item.split(" (score ").next().unwrap_or(item);
+                names.insert(id.to_owned(), name.to_owned());
+                format!("{position}. {item}")
+            } else {
+                line.to_owned()
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    let top = readable_order.lines().find_map(|l| l.strip_prefix("1. "))?;
+    let mut body = format!("### Order\n\n{readable_order}\n");
+    if let Some(why) = doc.find("Why the top items") {
+        body.push_str("\n### Why the top items\n\n");
+        for line in why.body.lines() {
+            let shown = line
+                .strip_prefix("- ")
+                .and_then(|l| l.split_once(": "))
+                .and_then(|(id, reason)| names.get(id).map(|name| format!("- {name}: {reason}")))
+                .unwrap_or_else(|| line.to_owned());
+            let _ = writeln!(body, "{shown}");
+        }
+    }
     let judgments = doc.find("All judgments").map_or(0, |s| bullets(&s.body));
     let appendix = format!(
-        "{} are listed in the full export, with the win matrix and fitted strengths.\n",
-        plural(judgments, "pairwise judgment", "pairwise judgments")
+        "{} are listed in the full export, with the win matrix and fitted strengths.\n\n{}",
+        plural(judgments, "pairwise judgment", "pairwise judgments"),
+        doc.span(0, doc.secs.len())
     );
     Some(Parts {
         summary: format!(
             "{} ranked; the top item is {}.",
-            plural(n, "item", "items"),
-            top.split(" (").next().unwrap_or(&top)
+            plural(names.len(), "item", "items"),
+            top.split(" (score ").next().unwrap_or(top)
         ),
         body: squeeze(&body),
         appendix,

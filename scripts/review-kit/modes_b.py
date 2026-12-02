@@ -14,7 +14,7 @@ import subprocess as sp
 import sys
 import time
 
-from provider import Provider
+from modes_b_provider import ModeProvider
 
 BUILD = ['tournament','forge','debate','decide','forecast','bass_ackwards_prd','negotiate','rank','survey','census']
 BREAK = ['blow_it_up','negative_nancy','grill','debug','trace','probe','crosscheck','readback','tune']
@@ -23,7 +23,7 @@ MATERIAL = 'Keep jobs in a bounded queue. Authenticate requests. Retry failed jo
 class Journey:
     def __init__(self, args):
         self.a=args; self.out=Path(args.output).resolve(); self.out.mkdir(parents=True,exist_ok=False)
-        self.p=Provider(Path(args.provider).resolve(),self.out,'happy')
+        self.p=ModeProvider(Path(args.provider).resolve(),self.out)
         self.socket=f'modes-b-{os.getpid()}'; self.n=0; self.previous=None
         self.log=open(self.out/'events.jsonl','w')
         self.emit('manifest',binary_sha256=hashlib.sha256(Path(args.binary).read_bytes()).hexdigest(),source=sp.check_output(['git','rev-parse','HEAD'],text=True).strip(),size=args.size,mode=args.mode,fault=args.fault,followup=args.followup)
@@ -62,7 +62,7 @@ class Journey:
         if resume:cmd+=['-r']
         else:
             w,h=self.a.size.split('x'); self.tm('new-session','-d','-s','review','-x',w,'-y',h,'-c',str(self.out),'sleep infinity');self.tm('set-option','-g','status','off');self.tm('set-option','-g','remain-on-exit','on')
-        self.tm('respawn-pane','-k','-t','review',shlex.join(cmd));time.sleep(.4)
+        self.tm('respawn-pane','-k','-t','review',shlex.join(cmd));time.sleep(.8)
         self.capture('resume' if resume else 'startup')
     def guided(self,mode):
         self.wait(lambda s,t:s.get('id')=='wizard.start')
@@ -74,34 +74,52 @@ class Journey:
         self.key('F1');self.key('NPage');self.key('Escape')
         material='impact for effort\n--\nFix data loss\nImprove search\nAdd icons' if mode=='rank' else MATERIAL
         self.text(material);self.key('Enter');self.wait(lambda s,t:s.get('id')=='wizard.participants')
+        self.p.fault=self.a.fault if not self.a.followup else 'none'
         self.key('Enter')
     def finish(self):
         deadline=time.monotonic()+90; last_enter=0
         while time.monotonic()<deadline:
             t=self.capture('running');s=self.state()
-            if s.get('id')=='decision.ready' and s.get('surface')=='decision' and 'Saving result' not in t:return
+            if s.get('id')=='decision.ready' and s.get('surface')=='decision' and 'Saving result' not in t and ('Now what?' in t or 'Suggested path:' in t):return
             # Telemetry has no pause/preflight IDs. Use only explicit visible default controls.
             if time.monotonic()-last_enter>1 and any(x in t for x in ['Enter approves','Enter: approve','Enter confirms','Enter: continue','Enter chooses','Enter: choose','Enter accepts']):
                 self.key('Enter');last_enter=time.monotonic()
-            elif 'Send /continue' in t or 'type /continue' in t:
+            elif '/continue keeps this plan' in t:
                 self.text('/continue');self.key('Enter');last_enter=time.monotonic()
+            elif 'Choose 1 @names' in t and time.monotonic()-last_enter>1:
+                self.text('@member0');self.key('Enter');last_enter=time.monotonic()
             time.sleep(.15)
         raise TimeoutError(f'Contest did not reach result: {self.state()}')
     def run(self):
         self.launch(); self.guided('tournament' if self.a.followup else self.a.mode)
         if self.a.followup:
-            self.finish(); self.key('Escape');self.text(f'@all ${self.a.mode}');self.key('Enter')
+            self.finish(); self.p.fault=self.a.fault;self.key({'blow_it_up':'b','negative_nancy':'n','grill':'g'}[self.a.mode]);self.key('Enter')
         if self.a.fault=='cancel':
-            self.p.mode='cancelled'
-            self.wait(lambda s,t:s.get('id')=='contest.running',10);self.key('C-c');self.finish()
+            self.p.fault='cancel'
+            self.wait(lambda s,t:s.get('id')=='contest.running',10);self.key('C-c');self.finish();self.p.fault='none'
         else:self.finish()
+        self.emit('result-menu',state=self.state())
+        if self.a.fault!='cancel':
+            self.key('Enter');self.capture('default-action');self.key('Escape')
         self.key('F1');self.key('NPage');self.key('Escape')
         # Read result via its labelled action; retain the initial default in telemetry.
-        self.key('v'); self.capture('reader');self.key('Escape')
+        self.key('v');self.wait(lambda s,t:s.get('surface')=='reader',5)
+        self.capture('reader-title')
+        for _ in range(100):
+            before=self.tm('capture-pane','-p','-t','review');self.key('NPage')
+            if self.tm('capture-pane','-p','-t','review')==before:break
+        self.key('Escape')
         self.key('Escape');self.text('/save');self.key('Enter');time.sleep(.4);self.capture('save')
         self.key('Escape');self.text(f'/export {self.a.mode}');self.key('Enter');self.key('Enter');time.sleep(.4);self.capture('export')
+        assert (self.out/'squad-export.md').exists(), 'Export did not save a file'
+        saved=[p for p in self.out.glob('*.md') if p.name!='squad-export.md']
+        assert saved, 'No saved result'
+        assert all(p.read_text().startswith('# ') for p in saved), 'Saved result has no title'
         self.key('Escape');self.text('/quit');self.key('Enter');time.sleep(.4);self.capture('quit')
-        self.launch(True);self.wait(lambda s,t:s.get('id') in ('room.ready','decision.ready','wizard.start') and 'Opening your room' not in t and ('SQUAD' in t or 'Now what?' in t),10);self.capture('resumed')
+        self.launch(True);self.wait(lambda s,t:s.get('id') in ('room.ready','decision.ready','wizard.start') and 'Opening your room' not in t and ('SQUAD' in t or s.get('surface')=='decision'),10);self.capture('resumed')
+        if self.a.fault in ('rate','format'):
+            injected=[r for r in self.p.requests if r.get('fault')==self.a.fault]
+            assert injected and all(r['model']=='fixture/member0' for r in injected), 'Member fault not exercised'
         self.emit('complete')
     def close(self):
         (self.out/'requests.json').write_text(json.dumps(self.p.requests,indent=2))

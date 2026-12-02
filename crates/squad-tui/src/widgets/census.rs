@@ -36,7 +36,10 @@ impl CensusView {
                 squad_protocol::human::label(&s.status)
             ));
             if let Some(reason) = &s.terminal_reason {
-                out.push_str(&format!("{reason}\n"));
+                out.push_str(&format!(
+                    "{}\n",
+                    squad_protocol::human::humanize(reason.as_str())
+                ));
             }
         }
         for plan in &self.plans {

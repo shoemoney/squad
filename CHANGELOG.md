@@ -12,6 +12,9 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Keep Rank comparison identifiers and failure codes out of its compact report, name Nancy findings in revision dispositions, and keep Census estimator internals behind details.
+- Save Grill’s final plan as a document when its empty evidence heading is omitted by the document parser, including runs where every questioner passes.
+
 - Keep private key pastes out of setup help and reject credential-like help searches.
 - Prefer fresh fail-over models and disclose recently failed last resorts; report damaged Tune state without a panic.
 - Dismiss recovery with one Escape, provide safe empty-control fallbacks, and keep read-only price previews from sending Stop.

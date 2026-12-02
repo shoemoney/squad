@@ -52,7 +52,8 @@ pub static Grill: HelpTopic = HelpTopic {
         ),
     ],
     tips: &[
-        "Results appear in the transcript. Esc twice within two seconds also stops the active contest.",
+        "With @all and a brief, models draft answers first. At Choose who gets grilled, type one listed @name and press Enter. That model answers the others, then produces a revised plan.",
+        "Use Grill the plan from a finished result to question the saved plan. Ctrl+C cancels active work and keeps the room.",
         "Availability and participant requirements are checked before admission.",
     ],
     see_also: &[HelpContext::Composer],
@@ -557,3 +558,15 @@ pub static BassAckwardsPrd: HelpTopic = HelpTopic {
     ],
     see_also: &[HelpContext::Composer],
 };
+
+#[cfg(test)]
+mod mode_b_review_tests {
+    #[test]
+    fn grill_help_names_the_typed_pick_and_the_saved_plan_path() {
+        let tips = super::Grill.tips.join(" ");
+        assert!(tips.contains("type one listed @name and press Enter"));
+        assert!(tips.contains("produces a revised plan"));
+        assert!(tips.contains("Grill the plan from a finished result"));
+        assert!(tips.contains("keeps the room"));
+    }
+}
