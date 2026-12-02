@@ -1,0 +1,24 @@
+PRD saved: design-a-resilient-o-1-prd.md
+Saved to design-a-resilient-o-1-prd.md
+Saved so far: plan, attack, PRD, 1 finding
+Now what?
+
+[1m[38;2;138;86;0mKeep going[0m
+[1m[38;2;138;86;0m> 1. [b] Blow it up 💣 · free: Everyone attacks the plan; keep the holes that s…
+[0m  2. [n] Negative Nancy · free: Every model lists why it fails; revise, repeat
+  3. [w] Revise the PRD · free: Turn everything so far into a build spec and sa…
+  4. [p] Patch the holes · free: Rewrite the plan against the findings so far
+  5. [g] Grill the plan · free: Cross-examine the current final plan
+  6. [f] Forge it · free: Merge all final accepted entries
+  7. [r] Rematch · free: Same prompt, same models, run it again
+  8. [a] Ask the champion · free: One-on-one chat about the plan
+
+[1m[38;2;138;86;0mFinish[0m
+  9. [q] I'm leaving with my result as is
+
+
+
+
+
+↑/↓ j/k · number/letter · Enter · Esc leave
+$ / @ / F1 / palette: normal prompt; result kept

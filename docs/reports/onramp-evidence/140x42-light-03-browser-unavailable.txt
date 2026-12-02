@@ -11,7 +11,7 @@
 ┃ Copy this link on your computer: https://openrouter.ai/keys                                                                              ┃
 ┃                                                                                                                                          ┃
 ┃ Saved only after you choose models, where only you can read it:                                                                          ┃
-┃ /tmp/squad-onramp-jo2gp6ci/case-138/settings.conf                                                                                        ┃
+┃ /tmp/squad-reference-evidence-resume-99v_wjqw/case-45/settings.conf                                                                      ┃
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃

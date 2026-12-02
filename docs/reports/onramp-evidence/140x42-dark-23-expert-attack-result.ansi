@@ -1,32 +1,32 @@
 [2m SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, nano, gemma_26b
 [0mFree models: no charge
-[1m[38;2;224;130;90mernie · FREE        [0m │  2. super · 8/10 · Strong proposal; add measurable validation.
-[2midle W0 L0[0m           │  3. ernie · 8/10 · Strong proposal; add measurable validation.
-[2mn/a tok · n/a       [0m │  4. nano · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
-[1m[38;2;167;139;250msuper · FREE        [0m │  [1mAccepted ranking · round 7 · replay 0[0m
-[2midle W0 L0[0m           │  1. super · 8/10 · Strong proposal; add measurable validation.
-[2mn/a tok · n/a       [0m │  2. ernie · 8/10 · Strong proposal; add measurable validation.
-[1m[38;2;25;195;154multra · FREE        [0m │  3. ultra · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
-[2midle W0 L0[0m           │  [1mAccepted ranking · round 8 · replay 0[0m
-[2mn/a tok · n/a       [0m │  1. super · 8/10 · Strong proposal; add measurable validation.
-[1m[38;2;91;155;255mlightning · FREE    [0m │  2. ernie · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
-[2midle W0 L0[0m
-[2mn/a tok · n/a       [0m [38;2;224;130;90m│[39m  Complete
-[1m[38;2;230;233;239mgemma · FREE        [0m [38;2;224;130;90m│[39m  reported
-[2midle W0 L0[0m           [38;2;224;130;90m│[39m  Save the result: /save
-[2mn/a tok · n/a       [0m [38;2;224;130;90m│[39mWHAT SURVIVED
-[1m[38;2;255;79;163mparticle · FREE     [0m [38;2;224;130;90m│[39m
-[2midle W0 L0[0m           [38;2;224;130;90m│[38;2;255;150;50m### high / likely · Unauthenticated arbitrary requests · score 9[39m
-[2mn/a tok · n/a       [0m [38;2;224;130;90m│[39m
-[1m[38;2;172;214;76mflint · FREE        [0m [38;2;224;130;90m│[39mAny outsider submits requests.
-[2midle W0 L0[0m           [38;2;224;130;90m│[39m
-[2mn/a tok · n/a       [0m [38;2;224;130;90m│[39mBlast radius: All stored data
-[1m[38;2;0;191;222mnano · FREE         [0m [38;2;224;130;90m│[39m
-[2midle W0 L0[0m           [38;2;224;130;90m│[39mMitigation: Authenticate and authorize each request.
-[2mn/a tok · n/a       [0m [38;2;224;130;90m│[39m
-[1m[38;2;215;161;12mgemma_26b · FREE    [0m [38;2;224;130;90m│[39mRebuttal: survived. Residual: Credentials may still be abused.
-[2midle W0 L0[0m           [38;2;224;130;90m│[39m
-[2mn/a tok · n/a       [0m [38;2;224;130;90m│[39mBlind finders: 9
+[1m[38;2;224;130;90mernie · FREE        [0m [38;2;224;130;90m│[39m  7. @ultra
+[2mready               [0m [38;2;224;130;90m│[39m  8. @particle
+[1m[38;2;167;139;250msuper · FREE        [0m [38;2;224;130;90m│[39m  9. @gemma
+[2mready               [0m [38;2;224;130;90m│[39m  /save · /export tournament · F7 details
+[1m[38;2;25;195;154multra · FREE        [0m [38;2;224;130;90m [39m
+[2mready               [0m │[1mme · complete
+[38;2;91;155;255mlightning · FREE    [0m │  Original question:
+[2mready               [0m │  Design an offline shoe marketplace
+[1m[38;2;230;233;239mgemma · FREE        [0m │  Current best version:
+[2mready               [0m │  Reply from super.
+[1m[38;2;255;79;163mparticle · FREE     [0m
+[2mready               [0m [38;2;224;130;90m│[39m  Complete
+[1m[38;2;172;214;76mflint · FREE        [0m [38;2;224;130;90m│[39m  reported
+[2mready               [0m [38;2;224;130;90m│[39m  Save the result: /save
+[1m[38;2;0;191;222mnano · FREE         [0m [38;2;224;130;90m│[39mWHAT SURVIVED
+[2mready               [0m [38;2;224;130;90m│[39m
+[1m[38;2;215;161;12mgemma_26b · FREE    [0m [38;2;224;130;90m│[38;2;255;150;50m### high / likely · Unauthenticated arbitrary requests · score 9[39m
+[2mready               [0m [38;2;224;130;90m│[39m
+                     [38;2;224;130;90m│[39mAny outsider submits requests.
+                     [38;2;224;130;90m│[39m
+                     [38;2;224;130;90m│[39mBlast radius: All stored data
+                     [38;2;224;130;90m│[39m
+                     [38;2;224;130;90m│[39mMitigation: Authenticate and authorize each request.
+                     [38;2;224;130;90m│[39m
+                     [38;2;224;130;90m│[39mRebuttal: survived. Residual: Credentials may still be abused.
+                     [38;2;224;130;90m│[39m
+                     [38;2;224;130;90m│[39mBlind finders: 9
                      [38;2;224;130;90m│[39m
                      [38;2;224;130;90m│[39mKilled appendix · 0 vectors (collapsed)
                      [38;2;224;130;90m│[39m  /save · /export blow_it_up · F7 details
@@ -38,5 +38,5 @@ Expert mode on · Ctrl+G restores guidance
 
 [38;2;255;210;63mEsc close
 [39mblow it up · Complete
->[b]low it up  [n]ancy  [p]atch  [f]orge  [d]PRD  [r]ematch  [a]sk  [q]uit
-free · Enter choose · Esc leave · $/@/F1 prompt
+[b]low it up [n]ancy >[p]atch [g]rill [f]orge [r]ematch [a]sk [w]rite PRD [q]uit
+Saved · free · Enter choose · Esc leave · $/@/F1 prompt

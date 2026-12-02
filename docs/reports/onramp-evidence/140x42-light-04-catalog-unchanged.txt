@@ -1,15 +1,10 @@
 ┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃                                                        ___  ___  _   _  _   ___                                                          ┃
-┃                                                       / __|/ _ \| | | |/_\ |   \                                                         ┃
-┃                                                       \__ \ (_) | |_| / _ \| |) |                                                        ┃
-┃                                                       |___/\__\_\\___/_/ \_\___/                                                         ┃
-┃                                                                                                                                          ┃
-┃ Checking that each model answers…  2 of 10 · 0.2s                                                                                        ┃
+┃ Checking that each model answers…  0 of 10 · 0.2s                                                                                        ┃
 ┃                                                                                                                                          ┃
 ┃ Model list is up to date.                                                                                                                ┃
 ┃                                                                                                                                          ┃
-┃   [ ] ernie          FREE ✓ answered                                                                                                     ┃
-┃   [ ] super          FREE ✓ answered                                                                                                     ┃
+┃   [ ] ernie               · waiting for an answer                                                                                        ┃
+┃   [ ] super               · waiting for an answer                                                                                        ┃
 ┃   [ ] ultra               · waiting for an answer                                                                                        ┃
 ┃   [ ] lightning           · waiting for an answer                                                                                        ┃
 ┃   [ ] gemma               · waiting for an answer                                                                                        ┃
@@ -17,8 +12,13 @@
 ┃   [ ] flint               · waiting for an answer                                                                                        ┃
 ┃   [ ] nano                · waiting for an answer                                                                                        ┃
 ┃   [ ] gemma_26b           · waiting for an answer                                                                                        ┃
-┃   [ ] judge               · waiting for an answer                                                                                        ┃
-┃ Free models cost nothing. They may be busy or unavailable.                                                                               ┃
+┃   [ ] judge (ernie)       · waiting for an answer                                                                                        ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃

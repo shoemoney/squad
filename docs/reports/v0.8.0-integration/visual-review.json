@@ -1,28 +1,314 @@
 {
-  "source": "e5d132cfcfc59dbc78d8d393c630084d2c0753d8",
+  "rust_source": "b66b2240c923f6f7ed6fd25ca82ff81ab72e73a1",
   "size": "80x24",
   "themes": [
     "dark",
     "light",
     "mono"
   ],
-  "screen_types": [
-    "21-guided-start",
-    "21-guided-build",
-    "21-guided-break",
-    "21-guided-input",
-    "21-guided-participants",
-    "21-guided-expert",
-    "21-guided-offer",
-    "19-tournament-now-what",
-    "20-chained-blow-it-up-now-what",
-    "23-guided-tournament-result",
-    "23-expert-tournament-result",
-    "23-guided-attack-result",
-    "23-expert-attack-result",
-    "23-expert-nancy-result",
-    "23-guided-nancy-result"
+  "reviewed_main_new_screens": [
+    {
+      "file": "80x24-dark-25-large-plan-result.png",
+      "sha256": "9b4c68116d246bd094a7f543facdcdb871efa560e729f8449b10b65055cf797c"
+    },
+    {
+      "file": "80x24-dark-25-large-plan-confirmation.png",
+      "sha256": "9ff4f86b85458002826a761d948fdf848a7f11e5a2e8ed56b58ce2505ac0003b"
+    },
+    {
+      "file": "80x24-dark-25-large-plan-attack.png",
+      "sha256": "d072fd8514fda68f712ca369defbe0d1de05787009a31e50c687d42b98dea82d"
+    },
+    {
+      "file": "80x24-dark-25-large-plan-prd-confirmation.png",
+      "sha256": "38827f920f4d854306ca34060eb263caa8c2b4bf51f593c37f81267b3a70d13b"
+    },
+    {
+      "file": "80x24-dark-25-large-plan-prd.png",
+      "sha256": "0126529304beaa7da49f639d6d52dc8c9fbd2f445ada58942bdf17a9f78aad84"
+    },
+    {
+      "file": "80x24-light-25-large-plan-result.png",
+      "sha256": "21c7bf77c273285a5ae629c3020bce25183cf6ba88bef5f225256a9815ccef60"
+    },
+    {
+      "file": "80x24-light-25-large-plan-confirmation.png",
+      "sha256": "5040c0666101bf3f2b7e6c07402cf153a019c3c9023f6943ccfbb05bb3cd0bce"
+    },
+    {
+      "file": "80x24-light-25-large-plan-attack.png",
+      "sha256": "d5e0a20bc3374ee12544198a87bd7b19bbaac4446facf8e8e2fd23be342a6a0d"
+    },
+    {
+      "file": "80x24-light-25-large-plan-prd-confirmation.png",
+      "sha256": "697cdd3f33a15f82092fe5ae9a335e2e670b7019e85d1a4cabcc238304a10d3d"
+    },
+    {
+      "file": "80x24-light-25-large-plan-prd.png",
+      "sha256": "ba18953edf012a292f6250585eb74a60fa5fe4048006a8946bd1785c1972969a"
+    },
+    {
+      "file": "80x24-mono-25-large-plan-result.png",
+      "sha256": "bedce9d922e1fe9959714f231deab9fdb716c7d42e1291caa68e10acacdfacd6"
+    },
+    {
+      "file": "80x24-mono-25-large-plan-confirmation.png",
+      "sha256": "8204aed44e96df5f6392da4ccdacc7bf80e1c879e30aa39bbdf97d21ec061b5f"
+    },
+    {
+      "file": "80x24-mono-25-large-plan-attack.png",
+      "sha256": "e5e0920fdfbb1ecd2dcde7fe8aacc144f605950fd446c946216c9854433ddb50"
+    },
+    {
+      "file": "80x24-mono-25-large-plan-prd-confirmation.png",
+      "sha256": "0ef2a2e1540ed854683e050a54fb35fd40e387b5ac996c7d37128606a1a26364"
+    },
+    {
+      "file": "80x24-mono-25-large-plan-prd.png",
+      "sha256": "a09ad06108ec088acbd9eb9790a1dbf2f85dcfbb8d778b6ede016d287ab0964e"
+    },
+    {
+      "file": "80x24-dark-19-tournament-now-what.png",
+      "sha256": "2c3430166e68eabe4514a5bf469f2e301e3940e5c90f4c7d1ea91e6d71ae6fe9"
+    },
+    {
+      "file": "80x24-dark-20-chained-blow-it-up-now-what.png",
+      "sha256": "04c9d79e1526a03736c7a0e766d10d1f8b18d7def69cdd3f2d878f5415e62733"
+    },
+    {
+      "file": "80x24-dark-21-guided-start.png",
+      "sha256": "ad12f21710f037e51abdc73648333fa6bc297db24fc885b94b1223ebc044721f"
+    },
+    {
+      "file": "80x24-dark-21-guided-build.png",
+      "sha256": "197c98e6cfc6a157c297e815ff9d3ff95a8634d280f9bfbc6ec0e133845a38d6"
+    },
+    {
+      "file": "80x24-dark-21-guided-input.png",
+      "sha256": "1ff4466ee9bf3630da305e207526414d06b4bc7d29fd522936b40beafdc90210"
+    },
+    {
+      "file": "80x24-dark-21-guided-participants.png",
+      "sha256": "c79cb0d6100e50dd51a197fd900c7ac9a4190dbb0d125ccf7ce200fa6a2c2355"
+    },
+    {
+      "file": "80x24-dark-21-guided-break.png",
+      "sha256": "f92fcbc18c5033259d839e0f61534f5667b3c972e5551f00e19d1795b6c556d0"
+    },
+    {
+      "file": "80x24-dark-21-guided-expert.png",
+      "sha256": "6a435754ea76b8f9c8d36629c7b25ae0ff6fd07780f6f5443966a954d2de964b"
+    },
+    {
+      "file": "80x24-dark-21-guided-offer.png",
+      "sha256": "8e5ecbc1b8a57cb3619a1897105b6b2d10abe1e711d66d6a731be829b4f34d37"
+    },
+    {
+      "file": "80x24-dark-23-guided-tournament-result.png",
+      "sha256": "b21ebf80516375ba39e1b8d2c9010b43b160357d81edbfcc7a6c68d3f700a6b0"
+    },
+    {
+      "file": "80x24-dark-23-expert-tournament-result.png",
+      "sha256": "c4239e59c8f307095f58d7a9b6366eefcc38bfbfaeca2ad4deb5039065268356"
+    },
+    {
+      "file": "80x24-dark-23-guided-attack-result.png",
+      "sha256": "48b5ebbef07c477be1ce4c44d38a98f946143f48b277c1ef5e9348e9979d0eb6"
+    },
+    {
+      "file": "80x24-dark-23-expert-attack-result.png",
+      "sha256": "41cde0946e77466c10e814fb6124d6e8aa2706c4cfa7d67d9b2898069c87b532"
+    },
+    {
+      "file": "80x24-dark-23-expert-nancy-result.png",
+      "sha256": "8f7d1763d610efffece9d19ed0c0f54a5c73c7bbd3f3e4553e32703017e9c286"
+    },
+    {
+      "file": "80x24-dark-23-guided-nancy-result.png",
+      "sha256": "959d468eab69be3895f2d922ea3c8ce50d2a8b231aa9c0378a4ed832669c620a"
+    },
+    {
+      "file": "80x24-dark-24-guided-patch-result.png",
+      "sha256": "486391375ddaa0ff64d356d0580782df54293fcbe84c5497d681bf4a27015600"
+    },
+    {
+      "file": "80x24-dark-24-expert-patch-result.png",
+      "sha256": "f48aac12810534102d3a0cca8191c3d3e7736a57121a84d69763122d869938de"
+    },
+    {
+      "file": "80x24-dark-24-prd-confirmation.png",
+      "sha256": "0ba7c73a261a01bb40437e78909ea0a3eac8cdcd698b7d313d9b3ccc0dcbea1a"
+    },
+    {
+      "file": "80x24-dark-24-expert-prd-result.png",
+      "sha256": "08bbac275347057d35168deacbc13f3da60b83a01bba09d65e1a142e20ee723c"
+    },
+    {
+      "file": "80x24-dark-24-guided-prd-result.png",
+      "sha256": "a19b70f2d2c9824d8a821a946af7c2c77db81de3ba2e93a9999099ddc21fd503"
+    },
+    {
+      "file": "80x24-light-19-tournament-now-what.png",
+      "sha256": "9959db0ce8f20888c22244694f4b1544462b42c0375e4571dd1a620747996a13"
+    },
+    {
+      "file": "80x24-light-20-chained-blow-it-up-now-what.png",
+      "sha256": "f4b6c4c8aabee0879b43a1da596f24b121b7f5703d6397e82dc140fa566a61d5"
+    },
+    {
+      "file": "80x24-light-21-guided-start.png",
+      "sha256": "f21b97050d474edc86bb60f70b89a9c1a52b70ce860094a8b19542c96bc9ae57"
+    },
+    {
+      "file": "80x24-light-21-guided-build.png",
+      "sha256": "fdf4c555ccfdb8ba3a84646869cdb7763fbc36199c7966a3d1dda4e5b27baa2f"
+    },
+    {
+      "file": "80x24-light-21-guided-input.png",
+      "sha256": "ec3f282b71e69f919195496eda18ee124d76092b31d7ab3bbbde4cfc26232932"
+    },
+    {
+      "file": "80x24-light-21-guided-participants.png",
+      "sha256": "1f442e49616a4adad67f88a9d630e80d24292bfdd3fea296ab090ad913568649"
+    },
+    {
+      "file": "80x24-light-21-guided-break.png",
+      "sha256": "63b406b5eefa4c55fe6060fd3a849785bf2c8c46b20a63ad427c2fc2715434db"
+    },
+    {
+      "file": "80x24-light-21-guided-expert.png",
+      "sha256": "142054962a07e5af83c5d0630469951d2dfe89abae96af0f9c1c2064103f72f0"
+    },
+    {
+      "file": "80x24-light-21-guided-offer.png",
+      "sha256": "fdfcc1ace1daf500b44c54137876b63441a4e52d8387a9209d87616c7ffb0081"
+    },
+    {
+      "file": "80x24-light-23-guided-tournament-result.png",
+      "sha256": "092c07cd673bdb6ad9c6bb78194f22af2e12cffd2283b8cf8c49b2b1be956671"
+    },
+    {
+      "file": "80x24-light-23-expert-tournament-result.png",
+      "sha256": "8d06373b83e983bb68dd0019223ede60c85c1afb14cc7ee1e76d6eb923d0169d"
+    },
+    {
+      "file": "80x24-light-23-guided-attack-result.png",
+      "sha256": "fde6867fce236ba7cbf13329a53e070687cf3d590e140c378f80b08bcbeed7a1"
+    },
+    {
+      "file": "80x24-light-23-expert-attack-result.png",
+      "sha256": "a4f0c583f4f09d064cfefddc219a7543cb3237350e9f3b5a868608edae610218"
+    },
+    {
+      "file": "80x24-light-23-expert-nancy-result.png",
+      "sha256": "529556b9f591a1739f940745f1e0e7204b6c14c3e53b21e4c19f3072e8c06d30"
+    },
+    {
+      "file": "80x24-light-23-guided-nancy-result.png",
+      "sha256": "643a62f385cb415e0d3886ed38055c66e6a48b17a53decbb515a008fef70c7fa"
+    },
+    {
+      "file": "80x24-light-24-guided-patch-result.png",
+      "sha256": "bd4661f27ba4cc27316197944a1a02f55521f5f777e6380433ae764c5ab639aa"
+    },
+    {
+      "file": "80x24-light-24-expert-patch-result.png",
+      "sha256": "aae48f8d51017ac2e9d2813ae325b9e9bd811fb6229daeae21e9b2fdf3bb53d6"
+    },
+    {
+      "file": "80x24-light-24-prd-confirmation.png",
+      "sha256": "ab290c2fec55a1c418fa721df775a8507db6031c3cd599b7f90616daf9bbbd6a"
+    },
+    {
+      "file": "80x24-light-24-expert-prd-result.png",
+      "sha256": "efa2cf8e15e94ea1bd1872939cffbe7fbcb5cacfe855b0699f5d7934ac9297b1"
+    },
+    {
+      "file": "80x24-light-24-guided-prd-result.png",
+      "sha256": "081ac8e0ca3bd922c03db44a2eb7521a7be390914f03b51adc817967b975c617"
+    },
+    {
+      "file": "80x24-mono-19-tournament-now-what.png",
+      "sha256": "481121309ca65c3f94f794eaf51fd81136e126fb2e1b080ab21ca796c8b66c53"
+    },
+    {
+      "file": "80x24-mono-20-chained-blow-it-up-now-what.png",
+      "sha256": "937c19a326ba1eb9131588843438ec74013c913b4f92f9134172a349c1e59350"
+    },
+    {
+      "file": "80x24-mono-21-guided-start.png",
+      "sha256": "dee215d47f007cabfac2d53a2df79dbaa5f8b26e2db5d2ed99f419e154ebb37b"
+    },
+    {
+      "file": "80x24-mono-21-guided-build.png",
+      "sha256": "9ff4600e87f059dd657a4edc48bdaf3d2c1444297d482545e5e3dd34721001f6"
+    },
+    {
+      "file": "80x24-mono-21-guided-input.png",
+      "sha256": "ea700147b3811344191d4b909cdb303f256950b743bb80255c7b0a2ba5bc396c"
+    },
+    {
+      "file": "80x24-mono-21-guided-participants.png",
+      "sha256": "bf76ec6a983eac181b75c5f78259033aeb696666653443270f1d1ec819d5e097"
+    },
+    {
+      "file": "80x24-mono-21-guided-break.png",
+      "sha256": "57f5f0eb8463a43f2b9119301053ec3245aa4b7b2a883dca610a9af80418283a"
+    },
+    {
+      "file": "80x24-mono-21-guided-expert.png",
+      "sha256": "f803dee3880a8a3434c04e03423eaab5e5d71ad68d5f46a8bc2db7df7a697dba"
+    },
+    {
+      "file": "80x24-mono-21-guided-offer.png",
+      "sha256": "3806e1a2be153d4a27c25aa5af57218b56f5a2d6a00f16f76955b78487edc493"
+    },
+    {
+      "file": "80x24-mono-23-guided-tournament-result.png",
+      "sha256": "d97ae1ce96fe584ad3ceafcd5d9d82ae7c8bc660b2e822bcef670a74776ca027"
+    },
+    {
+      "file": "80x24-mono-23-expert-tournament-result.png",
+      "sha256": "23caba9d7a922259ed0a9ae50e9bf7237babaecaac00beb9c10c4d0e28725816"
+    },
+    {
+      "file": "80x24-mono-23-guided-attack-result.png",
+      "sha256": "937c19a326ba1eb9131588843438ec74013c913b4f92f9134172a349c1e59350"
+    },
+    {
+      "file": "80x24-mono-23-expert-attack-result.png",
+      "sha256": "14ea3ab2c11c7c8f2e28049c22d6a96af18c5b2af10cb20ad3cbd80b355cf88f"
+    },
+    {
+      "file": "80x24-mono-23-expert-nancy-result.png",
+      "sha256": "fa13547bddb89e0cd10d95a2922d9d025915f3bb252ad985c801f50e46acf6b6"
+    },
+    {
+      "file": "80x24-mono-23-guided-nancy-result.png",
+      "sha256": "297be1f945e375fcd19d7f7709f1190154bddd2af87e460b4493fbdbeef41efd"
+    },
+    {
+      "file": "80x24-mono-24-guided-patch-result.png",
+      "sha256": "461700862282642d55062042874adf392bd540cb2705bceadd28f8d4f7762772"
+    },
+    {
+      "file": "80x24-mono-24-expert-patch-result.png",
+      "sha256": "a040397004fff2664e7521ed63055e30733424ff9296a824286f2ecd81d9b8c2"
+    },
+    {
+      "file": "80x24-mono-24-prd-confirmation.png",
+      "sha256": "1291cfcf387b9c6b73c8ea8fd520d5973b6aced3c66ebfc7ab5f528f5cd7a0af"
+    },
+    {
+      "file": "80x24-mono-24-expert-prd-result.png",
+      "sha256": "2b3a99928ae93c1defed63b851d82f7fc7a95b7a053a0bd69fba897999c3a465"
+    },
+    {
+      "file": "80x24-mono-24-guided-prd-result.png",
+      "sha256": "a1f6846aba3998625ac0dff81587e34885434502c59c48b6c15f36488286b162"
+    }
   ],
-  "individual_pngs_reviewed": 45,
-  "result": "All 45 regenerated narrow images viewed in 15 three-theme sheets. Choices, selection markers, prices, help and exit controls remain visible; no new clipping or style regression found."
+  "refusal_screens_reviewed": 12,
+  "palette_screens_reviewed": 12,
+  "result": "All choices, selections, prices, groups, reasons and exits fit. Long descriptions compact with ellipses. Stray composer caret is a known presentation cleanup queued with the theme merge; no action is hidden. All expert Nancy captures now show Saved."
 }

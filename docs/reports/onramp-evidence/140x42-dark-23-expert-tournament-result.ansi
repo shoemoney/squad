@@ -1,32 +1,32 @@
 [2m SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, nano, gemma_26b
 [0mFree models: no charge
 [1m[38;2;224;130;90mernie · FREE        [0m │[1mme · complete
-[0;2midle W0 L0[0m           │  Design an offline shoe marketplace
-[2mn/a tok · n/a       [0m
-[1m[38;2;167;139;250msuper · FREE        [0m [38;2;224;130;90m│[1mTOURNAMENT
-[0;2midle W0 L0[0m           [38;2;224;130;90m│[39m  Complete
-[2mn/a tok · n/a       [0m [38;2;224;130;90m│[39m  The contest has finished.
-[1m[38;2;25;195;154multra · FREE        [0m [38;2;224;130;90m│[39m  Save the result: /save
-[2midle W0 L0[0m           [38;2;224;130;90m│[39m  Champion: @super
-[2mn/a tok · n/a       [0m [38;2;224;130;90m│[39m  Champion's final answer: Reply from super.
-[1m[38;2;91;155;255mlightning · FREE    [0m [38;2;224;130;90m│[39m  Final placements
-[2midle W0 L0[0m           [38;2;224;130;90m│[39m  1. @super
-[2mn/a tok · n/a       [0m [38;2;224;130;90m│[39m  2. @ernie
-[1m[38;2;230;233;239mgemma · FREE        [0m [38;2;224;130;90m│[39m  3. @ultra
-[2midle W0 L0[0m           [38;2;224;130;90m│[39m  4. @nano
-[2mn/a tok · n/a       [0m [38;2;224;130;90m│[39m  5. @gemma_26b
-[1m[38;2;255;79;163mparticle · FREE     [0m [38;2;224;130;90m│[39m  6. @flint
-[2midle W0 L0[0m           [38;2;224;130;90m│[39m  7. @lightning
-[2mn/a tok · n/a       [0m [38;2;224;130;90m│[39m  8. @particle
-[1m[38;2;172;214;76mflint · FREE        [0m [38;2;224;130;90m│[39m  9. @gemma
-[2midle W0 L0[0m           [38;2;224;130;90m│[39m  /save · /export tournament · F7 details
-[2mn/a tok · n/a       [0m [38;2;224;130;90m [39m
-[1m[38;2;0;191;222mnano · FREE         [0m
-[2midle W0 L0[0m
-[2mn/a tok · n/a       [0m
-[1m[38;2;215;161;12mgemma_26b · FREE    [0m
-[2midle W0 L0[0m
-[2mn/a tok · n/a       [0m
+[0;2mready               [0m │  Design an offline shoe marketplace
+[1m[38;2;167;139;250msuper · FREE        [0m
+[2mready               [0m [38;2;224;130;90m│[1mTOURNAMENT
+[38;2;25;195;154multra · FREE        [0m [38;2;224;130;90m│[39m  Complete
+[2mready               [0m [38;2;224;130;90m│[39m  The contest has finished.
+[1m[38;2;91;155;255mlightning · FREE    [0m [38;2;224;130;90m│[39m  Save the result: /save
+[2mready               [0m [38;2;224;130;90m│[39m  Champion: @super
+[1m[38;2;230;233;239mgemma · FREE        [0m [38;2;224;130;90m│[39m  Champion's final answer: Reply from super.
+[2mready               [0m [38;2;224;130;90m│[39m  Final placements
+[1m[38;2;255;79;163mparticle · FREE     [0m [38;2;224;130;90m│[39m  1. @super
+[2mready               [0m [38;2;224;130;90m│[39m  2. @gemma_26b
+[1m[38;2;172;214;76mflint · FREE        [0m [38;2;224;130;90m│[39m  3. @lightning
+[2mready               [0m [38;2;224;130;90m│[39m  4. @nano
+[1m[38;2;0;191;222mnano · FREE         [0m [38;2;224;130;90m│[39m  5. @ernie
+[2mready               [0m [38;2;224;130;90m│[39m  6. @flint
+[1m[38;2;215;161;12mgemma_26b · FREE    [0m [38;2;224;130;90m│[39m  7. @ultra
+[2mready               [0m [38;2;224;130;90m│[39m  8. @particle
+                     [38;2;224;130;90m│[39m  9. @gemma
+                     [38;2;224;130;90m│[39m  /save · /export tournament · F7 details
+                     [38;2;224;130;90m [39m
+
+
+
+
+
+
 
 
 
@@ -38,5 +38,5 @@ Expert mode on · Ctrl+G restores guidance
 
 [38;2;255;210;63mEsc close
 [39m🏆 Congratulations! super is your champion.
->[b]low it up  [n]ancy  [f]orge  [d]PRD  [r]ematch  [a]sk  [q]uit
-free · Enter choose · Esc leave · $/@/F1 prompt
+>[b]low it up [n]ancy [p]atch [g]rill [f]orge [r]ematch [a]sk [w]rite PRD [q]uit
+Saved · free · Enter choose · Esc leave · $/@/F1 prompt

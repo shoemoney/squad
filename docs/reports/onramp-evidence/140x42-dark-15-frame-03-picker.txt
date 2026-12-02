@@ -1,22 +1,22 @@
 ┏ Squad setup · 3 of 3 · Choose models ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ FREE  no cost; limited and not always reliable                                                                                           ┃
-┃ > [x] ernie          FREE ✓ ok               smartest free one                                                                           ┃
-┃   [x] super          FREE ✓ ok               reads images and video                                                                      ┃
-┃   [x] ultra          FREE ✓ ok               big open model, popular                                                                     ┃
-┃   [x] lightning      FREE ✓ ok               open model, fast                                                                            ┃
-┃   [x] gemma          FREE ✓ ok               Google open model, good chat                                                                ┃
-┃   [x] particle       FREE ✓ ok               new, quick, lightly tested                                                                  ┃
-┃   [x] flint          FREE ✓ ok               built for coding                                                                            ┃
-┃   [x] nano           FREE ✓ ok               open model, small and fast                                                                  ┃
-┃   [x] gemma_26b      FREE ✓ ok               open model, smart                                                                           ┃
+┃ > [x] ernie          FREE ✓ answered         general chat and reasoning                                                                  ┃
+┃   [x] super          FREE ✓ answered         reads images and video                                                                      ┃
+┃   [x] ultra          FREE ✓ answered         large open model                                                                            ┃
+┃   [x] lightning      FREE ✓ answered         open model for chat                                                                         ┃
+┃   [x] gemma          FREE ✓ answered         Google open model for chat                                                                  ┃
+┃   [x] particle       FREE ✓ answered         general chat; lightly tested                                                                ┃
+┃   [x] flint          FREE ✓ answered         built for coding                                                                            ┃
+┃   [x] nano           FREE ✓ answered         small open model                                                                            ┃
+┃   [x] gemma_26b      FREE ✓ answered         open model for chat                                                                         ┃
 ┃ PAID  need credits on your OpenRouter account                                                                                            ┃
-┃   [ ] claude         PAID ○ needs credits    strong general reasoning                                                                    ┃
-┃   [ ] fable          PAID ○ needs credits    built for coding                                                                            ┃
-┃   [ ] openai         PAID ○ needs credits    general chat and reasoning                                                                  ┃
-┃   [ ] gemini         PAID ○ needs credits    reads images, quick replies                                                                 ┃
-┃   [ ] grok           PAID ○ needs credits    general chat and reasoning                                                                  ┃
-┃   [ ] muse           PAID ○ needs credits    open model, creative writing                                                                ┃
-┃   [ ] perplexity     PAID ○ needs credits    searches the web                                                                            ┃
+┃   [ ] claude         PAID ○ needs credits    about $0.002 per reply                                                                      ┃
+┃   [ ] fable          PAID ○ needs credits    about $0.002 per reply                                                                      ┃
+┃   [ ] openai         PAID ○ needs credits    about $0.002 per reply                                                                      ┃
+┃   [ ] gemini         PAID ○ needs credits    about $0.002 per reply                                                                      ┃
+┃   [ ] grok           PAID ○ needs credits    about $0.002 per reply                                                                      ┃
+┃   [ ] muse           PAID ○ needs credits    about $0.002 per reply                                                                      ┃
+┃   [ ] perplexity     PAID ○ needs credits    about $0.027 per reply                                                                      ┃
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
@@ -31,12 +31,12 @@
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
-┃                                                                                                                                          ┃
-┃ ernie  baidu/ernie-5.5-flash-preview:free                                                                                                ┃
-┃ smartest free one. Answered in 5016 ms.                                                                                                  ┃
-┃ Selected 9 of 12 (maximum 12)                                                                                                            ┃
+┃ ernie  OpenRouter ID: baidu/ernie-5.5-flash-preview:free                                                                                 ┃
+┃ general chat and reasoning. Answered in 5016 ms.                                                                                         ┃
+┃ 9 ticked. You can tick up to 12.                                                                                                         ┃
 ┃ Debate judge: ernie (FREE)                                                                                                               ┃
 ┃ Using free models. Have fun, but they are limited and not reliable.                                                                      ┃
+┃ Prices per reply: 500 input + 500 output tokens (about 375 words each).                                                                  ┃
 ┃                                                                                                                                          ┃
 ┃ ↑/↓ Move · Space Tick · f All free · Enter Save and open · r Retry scan · Esc Back · q Quit · ? Help                                     ┃
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

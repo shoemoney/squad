@@ -4,7 +4,7 @@
 │[0m What are you here to do?                                                                                                                 [2m│
 │[0m                                                                                                                                          [2m│
 │[0m [1m[38;2;255;210;63m> 1. [p] Build a plan[0m                                                                                                                    [2m│
-│[0m [2m    Start something new and make it good[0m                                                                                                 [2m│
+│[0m [2m    Compete for the best plan; find risks, fix them, save the PRD[0m                                                                        [2m│
 │[0m   2. [b] Break something                                                                                                                 [2m│
 │[0m [2m    Test, attack or improve what already exists[0m                                                                                          [2m│
 │[0m   3. [c] Just chat                                                                                                                       [2m│
@@ -37,6 +37,6 @@
 │[0m                                                                                                                                          [2m│
 │[0m                                                                                                                                          [2m│
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-[0;1m[38;2;255;210;63m─ Input · To squad · quotes 0 [0;2m──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+[0;1m[38;2;255;210;63m─ Input · To squad [0;2m─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 [0m> [2m@all your question…  ·  F1 help[0m
 [2mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

@@ -1,23 +1,23 @@
 ┏ Squad setup · 3 of 3 · Choose models ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ FREE  no cost; limited and not always reliable                               ┃
-┃   [ ] ernie          FREE ✓ ok               smartest free one               ┃
-┃   [x] super          FREE ✓ ok               reads images and video          ┃
-┃ > [x] ultra          FREE ✓ ok               big open model, popular         ┃
-┃   [ ] lightning      FREE ✓ ok               open model, fast                ┃
-┃   [ ] gemma          FREE ✓ ok               Google open model, good chat    ┃
-┃   [ ] particle       FREE ✓ ok               new, quick, lightly tested      ┃
-┃   [ ] flint          FREE ✓ ok               built for coding                ┃
-┃   [ ] nano           FREE ✓ ok               open model, small and fast      ┃
-┃   [ ] gemma_26b      FREE ✓ ok               open model, smart               ┃
+┃   [ ] ernie          FREE ✓ answered         general chat and reasoning      ┃
+┃   [x] super          FREE ✓ answered         reads images and video          ┃
+┃ > [x] ultra          FREE ✓ answered         large open model                ┃
+┃   [ ] lightning      FREE ✓ answered         open model for chat             ┃
+┃   [ ] gemma          FREE ✓ answered         Google open model for chat      ┃
+┃   [ ] particle       FREE ✓ answered         general chat; lightly tested    ┃
+┃   [ ] flint          FREE ✓ answered         built for coding                ┃
+┃   [ ] nano           FREE ✓ answered         small open model                ┃
+┃   [ ] gemma_26b      FREE ✓ answered         open model for chat             ┃
 ┃ PAID  need credits on your OpenRouter account                                ┃
-┃   [ ] claude         PAID ○ needs credits    strong general reasoning        ┃
-┃   [ ] fable          PAID ○ needs credits    built for coding                ┃
-┃   [ ] openai         PAID ○ needs credits    general chat and reasoning      ┃
-┃ ultra  nvidia/nemotron-3-ultra-550b-a55b:free                                ┃
-┃ big open model, popular. Answered in 360 ms.                                 ┃
-┃ Selected 2 of 12 (maximum 12)                           showing 1–12 of 16 ▼ ┃
+┃   [ ] claude         PAID ○ needs credits    about $0.002 per reply          ┃
+┃   [ ] fable          PAID ○ needs credits    about $0.002 per reply          ┃
+┃ ultra  OpenRouter ID: nvidia/nemotron-3-ultra-550b-a55b:free                 ┃
+┃ large open model. Answered in 359 ms.                                        ┃
+┃ 2 ticked. You can tick up to 12. 5 more models below ↓                       ┃
 ┃ ernie will judge debates; it is not in the room (FREE)                       ┃
 ┃ Using free models. Have fun, but they are limited and not reliable.          ┃
+┃ Prices per reply: 500 input + 500 output tokens (about 375 words each).      ┃
 ┃                                                                              ┃
 ┃ ↑/↓ Move · Space Tick · f All free · Enter Save and open · r Retry scan      ┃
 ┃ Esc Back · q Quit · ? Help                                                   ┃

@@ -1,42 +1,42 @@
 🏆 Congratulations! super is your champion.
 Saved to design-an-offline-sh-1.md
+Saved so far: plan
 Now what?
 
-> 1. [b] Blow it up 💣 · free
-    Everyone attacks the plan; keep the holes that survive
-  2. [n] Negative Nancy · free
-    3 attack rounds, revise, then 3 more
-  3. [f] Forge it · free
-    Merge the best of every entry into one plan
-  4. [d] Turn it into a PRD · free
-    Work backwards from the plan to a build spec
-  5. [r] Rematch · free
-    Same prompt, same models, run it again
-  6. [a] Ask the champion · free
-    One-on-one chat about the plan
-  7. [q] I'm leaving with my winner as is
+Keep going
+> 1. [b] Blow it up 💣 · free: Everyone attacks the plan; keep the holes that survive
+  2. [n] Negative Nancy · free: Every model lists why it fails; revise, repeat
+  3. [p] Patch the holes · free: No surviving findings yet. Run an attack, write the PRD, or leave.
+  4. [g] Grill the plan · free: Cross-examine the current final plan
+  5. [f] Forge it · free: Merge all final accepted entries
+  6. [r] Rematch · free: Same prompt, same models, run it again
+  7. [a] Ask the champion · free: One-on-one chat about the plan
+
+Finish
+  8. [w] Write the PRD · free: Turn everything so far into a build spec and save it
+  9. [q] I'm leaving with my winner as is
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 ↑/↓ j/k · number/letter · Enter · Esc leave
 $ / @ / F1 / palette: normal prompt; result kept
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

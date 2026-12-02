@@ -1,32 +1,32 @@
  SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, nano, gemma_26b
 Free models: no charge
 ernie · FREE         │me · complete
-idle W0 L0           │  Design an offline shoe marketplace
-n/a tok · n/a
-super · FREE         │TOURNAMENT
-idle W0 L0           │  Complete
-n/a tok · n/a        │  The contest has finished.
-ultra · FREE         │  Save the result: /save
-idle W0 L0           │  Champion: @super
-n/a tok · n/a        │  Champion's final answer: Reply from super.
-lightning · FREE     │  Final placements
-idle W0 L0           │  1. @super
-n/a tok · n/a        │  2. @ernie
-gemma · FREE         │  3. @ultra
-idle W0 L0           │  4. @nano
-n/a tok · n/a        │  5. @gemma_26b
-particle · FREE      │  6. @flint
-idle W0 L0           │  7. @lightning
-n/a tok · n/a        │  8. @particle
-flint · FREE         │  9. @gemma
-idle W0 L0           │  /save · /export tournament · F7 details
-n/a tok · n/a
-nano · FREE
-idle W0 L0
-n/a tok · n/a
-gemma_26b · FREE
-idle W0 L0
-n/a tok · n/a
+ready                │  Design an offline shoe marketplace
+super · FREE
+ready                │TOURNAMENT
+ultra · FREE         │  Complete
+ready                │  The contest has finished.
+lightning · FREE     │  Save the result: /save
+ready                │  Champion: @super
+gemma · FREE         │  Champion's final answer: Reply from super.
+ready                │  Final placements
+particle · FREE      │  1. @super
+ready                │  2. @gemma_26b
+flint · FREE         │  3. @lightning
+ready                │  4. @nano
+nano · FREE          │  5. @ernie
+ready                │  6. @flint
+gemma_26b · FREE     │  7. @ultra
+ready                │  8. @particle
+                     │  9. @gemma
+                     │  /save · /export tournament · F7 details
+
+
+
+
+
+
+
 
 
 
@@ -38,5 +38,5 @@ Expert mode on · Ctrl+G restores guidance
 
 Esc close
 🏆 Congratulations! super is your champion.
->[b]low it up  [n]ancy  [f]orge  [d]PRD  [r]ematch  [a]sk  [q]uit
-free · Enter choose · Esc leave · $/@/F1 prompt
+>[b]low it up [n]ancy [p]atch [g]rill [f]orge [r]ematch [a]sk [w]rite PRD [q]uit
+Saved · free · Enter choose · Esc leave · $/@/F1 prompt

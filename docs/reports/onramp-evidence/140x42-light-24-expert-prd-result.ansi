@@ -1,0 +1,42 @@
+[38;2;89;89;89m SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, nano, gemma_26b
+[39mFree models: no charge
+[1m[38;2;157;70;28mernie · FREE        [0m [38;2;157;70;28m│[39m  verification steps.
+[38;2;89;89;89mready               [39m [38;2;157;70;28m│[39m  [1mStarting point:[0m Not stated.
+[1m[38;2;105;77;175msuper · FREE        [0m [38;2;157;70;28m│[39m  [1mOverview[0m
+[38;2;89;89;89mready               [39m [38;2;157;70;28m│[39m  A hosted public page with alerts.
+[38;2;89;89;89m28 tok · $0.000     [39m [38;2;157;70;28m│[39m  [1mDefinition of done[0m
+[1m[38;2;0;117;91multra · FREE        [0m [38;2;157;70;28m│[39m  • D1 — Public page is reachable (verified by: HTTP request; support: 9)
+[38;2;89;89;89mready               [39m [38;2;157;70;28m│[39m  • D2 — Outage alerts reach operators (verified by: Simulated outage; support: 9)
+[1m[38;2;39;96;183mlightning · FREE    [0m [38;2;157;70;28m│[39m  • D3 — History persists after restart (verified by: Restart test; support: 9)
+[38;2;89;89;89mready               [39m [38;2;157;70;28m│[39m  [1mDependency order[0m
+[1m[38;2;97;99;104mgemma · FREE        [0m [38;2;157;70;28m│[39m  [1mCritical path:[0m M1.P1.L1 → M2.P1.L1
+[38;2;89;89;89mready               [39m [38;2;157;70;28m│[39m  [1mCan run in parallel:[0m level 1: M1.P1.L1 · level 2: M2.P1.L1
+[1m[38;2;161;53;103mparticle · FREE     [0m [38;2;157;70;28m│[39m  [1mMilestones[0m
+[38;2;89;89;89mready               [39m [38;2;157;70;28m│[39m  [1mM1 — Foundation[0m
+[1m[38;2;84;110;0mflint · FREE        [0m [38;2;157;70;28m│[39m  [1mGoal:[0m Serve status
+[38;2;89;89;89mready               [39m [38;2;157;70;28m│[39m  [1mServes:[0m D1
+[1m[38;2;0;111;131mnano · FREE         [0m [38;2;157;70;28m│[39m  [1mPhase M1.P1 — Build[0m
+[38;2;89;89;89mready               [39m [38;2;157;70;28m│[39m  • [ ] M1.P1.L1 — Deploy the public status page (owner: Developer; needs: Host available; after: ; done: D1; risk:
+[1m[38;2;127;93;0mgemma_26b · FREE    [0m [38;2;157;70;28m│[39m  Host outage)
+[38;2;89;89;89mready               [39m [38;2;157;70;28m│[39m  [1mM2 — Alerts[0m
+                     [38;2;157;70;28m│[39m  [1mGoal:[0m Notify operators
+                     [38;2;157;70;28m│[39m  [1mServes:[0m D2
+                     [38;2;157;70;28m│[39m  [1mPhase M2.P1 — Notify[0m
+                     [38;2;157;70;28m│[39m  • [ ] M2.P1.L1 — Deliver outage alerts (owner: Operator; needs: Page available; after: M1.P1.L1; done: D2; risk:
+                     [38;2;157;70;28m│[39m  Delivery failure)
+                     [38;2;157;70;28m│[39m  [1mAppendix[0m
+                     [38;2;157;70;28m│[39m  [1mChecks[0m
+                     [38;2;157;70;28m│[39m  • Every line maps to DoD: true
+                     [38;2;157;70;28m│[39m  • Every DoD item served: false
+                     [38;2;157;70;28m│[39m  • No missing dependency: true
+                     [38;2;157;70;28m│[39m  • No dependency cycle: true
+                     [38;2;157;70;28m│[39m  • Uncovered DoD: D3
+                     [38;2;157;70;28m│[39m  PRD saved to /tmp/squad-reference-evidence-resume-99v_wjqw/case-116/data/sessions/01a23443-3692-70b8-bb88-
+                     [38;2;157;70;28m│[39m  d05b02ffc146/exports/prd-status-page-01a23443-6682-726f-b90d-d38846419b10.md
+                     [38;2;157;70;28m│[39m  /save · /export bass_ackwards_prd
+                     [38;2;157;70;28m [39m
+[1m[38;2;138;86;0mbass_ackwards_prd · Complete · Saved spec available[0m
+[38;2;138;86;0m/save · /export bass_ackwards_prd · Esc dismiss[39m
+PRD saved: design-an-offline-sh-1-prd.md
+>[b]low it up [n]ancy [w]rite PRD [p]atch [g]rill [f]orge [r]ematch [a]sk [q]uit
+Saved · free · Enter choose · Esc leave · $/@/F1 prompt

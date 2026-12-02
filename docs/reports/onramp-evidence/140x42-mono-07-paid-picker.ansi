@@ -1,22 +1,22 @@
-[1m┏[7m Squad setup · 3 of 3 · Choose models [0;1m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+[1m┏ Squad setup · 3 of 3 · Choose models ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃[0m [1mFREE[0;2m  no cost; limited and not always reliable[0m                                                                                           [1m┃
-┃[0m [7m> [x] ernie          FREE ✓ ok               smartest free one                                                                          [0m [1m┃
-┃[0m   [x] [1msuper          FREE[0m [1m✓ ok               [0;2mreads images and video[0m                                                                      [1m┃
-┃[0m   [x] [1multra          FREE[0m [1m✓ ok               [0;2mbig open model, popular[0m                                                                     [1m┃
-┃[0m   [x] [1mlightning      FREE[0m [1m✓ ok               [0;2mopen model, fast[0m                                                                            [1m┃
-┃[0m   [x] [1mgemma          FREE[0m [1m✓ ok               [0;2mGoogle open model, good chat[0m                                                                [1m┃
-┃[0m   [x] [1mparticle       FREE[0m [1m✓ ok               [0;2mnew, quick, lightly tested[0m                                                                  [1m┃
-┃[0m   [x] [1mflint          FREE[0m [1m✓ ok               [0;2mbuilt for coding[0m                                                                            [1m┃
-┃[0m   [x] [1mnano           FREE[0m [1m✓ ok               [0;2mopen model, small and fast[0m                                                                  [1m┃
-┃[0m   [x] [1mgemma_26b      FREE[0m [1m✓ ok               [0;2mopen model, smart[0m                                                                           [1m┃
+┃[0m [7m> [x] ernie          FREE ✓ answered         general chat and reasoning                                                                 [0m [1m┃
+┃[0m   [x] [1msuper          FREE[0m [1m✓ answered         [0;2mreads images and video[0m                                                                      [1m┃
+┃[0m   [x] [1multra          FREE[0m [1m✓ answered         [0;2mlarge open model[0m                                                                            [1m┃
+┃[0m   [x] [1mlightning      FREE[0m [1m✓ answered         [0;2mopen model for chat[0m                                                                         [1m┃
+┃[0m   [x] [1mgemma          FREE[0m [1m✓ answered         [0;2mGoogle open model for chat[0m                                                                  [1m┃
+┃[0m   [x] [1mparticle       FREE[0m [1m✓ answered         [0;2mgeneral chat; lightly tested[0m                                                                [1m┃
+┃[0m   [x] [1mflint          FREE[0m [1m✓ answered         [0;2mbuilt for coding[0m                                                                            [1m┃
+┃[0m   [x] [1mnano           FREE[0m [1m✓ answered         [0;2msmall open model[0m                                                                            [1m┃
+┃[0m   [x] [1mgemma_26b      FREE[0m [1m✓ answered         [0;2mopen model for chat[0m                                                                         [1m┃
 ┃[0m [1mPAID[0;2m  each message is charged to your OpenRouter credits[0m                                                                                 [1m┃
-┃[0m   [ ] [1mclaude         PAID[0m [1m✓ ok               [0;2mstrong general reasoning[0m                                                                    [1m┃
-┃[0m   [ ] [1mfable          PAID[0m [1m✓ ok               [0;2mbuilt for coding[0m                                                                            [1m┃
-┃[0m   [ ] [1mopenai         PAID[0m [1m✓ ok               [0;2mgeneral chat and reasoning[0m                                                                  [1m┃
-┃[0m   [ ] [1mgemini         PAID[0m [1m✓ ok               [0;2mreads images, quick replies[0m                                                                 [1m┃
-┃[0m   [ ] [1mgrok           PAID[0m [1m✓ ok               [0;2mgeneral chat and reasoning[0m                                                                  [1m┃
-┃[0m   [ ] [1mmuse           PAID[0m [1m✓ ok               [0;2mopen model, creative writing[0m                                                                [1m┃
-┃[0m   [ ] [1mperplexity     PAID[0m [1m✓ ok               [0;2msearches the web[0m                                                                            [1m┃
+┃[0m   [ ] [1mclaude         PAID[0m [1m✓ answered         [0;2mabout $0.002 per reply[0m                                                                      [1m┃
+┃[0m   [ ] [1mfable          PAID[0m [1m✓ answered         [0;2mabout $0.002 per reply[0m                                                                      [1m┃
+┃[0m   [ ] [1mopenai         PAID[0m [1m✓ answered         [0;2mabout $0.002 per reply[0m                                                                      [1m┃
+┃[0m   [ ] [1mgemini         PAID[0m [1m✓ answered         [0;2mabout $0.002 per reply[0m                                                                      [1m┃
+┃[0m   [ ] [1mgrok           PAID[0m [1m✓ answered         [0;2mabout $0.002 per reply[0m                                                                      [1m┃
+┃[0m   [ ] [1mmuse           PAID[0m [1m✓ answered         [0;2mabout $0.002 per reply[0m                                                                      [1m┃
+┃[0m   [ ] [1mperplexity     PAID[0m [1m✓ answered         [0;2mabout $0.027 per reply[0m                                                                      [1m┃
 ┃[0m                                                                                                                                          [1m┃
 ┃[0m                                                                                                                                          [1m┃
 ┃[0m                                                                                                                                          [1m┃
@@ -31,12 +31,12 @@
 ┃[0m                                                                                                                                          [1m┃
 ┃[0m                                                                                                                                          [1m┃
 ┃[0m                                                                                                                                          [1m┃
-┃[0m                                                                                                                                          [1m┃
-┃[0m [1mernie[0;2m  baidu/ernie-5.5-flash-preview:free[0m                                                                                                [1m┃
-┃[0m smartest free one. Answered in 365 ms.                                                                                                   [1m┃
-┃[0m [1mSelected 9 of 12 (maximum 12)[0m                                                                                                            [1m┃
+┃[0m [1mernie[0;2m  OpenRouter ID: baidu/ernie-5.5-flash-preview:free[0m                                                                                 [1m┃
+┃[0m general chat and reasoning. Answered in 366 ms.                                                                                          [1m┃
+┃[0m [1m9 ticked. You can tick up to 12.[0m                                                                                                         [1m┃
 ┃[0m [2mDebate judge: ernie (FREE)[0m                                                                                                               [1m┃
 ┃[0m [2mUsing free models. Have fun, but they are limited and not reliable.[0m                                                                      [1m┃
+┃[0m [2mPrices per reply: 500 input + 500 output tokens (about 375 words each).[0m                                                                  [1m┃
 ┃[0m                                                                                                                                          [1m┃
 ┃[0m [1m↑/↓[0m Move[2m · [0;1mSpace[0m Tick[2m · [0;1mf[0m All free[2m · [0;1mEnter[0m Save and open[2m · [0;1mr[0m Retry scan[2m · [0;1mEsc[0m Back[2m · [0;1mq[0m Quit[2m · [0;1m?[0m Help                                     [1m┃
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

@@ -1,22 +1,22 @@
 ┏ Squad setup · 3 of 3 · Choose models ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ FREE  no cost; limited and not always reliable                                                                                           ┃
-┃   [ ] ernie          FREE ✗ not found        smartest free one                                                                           ┃
-┃ > [x] super          FREE ✓ ok               reads images and video                                                                      ┃
-┃   [ ] ultra          FREE ✗ not found        big open model, popular                                                                     ┃
-┃   [x] lightning      FREE ✓ ok               open model, fast                                                                            ┃
-┃   [ ] gemma          FREE ✗ not found        Google open model, good chat                                                                ┃
-┃   [ ] particle       FREE ✗ not found        new, quick, lightly tested                                                                  ┃
-┃   [ ] flint          FREE ✗ not found        built for coding                                                                            ┃
-┃   [ ] nano           FREE ✗ not found        open model, small and fast                                                                  ┃
-┃   [ ] gemma_26b      FREE ✗ not found        open model, smart                                                                           ┃
+┃   [ ] ernie          FREE ✗ not found        OpenRouter has no model by this name any more.                                              ┃
+┃ > [x] super          FREE ✓ answered         reads images and video                                                                      ┃
+┃   [ ] ultra          FREE ✗ not found        OpenRouter has no model by this name any more.                                              ┃
+┃   [x] lightning      FREE ✓ answered         open model for chat                                                                         ┃
+┃   [ ] gemma          FREE ✗ not found        OpenRouter has no model by this name any more.                                              ┃
+┃   [ ] particle       FREE ✗ not found        OpenRouter has no model by this name any more.                                              ┃
+┃   [ ] flint          FREE ✗ not found        OpenRouter has no model by this name any more.                                              ┃
+┃   [ ] nano           FREE ✗ not found        OpenRouter has no model by this name any more.                                              ┃
+┃   [ ] gemma_26b      FREE ✗ not found        OpenRouter has no model by this name any more.                                              ┃
 ┃ PAID  need credits on your OpenRouter account                                                                                            ┃
-┃   [ ] claude         PAID ○ needs credits    strong general reasoning                                                                    ┃
-┃   [ ] fable          PAID ○ needs credits    built for coding                                                                            ┃
-┃   [ ] openai         PAID ○ needs credits    general chat and reasoning                                                                  ┃
-┃   [ ] gemini         PAID ○ needs credits    reads images, quick replies                                                                 ┃
-┃   [ ] grok           PAID ○ needs credits    general chat and reasoning                                                                  ┃
-┃   [ ] muse           PAID ○ needs credits    open model, creative writing                                                                ┃
-┃   [ ] perplexity     PAID ○ needs credits    searches the web                                                                            ┃
+┃   [ ] claude         PAID ○ needs credits    about $0.002 per reply                                                                      ┃
+┃   [ ] fable          PAID ○ needs credits    about $0.002 per reply                                                                      ┃
+┃   [ ] openai         PAID ○ needs credits    about $0.002 per reply                                                                      ┃
+┃   [ ] gemini         PAID ○ needs credits    about $0.002 per reply                                                                      ┃
+┃   [ ] grok           PAID ○ needs credits    about $0.002 per reply                                                                      ┃
+┃   [ ] muse           PAID ○ needs credits    about $0.002 per reply                                                                      ┃
+┃   [ ] perplexity     PAID ○ needs credits    about $0.027 per reply                                                                      ┃
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
@@ -30,13 +30,13 @@
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
-┃                                                                                                                                          ┃
-┃ super  nvidia/nemotron-3.5-super-vl:free                                                                                                 ┃
-┃ reads images and video. Answered in 360 ms.                                                                                              ┃
-┃ Selected 2 of 12 (maximum 12)                                                                                                            ┃
+┃ super  OpenRouter ID: nvidia/nemotron-3.5-super-vl:free                                                                                  ┃
+┃ reads images and video. Answered in 361 ms.                                                                                              ┃
+┃ 2 ticked. You can tick up to 12.                                                                                                         ┃
 ┃ Using free models. Have fun, but they are limited and not reliable.                                                                      ┃
 ┃ Chat works with two. Tournaments need three entrants;                                                                                    ┃
 ┃ judged debates need two speakers and a separate third model.                                                                             ┃
+┃ Prices per reply: 500 input + 500 output tokens (about 375 words each).                                                                  ┃
 ┃                                                                                                                                          ┃
 ┃ ↑/↓ Move · Space Tick · f All free · Enter Save and open · r Retry scan · Esc Back · q Quit · ? Help                                     ┃
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

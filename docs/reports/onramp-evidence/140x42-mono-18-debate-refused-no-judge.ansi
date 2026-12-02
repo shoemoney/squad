@@ -1,21 +1,7 @@
-debate · Failed
-Saved to debate-partial-1.md
-A debate needs a judge that is not debating.
-Draft kept for editing.▶ Chat: edit the draft, then Enter Send.Models: /models then Enter to retry the scan.Credits:
-openrouter.ai/credits.Esc Dismiss · Ctrl+C Quit
-> @super @lightning
-Now what?
 
-[1;7m> 1. [r] Retry · free[0m
-[2m    Same prompt, same models, run it again[0m
-  2. [m] Change models
-[2m    Open the model picker[0m
-  3. [s] Save what exists
-[2m    Retry saving the result to disk[0m
-  4. [q] Leave with what exists
+ Request cannot start as configured
 
-↑/↓ j/k · number/letter · Enter · Esc leave
-$ / @ / F1 / palette: normal prompt; result kept
+ A debate needs a judge that is not debating. Add a third model with /models. Eligible judges: 0; required: 1 for 2 debaters.
 
 
 
@@ -39,4 +25,18 @@ $ / @ / F1 / palette: normal prompt; result kept
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+ > 1. Choose different models
+   Esc. Cancel; keep the draft
+ ↑/↓ select · Enter choose · PgUp/PgDn details · Esc cancel · Ctrl+C exit
 

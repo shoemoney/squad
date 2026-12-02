@@ -1,63 +1,31 @@
 {
-  "source_head": "e5d132cfcfc59dbc78d8d393c630084d2c0753d8",
-  "branch": "integration/v0.8.0",
-  "stage_one": {
-    "source": "41276b3e",
-    "exit": 0,
-    "passed": 2633,
-    "failed": 0,
-    "ignored": 14,
-    "summary_groups": 370
-  },
-  "final_gate": {
-    "exit": 0,
-    "passed": 2671,
-    "failed": 0,
-    "ignored": 15,
-    "summary_groups": 374
-  },
-  "build_jobs": 6,
-  "test_parallelism": "default; RUST_TEST_THREADS unset",
-  "snapshot_updating": false,
-  "cleared_environment": [
-    "NO_COLOR",
-    "COLORTERM",
-    "SQUAD_THEME",
-    "COLORFGBG"
-  ],
-  "build_environment": {
-    "CARGO_PROFILE_DEV_DEBUG": "0",
-    "CARGO_PROFILE_TEST_DEBUG": "0",
-    "CARGO_INCREMENTAL": "0",
-    "CARGO_NET_OFFLINE": "true"
-  },
-  "command": "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast",
-  "additional_checks": {
-    "scripts/test-setup.sh": 0,
-    "scripts/test-setup-doctor.sh": 0,
-    "shellcheck setup.sh install.sh scripts/*.sh": 0
-  },
+  "rust_source": "b66b2240c923f6f7ed6fd25ca82ff81ab72e73a1",
+  "capture_driver_source": "b218d392",
+  "rust_changes_after_gate": false,
+  "cargo_build_jobs": 6,
+  "test_parallelism": "default",
+  "reported_passed": 2737,
+  "failed": 0,
+  "ignored": 15,
+  "format_clippy_exit": 0,
+  "setup_exit": 0,
+  "doctor_exit": 0,
+  "shellcheck_exit": 0,
+  "provider": "loopback fixtures only",
   "evidence": {
-    "exit": 0,
-    "reached": 402,
-    "total": 402,
-    "pngs": 408,
+    "reached": 492,
+    "total": 492,
+    "pngs": 498,
     "frame_strips": 6,
-    "new_80x24_images_visually_reviewed": 45,
-    "provider_traffic": "loopback fixtures only",
-    "cleanup": {
-      "private_tmux_gone": true,
-      "fixture_exit": -15,
-      "xterm_reaped": true
-    }
-  },
-  "previous_guided_source": "56d03027926228412e03e09ca43be777f410c1da",
-  "previous_guided_gate": {
-    "exit": 0,
-    "passed": 2668,
-    "failed": 0,
-    "ignored": 14,
-    "summary_groups": 374
-  },
-  "memory_verification": "memory-verification.json"
+    "refusal_smoke": {
+      "reached": 12,
+      "exit": 0
+    },
+    "palette_smoke": {
+      "reached": 12,
+      "exit": 0,
+      "provider_calls_added_by_confirmation_reentry": 0
+    },
+    "assembly": "Retained verified cases plus complete affected-case and wide reruns, identical b66b2240 Rust throughout. All six viewports have the same 82 expected cases. See onramp-evidence/resume.json."
+  }
 }

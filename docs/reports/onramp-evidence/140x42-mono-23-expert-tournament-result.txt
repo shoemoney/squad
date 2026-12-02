@@ -1,42 +1,42 @@
  SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, nano, gemma_26b
 Free models: no charge
 ernie · FREE         │me · complete
-idle W0 L0           │  Design an offline shoe marketplace
-n/a tok · n/a
-super · FREE         │TOURNAMENT
-idle W0 L0           │  Complete
-n/a tok · n/a        │  The contest has finished.
-ultra · FREE         │  Save the result: /save
-idle W0 L0           │  Champion: @gemma
-n/a tok · n/a        │  Champion's final answer: Reply from gemma.
-lightning · FREE     │  Final placements
-idle W0 L0           │  1. @gemma
-n/a tok · n/a        │  2. @super
-gemma · FREE         │  3. @ultra
-idle W0 L0           │  4. @ernie
-n/a tok · n/a        │  5. @lightning
-particle · FREE      │  6. @particle
-idle W0 L0           │  7. @nano
-n/a tok · n/a        │  8. @gemma_26b
-flint · FREE         │  9. @flint
-idle W0 L0           │  /save · /export tournament · F7 details
-n/a tok · n/a
-nano · FREE
-idle W0 L0
-n/a tok · n/a
-gemma_26b · FREE
-idle W0 L0
-n/a tok · n/a
+ready                │  Design an offline shoe marketplace
+super · FREE
+ready                │TOURNAMENT
+ultra · FREE         │  Complete
+ready                │  The contest has finished.
+lightning · FREE     │  Save the result: /save
+ready                │  Champion: @nano
+gemma · FREE         │  Champion's final answer: Reply from nano.
+ready                │  Final placements
+particle · FREE      │  1. @nano
+ready                │  2. @flint
+flint · FREE         │  3. @gemma
+ready                │  4. @particle
+nano · FREE          │  5. @gemma_26b
+ready                │  6. @lightning
+gemma_26b · FREE     │  7. @ernie
+ready                │  8. @super
+                     │  9. @ultra
+                     │  /save · /export tournament · F7 details
 
 
 
 
-tournament · Complete · Champion: @gemma · Reply from gemma.
+
+
+
+
+
+
+
+tournament · Complete · Champion: @nano · Reply from nano.
 /save · /export tournament · F7 details · Esc dismiss
 Expert mode on · Ctrl+G restores guidance
 
 
 Esc close
-🏆 Congratulations! gemma is your champion.
->[b]low it up  [n]ancy  [f]orge  [d]PRD  [r]ematch  [a]sk  [q]uit
-free · Enter choose · Esc leave · $/@/F1 prompt
+🏆 Congratulations! nano is your champion.
+>[b]low it up [n]ancy [p]atch [g]rill [f]orge [r]ematch [a]sk [w]rite PRD [q]uit
+Saved · free · Enter choose · Esc leave · $/@/F1 prompt

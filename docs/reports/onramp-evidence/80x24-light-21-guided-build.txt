@@ -19,6 +19,6 @@ Free models: no charge
 │ $ / @ / Ctrl+P / F1: normal prompt · Ctrl+G: expert/guided                   │
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
-─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+─ Input · To squad ─────────────────────────────────────────────────────────────
 > @all your question…  ·  F1 help
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

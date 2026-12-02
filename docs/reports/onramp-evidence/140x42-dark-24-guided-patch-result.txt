@@ -1,0 +1,42 @@
+Champion patched the plan
+Saved to design-an-offline-sh-1-patched.md
+Saved so far: plan, attack, nancy, patched plan, 3 findings
+Now what?
+
+Keep going
+  1. [b] Blow it up 💣 · free: Everyone attacks the plan; keep the holes that survive
+  2. [n] Negative Nancy · free: Every model lists why it fails; revise, repeat
+  3. [p] Patch the holes · free: Rewrite the plan against the findings so far
+  4. [g] Grill the plan · free: Cross-examine the current final plan
+  5. [f] Forge it · free: Merge all final accepted entries
+  6. [r] Rematch · free: Same prompt, same models, run it again
+  7. [a] Ask the champion · free: One-on-one chat about the plan
+
+Finish
+> 8. [w] Write the PRD · free: Turn everything so far into a build spec and save it
+  9. [q] I'm leaving with my patched plan
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+↑/↓ j/k · number/letter · Enter · Esc leave
+$ / @ / F1 / palette: normal prompt; result kept

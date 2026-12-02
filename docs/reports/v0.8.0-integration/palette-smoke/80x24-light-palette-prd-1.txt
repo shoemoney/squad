@@ -1,0 +1,24 @@
+ SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, +2 more
+Free models: no charge
+er┏ Commands ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+re┃ Filter: Write or revise the PRD in a result menu                         ┃
+su┃ > Write or revise the PRD in a result menu                       runs w  ┃
+re┃                                                                          ┃
+ul┃                                                                          ┃
+re┃                                                                          ┃
+li┃                                                                          ┃
+re┃                                                                          ┃
+ge┃                                                                          ┃
+re┃                                                                          ┃
+pa┃                                                                          ┃
+re┃                                                                          ┃
+fl┃                                                                          ┃
+re┃                                                                          ┃
+na┃                                                                          ┃
+re┃ Write or revise the PRD in a result menu                                 ┃
++1┃ Up / Down move · PgUp / PgDn page                                        ┃
+to┃ Enter run / insert · Esc close · 1 of 1                                  ┃
+/s┃                                                                          ┃
+─ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛──
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

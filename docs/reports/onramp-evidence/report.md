@@ -1,10 +1,12 @@
 # On-ramp capture report
 
-Captured product commit `e5d132cfcfc59dbc78d8d393c630084d2c0753d8`. [Complete index](index.md) · [exact input/launch manifest](index.json) · [measurements](measurements.json) · [sanitized local HTTP log](requests.json) · [cleanup](cleanup.json).
+Captured product commit `3a3f8652e2f32393c499ea2cba2375ef468d9776`. [Complete index](index.md) · [exact input/launch manifest](index.json) · [measurements](measurements.json) · [sanitized local HTTP log](requests.json) · [cleanup](cleanup.json).
 
 Reproduce from the repository root with `scripts/onramp-evidence.py`. Requires Python 3, tmux, X11 `DISPLAY=:1`, xterm, xdotool, ImageMagick (`import`, `convert`) and Tesseract. The command checks available memory, builds only squad and mock_openrouter with four jobs, captures the matrix, measures startup four times per condition, and cleans its worktree build artifacts. No release build or full test suite is involved.
 
-This recorded run took **631.4 seconds** (excluding the separately completed build). Build duration is recorded separately in runtime.json when the driver builds; this run reused the explicitly built binaries. The explicit build log is retained separately when --skip-build is used.
+This resumed capture pass took **704.2 seconds** (excluding the separately completed build). Build duration is recorded separately in runtime.json when the driver builds; this run reused the explicitly built binaries. The explicit build log is retained separately when --skip-build is used.
+
+Previously completed narrow cases were retained; all guided and result states and the complete wide matrix were rerun with explicit confirmation/Saved waits. See [resume provenance](resume.json). Product Rust source stayed identical throughout.
 
 ## Measurements
 
@@ -21,12 +23,12 @@ Later-run timings use identical default configurations in isolated homes. Each t
 
 | Condition | Runs | Median seconds to room | Range | Ping requests/run |
 |---|---:|---:|---|---|
-| baseline | 4 | 1.039 | 0.963–1.048 | 0, 0, 0, 0 |
-| cold | 4 | 1.380 | 1.331–1.415 | 10, 10, 10, 10 |
-| warm | 4 | 0.858 | 0.839–0.868 | 0, 0, 0, 0 |
+| baseline | 4 | 1.051 | 1.023–1.056 | 0, 0, 0, 0 |
+| cold | 4 | 1.419 | 1.413–1.425 | 10, 10, 10, 10 |
+| warm | 4 | 0.861 | 0.857–0.864 | 0, 0, 0, 0 |
 
-- Cold added startup time: median **0.366 s**, spread **0.317 to 0.368 s** (4 paired trials). Warm deltas compare a resumed session with a fresh disabled baseline, so they include session initialization differences and cannot isolate ping/cache overhead.
-- Warm added startup time: median **-0.186 s**, spread **-0.196 to -0.099 s** (4 paired trials). Warm deltas compare a resumed session with a fresh disabled baseline, so they include session initialization differences and cannot isolate ping/cache overhead.
+- Cold added startup time: median **0.372 s**, spread **0.362 to 0.390 s** (4 paired trials). Warm deltas compare a resumed session with a fresh disabled baseline, so they include session initialization differences and cannot isolate ping/cache overhead.
+- Warm added startup time: median **-0.188 s**, spread **-0.196 to -0.167 s** (4 paired trials). Warm deltas compare a resumed session with a fresh disabled baseline, so they include session initialization differences and cannot isolate ping/cache overhead.
 
 **Catalog transport is loopback-only.** Explicit SQUAD_TEST_CATALOG_MODELS_URL and SQUAD_TEST_CATALOG_HINTS_URL connect the normal credential-free catalog loader to the fixture. Captures cover successful update, unchanged inventory, failed-fetch fallback and rejected schema. These timings include local catalog/cache work and cannot estimate production internet latency.
 

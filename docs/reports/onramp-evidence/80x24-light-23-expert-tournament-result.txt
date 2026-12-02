@@ -1,24 +1,24 @@
  SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, +2 more
 Free models: no charge
-ernie · FREE     │  Champion's final answer: Reply from flint.
-idle W0 L0       │  Final placements
-super · FREE     │  1. @flint
-idle W0 L0       │  2. @gemma_26b
-ultra · FREE     │  3. @ernie
-idle W0 L0       │  4. @gemma
-lightning · FREE │  5. @ultra
-idle W0 L0       │  6. @lightning
-gemma · FREE     │  7. @particle
-idle W0 L0       │  8. @nano
-particle · FREE  │  9. @super
-idle W0 L0       │  /save · /export tournament · F7 details
+ernie · FREE     │  Champion's final answer: Reply from super.
+ready            │  Final placements
+super · FREE     │  1. @super
+ready            │  2. @particle
+ultra · FREE     │  3. @gemma_26b
+ready            │  4. @ultra
+lightning · FREE │  5. @lightning
+ready            │  6. @ernie
+gemma · FREE     │  7. @gemma
+ready            │  8. @flint
+particle · FREE  │  9. @nano
+ready            │  /save · /export tournament · F7 details
 +3 more · scroll
-tournament · Complete · Champion: @flint · Reply from flint.
+tournament · Complete · Champion: @super · Reply from super.
 /save · /export tournament · F7 details · Esc dismiss
 Expert mode on · Ctrl+G restores guidance
 
 
 Esc close
-🏆 Congratulations! flint is your champion.
->[b]low it up  [n]ancy  [f]orge  [d]PRD  [r]ematch  [a]sk  [q]uit
-free · Enter choose · Esc leave · $/@/F1 prompt
+🏆 Congratulations! super is your champion.
+>[b]low it up [n]ancy [p]atch [g]rill [f]orge [r]ematch [a]sk [w]rite PRD [q]uit
+Saved · free · Enter choose · Esc leave · $/@/F1 prompt

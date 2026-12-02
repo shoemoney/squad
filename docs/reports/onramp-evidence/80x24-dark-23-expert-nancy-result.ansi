@@ -1,24 +1,24 @@
 [2m SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, +2 more
 [0mFree models: no charge
 [1m[38;2;224;130;90mernie · FREE    [0m [38;2;224;130;90m│[39mRequire authenticated requests, staged rollout, capacity
-[2midle W0 L0[0m       [38;2;224;130;90m│[39mchecks and a named operator before release.
+[2mready           [0m [38;2;224;130;90m│[39mchecks and a named operator before release.
 [1m[38;2;167;139;250msuper · FREE    [0m [38;2;224;130;90m│[39m
-[2midle W0 L0[0m       [38;2;224;130;90m│[39mWhat the revision fixed
+[2mready           [0m [38;2;224;130;90m│[39mWhat the revision fixed
 [1m[38;2;25;195;154multra · FREE    [0m [38;2;224;130;90m│[39m- R1 · addressed: The full revision now requires an explicit
-[2midle W0 L0[0m       [38;2;224;130;90m│[39mrelease check.
+[2mready           [0m [38;2;224;130;90m│[39mrelease check.
 [1m[38;2;91;155;255mlightning · FREE[0m [38;2;224;130;90m│[39m
-[2midle W0 L0[0m       [38;2;224;130;90m│[39m1 failure reason remains. Review the findings before using the
+[2mready           [0m [38;2;224;130;90m│[39m1 failure reason remains. Review the findings before using the
 [1m[38;2;230;233;239mgemma · FREE    [0m [38;2;224;130;90m│[39mrevised plan.
-[2midle W0 L0[0m       [38;2;224;130;90m│[39mSaved report:
-[1m[38;2;255;79;163mparticle · FREE [0m [38;2;224;130;90m│[39m/tmp/squad-onramp-zkcx1bzp/case-101/data/sessions/01a2322a-a31
-[2midle W0 L0[0m       [38;2;224;130;90m│[39m2-733b-b871-70cebdad77ac/results/01a2322a-bd05-75f1-b71e-413e6
-[1m[38;2;172;214;76mflint · FREE    [0m [38;2;224;130;90m│[39mde26646-nancy.md
-[2midle W0 L0[0m       [38;2;224;130;90m│[39mNext: > /save keep result · /export negative_nancy full
+[2mready           [0m [38;2;224;130;90m│[39mSaved report:
+[1m[38;2;255;79;163mparticle · FREE [0m [38;2;224;130;90m│[39m/tmp/squad-reference-evidence-resume-99v_wjqw/case-3/data/sess
+[2mready           [0m [38;2;224;130;90m│[39mions/01a2343a-5b84-7554-872c-e93887d674b2/results/01a2343a-75e
+[1m[38;2;172;214;76mflint · FREE    [0m [38;2;224;130;90m│[39m5-7400-a6f8-1f2c1103c6e2-nancy.md
+[2mready           [0m [38;2;224;130;90m│[39mNext: > /save keep result · /export negative_nancy full
 [1m[38;2;0;191;222mnano · FREE     [0m [38;2;224;130;90m│[39mevidence · /quit leave
-[2midle W0 L0[0m       [38;2;224;130;90m│[39m  /save · /export negative_nancy · F7 details
+[2mready           [0m [38;2;224;130;90m│[39m  /save · /export negative_nancy · F7 details
 [38;2;255;210;63m+1 more · scroll[39m [38;2;224;130;90m [39m
 [1m[38;2;255;210;63mnegative_nancy · Complete · 1 failure reason remains. Review the findings…[0m
 [38;2;255;210;63m/save · /export negative_nancy · F7 details · Esc dismiss[39m
 negative nancy · Complete
->[b]low it up  [n]ancy  [p]atch  [f]orge  [d]PRD  [r]ematch  [a]sk  [q]uit
-free · Enter choose · Esc leave · $/@/F1 prompt
+[b]low it up [n]ancy >[p]atch [g]rill [f]orge [r]ematch [a]sk [w]rite PRD [q]uit
+Saved · free · Enter choose · Esc leave · $/@/F1 prompt

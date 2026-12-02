@@ -1,24 +1,24 @@
  SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, +2 more
 Free models: no charge
 ernie · FREE     |gemma_26b · complete
-idle W0 L0       |  Reply from gemma_26b.
+ready            |  Reply from gemma_26b.
 super · FREE     |
-idle W0 L0       |CHOOSE YOUR DEBATE BROS
-ultra · FREE     │Select: @ernie @super · names only · Esc to cancel
-idle W0 L0       │Adding text sends an ordinary message; quotes are not picks.
+ready            |CHOOSE YOUR DEBATE BROS
+ultra · FREE     |Select: @ernie @super · names only · Esc to cancel
+ready            |Adding text sends an ordinary message; quotes are not picks.
 lightning · FREE |pick pending
-idle W0 L0       |▸ @ernie · answered · eligible
+ready            |▸ @ernie · answered · eligible
 gemma · FREE     |▸ @super · answered · eligible
-idle W0 L0       |▸ @ultra · answered · eligible
+ready            |▸ @ultra · answered · eligible
 particle · FREE  |▸ @lightning · answered · eligible
-idle W0 L0       |▸ @gemma · answered · eligible
+ready            |▸ @gemma · answered · eligible
 flint · FREE     │▸ @particle · answered · eligible
-idle W0 L0       │▸ @flint · answered · eligible
+ready            │▸ @flint · answered · eligible
 nano · FREE      │▸ @nano · answered · eligible
-idle W0 L0       │▸ @gemma_26b · answered · eligible
+ready            │▸ @gemma_26b · answered · eligible
 +1 more · scroll
 debate · waiting for you · Choose participants
-Choose 2: @ernie @super @ultra @lightning @gemma @particle @flint @nano…
-─ Input · To squad · Pick: choose two of 9 · quotes 0 ──────────────────────────
+Choose 2 @names from the answers above; Enter sends, Esc cancels. · F1 help
+─ Input · To squad · Pick: choose two of 9 ─────────────────────────────────────
 > @all your question…  ·  F1 help
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
