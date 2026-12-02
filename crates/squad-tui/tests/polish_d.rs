@@ -665,3 +665,30 @@ async fn theme_switch_recolours_retained_report_rows_like_a_fresh_frame() {
     assert_ne!(&old, expected);
     assert_eq!(actual, expected);
 }
+
+#[test]
+fn late_automatic_background_change_uses_the_same_full_repaint_path() {
+    let mut caps = TerminalCaps::resolve(|_| None, false, (98, 24).into()).unwrap();
+    caps.color = squad_tui::fx::ColorTier::TrueColor;
+    caps.available_color = squad_tui::fx::ColorTier::TrueColor;
+    let mut a = App::new(caps);
+    a.theme_manual = false;
+    a.redraw = false;
+    a.handle(
+        Event::Key(KeyEvent::new(KeyCode::Char(']'), KeyModifiers::ALT)),
+        Duration::ZERO,
+    );
+    for ch in "11;rgb:ffff/ffff/ffff".chars() {
+        a.handle(
+            Event::Key(KeyEvent::new(KeyCode::Char(ch), KeyModifiers::NONE)),
+            Duration::ZERO,
+        );
+    }
+    a.handle(
+        Event::Key(KeyEvent::new(KeyCode::Char('g'), KeyModifiers::CONTROL)),
+        Duration::ZERO,
+    );
+    assert!(a.input.text().is_empty());
+    assert_eq!(a.theme.mode(), squad_tui::fx::ThemeMode::Light);
+    assert!(a.redraw);
+}

@@ -1422,8 +1422,7 @@ impl App {
         let mut caps = self.fx.caps().clone();
         caps.apply_background(self.terminal_replies.background);
         if !self.theme_manual && caps.theme != self.theme.mode() {
-            self.theme = crate::theme::Theme::with_mode(caps.color, caps.theme);
-            self.dirty = true;
+            self.apply_theme_switch(crate::theme::Theme::with_mode(caps.color, caps.theme));
         }
         for event in events {
             self.handle_filtered(event, now);

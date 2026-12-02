@@ -92,7 +92,7 @@ impl Picker {
 impl App {
     /// Invalidate the terminal's diff buffer on every palette transaction step.
     /// The existing redraw path clears and paints the whole next frame.
-    fn apply_theme_switch(&mut self, theme: Theme) {
+    pub(crate) fn apply_theme_switch(&mut self, theme: Theme) {
         self.theme = theme;
         self.composed.invalidate_theme();
         self.redraw = true;
