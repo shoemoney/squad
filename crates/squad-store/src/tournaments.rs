@@ -115,7 +115,10 @@ pub fn decode(
     }
     ranks.sort_by_key(|r| r.forfeited);
     for (i, r) in ranks.iter_mut().enumerate() {
-        r.rank = i as u32 + 1;
+        r.rank = u32::try_from(i)
+            .ok()
+            .and_then(|i| i.checked_add(1))
+            .ok_or_else(|| crate::error::invalid("Stored tournament ranking count overflow"))?;
     }
     Ok(TournamentRanking {
         peer: None,

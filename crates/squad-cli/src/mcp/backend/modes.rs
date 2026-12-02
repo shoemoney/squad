@@ -35,6 +35,17 @@ fn progress_stage(tool: &str, state: &Value, rounds: u32) -> String {
 
 const MAX_FILE: u64 = 1024 * 1024;
 
+// JSON path fields must be lossless and must not ask json! to serialize an
+// arbitrary Path: serde rejects non-Unicode paths, and json! panics on errors.
+fn report_path_text(path: &Path) -> Result<&str, BackendError> {
+    path.to_str().ok_or_else(|| {
+        BackendError::new(
+            ErrorCode::INVALID_REFERENCE,
+            "Could not export report. The report path is not valid UTF-8.",
+        )
+    })
+}
+
 #[cfg(test)]
 fn material(args: &ModeArgs, cwd: &Path, allow: &[PathBuf]) -> Result<String, BackendError> {
     material_with_policy(args, cwd, allow, None)
@@ -321,6 +332,7 @@ impl Backend {
             .map_err(|_| {
                 BackendError::new(ErrorCode::UNAVAILABLE, "Working directory is unavailable.")
             })?;
+        report_path_text(&cwd)?;
         let config = self.config.as_ref().map_err(|_| {
             BackendError::new(ErrorCode::CONFIG_INVALID, "Configuration unavailable.")
         })?;
@@ -694,6 +706,7 @@ impl Backend {
             ));
         }
         let path = dir.join(format!("{contest}.md"));
+        let path_text = report_path_text(&path)?;
         let key = &self
             .config
             .as_ref()
@@ -716,9 +729,9 @@ impl Backend {
             .map_err(|_| {
                 BackendError::new(ErrorCode::UNAVAILABLE, "Could not finish saving report.")
             })?;
-        output["report_path"] = json!(path);
+        output["report_path"] = json!(path_text);
         public_evidence(&mut output, &mut BTreeMap::new());
-        output["options"][0]["call"]["arguments"]["path"] = json!(path);
+        output["options"][0]["call"]["arguments"]["path"] = json!(path_text);
         if let Some(members) = &args.members {
             output["options"][0]["call"]["arguments"]["members"] = json!(members);
         }
@@ -1021,6 +1034,21 @@ impl Drop for Cleanup {
 
 #[cfg(test)]
 mod tests {
+    #[cfg(unix)]
+    #[test]
+    fn report_paths_reject_non_unicode_before_json_serialization() {
+        use std::os::unix::ffi::OsStringExt;
+        let path =
+            std::path::PathBuf::from(std::ffi::OsString::from_vec(b"report-\xff.md".to_vec()));
+        let error = super::report_path_text(&path).unwrap_err();
+        assert_eq!(error.code, squad_protocol::ErrorCode::INVALID_REFERENCE);
+        assert!(error.message.contains("report path is not valid UTF-8"));
+        assert_eq!(
+            super::report_path_text(std::path::Path::new("résumé.md")).unwrap(),
+            "résumé.md"
+        );
+    }
+
     #[test]
     fn help_review_file_limit_tracks_the_file_policy() {
         let cause = format!("Expected a regular UTF-8 file of at most {MAX_FILE} bytes.");

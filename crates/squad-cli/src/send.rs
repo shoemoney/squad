@@ -155,9 +155,13 @@ async fn execute<R: RoomApi>(
                     |id| format!("squad-{}-{id}.md", name.as_str().unwrap_or("contest")),
                 );
                 let path = std::env::current_dir().map_err(io_error)?.join(&filename);
+                let json_path = output
+                    .json
+                    .then(|| crate::export::json_path(&path))
+                    .transpose()?;
                 std::fs::write(&path, markdown).map_err(io_error)?;
                 if output.json {
-                    let mut value = json!({"type":"export.ready","requestId":id,"scope":scope,"filename":filename,"path":path});
+                    let mut value = json!({"type":"export.ready","requestId":id,"scope":scope,"filename":filename,"path":json_path});
                     if let Some(id) = contest_id {
                         value["id"] = json!(id);
                     }

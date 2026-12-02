@@ -14,6 +14,15 @@ use squad_protocol::*;
 use squad_store::{Result, StoreError};
 use std::collections::BTreeMap;
 
+/// SQLite limits are signed and untrusted; reject truncation or negative values
+/// before constructing an executor model from a saved catalog row.
+pub(super) fn catalog_limit(value: i64) -> Result<u32> {
+    u32::try_from(value)
+        .ok()
+        .filter(|v| *v > 0)
+        .ok_or_else(|| invalid("Saved model token limit is outside the supported range"))
+}
+
 /// Reconstruct a persisted reservation without signed casts or overflow.
 pub(super) fn reservation_cost(share: i64, calls: u64, attempts: i64) -> Result<i64> {
     if share < 0 || attempts < 0 {
@@ -574,5 +583,26 @@ mod fee_tests {
             priced.reserved_usd() > 1.0,
             "MCP max_usd checks the cumulative worstCaseUsd, not the rolling hold"
         );
+    }
+}
+
+#[cfg(test)]
+mod catalog_limit_tests {
+    #[test]
+    fn saved_limits_do_not_wrap_signed_or_oversized_values() {
+        for bad in [i64::MIN, -1, 0, i64::from(u32::MAX) + 1, i64::MAX] {
+            assert!(
+                super::catalog_limit(bad)
+                    .unwrap_err()
+                    .to_string()
+                    .contains("model token limit")
+            );
+        }
+        for good in [1, i64::from(u32::MAX)] {
+            assert_eq!(
+                super::catalog_limit(good).unwrap(),
+                u32::try_from(good).unwrap()
+            );
+        }
     }
 }

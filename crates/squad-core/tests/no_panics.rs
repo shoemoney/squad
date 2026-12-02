@@ -279,3 +279,44 @@ fn corrupted_trace_projection_shapes_return_errors() {
         assert!(error.to_string().to_lowercase().contains("trace"));
     }
 }
+
+#[test]
+fn census_lens_rotation_handles_zero_and_hostile_indices() {
+    for pass in [0, 1, 2, u8::MAX] {
+        for index in [0, 1, usize::MAX - 1, usize::MAX] {
+            assert!(!squad_core::orchestrator::census::lens(index, pass).is_empty());
+        }
+    }
+}
+
+#[test]
+fn grill_work_rejects_corrupt_griller_turns() {
+    use squad_protocol::{ContestId, EventId, GrillState, GrillStatus, StepId};
+    let mut state = GrillState {
+        contest_id: ContestId::new(),
+        state: GrillStatus::Questioning,
+        state_version: 1,
+        round: 1,
+        total_rounds: 1,
+        leader: "leader".parse().unwrap(),
+        griller_order: vec![],
+        turn: 0,
+        plan_version: 1,
+        questions_asked: 0,
+        passed: 0,
+        terminal_reason: None,
+    };
+    for turn in [0, 1, u32::MAX] {
+        state.turn = turn;
+        assert!(
+            squad_core::router::grill::work(&state, StepId::new(), EventId::new(), "v1", "hash")
+                .is_err()
+        );
+    }
+    state.griller_order.push("griller".parse().unwrap());
+    state.turn = 0;
+    assert!(
+        squad_core::router::grill::work(&state, StepId::new(), EventId::new(), "v1", "hash")
+            .is_ok()
+    );
+}

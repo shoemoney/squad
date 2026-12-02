@@ -489,7 +489,12 @@ pub fn human_answer(db: &Connection, pending: &parser::PendingHuman, complete: b
     for (number, answer) in &pending.answers {
         let entry = ledger
             .entries
-            .get(*number as usize - 1)
+            .get(
+                usize::try_from(*number)
+                    .ok()
+                    .and_then(|n| n.checked_sub(1))
+                    .ok_or_else(invalid)?,
+            )
             .ok_or_else(invalid)?;
         let reading = if literal.get(number) != Some(&true)
             && answer.len() == 1
@@ -903,8 +908,8 @@ fn allocate(
         let model: (i64,Option<i64>,String,String)=tx.query_row("SELECT context_length,max_output,pricing_json,supported_params_json FROM catalog WHERE slug=?",[binding.model.as_str()],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?)))?;
         let model = squad_agents::resolver::Model {
             id: binding.model.to_string(),
-            context_length: model.0 as u32,
-            output_limit: model.1.unwrap_or(8192) as u32,
+            context_length: super::bounds::catalog_limit(model.0)?,
+            output_limit: super::bounds::catalog_limit(model.1.unwrap_or(8192))?,
             pricing: serde_json::from_str(&model.2)?,
             supported_parameters: serde_json::from_str(&model.3)?,
             reasoning_efforts: vec![],

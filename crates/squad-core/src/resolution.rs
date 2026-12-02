@@ -316,7 +316,7 @@ impl squad_agents::openrouter::ModelRecovery for AliasRecovery {
                 &client,
                 &self.config,
                 &model,
-                chrono::Utc::now().timestamp() as u64,
+                u64::try_from(chrono::Utc::now().timestamp()).unwrap_or(0),
                 &mut persistence,
             )
             .await

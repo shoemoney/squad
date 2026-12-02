@@ -343,10 +343,16 @@ impl Likelihood {
 }
 impl BlowItUpSetup {
     pub fn calls(&self) -> u32 {
-        self.participants.len() as u32 * 2 + 1
+        u32::try_from(self.participants.len())
+            .unwrap_or(u32::MAX)
+            .saturating_mul(2)
+            .saturating_add(1)
     }
     pub fn attempts(&self) -> u32 {
-        self.participants.len() as u32 * 4 + 3
+        u32::try_from(self.participants.len())
+            .unwrap_or(u32::MAX)
+            .saturating_mul(4)
+            .saturating_add(3)
     }
     pub fn validate(&self) -> ValidationResult {
         ensure(

@@ -206,11 +206,15 @@ pub fn prepare(
         plan_version: 1,
         plan: Text::new(source).map_err(|_| invalid())?,
         participants: participants.clone(),
-        goal: goal_constraints.map(|goal| CrosscheckGoal {
-            goal: Text::new(goal).expect("parser nonempty brief"),
-            constraints: vec![],
-            uncertainties: vec![],
-        }),
+        goal: goal_constraints
+            .map(|goal| {
+                Ok::<_, StoreError>(CrosscheckGoal {
+                    goal: Text::new(goal).map_err(|_| invalid())?,
+                    constraints: vec![],
+                    uncertainties: vec![],
+                })
+            })
+            .transpose()?,
     };
     setup.validate().map_err(|_| invalid())?;
     let redaction = crate::orchestrator::crosscheck_redaction::tokens(
@@ -645,8 +649,11 @@ pub fn allocate(
         tx.execute(
             "UPDATE work SET execution_deadline=? WHERE work_id=?",
             params![
-                (group.accepted_at + chrono::Duration::seconds(if judge { 300 } else { 180 }))
-                    .to_rfc3339(),
+                crate::orchestrator::rounds::checked_deadline(
+                    group.accepted_at,
+                    if judge { 300_000 } else { 180_000 }
+                )?
+                .to_rfc3339(),
                 w.work_id.to_string()
             ],
         )?;
@@ -814,7 +821,7 @@ pub fn barrier(tx: &Transaction<'_>, group: &mut CommitGroup, commit: BarrierCom
                         contest_id: state.contest_id,
                         work_id: w.work_id,
                         member: member.clone(),
-                        lens: routing.lens(index),
+                        lens: routing.lens(index).map_err(|_| invalid())?,
                         response: serde_json::from_value(a.data.clone())?,
                     };
                     let seq =

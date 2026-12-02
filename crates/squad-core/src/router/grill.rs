@@ -76,7 +76,11 @@ pub fn work(
     let (kind, nick) = match state.state {
         GrillStatus::Questioning => (
             WorkKind::GrillQuestion,
-            state.griller_order[state.turn as usize].clone(),
+            state
+                .griller_order
+                .get(usize::try_from(state.turn).map_err(|_| invalid())?)
+                .ok_or_else(invalid)?
+                .clone(),
         ),
         GrillStatus::Answering => (WorkKind::GrillAnswer, state.leader.clone()),
         GrillStatus::Rebuilding => (WorkKind::GrillRebuild, state.leader.clone()),
@@ -721,7 +725,11 @@ pub fn barrier(
                     contest_id: state.contest_id,
                     round: state.round,
                     turn: state.turn,
-                    griller: state.griller_order[state.turn as usize].clone(),
+                    griller: state
+                        .griller_order
+                        .get(usize::try_from(state.turn).map_err(|_| invalid())?)
+                        .ok_or_else(invalid)?
+                        .clone(),
                     reason: if failure.code == ErrorCode::PROVIDER_TIMEOUT {
                         GrillPassReason::Timeout
                     } else {
@@ -856,9 +864,12 @@ pub fn pick(
         [contest.to_string()],
         |r| r.get(0),
     )?;
-    let rounds = serde_json::from_str::<serde_json::Value>(&raw)?["rounds"]
-        .as_u64()
-        .ok_or_else(invalid)? as u32;
+    let rounds = u32::try_from(
+        serde_json::from_str::<serde_json::Value>(&raw)?["rounds"]
+            .as_u64()
+            .ok_or_else(invalid)?,
+    )
+    .map_err(|_| invalid())?;
     let seq:i64=tx.query_row("SELECT seq FROM events WHERE kind='user.message' AND json_extract(payload,'$.messageId')=?",[state.question_message_id.to_string()],|r|r.get(0))?;
     let event = squad_store::events::at(tx, seq)?;
     let EnvelopePayload::UserMessage(question) = event.content else {

@@ -11,6 +11,17 @@ pub fn invalid() -> StoreError {
         "Invalid decide transition",
     )
 }
+fn decode_score_proposals(values: Vec<Value>) -> Result<Vec<DecideScores>> {
+    values
+        .into_iter()
+        .map(|v| {
+            let mut object = v.as_object().cloned().ok_or_else(invalid)?;
+            object.remove("memberLabel");
+            Ok(serde_json::from_value(Value::Object(object))?)
+        })
+        .collect()
+}
+
 fn push(
     tx: &Transaction<'_>,
     g: &mut CommitGroup,
@@ -690,7 +701,7 @@ fn allocate(
             |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
         )?;
         let supported: Value = serde_json::from_str(&params_json)?;
-        let frozen = json!({"data":data,"system":system,"user":user,"contextLength":length,"maxOutput":max_output.unwrap_or(8192),"reasoning":supported.as_array().is_some_and(|a|a.iter().any(|x|x=="reasoning")),"wordLimit":word_limit(&k),"repairTemplate":setup.prompts["repair"]});
+        let frozen = json!({"data":data,"system":system,"user":user,"contextLength":length,"maxOutput":max_output.unwrap_or(8192),"reasoning":supported.as_array().is_some_and(|a|a.iter().any(|x|x=="reasoning")),"wordLimit":word_limit(&k),"repairTemplate":setup.prompts.get("repair").ok_or_else(invalid)?});
         let w = Work {
             work_id: WorkId::new(),
             message_id: MessageId::new(),
@@ -860,13 +871,7 @@ pub fn advance(tx: &Transaction<'_>, g: &mut CommitGroup, id: EventId, c: Contes
     } else if s.state == DecideStatus::Computing {
         let r: DecideRubric = storage::get(tx, c, "rubric")?;
         let os: Vec<DecideOption> = storage::get(tx, c, "options")?;
-        let scores: Vec<DecideScores> = storage::get::<Vec<Value>>(tx, c, "score_proposals")?
-            .into_iter()
-            .map(|mut v| {
-                v.as_object_mut().expect("proposal").remove("memberLabel");
-                serde_json::from_value(v)
-            })
-            .collect::<std::result::Result<_, _>>()?;
+        let scores = decode_score_proposals(storage::get(tx, c, "score_proposals")?)?;
         let m = script::matrix(&os, &r, &scores).map_err(|_| invalid())?;
         storage::put(tx, c, "matrix", &m)?;
         output_artifact(
@@ -1078,4 +1083,22 @@ pub fn advance(tx: &Transaction<'_>, g: &mut CommitGroup, id: EventId, c: Contes
     }
     s.state_version = s.state_version.saturating_add(1);
     save(tx, g, id, &s, Some(old))
+}
+
+#[cfg(test)]
+mod no_panic_tests {
+    #[test]
+    fn saved_score_proposals_reject_non_object_values() {
+        for value in [
+            serde_json::Value::Null,
+            serde_json::json!(false),
+            serde_json::json!(42),
+            serde_json::json!("text"),
+            serde_json::json!([]),
+        ] {
+            let error = super::decode_score_proposals(vec![value]).unwrap_err();
+            assert!(error.to_string().contains("decide transition"));
+        }
+        assert!(super::decode_score_proposals(vec![serde_json::json!({})]).is_err());
+    }
 }

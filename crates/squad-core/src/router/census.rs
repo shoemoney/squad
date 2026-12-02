@@ -395,9 +395,11 @@ pub fn prepare(
         EnvelopePayload::ContestPreflight(plan.clone()),
     )?;
     tx.execute("UPDATE contests SET plan_id=?,plan_json=?,expires_at=?,pending_request_json=? WHERE contest_id=?",params![plan.plan_id.to_string(),serde_json::to_string(&plan)?,plan.expires_at.to_rfc3339(),serde_json::json!({"input":input,"preconfirmed":preconfirmed,"max":max,"threshold":threshold}).to_string(),contest.to_string()])?;
+    let reserved_micros =
+        squad_store::accounting::reservation_micros(reserved).map_err(|_| invalid())?;
     if max <= daily.spent_micros.saturating_add(daily.reserved_micros)
-        || reserved * 1e6
-            > max.saturating_sub(daily.spent_micros.saturating_add(daily.reserved_micros)) as f64
+        || reserved_micros
+            > max.saturating_sub(daily.spent_micros.saturating_add(daily.reserved_micros))
     {
         state.status = CensusStatus::Failed;
         state.terminal_reason = Some(Text::new("daily_max_reached").expect("reason"));
@@ -405,7 +407,7 @@ pub fn prepare(
         let mut error = super::daily_cap_error(
             tx,
             &chrono::Local::now().format("%Y-%m-%d").to_string(),
-            (reserved * 1e6).ceil() as i64,
+            reserved_micros,
             max,
         );
         error.contest_id = Some(contest);
@@ -530,13 +532,13 @@ pub fn continue_plan(
     }
     let mut plan = squad_store::census::plan(tx, contest)?;
     if let Some(text) = replacement {
-        plan.version += 1;
+        plan.version = plan.version.checked_add(1).ok_or_else(invalid)?;
         plan.text = text;
         plan.source_event_ids = vec![];
     }
     if let Some(event) = plan_event_id {
         let (text, refs) = source(tx, &parser::PlanSource::Quoted { event_id: event })?;
-        plan.version += 1;
+        plan.version = plan.version.checked_add(1).ok_or_else(invalid)?;
         plan.text = Text::new(text).map_err(|_| invalid())?;
         plan.source_event_ids = refs;
     }

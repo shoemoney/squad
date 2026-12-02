@@ -275,11 +275,16 @@ pub fn table_count(m: usize) -> usize {
     3.min(m / 2)
 }
 pub fn calls(m: usize, r: u32) -> u32 {
-    let p = table_count(m) as u32;
-    2 * m as u32 - p + 2 * p * r + 2
+    let p = table_count(m) as u128;
+    let calls = (m as u128)
+        .saturating_mul(2)
+        .saturating_sub(p)
+        .saturating_add(p.saturating_mul(2).saturating_mul(u128::from(r)))
+        .saturating_add(2);
+    u32::try_from(calls).unwrap_or(u32::MAX)
 }
 pub fn attempts(m: usize, r: u32) -> u32 {
-    2 * calls(m, r) + 2
+    calls(m, r).saturating_mul(2).saturating_add(2)
 }
 pub fn words(s: &str) -> usize {
     s.split_whitespace().count()

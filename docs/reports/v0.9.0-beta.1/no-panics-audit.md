@@ -4,7 +4,7 @@ Scope: squad-protocol, squad-store, squad-agents, squad-core, and non-screen squ
 
 ## Status
 
-This is a hardening patch, **not a completed exhaustive no-panic certification**. The machine inventory contains 1,720 original library candidates: 1,000 cases with recorded invariants, 234 rewritten expressions, and 486 pending individual classifications. Rewritten expression counts are not independent vulnerability counts. Binary/example-only code, byte/string slicing and arithmetic require additional source-level classification beyond these four Clippy diagnostics. See [the inventory](no-panics-inventory.json) for original locations, expressions and the limits of the automated classification.
+This is a hardening patch, **not a completed exhaustive no-panic certification**. The machine inventory contains 1,720 original library candidates: 1,475 cases with recorded invariants and 245 rewritten expressions, with no pending classifications in this original Clippy list. Rewritten expression counts are not independent vulnerability counts. Binary/example-only code, byte/string slicing and arithmetic require additional source-level classification beyond these four Clippy diagnostics. See [the inventory](no-panics-inventory.json) for original locations, expressions and the limits of the automated classification.
 
 ## Implemented
 
@@ -21,19 +21,27 @@ This is a hardening patch, **not a completed exhaustive no-panic certification**
 - Decode fallback history projections as object maps and reject missing Census input limits/overflowing saved call counts. Check streamed chunk indices and saturate message-size estimates. Reject unsupported typed catalog versions and missing/unknown export scopes with typed errors.
 - Fall back to withholding an entire passage when an oversized configured identity pattern exceeds regex limits. Preserve UTF-8 boundaries when restoring quotes. Handle non-Unicode OS arguments without calling the panicking `env::args` iterator.
 
+- Validate saved Crosscheck lens permutations and checked grid versions, Rank tally dimensions/indices/total judgments and retained ballot references, Decide score-proposal objects, and missing Grill/Forecast roster references. Reject damaged event commit-group arithmetic before replay paging or row loading.
+- Saturate public mode count helpers and report counters; check saved PRD/Census version increments and Negotiate table numbers. Use checked micro-dollar conversions for saved tournament reservations and integer Census admission comparisons. Reject unrepresentable probe durations before constructing timers, and check Crosscheck/watchdog timestamp extremes.
+- Reject non-Unicode MCP report paths before any provider work or JSON serialization, avoiding json!'s panic on Path serialization failure. Existing export repair help now covers this diagnostic.
+
+- Check SQLite unsigned counter bindings and signed lease fences/epochs, human-answer prior versions, backward replay high-water arithmetic, ranking ordinals and storage byte products. Compute execution-deadline validity before updating a claim. Reject negative/oversized stored token limits rather than truncating them to executor u32 values. CLI JSON export validates path encoding before writing, with terminal rendering unchanged.
+
 ## Remaining source audit
 
-The pending work includes a complete arithmetic/cast and UTF-8 slicing inventory, remaining map/index/expect preconditions, and clock extremes. The deadline helper and executor wait-credit extension now check persisted timestamp/duration boundaries and return typed errors. Remaining timestamp paths still need individual review. Test success must not be interpreted as covering unreviewed extremes.
+The pending work includes the wider arithmetic/cast and UTF-8 slicing inventory and further source-level clock/decoder review beyond the original four Clippy diagnostics. The original library map/index/expect list is now fully classified, with the per-site proofs retained in its JSON inventory. The deadline helper and executor wait-credit extension now check persisted timestamp/duration boundaries and return typed errors. Remaining timestamp paths still need individual review. Test success must not be interpreted as covering unreviewed extremes.
 
 ## Guards
 
-Non-test crate roots deny `clippy::unwrap_used` and `clippy::panic` in the five owned crates and the CLI binary. Existing safe unwraps have function-scoped explanations. The wizard module and vendored font renderer are exempt because they are screen code outside this audit. No TUI lint policy was changed.
+Non-test crate roots deny `clippy::unwrap_used`, `clippy::panic`, `clippy::todo` and `clippy::unimplemented` in the five owned crates and the CLI binary. Existing safe unwraps have function-scoped explanations. The wizard module and vendored font renderer are exempt because they are screen code outside this audit. No TUI lint policy was changed.
 
 Accounting, history, round-score, human-answer, PRD orchestration and provider SSE modules additionally deny `clippy::expect_used` and `clippy::indexing_slicing`. These latter two lints are not denied throughout every owned crate; remaining exceptions need individual audit before broadening them.
 
 ## Validation
 
-- 304 protocol integration tests passed, exercising 300 schema-bearing provider/contest structs with empty/truncated JSON, wrong types, invalid UTF-8 and oversized Unicode fields, plus JSON extraction properties and corrupted object containers.
+The arithmetic/replay batch passed workspace Clippy, all workspace library tests, 305 protocol malformed-data tests, and the focused store/core integration checks except one unchanged 15-second tournament case (`peer_below_quorum_is_labelled_as_judge_fallback`). That case passed independently in 2.70 seconds under its original deadline. No deadline, assertion, retry policy or test multiplier was changed. The subsequent SQLite-counter/token-limit/export-path batch passed workspace Clippy, store unit/replay/lease/visibility checks, the catalog-limit and CLI path unit tests, and that exact tournament recheck.
+
+- 305 protocol integration tests passed, exercising 300 schema-bearing provider/contest structs with empty/truncated JSON, wrong types, invalid UTF-8 and oversized Unicode fields, plus JSON extraction properties and corrupted object containers.
 - Targeted core replay tests passed for malformed Rank designs/tallies, missing Tune rotations/scores, oversized identity redaction and Unicode quote restoration.
 - Targeted store tests passed for corrupted mode/Tune rows and invalid sequence/history positions.
 - Additional unit tests cover ledger overflow/underflow, zero and adjacent micro-dollar admission boundaries, hostile configuration, SSE invalid UTF-8 at every chunk boundary, oversized events and call-count overflow.

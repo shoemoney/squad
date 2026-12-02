@@ -397,7 +397,7 @@ impl RoomHandle {
         let mut resolution = resolver::resolve_persisted_with_progress(
             &client,
             &config,
-            chrono::Utc::now().timestamp() as u64,
+            u64::try_from(chrono::Utc::now().timestamp()).unwrap_or(0),
             &mut persistence,
             progress,
         )
@@ -468,7 +468,15 @@ impl RoomHandle {
             let effort = if judge {
                 config.judge.reasoning_effort
             } else {
-                config.agents[index]
+                config
+                    .agents
+                    .get(index)
+                    .ok_or_else(|| {
+                        RoomError::new(
+                            ErrorCode::INVALID_REFERENCE,
+                            "Saved roster does not match configured members",
+                        )
+                    })?
                     .reasoning_effort
                     .unwrap_or(config.defaults.reasoning_effort)
             };

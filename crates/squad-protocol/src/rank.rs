@@ -98,7 +98,7 @@ impl RankSetup {
             "rank items must contain 1 to 60 words",
         )?;
         ensure(
-            self.participants.len() >= 2 && unique(&self.participants),
+            (2..=12).contains(&self.participants.len()) && unique(&self.participants),
             "rank requires distinct participants",
         )?;
         ensure(
@@ -240,6 +240,30 @@ pub struct RankTally {
     pub split_pairs: Vec<String>,
     pub components: Vec<Vec<usize>>,
     pub judgments: usize,
+}
+impl RankTally {
+    /// Saved reports may contain a partial order; every retained index and sum
+    /// must still fit the frozen item set before replay or rendering.
+    pub fn validate(&self, n: usize) -> ValidationResult {
+        ensure(
+            self.wins.len() == n
+                && self.wins.iter().all(|r| r.len() == n)
+                && self.strengths.len() == n
+                && self.scores.len() == n
+                && self.order.iter().all(|i| *i < n)
+                && self.cycles.iter().all(|c| c.items.iter().all(|i| *i < n))
+                && self.components.iter().flatten().all(|i| *i < n),
+            "saved Rank tally dimensions or indices are inconsistent",
+        )?;
+        ensure(
+            self.wins
+                .iter()
+                .flatten()
+                .try_fold(0u32, |sum, &v| sum.checked_add(v))
+                .is_some(),
+            "saved Rank tally judgment total overflows",
+        )
+    }
 }
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]

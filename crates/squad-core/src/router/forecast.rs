@@ -423,7 +423,7 @@ fn results(tx: &Connection, setup: &ForecastSetup) -> Result<Vec<ForecastMemberR
                 script::uncited_move(e.probability_pct, pct, aggregate.l, &r.cited_labels)
             });
             Ok(ForecastMemberResult {
-                label: labels[&n].clone(),
+                label: labels.get(&n).ok_or_else(invalid)?.clone(),
                 member: n,
                 first: e,
                 not_revised: revision.is_none(),

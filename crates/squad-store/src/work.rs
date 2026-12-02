@@ -106,7 +106,10 @@ pub fn insert(
                 (
                     plan.plan_id,
                     plan.estimate.reserved_usd,
-                    crate::grill::setup(db, contest)?.setup.normal_calls() * 2,
+                    crate::grill::setup(db, contest)?
+                        .setup
+                        .normal_calls()
+                        .saturating_mul(2),
                 )
             } else if work.kind.is_probe() {
                 let plan: ProbePreflight = serde_json::from_value(value)?;
@@ -294,7 +297,7 @@ fn check_ownership(
             "Executor does not own work",
         ));
     }
-    let valid:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE work_id=?1 AND status='running' AND attempt=?2 AND lease_fence=?3 AND epoch=?4 AND epoch=(SELECT epoch FROM room_meta) AND lease_owner=?5 AND (?6 IS NULL OR (lease_until>?6 AND (execution_deadline IS NULL OR execution_deadline>?6))))",params![id.to_string(),attempt,fence as i64,epoch as i64,encode(key)?,now.map(|n| n.to_rfc3339())],|r|r.get(0))?;
+    let valid:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE work_id=?1 AND status='running' AND attempt=?2 AND lease_fence=?3 AND epoch=?4 AND epoch=(SELECT epoch FROM room_meta) AND lease_owner=?5 AND (?6 IS NULL OR (lease_until>?6 AND (execution_deadline IS NULL OR execution_deadline>?6))))",params![id.to_string(),attempt,crate::error::sqlite_integer(fence)?,crate::error::sqlite_integer(epoch)?,encode(key)?,now.map(|n| n.to_rfc3339())],|r|r.get(0))?;
     if !valid {
         return Err(crate::StoreError::Domain(
             ErrorCode::STALE_WORK_ATTEMPT,

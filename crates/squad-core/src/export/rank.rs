@@ -260,21 +260,7 @@ fn validate_report(report: &RankReport) -> Result<(), super::ExportError> {
         }
     }
     if let Some(t) = &report.tally {
-        let n = s.items.len();
-        if t.wins.len() != n
-            || t.wins.iter().any(|r| r.len() != n)
-            || t.strengths.len() != n
-            || t.scores.len() != n
-            || t.order.iter().any(|i| *i >= n)
-            || t.cycles.iter().any(|c| c.items.iter().any(|i| *i >= n))
-            || t.components.iter().flatten().any(|i| *i >= n)
-        {
-            return Err(invalid());
-        }
-        t.wins
-            .iter()
-            .flatten()
-            .try_fold(0u32, |sum, &v| sum.checked_add(v).ok_or_else(invalid))?;
+        t.validate(s.items.len()).map_err(|_| invalid())?;
     }
     Ok(())
 }

@@ -72,10 +72,13 @@ pub struct NegativeNancySetup {
 }
 impl NegativeNancySetup {
     pub fn calls(&self) -> u32 {
-        2 * u32::from(self.rounds) * self.participants.len() as u32 + 1
+        u32::from(self.rounds)
+            .saturating_mul(2)
+            .saturating_mul(u32::try_from(self.participants.len()).unwrap_or(u32::MAX))
+            .saturating_add(1)
     }
     pub fn attempts(&self) -> u32 {
-        2 * self.calls()
+        self.calls().saturating_mul(2)
     }
     pub fn validate(&self) -> ValidationResult {
         ensure(

@@ -65,10 +65,14 @@ impl ProbeSetup {
         )
     }
     pub fn calls(&self) -> u32 {
-        (self.participants.len() * 3 / 2 + 1) as u32
+        let m = u32::try_from(self.participants.len()).unwrap_or(u32::MAX);
+        m.saturating_add(m / 2).saturating_add(1)
     }
     pub fn attempts(&self) -> u32 {
-        (self.participants.len() * 3 + 3) as u32
+        u32::try_from(self.participants.len())
+            .unwrap_or(u32::MAX)
+            .saturating_mul(3)
+            .saturating_add(3)
     }
 }
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
