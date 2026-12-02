@@ -1,0 +1,311 @@
+{
+  "mode": "decide",
+  "case": "format",
+  "size": "80x24",
+  "completed": true,
+  "input_help": {
+    "filter_length": 0,
+    "filtering": false,
+    "globals": false,
+    "index": false,
+    "scroll": 0,
+    "selected": 0,
+    "topic": "guided-menus"
+  },
+  "default_action": "BlowUp",
+  "result": "decide \u00b7 Complete\n0 findings remain \u00b7 0 fixed\nSaved to build-or-buy-a-statu-1.md\nNow what?\n[Tournament] \u2192 Blow it up \u2192 Patch \u2192 Negative Nancy \u2192 PRD\n\nKeep going\n> 1. [b] \ud83d\udca3 Blow it up \u00b7 quote at start\n  2. [n] !  Negative Nancy \u00b7 quote at start\n  3. [p] \u270e  Patch the holes \u00b7 unavailable\n  4. [g] \u2668  Grill the plan \u00b7 priced when you start\n  5. [f] \u2692  Forge it \u00b7 quote at start\n  6. [r] \u21bb  Rematch \u00b7 priced when you start\n  7. [a] ?  Ask the champion \u00b7 unavailable\n\nFinish\n  8. [w] \u25a4  Write the PRD (build spec) \u00b7 quote at start\n  9. [v] \u25a4  Read the result \u00b7 free\n     [q] \u2192  Back to the room \u00b7 free\n\n    Everyone attacks the plan; keep the holes that survive\n\n\u2191/\u2193 choose \u00b7 Enter \u00b7 q/Esc: back to the room \u00b7 Ctrl+C: cancel work / idle quit\nF7 details \u00b7 Ctrl+P commands \u00b7 F1/? help \u00b7 $/@: normal prompt; result kept\n",
+  "result_help": {
+    "filter_length": 0,
+    "filtering": false,
+    "globals": false,
+    "index": false,
+    "scroll": 0,
+    "selected": 0,
+    "topic": "guided-menus"
+  },
+  "mode_help": {
+    "filter_length": 6,
+    "filtering": false,
+    "globals": false,
+    "index": false,
+    "scroll": 0,
+    "selected": 0,
+    "topic": "decide"
+  },
+  "read": true,
+  "resume_state": {
+    "action": "BlowUp",
+    "help": null,
+    "id": "decision.ready",
+    "mode": null,
+    "quit": false,
+    "schema": 1,
+    "selected": 0,
+    "surface": "decision"
+  },
+  "files": [
+    {
+      "name": "build-or-buy-a-statu-1.md",
+      "bytes": 2080,
+      "title": "# Decide: Build or buy a status-page service"
+    },
+    {
+      "name": "build-or-buy-a-statu-2.md",
+      "bytes": 2076,
+      "title": "# Decide: Build or buy a status-page service"
+    },
+    {
+      "name": "squad-export.md",
+      "bytes": 10154,
+      "title": "<!-- Squad /export \u00b7 complete transcript and evidence. For the shareable result, run /save. -->"
+    }
+  ],
+  "requests": [
+    {
+      "t": 1204711.397568961,
+      "path": "/api/v1/models",
+      "mode": "happy",
+      "model": null,
+      "stream": false,
+      "status": 200
+    },
+    {
+      "t": 1204711.432343109,
+      "path": "/api/v1/chat/completions",
+      "mode": "happy",
+      "model": "fixture/member0",
+      "stream": false,
+      "status": 200
+    },
+    {
+      "t": 1204711.432688479,
+      "path": "/api/v1/chat/completions",
+      "mode": "happy",
+      "model": "fixture/member3",
+      "stream": false,
+      "status": 200
+    },
+    {
+      "t": 1204711.432972377,
+      "path": "/api/v1/chat/completions",
+      "mode": "happy",
+      "model": "fixture/judge",
+      "stream": false,
+      "status": 200
+    },
+    {
+      "t": 1204711.433227022,
+      "path": "/api/v1/chat/completions",
+      "mode": "happy",
+      "model": "fixture/member2",
+      "stream": false,
+      "status": 200
+    },
+    {
+      "t": 1204711.433455476,
+      "path": "/api/v1/chat/completions",
+      "mode": "happy",
+      "model": "fixture/member1",
+      "stream": false,
+      "status": 200
+    },
+    {
+      "t": 1204714.515216516,
+      "path": "/api/v1/chat/completions",
+      "mode": "member-format",
+      "model": "fixture/member1",
+      "stream": true,
+      "status": 200
+    },
+    {
+      "t": 1204714.524282514,
+      "path": "/api/v1/chat/completions",
+      "mode": "member-format",
+      "model": "fixture/member3",
+      "stream": true,
+      "status": 200
+    },
+    {
+      "t": 1204714.534092392,
+      "path": "/api/v1/chat/completions",
+      "mode": "member-format",
+      "model": "fixture/member2",
+      "stream": true,
+      "status": 200
+    },
+    {
+      "t": 1204714.541051048,
+      "path": "/api/v1/chat/completions",
+      "mode": "member-format",
+      "model": "fixture/member0",
+      "stream": true,
+      "status": 200
+    },
+    {
+      "t": 1204714.729094586,
+      "path": "/api/v1/chat/completions",
+      "mode": "member-format",
+      "model": "fixture/member0",
+      "stream": true,
+      "status": 200
+    },
+    {
+      "t": 1204714.838892636,
+      "path": "/api/v1/chat/completions",
+      "mode": "member-format",
+      "model": "fixture/judge",
+      "stream": true,
+      "status": 200
+    },
+    {
+      "t": 1204715.030589486,
+      "path": "/api/v1/chat/completions",
+      "mode": "member-format",
+      "model": "fixture/member3",
+      "stream": true,
+      "status": 200
+    },
+    {
+      "t": 1204715.037035213,
+      "path": "/api/v1/chat/completions",
+      "mode": "member-format",
+      "model": "fixture/member1",
+      "stream": true,
+      "status": 200
+    },
+    {
+      "t": 1204715.045912753,
+      "path": "/api/v1/chat/completions",
+      "mode": "member-format",
+      "model": "fixture/member0",
+      "stream": true,
+      "status": 200
+    },
+    {
+      "t": 1204715.050894227,
+      "path": "/api/v1/chat/completions",
+      "mode": "member-format",
+      "model": "fixture/member2",
+      "stream": true,
+      "status": 200
+    },
+    {
+      "t": 1204715.267965274,
+      "path": "/api/v1/chat/completions",
+      "mode": "member-format",
+      "model": "fixture/member0",
+      "stream": true,
+      "status": 200
+    },
+    {
+      "t": 1204715.495615224,
+      "path": "/api/v1/chat/completions",
+      "mode": "member-format",
+      "model": "fixture/judge",
+      "stream": true,
+      "status": 200
+    },
+    {
+      "t": 1204721.221348539,
+      "path": "/api/v1/models",
+      "mode": "member-format",
+      "model": null,
+      "stream": false,
+      "status": 200
+    }
+  ],
+  "input_contract": {
+    "decision": "Build or buy a status-page service",
+    "options": [
+      {
+        "optionId": "o1",
+        "name": "Build",
+        "description": ""
+      },
+      {
+        "optionId": "o2",
+        "name": "Buy",
+        "description": ""
+      }
+    ]
+  },
+  "work_audit": [
+    {
+      "kind": "decide.criteria",
+      "target": "member0",
+      "status": "failed",
+      "error": "MODE_INVALID_OUTPUT",
+      "count": 1
+    },
+    {
+      "kind": "decide.criteria",
+      "target": "member1",
+      "status": "completed",
+      "error": "",
+      "count": 1
+    },
+    {
+      "kind": "decide.criteria",
+      "target": "member2",
+      "status": "completed",
+      "error": "",
+      "count": 1
+    },
+    {
+      "kind": "decide.criteria",
+      "target": "perplexity",
+      "status": "completed",
+      "error": "",
+      "count": 1
+    },
+    {
+      "kind": "decide.explain",
+      "target": "judge",
+      "status": "completed",
+      "error": "",
+      "count": 1
+    },
+    {
+      "kind": "decide.freeze",
+      "target": "judge",
+      "status": "completed",
+      "error": "",
+      "count": 1
+    },
+    {
+      "kind": "decide.score",
+      "target": "member0",
+      "status": "failed",
+      "error": "MODE_INVALID_OUTPUT",
+      "count": 1
+    },
+    {
+      "kind": "decide.score",
+      "target": "member1",
+      "status": "completed",
+      "error": "",
+      "count": 1
+    },
+    {
+      "kind": "decide.score",
+      "target": "member2",
+      "status": "completed",
+      "error": "",
+      "count": 1
+    },
+    {
+      "kind": "decide.score",
+      "target": "perplexity",
+      "status": "completed",
+      "error": "",
+      "count": 1
+    }
+  ],
+  "contest_audit": [
+    {
+      "kind": "decide",
+      "active": 0,
+      "state": "COMPLETE"
+    }
+  ]
+}

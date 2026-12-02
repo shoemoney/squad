@@ -1,0 +1,17 @@
+{
+  "binary": "8721b4cc62ada9a4e768ba7c052ddfb6c15be4fa257561b0a7611f6e3cb48228",
+  "provider": "50208ef21dfd2cf64fa77453dce14d7310940d15c7212277043be2e6d0d6d491",
+  "source": "8c639dc3d19402e09662dbad2742032a6e21a6dc",
+  "overrides": {
+    "decide": {
+      "binary": "edf84cce5e08deb80892df5125d37f9ea953e992cddc5d8e34b79f0aab45eac6",
+      "provider": "2267508b96d77747f02cbe40d2df34f04106f93a9a61794940f5f138c77d4022",
+      "source": "64298494e804b73d4835d6877c13e2fbdd95ecff"
+    },
+    "negotiate": {
+      "binary": "edf84cce5e08deb80892df5125d37f9ea953e992cddc5d8e34b79f0aab45eac6",
+      "provider": "2267508b96d77747f02cbe40d2df34f04106f93a9a61794940f5f138c77d4022",
+      "source": "64298494e804b73d4835d6877c13e2fbdd95ecff"
+    }
+  }
+}

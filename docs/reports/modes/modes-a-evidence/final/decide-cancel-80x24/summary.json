@@ -1,0 +1,191 @@
+{
+  "mode": "decide",
+  "case": "cancel",
+  "size": "80x24",
+  "completed": true,
+  "input_help": {
+    "filter_length": 0,
+    "filtering": false,
+    "globals": false,
+    "index": false,
+    "scroll": 0,
+    "selected": 0,
+    "topic": "guided-menus"
+  },
+  "default_action": "Rematch",
+  "result": "decide \u00b7 Stopped\n0 findings remain \u00b7 0 fixed\nNo result produced \u00b7 retry, change models or leave\nThe contest ended before all work finished.\nNow what?\nNo partial decide result is available for \u2018Build or buy a status-page service\u2019.\nTry /export decide to inspect this cont\u2026\n\nRecover\n> 1. [r] \u21bb  Retry with Member0, Member1, Member2, Perplexity \u00b7 priced when you \u2026\n  2. [m] \u2699  Change models\n  3. [q] \u2192  Back to the room \u00b7 free\n\n    Run the admitted material with the current room members\n\n\n\n\n\n\n\n\n\u2191/\u2193 choose \u00b7 Enter \u00b7 q/Esc: back to the room \u00b7 Ctrl+C: cancel work / idle quit\nF7 details \u00b7 Ctrl+P commands \u00b7 F1/? help \u00b7 $/@: normal prompt; result kept\n",
+  "result_help": {
+    "filter_length": 0,
+    "filtering": false,
+    "globals": false,
+    "index": false,
+    "scroll": 0,
+    "selected": 0,
+    "topic": "guided-menus"
+  },
+  "mode_help": {
+    "filter_length": 6,
+    "filtering": false,
+    "globals": false,
+    "index": false,
+    "scroll": 0,
+    "selected": 0,
+    "topic": "decide"
+  },
+  "read": false,
+  "resume_state": {
+    "action": "Rematch",
+    "help": null,
+    "id": "decision.ready",
+    "mode": null,
+    "quit": false,
+    "schema": 1,
+    "selected": 0,
+    "surface": "decision"
+  },
+  "files": [
+    {
+      "name": "squad-export.md",
+      "bytes": 213,
+      "title": "<!-- Squad /export \u00b7 complete transcript and evidence. For the shareable result, run /save. -->"
+    }
+  ],
+  "requests": [
+    {
+      "t": 1204723.439432859,
+      "path": "/api/v1/models",
+      "mode": "happy",
+      "model": null,
+      "stream": false,
+      "status": 200
+    },
+    {
+      "t": 1204723.456640583,
+      "path": "/api/v1/chat/completions",
+      "mode": "happy",
+      "model": "fixture/member0",
+      "stream": false,
+      "status": 200
+    },
+    {
+      "t": 1204723.456828382,
+      "path": "/api/v1/chat/completions",
+      "mode": "happy",
+      "model": "fixture/member3",
+      "stream": false,
+      "status": 200
+    },
+    {
+      "t": 1204723.457043329,
+      "path": "/api/v1/chat/completions",
+      "mode": "happy",
+      "model": "fixture/judge",
+      "stream": false,
+      "status": 200
+    },
+    {
+      "t": 1204723.457184857,
+      "path": "/api/v1/chat/completions",
+      "mode": "happy",
+      "model": "fixture/member2",
+      "stream": false,
+      "status": 200
+    },
+    {
+      "t": 1204723.457377467,
+      "path": "/api/v1/chat/completions",
+      "mode": "happy",
+      "model": "fixture/member1",
+      "stream": false,
+      "status": 200
+    },
+    {
+      "t": 1204726.393487296,
+      "path": "/api/v1/chat/completions",
+      "mode": "cancelled",
+      "model": "fixture/member3",
+      "stream": true
+    },
+    {
+      "t": 1204726.398886744,
+      "path": "/api/v1/chat/completions",
+      "mode": "cancelled",
+      "model": "fixture/member0",
+      "stream": true
+    },
+    {
+      "t": 1204726.404178839,
+      "path": "/api/v1/chat/completions",
+      "mode": "cancelled",
+      "model": "fixture/member1",
+      "stream": true
+    },
+    {
+      "t": 1204726.409747674,
+      "path": "/api/v1/chat/completions",
+      "mode": "cancelled",
+      "model": "fixture/member2",
+      "stream": true
+    },
+    {
+      "t": 1204730.814191235,
+      "path": "/api/v1/models",
+      "mode": "happy",
+      "model": null,
+      "stream": false,
+      "status": 200
+    }
+  ],
+  "input_contract": {
+    "decision": "Build or buy a status-page service",
+    "options": [
+      {
+        "optionId": "o1",
+        "name": "Build",
+        "description": ""
+      },
+      {
+        "optionId": "o2",
+        "name": "Buy",
+        "description": ""
+      }
+    ]
+  },
+  "work_audit": [
+    {
+      "kind": "decide.criteria",
+      "target": "member0",
+      "status": "cancelled",
+      "error": "",
+      "count": 1
+    },
+    {
+      "kind": "decide.criteria",
+      "target": "member1",
+      "status": "cancelled",
+      "error": "",
+      "count": 1
+    },
+    {
+      "kind": "decide.criteria",
+      "target": "member2",
+      "status": "cancelled",
+      "error": "",
+      "count": 1
+    },
+    {
+      "kind": "decide.criteria",
+      "target": "perplexity",
+      "status": "cancelled",
+      "error": "",
+      "count": 1
+    }
+  ],
+  "contest_audit": [
+    {
+      "kind": "decide",
+      "active": 0,
+      "state": "STOPPED"
+    }
+  ]
+}

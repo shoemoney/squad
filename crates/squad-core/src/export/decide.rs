@@ -2,14 +2,22 @@
 use squad_protocol::{decide::*, *};
 use std::fmt::Write;
 pub fn matrix_text(m: &DecideMatrix) -> String {
+    matrix_text_names(m, &str::to_owned, &str::to_owned)
+}
+fn matrix_text_names(
+    m: &DecideMatrix,
+    option: &impl Fn(&str) -> String,
+    criterion: &impl Fn(&str) -> String,
+) -> String {
     let mut s = String::new();
     if let Some(w) = &m.winner {
-        writeln!(s, "Winner: {w}").expect("string");
+        writeln!(s, "Winner: {}", option(w)).expect("string");
     } else {
         writeln!(
             s,
             "Too close to call between {} and {}.",
-            m.ranking[0].option_id, m.ranking[1].option_id
+            option(&m.ranking[0].option_id),
+            option(&m.ranking[1].option_id)
         )
         .expect("string");
     }
@@ -23,11 +31,11 @@ pub fn matrix_text(m: &DecideMatrix) -> String {
     .expect("string");
     s.push_str("\n| Option | Total |\n|---|---:|\n");
     for t in &m.ranking {
-        writeln!(s, "| {} | {:.4} |", t.option_id, t.total).expect("string");
+        writeln!(s, "| {} | {:.4} |", option(&t.option_id), t.total).expect("string");
     }
     s.push_str("\nSCORES (* contested: score range ≥ 4)\n\n| Criterion |");
     for t in &m.ranking {
-        write!(s, " {} |", t.option_id).expect("string");
+        write!(s, " {} |", option(&t.option_id)).expect("string");
     }
     s.push_str("\n|---|");
     for _ in &m.ranking {
@@ -41,7 +49,7 @@ pub fn matrix_text(m: &DecideMatrix) -> String {
         }
     }
     for c in cs {
-        write!(s, "| {c} |").expect("string");
+        write!(s, "| {} |", criterion(&c)).expect("string");
         for o in &m.ranking {
             let cell = m
                 .cells
@@ -63,10 +71,10 @@ pub fn matrix_text(m: &DecideMatrix) -> String {
         writeln!(
             s,
             "| {} | {} |",
-            l.criterion_id,
+            criterion(&l.criterion_id),
             l.ranking
                 .iter()
-                .map(|x| format!("{} ({:.4})", x.option_id, x.total))
+                .map(|x| format!("{} ({:.4})", option(&x.option_id), x.total))
                 .collect::<Vec<_>>()
                 .join(" > ")
         )
@@ -77,8 +85,8 @@ pub fn matrix_text(m: &DecideMatrix) -> String {
         writeln!(
             s,
             "| {} | {} | {} {:.4}% |",
-            f.criterion_id,
-            f.rival_option_id,
+            criterion(&f.criterion_id),
+            option(&f.rival_option_id),
             if f.above { "above" } else { "below" },
             100.0 * f.threshold
         )
@@ -86,7 +94,7 @@ pub fn matrix_text(m: &DecideMatrix) -> String {
     }
     s
 }
-pub fn report_text(r: &DecideReport) -> String {
+fn evidence_report_text(r: &DecideReport) -> String {
     let mut s = String::from("DECIDE\n\nOPTIONS\n");
     for o in &r.options {
         writeln!(s, "- {}: {} — {}", o.option_id, o.name, o.description).expect("string");
@@ -165,6 +173,84 @@ pub fn report_text(r: &DecideReport) -> String {
     }
     s
 }
+/// Readable report for the terminal; the export retains the original identifiers.
+pub fn report_text(r: &DecideReport) -> String {
+    let option = |id: &str| {
+        r.options
+            .iter()
+            .find(|o| o.option_id == id)
+            .map_or_else(|| id.to_owned(), |o| o.name.clone())
+    };
+    let criterion = |id: &str| {
+        r.rubric
+            .kept
+            .iter()
+            .find(|c| c.criterion.criterion_id == id)
+            .map_or_else(|| id.to_owned(), |c| c.criterion.name.clone())
+    };
+    let mut out = String::from("DECIDE\n\nOPTIONS\n");
+    for o in &r.options {
+        writeln!(out, "- {} — {}", o.name, o.description).expect("string");
+    }
+    out.push_str("\nRUBRIC\n\n");
+    for c in &r.rubric.kept {
+        writeln!(
+            out,
+            "- {}: {} (weight {:.0}%; support {})",
+            c.criterion.name,
+            c.criterion.definition,
+            c.weight * 100.0,
+            c.support
+        )
+        .expect("string");
+    }
+    out.push('\n');
+    out.push_str(&matrix_text_names(&r.matrix, &option, &criterion));
+    for c in &r.rubric.dropped {
+        writeln!(
+            out,
+            "\nDropped criterion: {} (support {})",
+            c.criterion.name, c.support
+        )
+        .expect("string");
+    }
+    if let Some(e) = &r.explanation {
+        out.push_str("\nFlip conditions\n");
+        for f in &e.flip_conditions {
+            writeln!(
+                out,
+                "- {} / {}: {}",
+                criterion(&f.criterion_id),
+                option(&f.rival_option_id),
+                f.text
+            )
+            .expect("string");
+        }
+        out.push_str("\nDissents\n");
+        for d in &e.dissents {
+            writeln!(
+                out,
+                "- {}: {} ({})",
+                option(&d.option_id),
+                d.text,
+                d.cell_refs
+                    .iter()
+                    .map(|c| format!("{} / {}", option(&c.option_id), criterion(&c.criterion_id)))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            )
+            .expect("string");
+        }
+        out.push_str("\nEvidence gaps\n");
+        for gap in &e.evidence_gaps {
+            writeln!(out, "- {gap}").expect("string");
+        }
+    }
+    if !r.skipped.is_empty() {
+        writeln!(out, "\nSkipped members: {}", r.skipped.join(", ")).expect("string");
+    }
+    out
+}
 pub fn render(
     snapshot: &super::ExportSnapshot,
     id: ContestId,
@@ -211,7 +297,7 @@ pub fn render(
         let r: DecideReport =
             serde_json::from_value(a.body.clone().ok_or(super::ExportError::InvalidSnapshot)?)
                 .map_err(|_| super::ExportError::InvalidSnapshot)?;
-        out.push_str(&report_text(&r));
+        out.push_str(&evidence_report_text(&r));
     } else if let Some(a) = artifacts
         .iter()
         .find(|a| a.artifact_kind.as_str() == "decide.matrix")
