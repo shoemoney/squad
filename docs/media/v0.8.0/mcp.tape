@@ -37,7 +37,7 @@ Wait+Screen@40s /RESULT COMPLETE/
 Sleep 200ms
 Screenshot docs/reports/recordings-evidence/round-2/mcp/steps/result.png
 Sleep 2s
-Type "head -18 job-queue-review.md"
+Type "head -9 job-queue-review.md | fold -sw 80"
 Enter
 Sleep 1s
 Screenshot docs/reports/recordings-evidence/round-2/mcp/steps/report.png

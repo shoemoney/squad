@@ -4,7 +4,7 @@ Release build at the integration merge and showcase fixture recorded in [build.j
 
 | Clip | GIF bytes | GIF duration | Source dimensions | MP4 duration | MP4 frames / fps | Review evidence |
 |---|---:|---:|---|---:|---|---|
-| [chain](../../../media/v0.8.0/chain.gif) | 4,668,436 | 24.80 s | 1320 × 892 | 24.80 s | 248 / 10 | [contact](chain/contact.png), [measure](chain/measure.json), [scan](chain/credential-scan.json) |
+| [chain](../../../media/v0.8.0/chain.gif) | 5,157,870 | 25.10 s | 1320 × 892 | 25.10 s | 251 / 10 | [contact](chain/contact.png), [measure](chain/measure.json), [scan](chain/credential-scan.json) |
 | [expert](../../../media/v0.8.0/expert.gif) | 1,584,539 | 13.50 s | 1320 × 892 | 13.50 s | 135 / 10 | [contact](expert/contact.png), [measure](expert/measure.json), [scan](expert/credential-scan.json) |
 | [failure](../../../media/v0.8.0/failure.gif) | 836,271 | 12.30 s | 1320 × 892 | 12.30 s | 123 / 10 | [contact](failure/contact.png), [measure](failure/measure.json), [scan](failure/credential-scan.json) |
 | [first-run](../../../media/v0.8.0/first-run.gif) | 1,071,808 | 12.30 s | 1320 × 892 | 12.30 s | 123 / 10 | [contact](first-run/contact.png), [measure](first-run/measure.json), [scan](first-run/credential-scan.json) |

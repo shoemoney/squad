@@ -36,7 +36,10 @@ print('RESULT '+str(value.get('status')),flush=True)
 print('Findings: '+str(len(value.get('findings',[]))),flush=True)
 for line in textwrap.wrap('Plan: '+str(value.get('revised_plan','')),80): print(line,flush=True)
 for finding in value.get('findings',[]):
- print(textwrap.fill('Finding: '+str(finding.get('title',finding)),80),flush=True)
+ reason=finding.get('reason',finding)
+ print(textwrap.fill('Finding: '+str(reason.get('title','')),80),flush=True)
+ raised=finding.get('raised_by',[])
+ if raised: print(textwrap.fill('  '+raised[0].get('evidence',''),80),flush=True)
 report=value.get('report_path','')
 if report:
  import shutil
