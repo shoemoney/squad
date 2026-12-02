@@ -6,6 +6,7 @@ Release build at `b99d6bdd`, recorded 2026-12-02. Loopback offline fixtures thro
 |---|---:|---:|---|---:|---|---|
 | [chain](../../../media/v0.8.0/chain.gif) | 1,201,665 | 16.00 s | 1320 × 804 | 16.00 s | 160 / 10 | [contact](chain/contact.png), [measure](chain/measure.json), [scan](chain/credential-scan.json) |
 | [expert](../../../media/v0.8.0/expert.gif) | 929,030 | 12.30 s | 1320 × 804 | 12.30 s | 123 / 10 | [contact](expert/contact.png), [measure](expert/measure.json), [scan](expert/credential-scan.json) |
+| [failure](../../../media/v0.8.0/failure.gif) | 613,428 | 12.70 s | 1320 × 804 | 12.70 s | 127 / 10 | [contact](failure/contact.png), [measure](failure/measure.json), [scan](failure/credential-scan.json) |
 | [first-run](../../../media/v0.8.0/first-run.gif) | 900,917 | 12.70 s | 1320 × 804 | 12.70 s | 127 / 10 | [contact](first-run/contact.png), [measure](first-run/measure.json), [scan](first-run/credential-scan.json) |
 | [guided-start](../../../media/v0.8.0/guided-start.gif) | 971,108 | 12.30 s | 1320 × 804 | 12.30 s | 123 / 10 | [contact](guided-start/contact.png), [measure](guided-start/measure.json), [scan](guided-start/credential-scan.json) |
 | [hero](../../../media/v0.8.0/hero.gif) | 853,697 | 13.20 s | 1320 × 804 | 13.20 s | 132 / 10 | [contact](hero/contact.png), [measure](hero/measure.json), [scan](hero/credential-scan.json) |
