@@ -51,9 +51,10 @@ Build a plan
 
 Congratulations! Your champion's result is saved.
 Now what?
+Suggested path: Plan → Attack → Patch → Write the PRD
 
 Keep going
-> [b] Blow it up
+> [b] 💣 Blow it up
   [n] Negative Nancy
   [p] Patch the holes (requires findings)
   [g] Grill the plan

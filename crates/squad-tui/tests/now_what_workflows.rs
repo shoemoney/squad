@@ -337,15 +337,57 @@ async fn offline_debate_rematch_collects_fresh_answers_from_the_same_models() {
     settle(&mut app, &room).await;
     let bodies = server.chat_bodies();
     assert!(bodies.len() > before_forge);
-    let request = bodies[before_forge]["messages"].to_string();
-    assert!(request.contains("Design an offline marketplace"));
-    for final_entry in content.final_entries {
-        let escaped = serde_json::to_string(&final_entry).unwrap();
+    let setup = app
+        .session
+        .snapshot
+        .events
+        .iter()
+        .rev()
+        .find_map(|event| {
+            if let EnvelopePayload::ForgeSetup(setup) = &event.content {
+                Some(setup)
+            } else {
+                None
+            }
+        })
+        .expect("Forge stores its complete authorized brief");
+    assert_eq!(
+        setup.settings["brief"],
+        content.material(FollowupMode::Forge, false)
+    );
+    let request = bodies[before_forge]["messages"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find_map(|message| {
+            message["content"]
+                .as_str()
+                .and_then(|text| text.split_once("Authorized input: ").map(|(_, json)| json))
+        })
+        .expect("provider receives Forge's authorized data");
+    let authorized = serde_json::Deserializer::from_str(request)
+        .into_iter::<serde_json::Value>()
+        .next()
+        .unwrap()
+        .unwrap();
+    let brief = authorized["brief"].as_str().unwrap();
+    assert!(brief.contains("Design an offline marketplace"));
+    assert_eq!(
+        brief.matches("CURRENT_TURN_").count(),
+        content.final_entries.len()
+    );
+    for i in 0..content.final_entries.len() {
+        // The fixture's turn markers contain member identities. Forge's existing
+        // blind projection removes those names while retaining every final turn.
         assert!(
-            request.contains(&escaped[1..escaped.len() - 1]),
-            "every final entry reaches the provider"
+            brief.contains(&format!(
+                "Entry {}:\nCURRENT_TURN_fixture/[redacted]",
+                i + 1
+            )),
+            "{brief}"
         );
     }
+    assert!(!brief.contains("member0") && !brief.contains("member1"));
     room.shutdown().await.unwrap();
 }
 

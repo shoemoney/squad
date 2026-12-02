@@ -1111,7 +1111,9 @@ fn icons_and_expert_choices_preserve_unavailable_style_and_reason() {
             .expect("unavailable choice stays visible");
         let text = row.iter().map(|c| c.symbol()).collect::<String>();
         let x = text.find("[p]").unwrap();
-        assert_eq!(row[x].fg, theme.quiet_chrome().fg.unwrap());
+        let quiet = theme.quiet_chrome();
+        assert_eq!(row[x].fg, quiet.fg.unwrap_or(ratatui::style::Color::Reset));
+        assert!(row[x].modifier.contains(quiet.add_modifier));
         menu.selected = patch;
         let mut buffer = Buffer::empty(area);
         menu.render(area, &mut buffer, &theme, expert);
