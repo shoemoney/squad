@@ -8,9 +8,17 @@ All notable changes to Squad will be documented in this file, following
 
 Squad started as a room where models debate. In 0.8.0 it helps you finish a plan: make a complete plan, pick a winner, find every reason it will fail, fix those, and save the PRD. A start menu asks what you are here for. It has three choices: Build a plan, Break something, and Just chat. After every contest, a **Now what?** menu suggests the next step (Tournament, then Blow it up, Patch the holes, Negative Nancy, and Write the PRD), and you can write the PRD at any point. Back to the room and Ctrl+C exit stay visible. Expert mode (Ctrl+G) turns the guidance off, puts each decision on one line, and keeps every existing command working. Negative Nancy (also `$why_it_fails`) has every model list all the reasons the plan will fail, then the plan is revised and attacked again. Squad ships 19 colour themes, chosen with `/theme`. Five direct MCP review tools expose the same contests. Among those tools, only Negative Nancy and Grill accept a rounds setting, both defaulting to three.
 
+### Upgrade note
+
+- The first start of v0.8.0 upgrades the database schema from version 23 to 25 in one step, with no downgrade path. A v0.7.0 build cannot open an upgraded database. Copy your data directory before upgrading.
+
 ### Added and changed
 
 - Use human room titles, collapse saved follow-up material into readable evidence cards, and fit expert action strips on one row from 80 columns with `?` for the full list.
+- Carry typed patch validation metadata and server-issued finding IDs; reject quoted or ambiguous embedded JSON answers.
+- Disclose participant fallback judges, exclude their own findings from the ruling, preserve those as “Unruled, kept”, and price fallback reasoning at judge effort.
+- Share attempt limits between leases, executor retries and watchdog settlement, preserving admitted tournament and census retries.
+- Confine MCP file reviews to safe project roots, refuse credential and binary files, redact the provider key before prompting, and require fresh spending approval for suggested follow-ups. Label failed and partial reviews with their terminal reason. Isolate HTTP tasks by session and bound retained task results by count and age.
 
 - Recommend cause-specific recovery for missing judges, rejected keys and context refusals; mark unchanged Retry unavailable with its reason. Offer Save recovery only after a save fails, align letter keys above nine rows, and reserve accounting-only wait instructions for idle providers.
 - Repair unusable attack replies once, fall back from an unusable judge, retain unruled findings for Patch, and end attack steps with no work left in flight. Resume clocks exclude time spent offline.

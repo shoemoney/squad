@@ -32,10 +32,13 @@ pub enum Action {
     Back,
     WithoutSmallest,
     UseSummary,
+    FreshChain,
+    ChainFolder,
 }
 impl Action {
     pub fn icon(self) -> &'static str {
         match self {
+            Self::FreshChain | Self::ChainFolder => "▤",
             Self::Read => "▤",
             Self::BlowUp => "💣",
             Self::Nancy => "!",
@@ -129,6 +132,8 @@ fn row(
         compact_label: Some(
             match action {
                 _ if label == "Retry" => "Retry",
+                Action::FreshChain => "Start a fresh chain from this result",
+                Action::ChainFolder => "Open the file's folder path",
                 Action::Read => "Read the result",
                 Action::BlowUp => "low it up",
                 Action::Nancy => "ancy",
@@ -188,7 +193,7 @@ pub(crate) fn display_member(nick: &str) -> String {
         .collect::<Vec<_>>()
         .join(" ")
 }
-/// Catalog-based preview, not a reservation. Normal core admission supplies the hard bound.
+/// Conservative catalog ceiling; admission freezes the authoritative reservation.
 pub fn price_preview(app: &App, action: Action, bytes: usize) -> String {
     price_for_targets(app, action, bytes, None, None)
 }
@@ -199,79 +204,11 @@ fn price_for_targets(
     targets: Option<&[MemberNick]>,
     leader: Option<&MemberNick>,
 ) -> String {
-    if targets.is_none() && app.free_room() {
-        return "free".into();
-    }
-    let rounds = f64::from(
-        app.session
-            .snapshot
-            .context
-            .vars
-            .get(&VariableName::GrillRounds)
-            .copied()
-            .unwrap_or(VariableName::GrillRounds.spec().default),
-    );
-    let members = targets
-        .map_or(app.session.snapshot.context.roster.len(), |n| n.len())
-        .max(1) as f64;
-    let mut total = 0.;
-    let mut known = 0;
-    for model in &app.session.snapshot.models {
-        if let Some(targets) = targets {
-            let seated = match &model.nick {
-                Actor::Member(nick) => targets.contains(nick),
-                Actor::Judge => !matches!(
-                    action,
-                    Action::Ask | Action::Patch | Action::Grill | Action::Nancy
-                ),
-                _ => false,
-            };
-            if !seated {
-                continue;
-            }
-        }
-        let rate = |key: &str| {
-            model
-                .pricing
-                .get(key)
-                .and_then(|v| v.as_f64().or_else(|| v.as_str()?.parse().ok()))
-        };
-        let (Some(input), Some(output)) = (rate("prompt"), rate("completion")) else {
-            return "quote at start".into();
-        };
-        let mut fees = 0.;
-        for key in ["request", "web_search"] {
-            if model.pricing.get(key).is_some() {
-                let Some(fee) = rate(key) else {
-                    return "quote at start".into();
-                };
-                fees += fee;
-            }
-        }
-        let calls = match action {
-            Action::BlowUp => 3.,
-            Action::Nancy => 8.,
-            Action::Forge => 5.,
-            Action::Prd => 8.,
-            Action::Rematch => 6.,
-            Action::Grill => {
-                if leader.is_none() || matches!(&model.nick,Actor::Member(n) if Some(n)==leader) {
-                    rounds * members
-                } else {
-                    rounds
-                }
-            }
-            _ => 1.,
-        };
-        total += ((bytes as f64 / 4. + 4096.) * input + 8192. * output + fees) * calls;
-        known += 1;
-    }
-    if known == 0 || !total.is_finite() || total < 0. {
-        "quote at start".into()
-    } else if total == 0. {
-        "free".into()
-    } else {
-        format!("~${:.2}", (total * 100.).ceil() / 100.)
+    let _ = bytes;
+    match crate::followup_prices::preview(app, action, targets, leader) {
+        Some(0.) => "free".into(),
+        Some(total) => format!("up to ${:.2}", (total * 100.).ceil() / 100.),
+        None => "quote at start".into(),
     }
 }
 fn result_price_preview(app: &App, result: &ResultPlan, action: Action) -> String {
@@ -295,7 +232,7 @@ fn result_price_preview(app: &App, result: &ResultPlan, action: Action) -> Strin
         )
     }
 }
-/// Startup and result actions use the same catalog-preview calculation.
+/// Startup and result actions use the same engine step ceiling.
 /// Core admission still computes the authoritative forecast and hard reservation.
 pub fn mode_price_preview(app: &App, mode: &str, bytes: usize) -> String {
     let action = match mode.trim_start_matches('$') {
@@ -805,6 +742,10 @@ impl App {
         None
     }
     pub fn rebuild_now_what(&mut self) {
+        if self.now_what.chain_error.is_some() {
+            self.show_chain_recovery();
+            return;
+        }
         let Some(result) = self.now_what.result.as_ref() else {
             return;
         };
@@ -1321,6 +1262,10 @@ impl App {
         }
     }
     pub(crate) fn choose_now_what(&mut self, action: Action) {
+        if self.now_what.chain_error.is_some() {
+            self.recover_plan_chain(action);
+            return;
+        }
         // Palette actions can start a follow-up while the saved report is open.
         self.now_what.reading = false;
         if action == Action::Read {
@@ -1514,7 +1459,7 @@ impl App {
                                 })
                         })
                         .unwrap_or_else(|| "Using: the same prompt and models".into()),
-                    format!("Follow-up estimate: {estimate}"),
+                    format!("Follow-up worst case: {estimate}"),
                     "Normal budget admission still applies.".into(),
                 ],
                 vec![

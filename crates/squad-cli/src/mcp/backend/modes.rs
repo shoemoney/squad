@@ -9,35 +9,61 @@ use std::path::{Path, PathBuf};
 
 const MAX_FILE: u64 = 1024 * 1024;
 
-pub fn material(args: &ModeArgs, cwd: &Path, allow: &[PathBuf]) -> Result<String, BackendError> {
+#[cfg(test)]
+fn material(args: &ModeArgs, cwd: &Path, allow: &[PathBuf]) -> Result<String, BackendError> {
+    material_with_policy(args, cwd, allow, None)
+}
+
+fn material_with_policy(
+    args: &ModeArgs,
+    cwd: &Path,
+    allow: &[PathBuf],
+    data_dir: Option<&Path>,
+) -> Result<String, BackendError> {
+    let refused = || {
+        BackendError::new(
+            ErrorCode::INVALID_REFERENCE,
+            "Path is not safe review material. Set --allow-path DIR to an explicit project root, or supply subject text.",
+        )
+    };
     match (&args.subject, &args.path) {
         (Some(text), None) if !text.trim().is_empty() && text.len() as u64 <= MAX_FILE => {
             Ok(text.clone())
         }
         (None, Some(path)) => {
-            let path = cwd.join(path).canonicalize().map_err(|_| {
-                BackendError::new(
-                    ErrorCode::INVALID_REFERENCE,
-                    "File does not exist or cannot be resolved; limit is 1048576 bytes.",
-                )
-            })?;
-            let allowed = std::iter::once(cwd.to_path_buf())
-                .chain(allow.iter().filter_map(|p| p.canonicalize().ok()));
-            if !allowed.into_iter().any(|root| path.starts_with(root)) {
-                return Err(BackendError::new(
-                    ErrorCode::INVALID_REFERENCE,
-                    "Path is outside the working directory and --allow-path roots (0 authorized matches).",
-                ));
+            let input = cwd.join(path);
+            // Inspect both spellings: a harmless symlink must not hide a credential path.
+            let path = input.canonicalize().map_err(|_| refused())?;
+            let home = std::env::var_os("HOME").and_then(|p| PathBuf::from(p).canonicalize().ok());
+            let data = data_dir.and_then(|p| p.canonicalize().ok());
+            if data.as_ref().is_some_and(|d| path.starts_with(d)) {
+                return Err(refused());
             }
-            // Never permit credential files even within an allowed root.
-            if path.components().any(|c| {
-                c.as_os_str().to_string_lossy().starts_with(".env")
-                    || c.as_os_str().to_string_lossy().ends_with(".env")
-            }) {
-                return Err(BackendError::new(
-                    ErrorCode::INVALID_REFERENCE,
-                    "Environment credential files are not review material (0 files read).",
-                ));
+            let implicit_safe = cwd.parent().is_some()
+                && home.as_deref() != Some(cwd)
+                && !data.as_ref().is_some_and(|d| cwd.starts_with(d));
+            let roots = implicit_safe
+                .then(|| cwd.to_path_buf())
+                .into_iter()
+                .chain(allow.iter().filter_map(|p| cwd.join(p).canonicalize().ok()));
+            let allowed = roots.filter(|r| r.is_dir()).any(|root| {
+                let Ok(real) = path.strip_prefix(&root) else {
+                    return false;
+                };
+                let Ok(spelled) = input.strip_prefix(&root) else {
+                    return false;
+                };
+                safe_components(real)
+                    && safe_components(spelled)
+                    && !root.components().any(|c| {
+                        matches!(
+                            c.as_os_str().to_str(),
+                            Some(".ssh" | ".aws" | ".gnupg" | ".config" | ".git")
+                        )
+                    })
+            });
+            if !allowed {
+                return Err(refused());
             }
             let mut open = std::fs::OpenOptions::new();
             open.read(true);
@@ -68,6 +94,15 @@ pub fn material(args: &ModeArgs, cwd: &Path, allow: &[PathBuf]) -> Result<String
                         "File must contain UTF-8 text.",
                     )
                 })?;
+            if text
+                .chars()
+                .any(|c| c.is_control() && !matches!(c, '\n' | '\r' | '\t'))
+            {
+                return Err(BackendError::new(
+                    ErrorCode::INVALID_REFERENCE,
+                    "Binary content is not review material.",
+                ));
+            }
             if text.len() as u64 > MAX_FILE || text.trim().is_empty() {
                 return Err(BackendError::new(
                     ErrorCode::MESSAGE_TOO_LARGE,
@@ -81,6 +116,24 @@ pub fn material(args: &ModeArgs, cwd: &Path, allow: &[PathBuf]) -> Result<String
             "Supply exactly 1 nonempty subject or path, at most 1048576 bytes.",
         )),
     }
+}
+
+fn safe_components(path: &Path) -> bool {
+    path.components().all(|c| {
+        let std::path::Component::Normal(name) = c else {
+            return false;
+        };
+        let name = name.to_string_lossy().to_ascii_lowercase();
+        !name.starts_with('.')
+            && !name.starts_with("id_")
+            && !matches!(
+                name.as_str(),
+                "credentials" | "credential" | "authorized_keys" | "known_hosts"
+            )
+            && ![".pem", ".key", ".p12", ".pfx", ".env"]
+                .iter()
+                .any(|ext| name.ends_with(ext))
+    })
 }
 
 pub fn fix(code: ErrorCode) -> Option<&'static str> {
@@ -120,6 +173,8 @@ pub fn alias_options() -> Value {
 
 pub fn options(tool: &str, args: &ModeArgs, code: Option<ErrorCode>) -> Value {
     let mut retry = serde_json::to_value(args).unwrap_or_default();
+    retry.as_object_mut().expect("arguments").remove("max_usd");
+    let spending = "Costs up to a newly chosen ceiling; needs max_usd for paid models. Without max_usd, uses verified free models only.";
     let exit =
         json!({"label":"Stop here", "action":"Return to the caller without making another call"});
     if args.subject.is_some() && args.path.is_some() {
@@ -128,8 +183,8 @@ pub fn options(tool: &str, args: &ModeArgs, code: Option<ErrorCode>) -> Value {
         let mut file = retry;
         file.as_object_mut().expect("arguments").remove("subject");
         return json!([
-            {"label":"Review only the supplied subject", "selected":true,"call":{"name":tool,"arguments":text}},
-            {"label":"Review only the supplied file", "call":{"name":tool,"arguments":file}},
+            {"label":"Review only the supplied subject", "selected":true,"description":spending,"call":{"name":tool,"arguments":text}},
+            {"label":"Review only the supplied file", "description":spending, "call":{"name":tool,"arguments":file}},
             exit
         ]);
     }
@@ -139,7 +194,7 @@ pub fn options(tool: &str, args: &ModeArgs, code: Option<ErrorCode>) -> Value {
     {
         retry["rounds"] = json!(1);
         return json!([
-            {"label":"Retry with one round", "selected":true,"call":{"name":tool,"arguments":retry}},
+            {"label":"Retry with one round", "selected":true,"description":spending,"call":{"name":tool,"arguments":retry}},
             {"label":"Inspect larger-context roster models", "call":{"name":"squad_roster","arguments":{}}},
             exit
         ]);
@@ -165,7 +220,7 @@ pub fn options(tool: &str, args: &ModeArgs, code: Option<ErrorCode>) -> Value {
         }
     }
     json!([
-        {"label":"Retry with free members", "selected":true,"call":{"name":tool,"arguments":retry}},
+        {"label":"Retry with free members", "selected":true,"description":spending,"call":{"name":tool,"arguments":retry}},
         {"label":"Inspect roster and prices", "call":{"name":"squad_roster","arguments":{}}},
         exit
     ])
@@ -201,7 +256,15 @@ impl Backend {
             .map_err(|_| {
                 BackendError::new(ErrorCode::UNAVAILABLE, "Working directory is unavailable.")
             })?;
-        let text = material(&args, &cwd, &self.allow_paths)?;
+        let config = self.config.as_ref().map_err(|_| {
+            BackendError::new(ErrorCode::CONFIG_INVALID, "Configuration unavailable.")
+        })?;
+        let text = material_with_policy(&args, &cwd, &self.allow_paths, Some(&config.data_dir))?;
+        // Match provider diagnostics: remove the configured credential and bearer header.
+        let text = config
+            .openrouter_api_key
+            .redact(&text)
+            .replace("Bearer [REDACTED]", "[REDACTED]");
         if args.max_usd.is_some_and(|v| !v.is_finite() || v < 0.) {
             return Err(BackendError::new(
                 ErrorCode::INVALID_COMMAND,
@@ -508,6 +571,15 @@ impl Backend {
             .await
             .map_err(|e| BackendError::new(e.code, "Could not export report."))?;
         let mut output = mode_result(&final_state, contest, tool);
+        let markdown = if output["status"] != "COMPLETE" {
+            format!(
+                "# {}\n\n{}",
+                output["summary"].as_str().unwrap_or("Contest partial"),
+                markdown.replace("WHAT SURVIVED", "PROVISIONAL FINDINGS")
+            )
+        } else {
+            markdown
+        };
         let activity = room
             .contest_activity(contest)
             .await
@@ -517,15 +589,15 @@ impl Backend {
         output["worst_case_usd"] = json!(bound);
         output["contest_id"] = json!(contest);
         output["options"] = json!([
-            {"label":if tool=="squad_grill" {"Cross-examine this result again"} else {"Review this result again"},"selected":true,"call":{"name":if tool=="squad_grill" {"squad_grill"} else {"squad_negative_nancy"},"arguments":{"path":"REPORT_PATH"}}},
+            {"label":if tool=="squad_grill" {"Cross-examine this result again"} else {"Review this result again"},"selected":true,"description":"Costs up to a newly chosen ceiling; needs max_usd for paid models. Without max_usd, uses verified free models only.","call":{"name":if tool=="squad_grill" {"squad_grill"} else {"squad_negative_nancy"},"arguments":{"path":"REPORT_PATH"}}},
             {"label":"Inspect roster","call":{"name":"squad_roster","arguments":{}}},
             {"label":"Finish","action":"Return result to caller"}
         ]);
-        let dir = cwd.join(".squad/mcp-reports");
+        let dir = cwd.join("squad-mcp-reports");
         std::fs::create_dir_all(&dir).map_err(|_| {
             BackendError::new(
                 ErrorCode::UNAVAILABLE,
-                "Cannot create .squad/mcp-reports; check directory permissions and retry.",
+                "Cannot create squad-mcp-reports; check directory permissions and retry.",
             )
         })?;
         let dir = dir.canonicalize().map_err(|_| {
@@ -562,9 +634,6 @@ impl Backend {
             })?;
         output["report_path"] = json!(path);
         output["options"][0]["call"]["arguments"]["path"] = json!(path);
-        if let Some(max) = args.max_usd {
-            output["options"][0]["call"]["arguments"]["max_usd"] = json!(max);
-        }
         if let Some(members) = &args.members {
             output["options"][0]["call"]["arguments"]["members"] = json!(members);
         }
@@ -605,7 +674,7 @@ fn contest_state(payload: &EnvelopePayload, id: ContestId) -> Option<Value> {
 }
 
 fn mode_result(state: &State, id: ContestId, tool: &str) -> Value {
-    let mut out = json!({"status":"complete","findings":[],"placements":[],"revised_plan":null,"champion_answer":null,"warnings":[]});
+    let mut out = json!({"status":"partial","findings":[],"placements":[],"revised_plan":null,"champion_answer":null,"warnings":[]});
     let runs = project_runs(&state.events);
     let accepted_rounds = runs
         .get(&id)
@@ -739,6 +808,30 @@ fn mode_result(state: &State, id: ContestId, tool: &str) -> Value {
         out["status"] = s["state"].clone();
         out["terminal_reason"] = s["terminalReason"].clone();
     }
+    if out["status"] == "COMPLETE"
+        && (out["warnings"].as_array().is_some_and(|w| !w.is_empty())
+            || out["report"]["unruled"] == true)
+    {
+        out["status"] = json!("PARTIAL");
+    }
+    if out["status"] != "COMPLETE" {
+        let label = if out["status"] == "FAILED" {
+            "failed"
+        } else {
+            "partial"
+        };
+        if let Some(findings) = out["findings"].as_array_mut() {
+            for finding in findings {
+                finding["status"] = json!(label);
+            }
+        }
+        out["summary"] = json!(format!(
+            "Contest {label}: {}",
+            out["terminal_reason"]
+                .as_str()
+                .unwrap_or("No terminal reason was recorded.")
+        ));
+    }
     out
 }
 
@@ -793,19 +886,126 @@ mod tests {
             serde_json::from_value(choices[1]["call"]["arguments"].clone()).unwrap();
         assert!(first.subject.is_some() && first.path.is_none());
         assert!(second.subject.is_none() && second.path.is_some());
+        assert!(first.max_usd.is_none() && second.max_usd.is_none());
         let choices = options(
             "squad_negative_nancy",
             &args(json!({"subject":"Plan","max_usd":2})),
             Some(ErrorCode::CONTEXT_TOO_LARGE),
         );
         assert_eq!(choices[0]["call"]["arguments"]["rounds"], 1);
-        assert_eq!(choices[0]["call"]["arguments"]["max_usd"], 2.0);
+        assert!(choices[0]["call"]["arguments"].get("max_usd").is_none());
         let choices = options(
             "squad_negative_nancy",
             &args(json!({"subject":"Plan","rounds":6})),
             Some(ErrorCode::INVALID_COMMAND),
         );
         assert_eq!(choices[0]["call"]["arguments"]["rounds"], 1);
+    }
+
+    #[test]
+    fn file_policy_refuses_sensitive_names_binary_oversize_and_nonregular_files() {
+        let root = tempfile::tempdir().unwrap();
+        for name in [
+            ".ssh/id_ed25519",
+            ".aws/credentials",
+            ".gnupg/keyring",
+            ".config/app/config",
+            ".git/config",
+            ".hidden/plan.md",
+            "id_rsa",
+            "service.pem",
+            "service.key",
+            "service.p12",
+            "service.pfx",
+            "credentials",
+            ".netrc",
+            ".npmrc",
+            ".pypirc",
+            ".env",
+            ".env.production",
+            "production.env",
+        ] {
+            let file = root.path().join(name);
+            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+            std::fs::write(&file, "synthetic private material").unwrap();
+            assert!(
+                material(&args(json!({"path":name})), root.path(), &[]).is_err(),
+                "{name}"
+            );
+        }
+        for (name, bytes) in [
+            ("nul.txt", vec![b'a', 0, b'b']),
+            ("invalid.txt", vec![255]),
+            ("oversize.txt", vec![b'a'; MAX_FILE as usize + 1]),
+            ("empty.txt", vec![]),
+        ] {
+            std::fs::write(root.path().join(name), bytes).unwrap();
+            assert!(
+                material(&args(json!({"path":name})), root.path(), &[]).is_err(),
+                "{name}"
+            );
+        }
+        std::fs::create_dir(root.path().join("directory")).unwrap();
+        assert!(material(&args(json!({"path":"directory"})), root.path(), &[]).is_err());
+        std::fs::write(root.path().join("plan.md"), "Plan").unwrap();
+        assert!(
+            material(
+                &args(json!({"path":"directory/../plan.md"})),
+                root.path(),
+                &[]
+            )
+            .is_err()
+        );
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink(
+                root.path().join(".ssh/id_ed25519"),
+                root.path().join("innocent.md"),
+            )
+            .unwrap();
+            assert!(material(&args(json!({"path":"innocent.md"})), root.path(), &[]).is_err());
+        }
+    }
+
+    #[test]
+    fn implicit_filesystem_home_and_data_roots_require_explicit_project_root() {
+        let root = tempfile::tempdir().unwrap();
+        std::fs::write(root.path().join("plan.md"), "Plan").unwrap();
+        let input = args(json!({"path":root.path().join("plan.md")}));
+        let error = material(&input, Path::new("/"), &[]).unwrap_err();
+        assert!(error.message.contains("--allow-path DIR"));
+        assert_eq!(
+            material(&input, Path::new("/"), &[root.path().into()]).unwrap(),
+            "Plan"
+        );
+        let home = PathBuf::from(std::env::var_os("HOME").unwrap())
+            .canonicalize()
+            .unwrap();
+        let home_project = tempfile::tempdir_in(&home).unwrap();
+        std::fs::write(home_project.path().join("plan.md"), "Synthetic plan").unwrap();
+        let home_input = args(json!({"path":home_project.path().join("plan.md")}));
+        assert!(material(&home_input, &home, &[]).is_err());
+        assert_eq!(
+            material(&home_input, &home, &[home_project.path().into()]).unwrap(),
+            "Synthetic plan"
+        );
+        // Data files stay forbidden even with an explicit allow root.
+        for allow in [vec![], vec![root.path().to_path_buf()]] {
+            assert!(material_with_policy(&input, root.path(), &allow, Some(root.path())).is_err());
+        }
+        let project = tempfile::tempdir().unwrap();
+        let data = project.path().join("squad-data");
+        std::fs::create_dir(&data).unwrap();
+        std::fs::write(data.join("history.txt"), "private history").unwrap();
+        assert!(
+            material_with_policy(
+                &args(json!({"path":"squad-data/history.txt"})),
+                project.path(),
+                &[],
+                Some(&data)
+            )
+            .is_err()
+        );
     }
 
     #[cfg(unix)]

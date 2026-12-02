@@ -139,11 +139,7 @@ pub async fn prepare_attempt(
 }
 
 fn attempt_limit(work: &Work) -> u32 {
-    u32::from(if work.kind == WorkKind::JudgeRound {
-        limits::ROUND_JUDGE_ATTEMPTS
-    } else {
-        limits::FINAL_JUDGE_ATTEMPTS
-    })
+    u32::from(limits::attempt_limit(&work.kind))
 }
 
 /// Validate only with M1's canonical validators. The supplied tally is the

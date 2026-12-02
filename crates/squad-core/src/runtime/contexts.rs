@@ -51,6 +51,10 @@ struct ScopedWork {
     scope: Scope,
 }
 impl WorkReader for ScopedWork {
+    fn patch_validation(&self, id: WorkId) -> ReaderFuture<'_, Option<PatchValidation>> {
+        self.inner.patch_validation(id)
+    }
+
     fn unfinished(&self) -> ReaderFuture<'_, Vec<WorkRecord>> {
         Box::pin(async {
             let mut work = self.inner.unfinished().await?;

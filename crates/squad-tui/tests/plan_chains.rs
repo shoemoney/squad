@@ -635,3 +635,70 @@ fn admitted_script_intent_keeps_lineage_when_later_ordinary_input_is_queued() {
         "admitted work is never queued again"
     );
 }
+
+#[test]
+fn corrupt_chain_menu_preserves_file_and_restores_followups() {
+    for broken in ["{\"version\":", "[]"] {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("plan-chains.json");
+        std::fs::write(&path, broken).unwrap();
+        let mut a = app();
+        let mut r = result(&dir.path().join("plan.md"));
+        saved_followups::attach(&mut a, &mut r);
+        a.now_what.result = Some(r);
+        a.configure_plan_chains(dir.path());
+        let menu = a.now_what.menu.as_ref().unwrap();
+        assert_eq!(menu.selected, 0);
+        assert_eq!(
+            menu.options[0].label,
+            "Start a fresh chain from this result"
+        );
+        assert_eq!(menu.options[1].label, "Open the file's folder path");
+        assert_eq!(menu.options[menu.exit].label, "Leave");
+        let screen = rendered(&a, 24);
+        insta::assert_snapshot!("corrupt_chain_80x24", screen);
+        key(&mut a, 'o');
+        assert!(
+            a.notice
+                .as_ref()
+                .unwrap()
+                .contains(&dir.path().display().to_string())
+        );
+        assert!(a.now_what.chain_error.is_some());
+        assert!(
+            a.now_what
+                .menu
+                .as_ref()
+                .unwrap()
+                .title
+                .iter()
+                .any(|line| line.contains(&dir.path().display().to_string())),
+            "folder path must be visible inside the menu overlay"
+        );
+        key(&mut a, 'f');
+        assert!(a.now_what.chain_error.is_none());
+        let bad = std::fs::read_dir(dir.path())
+            .unwrap()
+            .map(|e| e.unwrap().path())
+            .find(|p| {
+                p.file_name()
+                    .unwrap()
+                    .to_string_lossy()
+                    .starts_with("plan-chains.json.bad-")
+            })
+            .unwrap();
+        assert_eq!(std::fs::read_to_string(bad).unwrap(), broken);
+        assert!(
+            serde_json::from_str::<serde_json::Value>(&std::fs::read_to_string(path).unwrap())
+                .is_ok()
+        );
+        assert!(a.persist_plan_chains().is_ok());
+        key(&mut a, 'n');
+        assert_eq!(a.now_what.confirmation, Some(Action::Nancy));
+        key(&mut a, 'y');
+        assert!(
+            matches!(a.pending, Some(Request::FollowupStart { .. })),
+            "fresh chain must admit a follow-up"
+        );
+    }
+}

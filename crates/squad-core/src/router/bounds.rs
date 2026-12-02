@@ -200,7 +200,7 @@ pub fn price(
                 } else {
                     0
                 }
-            } else if target == "judge" {
+            } else if target == "judge" || step.kind == WorkKind::BlowItUpRule {
                 reasoning_budget(binding.effort)
                     .max(reasoning_budget(constants::NEW_MODE_JUDGE_REASONING_EFFORT))
             } else {
@@ -300,6 +300,51 @@ pub fn price(
     Ok(out)
 }
 
+/// Catalog-only ceiling for an engine step list, before admission has frozen
+/// prompts/history and capabilities. Each attempt is bounded by the model's
+/// entire context for both input and output. Deliberately conservative: the
+/// authoritative reservation can only be smaller for an admissible plan.
+/// Missing/uncappable prices fail closed; callers must request an admission quote.
+pub fn catalog_ceiling(models: &[Model], steps: &[Step]) -> Result<f64> {
+    let mut shares = BTreeMap::<String, i64>::new();
+    let mut counts = BTreeMap::<String, i64>::new();
+    for step in steps {
+        let mut largest = 0;
+        for target in std::iter::once(&step.target).chain(&step.alternatives) {
+            let model = models
+                .iter()
+                .find(|m| m.nick.to_string() == *target)
+                .ok_or_else(|| invalid("Missing preview model"))?;
+            if model.context_length == 0 {
+                return Err(invalid("Missing model context"));
+            }
+            let prices = squad_store::accounting::CatalogPrices::for_model(
+                model.resolved_slug.as_str(),
+                &model.pricing,
+                &[],
+            )?;
+            let cost = prices.cost(model.context_length, model.context_length);
+            largest = largest.max(
+                squad_store::accounting::reservation_micros(cost)
+                    .map_err(|_| invalid("Invalid preview reservation"))?,
+            );
+        }
+        let kind = kind_key(&step.kind);
+        shares
+            .entry(kind.clone())
+            .and_modify(|v| *v = (*v).max(largest))
+            .or_insert(largest);
+        *counts.entry(kind).or_default() += i64::from(step.calls) * i64::from(step.attempts);
+    }
+    let total = shares
+        .iter()
+        .try_fold(0_i64, |sum, (kind, share)| {
+            sum.checked_add(share.checked_mul(counts[kind])?)
+        })
+        .ok_or_else(|| invalid("Preview overflow"))?;
+    Ok(total as f64 / 1e6)
+}
+
 #[cfg(test)]
 mod fee_tests {
     use super::*;
@@ -363,5 +408,69 @@ mod fee_tests {
         let failure = price(&db, &bindings, &steps).unwrap_err();
         assert_eq!(failure.domain_code(), Some(ErrorCode::COST_UNKNOWN));
         assert!(failure.to_string().contains("perplexity/sonar-pro-search"));
+    }
+    #[test]
+    fn fallback_member_is_priced_with_judge_reasoning_effort() {
+        let db = Connection::open_in_memory().unwrap();
+        db.execute_batch("CREATE TABLE catalog (slug TEXT, context_length INTEGER, pricing_json TEXT, supported_params_json TEXT, max_output INTEGER);").unwrap();
+        db.execute("INSERT INTO catalog VALUES ('fixture/model',1000000,'{\"prompt\":\"0\",\"completion\":\"0.000001\"}','[\"reasoning\"]',65536)",[]).unwrap();
+        let bindings = BTreeMap::from([(
+            "member".into(),
+            ExecutorBinding {
+                model: "fixture/model".parse().unwrap(),
+                effort: ReasoningEffort::Low,
+            },
+        )]);
+        let step = Step {
+            kind: WorkKind::BlowItUpRule,
+            target: "member".into(),
+            alternatives: vec![],
+            template: 0,
+            schema: 0,
+            data: 0,
+            visible: 4096,
+            calls: 1,
+            attempts: 1,
+            repair_extra: None,
+        };
+        let priced = price(&db, &bindings, &[step]).unwrap();
+        assert_eq!(
+            priced.reserved_micros,
+            i64::from(4096 + reasoning_budget(constants::NEW_MODE_JUDGE_REASONING_EFFORT))
+        );
+    }
+
+    #[test]
+    fn cumulative_tournament_bound_includes_three_rounds_at_forty_percent() {
+        let db = Connection::open_in_memory().unwrap();
+        db.execute_batch("CREATE TABLE catalog (slug TEXT, context_length INTEGER, pricing_json TEXT, supported_params_json TEXT, max_output INTEGER);").unwrap();
+        db.execute("INSERT INTO catalog VALUES ('fixture/model',1000000,'{\"prompt\":\"0\",\"completion\":\"0\",\"request\":\"0.4\"}','[]',65536)",[]).unwrap();
+        let bindings = BTreeMap::from([(
+            "member".into(),
+            ExecutorBinding {
+                model: "fixture/model".parse().unwrap(),
+                effort: ReasoningEffort::Low,
+            },
+        )]);
+        let steps = (0..3)
+            .map(|_| Step {
+                kind: WorkKind::Reply,
+                target: "member".into(),
+                alternatives: vec![],
+                template: 0,
+                schema: 0,
+                data: 0,
+                visible: 4096,
+                calls: 1,
+                attempts: 1,
+                repair_extra: None,
+            })
+            .collect::<Vec<_>>();
+        let priced = price(&db, &bindings, &steps).unwrap();
+        assert_eq!(priced.reserved_micros, 1_200_000);
+        assert!(
+            priced.reserved_usd() > 1.0,
+            "MCP max_usd checks the cumulative worstCaseUsd, not the rolling hold"
+        );
     }
 }

@@ -1,5 +1,6 @@
 // Shared provider-execution fixture for integration and tracing audit binaries.
 struct Fixture {
+    patch: Mutex<Option<PatchValidation>>,
     grant: Mutex<ExecutionGrant>,
     history: Mutex<Vec<HistoryEntry>>,
     requests: Mutex<Vec<ExecutorRequest>>,
@@ -15,6 +16,7 @@ impl Fixture {
             "kind":"reply", "target":nick,"contextId":nick,"triggerEventId":EventId::new(),"historyThrough":"1","attempt":1
         })).unwrap();
         Arc::new(Self {
+            patch: Mutex::new(None),
             grant: Mutex::new(ExecutionGrant {
                 binding: ExecutorBinding {
                     model: Text::new(fake::MODEL).unwrap(),
@@ -66,6 +68,10 @@ impl HistoryReader for Fixture {
     }
 }
 impl WorkReader for Fixture {
+    fn patch_validation(&self, _: WorkId) -> ReaderFuture<'_, Option<PatchValidation>> {
+        Box::pin(async {Ok(self.patch.lock().unwrap().clone())})
+    }
+
     fn prompt_values_for_work(&self, _: WorkId) -> ReaderFuture<'_, BTreeMap<String, String>> {
         Box::pin(async {
             if let Some(round) = self.grant.lock().unwrap().work.round {

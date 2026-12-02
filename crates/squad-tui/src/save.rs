@@ -426,7 +426,7 @@ pub(crate) fn create_new(path: &Path) -> std::io::Result<std::fs::File> {
 }
 fn write_all(mut file: std::fs::File, markdown: &str) -> std::io::Result<()> {
     use std::io::Write;
-    file.write_all(markdown.as_bytes())?;
+    file.write_all(crate::markdown::sanitize(markdown).as_bytes())?;
     file.flush()
 }
 /// `<dir>/<slug>-N.md` with N one past the highest existing number; never overwrites.
@@ -567,7 +567,7 @@ async fn prepare_artifact(
         (SaveSource::Export { .. }, Some(Err(e))) => return Err(e.message),
         (SaveSource::Export { .. }, None) => unreachable!("export sources always export"),
     };
-    Ok((markdown, meta, prompt, partial))
+    Ok((crate::markdown::sanitize(&markdown), meta, prompt, partial))
 }
 pub async fn save_artifact(room: &dyn RoomPort, job: SaveJob) -> Result<SavedResult, String> {
     let (markdown, meta, prompt, partial) = prepare_artifact(room, &job).await?;

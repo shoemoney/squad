@@ -331,7 +331,9 @@ pub fn sanitize(input: &str) -> String {
                 }
             }
             '\n' | '\t' => output.push(ch),
-            c if c.is_control() => {}
+            c if c.is_control()
+                || matches!(c, '\u{061c}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}') =>
+                {}
             c => output.push(c),
         }
     }
@@ -729,5 +731,19 @@ fn trim_delimiters(row: &mut Vec<Span<'static>>) {
             }
             break;
         }
+    }
+}
+
+/// Final defence for terminal cells, including catalog labels, notices and paths.
+/// Structured presenters sanitize complete strings before layout; this also
+/// catches unsafe symbols from any presenter that bypasses those boundaries.
+pub fn sanitize_buffer(buffer: &mut ratatui::buffer::Buffer) {
+    for cell in &mut buffer.content {
+        if !cell.symbol().chars().any(|c| c.is_control() || matches!(c,
+            '\u{061c}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')) {
+            continue;
+        }
+        let clean = sanitize(cell.symbol());
+        cell.set_symbol(if clean.is_empty() { " " } else { &clean });
     }
 }

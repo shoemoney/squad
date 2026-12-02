@@ -1,0 +1,211 @@
+//! Session-local, bounded task storage. One SDK manager per task permits eviction.
+use rmcp::{
+    ErrorData,
+    model::{DetailedTask, Task},
+    task_manager::{TaskContext, TaskFuture, TaskManager, TaskOptions},
+};
+use std::{collections::HashMap, sync::Mutex, time::Duration};
+
+const MAX_TASKS: usize = 64;
+const MAX_RUNNING: usize = 16;
+const RETENTION: Duration = Duration::from_secs(300);
+
+pub(super) struct Tasks {
+    entries: Mutex<HashMap<String, TaskManager>>,
+    limit: usize,
+    retention: Duration,
+}
+impl Default for Tasks {
+    fn default() -> Self {
+        Self {
+            entries: Mutex::default(),
+            limit: MAX_TASKS,
+            retention: RETENTION,
+        }
+    }
+}
+impl Tasks {
+    fn sweep(&self, entries: &mut HashMap<String, TaskManager>) {
+        let now = chrono::Utc::now();
+        entries.retain(|id, manager| {
+            let keep = manager.get_task(id).is_ok_and(|task| {
+                !task.status().is_terminal()
+                    || chrono::DateTime::parse_from_rfc3339(&task.task.last_updated_at).is_ok_and(
+                        |updated| {
+                            (now - updated.with_timezone(&chrono::Utc))
+                                .to_std()
+                                .unwrap_or_default()
+                                < self.retention
+                        },
+                    )
+            });
+            if !keep {
+                manager.shutdown();
+            }
+            keep
+        });
+    }
+    pub fn spawn(
+        &self,
+        make_future: impl FnOnce(TaskContext) -> TaskFuture,
+    ) -> Result<Task, ErrorData> {
+        let mut entries = self.entries.lock().expect("task store lock");
+        self.sweep(&mut entries);
+        if entries
+            .values()
+            .map(TaskManager::running_task_count)
+            .sum::<usize>()
+            >= MAX_RUNNING
+        {
+            return Err(ErrorData::invalid_params(
+                "Session already has 16 running tasks",
+                None,
+            ));
+        }
+        while entries.len() >= self.limit {
+            let oldest = entries
+                .iter()
+                .filter_map(|(id, manager)| {
+                    let task = manager.get_task(id).ok()?;
+                    task.status()
+                        .is_terminal()
+                        .then(|| (id.clone(), task.task.last_updated_at))
+                })
+                .min_by(|a, b| a.1.cmp(&b.1))
+                .map(|(id, _)| id);
+            let Some(id) = oldest else {
+                return Err(ErrorData::invalid_params(
+                    "Session task limit reached",
+                    None,
+                ));
+            };
+            if let Some(manager) = entries.remove(&id) {
+                manager.shutdown();
+            }
+        }
+        let manager = TaskManager::new();
+        let task = manager.spawn(
+            TaskOptions::new()
+                .with_ttl_ms(1_800_000)
+                .with_poll_interval_ms(250),
+            make_future,
+        );
+        entries.insert(task.task_id.clone(), manager);
+        Ok(task)
+    }
+    fn manager(&self, id: &str) -> Result<TaskManager, ErrorData> {
+        let mut entries = self.entries.lock().expect("task store lock");
+        self.sweep(&mut entries);
+        entries
+            .get(id)
+            .cloned()
+            .ok_or_else(|| ErrorData::invalid_params("Unknown or expired task", None))
+    }
+    pub fn get_task(&self, id: &str) -> Result<DetailedTask, ErrorData> {
+        self.manager(id)?.get_task(id)
+    }
+    pub fn cancel_task(&self, id: &str) -> Result<(), ErrorData> {
+        let manager = self.manager(id)?;
+        if manager.get_task(id)?.status().is_terminal() {
+            return Ok(());
+        }
+        manager.cancel_task(id)
+    }
+    pub fn update_task(
+        &self,
+        id: &str,
+        responses: impl IntoIterator<Item = (String, serde_json::Value)>,
+    ) -> Result<(), ErrorData> {
+        let manager = self.manager(id)?;
+        if manager.get_task(id)?.status().is_terminal() {
+            return Ok(());
+        }
+        manager.update_task(id, responses)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    async fn completed(tasks: &Tasks) -> String {
+        let task = tasks
+            .spawn(|_| {
+                Box::pin(async {
+                    Ok(rmcp::model::CallToolResult::structured(
+                        serde_json::json!({"secret":"owner result"}),
+                    ))
+                })
+            })
+            .unwrap();
+        for _ in 0..100 {
+            if tasks
+                .get_task(&task.task_id)
+                .unwrap()
+                .status()
+                .is_terminal()
+            {
+                return task.task_id;
+            }
+            tokio::task::yield_now().await;
+        }
+        panic!("task did not complete")
+    }
+    #[tokio::test]
+    async fn tasks_are_private_and_finished_retention_is_bounded_by_count_and_age() {
+        let a = Tasks {
+            limit: 2,
+            ..Tasks::default()
+        };
+        let b = Tasks::default();
+        let first = completed(&a).await;
+        let finished_at = a.get_task(&first).unwrap().task.last_updated_at;
+        a.update_task(&first, []).unwrap();
+        a.cancel_task(&first).unwrap();
+        assert_eq!(
+            a.get_task(&first).unwrap().task.last_updated_at,
+            finished_at,
+            "terminal requests must not extend result retention"
+        );
+        assert!(b.get_task(&first).is_err());
+        assert!(b.cancel_task(&first).is_err());
+        assert!(b.update_task(&first, []).is_err());
+        let second = completed(&a).await;
+        let third = completed(&a).await;
+        assert!(a.get_task(&first).is_err());
+        assert!(a.get_task(&second).is_ok());
+        assert!(a.get_task(&third).is_ok());
+        assert_eq!(a.entries.lock().unwrap().len(), 2);
+        let expired = Tasks {
+            retention: Duration::ZERO,
+            ..Tasks::default()
+        };
+        let task = expired
+            .spawn(|_| Box::pin(async { Ok(rmcp::model::CallToolResult::default()) }))
+            .unwrap();
+        tokio::time::sleep(Duration::from_millis(10)).await;
+        assert!(expired.get_task(&task.task_id).is_err());
+        assert!(expired.entries.lock().unwrap().is_empty());
+    }
+    #[tokio::test]
+    async fn running_task_limit_refuses_before_starting_more_work() {
+        let tasks = Tasks::default();
+        for _ in 0..MAX_RUNNING {
+            tasks
+                .spawn(|ctx| {
+                    Box::pin(async move {
+                        ctx.cancelled().await;
+                        Err(rmcp::task_manager::TaskExit::Cancelled)
+                    })
+                })
+                .unwrap();
+        }
+        assert!(
+            tasks
+                .spawn(|_| panic!("must refuse before starting work"))
+                .is_err()
+        );
+        for manager in tasks.entries.lock().unwrap().values() {
+            manager.shutdown();
+        }
+    }
+}
