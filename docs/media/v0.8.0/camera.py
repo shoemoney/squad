@@ -9,6 +9,8 @@ name=sys.argv[1]; media=Path(os.environ['REC_MEDIA_DIR']); out=Path(os.environ['
 plan=json.loads(Path('docs/media/v0.8.0/camera-plan.json').read_text())[name]
 mp4=media/(name+'.mp4'); raw=out/'raw.mp4'; mp4.replace(raw)
 def run(*args): return subprocess.run(args,check=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE).stdout
+geometry=json.loads(run('ffprobe','-v','error','-select_streams','v:0','-show_entries','stream=width,height','-of','json',str(raw)))['streams'][0]
+assert (geometry['width'],geometry['height'])==(1320,840), 'VHS terminal settings were not applied'
 with tempfile.TemporaryDirectory(prefix='squad-camera-') as tmp:
  run('ffmpeg','-v','error','-i',str(raw),'-vf','fps=10',tmp+'/%05d.png')
  files=sorted(Path(tmp).glob('*.png')); thumbs=[Image.open(f).convert('RGB').resize((132,84)) for f in files]
@@ -17,7 +19,13 @@ with tempfile.TemporaryDirectory(prefix='squad-camera-') as tmp:
   if not line.startswith('Screenshot '): continue
   source=Path(line.split(' ',1)[1].strip('"')); target=Image.open(source).convert('RGB').resize((132,84))
   errors=[sum(ImageStat.Stat(ImageChops.difference(target,im)).mean) if i>=lower else float('inf') for i,im in enumerate(thumbs)]
-  best=min(errors); idx=next(i for i,e in enumerate(errors) if e<=best+.6)
+  tolerance=.02 if source.stem in ('paste','paste-command') else .6
+  if name=='failure' and source.stem=='paste':
+   # Masked dots occupy too little of the whole frame for a global tolerance.
+   target=Image.open(source).convert('RGB').crop((40,225,1000,310)).resize((192,40))
+   errors=[sum(ImageStat.Stat(ImageChops.difference(target,Image.open(f).convert('RGB').crop((40,225,1000,310)).resize((192,40)))).mean) if i>=lower else float('inf') for i,f in enumerate(files)]
+   tolerance=.02
+  best=min(errors); idx=next(i for i,e in enumerate(errors) if e<=best+tolerance)
   anchors[source.stem]={'raw_frame':idx,'tape_line':lineno,'match_error':errors[idx],'key_moment':'/steps/' in line}; lower=idx
  cuts=[]
  for a,b in plan.get('cuts',[]):

@@ -25,7 +25,7 @@ Enter
 Sleep 250ms
 Wait+Screen@20s /Now what\?/
 Show
-Sleep 700ms
+Sleep 300ms
 Type "b"
 Sleep 1s
 Enter

@@ -36,11 +36,16 @@ fps=float(Fraction(s['r_frame_rate'])); duration=float(probe['format']['duration
 with tempfile.TemporaryDirectory(prefix='squad-evidence-') as tmp:
  tmp=Path(tmp)
  run('ffmpeg','-v','error','-i',str(mp4),'-vf','fps=10,split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=bayer:bayer_scale=3','-y',str(tmp/'raw.gif'))
+ gif_encoding={'optimizer':'gifsicle -O3','lossy':60,'colors':128,'sample_fps':10}
  run('gifsicle','-O3','--lossy=60','--colors','128',str(tmp/'raw.gif'),'-o',str(gif))
  if gif.stat().st_size>8000000:
-  run('gifsicle','-O3','--lossy=100','--colors','96',str(tmp/'raw.gif'),'-o',str(gif))
+  # Lower temporal sampling preserves playback duration and text quality.
+  run('ffmpeg','-v','error','-i',str(mp4),'-vf','fps=8,split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse=dither=bayer:bayer_scale=3','-y',str(tmp/'eight.gif'))
+  run('gifsicle','-O3','--lossy=100','--colors','96',str(tmp/'eight.gif'),'-o',str(gif))
+  gif_encoding.update(lossy=100,colors=96,sample_fps=8)
  if gif.stat().st_size>8000000:
-  run('gifsicle','-O3','--lossy=140','--colors','64',str(tmp/'raw.gif'),'-o',str(gif))
+  run('gifsicle','-O3','--lossy=140','--colors','64',str(tmp/'eight.gif'),'-o',str(gif))
+  gif_encoding.update(lossy=140,colors=64)
  run('ffmpeg','-v','error','-i',str(mp4),'-vsync','0',str(tmp/'frame-%05d.png'))
  files=sorted(tmp.glob('frame-*.png'))
  # VHS Screenshot commands capture the action itself. Match each named screenshot
@@ -54,7 +59,7 @@ with tempfile.TemporaryDirectory(prefix='squad-evidence-') as tmp:
    idx=min(range(len(errors)),key=errors.__getitem__)
    if os.environ.get('REC_TIMELINE'):
     timeline=json.loads((out/'timeline.json').read_text()); idx=timeline['anchors'][source.stem]['output_frame']
-   moments.append({'name':source.stem,'tape_line':lineno,'matched_frame':idx,'mean_rgb_error':errors[idx]})
+   moments.append({'name':source.stem,'tape_line':lineno,'matched_frame':idx,'mean_rgb_error':(timeline['anchors'][source.stem]['match_error'] if os.environ.get('REC_TIMELINE') else errors[idx])})
  font=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf',18)
  def sheet(indices,path,cols):
   w=660; h=round(s['height']*w/s['width']); tileh=h+28
@@ -76,6 +81,7 @@ with tempfile.TemporaryDirectory(prefix='squad-evidence-') as tmp:
    im=Image.open(files[timeline['anchors'][z['moment']]['output_frame']]); im.save(out/'frames'/('camera-'+z['moment']+'.png')); im.resize((420,round(im.height*420/im.width))).save(out/('camera-'+z['moment']+'-420.png'))
  g=Image.open(gif)
  measure={'clip':name,'source_commit':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),'version':'0.8.0','fixture':True,'recorded':__import__('datetime').date.today().isoformat(),'gif':{'bytes':gif.stat().st_size,'width':g.width,'height':g.height,'frame_count':g.n_frames,'duration':sum((g.seek(i) or g.info.get('duration',0))/1000 for i in range(g.n_frames))},'mp4':{'bytes':mp4.stat().st_size,'width':s['width'],'height':s['height'],'duration':duration,'frame_count':len(files),'fps':fps},'moment_derivation':{'method':('Match named tape snapshots to raw frames, transform indices through declared cuts, and sample full-zoom payoff frames; see timeline.json.' if os.environ.get('REC_TIMELINE') else 'Match each named VHS Screenshot step to encoded frames by mean RGB error at 132x76 after excluding the caption strip. Every strip contains all consecutive encoded frames of one second.'),'moments':moments}}
+ measure['gif']['encoding']=gif_encoding
  measure['gif']['fps']=measure['gif']['frame_count']/measure['gif']['duration']
  (out/'measure.json').write_text(json.dumps(measure,indent=2)+'\n')
  print(json.dumps(measure))

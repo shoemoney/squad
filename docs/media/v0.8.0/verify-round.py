@@ -19,6 +19,10 @@ for name,(moment,expected) in checks.items():
  assert timeline['raw_frame_count']-sum(c['end_frame']-c['start_frame'] for c in timeline['cuts'])==timeline['output_frame_count']
  assert (out/'contact.png').exists()
  for m in j['moment_derivation']['moments']:
+  m['mean_rgb_error']=timeline['anchors'][m['name']]['match_error']
+  m['raw_match_frame']=timeline['anchors'][m['name']]['raw_frame']
+ (out/'measure.json').write_text(json.dumps(j,indent=2)+'\n')
+ for m in j['moment_derivation']['moments']:
   assert (out/('strip-'+m['name']+'.png')).exists()
   assert Image.open(out/(m['name']+'-420.png')).width==420
  for z in timeline['zooms']: assert 0<=z['start']<z['end']<=j['mp4']['duration']

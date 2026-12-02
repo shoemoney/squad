@@ -86,7 +86,7 @@
         "moment": "prd-title",
         "box": [
           0,
-          180,
+          0,
           820,
           522
         ],
@@ -185,15 +185,11 @@
         "moment": "cause-and-options",
         "box": [
           20,
-          245,
+          344,
           780,
           496
         ],
-        "seconds": 3.5,
-        "pan_to": [
-          20,
-          344
-        ]
+        "seconds": 3.5
       },
       {
         "moment": "repair",
@@ -220,7 +216,7 @@
         "moment": "result",
         "box": [
           0,
-          140,
+          0,
           840,
           535
         ],

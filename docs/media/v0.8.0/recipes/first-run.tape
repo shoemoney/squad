@@ -30,7 +30,7 @@ Wait+Screen@15s /2 of 3/
 # moment: free-scan
 Sleep 200ms
 Screenshot {{EVIDENCE}}/first-run/steps/free-scan.png
-Sleep 1500ms
+Sleep 2700ms
 Enter
 Wait+Screen@20s /3 of 3/
 # moment: picker

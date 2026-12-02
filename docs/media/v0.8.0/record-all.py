@@ -44,14 +44,21 @@ for n in names:
  scan=d/'credential-scan.json'
  if scan.exists():
   j=json.loads(scan.read_text())
-  extras=(n!='chain' or (d/'saved-report.md').exists()) and (n!='mcp' or (d/'mcp-progress.jsonl').exists())
+  duration_ok=(d/'measure.json').exists() and 12<=json.loads((d/'measure.json').read_text())['mp4']['duration']<=35
+  plan=json.loads((base/'camera-plan.json').read_text())[n]
+  old_timeline=json.loads((d/'timeline.json').read_text())
+  keys=['moment','box','seconds','pan_to']
+  camera_ok=[{k:z[k] for k in keys if k in z} for z in old_timeline['zooms']]==plan.get('zooms',[])
+  extras=camera_ok and duration_ok and (n!='chain' or (d/'saved-report.md').exists()) and (n!='mcp' or (d/'mcp-progress.jsonl').exists())
   if extras and all((media/(n+ext)).exists() and sha(media/(n+ext))==v for ext,v in j['sha256'].items()): print('resume: verified '+n,flush=True);continue
  tape=(base/'recipes'/(n+'.tape')).read_text().replace('{{MEDIA}}',str(media.resolve())).replace('{{EVIDENCE}}',str(root.resolve()))
- tape='# Binary: '+str(binary)+' sha256 '+sha(binary)+'\n# Fixture: '+str(fixture.resolve())+'\nEnv REC_BINARY '+json.dumps(str(binary))+'\nEnv CARGO_TARGET_DIR '+json.dumps(str(target.resolve()))+'\n'+tape
+ tape='# Binary: '+str(binary)+' sha256 '+sha(binary)+'\n# Fixture: '+str(fixture.resolve())+'\n'+tape
+ tape=tape.replace('Hide\n','Env REC_BINARY '+json.dumps(str(binary))+'\nEnv CARGO_TARGET_DIR '+json.dumps(str(target.resolve()))+'\nHide\n',1)
  tape='\n'.join('Screenshot '+json.dumps(line.split(' ',1)[1]) if line.startswith('Screenshot ') else line for line in tape.splitlines())+'\n'
  (media/(n+'.tape')).write_text(tape)
  print('record: '+n,flush=True)
  with (d/'vhs.log').open('w') as log: subprocess.run(['vhs',str(media/(n+'.tape'))],env=env,stdout=log,stderr=subprocess.STDOUT,check=True)
+ if 'has been ignored' in (d/'vhs.log').read_text(): raise SystemExit('VHS ignored a terminal setting; inspect directive ordering')
  if n=='chain' and not (d/'saved-report.md').exists(): raise SystemExit('Chain did not preserve its actual saved PRD; inspect VHS log')
  if n=='mcp' and not (d/'mcp-progress.jsonl').exists(): raise SystemExit('MCP progress transcript missing')
  for script in ['camera.py','evidence.py','scan.py']:
