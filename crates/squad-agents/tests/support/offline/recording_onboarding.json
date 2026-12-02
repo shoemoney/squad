@@ -1,0 +1,4 @@
+[
+  "Durable queue\n- Save before saying OK.\n- Retry after a worker crash.",
+  "Memory queue\n- Say OK, then keep jobs in RAM.\n- A crash loses accepted work."
+]

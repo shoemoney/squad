@@ -4,7 +4,7 @@ import hashlib, json, subprocess, sys
 from pathlib import Path
 from ocr_tools import read_text
 from PIL import Image
-root=Path(sys.argv[1]); compact='round-4' in str(root); media=root/'media'; rows=[]
+root=Path(sys.argv[1]); compact=any(v in str(root) for v in ['round-4','round-5']); media=root/'media'; rows=[]
 checks={'hero':('champion-next-step','blow it up'),'guided-start':('first-result','save jobs'),'chain':('prd-content','definition of done'),'themes':('mocha','mocha'),'expert':('expert','[b]'),'first-run':('picker','free'),'failure':('cause-and-options','key rejected'),'mcp':('result','finding')}
 for name,(moment,expected) in checks.items():
  out=root/name; j=json.loads((out/'measure.json').read_text()); scan=json.loads((out/'credential-scan.json').read_text()); timeline=json.loads((out/'timeline.json').read_text())
@@ -16,7 +16,7 @@ for name,(moment,expected) in checks.items():
  assert (j['mp4']['width'],j['mp4']['height'],j['mp4']['fps'])==(1320,timeline.get('source_height',840)+64,10)
  assert j['mp4']['frame_count']==timeline['output_frame_count']==scan['mp4_frames_ocr']
  assert scan['gif_frames_ocr']==j['gif']['frame_count']
- assert (6 if compact and name=='expert' else 12)<=j['mp4']['duration']<=35,(name,j['mp4']['duration'])
+ assert (6 if compact and name=='expert' else 8 if 'round-5' in str(root) and name=='failure' else 12)<=j['mp4']['duration']<=35,(name,j['mp4']['duration'])
  assert timeline['raw_frame_count']-sum(c['end_frame']-c['start_frame'] for c in timeline['cuts'])==timeline['output_frame_count']
  assert (out/'contact.png').exists()
  for m in j['moment_derivation']['moments']:

@@ -1,0 +1,769 @@
+{
+  "hero": {
+    "zooms": [
+      {
+        "moment": "entry-a",
+        "box": [
+          310,
+          527,
+          720,
+          215
+        ],
+        "seconds": 3.8,
+        "line_count": 8
+      },
+      {
+        "moment": "entry-b",
+        "box": [
+          310,
+          191,
+          720,
+          246
+        ],
+        "seconds": 3.8,
+        "line_count": 8
+      },
+      {
+        "moment": "elimination",
+        "box": [
+          310,
+          218,
+          980,
+          371
+        ],
+        "seconds": 3.8,
+        "line_count": 12
+      },
+      {
+        "moment": "champion",
+        "box": [
+          30,
+          65,
+          740,
+          128
+        ],
+        "seconds": 4,
+        "panels": [
+          [
+            30,
+            65,
+            740,
+            128
+          ],
+          [
+            30,
+            248,
+            740,
+            254
+          ]
+        ],
+        "primary_panel": 0,
+        "hold_end": true,
+        "line_count": 8
+      }
+    ],
+    "cuts": [
+      [
+        "vote-wait-start",
+        "vote-wait-end"
+      ],
+      [
+        "final-wait-start",
+        "champion"
+      ]
+    ],
+    "badges": [
+      {
+        "moment": "champion",
+        "text": "Champion \u00b7 Now what?",
+        "seconds": 4
+      }
+    ],
+    "style": "spotlight",
+    "width_fraction": 0.9,
+    "min_height_fraction": 0.4,
+    "waitcut_offsets": {
+      "vote-wait-start": 5,
+      "final-wait-start": 0
+    }
+  },
+  "guided-start": {
+    "zooms": [
+      {
+        "moment": "start",
+        "box": [
+          330,
+          140,
+          920,
+          310
+        ],
+        "seconds": 3.8,
+        "line_count": 7,
+        "panels": [
+          [
+            60,
+            132,
+            720,
+            63
+          ],
+          [
+            60,
+            223,
+            620,
+            31
+          ],
+          [
+            90,
+            254,
+            1100,
+            31
+          ],
+          [
+            90,
+            285,
+            700,
+            31
+          ],
+          [
+            90,
+            346,
+            600,
+            62
+          ]
+        ],
+        "primary_panel": 1
+      },
+      {
+        "moment": "tournament",
+        "box": [
+          330,
+          140,
+          920,
+          310
+        ],
+        "seconds": 3.8,
+        "line_count": 8,
+        "panels": [
+          [
+            60,
+            132,
+            700,
+            62
+          ],
+          [
+            60,
+            219,
+            1000,
+            36
+          ],
+          [
+            90,
+            254,
+            1000,
+            62
+          ],
+          [
+            90,
+            526,
+            1000,
+            32
+          ],
+          [
+            60,
+            584,
+            1000,
+            68
+          ]
+        ],
+        "primary_panel": 1
+      },
+      {
+        "moment": "question",
+        "box": [
+          330,
+          140,
+          920,
+          310
+        ],
+        "seconds": 3.8,
+        "line_count": 8,
+        "panels": [
+          [
+            30,
+            65,
+            850,
+            66
+          ],
+          [
+            60,
+            132,
+            700,
+            62
+          ],
+          [
+            60,
+            193,
+            1110,
+            94
+          ],
+          [
+            30,
+            765,
+            760,
+            68
+          ]
+        ],
+        "primary_panel": 3
+      },
+      {
+        "moment": "participants",
+        "box": [
+          60,
+          223,
+          760,
+          31
+        ],
+        "seconds": 3.8,
+        "panels": [
+          [
+            30,
+            65,
+            850,
+            68
+          ],
+          [
+            60,
+            132,
+            920,
+            92
+          ],
+          [
+            60,
+            223,
+            770,
+            31
+          ],
+          [
+            60,
+            254,
+            1180,
+            62
+          ],
+          [
+            30,
+            765,
+            1280,
+            100
+          ]
+        ],
+        "primary_panel": 2,
+        "line_count": 8
+      },
+      {
+        "moment": "first-result",
+        "box": [
+          30,
+          284,
+          700,
+          307
+        ],
+        "seconds": 5,
+        "hold_end": true,
+        "line_count": 8
+      }
+    ],
+    "cuts": [
+      [
+        "wait-start",
+        "wait-end"
+      ]
+    ],
+    "style": "spotlight",
+    "width_fraction": 0.9,
+    "min_height_fraction": 0.4
+  },
+  "chain": {
+    "zooms": [
+      {
+        "moment": "findings",
+        "box": [
+          30,
+          580,
+          720,
+          170
+        ],
+        "seconds": 4,
+        "panels": [
+          [
+            30,
+            526,
+            980,
+            36
+          ],
+          [
+            30,
+            580,
+            720,
+            170
+          ],
+          [
+            30,
+            770,
+            1040,
+            36
+          ]
+        ],
+        "primary_panel": 1,
+        "line_count": 8
+      },
+      {
+        "moment": "patched-plan",
+        "box": [
+          30,
+          156,
+          700,
+          226
+        ],
+        "seconds": 5,
+        "line_count": 8
+      },
+      {
+        "moment": "prd-title",
+        "box": [
+          30,
+          102,
+          700,
+          214
+        ],
+        "seconds": 3.8,
+        "line_count": 8
+      },
+      {
+        "moment": "prd-content",
+        "box": [
+          30,
+          156,
+          710,
+          258
+        ],
+        "seconds": 3.4,
+        "hold_end": true,
+        "line_count": 8
+      }
+    ],
+    "style": "spotlight",
+    "width_fraction": 0.9,
+    "min_height_fraction": 0.4,
+    "cuts": [
+      [
+        "attack-wait-start",
+        "attack-wait-end"
+      ],
+      [
+        "patch-wait-start",
+        "patch-wait-end"
+      ],
+      [
+        "prd-wait-start",
+        "prd-wait-end"
+      ]
+    ],
+    "waitcut_offsets": {
+      "attack-wait-start": 1,
+      "patch-wait-start": 1,
+      "prd-wait-start": 1
+    },
+    "badges": [
+      {
+        "moment": "findings",
+        "text": "Attack",
+        "seconds": 4
+      },
+      {
+        "moment": "patched-plan",
+        "text": "Patch",
+        "seconds": 5
+      },
+      {
+        "moment": "prd-title",
+        "text": "Saved PRD",
+        "seconds": 3.8
+      },
+      {
+        "moment": "prd-content",
+        "text": "Saved PRD",
+        "seconds": 6
+      }
+    ]
+  },
+  "themes": {
+    "zooms": [
+      {
+        "moment": "mocha",
+        "box": [
+          880,
+          222,
+          370,
+          31
+        ],
+        "seconds": 3.3,
+        "line_count": 1,
+        "kind": "inset",
+        "width_fraction": 0.38
+      },
+      {
+        "moment": "everforest",
+        "box": [
+          880,
+          313,
+          370,
+          34
+        ],
+        "seconds": 3.3,
+        "line_count": 1,
+        "kind": "inset",
+        "width_fraction": 0.38
+      },
+      {
+        "moment": "light",
+        "box": [
+          880,
+          588,
+          370,
+          31
+        ],
+        "seconds": 3.3,
+        "line_count": 1,
+        "kind": "inset",
+        "width_fraction": 0.38
+      }
+    ],
+    "badges": [],
+    "style": "spotlight",
+    "width_fraction": 0.9,
+    "min_height_fraction": 0.4,
+    "editorial_cuts": [
+      {
+        "from": "nav-one-start",
+        "from_offset": 0,
+        "to": "everforest",
+        "to_offset": 0,
+        "reason": "Direct palette preview; intervening navigation omitted"
+      },
+      {
+        "from": "nav-two-start",
+        "from_offset": 0,
+        "to": "light",
+        "to_offset": 0,
+        "reason": "Direct palette preview; intervening navigation omitted"
+      }
+    ]
+  },
+  "expert": {
+    "zooms": [
+      {
+        "moment": "expert",
+        "box": [
+          30,
+          235,
+          780,
+          32
+        ],
+        "seconds": 3.8,
+        "panels": [
+          [
+            30,
+            76,
+            740,
+            127
+          ],
+          [
+            30,
+            204,
+            940,
+            32
+          ],
+          [
+            30,
+            235,
+            780,
+            32
+          ],
+          [
+            30,
+            267,
+            1280,
+            32
+          ],
+          [
+            30,
+            299,
+            1280,
+            62
+          ]
+        ],
+        "primary_panel": 2,
+        "line_count": 8
+      },
+      {
+        "moment": "attack-result",
+        "box": [
+          310,
+          350,
+          720,
+          170
+        ],
+        "seconds": 3.8,
+        "panels": [
+          [
+            318,
+            296,
+            832,
+            36
+          ],
+          [
+            310,
+            350,
+            720,
+            170
+          ],
+          [
+            310,
+            598,
+            720,
+            36
+          ]
+        ],
+        "primary_panel": 1,
+        "line_count": 8
+      }
+    ],
+    "badges": [
+      {
+        "moment": "expert",
+        "text": "Ctrl+G",
+        "seconds": 3.8
+      },
+      {
+        "moment": "press-b",
+        "text": "b \u00b7 Blow it up",
+        "seconds": 1.5
+      },
+      {
+        "moment": "guided-restored",
+        "text": "Ctrl+G \u00b7 guided",
+        "seconds": 1.5
+      }
+    ],
+    "style": "spotlight",
+    "width_fraction": 0.9,
+    "min_height_fraction": 0.4,
+    "cuts": [
+      [
+        "wait-start",
+        "wait-end"
+      ]
+    ],
+    "waitcut_offsets": {
+      "wait-start": 0
+    }
+  },
+  "first-run": {
+    "zooms": [
+      {
+        "moment": "free-scan",
+        "box": [
+          60,
+          65,
+          1180,
+          400
+        ],
+        "seconds": 3.8,
+        "line_count": 10,
+        "panels": [
+          [
+            60,
+            65,
+            1180,
+            62
+          ],
+          [
+            60,
+            162,
+            900,
+            32
+          ],
+          [
+            60,
+            223,
+            750,
+            31
+          ],
+          [
+            60,
+            254,
+            1180,
+            119
+          ],
+          [
+            60,
+            798,
+            980,
+            35
+          ]
+        ],
+        "primary_panel": 1
+      },
+      {
+        "moment": "picker",
+        "box": [
+          60,
+          132,
+          650,
+          276
+        ],
+        "seconds": 3.8,
+        "line_count": 8
+      },
+      {
+        "moment": "first-answer",
+        "box": [
+          310,
+          218,
+          700,
+          270
+        ],
+        "seconds": 4,
+        "hold_end": true,
+        "line_count": 8
+      }
+    ],
+    "badges": [
+      {
+        "moment": "room-open",
+        "text": "Enter",
+        "seconds": 1
+      }
+    ],
+    "style": "spotlight",
+    "width_fraction": 0.9,
+    "min_height_fraction": 0.4
+  },
+  "failure": {
+    "zooms": [
+      {
+        "moment": "cause-and-options",
+        "box": [
+          60,
+          365,
+          730,
+          54
+        ],
+        "seconds": 3.8,
+        "panels": [
+          [
+            60,
+            65,
+            980,
+            100
+          ],
+          [
+            60,
+            193,
+            980,
+            141
+          ],
+          [
+            60,
+            365,
+            730,
+            54
+          ],
+          [
+            60,
+            798,
+            980,
+            35
+          ]
+        ],
+        "primary_panel": 2,
+        "line_count": 8
+      },
+      {
+        "moment": "repair",
+        "box": [
+          60,
+          132,
+          650,
+          276
+        ],
+        "seconds": 3.4,
+        "hold_end": true,
+        "line_count": 8
+      }
+    ],
+    "cuts": [
+      [
+        "wait-start",
+        "wait-end"
+      ]
+    ],
+    "badges": [
+      {
+        "moment": "paste",
+        "text": "Paste replacement key",
+        "seconds": 1.2
+      }
+    ],
+    "style": "spotlight",
+    "width_fraction": 0.9,
+    "min_height_fraction": 0.4
+  },
+  "mcp": {
+    "zooms": [
+      {
+        "moment": "progress",
+        "box": [
+          30,
+          65,
+          740,
+          445
+        ],
+        "seconds": 3.8,
+        "line_count": 16
+      },
+      {
+        "moment": "result",
+        "box": [
+          30,
+          132,
+          720,
+          300
+        ],
+        "seconds": 4.9,
+        "line_count": 8
+      },
+      {
+        "moment": "report",
+        "box": [
+          30,
+          65,
+          730,
+          310
+        ],
+        "seconds": 3.4,
+        "hold_end": true,
+        "line_count": 8
+      }
+    ],
+    "cuts": [
+      [
+        "wait-start",
+        "wait-end"
+      ]
+    ],
+    "style": "spotlight",
+    "width_fraction": 0.9,
+    "min_height_fraction": 0.4
+  }
+}

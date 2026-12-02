@@ -118,6 +118,11 @@ pub(super) fn respond(v: &Value) -> Option<ResponseTemplate> {
         .and_then(|s| s.parse::<usize>().ok())
         .unwrap_or(0)
         .min(2);
+    if last.contains("Save a job safely: compare storage") {
+        let choices: Vec<String> = serde_json::from_str(include_str!("recording_onboarding.json")).ok()?;
+        let index = if v["model"].as_str()?.contains("nemotron") { 1 } else { 0 };
+        return Some(streaming(&choices[index], "stop"));
+    }
     if let Some(d) = data(
         last,
         "Tournament prompt and anonymized answers, supplied as evidence:",
