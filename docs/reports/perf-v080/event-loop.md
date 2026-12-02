@@ -10,22 +10,56 @@ guards pass, but the unchanged 10,000-card rendering benchmark still exceeds
 33 ms. Overall performance certification remains **unverified** pending the
 other worker's transcript/Markdown reflow changes.
 
-## Initial baseline (first run, committed before production changes)
+## Before and after
 
-| Measure | Before |
-|---|---:|
-| Idle frames/s, 60 seconds | 1.400 (84 frames) |
-| Idle process CPU, % of one core | 0.750 |
-| Idle terminal bytes/s | 44.796 (2,688 bytes) |
-| Typing 80×24 p50 / p99, ms | 5.348 / 6.638 |
-| Typing 140×42 p50 / p99, ms | 4.068 / 12.630 |
-| Resize 80×24 → 140×42 → 80×24, ms | 18.865 / 6.854 |
-| Streaming typing 80×24 p50 / p99, ms | 5.202 / 6.481 |
-| Streaming typing 140×42 p50 / p99, ms | 3.724 / 10.223 |
-| Streaming resize out / back, ms | 16.864 / 6.281 |
-| Streaming frames/s, 60 seconds | 25.479 |
-| Streaming process CPU, % of one core | 4.283 |
-| Streaming terminal bytes/s | 1,250.073 |
+Five independent release runs per executable; all idle and streaming CPU windows
+last 60 seconds. Rows use medians across runs; p99 rows are medians of per-run
+p99s, not pooled percentiles. Worst rows retain every observed outlier.
+
+| Measure (five runs) | Before | After |
+|---|---:|---:|
+| idle frames/s, median | 1.400 | 0.000 |
+| idle CPU % of one core, median | 0.767 | 0.433 |
+| idle terminal bytes/s, median | 44.796 | 0.000 |
+| streaming-output frames/s, median | 25.546 | 2.800 |
+| streaming-output CPU % of one core, median | 4.149 | 2.300 |
+| streaming-output terminal bytes/s, median | 1248.474 | 533.793 |
+| typing 80x24 p50, ms | 5.483 | 5.505 |
+| typing 80x24 p99, ms | 6.498 | 6.384 |
+| typing 80x24 worst sample, ms | 7.055 | 7.496 |
+| typing 140x42 p50, ms | 3.984 | 3.674 |
+| typing 140x42 p99, ms | 10.376 | 10.369 |
+| typing 140x42 worst sample, ms | 17.011 | 98.489 |
+| streaming 80x24 p50, ms | 5.246 | 5.230 |
+| streaming 80x24 p99, ms | 6.360 | 6.451 |
+| streaming 80x24 worst sample, ms | 11.746 | 7.100 |
+| streaming 140x42 p50, ms | 4.651 | 4.225 |
+| streaming 140x42 p99, ms | 10.244 | 10.045 |
+| streaming 140x42 worst sample, ms | 17.194 | 15.978 |
+| resize 80×24 → 140×42 median, ms | 22.817 | 26.051 |
+| resize 80×24 → 140×42 worst, ms | 25.649 | 30.255 |
+| resize 140×42 → 80×24 median, ms | 6.913 | 8.280 |
+| resize 140×42 → 80×24 worst, ms | 8.576 | 8.667 |
+| resize-streaming 80×24 → 140×42 median, ms | 25.249 | 26.810 |
+| resize-streaming 80×24 → 140×42 worst, ms | 26.593 | 33.632 |
+| resize-streaming 140×42 → 80×24 median, ms | 6.624 | 7.182 |
+| resize-streaming 140×42 → 80×24 worst, ms | 8.216 | 8.076 |
+
+All five after idle windows had **zero frames and zero bytes**, versus 84 frames
+and 2,688 bytes per baseline window. Median process CPU fell about 43% at idle
+and 45% during streaming. Streaming frames fell about 89%; terminal bytes fell
+about 57%. Full effects and visible provider clocks remain enabled.
+
+Typing p99 is essentially unchanged. The 98.489 ms after typing outlier remains
+in the table. Resize did not improve: medians rose and one small-room streaming
+resize reached **33.632 ms**. These measurements include Python PTY/emulator
+work on a shared host; they do not establish an isolated app-only latency bound.
+Neither the small-room end-to-end 33 ms target nor the heavy renderer target is
+certified. No result is dropped to make a target pass.
+
+The generated [chart](measurement-chart.html) and its generator (`chart.py`) use
+the same raw logs. `scripts/perf-event-loop-summary.py` rejects missing or
+incomplete five-run groups rather than substituting a value.
 
 ## Method and limits
 
@@ -39,6 +73,9 @@ one per draw, even when its cell diff is empty. CPU windows are 60 seconds;
 typing has 100 insertion/erase samples per viewport. Reported latency includes
 PTY transport and emulator capture, not a physical display. The separate Python
 relay/emulator processes are excluded from process CPU measurements.
+Typing uses six-character markers, matching the prior harness: each measurement
+runs from injection until the whole marker is visible. It is a burst-paint upper
+bound; the single-key/one-frame contract is tested separately.
 
 The real release CLI uses an isolated HOME/data directory, cleared environment,
 `--env-file /dev/null`, explicit dark theme and full effects. The loopback-only
@@ -192,8 +229,8 @@ Markdown widgets belongs to the other worker. This branch does not claim to
 meet the overall 33 ms resize target. The small-room release guard is a separate
 regression check, not a replacement for this failing heavy scenario.
 
-Implementation/measurement source: `040a926615d54552d696b5a25fe12225ec8f9f22`.
-After executable SHA-256:
+Heavy-benchmark/first-after-attempt source: `040a926615d54552d696b5a25fe12225ec8f9f22`.
+That executable's SHA-256:
 `2f38e31e172abc78ce3c0d83ad99d2440a39bb518afd04e09b7891cd8c0790c0`.
 
 The first after attempt (`after-maintenance-only.log`) is retained separately and
@@ -202,3 +239,10 @@ A temporary file trace showed two staggered batches of idle presence heartbeats
 every five seconds, with zero active effects and no input pending. The initial
 FakeRoom test did not emit those heartbeats. A stronger production-loop test now
 does. The trace code was removed before the final release build.
+
+Final measurement source: `9df83f95ebba54a30162fde8522e2d5a97ea4daa`.
+Final release executable SHA-256:
+`2a087bcb196afad62daa0c11062a8db0bdeaa0a06fb7b4b381fd129123613b29`.
+Final focused suite: 138 outer tests passed, seven ignored; the strengthened
+eight-test scheduling suite was rerun separately and passed (`focused-final.log`,
+`heartbeat-final.log`).

@@ -39,14 +39,14 @@ for title, phase, size, metric, unit in [
 
 html = '''<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <title>Event-loop measurements</title><style>
-*{box-sizing:border-box}body{margin:0;padding:24px;background:#f4f6f8;color:#18222b;font:15px system-ui,sans-serif}
-main{max-width:900px;margin:auto;padding:28px;background:white;border-radius:14px}h1{font-size:26px;margin:0 0 8px}
-p{line-height:1.5;color:#536273;margin:8px 0 20px}section{border-top:1px solid #e7ecf0;padding:12px 0}
+*{box-sizing:border-box}body{margin:0;padding:0;background:transparent;color:var(--foreground,#18222b);font:15px var(--font-sans,system-ui),sans-serif}
+main{width:100%;margin:0;padding:0}
+p{line-height:1.5;color:var(--muted-foreground,#536273);margin:8px 0 20px}section{border-top:1px solid var(--border,#e7ecf0);padding:12px 0}
 h2{font-size:15px;margin:0 0 8px}.series{display:flex;align-items:center;gap:12px;margin:5px 0;font-size:13px}
-.series span{width:42px;color:#637080}.track{height:12px;flex:1;background:#f1f4f6;border-radius:4px;overflow:hidden}
-.bar{height:100%;border-radius:4px}.before{background:#91a2b4}.after{background:#18846e}b{width:105px;text-align:right;font-variant-numeric:tabular-nums}
-.limit{background:#fff0dd;color:#7f430d;padding:14px 16px;border-radius:8px;margin:18px 0 0}.foot{font-size:12px;margin-bottom:0}
-</style><main><h1>Event-loop measurements · hueb</h1><p>Five release runs. CPU is percent of one core; idle windows last 60 seconds.<br>
+.series span{width:42px;color:var(--muted-foreground,#637080)}.track{height:12px;flex:1;background:var(--secondary,#f1f4f6);border-radius:4px;overflow:hidden}
+.bar{height:100%;border-radius:4px}.before{background:var(--chart-2,#91a2b4)}.after{background:var(--chart-1,#18846e)}b{width:105px;text-align:right;font-variant-numeric:tabular-nums}
+.limit{background:var(--warning-surface,#fff0dd);color:var(--warning-foreground,#7f430d);padding:16px;border-radius:var(--radius,8px);margin:18px 0 0}.foot{font-size:12px;margin-bottom:0}
+</style><main><p>Five release runs on hueb. CPU is percent of one core; idle windows last 60 seconds.<br>
 Bars show per-run medians; p99 rows show the median of five per-run p99s.</p>'''
 html += "".join(rows)
 html += '''<p class="limit"><strong>Overall status: unverified.</strong> The 10,000-card resize still takes

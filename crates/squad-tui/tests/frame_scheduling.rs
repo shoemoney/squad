@@ -41,6 +41,7 @@ async fn painted(output: &Output, count: usize) {
 fn quiet() -> App {
     let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
     app.composed.started = true;
+    app.tips_enabled = true;
     // Hide the welcome tip by editing, without disabling the user's tip policy.
     app.handle(Event::Paste("draft".into()), Duration::ZERO);
     // Real rooms retain this error mailbox even when no error occurs.
