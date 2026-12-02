@@ -16,6 +16,9 @@ pub(crate) fn try_next(
                 | ErrorCode::RATE_LIMITED
                 | ErrorCode::PROVIDER_ERROR
                 | ErrorCode::PROVIDER_NETWORK_ERROR
+                | ErrorCode::MODE_INVALID_OUTPUT
+                | ErrorCode::JUDGE_INVALID_MODE_OUTPUT
+                | ErrorCode::JUDGE_INVALID_VERDICT
         ))
     {
         return Ok(false);
@@ -163,6 +166,20 @@ pub(crate) fn try_next(
                     replacement.history_through = boundary;
                 }
             }
+        }
+        if work.kind.new_mode_kind() == Some(ContestKind::BassAckwardsPrd) {
+            let contest = work.contest_id.ok_or(StoreError::Unavailable)?;
+            let material: serde_json::Value = squad_store::bass_ackwards_prd::get(
+                tx,
+                contest,
+                &format!("work:{}", work.work_id),
+            )?;
+            squad_store::bass_ackwards_prd::put(
+                tx,
+                contest,
+                &format!("work:{}", replacement.work_id),
+                &material,
+            )?;
         }
         let fallback_data = if work.kind == WorkKind::BlowItUpRule {
             let contest = work.contest_id.ok_or(StoreError::Unavailable)?;

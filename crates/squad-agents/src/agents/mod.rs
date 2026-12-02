@@ -461,6 +461,15 @@ pub async fn failed_with(
     code: ErrorCode,
     transport: Option<&TransportError>,
 ) -> Result<(), ReaderError> {
+    failed_detail(context, grant, code, transport, None).await
+}
+pub async fn failed_detail(
+    context: &AgentContext,
+    grant: &ExecutionGrant,
+    code: ErrorCode,
+    transport: Option<&TransportError>,
+    detail: Option<&str>,
+) -> Result<(), ReaderError> {
     let (provider_status, provider_message) = match transport {
         Some(
             error @ (TransportError::HttpMessage { .. } | TransportError::ProviderResponse { .. }),
@@ -477,7 +486,17 @@ pub async fn failed_with(
     let rejected = transport.is_some_and(|error| error.request_rejected() || error.size_rejected());
     let retryable =
         grant.work.kind == WorkKind::Reply && !rejected && code != ErrorCode::CONTEXT_TOO_LARGE;
-    let text = if code == ErrorCode::MODE_INVALID_OUTPUT
+    let summary = match code {
+        ErrorCode::MODE_INVALID_OUTPUT
+        | ErrorCode::JUDGE_INVALID_MODE_OUTPUT
+        | ErrorCode::JUDGE_INVALID_VERDICT => "The answer did not match the required format",
+        ErrorCode::PROVIDER_TIMEOUT => "The model ran out of time",
+        ErrorCode::CONTEXT_TOO_LARGE => "The material is too large for this model",
+        _ => "The model could not finish this step",
+    };
+    let text = if let Some(detail) = detail {
+        detail.to_owned()
+    } else if code == ErrorCode::MODE_INVALID_OUTPUT
         && grant.work.context_id.0.starts_with("followup:")
     {
         "The patch was forfeited: no usable revised plan with finding dispositions after one repair. Review the saved plan, retry with different models, or leave.".to_owned()
@@ -498,19 +517,19 @@ pub async fn failed_with(
     } else {
         match (provider_status, &provider_message) {
             (Some(status), Some(message)) => format!(
-                "{code:?} (HTTP {status}): {}",
+                "{summary} (HTTP {status}): {}",
                 transport
                     .and_then(TransportError::provider_reason)
                     .unwrap_or(message)
             ),
-            (Some(status), None) => format!("{code:?} (HTTP {status})"),
+            (Some(status), None) => format!("{summary} (HTTP {status})"),
             (None, Some(message)) => format!(
-                "{code:?}: {}",
+                "{summary}: {}",
                 transport
                     .and_then(TransportError::provider_reason)
                     .unwrap_or(message)
             ),
-            _ => format!("{code:?}"),
+            _ => summary.to_owned(),
         }
     };
     acknowledged(

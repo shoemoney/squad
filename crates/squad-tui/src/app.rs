@@ -659,10 +659,15 @@ impl App {
                         .find(|line| line.starts_with("Calculating likely"))
                 {
                     *line = format!(
-                        "Likely ${:.2}; at most ${:.2}. Remaining today: ${:.2}.",
+                        "Likely ${:.2}; at most ${:.2}. Remaining today: ${:.2}.{}",
                         estimate.estimated_usd,
                         (estimate.reserved_usd * 100.0).ceil() / 100.0,
-                        estimate.remaining_usd
+                        estimate.remaining_usd,
+                        if estimate.reserved_usd > estimate.remaining_usd {
+                            " This exceeds the remaining daily limit; choose a smaller version at admission."
+                        } else {
+                            ""
+                        }
                     );
                     menu.options[0].label = "Continue to admission".into();
                     menu.options[0].compact_label = Some("Continue to admission".into());

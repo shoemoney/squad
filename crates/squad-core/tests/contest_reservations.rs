@@ -852,3 +852,139 @@ async fn run08_prices_admit_blow_it_up_under_six_dollars_or_explain_remaining_bu
     );
     assert!(!refusal.contains("Daily max"));
 }
+
+#[tokio::test]
+async fn run09_nancy_prices_offer_a_computed_version_within_six_dollars() {
+    let mut f = Fixture::new(6.0).await;
+    let roster = [
+        (
+            "haiku",
+            "anthropic/claude-haiku-5.5",
+            "0.0000001",
+            "0.0000005",
+        ),
+        ("sol", "openai/gpt-6.1-sol", "0.000002", "0.00001"),
+        ("neon", "google/gemini-4-neon", "0.000003", "0.000015"),
+        ("grok", "x-ai/grok-4.3", "0.00000125", "0.0000025"),
+        (
+            "flash",
+            "deepseek/deepseek-v4.1-flash",
+            "0.000000051",
+            "0.000000567",
+        ),
+    ];
+    f.config.agents = roster
+        .iter()
+        .map(|(n, id, _, _)| config::AgentConfig {
+            nick: n.parse().unwrap(),
+            model: (*id).into(),
+            persona: String::new(),
+            reasoning_effort: None,
+        })
+        .collect();
+    f.config.judge.model = roster[0].1.into();
+    let rows: Vec<_> = roster.iter().map(|(_,id,p,c)| serde_json::json!({"id":id,"context_length":1_000_000,"top_provider":{"max_completion_tokens":65536},"supported_parameters":["reasoning"],"pricing":{"prompt":p,"completion":c}})).collect();
+    Mock::given(method("GET"))
+        .and(path("/api/v1/models"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({"data":rows})))
+        .with_priority(1)
+        .mount(&f.fake.server)
+        .await;
+
+    let room = f.open().await;
+    let invented = "Authenticate each write and bound every queue. ".repeat(626);
+    f.ordinary(&room, &format!("@haiku {invented}"), 1).await;
+    let db = f.db();
+    let question: String = db
+        .query_row(
+            "SELECT id FROM events WHERE kind='user.message' ORDER BY seq DESC LIMIT 1",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    let plan: String = db
+        .query_row(
+            "SELECT id FROM events WHERE kind='message.final' ORDER BY seq DESC LIMIT 1",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    // Retain the ordinary loopback answer as the saved plan, and mark its source
+    // as an archived contest question, as recorded chain sources require.
+    db.execute(
+        "UPDATE events SET payload=json_set(payload,'$.contestId',?) WHERE id=?",
+        rusqlite::params![ContestId::new().to_string(), question],
+    )
+    .unwrap();
+    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    db.execute(
+        "UPDATE spend_daily SET spent_micros=1178257 WHERE day=?",
+        [&day],
+    )
+    .unwrap();
+    let source = SavedFollowup {
+        mode: FollowupMode::NegativeNancy,
+        question: question.parse().unwrap(),
+        plan: Some(plan.parse().unwrap()),
+        final_entries: vec![],
+        findings: vec![],
+        participants: roster.iter().map(|(n, ..)| n.parse().unwrap()).collect(),
+        leader: Some("flash".parse().unwrap()),
+        summary: false,
+    };
+    let quote = room
+        .submit(Request::FollowupQuote {
+            request_id: EventId::new(),
+            source: source.clone(),
+        })
+        .await;
+    let RequestResult::Internal(InternalResult::FollowupQuote { estimate }) = quote else {
+        panic!("{quote:?}")
+    };
+    eprintln!(
+        "run09 Nancy invented 4382-word material: likely ${:.6}, maximum ${:.6}, remaining ${:.6}",
+        estimate.estimated_usd, estimate.reserved_usd, estimate.remaining_usd
+    );
+    assert!(estimate.estimated_usd <= estimate.reserved_usd);
+    if estimate.reserved_usd > estimate.remaining_usd {
+        let result = room
+            .submit(Request::FollowupStart {
+                request_id: EventId::new(),
+                source,
+            })
+            .await;
+        let RequestResult::Rejected { error, .. } = result else {
+            panic!("{result:?}")
+        };
+        let recovery = error.recovery.unwrap();
+        let selected = recovery.options.iter().find(|o| o.selected).unwrap();
+        assert_eq!(selected.action, RecoveryAction::Submit, "{selected:?}");
+        let source: SavedFollowup =
+            serde_json::from_str(selected.draft.as_deref().unwrap()).unwrap();
+        assert!(source.participants.len() < roster.len());
+        let quote = room
+            .submit(Request::FollowupQuote {
+                request_id: EventId::new(),
+                source,
+            })
+            .await;
+        let RequestResult::Internal(InternalResult::FollowupQuote { estimate }) = quote else {
+            panic!("{quote:?}")
+        };
+        eprintln!(
+            "run09 fitting Nancy: likely ${:.6}, maximum ${:.6}",
+            estimate.estimated_usd, estimate.reserved_usd
+        );
+        assert!(
+            estimate.reserved_usd <= estimate.remaining_usd,
+            "{estimate:?}"
+        );
+        assert!(
+            recovery
+                .options
+                .iter()
+                .any(|o| o.action == RecoveryAction::Cancel)
+        );
+    }
+    room.shutdown().await.unwrap();
+}

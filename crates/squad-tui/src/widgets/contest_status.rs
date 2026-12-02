@@ -230,7 +230,13 @@ pub fn terminal_lines(state: &ContestState) -> Option<Vec<String>> {
             "Too few valid comparisons were returned to rank the items.".into()
         }
         "" | "stopped" | "cancelled" | "completed" | "complete" => fallback.into(),
-        other => other.replace('_', " "),
+        other
+            if (other.contains('_') && !other.chars().any(char::is_whitespace))
+                || other == "tree cycle or depth exceeds four" =>
+        {
+            squad_protocol::human::humanize(other)
+        }
+        other => other.into(),
     };
     let heading = if matches!(state, ContestState::Debate(s) if s.state == DebateStatus::CompleteUnjudged)
     {

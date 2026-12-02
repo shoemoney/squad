@@ -230,7 +230,7 @@ pub fn price(
             .map_err(|_| invalid("Invalid step reservation"))?;
         let kind = if matches!(
             step.kind,
-            WorkKind::BlowItUpAttack | WorkKind::BlowItUpChallenge
+            WorkKind::BlowItUpAttack | WorkKind::BlowItUpChallenge | WorkKind::NegativeNancyAttack
         ) {
             format!("{}:{}", kind_key(&step.kind), step.target)
         } else {

@@ -364,8 +364,11 @@ mod tests {
                         "{action:?}, members={count}, rounds={rounds}: {shown} < {actual}"
                     );
                     let label = crate::now_what::price_preview(&app, action, 1000);
-                    let displayed: f64 = label.strip_prefix("up to $").unwrap().parse().unwrap();
-                    assert!(displayed >= actual, "rounded menu price {label} < {actual}");
+                    assert_eq!(
+                        label, "priced when you start",
+                        "catalog bounds must never masquerade as material quotes"
+                    );
+                    assert!(!label.contains('$'));
                 }
             }
         }

@@ -44,8 +44,16 @@ pub fn render_document(
     for item in &done.items {
         let _ = writeln!(
             out,
-            "- {} — {} (verified by: {}; support: {})",
-            item.id, item.test, item.verified_by, item.support
+            "- {} — {} (verified by: {}; support: {}){}",
+            item.id,
+            item.test,
+            item.verified_by,
+            item.support,
+            if item.support < 2 {
+                " — not agreed by the squad"
+            } else {
+                ""
+            }
         );
     }
     let _ = write!(

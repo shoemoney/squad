@@ -6,6 +6,21 @@ pub const NONE_LABEL: &str = "—";
 
 /// Turns a wire token such as `inProgress`, `IN_PROGRESS` or `in_progress` into `in progress`.
 pub fn humanize(token: &str) -> String {
+    let explanation = match token {
+        "no_shared_done" => Some("The squad did not agree on completion criteria."),
+        "insufficient_done" => Some("Too few members supplied usable completion criteria."),
+        "insufficient_trees" => Some("Too few members supplied usable build plans."),
+        "judge_failed" => Some("The judge could not finish this step."),
+        "insufficient_attacks" => Some("Too few members supplied usable findings."),
+        "daily_max_reached" => Some("This step would exceed today's spending limit."),
+        "tree cycle or depth exceeds four" => {
+            Some("The build plan has circular dependencies or too many nested steps.")
+        }
+        _ => None,
+    };
+    if let Some(explanation) = explanation {
+        return explanation.into();
+    }
     if token.chars().count() == 1 {
         return token.to_string();
     }
