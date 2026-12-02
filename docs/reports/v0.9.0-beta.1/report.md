@@ -32,7 +32,14 @@ configurations. Mocked setup, Homebrew updater and shellcheck exited zero.
 The schema-driven single-seat test passed all 292 internal cases.
 The chaos PTY passed (one test, 11.85 seconds). Review Kit v2 passed
 10 Python tests and its feature-enabled privacy/structural-state test.
-The full release gate is pending.
+The interim exact workspace gate at `db5326ad` passed formatting, strict
+all-target Clippy and tests: **2,948 raw passes, zero failures, 16 ignored**,
+396 harness summaries. Evidence: [receipt](validation/interim-gate.json) and
+[complete log](validation/interim-gate.log.gz). These totals include any
+supervised child summaries and precede the final three UX lanes.
+The real setup-doctor check also passed: missing-key setup exits zero,
+and invalid data directories fail with both absent and synthetic keys.
+The final six-lane release gate and branch CI are pending.
 
 ## Remaining work
 
