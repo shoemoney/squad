@@ -1,0 +1,60 @@
+{
+  "fps": 10,
+  "raw_frame_count": 120,
+  "output_frame_count": 120,
+  "anchors": {
+    "guided": {
+      "raw_frame": 0,
+      "tape_line": 29,
+      "match_error": 0.5008116883116883,
+      "key_moment": true,
+      "output_frame": 0
+    },
+    "expert": {
+      "raw_frame": 31,
+      "tape_line": 33,
+      "match_error": 0.20896464646464646,
+      "key_moment": true,
+      "output_frame": 41
+    },
+    "guided-restored": {
+      "raw_frame": 83,
+      "tape_line": 37,
+      "match_error": 0.3547077922077922,
+      "key_moment": true,
+      "output_frame": 83
+    }
+  },
+  "cuts": [],
+  "zooms": [
+    {
+      "moment": "expert",
+      "box": [
+        0,
+        130,
+        820,
+        522
+      ],
+      "seconds": 3.8,
+      "start": 3.1,
+      "end": 6.9
+    }
+  ],
+  "badges": [
+    {
+      "moment": "expert",
+      "text": "Ctrl+G",
+      "seconds": 2,
+      "start": 3.1,
+      "end": 5.1
+    },
+    {
+      "moment": "guided-restored",
+      "text": "Ctrl+G",
+      "seconds": 2,
+      "start": 8.3,
+      "end": 10.3
+    }
+  ],
+  "camera": "0.4 s cosine ease in/out; no retiming; caption composed after zoom"
+}

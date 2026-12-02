@@ -1,0 +1,380 @@
+{
+  "schema": 6,
+  "source_width": 1320,
+  "source_height": 900,
+  "fps": 10,
+  "raw_frame_count": 282,
+  "output_frame_count": 114,
+  "anchors": {
+    "guided": {
+      "raw_frame": 0,
+      "tape_line": 32,
+      "match_error": 0.283008658008658,
+      "key_moment": true,
+      "output_frame": 0,
+      "source_anchor": "guided"
+    },
+    "expert": {
+      "raw_frame": 20,
+      "tape_line": 37,
+      "match_error": 0.1847041847041847,
+      "key_moment": true,
+      "output_frame": 13,
+      "source_anchor": "expert",
+      "spotlight_box": [
+        66,
+        478,
+        1188,
+        72
+      ],
+      "render_cell_px": 23.361479999999997,
+      "spotlight_panels": [
+        {
+          "box": [
+            78,
+            490,
+            1164,
+            48
+          ],
+          "render_cell_px": 23.361479999999997
+        }
+      ]
+    },
+    "attack-result": {
+      "raw_frame": 111,
+      "tape_line": 49,
+      "match_error": 0.3053751803751804,
+      "key_moment": true,
+      "output_frame": 58,
+      "source_anchor": "attack-result",
+      "spotlight_box": [
+        66,
+        481,
+        1188,
+        66
+      ],
+      "render_cell_px": 20.706766363636362,
+      "spotlight_panels": [
+        {
+          "box": [
+            78,
+            493,
+            1164,
+            42
+          ],
+          "render_cell_px": 20.706766363636362
+        }
+      ]
+    },
+    "guided-menu": {
+      "raw_frame": 201,
+      "tape_line": 58,
+      "match_error": 0.2719155844155844,
+      "key_moment": true,
+      "output_frame": 91,
+      "source_anchor": "guided-menu",
+      "spotlight_box": [
+        66,
+        447,
+        1188,
+        133
+      ],
+      "render_cell_px": 24.6242627027027,
+      "spotlight_panels": [
+        {
+          "box": [
+            78,
+            459,
+            1164,
+            50
+          ],
+          "render_cell_px": 24.6242627027027
+        },
+        {
+          "box": [
+            78,
+            519,
+            1164,
+            49
+          ],
+          "render_cell_px": 24.6242627027027
+        }
+      ]
+    },
+    "wait-start": {
+      "raw_frame": 101,
+      "tape_line": 40,
+      "match_error": 0.7214105339105339,
+      "key_moment": false,
+      "output_frame": 0,
+      "omitted": true
+    },
+    "wait-end": {
+      "raw_frame": 109,
+      "tape_line": 47,
+      "match_error": 0.30663780663780665,
+      "key_moment": false,
+      "output_frame": 0,
+      "omitted": true
+    },
+    "guided-restored": {
+      "raw_frame": 197,
+      "tape_line": 56,
+      "match_error": 0.2737193362193362,
+      "key_moment": false,
+      "output_frame": 0,
+      "omitted": true
+    }
+  },
+  "cuts": [
+    {
+      "start_frame": 5,
+      "end_frame": 20,
+      "removed_seconds": 1.5,
+      "kind": "editorial",
+      "reason": "Reading budget: navigation or excess source hold omitted",
+      "output_frame": 5
+    },
+    {
+      "start_frame": 65,
+      "end_frame": 111,
+      "removed_seconds": 4.6,
+      "kind": "wait",
+      "reason": "Reading budget: navigation or excess source hold omitted",
+      "output_frame": 50
+    },
+    {
+      "start_frame": 144,
+      "end_frame": 201,
+      "removed_seconds": 5.7,
+      "kind": "editorial",
+      "reason": "Reading budget: navigation or excess source hold omitted",
+      "output_frame": 83
+    }
+  ],
+  "zooms": [
+    {
+      "moment": "expert",
+      "start": 0.5,
+      "end": 5.0,
+      "stable_start": 0.9,
+      "stable_end": 4.6,
+      "stable_seconds": 3.7,
+      "hold_end": false,
+      "ease_seconds": 0.4,
+      "opaque": true,
+      "word_count": 11,
+      "word_limit": 35,
+      "reading_rate": 3,
+      "line_count": 1,
+      "panel_layout": [
+        {
+          "box": [
+            30,
+            235,
+            780,
+            32
+          ],
+          "source_anchor": "expert",
+          "source_frame": 20,
+          "ocr_text": ">[b] [n] [p] [9g] [f] [r] [a] [w] [v] [g] ? more",
+          "words": 11,
+          "dynamic": true,
+          "scale": 1.4923076923076923,
+          "top": 12,
+          "height": 48,
+          "render_cell_px": 23.361479999999997
+        }
+      ],
+      "primary_panel": 0,
+      "render_cell_px": 23.361479999999997,
+      "kind": "spotlight",
+      "card_width": 1188,
+      "card_height": 72,
+      "card_box": [
+        66,
+        414,
+        1188,
+        72
+      ]
+    },
+    {
+      "moment": "attack-result",
+      "start": 5.0,
+      "end": 8.3,
+      "stable_start": 5.4,
+      "stable_end": 7.9,
+      "stable_seconds": 2.5,
+      "hold_end": false,
+      "ease_seconds": 0.4,
+      "opaque": true,
+      "word_count": 5,
+      "word_limit": 35,
+      "reading_rate": 3,
+      "line_count": 1,
+      "panel_layout": [
+        {
+          "box": [
+            60,
+            390,
+            880,
+            32
+          ],
+          "source_anchor": "attack-result",
+          "source_frame": 111,
+          "ocr_text": "Stale worker can commit twice.",
+          "words": 5,
+          "dynamic": true,
+          "scale": 1.3227272727272728,
+          "top": 12,
+          "height": 42,
+          "render_cell_px": 20.706766363636362
+        }
+      ],
+      "primary_panel": 0,
+      "render_cell_px": 20.706766363636362,
+      "kind": "spotlight",
+      "card_width": 1188,
+      "card_height": 66,
+      "card_box": [
+        66,
+        417,
+        1188,
+        66
+      ]
+    },
+    {
+      "moment": "guided-menu",
+      "start": 8.3,
+      "end": 11.4,
+      "stable_start": 8.700000000000001,
+      "stable_end": 11.4,
+      "stable_seconds": 2.7,
+      "hold_end": true,
+      "ease_seconds": 0.4,
+      "opaque": true,
+      "word_count": 8,
+      "word_limit": 35,
+      "reading_rate": 3,
+      "line_count": 2,
+      "panel_layout": [
+        {
+          "box": [
+            30,
+            173,
+            740,
+            32
+          ],
+          "source_anchor": "guided-menu",
+          "source_frame": 201,
+          "ocr_text": "Now what?",
+          "words": 2,
+          "dynamic": true,
+          "scale": 1.572972972972973,
+          "top": 12,
+          "height": 50,
+          "render_cell_px": 24.6242627027027
+        },
+        {
+          "box": [
+            30,
+            329,
+            740,
+            31
+          ],
+          "source_anchor": "guided-menu",
+          "source_frame": 201,
+          "ocr_text": "2. [p] = Patch the holes - free",
+          "words": 6,
+          "dynamic": true,
+          "scale": 1.572972972972973,
+          "top": 72,
+          "height": 49,
+          "render_cell_px": 24.6242627027027
+        }
+      ],
+      "primary_panel": 0,
+      "render_cell_px": 24.6242627027027,
+      "kind": "spotlight",
+      "card_width": 1188,
+      "card_height": 133,
+      "card_box": [
+        66,
+        383,
+        1188,
+        133
+      ]
+    }
+  ],
+  "badges": [
+    {
+      "start": 0.5,
+      "end": 5.0,
+      "text": "Ctrl+G"
+    },
+    {
+      "start": 5.0,
+      "end": 8.3,
+      "text": "b"
+    },
+    {
+      "start": 8.3,
+      "end": 11.4,
+      "text": "Ctrl+G"
+    }
+  ],
+  "shots": [
+    {
+      "moment": "guided",
+      "source_anchor": "guided",
+      "raw_start": 0,
+      "raw_end": 5,
+      "output_start": 0,
+      "output_end": 5,
+      "kind": "room",
+      "words": 0,
+      "stable_seconds": 0.5
+    },
+    {
+      "moment": "expert",
+      "source_anchor": "expert",
+      "raw_start": 20,
+      "raw_end": 65,
+      "output_start": 5,
+      "output_end": 50,
+      "kind": "spotlight",
+      "words": 11,
+      "stable_seconds": 3.7
+    },
+    {
+      "moment": "attack-result",
+      "source_anchor": "attack-result",
+      "raw_start": 111,
+      "raw_end": 144,
+      "output_start": 50,
+      "output_end": 83,
+      "kind": "spotlight",
+      "words": 5,
+      "stable_seconds": 2.5
+    },
+    {
+      "moment": "guided-menu",
+      "source_anchor": "guided-menu",
+      "raw_start": 201,
+      "raw_end": 232,
+      "output_start": 83,
+      "output_end": 114,
+      "kind": "spotlight",
+      "words": 8,
+      "stable_seconds": 2.7
+    }
+  ],
+  "payoff": {
+    "name": "expert",
+    "description": "expert",
+    "begins": 0.9
+  },
+  "round_5_duration": 11.7,
+  "source_capture_sha256": "84783181e7f6481bfa9c6e6a6502db5cb6b46490b33ffd4f36b38263ad8d8dfe",
+  "camera": "Opaque whole-raster cards over 30% live context. Excerpts retain real-time 10 fps; comparisons cite separate source anchors. All internal omitted intervals labelled CUT. No freeze frames or speed changes. Short cards follow the word budget without empty padding."
+}

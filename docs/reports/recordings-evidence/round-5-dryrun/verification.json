@@ -1,0 +1,139 @@
+{
+  "clips": [
+    {
+      "clip": "hero",
+      "gif_bytes": 5798474,
+      "duration": 20.3,
+      "scan_hashes_current": true,
+      "expected_payoff_recognized": true,
+      "labelled_wait_cuts": [
+        {
+          "start_frame": 114,
+          "end_frame": 276,
+          "removed_seconds": 16.2,
+          "kind": "wait"
+        },
+        {
+          "start_frame": 321,
+          "end_frame": 550,
+          "removed_seconds": 22.9,
+          "kind": "wait"
+        }
+      ],
+      "camera_moves": 4
+    },
+    {
+      "clip": "guided-start",
+      "gif_bytes": 6543947,
+      "duration": 26.0,
+      "scan_hashes_current": true,
+      "expected_payoff_recognized": true,
+      "labelled_wait_cuts": [],
+      "camera_moves": 5
+    },
+    {
+      "clip": "chain",
+      "gif_bytes": 6841141,
+      "duration": 22.1,
+      "scan_hashes_current": true,
+      "expected_payoff_recognized": true,
+      "labelled_wait_cuts": [
+        {
+          "start_frame": 124,
+          "end_frame": 143,
+          "removed_seconds": 1.9,
+          "kind": "wait"
+        }
+      ],
+      "camera_moves": 4
+    },
+    {
+      "clip": "themes",
+      "gif_bytes": 1642349,
+      "duration": 15.1,
+      "scan_hashes_current": true,
+      "expected_payoff_recognized": true,
+      "labelled_wait_cuts": [
+        {
+          "start_frame": 50,
+          "end_frame": 61,
+          "removed_seconds": 1.1,
+          "kind": "editorial",
+          "reason": "Direct palette preview; intervening navigation omitted"
+        },
+        {
+          "start_frame": 103,
+          "end_frame": 129,
+          "removed_seconds": 2.6,
+          "kind": "editorial",
+          "reason": "Direct palette preview; intervening navigation omitted"
+        }
+      ],
+      "camera_moves": 3
+    },
+    {
+      "clip": "expert",
+      "gif_bytes": 2714574,
+      "duration": 11.7,
+      "scan_hashes_current": true,
+      "expected_payoff_recognized": true,
+      "labelled_wait_cuts": [
+        {
+          "start_frame": 59,
+          "end_frame": 68,
+          "removed_seconds": 0.9,
+          "kind": "wait"
+        }
+      ],
+      "camera_moves": 2
+    },
+    {
+      "clip": "first-run",
+      "gif_bytes": 4991501,
+      "duration": 18.2,
+      "scan_hashes_current": true,
+      "expected_payoff_recognized": true,
+      "labelled_wait_cuts": [],
+      "camera_moves": 3
+    },
+    {
+      "clip": "failure",
+      "gif_bytes": 2446793,
+      "duration": 10.9,
+      "scan_hashes_current": true,
+      "expected_payoff_recognized": true,
+      "labelled_wait_cuts": [
+        {
+          "start_frame": 66,
+          "end_frame": 103,
+          "removed_seconds": 3.7,
+          "kind": "wait"
+        }
+      ],
+      "camera_moves": 2
+    },
+    {
+      "clip": "mcp",
+      "gif_bytes": 2838757,
+      "duration": 16.6,
+      "scan_hashes_current": true,
+      "expected_payoff_recognized": true,
+      "labelled_wait_cuts": [
+        {
+          "start_frame": 58,
+          "end_frame": 76,
+          "removed_seconds": 1.8,
+          "kind": "wait"
+        }
+      ],
+      "camera_moves": 3
+    }
+  ],
+  "all_fixture": true,
+  "credentials": "No real key loaded; all frame OCR and tape/media byte scans have zero prefix matches.",
+  "speed_changes": false,
+  "caption_unzoomed": true,
+  "pipeline_verified": true,
+  "visual_review": "complete; all 68 image hashes current in visual-review.json",
+  "mcp_progress_events_preserved": 41
+}

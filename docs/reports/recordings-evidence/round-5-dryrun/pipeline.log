@@ -1,0 +1,13 @@
+Hold gate: eleven positive and negative boundary cases passed
+resume: hero
+resume: guided-start
+resume: chain
+resume: themes
+resume: expert
+resume: first-run
+resume: failure
+resume: mcp
+Verified all eight artifact hashes, timelines, measurements, payoff checks and MCP transcript.
+Crop check: 123 images, 0 failures; PASS
+Hold gate: 26 cards; 0 failures
+Complete: docs/reports/recordings-evidence/round-5-dryrun/index.md; inspect all evidence before publishing.

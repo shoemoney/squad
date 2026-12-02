@@ -1,0 +1,52 @@
+{
+  "clip": "guided-start",
+  "source_commit": "b99d6bdd",
+  "version": "0.8.0",
+  "fixture": true,
+  "recorded": "2026-12-02",
+  "gif": {
+    "bytes": 971108,
+    "width": 1320,
+    "height": 804,
+    "frame_count": 121,
+    "duration": 12.3,
+    "fps": 9.837398373983739
+  },
+  "mp4": {
+    "bytes": 509672,
+    "width": 1320,
+    "height": 804,
+    "duration": 12.3,
+    "frame_count": 123,
+    "fps": 10.0
+  },
+  "moment_derivation": {
+    "method": "Match each named VHS Screenshot step to encoded frames by mean RGB error at 132x76 after excluding the caption strip. Every strip contains all consecutive encoded frames of one second.",
+    "moments": [
+      {
+        "name": "start",
+        "tape_line": 30,
+        "matched_frame": 4,
+        "mean_rgb_error": 0.4391945773524721,
+        "start_frame": 4,
+        "seconds": 0.4
+      },
+      {
+        "name": "participants",
+        "tape_line": 46,
+        "matched_frame": 81,
+        "mean_rgb_error": 0.33203748006379585,
+        "start_frame": 81,
+        "seconds": 8.1
+      },
+      {
+        "name": "contest-started",
+        "tape_line": 52,
+        "matched_frame": 106,
+        "mean_rgb_error": 0.3850677830940989,
+        "start_frame": 106,
+        "seconds": 10.6
+      }
+    ]
+  }
+}

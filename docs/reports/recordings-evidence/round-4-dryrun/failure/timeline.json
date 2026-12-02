@@ -1,0 +1,95 @@
+{
+  "source_width": 1320,
+  "source_height": 900,
+  "fps": 10,
+  "raw_frame_count": 178,
+  "output_frame_count": 149,
+  "anchors": {
+    "cause-and-options": {
+      "raw_frame": 7,
+      "tape_line": 32,
+      "match_error": 0.24711399711399712,
+      "key_moment": true,
+      "output_frame": 17,
+      "render_cell_px": 26.934489863013695
+    },
+    "paste": {
+      "raw_frame": 51,
+      "tape_line": 37,
+      "match_error": 0.2518939393939394,
+      "key_moment": false,
+      "output_frame": 51
+    },
+    "wait-start": {
+      "raw_frame": 77,
+      "tape_line": 45,
+      "match_error": 0.30104617604617606,
+      "key_moment": false,
+      "output_frame": 77
+    },
+    "wait-end": {
+      "raw_frame": 112,
+      "tape_line": 48,
+      "match_error": 0.43786075036075034,
+      "key_moment": false,
+      "output_frame": 83
+    },
+    "repair": {
+      "raw_frame": 117,
+      "tape_line": 51,
+      "match_error": 0.4371392496392496,
+      "key_moment": true,
+      "output_frame": 98,
+      "render_cell_px": 30.249503999999998
+    }
+  },
+  "cuts": [
+    {
+      "start_frame": 82,
+      "end_frame": 111,
+      "removed_seconds": 2.9
+    }
+  ],
+  "zooms": [
+    {
+      "moment": "cause-and-options",
+      "box": [
+        60,
+        365,
+        730,
+        54
+      ],
+      "seconds": 3,
+      "start": 0.7,
+      "end": 3.7,
+      "max_scale": 1.7205479452054795,
+      "source_cell_px": 15.654599999999999,
+      "render_cell_px": 26.934489863013695
+    },
+    {
+      "moment": "repair",
+      "box": [
+        60,
+        132,
+        650,
+        276
+      ],
+      "seconds": 5,
+      "start": 8.8,
+      "end": 13.8,
+      "max_scale": 1.9323076923076923,
+      "source_cell_px": 15.654599999999999,
+      "render_cell_px": 30.249503999999998
+    }
+  ],
+  "badges": [
+    {
+      "moment": "paste",
+      "text": "Paste replacement key",
+      "seconds": 1.2,
+      "start": 5.1,
+      "end": 6.3
+    }
+  ],
+  "camera": "Whole-line isolated window on a matte; 0.4 s cosine scale ease; no retiming; caption unzoomed"
+}

@@ -1,0 +1,82 @@
+{
+  "capture": {
+    "binary": "7be64de8fe1b126cb19af6eba3430346e3d891f5018746af7186054713a61ab2",
+    "fixture_sha256": "dc61ef91b6917174a2eb5dec93eb8cc9298062802dd0a56deb4caa5534873032",
+    "tape": "7ab5ea46987e0382ccde0aa38605bfbd9e1e3d07eb767e70b9c363dda00170e9",
+    "mp4": "84783181e7f6481bfa9c6e6a6502db5cb6b46490b33ffd4f36b38263ad8d8dfe"
+  },
+  "plan": {
+    "payoff": "expert",
+    "shots": [
+      {
+        "moment": "guided",
+        "source": "guided",
+        "panels": [],
+        "kind": "room",
+        "seconds": 0.5
+      },
+      {
+        "moment": "expert",
+        "source": "expert",
+        "panels": [
+          {
+            "anchor": "expert",
+            "box": [
+              30,
+              235,
+              780,
+              32
+            ]
+          }
+        ],
+        "badge": "Ctrl+G"
+      },
+      {
+        "moment": "attack-result",
+        "source": "attack-result",
+        "panels": [
+          {
+            "anchor": "attack-result",
+            "box": [
+              60,
+              390,
+              880,
+              32
+            ]
+          }
+        ],
+        "badge": "b"
+      },
+      {
+        "moment": "guided-menu",
+        "source": "guided-menu",
+        "panels": [
+          {
+            "anchor": "guided-menu",
+            "box": [
+              30,
+              173,
+              740,
+              32
+            ]
+          },
+          {
+            "anchor": "guided-menu",
+            "box": [
+              30,
+              329,
+              740,
+              31
+            ]
+          }
+        ],
+        "badge": "Ctrl+G"
+      }
+    ]
+  },
+  "scripts": {
+    "spotlight-camera-r6.py": "647714cce73048ad4e24c5669d3e22ea582c667a6fa52804d6e9e798395f1ef0",
+    "evidence.py": "3aa33e8c3dc891128029077e6134d40afabc186c1406dea5afe10b1cec9f262e",
+    "scan.py": "59e546193a3fe638dfcc89b82164d118b49e353f66319defd72e1cd60f30951c"
+  }
+}

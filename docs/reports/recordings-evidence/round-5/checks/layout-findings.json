@@ -1,0 +1,21 @@
+{
+  "resolved": [
+    {
+      "clip": "guided-start",
+      "issue": "Formatted reader moved the complete plan below the previous camera; stale window cuts the next heading at its bottom. Camera correction pending.",
+      "evidence": "checks/guided-reader-before.png",
+      "located_from": "first-result key moment, derived from its VHS Screenshot step",
+      "resolution": "Camera follows the complete formatted Champion final answer block; inspected 420 px frame and every-frame strip show all six bullets and no next-heading fragment."
+    },
+    {
+      "clip": "chain",
+      "issue": "Markdown layout moved the finding and patch paragraphs; prior cameras no longer track complete intended blocks. Corrected whole-line windows pending inspection.",
+      "evidence": "checks/chain-reader-before.png",
+      "located_from": "findings tape Screenshot step via source-timeline.json",
+      "additional_issue": "Top edges also need to exclude descenders from the previous source line, visible as tiny dots.",
+      "additional_evidence": "checks/chain-top-before.png",
+      "resolution": "Whole-line windows corrected for formatted Markdown. Inspected contact, three every-frame strips and five phone renders: no fragments at top or bottom; complete risk, lease fencing, PRD title, Overview and Definition of done."
+    }
+  ],
+  "failures": []
+}

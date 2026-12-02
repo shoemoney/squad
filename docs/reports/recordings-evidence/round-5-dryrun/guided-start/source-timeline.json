@@ -1,0 +1,50 @@
+{
+  "source_width": 1320,
+  "source_height": 900,
+  "raw_frame_count": 260,
+  "fps": 10,
+  "anchors": {
+    "start": {
+      "raw_frame": 0,
+      "tape_line": 28,
+      "match_error": 0.3453282828282828,
+      "key_moment": true
+    },
+    "tournament": {
+      "raw_frame": 42,
+      "tape_line": 32,
+      "match_error": 0.49422799422799424,
+      "key_moment": false
+    },
+    "question": {
+      "raw_frame": 100,
+      "tape_line": 38,
+      "match_error": 0.7602813852813852,
+      "key_moment": false
+    },
+    "participants": {
+      "raw_frame": 148,
+      "tape_line": 45,
+      "match_error": 0.7914862914862915,
+      "key_moment": true
+    },
+    "wait-start": {
+      "raw_frame": 198,
+      "tape_line": 50,
+      "match_error": 0.5621392496392497,
+      "key_moment": false
+    },
+    "wait-end": {
+      "raw_frame": 206,
+      "tape_line": 53,
+      "match_error": 0.17866161616161616,
+      "key_moment": false
+    },
+    "first-result": {
+      "raw_frame": 211,
+      "tape_line": 57,
+      "match_error": 0.1775793650793651,
+      "key_moment": true
+    }
+  }
+}

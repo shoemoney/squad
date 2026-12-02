@@ -1,0 +1,288 @@
+{
+  "reviewed": [
+    {
+      "image": "chain/camera-prd-title-420.png",
+      "sha256": "971ee813ac3fc873c0bad6a1fa07fe1cab624b9d35aa9e1668660d76f89ca58e"
+    },
+    {
+      "image": "chain/contact.png",
+      "sha256": "ed8de52fd2c828cf365d481880e5d5d32e8a15d1b28ecdfe65e2abce948c2154"
+    },
+    {
+      "image": "chain/findings-420.png",
+      "sha256": "0f23827f717665aefe699b5d02b924fffc10a89dda51cf258a44841abba2f72d"
+    },
+    {
+      "image": "chain/gif-prd-content-420.png",
+      "sha256": "8feccd9f8eeaa35b7726f1821588ec518d402dfbb253a6ca51f801fb52d2516e"
+    },
+    {
+      "image": "chain/patched-plan-420.png",
+      "sha256": "19242c4c618d811e822d21e3e12d0d12602dd78d93c5ff9df2c58e258ac0a6a0"
+    },
+    {
+      "image": "chain/prd-content-420.png",
+      "sha256": "37677fd860aa8eb7ffda02e30b17ceba3ecc99f787bf1b777c2e80604fd6b38a"
+    },
+    {
+      "image": "chain/strip-findings.png",
+      "sha256": "6ac80c87b0e965c872a0f2c64ad2ed4455bfdeb1305cb47c8fd14f6af117a8ae"
+    },
+    {
+      "image": "chain/strip-patched-plan.png",
+      "sha256": "639d32b69cac203b38d10d02380703cdae94f470a50fde0d960ddc414ec4ffe3"
+    },
+    {
+      "image": "chain/strip-prd-content.png",
+      "sha256": "ab91078ebb441d580b2998f80ef08e5c5a20a3b6d8a1c75055ce297b9ee64140"
+    },
+    {
+      "image": "expert/attack-result-420.png",
+      "sha256": "6c3ddfc843f82ced52ccbe1351ecc08a9538e3631cea38f8bb039eedc3ff6245"
+    },
+    {
+      "image": "expert/contact.png",
+      "sha256": "4e14f04af3e9bf528e45114b423997e1b4294dcbfce8e145b939261dd57d51ac"
+    },
+    {
+      "image": "expert/expert-420.png",
+      "sha256": "007cd0f00ba956fc2d9cac1eb4fde536067f67d305ddd4ac347d50a4e72a88fb"
+    },
+    {
+      "image": "expert/gif-expert-420.png",
+      "sha256": "b7d1bcf2375275c1bbb6370ef01633ca1105004ae442f3f96d9e085a76c10f27"
+    },
+    {
+      "image": "expert/guided-420.png",
+      "sha256": "a21116ced2e726e065bd7fa5e21aad49e87fbf1e23ac61cb75cf43480b546f91"
+    },
+    {
+      "image": "expert/strip-attack-result.png",
+      "sha256": "e043cd4842ae6ae1fbb9a65aafa100575147660b999f355e0f807ca41fda3d8a"
+    },
+    {
+      "image": "expert/strip-expert.png",
+      "sha256": "87f15eed92ce15ad27f3a743f5995c7bb6ab73a8a02db36229518048e3a95476"
+    },
+    {
+      "image": "expert/strip-guided.png",
+      "sha256": "45893c1d3646c262db1270b0d8bd1a2a3de8508c95675395079e3d449ed0787d"
+    },
+    {
+      "image": "failure/cause-and-options-420.png",
+      "sha256": "bcf2413277af6c0cc97d28228bff453070fa42a50cc80add81c32033ab042365"
+    },
+    {
+      "image": "failure/contact.png",
+      "sha256": "2da1fd5bae6f588aff95d5e071d677c38de304f5fd1493f6e971a69f296b32d1"
+    },
+    {
+      "image": "failure/gif-cause-and-options-420.png",
+      "sha256": "c263994ceaac3c13bf4257e7072f4c7b3e358177d2000f82d66055d7773b58a6"
+    },
+    {
+      "image": "failure/repair-420.png",
+      "sha256": "652d3351d2abbe99b45e97a12a2b42dbcf86650366923c1254349a68c06c9973"
+    },
+    {
+      "image": "failure/strip-cause-and-options.png",
+      "sha256": "7c7dc07acc8cb878ab0a0b142ee5a284fc6f591e90013dc771f3a7466afe4f54"
+    },
+    {
+      "image": "failure/strip-repair.png",
+      "sha256": "f802627e796875d2076d086bf4dfc54fa161e7b9b314cb256c773ece9b851f61"
+    },
+    {
+      "image": "first-run/contact.png",
+      "sha256": "45daf5c3f023347a09128f5a4bfdf6c19ef601c008b4793397053c211fef20d8"
+    },
+    {
+      "image": "first-run/first-answer-420.png",
+      "sha256": "8daf95551222830507d89a83532bfbd70c5386d3fbe0a62fbac6133588a3d9a0"
+    },
+    {
+      "image": "first-run/free-scan-420.png",
+      "sha256": "dcf69a9e3c8e03facbf2b0d0f303a109c96277ac409ced17b4212e1b3e5ca5fc"
+    },
+    {
+      "image": "first-run/gif-picker-420.png",
+      "sha256": "312ebcdf57aeeb1c9d36c27770fb00446f37d6a09a45e7b1dbb99f9bcd52f815"
+    },
+    {
+      "image": "first-run/picker-420.png",
+      "sha256": "6214b0eddbbe883b8756dab19cad308a9ca0f0bd826415545ef3a7c859635464"
+    },
+    {
+      "image": "first-run/strip-first-answer.png",
+      "sha256": "3a09b50a11cc53556a0e352a1c456c1ca5937364ec2d5efbb9aa156826600355"
+    },
+    {
+      "image": "first-run/strip-free-scan.png",
+      "sha256": "0f5bf73e54fea1ff4ec3445ac82585f4fef49e18df1be5dfa066c7e625854503"
+    },
+    {
+      "image": "first-run/strip-picker.png",
+      "sha256": "aabaa1b9b66b51e9eff429fc48c569abbd1a7c48f16dce7f17a9a2672bab2fa6"
+    },
+    {
+      "image": "guided-start/contact.png",
+      "sha256": "2e1ed2b014d7ffa115a7afd627400f8762f0c37630b6cea8fc8f018f8d321e65"
+    },
+    {
+      "image": "guided-start/first-result-420.png",
+      "sha256": "93482d86c22cfa01465016eeccd2512bda708bdc334fd5fa1dd6d92d17f3a3f7"
+    },
+    {
+      "image": "guided-start/gif-first-result-420.png",
+      "sha256": "d61652e6bda9b4090827af49f3a4fbd8d3327800310efd6c529b4827b7d09603"
+    },
+    {
+      "image": "guided-start/participants-420.png",
+      "sha256": "10cafcc3503440b4075d2658145d25c7f7e6ff4680d0fc36dd3fc3dcf2dc5a20"
+    },
+    {
+      "image": "guided-start/start-420.png",
+      "sha256": "1c17bb3f6bc6c1b1db71b80cc51c191adbdd42438d4656e57cc624d8fa586a3c"
+    },
+    {
+      "image": "guided-start/strip-first-result.png",
+      "sha256": "b04f99d504f54b6e2be7f762f8061bfe352bc9d080e30b667f0762e2218e2cca"
+    },
+    {
+      "image": "guided-start/strip-participants.png",
+      "sha256": "f9950e3efa5853ef929c04ba24888bf19af22f04c7f58d6182bf0fbc8b792fc3"
+    },
+    {
+      "image": "guided-start/strip-start.png",
+      "sha256": "f914834f16aeffce61e94a703d6aa0af0dfcf2c6eaced7bde428583457e98ac7"
+    },
+    {
+      "image": "hero/camera-champion-420.png",
+      "sha256": "17c889ea3fe5d34e1696ee01c0aad46c7771a77b757f425653ae0389efbfc9f1"
+    },
+    {
+      "image": "hero/camera-entry-a-420.png",
+      "sha256": "722c3bf41a9ab10a3b83267b18c6dd42313f6cf0cd3bb9c23b5ded5a22af2d3c"
+    },
+    {
+      "image": "hero/camera-entry-b-420.png",
+      "sha256": "901637a442fe1eb86605a35398dccc7cfb0c9ebec40e5048b4654df74394c68e"
+    },
+    {
+      "image": "hero/champion-next-step-420.png",
+      "sha256": "ef320081e8d519439a35a09b1e510b908481f5085575aa949c47e138821fa2bb"
+    },
+    {
+      "image": "hero/contact.png",
+      "sha256": "02a866add1b6bb4fd6eb9311cb9a9f784457fb2023b053a9fd1b3b986294f4ea"
+    },
+    {
+      "image": "hero/elimination-420.png",
+      "sha256": "ff7625b79eed7dc7ab136f1f19f4f1648b495a6d4e7803246a2b0ae8c4ff9ac7"
+    },
+    {
+      "image": "hero/entry-and-scores-420.png",
+      "sha256": "5995052f7b770bb8afc021d289438fdb31373d75d68c23736963bd31cc85abe9"
+    },
+    {
+      "image": "hero/gif-champion-next-step-420.png",
+      "sha256": "2c3fe91a5a324763f814ce10cbe883de860119844153f2ad69333b193e83d58b"
+    },
+    {
+      "image": "hero/strip-champion-next-step.png",
+      "sha256": "8a136a77d5b2b92788d2fcc3bce7e25c70213f77ea58c12c85190212e6af2494"
+    },
+    {
+      "image": "hero/strip-elimination.png",
+      "sha256": "0da0e3cb5c8fe5e64aa9f5bfdcb13f0838b2846623ba72d321f091eb6e674d81"
+    },
+    {
+      "image": "hero/strip-entry-and-scores.png",
+      "sha256": "68dcca423efbe25afd47e5d07e9c5c817060b4b8b8eb5c9081ea7179bae6c9b1"
+    },
+    {
+      "image": "mcp/contact.png",
+      "sha256": "207e71c5cdf7e6dfe2d6d8031ef4b72f018c5660d2bfb109f9b48c4b0ee7bdd6"
+    },
+    {
+      "image": "mcp/gif-report-420.png",
+      "sha256": "4081c8db1ac23cf82e5668d68c86c0de91643574aac8cb76bf906505068df897"
+    },
+    {
+      "image": "mcp/progress-420.png",
+      "sha256": "f96bfed7247217ee92c641a93103306c6604498721937b089caec0a902aa903d"
+    },
+    {
+      "image": "mcp/report-420.png",
+      "sha256": "adfccf2abded7bf76112e1f500c7c67d36d83bb2accbb9cead5e6dc97c6d0d2e"
+    },
+    {
+      "image": "mcp/result-420.png",
+      "sha256": "9256d61220cf75bd95e669c2c92fec46e4ce4995efb67d3cab177ade50e6c17a"
+    },
+    {
+      "image": "mcp/strip-progress.png",
+      "sha256": "8ed94f24de0e9eba88b228a9e674aaf4086c826e7a1d1598bbee4b680aeb49b1"
+    },
+    {
+      "image": "mcp/strip-report.png",
+      "sha256": "34c395b42f04b7e492859866399821080c398d497df85b83cc85bb9ad9a82c10"
+    },
+    {
+      "image": "mcp/strip-result.png",
+      "sha256": "1ad418f5273df94c79e9bdfc7d1c63064a0fd00aaaaf72162c1bdd1abaef3dcc"
+    },
+    {
+      "image": "themes/camera-everforest-420.png",
+      "sha256": "486dc1ef7ee8f1c7d8ec1657968aeba05e7735b778cfbcaaf8e653a815a3a40f"
+    },
+    {
+      "image": "themes/contact.png",
+      "sha256": "9e6a9feb4e4585430b85f39e4e72ef147da4194576a652496cad0284f04ca0e0"
+    },
+    {
+      "image": "themes/gif-light-420.png",
+      "sha256": "4af76b8bf11ec1bd87fd687f310cc97f1389bb443bbf05ae2941aaf2b32e83b5"
+    },
+    {
+      "image": "themes/kept-theme-420.png",
+      "sha256": "3182807b4eb2a05fb23273189b1b60c1d63737113cc9b5e19917c8ecf29a6870"
+    },
+    {
+      "image": "themes/light-420.png",
+      "sha256": "d5c5321b5c5e81de379e96a179a7c43b718805ae731a49228d440f8a420d1538"
+    },
+    {
+      "image": "themes/mocha-420.png",
+      "sha256": "7c116687858795e8b8582e9b6afd5067bb05dc1698c8916ed3423dfcf7e63562"
+    },
+    {
+      "image": "themes/strip-kept-theme.png",
+      "sha256": "4a4bd7b1e6f23feca33393c7ed7b0f26cf4f68b9c0be8241b52cf1fdcd570a4a"
+    },
+    {
+      "image": "themes/strip-light.png",
+      "sha256": "9669df548e17bc9a649ac2838ef25df9c9ab9fc5ba2409ce09bbaa78d3bdc76d"
+    },
+    {
+      "image": "themes/strip-mocha.png",
+      "sha256": "7fddfc4a6c3aaba1dba1ece2a1dd710208fd699edee3ec13f96dcc5505d8580f"
+    }
+  ],
+  "additional_source_frames": [
+    "chain/marks/prd-title.png",
+    "chain/steps/prd-content.png",
+    "chain/window-sources/findings.png",
+    "chain/window-sources/prd-title.png",
+    "themes/marks/everforest.png",
+    "expert/steps/attack-result.png",
+    "expert/steps/expert.png"
+  ],
+  "reviewed_with": "Image viewer; every contact and strip individually, all 420 px derivatives at native phone width.",
+  "complete": true,
+  "counts": {
+    "contacts": 8,
+    "strips": 23,
+    "phone_renders": 36
+  }
+}

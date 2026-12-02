@@ -1,0 +1,8 @@
+{
+  "command": "sudo -n env CARGO_TARGET_DIR=/data/cache/targets/recordings RUSTC=<installed-toolchain>/bin/rustc <installed-toolchain>/bin/cargo clean",
+  "exit_code": 0,
+  "target": "/data/cache/targets/recordings",
+  "target_removed": true,
+  "output": "     Removed 1 file, 356B total\n",
+  "notes": "Initial user cargo clean removed build contents but could not remove the parent directory. A root invocation needed the explicit installed rustc path; the final invocation above exited successfully."
+}

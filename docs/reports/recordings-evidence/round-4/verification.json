@@ -1,0 +1,109 @@
+{
+  "clips": [
+    {
+      "clip": "hero",
+      "gif_bytes": 5313568,
+      "duration": 21.2,
+      "scan_hashes_current": true,
+      "expected_payoff_recognized": true,
+      "labelled_wait_cuts": [
+        {
+          "start_frame": 79,
+          "end_frame": 281,
+          "removed_seconds": 20.2
+        },
+        {
+          "start_frame": 311,
+          "end_frame": 555,
+          "removed_seconds": 24.4
+        }
+      ],
+      "camera_moves": 6
+    },
+    {
+      "clip": "guided-start",
+      "gif_bytes": 2335618,
+      "duration": 13.8,
+      "scan_hashes_current": true,
+      "expected_payoff_recognized": true,
+      "labelled_wait_cuts": [],
+      "camera_moves": 2
+    },
+    {
+      "clip": "chain",
+      "gif_bytes": 5573987,
+      "duration": 25.4,
+      "scan_hashes_current": true,
+      "expected_payoff_recognized": true,
+      "labelled_wait_cuts": [],
+      "camera_moves": 4
+    },
+    {
+      "clip": "themes",
+      "gif_bytes": 4789345,
+      "duration": 12.8,
+      "scan_hashes_current": true,
+      "expected_payoff_recognized": true,
+      "labelled_wait_cuts": [],
+      "camera_moves": 4
+    },
+    {
+      "clip": "expert",
+      "gif_bytes": 1441709,
+      "duration": 7.4,
+      "scan_hashes_current": true,
+      "expected_payoff_recognized": true,
+      "labelled_wait_cuts": [],
+      "camera_moves": 2
+    },
+    {
+      "clip": "first-run",
+      "gif_bytes": 2886334,
+      "duration": 14.4,
+      "scan_hashes_current": true,
+      "expected_payoff_recognized": true,
+      "labelled_wait_cuts": [],
+      "camera_moves": 2
+    },
+    {
+      "clip": "failure",
+      "gif_bytes": 1938815,
+      "duration": 14.9,
+      "scan_hashes_current": true,
+      "expected_payoff_recognized": true,
+      "labelled_wait_cuts": [
+        {
+          "start_frame": 82,
+          "end_frame": 111,
+          "removed_seconds": 2.9
+        }
+      ],
+      "camera_moves": 2
+    },
+    {
+      "clip": "mcp",
+      "gif_bytes": 1839861,
+      "duration": 15.7,
+      "scan_hashes_current": true,
+      "expected_payoff_recognized": true,
+      "labelled_wait_cuts": [
+        {
+          "start_frame": 41,
+          "end_frame": 76,
+          "removed_seconds": 3.5
+        }
+      ],
+      "camera_moves": 2
+    }
+  ],
+  "all_fixture": true,
+  "credentials": "No real key loaded; all frame OCR and tape/media byte scans have zero prefix matches.",
+  "speed_changes": false,
+  "caption_unzoomed": true,
+  "pipeline_verified": true,
+  "visual_review": "complete; every contact, strip and phone derivative viewed; see visual-review.json",
+  "mcp_progress_events_preserved": 41,
+  "recording_verified": true,
+  "crop_check": "88 images, zero failures",
+  "product_defects_observed": 2
+}

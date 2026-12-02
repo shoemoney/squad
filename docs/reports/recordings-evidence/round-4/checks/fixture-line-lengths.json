@@ -1,0 +1,7 @@
+{
+  "pass": true,
+  "limit": 44,
+  "max_characters": 42,
+  "line_count": 47,
+  "scope": "PLANS, CRITIQUES, TITLES, FINDING_DETAILS, FIXES and the actual saved PRD through Definition of done."
+}

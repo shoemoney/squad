@@ -1,0 +1,47 @@
+{
+  "pass": true,
+  "safe_passes_unsafe_rejected": true,
+  "cases": [
+    {
+      "gap_px": 64,
+      "exit_code": 0,
+      "check": {
+        "image": "gap-64.png",
+        "kind": "synthetic gate test",
+        "width": 1320,
+        "height": 200,
+        "character_cell_px": 15.655,
+        "required_margin_px": 32,
+        "recognized_words": 2,
+        "edge_boxes": [],
+        "pass": true
+      }
+    },
+    {
+      "gap_px": 4,
+      "exit_code": 1,
+      "check": {
+        "image": "gap-4.png",
+        "kind": "synthetic gate test",
+        "width": 1320,
+        "height": 200,
+        "character_cell_px": 15.655,
+        "required_margin_px": 32,
+        "recognized_words": 2,
+        "edge_boxes": [
+          {
+            "box": [
+              1224,
+              75,
+              90,
+              25
+            ],
+            "right_gap": 6,
+            "bottom_gap": 100
+          }
+        ],
+        "pass": false
+      }
+    }
+  ]
+}

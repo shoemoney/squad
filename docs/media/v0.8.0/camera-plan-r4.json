@@ -1,0 +1,355 @@
+{
+  "hero": {
+    "zooms": [
+      {
+        "moment": "entry-a",
+        "box": [
+          310,
+          527,
+          720,
+          215
+        ],
+        "seconds": 2
+      },
+      {
+        "moment": "entry-b",
+        "box": [
+          310,
+          191,
+          720,
+          246
+        ],
+        "seconds": 2
+      },
+      {
+        "moment": "elimination",
+        "box": [
+          310,
+          465,
+          730,
+          124
+        ],
+        "seconds": 1.9
+      },
+      {
+        "moment": "entry-and-scores",
+        "box": [
+          30,
+          314,
+          700,
+          194
+        ],
+        "seconds": 4
+      },
+      {
+        "moment": "champion",
+        "box": [
+          30,
+          65,
+          720,
+          130
+        ],
+        "seconds": 2
+      },
+      {
+        "moment": "champion-next-step",
+        "box": [
+          30,
+          248,
+          740,
+          410
+        ],
+        "seconds": 3
+      }
+    ],
+    "cuts": [
+      [
+        "vote-wait-start",
+        "vote-wait-end"
+      ],
+      [
+        "final-wait-start",
+        "final-wait-end"
+      ]
+    ],
+    "badges": [
+      {
+        "moment": "entry-and-scores",
+        "text": "Champion plan",
+        "seconds": 4
+      },
+      {
+        "moment": "champion-next-step",
+        "text": "Now what?",
+        "seconds": 3
+      }
+    ]
+  },
+  "guided-start": {
+    "zooms": [
+      {
+        "moment": "participants",
+        "box": [
+          60,
+          223,
+          760,
+          31
+        ],
+        "seconds": 2.5
+      },
+      {
+        "moment": "first-result",
+        "box": [
+          30,
+          284,
+          700,
+          196
+        ],
+        "seconds": 5
+      }
+    ],
+    "cuts": [
+      [
+        "wait-start",
+        "wait-end"
+      ]
+    ]
+  },
+  "chain": {
+    "zooms": [
+      {
+        "moment": "findings",
+        "box": [
+          30,
+          580,
+          720,
+          170
+        ],
+        "seconds": 4
+      },
+      {
+        "moment": "patched-plan",
+        "box": [
+          30,
+          156,
+          700,
+          226
+        ],
+        "seconds": 5
+      },
+      {
+        "moment": "prd-title",
+        "box": [
+          30,
+          102,
+          700,
+          214
+        ],
+        "seconds": 3
+      },
+      {
+        "moment": "prd-content",
+        "box": [
+          30,
+          156,
+          710,
+          258
+        ],
+        "seconds": 6
+      }
+    ]
+  },
+  "themes": {
+    "zooms": [
+      {
+        "moment": "mocha",
+        "box": [
+          880,
+          218,
+          370,
+          97
+        ],
+        "seconds": 1.2,
+        "delay": 0.5
+      },
+      {
+        "moment": "everforest",
+        "box": [
+          880,
+          310,
+          370,
+          98
+        ],
+        "seconds": 1.2,
+        "delay": 0.5
+      },
+      {
+        "moment": "light",
+        "box": [
+          880,
+          527,
+          370,
+          92
+        ],
+        "seconds": 1.2,
+        "delay": 0.5
+      },
+      {
+        "moment": "kept-theme",
+        "box": [
+          310,
+          190,
+          760,
+          260
+        ],
+        "seconds": 3
+      }
+    ],
+    "badges": [
+      {
+        "moment": "kept-theme",
+        "text": "Light theme kept",
+        "seconds": 3
+      }
+    ]
+  },
+  "expert": {
+    "zooms": [
+      {
+        "moment": "expert",
+        "box": [
+          30,
+          235,
+          780,
+          32
+        ],
+        "seconds": 1.4
+      },
+      {
+        "moment": "attack-result",
+        "box": [
+          310,
+          350,
+          720,
+          170
+        ],
+        "seconds": 0.9
+      }
+    ],
+    "badges": [
+      {
+        "moment": "expert",
+        "text": "Ctrl+G",
+        "seconds": 2
+      },
+      {
+        "moment": "attack-result",
+        "text": "Esc \u00b7 result in room",
+        "seconds": 0.9
+      },
+      {
+        "moment": "guided-restored",
+        "text": "Ctrl+G",
+        "seconds": 2
+      }
+    ]
+  },
+  "first-run": {
+    "zooms": [
+      {
+        "moment": "picker",
+        "box": [
+          60,
+          132,
+          650,
+          276
+        ],
+        "seconds": 3
+      },
+      {
+        "moment": "first-answer",
+        "box": [
+          310,
+          218,
+          700,
+          270
+        ],
+        "seconds": 4
+      }
+    ],
+    "badges": [
+      {
+        "moment": "room-open",
+        "text": "Enter",
+        "seconds": 1
+      }
+    ]
+  },
+  "failure": {
+    "zooms": [
+      {
+        "moment": "cause-and-options",
+        "box": [
+          60,
+          365,
+          730,
+          54
+        ],
+        "seconds": 3
+      },
+      {
+        "moment": "repair",
+        "box": [
+          60,
+          132,
+          650,
+          276
+        ],
+        "seconds": 5
+      }
+    ],
+    "cuts": [
+      [
+        "wait-start",
+        "wait-end"
+      ]
+    ],
+    "badges": [
+      {
+        "moment": "paste",
+        "text": "Paste replacement key",
+        "seconds": 1.2
+      }
+    ]
+  },
+  "mcp": {
+    "zooms": [
+      {
+        "moment": "result",
+        "box": [
+          30,
+          278,
+          720,
+          194
+        ],
+        "seconds": 3
+      },
+      {
+        "moment": "report",
+        "box": [
+          30,
+          65,
+          730,
+          349
+        ],
+        "seconds": 5
+      }
+    ],
+    "cuts": [
+      [
+        "wait-start",
+        "wait-end"
+      ]
+    ]
+  }
+}

@@ -1,0 +1,113 @@
+{
+  "source_width": 1320,
+  "source_height": 900,
+  "fps": 10,
+  "raw_frame_count": 254,
+  "output_frame_count": 254,
+  "anchors": {
+    "findings": {
+      "raw_frame": 9,
+      "tape_line": 38,
+      "match_error": 0.2011183261183261,
+      "key_moment": true,
+      "output_frame": 19,
+      "render_cell_px": 27.30858
+    },
+    "patched-plan": {
+      "raw_frame": 58,
+      "tape_line": 48,
+      "match_error": 0.3522727272727273,
+      "key_moment": true,
+      "output_frame": 68,
+      "render_cell_px": 28.08882514285714
+    },
+    "saved-prd": {
+      "raw_frame": 136,
+      "tape_line": 56,
+      "match_error": 0.22014790764790765,
+      "key_moment": false,
+      "output_frame": 136
+    },
+    "prd-title": {
+      "raw_frame": 151,
+      "tape_line": 61,
+      "match_error": 0.18262987012987014,
+      "key_moment": false,
+      "output_frame": 161,
+      "render_cell_px": 28.08882514285714
+    },
+    "prd-content": {
+      "raw_frame": 193,
+      "tape_line": 66,
+      "match_error": 0.27281746031746035,
+      "key_moment": true,
+      "output_frame": 203,
+      "render_cell_px": 27.693207887323943
+    }
+  },
+  "cuts": [],
+  "zooms": [
+    {
+      "moment": "findings",
+      "box": [
+        30,
+        580,
+        720,
+        170
+      ],
+      "seconds": 4,
+      "start": 0.9,
+      "end": 4.9,
+      "max_scale": 1.7444444444444445,
+      "source_cell_px": 15.654599999999999,
+      "render_cell_px": 27.30858
+    },
+    {
+      "moment": "patched-plan",
+      "box": [
+        30,
+        156,
+        700,
+        226
+      ],
+      "seconds": 5,
+      "start": 5.8,
+      "end": 10.8,
+      "max_scale": 1.7942857142857143,
+      "source_cell_px": 15.654599999999999,
+      "render_cell_px": 28.08882514285714
+    },
+    {
+      "moment": "prd-title",
+      "box": [
+        30,
+        102,
+        700,
+        214
+      ],
+      "seconds": 3,
+      "start": 15.1,
+      "end": 18.1,
+      "max_scale": 1.7942857142857143,
+      "source_cell_px": 15.654599999999999,
+      "render_cell_px": 28.08882514285714
+    },
+    {
+      "moment": "prd-content",
+      "box": [
+        30,
+        156,
+        710,
+        258
+      ],
+      "seconds": 6,
+      "start": 19.3,
+      "end": 25.3,
+      "max_scale": 1.7690140845070423,
+      "source_cell_px": 15.654599999999999,
+      "render_cell_px": 27.693207887323943
+    }
+  ],
+  "badges": [],
+  "camera": "Whole-line isolated window on a matte; 0.4 s cosine scale ease; no retiming; caption unzoomed"
+}

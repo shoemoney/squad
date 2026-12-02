@@ -1,0 +1,44 @@
+{
+  "source_width": 1320,
+  "source_height": 900,
+  "raw_frame_count": 188,
+  "fps": 10,
+  "anchors": {
+    "mocha": {
+      "raw_frame": 10,
+      "tape_line": 35,
+      "match_error": 0.4053030303030303,
+      "key_moment": true
+    },
+    "nav-one-start": {
+      "raw_frame": 50,
+      "tape_line": 37,
+      "match_error": 0.39935064935064934,
+      "key_moment": false
+    },
+    "everforest": {
+      "raw_frame": 61,
+      "tape_line": 42,
+      "match_error": 0.49594155844155846,
+      "key_moment": true
+    },
+    "nav-two-start": {
+      "raw_frame": 103,
+      "tape_line": 44,
+      "match_error": 0.4078282828282828,
+      "key_moment": false
+    },
+    "light": {
+      "raw_frame": 129,
+      "tape_line": 49,
+      "match_error": 0.5556457431457431,
+      "key_moment": true
+    },
+    "kept-theme": {
+      "raw_frame": 176,
+      "tape_line": 54,
+      "match_error": 0.45878427128427124,
+      "key_moment": true
+    }
+  }
+}

@@ -1,0 +1,92 @@
+File: docs/reports/recordings-evidence/round-5-dryrun/media/chain.tape
+Output .mp4 /home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-5-dryrun/media/chain.mp4
+Set Shell bash
+Set FontFamily DejaVu Sans Mono
+Set FontSize 26
+Set LetterSpacing 0
+Set Width 1320
+Set Height 900
+Set Padding 40
+Set Theme Catppuccin Mocha
+Set TypingSpeed 45ms
+Set Framerate 10
+Set WindowBar Colorful
+Env REC_BINARY=/data/cache/targets/recordings/release/squad
+Env CARGO_TARGET_DIR=/data/cache/targets/recordings
+Hide 
+Type REC_PACE=0.18 source docs/media/v0.8.0/fixture-shell.sh recording-compact
+Enter 1
+Sleep 1s
+Type python3 "$REC_REPO/docs/media/v0.8.0/reader-driver.py" squad
+Enter 1
+Wait 30s Screen Build a plan
+Type @all $tournament Design a job queue that survives a crash
+Escape 1
+Enter 1
+Wait 30s Screen Now what\?
+Show 
+Type b
+Wait 15s Screen Continue to admission
+Sleep 200ms
+Screenshot /home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-5-dryrun/chain/marks/attack-action.png
+Sleep 500ms
+Enter 1
+Screenshot /home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-5-dryrun/chain/marks/attack-wait-start.png
+Wait 30s Screen Blow it up tested the plan
+Wait 15s Screen Now what\?
+Sleep 200ms
+Screenshot /home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-5-dryrun/chain/marks/attack-wait-end.png
+Type v
+Sleep 200ms
+Screenshot /home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-5-dryrun/chain/steps/findings.png
+Sleep 4s
+Escape 1
+Wait 15s Screen Now what\?
+Type p
+Wait 15s Screen Continue to admission
+Sleep 200ms
+Screenshot /home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-5-dryrun/chain/marks/patch-action.png
+Sleep 500ms
+Enter 1
+Screenshot /home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-5-dryrun/chain/marks/patch-wait-start.png
+Wait 30s Screen Champion patched the plan
+Wait 15s Screen Now what\?
+Sleep 200ms
+Screenshot /home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-5-dryrun/chain/marks/patch-wait-end.png
+Type v
+Sleep 200ms
+Screenshot /home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-5-dryrun/chain/steps/patched-plan.png
+Sleep 4s
+Escape 1
+Wait 15s Screen Now what\?
+Type w
+Wait 15s Screen Continue to admission
+Sleep 200ms
+Screenshot /home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-5-dryrun/chain/marks/prd-action.png
+Sleep 500ms
+Enter 1
+Screenshot /home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-5-dryrun/chain/marks/prd-wait-start.png
+Wait 30s Screen PRD saved:
+Wait 15s Screen Now what\?
+Sleep 200ms
+Screenshot /home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-5-dryrun/chain/marks/prd-wait-end.png
+Sleep 200ms
+Screenshot /home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-5-dryrun/chain/marks/saved-prd.png
+Sleep 500ms
+Type v
+Sleep 200ms
+Screenshot /home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-5-dryrun/chain/marks/prd-title.png
+Sleep 4s
+Ctrl Y
+Wait 15s Screen Definition of done
+Sleep 1s
+Screenshot /home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-5-dryrun/chain/steps/prd-content.png
+Sleep 3600ms
+Hide 
+Ctrl C
+Sleep 500ms
+Type cp design-a-job-queue-t-1-prd.md "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-5-dryrun/chain/saved-report.md"
+Enter 1
+Sleep 500ms
+Creating /home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-5-dryrun/media/chain.mp4...
+Host your GIF on vhs.charm.sh: vhs publish <file>.gif

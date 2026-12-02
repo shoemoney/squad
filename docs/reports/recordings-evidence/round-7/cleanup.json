@@ -1,0 +1,6 @@
+{
+  "command": "flock /data/cache/targets/recordings/build.lock sudo -n env CARGO_TARGET_DIR=/data/cache/targets/recordings RUSTC=/home/shoemoney/.rustup/toolchains/1.99.1-x86_64-unknown-linux-gnu/bin/rustc /home/shoemoney/.rustup/toolchains/1.99.1-x86_64-unknown-linux-gnu/bin/cargo clean",
+  "exit_code": 0,
+  "output": "     Removed 3134 files, 1.4GiB total\n",
+  "target_exists": false
+}

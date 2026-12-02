@@ -1,0 +1,220 @@
+{
+  "pass": true,
+  "spotlights": 22,
+  "background": "Same actual live source frame; 30% brightness at full strength; Gaussian blur 1.2 px",
+  "border_px": 2,
+  "soft_shadow_blur_px": 13,
+  "ease_seconds": 0.4,
+  "ease": "cosine in and out; final payoff holds do not shrink",
+  "caption_unzoomed": true,
+  "hero_final_card_holds_to_end": true,
+  "hero_editorial_cut": [
+    {
+      "start_frame": 557,
+      "end_frame": 606,
+      "removed_seconds": 4.9,
+      "kind": "editorial",
+      "reason": "Repeated champion-plan reader omitted"
+    }
+  ],
+  "checks": [
+    {
+      "clip": "chain",
+      "moment": "findings",
+      "width_px": 1188,
+      "height_px": 398,
+      "width_fraction": 0.9,
+      "height_fraction": 0.44222222222222224,
+      "pass": true
+    },
+    {
+      "clip": "chain",
+      "moment": "patched-plan",
+      "width_px": 1188,
+      "height_px": 400,
+      "width_fraction": 0.9,
+      "height_fraction": 0.4444444444444444,
+      "pass": true
+    },
+    {
+      "clip": "chain",
+      "moment": "prd-title",
+      "width_px": 1188,
+      "height_px": 380,
+      "width_fraction": 0.9,
+      "height_fraction": 0.4222222222222222,
+      "pass": true
+    },
+    {
+      "clip": "chain",
+      "moment": "prd-content",
+      "width_px": 1188,
+      "height_px": 447,
+      "width_fraction": 0.9,
+      "height_fraction": 0.49666666666666665,
+      "pass": true
+    },
+    {
+      "clip": "expert",
+      "moment": "expert",
+      "width_px": 1188,
+      "height_px": 429,
+      "width_fraction": 0.9,
+      "height_fraction": 0.4766666666666667,
+      "pass": true
+    },
+    {
+      "clip": "expert",
+      "moment": "attack-result",
+      "width_px": 1188,
+      "height_px": 423,
+      "width_fraction": 0.9,
+      "height_fraction": 0.47,
+      "pass": true
+    },
+    {
+      "clip": "failure",
+      "moment": "cause-and-options",
+      "width_px": 1188,
+      "height_px": 462,
+      "width_fraction": 0.9,
+      "height_fraction": 0.5133333333333333,
+      "pass": true
+    },
+    {
+      "clip": "failure",
+      "moment": "repair",
+      "width_px": 1188,
+      "height_px": 518,
+      "width_fraction": 0.9,
+      "height_fraction": 0.5755555555555556,
+      "pass": true
+    },
+    {
+      "clip": "first-run",
+      "moment": "picker",
+      "width_px": 1188,
+      "height_px": 518,
+      "width_fraction": 0.9,
+      "height_fraction": 0.5755555555555556,
+      "pass": true
+    },
+    {
+      "clip": "first-run",
+      "moment": "first-answer",
+      "width_px": 1188,
+      "height_px": 473,
+      "width_fraction": 0.9,
+      "height_fraction": 0.5255555555555556,
+      "pass": true
+    },
+    {
+      "clip": "guided-start",
+      "moment": "participants",
+      "width_px": 1188,
+      "height_px": 464,
+      "width_fraction": 0.9,
+      "height_fraction": 0.5155555555555555,
+      "pass": true
+    },
+    {
+      "clip": "guided-start",
+      "moment": "first-result",
+      "width_px": 1188,
+      "height_px": 534,
+      "width_fraction": 0.9,
+      "height_fraction": 0.5933333333333334,
+      "pass": true
+    },
+    {
+      "clip": "hero",
+      "moment": "entry-a",
+      "width_px": 1188,
+      "height_px": 372,
+      "width_fraction": 0.9,
+      "height_fraction": 0.41333333333333333,
+      "pass": true
+    },
+    {
+      "clip": "hero",
+      "moment": "entry-b",
+      "width_px": 1188,
+      "height_px": 422,
+      "width_fraction": 0.9,
+      "height_fraction": 0.4688888888888889,
+      "pass": true
+    },
+    {
+      "clip": "hero",
+      "moment": "elimination",
+      "width_px": 1188,
+      "height_px": 370,
+      "width_fraction": 0.9,
+      "height_fraction": 0.4111111111111111,
+      "pass": true
+    },
+    {
+      "clip": "hero",
+      "moment": "champion",
+      "width_px": 1188,
+      "height_px": 633,
+      "width_fraction": 0.9,
+      "height_fraction": 0.7033333333333334,
+      "pass": true
+    },
+    {
+      "clip": "mcp",
+      "moment": "result",
+      "width_px": 1188,
+      "height_px": 574,
+      "width_fraction": 0.9,
+      "height_fraction": 0.6377777777777778,
+      "pass": true
+    },
+    {
+      "clip": "mcp",
+      "moment": "report",
+      "width_px": 1188,
+      "height_px": 580,
+      "width_fraction": 0.9,
+      "height_fraction": 0.6444444444444445,
+      "pass": true
+    },
+    {
+      "clip": "themes",
+      "moment": "mocha",
+      "width_px": 1188,
+      "height_px": 700,
+      "width_fraction": 0.9,
+      "height_fraction": 0.7777777777777778,
+      "pass": true
+    },
+    {
+      "clip": "themes",
+      "moment": "everforest",
+      "width_px": 1188,
+      "height_px": 619,
+      "width_fraction": 0.9,
+      "height_fraction": 0.6877777777777778,
+      "pass": true
+    },
+    {
+      "clip": "themes",
+      "moment": "light",
+      "width_px": 1188,
+      "height_px": 795,
+      "width_fraction": 0.9,
+      "height_fraction": 0.8833333333333333,
+      "pass": true
+    },
+    {
+      "clip": "themes",
+      "moment": "kept-theme",
+      "width_px": 1188,
+      "height_px": 422,
+      "width_fraction": 0.9,
+      "height_fraction": 0.4688888888888889,
+      "pass": true
+    }
+  ]
+}

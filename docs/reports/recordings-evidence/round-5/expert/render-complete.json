@@ -1,0 +1,130 @@
+{
+  "capture": {
+    "binary": "004dfde50b021abbbfb65d6599b863fb5c2241b97a5b00bc3a45694938945036",
+    "fixture_sha256": "b281f191cde6ea3edd64d7f655d63685ce149f41d3fd178c7f1559356acfda5e",
+    "tape": "320b38a3cfc3984b4f504f0bf2d0db85ba4d5b9f20723bac02aa13506711b1b2",
+    "mp4": "f56ce5383db738c76265b92fa975a145c081e7a986700286510f0d1f80da8da0"
+  },
+  "plan": {
+    "zooms": [
+      {
+        "moment": "expert",
+        "box": [
+          30,
+          235,
+          780,
+          32
+        ],
+        "seconds": 3.8,
+        "panels": [
+          [
+            30,
+            76,
+            740,
+            127
+          ],
+          [
+            30,
+            204,
+            940,
+            32
+          ],
+          [
+            30,
+            235,
+            780,
+            32
+          ],
+          [
+            30,
+            267,
+            1280,
+            32
+          ],
+          [
+            30,
+            299,
+            1280,
+            62
+          ]
+        ],
+        "primary_panel": 2,
+        "line_count": 8
+      },
+      {
+        "moment": "attack-result",
+        "box": [
+          340,
+          480,
+          720,
+          97
+        ],
+        "seconds": 3.8,
+        "panels": [
+          [
+            340,
+            446,
+            900,
+            38
+          ],
+          [
+            340,
+            480,
+            720,
+            97
+          ],
+          [
+            340,
+            576,
+            940,
+            57
+          ],
+          [
+            340,
+            632,
+            720,
+            33
+          ]
+        ],
+        "primary_panel": 1,
+        "line_count": 8
+      }
+    ],
+    "badges": [
+      {
+        "moment": "expert",
+        "text": "Ctrl+G",
+        "seconds": 3.8
+      },
+      {
+        "moment": "wait-start",
+        "text": "b \u00b7 Blow it up",
+        "seconds": 1.5
+      },
+      {
+        "moment": "guided-restored",
+        "text": "Ctrl+G \u00b7 guided",
+        "seconds": 1.5
+      }
+    ],
+    "style": "spotlight",
+    "width_fraction": 0.9,
+    "min_height_fraction": 0.4,
+    "cuts": [
+      [
+        "wait-start",
+        "wait-end"
+      ]
+    ],
+    "waitcut_offsets": {
+      "wait-start": 0
+    },
+    "min_cut_frames": 1
+  },
+  "scripts": {
+    "match-capture.py": "1a1446d86383e319077c0e2e7fe39cb59c0a2a50c728d6826b80bfb433b4e467",
+    "spotlight-camera-r5.py": "a0c3315f42cab918a6cec150b7273c6501467a2231ec69fe8c779970768039b7",
+    "evidence.py": "222d756919831e3ef905d148e6b35b3039d53966563893495d3d2432db9a4324",
+    "scan.py": "e686daf7532433564707e07f4edfe78eabe81f41c3fb4b107fae242ece74985d"
+  }
+}

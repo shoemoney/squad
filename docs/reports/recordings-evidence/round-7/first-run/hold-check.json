@@ -1,0 +1,55 @@
+{
+  "method": "OCR every original raster panel. At most 35 words (alphanumeric tokens, including scores and shortcut letters). Stable reading time = max(2.5, words/3), with at most one second extra; 0.4-second eases excluded. Named payoff begins at full card size before 60%; clip never exceeds its round-six length plus 1.5 seconds.",
+  "checks": [
+    {
+      "clip": "first-run",
+      "moment": "scan-picker",
+      "words": 8,
+      "required_seconds": 2.667,
+      "maximum_seconds": 3.667,
+      "stable_seconds": 2.7,
+      "opaque": true,
+      "pass_": true,
+      "ocr_words_match_timeline": true
+    },
+    {
+      "clip": "first-run",
+      "moment": "first-answer",
+      "words": 24,
+      "required_seconds": 8.0,
+      "maximum_seconds": 9.0,
+      "stable_seconds": 8.0,
+      "opaque": true,
+      "pass_": true,
+      "ocr_words_match_timeline": true
+    }
+  ],
+  "payoffs": [
+    {
+      "clip": "first-run",
+      "payoff": {
+        "name": "first-answer",
+        "description": "first-answer",
+        "begins": 5.4
+      },
+      "duration": 13.4,
+      "deadline_seconds": 8.04,
+      "round_5_limit": 14.7,
+      "pass_": true
+    }
+  ],
+  "key_strip_samples": [
+    {
+      "clip": "first-run",
+      "moment": "scan-picker",
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "first-run",
+      "moment": "first-answer",
+      "whole_strip_in_full_size_hold": true
+    }
+  ],
+  "failures": [],
+  "pass": true
+}

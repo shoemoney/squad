@@ -1,0 +1,73 @@
+{
+  "clip": "mcp",
+  "source_commit": "ddc9757c5b0954ed679aa89b9e2ae8a74854e817",
+  "version": "0.8.0",
+  "fixture": true,
+  "recorded": "2026-12-02",
+  "gif": {
+    "bytes": 2838757,
+    "width": 1320,
+    "height": 964,
+    "frame_count": 144,
+    "duration": 16.6,
+    "encoding": {
+      "optimizer": "gifsicle -O3",
+      "lossy": 60,
+      "colors": 128,
+      "sample_fps": 10
+    },
+    "fps": 8.674698795180722,
+    "payoff_derivative": {
+      "moment": "report",
+      "tape_derived_seconds": 13.5,
+      "decoded_gif_frame": 128,
+      "path": "gif-report-420.png"
+    }
+  },
+  "mp4": {
+    "bytes": 1097023,
+    "width": 1320,
+    "height": 964,
+    "duration": 16.6,
+    "frame_count": 166,
+    "fps": 10.0
+  },
+  "moment_derivation": {
+    "method": "Match named tape snapshots to raw frames, transform indices through declared cuts, and sample full-zoom payoff frames; see timeline.json.",
+    "moments": [
+      {
+        "name": "progress",
+        "tape_line": 33,
+        "matched_frame": 17,
+        "mean_rgb_error": 0.09172077922077922,
+        "start_frame": 17,
+        "seconds": 1.7,
+        "raw_match_frame": 9
+      },
+      {
+        "name": "result",
+        "tape_line": 45,
+        "matched_frame": 72,
+        "mean_rgb_error": 0.10966810966810966,
+        "start_frame": 72,
+        "seconds": 7.2,
+        "raw_match_frame": 82
+      },
+      {
+        "name": "report",
+        "tape_line": 52,
+        "matched_frame": 135,
+        "mean_rgb_error": 0.06457431457431458,
+        "start_frame": 135,
+        "seconds": 13.5,
+        "raw_match_frame": 145
+      }
+    ]
+  },
+  "source_capture": {
+    "binary": "eb1feac8ef5232cfd60f7e5c2c63abea9a6e0f48bc978962d7b228e5456d5d46",
+    "fixture_sha256": "af7fc079d9ad382219746bd094b153ea992b81e681880e3d86ac2c390f6e99ca",
+    "tape": "85e9a18a7e1020015f62fbe7d0f7665c0f33975f5065d2a6f21198421e0cb1ff",
+    "mp4": "a3378f2758c6eec35c835a987690f7ac0b693a4b72af06917c2c02be0e96555a"
+  }
+}

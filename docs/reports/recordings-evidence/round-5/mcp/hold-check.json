@@ -1,0 +1,54 @@
+{
+  "pass": true,
+  "method": "timeline end-start minus 0.4 s entrance and 0.4 s exit; no exit deducted for final held cards. Five or more source text lines require 3 s, other cards 2.5 s. Theme insets also satisfy this bound.",
+  "checks": [
+    {
+      "clip": "mcp",
+      "moment": "progress",
+      "lines": 16,
+      "stable_seconds": 3.4,
+      "required_seconds": 3,
+      "opaque": true,
+      "pass_": true
+    },
+    {
+      "clip": "mcp",
+      "moment": "result",
+      "lines": 8,
+      "stable_seconds": 4.1,
+      "required_seconds": 3,
+      "opaque": true,
+      "pass_": true
+    },
+    {
+      "clip": "mcp",
+      "moment": "report",
+      "lines": 8,
+      "stable_seconds": 3.5,
+      "required_seconds": 3,
+      "opaque": true,
+      "pass_": true
+    }
+  ],
+  "key_strip_samples": [
+    {
+      "clip": "mcp",
+      "moment": "progress",
+      "seconds": 1.7,
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "mcp",
+      "moment": "result",
+      "seconds": 7.2,
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "mcp",
+      "moment": "report",
+      "seconds": 13.5,
+      "whole_strip_in_full_size_hold": true
+    }
+  ],
+  "caption_collisions": []
+}

@@ -1,0 +1,122 @@
+{
+  "clips": {
+    "hero": {
+      "inspected_with_image_viewer": true,
+      "files": {
+        "hero/contact.png": "8f2e12e36d8496bfda255e555179f58bb5d214e6463ad85b3a483d445adf0904",
+        "hero/strip-champion-next-step.png": "b0c38014b0245d65b398aae2d824c769944f9eaf3b2d5e749df9300b0e3cbf97",
+        "hero/strip-elimination.png": "afd1b5bc76687d0f06f54a4b29a2aeb339027ad290bfd459adf3b679c94dcc39",
+        "hero/strip-entry-and-scores.png": "5aeb92df99fb9b8ca8bd89a972c02c7cb3b7015ab7f7ad01c30da6b0f8c21732",
+        "hero/camera-champion-420.png": "a635a8739f1b854e2b60906dbb938b928da2b3bf5f45a1ae34fea96b609015f8",
+        "hero/camera-entry-a-420.png": "51548935807b9f5a4457275194f9db800a8c5282f3a673974aa149b8c9581ca3",
+        "hero/camera-entry-b-420.png": "bcb3d69fe9de6dd9f1b7f02b1db6d3a2a17ea2cc3676e195db93976168b55d59",
+        "hero/champion-next-step-420.png": "d93e8f5a2a4486f67f89069927f24d1c3c13de9655615fe1a4f3e0345e737ebe",
+        "hero/elimination-420.png": "414226d2e02eec094435b18587b6999cc111b615986d5fa89cb70e46b259cc9c",
+        "hero/entry-and-scores-420.png": "30a66f71dda74b86eea3fc11876b76ad8c5662e54fb4d84fd3aa3566541dbc77",
+        "hero/gif-champion-next-step-420.png": "f98f0be05daec9471287a7738194e1eae73c3db14c7c7d436ffb4ee2fae83b8b"
+      },
+      "scope": "Final rehearsal contact, every consecutive strip, every phone derivative including optimized GIF payoff. Pre-polish-f app issues retained and listed separately."
+    },
+    "guided-start": {
+      "inspected_with_image_viewer": true,
+      "files": {
+        "guided-start/contact.png": "a5fed091d0f2211b527226a9f0cc97982ecc8d728bd8f3c3c966d021a5a4834b",
+        "guided-start/strip-first-result.png": "96fd5c31fafb3717bd78c18cf8d053f01356feabd6ebe916930da455d7baf696",
+        "guided-start/strip-participants.png": "0786db5efab589b25d6125b13f159dfd06a7bc8e6fff10ebb2df1708faa6cfdf",
+        "guided-start/strip-start.png": "16eb41a462b28faf4e84d8a205fcd0ceb4e2328f1597aeea46161f810b056a4e",
+        "guided-start/first-result-420.png": "d41b0749e89d4aaae18b3196725201947aa80ab6c3a60fd7cad450969abf1795",
+        "guided-start/gif-first-result-420.png": "80c05d46c1a09a277568ab9360a48b6f5adba91df514561f8646a61d13966297",
+        "guided-start/participants-420.png": "ad8cc2f1af3e952994a1d00dc32e26e97230549791d5acea095a65c603444574",
+        "guided-start/start-420.png": "3f773a5ecc160fa9d24e4e3677af3d935afe6ec1aaf4f0f342481b8b96bd2112"
+      },
+      "scope": "Final rehearsal contact, every consecutive strip, every phone derivative including optimized GIF payoff. Pre-polish-f app issues retained and listed separately."
+    },
+    "themes": {
+      "inspected_with_image_viewer": true,
+      "files": {
+        "themes/contact.png": "04bb84543039bb9ef4f3db1de6d0675ebab366ba971930ce2ca10b1780314534",
+        "themes/strip-kept-theme.png": "bccfcda85d0e96a37ece54e986a0c2452ca46ea709c8c6c7dfbf0d9cf9d3b1ae",
+        "themes/strip-light.png": "bee8b40f80c569fc617c55c915c931f7baf29bd3e6f8ff49dbc25c06abbb6069",
+        "themes/strip-mocha.png": "1e76fbdf8c869d66da68640864bf889f9a9c383ada66bb58d1544245facd4199",
+        "themes/camera-everforest-420.png": "1297d8b48c8e6be9395408880b4ffa8ce04221c3358d2929ad64e663702454f3",
+        "themes/gif-light-420.png": "057b69ef695d74531965382fd64aa6879b99aeb523f54d705f65c8834380769b",
+        "themes/kept-theme-420.png": "6678246b836bedbbbd8731f526889589b02012dc6f51f5f521e95ea47549a474",
+        "themes/light-420.png": "4a0ccbae522d56e305e3bcee622721bcbc2fb7b4c7b66ae7f054707a54b91cfb",
+        "themes/mocha-420.png": "eb05d083172aa848440935505cbec8ccd07807db2c8f9cca62962976eb10dae0"
+      },
+      "scope": "Final rehearsal contact, every consecutive strip, every phone derivative including optimized GIF payoff. Pre-polish-f app issues retained and listed separately."
+    },
+    "expert": {
+      "inspected_with_image_viewer": true,
+      "files": {
+        "expert/contact.png": "b81ea49f8c6afba7502ff110011516905f13eb8fb97e213234f37b6fa79219d3",
+        "expert/strip-attack-result.png": "d4f54a0274087933b9c450d3a45ee5db365f447c6ba1d7855f5ba72908c5c3ce",
+        "expert/strip-expert.png": "e618e8b41394a2e3887e5adce1a4b7f29d4ea3d19f2b98b67263166fb07e1696",
+        "expert/strip-guided.png": "45893c1d3646c262db1270b0d8bd1a2a3de8508c95675395079e3d449ed0787d",
+        "expert/attack-result-420.png": "522ccf42a938c89f6480affd44ecfd33d29e663414942bfbe154a5f3f7d3dd3c",
+        "expert/expert-420.png": "1dbe0a5c93b75dd3187177e643578a90fc97faa18a0fb02fe643c7f05b48f164",
+        "expert/gif-expert-420.png": "0059db9f9d4aeddbe4eb756c43464dc79d2fc9898f2831cdba9d674c07ce8f2a",
+        "expert/guided-420.png": "a21116ced2e726e065bd7fa5e21aad49e87fbf1e23ac61cb75cf43480b546f91"
+      },
+      "scope": "Final rehearsal contact, every consecutive strip, every phone derivative including optimized GIF payoff. Pre-polish-f app issues retained and listed separately."
+    },
+    "first-run": {
+      "inspected_with_image_viewer": true,
+      "files": {
+        "first-run/contact.png": "4b5bf9b638623f519001defae446d5564fe11e5488b8a031dfa12d1076c58a39",
+        "first-run/strip-first-answer.png": "547dddf8c4c70a06382e83ea1f66decd532f251151b38cc3a69c39285946e184",
+        "first-run/strip-free-scan.png": "f7f5d361f1549316345112303d5d3cfff3d645d9e28df76d3f3fa5aea745125c",
+        "first-run/strip-picker.png": "0a93b8c11ec7e1dd96148f03372c3a2aa92da82856daa03bf146837ad7de9f6c",
+        "first-run/first-answer-420.png": "6df7af0679174b9cb33bd9ae2d7d7fa62c5ac5b0bec556798f8907515a3dacb4",
+        "first-run/free-scan-420.png": "74208bf054bfc325be22f086ea61a469c432194171b72ab26bcf716a99f4d007",
+        "first-run/gif-picker-420.png": "1c406937da412cdadbf85928ccbfba6e1f3514f813b3f83917584947965b9fb6",
+        "first-run/picker-420.png": "5c268d18a8e1c91eac1b0ae089175c4f4fb220ee01edb45c68af7b3d42c97fe5"
+      },
+      "scope": "Final rehearsal contact, every consecutive strip, every phone derivative including optimized GIF payoff. Pre-polish-f app issues retained and listed separately."
+    },
+    "failure": {
+      "inspected_with_image_viewer": true,
+      "files": {
+        "failure/contact.png": "8198db582175f48bdbaa6dfa4c091cbc08c337f1800d74cac498c7bcb7e88604",
+        "failure/strip-cause-and-options.png": "e0419385b67e33ecb29d9045d0d87a760f62c79857e02403f9e71c418db9e294",
+        "failure/strip-repair.png": "f802627e796875d2076d086bf4dfc54fa161e7b9b314cb256c773ece9b851f61",
+        "failure/cause-and-options-420.png": "f93f325850174477000195b5e8180cd1210011d6be73c6d96def5bf12febfc96",
+        "failure/gif-cause-and-options-420.png": "150fb18318e54f3ec07ca524a229e9cd81f298870a86ddffc4d70f44ea56e07b",
+        "failure/repair-420.png": "652d3351d2abbe99b45e97a12a2b42dbcf86650366923c1254349a68c06c9973"
+      },
+      "scope": "Final rehearsal contact, every consecutive strip, every phone derivative including optimized GIF payoff. Pre-polish-f app issues retained and listed separately."
+    },
+    "chain": {
+      "inspected_with_image_viewer": true,
+      "files": {
+        "chain/contact.png": "07c08ee6efdf22f251bda6b30bb4ab3e39930fa9428d94542d22f45debd56a03",
+        "chain/strip-findings.png": "f0c0fa4f61541fcf7eecf6b5fd289186d8fca28ecf1327ca80459d06407e26f9",
+        "chain/strip-patched-plan.png": "8c542c5ced4cb337f76ea4b1fa24a4c79b5c2a6133c3b58ee075d5a850b0ef9f",
+        "chain/strip-prd-content.png": "14f0fba73c2ee22e133f9b003ab7a51ad3214f38fe14fd11aae769323e7bd650",
+        "chain/camera-prd-title-420.png": "eb03472aafeb8aa10821275eba892722332e522ef3d2a4caac0126e34a8fbc6a",
+        "chain/findings-420.png": "66d90fc5f53ddb4587786d77083bd8a33005358b103b1fecc1a753ad90c685ab",
+        "chain/gif-prd-content-420.png": "5eda12dfa5e0692b0774545b02e3ff94d183760cc1a8071d6e1df04cbbcff692",
+        "chain/patched-plan-420.png": "8594bf5653b6ad3e04c6204a3251f149e2894211727ad81f4c7cd84bbecd4a6d",
+        "chain/prd-content-420.png": "df0369daf860b9d6e480d9d975935a53bf0b3e7d6505454c7f809de2f1edce7f"
+      },
+      "scope": "Whole finding, fenced plan, PRD title/Overview, complete D1-D3 verification lines, all strips, optimized GIF payoff. Pre-f duplicate Overview and path retained."
+    },
+    "mcp": {
+      "inspected_with_image_viewer": true,
+      "files": {
+        "mcp/contact.png": "7545a5ae1c3866684ec5ce1f2fdd35cf15e44ddd2bfbebed61b696d3d05b86f3",
+        "mcp/strip-progress.png": "23b5fb89b72647a68da6c56ddc175ce9d2616a30fdba50766d11e851b62c6959",
+        "mcp/strip-report.png": "ac9769fa41067cd4207f642a5caf9ca629b0a4ecc704e70e06719651a7d3f351",
+        "mcp/strip-result.png": "a353beb6999176036a5a5a7c3280af8cc30a0b6bbb0f7ca91f4e3881e7388488",
+        "mcp/gif-report-420.png": "752e3c3c94434bfe197fb0b9b9772023728987b5c2e7c85e41f020c52ef42b94",
+        "mcp/progress-420.png": "14eddba0c49e000824dc7e4ee00e0ab1d641d797cf4ce7a5b5d19b35c95c7bda",
+        "mcp/report-420.png": "93a687d2ae4f2459db92d3f323e803da2870d56128905e59872df144210c7869",
+        "mcp/result-420.png": "2f366c539b422081718428127f49b016e8585783556df8587cfe0e9a3a60eda6"
+      },
+      "scope": "Two progress arrivals, measured cut, whole finding lines and saved excerpt including the entire shell prompt. Every strip and phone derivative including optimized GIF opened."
+    }
+  },
+  "contact_sheets": 8,
+  "consecutive_strips": 23,
+  "phone_derivatives": 36
+}

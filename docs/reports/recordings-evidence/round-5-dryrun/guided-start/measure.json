@@ -1,0 +1,73 @@
+{
+  "clip": "guided-start",
+  "source_commit": "809611bb837fd8e8a2c611204da98dfb08e1e220",
+  "version": "0.8.0",
+  "fixture": true,
+  "recorded": "2026-12-02",
+  "gif": {
+    "bytes": 6543947,
+    "width": 1320,
+    "height": 964,
+    "frame_count": 252,
+    "duration": 26.0,
+    "encoding": {
+      "optimizer": "gifsicle -O3",
+      "lossy": 60,
+      "colors": 128,
+      "sample_fps": 10
+    },
+    "fps": 9.692307692307692,
+    "payoff_derivative": {
+      "moment": "first-result",
+      "tape_derived_seconds": 21.9,
+      "decoded_gif_frame": 211,
+      "path": "gif-first-result-420.png"
+    }
+  },
+  "mp4": {
+    "bytes": 2664562,
+    "width": 1320,
+    "height": 964,
+    "duration": 26.0,
+    "frame_count": 260,
+    "fps": 10.0
+  },
+  "moment_derivation": {
+    "method": "Match named tape snapshots to raw frames, transform indices through declared cuts, and sample full-zoom payoff frames; see timeline.json.",
+    "moments": [
+      {
+        "name": "start",
+        "tape_line": 28,
+        "matched_frame": 8,
+        "mean_rgb_error": 0.3453282828282828,
+        "start_frame": 8,
+        "seconds": 0.8,
+        "raw_match_frame": 0
+      },
+      {
+        "name": "participants",
+        "tape_line": 45,
+        "matched_frame": 156,
+        "mean_rgb_error": 0.7914862914862915,
+        "start_frame": 156,
+        "seconds": 15.6,
+        "raw_match_frame": 148
+      },
+      {
+        "name": "first-result",
+        "tape_line": 57,
+        "matched_frame": 219,
+        "mean_rgb_error": 0.1775793650793651,
+        "start_frame": 219,
+        "seconds": 21.9,
+        "raw_match_frame": 211
+      }
+    ]
+  },
+  "source_capture": {
+    "binary": "eb1feac8ef5232cfd60f7e5c2c63abea9a6e0f48bc978962d7b228e5456d5d46",
+    "fixture_sha256": "af7fc079d9ad382219746bd094b153ea992b81e681880e3d86ac2c390f6e99ca",
+    "tape": "a285bb0f97080cc4d2139721ea781acbfc134694662eec103b54522bc493291e",
+    "mp4": "9438bf6ee74ce3023c438038836367fde16fcd0a4e562b5e573e0c1a27c9a6c7"
+  }
+}

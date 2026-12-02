@@ -1,0 +1,128 @@
+{
+  "pass": false,
+  "method": "Tesseract word-box check with a two-character-cell right and bottom margin; every full-size key frame and every 420 px render. No zoom is exempt. App-level truncation is separately vetoed by visual findings.",
+  "no_silent_speed_changes": true,
+  "checks": [
+    {
+      "image": "failure/frames/cause-and-options.png",
+      "kind": "full-size key frame",
+      "width": 1320,
+      "height": 1184,
+      "character_cell_px": 19.267,
+      "required_margin_px": 39,
+      "recognized_words": 68,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "failure/frames/repair.png",
+      "kind": "full-size key frame",
+      "width": 1320,
+      "height": 1184,
+      "character_cell_px": 19.267,
+      "required_margin_px": 39,
+      "recognized_words": 173,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "failure/cause-and-options-420.png",
+      "kind": "420 px render",
+      "width": 420,
+      "height": 377,
+      "character_cell_px": 6.13,
+      "required_margin_px": 13,
+      "recognized_words": 68,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "failure/repair-420.png",
+      "kind": "420 px render",
+      "width": 420,
+      "height": 377,
+      "character_cell_px": 6.13,
+      "required_margin_px": 13,
+      "recognized_words": 155,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "mcp/frames/progress.png",
+      "kind": "full-size key frame",
+      "width": 1320,
+      "height": 904,
+      "character_cell_px": 19.267,
+      "required_margin_px": 39,
+      "recognized_words": 36,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "mcp/frames/report.png",
+      "kind": "full-size key frame",
+      "width": 1320,
+      "height": 904,
+      "character_cell_px": 19.267,
+      "required_margin_px": 39,
+      "recognized_words": 39,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "mcp/frames/result.png",
+      "kind": "full-size key frame",
+      "width": 1320,
+      "height": 904,
+      "character_cell_px": 19.267,
+      "required_margin_px": 39,
+      "recognized_words": 66,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "mcp/progress-420.png",
+      "kind": "420 px render",
+      "width": 420,
+      "height": 288,
+      "character_cell_px": 6.13,
+      "required_margin_px": 13,
+      "recognized_words": 30,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "mcp/report-420.png",
+      "kind": "420 px render",
+      "width": 420,
+      "height": 288,
+      "character_cell_px": 6.13,
+      "required_margin_px": 13,
+      "recognized_words": 38,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "mcp/result-420.png",
+      "kind": "420 px render",
+      "width": 420,
+      "height": 288,
+      "character_cell_px": 6.13,
+      "required_margin_px": 13,
+      "recognized_words": 65,
+      "edge_boxes": [],
+      "pass": true
+    }
+  ],
+  "failures": [
+    "hero: required fresh story missing",
+    "guided-start: required fresh story missing",
+    "chain: required fresh story missing",
+    "themes: required fresh story missing",
+    "expert: required fresh story missing",
+    "first-run: required fresh story missing",
+    "visual layout: The compact repaired picker ellipsizes descriptions; complete lines cannot be reviewed.",
+    "Application rejects both 63- and 66-column rooms (requires 80)."
+  ],
+  "visual_review_required": true
+}

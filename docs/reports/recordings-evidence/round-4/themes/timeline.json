@@ -1,0 +1,117 @@
+{
+  "source_width": 1320,
+  "source_height": 900,
+  "fps": 10,
+  "raw_frame_count": 128,
+  "output_frame_count": 128,
+  "anchors": {
+    "mocha": {
+      "raw_frame": 11,
+      "tape_line": 35,
+      "match_error": 0.40602453102453107,
+      "key_moment": true,
+      "output_frame": 22,
+      "render_cell_px": 53.14102054054054
+    },
+    "everforest": {
+      "raw_frame": 37,
+      "tape_line": 40,
+      "match_error": 0.47664141414141414,
+      "key_moment": false,
+      "output_frame": 48,
+      "render_cell_px": 53.14102054054054
+    },
+    "light": {
+      "raw_frame": 65,
+      "tape_line": 45,
+      "match_error": 0.3301767676767677,
+      "key_moment": true,
+      "output_frame": 76,
+      "render_cell_px": 53.14102054054054
+    },
+    "kept-theme": {
+      "raw_frame": 92,
+      "tape_line": 50,
+      "match_error": 0.415494227994228,
+      "key_moment": true,
+      "output_frame": 102,
+      "render_cell_px": 25.871286315789472
+    }
+  },
+  "cuts": [],
+  "zooms": [
+    {
+      "moment": "mocha",
+      "box": [
+        880,
+        218,
+        370,
+        97
+      ],
+      "seconds": 1.2,
+      "delay": 0.5,
+      "start": 1.6,
+      "end": 2.8,
+      "max_scale": 3.3945945945945946,
+      "source_cell_px": 15.654599999999999,
+      "render_cell_px": 53.14102054054054
+    },
+    {
+      "moment": "everforest",
+      "box": [
+        880,
+        310,
+        370,
+        98
+      ],
+      "seconds": 1.2,
+      "delay": 0.5,
+      "start": 4.2,
+      "end": 5.4,
+      "max_scale": 3.3945945945945946,
+      "source_cell_px": 15.654599999999999,
+      "render_cell_px": 53.14102054054054
+    },
+    {
+      "moment": "light",
+      "box": [
+        880,
+        527,
+        370,
+        92
+      ],
+      "seconds": 1.2,
+      "delay": 0.5,
+      "start": 7.0,
+      "end": 8.2,
+      "max_scale": 3.3945945945945946,
+      "source_cell_px": 15.654599999999999,
+      "render_cell_px": 53.14102054054054
+    },
+    {
+      "moment": "kept-theme",
+      "box": [
+        310,
+        190,
+        760,
+        260
+      ],
+      "seconds": 3,
+      "start": 9.2,
+      "end": 12.2,
+      "max_scale": 1.6526315789473685,
+      "source_cell_px": 15.654599999999999,
+      "render_cell_px": 25.871286315789472
+    }
+  ],
+  "badges": [
+    {
+      "moment": "kept-theme",
+      "text": "Light theme kept",
+      "seconds": 3,
+      "start": 9.2,
+      "end": 12.2
+    }
+  ],
+  "camera": "Whole-line isolated window on a matte; 0.4 s cosine scale ease; no retiming; caption unzoomed"
+}

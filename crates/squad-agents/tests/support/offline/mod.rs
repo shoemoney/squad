@@ -26,6 +26,8 @@ mod peer_showcase;
 mod probe;
 mod rank;
 mod readback;
+mod recording_compact;
+mod recording_showcase;
 mod survey;
 mod tournament;
 mod trace;
@@ -57,6 +59,7 @@ pub const SCENARIOS: &[&str] = &[
     "ping-timeout",
     "ping-timeout-response",
     "wizard-free",
+    "wizard-recording-compact",
     "wizard-paid",
     "wizard-bad-key",
     "wizard-all-fail",
@@ -79,6 +82,8 @@ pub const SCENARIOS: &[&str] = &[
     "large-plans",
     "peer-jury",
     "peer-showcase",
+    "recording-showcase",
+    "recording-compact",
 ];
 /// Transient server failures rejected before an explicit retry can succeed.
 pub const FAIL_ONCE_REQUESTS: u32 = 2;
@@ -319,6 +324,29 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
     let Ok(v) = serde_json::from_slice::<Value>(body) else {
         return ResponseTemplate::new(400);
     };
+    if scenario == "wizard-recording-compact"
+        && v["messages"].as_array().is_some_and(|m| {
+            m.iter().any(|m| {
+                m["content"]
+                    .as_str()
+                    .is_some_and(|t| t.contains("Save a job safely"))
+            })
+        })
+    {
+        if let Some(reply) = recording_compact::respond(&v) {
+            return reply;
+        }
+    }
+    if scenario == "recording-compact" {
+        if let Some(reply) = recording_compact::respond(&v) {
+            return reply;
+        }
+    }
+    if scenario == "recording-showcase" {
+        if let Some(reply) = recording_showcase::respond(&v) {
+            return reply;
+        }
+    }
     let req = HttpRequest {
         body: body.to_vec(),
     };
@@ -680,6 +708,8 @@ async fn serve(
                     | "patch-format"
                     | "patch-length"
                     | "patch-all-429"
+                    | "recording-showcase"
+                    | "recording-compact"
                     | "judge-429"
             ) {
                 for model in catalog["data"].as_array_mut().unwrap() {
@@ -694,6 +724,8 @@ async fn serve(
                             | "patch-format"
                             | "patch-length"
                             | "patch-all-429"
+                            | "recording-showcase"
+                            | "recording-compact"
                             | "judge-429"
                     ) || model["id"] == "fixture/member0"
                     {
@@ -726,7 +758,7 @@ async fn serve(
         {
             provider_error(401)
         } else {
-            ResponseTemplate::new(200).set_body_json(json!({"data":{"label":"Offline fixture","is_free_tier":scenario!="wizard-paid","limit_remaining":if scenario=="wizard-paid" {100.0}else{0.0}}}))
+            ResponseTemplate::new(200).set_body_json(json!({"data":{"label":"Offline fixture","is_free_tier":!matches!(scenario, "wizard-paid" | "wizard-recording-compact"),"limit_remaining":if matches!(scenario, "wizard-paid" | "wizard-recording-compact") {100.0}else{0.0}}}))
         }
     } else if path.starts_with("/api/v1/generation") {
         if scenario == "accounting-timeout" {
@@ -778,8 +810,10 @@ async fn serve(
                 "Ping!"
             };
             let mut ping_usage = usage();
-            if matches!(scenario, "ping-free" | "mcp-free")
-                || (scenario == "ping-mixed" && target)
+            if matches!(
+                scenario,
+                "ping-free" | "mcp-free" | "recording-showcase" | "recording-compact"
+            ) || (scenario == "ping-mixed" && target)
                 || model.ends_with(":free")
                 || model == "openrouter/free"
             {
@@ -853,6 +887,8 @@ async fn serve(
                         | "patch-format"
                         | "patch-length"
                         | "patch-all-429"
+                        | "recording-showcase"
+                        | "recording-compact"
                         | "judge-429"
                 ) || (scenario == "ping-mixed" && m == "fixture/member0")
                     || m.ends_with(":free")

@@ -1,0 +1,92 @@
+{
+  "fps": 10,
+  "raw_frame_count": 204,
+  "output_frame_count": 140,
+  "anchors": {
+    "start": {
+      "raw_frame": 0,
+      "tape_line": 29,
+      "match_error": 0.4017857142857143,
+      "key_moment": true,
+      "output_frame": 0
+    },
+    "paste": {
+      "raw_frame": 48,
+      "tape_line": 37,
+      "match_error": 0.2933802308802309,
+      "key_moment": false,
+      "output_frame": 48
+    },
+    "participants": {
+      "raw_frame": 62,
+      "tape_line": 44,
+      "match_error": 0.8145743145743146,
+      "key_moment": true,
+      "output_frame": 70
+    },
+    "wait-start": {
+      "raw_frame": 82,
+      "tape_line": 48,
+      "match_error": 0.35055916305916307,
+      "key_moment": false,
+      "output_frame": 82
+    },
+    "wait-end": {
+      "raw_frame": 152,
+      "tape_line": 50,
+      "match_error": 0.3041125541125541,
+      "key_moment": false,
+      "output_frame": 88
+    },
+    "first-result": {
+      "raw_frame": 157,
+      "tape_line": 54,
+      "match_error": 0.386002886002886,
+      "key_moment": true,
+      "output_frame": 103
+    }
+  },
+  "cuts": [
+    {
+      "start_frame": 87,
+      "end_frame": 151,
+      "removed_seconds": 6.4
+    }
+  ],
+  "zooms": [
+    {
+      "moment": "participants",
+      "box": [
+        0,
+        10,
+        840,
+        535
+      ],
+      "seconds": 1.5,
+      "start": 6.2,
+      "end": 7.7
+    },
+    {
+      "moment": "first-result",
+      "box": [
+        0,
+        80,
+        820,
+        522
+      ],
+      "seconds": 3.2,
+      "start": 9.3,
+      "end": 12.5
+    }
+  ],
+  "badges": [
+    {
+      "moment": "paste",
+      "text": "Paste prompt",
+      "seconds": 1.0,
+      "start": 4.8,
+      "end": 5.8
+    }
+  ],
+  "camera": "0.4 s cosine ease in/out; no retiming; caption composed after zoom"
+}

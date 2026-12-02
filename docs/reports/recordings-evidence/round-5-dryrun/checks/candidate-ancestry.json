@@ -1,0 +1,358 @@
+{
+  "started": "2026-12-02T12:48:56.033694+00:00",
+  "deadline_minutes": 90,
+  "polls": [
+    {
+      "at": "2026-12-02T12:58:17.837876+00:00",
+      "integration": "9b8015b5ede62067980d1390614f1c1c2ddccf8a",
+      "branches": [
+        {
+          "branch": "fix/v0.8.0-polish-g",
+          "sha": "dffee11205434ed902c80e903c24e3bd5b054721",
+          "ancestor": false
+        },
+        {
+          "branch": "fix/v0.8.0-chain-c",
+          "sha": "b6b2dba22f5ffd351445a5a87e28ec85f12c059e",
+          "ancestor": true
+        },
+        {
+          "branch": "fix/v0.8.0-chain-d",
+          "sha": "17ef93ae941ec4499d03f66ac9d05f6b012bfd69",
+          "ancestor": true
+        }
+      ],
+      "ready": false
+    },
+    {
+      "at": "2026-12-02T12:59:05.974780+00:00",
+      "integration": "9b8015b5ede62067980d1390614f1c1c2ddccf8a",
+      "branches": [
+        {
+          "branch": "fix/v0.8.0-polish-g",
+          "sha": "31c237d7e7587203e256da0a26477846eb24cb5e",
+          "ancestor": false
+        },
+        {
+          "branch": "fix/v0.8.0-chain-c",
+          "sha": "b6b2dba22f5ffd351445a5a87e28ec85f12c059e",
+          "ancestor": true
+        },
+        {
+          "branch": "fix/v0.8.0-chain-d",
+          "sha": "17ef93ae941ec4499d03f66ac9d05f6b012bfd69",
+          "ancestor": true
+        }
+      ],
+      "ready": false
+    },
+    {
+      "at": "2026-12-02T13:01:08.070032+00:00",
+      "integration": "9b8015b5ede62067980d1390614f1c1c2ddccf8a",
+      "branches": [
+        {
+          "branch": "fix/v0.8.0-polish-g",
+          "sha": "31c237d7e7587203e256da0a26477846eb24cb5e",
+          "ancestor": false
+        },
+        {
+          "branch": "fix/v0.8.0-chain-c",
+          "sha": "b6b2dba22f5ffd351445a5a87e28ec85f12c059e",
+          "ancestor": true
+        },
+        {
+          "branch": "fix/v0.8.0-chain-d",
+          "sha": "17ef93ae941ec4499d03f66ac9d05f6b012bfd69",
+          "ancestor": true
+        }
+      ],
+      "ready": false
+    },
+    {
+      "at": "2026-12-02T13:02:27.663851+00:00",
+      "integration": "9b8015b5ede62067980d1390614f1c1c2ddccf8a",
+      "branches": [
+        {
+          "branch": "fix/v0.8.0-polish-g",
+          "sha": "31c237d7e7587203e256da0a26477846eb24cb5e",
+          "ancestor": false
+        },
+        {
+          "branch": "fix/v0.8.0-chain-c",
+          "sha": "b6b2dba22f5ffd351445a5a87e28ec85f12c059e",
+          "ancestor": true
+        },
+        {
+          "branch": "fix/v0.8.0-chain-d",
+          "sha": "17ef93ae941ec4499d03f66ac9d05f6b012bfd69",
+          "ancestor": true
+        }
+      ],
+      "ready": false
+    },
+    {
+      "at": "2026-12-02T13:06:55.969605+00:00",
+      "integration": "9b8015b5ede62067980d1390614f1c1c2ddccf8a",
+      "branches": [
+        {
+          "branch": "fix/v0.8.0-polish-g",
+          "sha": "31c237d7e7587203e256da0a26477846eb24cb5e",
+          "ancestor": false
+        },
+        {
+          "branch": "fix/v0.8.0-chain-c",
+          "sha": "b6b2dba22f5ffd351445a5a87e28ec85f12c059e",
+          "ancestor": true
+        },
+        {
+          "branch": "fix/v0.8.0-chain-d",
+          "sha": "17ef93ae941ec4499d03f66ac9d05f6b012bfd69",
+          "ancestor": true
+        }
+      ],
+      "ready": false
+    },
+    {
+      "at": "2026-12-02T13:09:22.003762+00:00",
+      "integration": "9b8015b5ede62067980d1390614f1c1c2ddccf8a",
+      "branches": [
+        {
+          "branch": "fix/v0.8.0-polish-g",
+          "sha": "31c237d7e7587203e256da0a26477846eb24cb5e",
+          "ancestor": false
+        },
+        {
+          "branch": "fix/v0.8.0-chain-c",
+          "sha": "b6b2dba22f5ffd351445a5a87e28ec85f12c059e",
+          "ancestor": true
+        },
+        {
+          "branch": "fix/v0.8.0-chain-d",
+          "sha": "17ef93ae941ec4499d03f66ac9d05f6b012bfd69",
+          "ancestor": true
+        }
+      ],
+      "ready": false
+    },
+    {
+      "at": "2026-12-02T13:11:33.972491+00:00",
+      "integration": "3278cb8ed13bdab3ea1af0f17a9164fc086892d0",
+      "branches": [
+        {
+          "branch": "fix/v0.8.0-polish-g",
+          "sha": "31c237d7e7587203e256da0a26477846eb24cb5e",
+          "ancestor": false
+        },
+        {
+          "branch": "fix/v0.8.0-chain-c",
+          "sha": "b6b2dba22f5ffd351445a5a87e28ec85f12c059e",
+          "ancestor": true
+        },
+        {
+          "branch": "fix/v0.8.0-chain-d",
+          "sha": "17ef93ae941ec4499d03f66ac9d05f6b012bfd69",
+          "ancestor": true
+        }
+      ],
+      "ready": false
+    },
+    {
+      "at": "2026-12-02T13:13:31.353714+00:00",
+      "integration": "3278cb8ed13bdab3ea1af0f17a9164fc086892d0",
+      "branches": [
+        {
+          "branch": "fix/v0.8.0-polish-g",
+          "sha": "31c237d7e7587203e256da0a26477846eb24cb5e",
+          "ancestor": false
+        },
+        {
+          "branch": "fix/v0.8.0-chain-c",
+          "sha": "b6b2dba22f5ffd351445a5a87e28ec85f12c059e",
+          "ancestor": true
+        },
+        {
+          "branch": "fix/v0.8.0-chain-d",
+          "sha": "17ef93ae941ec4499d03f66ac9d05f6b012bfd69",
+          "ancestor": true
+        }
+      ],
+      "ready": false
+    },
+    {
+      "at": "2026-12-02T13:14:46.625662+00:00",
+      "integration": "3278cb8ed13bdab3ea1af0f17a9164fc086892d0",
+      "branches": [
+        {
+          "branch": "fix/v0.8.0-polish-g",
+          "sha": "31c237d7e7587203e256da0a26477846eb24cb5e",
+          "ancestor": false
+        },
+        {
+          "branch": "fix/v0.8.0-chain-c",
+          "sha": "b6b2dba22f5ffd351445a5a87e28ec85f12c059e",
+          "ancestor": true
+        },
+        {
+          "branch": "fix/v0.8.0-chain-d",
+          "sha": "17ef93ae941ec4499d03f66ac9d05f6b012bfd69",
+          "ancestor": true
+        }
+      ],
+      "ready": false
+    },
+    {
+      "at": "2026-12-02T13:15:56.373616+00:00",
+      "integration": "3278cb8ed13bdab3ea1af0f17a9164fc086892d0",
+      "branches": [
+        {
+          "branch": "fix/v0.8.0-polish-g",
+          "sha": "31c237d7e7587203e256da0a26477846eb24cb5e",
+          "ancestor": false
+        },
+        {
+          "branch": "fix/v0.8.0-chain-c",
+          "sha": "b6b2dba22f5ffd351445a5a87e28ec85f12c059e",
+          "ancestor": true
+        },
+        {
+          "branch": "fix/v0.8.0-chain-d",
+          "sha": "17ef93ae941ec4499d03f66ac9d05f6b012bfd69",
+          "ancestor": true
+        }
+      ],
+      "ready": false
+    },
+    {
+      "at": "2026-12-02T13:18:03.427482+00:00",
+      "integration": "3278cb8ed13bdab3ea1af0f17a9164fc086892d0",
+      "branches": [
+        {
+          "branch": "fix/v0.8.0-polish-g",
+          "sha": "31c237d7e7587203e256da0a26477846eb24cb5e",
+          "ancestor": false
+        },
+        {
+          "branch": "fix/v0.8.0-chain-c",
+          "sha": "b6b2dba22f5ffd351445a5a87e28ec85f12c059e",
+          "ancestor": true
+        },
+        {
+          "branch": "fix/v0.8.0-chain-d",
+          "sha": "17ef93ae941ec4499d03f66ac9d05f6b012bfd69",
+          "ancestor": true
+        }
+      ],
+      "ready": false
+    },
+    {
+      "at": "2026-12-02T13:19:31.147299+00:00",
+      "integration": "3278cb8ed13bdab3ea1af0f17a9164fc086892d0",
+      "branches": [
+        {
+          "branch": "fix/v0.8.0-polish-g",
+          "sha": "31c237d7e7587203e256da0a26477846eb24cb5e",
+          "ancestor": false
+        },
+        {
+          "branch": "fix/v0.8.0-chain-c",
+          "sha": "b6b2dba22f5ffd351445a5a87e28ec85f12c059e",
+          "ancestor": true
+        },
+        {
+          "branch": "fix/v0.8.0-chain-d",
+          "sha": "17ef93ae941ec4499d03f66ac9d05f6b012bfd69",
+          "ancestor": true
+        }
+      ],
+      "ready": false
+    },
+    {
+      "at": "2026-12-02T13:20:32.345304+00:00",
+      "integration": "3278cb8ed13bdab3ea1af0f17a9164fc086892d0",
+      "branches": [
+        {
+          "branch": "fix/v0.8.0-polish-g",
+          "sha": "31c237d7e7587203e256da0a26477846eb24cb5e",
+          "ancestor": false
+        },
+        {
+          "branch": "fix/v0.8.0-chain-c",
+          "sha": "b6b2dba22f5ffd351445a5a87e28ec85f12c059e",
+          "ancestor": true
+        },
+        {
+          "branch": "fix/v0.8.0-chain-d",
+          "sha": "17ef93ae941ec4499d03f66ac9d05f6b012bfd69",
+          "ancestor": true
+        }
+      ],
+      "ready": false
+    },
+    {
+      "at": "2026-12-02T13:23:33.637056+00:00",
+      "integration": "3278cb8ed13bdab3ea1af0f17a9164fc086892d0",
+      "branches": [
+        {
+          "branch": "fix/v0.8.0-polish-g",
+          "sha": "31c237d7e7587203e256da0a26477846eb24cb5e",
+          "ancestor": false
+        },
+        {
+          "branch": "fix/v0.8.0-chain-c",
+          "sha": "b6b2dba22f5ffd351445a5a87e28ec85f12c059e",
+          "ancestor": true
+        },
+        {
+          "branch": "fix/v0.8.0-chain-d",
+          "sha": "17ef93ae941ec4499d03f66ac9d05f6b012bfd69",
+          "ancestor": true
+        }
+      ],
+      "ready": false
+    },
+    {
+      "at": "2026-12-02T13:25:45.264873+00:00",
+      "integration": "fba392fe2d9757b2ce195cdc2d35fa8136e2a7e9",
+      "branches": [
+        {
+          "branch": "fix/v0.8.0-polish-g",
+          "sha": "31c237d7e7587203e256da0a26477846eb24cb5e",
+          "ancestor": true
+        },
+        {
+          "branch": "fix/v0.8.0-chain-c",
+          "sha": "b6b2dba22f5ffd351445a5a87e28ec85f12c059e",
+          "ancestor": true
+        },
+        {
+          "branch": "fix/v0.8.0-chain-d",
+          "sha": "17ef93ae941ec4499d03f66ac9d05f6b012bfd69",
+          "ancestor": true
+        }
+      ],
+      "ready": true
+    },
+    {
+      "at": "2026-12-02T13:41:46.217436+00:00",
+      "integration": "fba392fe2d9757b2ce195cdc2d35fa8136e2a7e9",
+      "branches": [
+        {
+          "branch": "fix/v0.8.0-polish-g",
+          "sha": "31c237d7e7587203e256da0a26477846eb24cb5e",
+          "ancestor": true
+        },
+        {
+          "branch": "fix/v0.8.0-chain-c",
+          "sha": "b6b2dba22f5ffd351445a5a87e28ec85f12c059e",
+          "ancestor": true
+        },
+        {
+          "branch": "fix/v0.8.0-chain-d",
+          "sha": "17ef93ae941ec4499d03f66ac9d05f6b012bfd69",
+          "ancestor": true
+        }
+      ],
+      "ready": true
+    }
+  ]
+}

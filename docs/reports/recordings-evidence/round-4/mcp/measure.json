@@ -1,0 +1,73 @@
+{
+  "clip": "mcp",
+  "source_commit": "679c4cf93cdda559c943f3cafe483b14f0d56a81",
+  "version": "0.8.0",
+  "fixture": true,
+  "recorded": "2026-12-02",
+  "gif": {
+    "bytes": 1839861,
+    "width": 1320,
+    "height": 964,
+    "frame_count": 151,
+    "duration": 15.700000000000001,
+    "encoding": {
+      "optimizer": "gifsicle -O3",
+      "lossy": 60,
+      "colors": 128,
+      "sample_fps": 10
+    },
+    "fps": 9.617834394904458,
+    "payoff_derivative": {
+      "moment": "report",
+      "tape_derived_seconds": 11.4,
+      "decoded_gif_frame": 108,
+      "path": "gif-report-420.png"
+    }
+  },
+  "mp4": {
+    "bytes": 765949,
+    "width": 1320,
+    "height": 964,
+    "duration": 15.7,
+    "frame_count": 157,
+    "fps": 10.0
+  },
+  "moment_derivation": {
+    "method": "Match named tape snapshots to raw frames, transform indices through declared cuts, and sample full-zoom payoff frames; see timeline.json.",
+    "moments": [
+      {
+        "name": "progress",
+        "tape_line": 32,
+        "matched_frame": 9,
+        "mean_rgb_error": 0.09595959595959597,
+        "start_frame": 9,
+        "seconds": 0.9,
+        "raw_match_frame": 9
+      },
+      {
+        "name": "result",
+        "tape_line": 43,
+        "matched_frame": 57,
+        "mean_rgb_error": 0.3628246753246753,
+        "start_frame": 57,
+        "seconds": 5.7,
+        "raw_match_frame": 82
+      },
+      {
+        "name": "report",
+        "tape_line": 50,
+        "matched_frame": 114,
+        "mean_rgb_error": 0.3104256854256854,
+        "start_frame": 114,
+        "seconds": 11.4,
+        "raw_match_frame": 139
+      }
+    ]
+  },
+  "source_capture": {
+    "binary": "eb1feac8ef5232cfd60f7e5c2c63abea9a6e0f48bc978962d7b228e5456d5d46",
+    "fixture_sha256": "d1d087092fa043a9ee771f965784adb5a26230a135e8dd1289db1a2f02703194",
+    "tape": "e80596fa6250a73e6ee231ab1dc4075b4cd854f1c2d2c7dfabe2ba6903afe8d2",
+    "mp4": "8896b1c0c6272cccfd0896cef480c84967a122ccc1c9175359914fe4aa0f9dbe"
+  }
+}

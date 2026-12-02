@@ -1,0 +1,73 @@
+{
+  "clip": "guided-start",
+  "source_commit": "004d59266a8ddd1a0eda4654ab924dc3413f9f43",
+  "version": "0.8.0",
+  "fixture": true,
+  "recorded": "2026-12-02",
+  "gif": {
+    "bytes": 3087500,
+    "width": 1320,
+    "height": 964,
+    "frame_count": 136,
+    "duration": 13.8,
+    "encoding": {
+      "optimizer": "gifsicle -O3",
+      "lossy": 60,
+      "colors": 128,
+      "sample_fps": 10
+    },
+    "fps": 9.855072463768115,
+    "payoff_derivative": {
+      "moment": "first-result",
+      "tape_derived_seconds": 9.8,
+      "decoded_gif_frame": 98,
+      "path": "gif-first-result-420.png"
+    }
+  },
+  "mp4": {
+    "bytes": 1322339,
+    "width": 1320,
+    "height": 964,
+    "duration": 13.8,
+    "frame_count": 138,
+    "fps": 10.0
+  },
+  "moment_derivation": {
+    "method": "Match named tape snapshots to raw frames, transform indices through declared cuts, and sample full-zoom payoff frames; see timeline.json.",
+    "moments": [
+      {
+        "name": "start",
+        "tape_line": 28,
+        "matched_frame": 0,
+        "mean_rgb_error": 0.36029942279942284,
+        "start_frame": 0,
+        "seconds": 0.0,
+        "raw_match_frame": 0
+      },
+      {
+        "name": "participants",
+        "tape_line": 40,
+        "matched_frame": 49,
+        "mean_rgb_error": 0.727994227994228,
+        "start_frame": 49,
+        "seconds": 4.9,
+        "raw_match_frame": 39
+      },
+      {
+        "name": "first-result",
+        "tape_line": 52,
+        "matched_frame": 98,
+        "mean_rgb_error": 0.1775793650793651,
+        "start_frame": 98,
+        "seconds": 9.8,
+        "raw_match_frame": 88
+      }
+    ]
+  },
+  "source_capture": {
+    "binary": "eb1feac8ef5232cfd60f7e5c2c63abea9a6e0f48bc978962d7b228e5456d5d46",
+    "fixture_sha256": "d1d087092fa043a9ee771f965784adb5a26230a135e8dd1289db1a2f02703194",
+    "tape": "a85e5e0a136e327c267d19e98822153000358fb3eca155b767213f94a8b480ca",
+    "mp4": "b7ae3bb113f54fee198415b10b8b46cf4848984185c549af15ea60ad038e348d"
+  }
+}

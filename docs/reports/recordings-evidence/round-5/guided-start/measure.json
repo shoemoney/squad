@@ -1,0 +1,73 @@
+{
+  "clip": "guided-start",
+  "source_commit": "1a318ef76f32f324c12a21297289ea7abd679a43",
+  "version": "0.8.0",
+  "fixture": true,
+  "recorded": "2026-12-02",
+  "gif": {
+    "bytes": 6612262,
+    "width": 1320,
+    "height": 964,
+    "frame_count": 251,
+    "duration": 26.200000000000003,
+    "encoding": {
+      "optimizer": "gifsicle -O3",
+      "lossy": 60,
+      "colors": 128,
+      "sample_fps": 10
+    },
+    "fps": 9.580152671755725,
+    "payoff_derivative": {
+      "moment": "first-result",
+      "tape_derived_seconds": 21.9,
+      "decoded_gif_frame": 211,
+      "path": "gif-first-result-420.png"
+    }
+  },
+  "mp4": {
+    "bytes": 2761044,
+    "width": 1320,
+    "height": 964,
+    "duration": 26.2,
+    "frame_count": 262,
+    "fps": 10.0
+  },
+  "moment_derivation": {
+    "method": "Match named tape snapshots to raw frames, transform indices through declared cuts, and sample full-zoom payoff frames; see timeline.json.",
+    "moments": [
+      {
+        "name": "start",
+        "tape_line": 28,
+        "matched_frame": 8,
+        "mean_rgb_error": 0.3453282828282828,
+        "start_frame": 8,
+        "seconds": 0.8,
+        "raw_match_frame": 0
+      },
+      {
+        "name": "participants",
+        "tape_line": 45,
+        "matched_frame": 156,
+        "mean_rgb_error": 0.7913059163059163,
+        "start_frame": 156,
+        "seconds": 15.6,
+        "raw_match_frame": 148
+      },
+      {
+        "name": "first-result",
+        "tape_line": 57,
+        "matched_frame": 219,
+        "mean_rgb_error": 0.24594155844155843,
+        "start_frame": 219,
+        "seconds": 21.9,
+        "raw_match_frame": 211
+      }
+    ]
+  },
+  "source_capture": {
+    "binary": "004dfde50b021abbbfb65d6599b863fb5c2241b97a5b00bc3a45694938945036",
+    "fixture_sha256": "b281f191cde6ea3edd64d7f655d63685ce149f41d3fd178c7f1559356acfda5e",
+    "tape": "e208724e035a4db5dde4939135b2ad1a1e818dcd4367ce52b211aad8e5e4f267",
+    "mp4": "65f5774db0b6ee902978047e6122ac58023b49acf72f6cd36dc7062fb5183818"
+  }
+}

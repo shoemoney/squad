@@ -1,0 +1,14 @@
+{
+  "recorded": "2026-12-02",
+  "purpose": "pipeline dry run; not for review",
+  "application_candidate": "9b8015b5ede62067980d1390614f1c1c2ddccf8a",
+  "source_commit": "f5d3e526c5cff0d654e3a88089d1efd5826951cb",
+  "binary": "/data/cache/targets/recordings/release/squad",
+  "binary_version": "squad 0.8.0",
+  "binary_sha256": "eb1feac8ef5232cfd60f7e5c2c63abea9a6e0f48bc978962d7b228e5456d5d46",
+  "fixture_sha256": "af7fc079d9ad382219746bd094b153ea992b81e681880e3d86ac2c390f6e99ca",
+  "camera_plan_sha256": "f3eb4481a70414c4608d4da09ff86f82fd1711136982f260c4074e369a11f90a",
+  "fixture": true,
+  "live_calls": false,
+  "visual_review": "complete; all 68 image hashes current in visual-review.json"
+}

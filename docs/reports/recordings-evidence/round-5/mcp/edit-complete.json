@@ -1,0 +1,61 @@
+{
+  "capture": {
+    "binary": "004dfde50b021abbbfb65d6599b863fb5c2241b97a5b00bc3a45694938945036",
+    "fixture_sha256": "b281f191cde6ea3edd64d7f655d63685ce149f41d3fd178c7f1559356acfda5e",
+    "tape": "409e82b152b2a0440bc0da21fe3e4d17b219382d120561bafd14321717857dff",
+    "mp4": "e011f171335dac72d788868bd4791fd9d8bac62fc4f7ef57d43d54ef6ab3007c"
+  },
+  "plan": {
+    "zooms": [
+      {
+        "moment": "progress",
+        "box": [
+          30,
+          65,
+          740,
+          445
+        ],
+        "seconds": 4.2,
+        "line_count": 16
+      },
+      {
+        "moment": "result",
+        "box": [
+          30,
+          132,
+          720,
+          306
+        ],
+        "seconds": 4.9,
+        "line_count": 8
+      },
+      {
+        "moment": "report",
+        "box": [
+          30,
+          65,
+          730,
+          312
+        ],
+        "seconds": 3.4,
+        "hold_end": true,
+        "line_count": 8
+      }
+    ],
+    "cuts": [
+      [
+        "wait-start",
+        "wait-end"
+      ]
+    ],
+    "style": "spotlight",
+    "width_fraction": 0.9,
+    "min_height_fraction": 0.4
+  },
+  "scripts": {
+    "match-capture.py": "1a1446d86383e319077c0e2e7fe39cb59c0a2a50c728d6826b80bfb433b4e467",
+    "spotlight-camera-r5.py": "a0c3315f42cab918a6cec150b7273c6501467a2231ec69fe8c779970768039b7",
+    "evidence.py": "222d756919831e3ef905d148e6b35b3039d53966563893495d3d2432db9a4324",
+    "scan.py": "e686daf7532433564707e07f4edfe78eabe81f41c3fb4b107fae242ece74985d"
+  }
+}

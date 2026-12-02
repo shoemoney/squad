@@ -1,0 +1,61 @@
+{
+  "clip": "first-run",
+  "source_commit": "a1f19a89afdcf6970b70778bc95e5332a3d613d1",
+  "version": "0.8.0",
+  "fixture": true,
+  "recorded": "2026-12-02",
+  "gif": {
+    "bytes": 3396474,
+    "width": 1320,
+    "height": 904,
+    "frame_count": 111,
+    "duration": 12.200000000000001,
+    "encoding": {
+      "optimizer": "gifsicle -O3",
+      "lossy": 60,
+      "colors": 128,
+      "sample_fps": 10
+    },
+    "fps": 9.098360655737704
+  },
+  "mp4": {
+    "bytes": 1504224,
+    "width": 1320,
+    "height": 904,
+    "duration": 12.2,
+    "frame_count": 122,
+    "fps": 10.0
+  },
+  "moment_derivation": {
+    "method": "Match named tape snapshots to raw frames, transform indices through declared cuts, and sample full-zoom payoff frames; see timeline.json.",
+    "moments": [
+      {
+        "name": "free-scan",
+        "tape_line": 36,
+        "matched_frame": 22,
+        "mean_rgb_error": 0.20598845598845597,
+        "start_frame": 22,
+        "seconds": 2.2,
+        "raw_match_frame": 22
+      },
+      {
+        "name": "picker",
+        "tape_line": 42,
+        "matched_frame": 70,
+        "mean_rgb_error": 0.6122835497835498,
+        "start_frame": 70,
+        "seconds": 7.0,
+        "raw_match_frame": 60
+      },
+      {
+        "name": "room-open",
+        "tape_line": 46,
+        "matched_frame": 110,
+        "mean_rgb_error": 0.3767135642135642,
+        "start_frame": 110,
+        "seconds": 11.0,
+        "raw_match_frame": 110
+      }
+    ]
+  }
+}

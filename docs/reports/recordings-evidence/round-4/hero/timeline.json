@@ -1,0 +1,206 @@
+{
+  "source_width": 1320,
+  "source_height": 900,
+  "fps": 10,
+  "raw_frame_count": 658,
+  "output_frame_count": 212,
+  "anchors": {
+    "entry-a": {
+      "raw_frame": 17,
+      "tape_line": 35,
+      "match_error": 0.43614718614718617,
+      "key_moment": false,
+      "output_frame": 27,
+      "render_cell_px": 27.30858
+    },
+    "entry-b": {
+      "raw_frame": 49,
+      "tape_line": 40,
+      "match_error": 0.39321789321789324,
+      "key_moment": false,
+      "output_frame": 59,
+      "render_cell_px": 27.30858
+    },
+    "vote-wait-start": {
+      "raw_frame": 74,
+      "tape_line": 45,
+      "match_error": 0.30438311688311687,
+      "key_moment": false,
+      "output_frame": 74
+    },
+    "vote-wait-end": {
+      "raw_frame": 282,
+      "tape_line": 48,
+      "match_error": 0.39962121212121215,
+      "key_moment": false,
+      "output_frame": 80
+    },
+    "elimination": {
+      "raw_frame": 286,
+      "tape_line": 50,
+      "match_error": 0.37725468975468973,
+      "key_moment": true,
+      "output_frame": 94,
+      "render_cell_px": 26.934489863013695
+    },
+    "final-wait-start": {
+      "raw_frame": 306,
+      "tape_line": 52,
+      "match_error": 0.3190836940836941,
+      "key_moment": false,
+      "output_frame": 104
+    },
+    "final-wait-end": {
+      "raw_frame": 556,
+      "tape_line": 54,
+      "match_error": 0.3476731601731602,
+      "key_moment": false,
+      "output_frame": 110
+    },
+    "entry-and-scores": {
+      "raw_frame": 563,
+      "tape_line": 59,
+      "match_error": 0.3268398268398268,
+      "key_moment": true,
+      "output_frame": 127,
+      "render_cell_px": 28.08882514285714
+    },
+    "champion": {
+      "raw_frame": 606,
+      "tape_line": 64,
+      "match_error": 0.23475829725829725,
+      "key_moment": false,
+      "output_frame": 170,
+      "render_cell_px": 27.30858
+    },
+    "champion-next-step": {
+      "raw_frame": 626,
+      "tape_line": 66,
+      "match_error": 0.23286435786435788,
+      "key_moment": true,
+      "output_frame": 190,
+      "render_cell_px": 26.57051027027027
+    }
+  },
+  "cuts": [
+    {
+      "start_frame": 79,
+      "end_frame": 281,
+      "removed_seconds": 20.2
+    },
+    {
+      "start_frame": 311,
+      "end_frame": 555,
+      "removed_seconds": 24.4
+    }
+  ],
+  "zooms": [
+    {
+      "moment": "entry-a",
+      "box": [
+        310,
+        527,
+        720,
+        215
+      ],
+      "seconds": 2,
+      "start": 1.7,
+      "end": 3.7,
+      "max_scale": 1.7444444444444445,
+      "source_cell_px": 15.654599999999999,
+      "render_cell_px": 27.30858
+    },
+    {
+      "moment": "entry-b",
+      "box": [
+        310,
+        191,
+        720,
+        246
+      ],
+      "seconds": 2,
+      "start": 4.9,
+      "end": 6.9,
+      "max_scale": 1.7444444444444445,
+      "source_cell_px": 15.654599999999999,
+      "render_cell_px": 27.30858
+    },
+    {
+      "moment": "elimination",
+      "box": [
+        310,
+        465,
+        730,
+        124
+      ],
+      "seconds": 1.9,
+      "start": 8.4,
+      "end": 10.3,
+      "max_scale": 1.7205479452054795,
+      "source_cell_px": 15.654599999999999,
+      "render_cell_px": 26.934489863013695
+    },
+    {
+      "moment": "entry-and-scores",
+      "box": [
+        30,
+        314,
+        700,
+        194
+      ],
+      "seconds": 4,
+      "start": 11.7,
+      "end": 15.7,
+      "max_scale": 1.7942857142857143,
+      "source_cell_px": 15.654599999999999,
+      "render_cell_px": 28.08882514285714
+    },
+    {
+      "moment": "champion",
+      "box": [
+        30,
+        65,
+        720,
+        130
+      ],
+      "seconds": 2,
+      "start": 16.0,
+      "end": 18.0,
+      "max_scale": 1.7444444444444445,
+      "source_cell_px": 15.654599999999999,
+      "render_cell_px": 27.30858
+    },
+    {
+      "moment": "champion-next-step",
+      "box": [
+        30,
+        248,
+        740,
+        410
+      ],
+      "seconds": 3,
+      "start": 18.0,
+      "end": 21.0,
+      "max_scale": 1.6972972972972973,
+      "source_cell_px": 15.654599999999999,
+      "render_cell_px": 26.57051027027027
+    }
+  ],
+  "badges": [
+    {
+      "moment": "entry-and-scores",
+      "text": "Champion plan",
+      "seconds": 4,
+      "start": 11.7,
+      "end": 15.7
+    },
+    {
+      "moment": "champion-next-step",
+      "text": "Now what?",
+      "seconds": 3,
+      "start": 18.0,
+      "end": 21.0
+    }
+  ],
+  "camera": "Whole-line isolated window on a matte; 0.4 s cosine scale ease; no retiming; caption unzoomed"
+}

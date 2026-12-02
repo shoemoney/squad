@@ -1,0 +1,371 @@
+{
+  "source_width": 1320,
+  "source_height": 900,
+  "fps": 10,
+  "raw_frame_count": 178,
+  "output_frame_count": 178,
+  "anchors": {
+    "free-scan": {
+      "raw_frame": 7,
+      "tape_line": 32,
+      "match_error": 0.25865800865800864,
+      "key_moment": true,
+      "output_frame": 15,
+      "omitted": false,
+      "source_output_frame": 17,
+      "render_cell_px": 20.246615999999996,
+      "spotlight_box": [
+        66,
+        326,
+        1188,
+        375
+      ],
+      "spotlight_panels": [
+        {
+          "box": [
+            78,
+            338,
+            1164,
+            67
+          ],
+          "render_cell_px": 15.312566722689073
+        },
+        {
+          "box": [
+            78,
+            413,
+            1164,
+            41
+          ],
+          "render_cell_px": 20.246615999999996
+        },
+        {
+          "box": [
+            78,
+            462,
+            1164,
+            48
+          ],
+          "render_cell_px": 24.2959392
+        },
+        {
+          "box": [
+            78,
+            518,
+            1164,
+            121
+          ],
+          "render_cell_px": 15.442334237288135
+        },
+        {
+          "box": [
+            78,
+            647,
+            1164,
+            42
+          ],
+          "render_cell_px": 18.59383102040816
+        }
+      ]
+    },
+    "picker": {
+      "raw_frame": 55,
+      "tape_line": 37,
+      "match_error": 0.575937950937951,
+      "key_moment": true,
+      "output_frame": 63,
+      "omitted": false,
+      "source_output_frame": 65,
+      "render_cell_px": 28.033775999999996,
+      "spotlight_box": [
+        66,
+        255,
+        1188,
+        518
+      ],
+      "spotlight_panels": [
+        {
+          "box": [
+            78,
+            267,
+            1164,
+            494
+          ],
+          "render_cell_px": 28.033775999999996
+        }
+      ]
+    },
+    "room-open": {
+      "raw_frame": 115,
+      "tape_line": 53,
+      "match_error": 0.26875901875901875,
+      "key_moment": false,
+      "output_frame": 115,
+      "omitted": false
+    },
+    "first-answer": {
+      "raw_frame": 137,
+      "tape_line": 60,
+      "match_error": 0.20995670995670995,
+      "key_moment": true,
+      "output_frame": 145,
+      "omitted": false,
+      "source_output_frame": 147,
+      "render_cell_px": 26.031363428571424,
+      "spotlight_box": [
+        66,
+        267,
+        1188,
+        493
+      ],
+      "spotlight_panels": [
+        {
+          "box": [
+            78,
+            279,
+            1164,
+            469
+          ],
+          "render_cell_px": 26.031363428571424
+        }
+      ]
+    }
+  },
+  "cuts": [],
+  "zooms": [
+    {
+      "moment": "free-scan",
+      "box": [
+        60,
+        65,
+        1180,
+        400
+      ],
+      "seconds": 3.8,
+      "line_count": 10,
+      "panels": [
+        [
+          60,
+          65,
+          1190,
+          69
+        ],
+        [
+          60,
+          162,
+          900,
+          32
+        ],
+        [
+          60,
+          223,
+          750,
+          31
+        ],
+        [
+          60,
+          254,
+          1180,
+          123
+        ],
+        [
+          60,
+          798,
+          980,
+          35
+        ]
+      ],
+      "primary_panel": 1,
+      "start": 0.7,
+      "end": 4.5,
+      "card_width": 1188,
+      "panel_layout": [
+        {
+          "box": [
+            60,
+            65,
+            1190,
+            69
+          ],
+          "scale": 0.9781512605042016,
+          "top": 12,
+          "height": 67,
+          "render_cell_px": 15.312566722689073
+        },
+        {
+          "box": [
+            60,
+            162,
+            900,
+            32
+          ],
+          "scale": 1.2933333333333332,
+          "top": 87,
+          "height": 41,
+          "render_cell_px": 20.246615999999996
+        },
+        {
+          "box": [
+            60,
+            223,
+            750,
+            31
+          ],
+          "scale": 1.552,
+          "top": 136,
+          "height": 48,
+          "render_cell_px": 24.2959392
+        },
+        {
+          "box": [
+            60,
+            254,
+            1180,
+            123
+          ],
+          "scale": 0.9864406779661017,
+          "top": 192,
+          "height": 121,
+          "render_cell_px": 15.442334237288135
+        },
+        {
+          "box": [
+            60,
+            798,
+            980,
+            35
+          ],
+          "scale": 1.1877551020408164,
+          "top": 321,
+          "height": 42,
+          "render_cell_px": 18.59383102040816
+        }
+      ],
+      "card_height": 375,
+      "card_box": [
+        66,
+        262,
+        1188,
+        375
+      ],
+      "ease_seconds": 0.4,
+      "opaque": true,
+      "stable_start": 1.1,
+      "stable_end": 4.1,
+      "stable_seconds": 3.0,
+      "render_cell_px": 20.246615999999996
+    },
+    {
+      "moment": "picker",
+      "box": [
+        60,
+        132,
+        650,
+        276
+      ],
+      "seconds": 3.8,
+      "line_count": 8,
+      "start": 5.5,
+      "end": 9.3,
+      "panels": [
+        [
+          60,
+          132,
+          650,
+          276
+        ]
+      ],
+      "primary_panel": 0,
+      "card_width": 1188,
+      "panel_layout": [
+        {
+          "box": [
+            60,
+            132,
+            650,
+            276
+          ],
+          "scale": 1.7907692307692307,
+          "top": 12,
+          "height": 494,
+          "render_cell_px": 28.033775999999996
+        }
+      ],
+      "card_height": 518,
+      "card_box": [
+        66,
+        191,
+        1188,
+        518
+      ],
+      "ease_seconds": 0.4,
+      "opaque": true,
+      "stable_start": 5.9,
+      "stable_end": 8.9,
+      "stable_seconds": 3.0,
+      "render_cell_px": 28.033775999999996
+    },
+    {
+      "moment": "first-answer",
+      "box": [
+        310,
+        218,
+        700,
+        282
+      ],
+      "seconds": 4,
+      "hold_end": true,
+      "line_count": 8,
+      "start": 13.7,
+      "end": 17.8,
+      "panels": [
+        [
+          310,
+          218,
+          700,
+          282
+        ]
+      ],
+      "primary_panel": 0,
+      "card_width": 1188,
+      "panel_layout": [
+        {
+          "box": [
+            310,
+            218,
+            700,
+            282
+          ],
+          "scale": 1.6628571428571428,
+          "top": 12,
+          "height": 469,
+          "render_cell_px": 26.031363428571424
+        }
+      ],
+      "card_height": 493,
+      "card_box": [
+        66,
+        203,
+        1188,
+        493
+      ],
+      "ease_seconds": 0.4,
+      "opaque": true,
+      "stable_start": 14.1,
+      "stable_end": 17.8,
+      "stable_seconds": 3.7,
+      "render_cell_px": 26.031363428571424
+    }
+  ],
+  "badges": [
+    {
+      "moment": "room-open",
+      "text": "Enter",
+      "seconds": 1,
+      "start": 11.5,
+      "end": 12.5
+    }
+  ],
+  "camera": "Opaque cards throughout motion; live source frame at 30% brightness, Gaussian blur 1.2 px; whole-raster spotlight panels, 90% frame width, >=40% frame height; 0.4 s cosine ease from source to card; border and shadow; caption unzoomed.",
+  "source_capture_sha256": "7f66f7291cb1cc172d3f5cdb10f2082109bcddcdcbdf633031e2006d4c624ea8"
+}

@@ -1,0 +1,214 @@
+{
+  "pass": true,
+  "checks": [
+    {
+      "image": "hero/frames/camera-champion.png",
+      "kind": "full-size key frame",
+      "width": 1320,
+      "height": 964,
+      "character_cell_px": 27.309,
+      "required_margin_px": 55,
+      "recognized_words": 33,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "hero/frames/camera-entry-a.png",
+      "kind": "full-size key frame",
+      "width": 1320,
+      "height": 964,
+      "character_cell_px": 27.309,
+      "required_margin_px": 55,
+      "recognized_words": 66,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "hero/frames/camera-entry-b.png",
+      "kind": "full-size key frame",
+      "width": 1320,
+      "height": 964,
+      "character_cell_px": 27.309,
+      "required_margin_px": 55,
+      "recognized_words": 66,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "hero/frames/champion-next-step.png",
+      "kind": "full-size key frame",
+      "width": 1320,
+      "height": 964,
+      "character_cell_px": 26.571,
+      "required_margin_px": 54,
+      "recognized_words": 98,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "hero/frames/elimination.png",
+      "kind": "full-size key frame",
+      "width": 1320,
+      "height": 964,
+      "character_cell_px": 26.934,
+      "required_margin_px": 54,
+      "recognized_words": 53,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "hero/frames/entry-and-scores.png",
+      "kind": "full-size key frame",
+      "width": 1320,
+      "height": 964,
+      "character_cell_px": 28.089,
+      "required_margin_px": 57,
+      "recognized_words": 56,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "hero/camera-champion-420.png",
+      "kind": "420 px render",
+      "width": 420,
+      "height": 307,
+      "character_cell_px": 8.689,
+      "required_margin_px": 18,
+      "recognized_words": 27,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "hero/camera-entry-a-420.png",
+      "kind": "420 px render",
+      "width": 420,
+      "height": 307,
+      "character_cell_px": 8.689,
+      "required_margin_px": 18,
+      "recognized_words": 43,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "hero/camera-entry-b-420.png",
+      "kind": "420 px render",
+      "width": 420,
+      "height": 307,
+      "character_cell_px": 8.689,
+      "required_margin_px": 18,
+      "recognized_words": 48,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "hero/champion-next-step-420.png",
+      "kind": "420 px render",
+      "width": 420,
+      "height": 307,
+      "character_cell_px": 8.454,
+      "required_margin_px": 17,
+      "recognized_words": 86,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "hero/elimination-420.png",
+      "kind": "420 px render",
+      "width": 420,
+      "height": 307,
+      "character_cell_px": 8.57,
+      "required_margin_px": 18,
+      "recognized_words": 42,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "hero/entry-and-scores-420.png",
+      "kind": "420 px render",
+      "width": 420,
+      "height": 307,
+      "character_cell_px": 8.937,
+      "required_margin_px": 18,
+      "recognized_words": 49,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "hero/gif-champion-next-step-420.png",
+      "kind": "420 px render",
+      "width": 420,
+      "height": 307,
+      "character_cell_px": 8.454,
+      "required_margin_px": 17,
+      "recognized_words": 82,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "hero/window-sources/champion-next-step.png",
+      "kind": "source whole-line window",
+      "width": 740,
+      "height": 410,
+      "character_cell_px": 15.655,
+      "required_margin_px": 32,
+      "recognized_words": 72,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "hero/window-sources/champion.png",
+      "kind": "source whole-line window",
+      "width": 720,
+      "height": 130,
+      "character_cell_px": 15.655,
+      "required_margin_px": 32,
+      "recognized_words": 22,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "hero/window-sources/elimination.png",
+      "kind": "source whole-line window",
+      "width": 730,
+      "height": 124,
+      "character_cell_px": 15.655,
+      "required_margin_px": 32,
+      "recognized_words": 30,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "hero/window-sources/entry-a.png",
+      "kind": "source whole-line window",
+      "width": 720,
+      "height": 215,
+      "character_cell_px": 15.655,
+      "required_margin_px": 32,
+      "recognized_words": 50,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "hero/window-sources/entry-and-scores.png",
+      "kind": "source whole-line window",
+      "width": 700,
+      "height": 194,
+      "character_cell_px": 15.655,
+      "required_margin_px": 32,
+      "recognized_words": 40,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "hero/window-sources/entry-b.png",
+      "kind": "source whole-line window",
+      "width": 720,
+      "height": 246,
+      "character_cell_px": 15.655,
+      "required_margin_px": 32,
+      "recognized_words": 50,
+      "edge_boxes": [],
+      "pass": true
+    }
+  ]
+}

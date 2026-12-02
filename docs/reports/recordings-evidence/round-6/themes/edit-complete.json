@@ -1,0 +1,73 @@
+{
+  "capture": {
+    "binary": "7be64de8fe1b126cb19af6eba3430346e3d891f5018746af7186054713a61ab2",
+    "fixture_sha256": "dc61ef91b6917174a2eb5dec93eb8cc9298062802dd0a56deb4caa5534873032",
+    "tape": "bfcda09c64390a51e1f80380695ad3d821cb6a5240e2688cef6d1d6b0558bd77",
+    "mp4": "8ddc2cf6e6a0afdaac7bfc9ec71717f8f29b1bac87765382a167b770c8b2f392"
+  },
+  "plan": {
+    "payoff": "light",
+    "shots": [
+      {
+        "moment": "mocha",
+        "source": "mocha",
+        "panels": [
+          {
+            "anchor": "mocha",
+            "box": [
+              880,
+              222,
+              370,
+              34
+            ]
+          }
+        ],
+        "kind": "inset"
+      },
+      {
+        "moment": "everforest",
+        "source": "everforest",
+        "panels": [
+          {
+            "anchor": "everforest",
+            "box": [
+              880,
+              313,
+              370,
+              34
+            ]
+          }
+        ],
+        "kind": "inset"
+      },
+      {
+        "moment": "light",
+        "source": "light",
+        "panels": [
+          {
+            "anchor": "light",
+            "box": [
+              880,
+              588,
+              370,
+              31
+            ]
+          }
+        ],
+        "kind": "inset"
+      },
+      {
+        "moment": "kept-theme",
+        "source": "kept-theme",
+        "panels": [],
+        "kind": "room",
+        "seconds": 2.5
+      }
+    ]
+  },
+  "scripts": {
+    "spotlight-camera-r6.py": "647714cce73048ad4e24c5669d3e22ea582c667a6fa52804d6e9e798395f1ef0",
+    "evidence.py": "3aa33e8c3dc891128029077e6134d40afabc186c1406dea5afe10b1cec9f262e",
+    "scan.py": "59e546193a3fe638dfcc89b82164d118b49e353f66319defd72e1cd60f30951c"
+  }
+}

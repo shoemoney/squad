@@ -1,0 +1,104 @@
+{
+  "plan": {
+    "zooms": [
+      {
+        "moment": "expert",
+        "box": [
+          30,
+          235,
+          780,
+          32
+        ],
+        "seconds": 1.4,
+        "panels": [
+          [
+            30,
+            76,
+            740,
+            127
+          ],
+          [
+            30,
+            204,
+            940,
+            32
+          ],
+          [
+            30,
+            235,
+            780,
+            32
+          ],
+          [
+            30,
+            267,
+            1280,
+            32
+          ],
+          [
+            30,
+            299,
+            1280,
+            62
+          ]
+        ],
+        "primary_panel": 2
+      },
+      {
+        "moment": "attack-result",
+        "box": [
+          310,
+          350,
+          720,
+          170
+        ],
+        "seconds": 0.9,
+        "panels": [
+          [
+            318,
+            296,
+            832,
+            36
+          ],
+          [
+            310,
+            350,
+            720,
+            170
+          ],
+          [
+            310,
+            598,
+            720,
+            36
+          ]
+        ],
+        "primary_panel": 1
+      }
+    ],
+    "badges": [
+      {
+        "moment": "expert",
+        "text": "Ctrl+G",
+        "seconds": 2
+      },
+      {
+        "moment": "attack-result",
+        "text": "Esc \u00b7 result in room",
+        "seconds": 0.9
+      },
+      {
+        "moment": "guided-restored",
+        "text": "Ctrl+G",
+        "seconds": 2
+      }
+    ],
+    "style": "spotlight",
+    "width_fraction": 0.9,
+    "min_height_fraction": 0.4
+  },
+  "camera": "b67285a6939a8efae3d5bc782e89ed157976e763b26fb833b839d0333740b6a0",
+  "evidence": "222d756919831e3ef905d148e6b35b3039d53966563893495d3d2432db9a4324",
+  "scan": "e686daf7532433564707e07f4edfe78eabe81f41c3fb4b107fae242ece74985d",
+  "tape": "14e58079fb3f5026290eb362c1380f63fe34aa3008b2fe3bfef16b65074e7aec"
+}

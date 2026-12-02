@@ -1,0 +1,41 @@
+{
+  "plan": {
+    "zooms": [
+      {
+        "moment": "picker",
+        "box": [
+          60,
+          132,
+          650,
+          276
+        ],
+        "seconds": 3
+      },
+      {
+        "moment": "first-answer",
+        "box": [
+          310,
+          218,
+          700,
+          270
+        ],
+        "seconds": 4,
+        "hold_end": true
+      }
+    ],
+    "badges": [
+      {
+        "moment": "room-open",
+        "text": "Enter",
+        "seconds": 1
+      }
+    ],
+    "style": "spotlight",
+    "width_fraction": 0.9,
+    "min_height_fraction": 0.4
+  },
+  "camera": "b67285a6939a8efae3d5bc782e89ed157976e763b26fb833b839d0333740b6a0",
+  "evidence": "222d756919831e3ef905d148e6b35b3039d53966563893495d3d2432db9a4324",
+  "scan": "e686daf7532433564707e07f4edfe78eabe81f41c3fb4b107fae242ece74985d",
+  "tape": "3d48618bb8c9caa3f701c30151614f113243b976eb1150e2c71227b9c43c4460"
+}

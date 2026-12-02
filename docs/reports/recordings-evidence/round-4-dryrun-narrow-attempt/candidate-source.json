@@ -1,0 +1,14 @@
+{
+  "application_commit": "a3a15aac88084c24bdaaec8bdea6d5c99b111729",
+  "merge_commit": "3ddfb5f23ef2a2698fe426fc57f6cfa1688f9c9f",
+  "production_tree_matches_candidate": true,
+  "fixture_only_differences": [
+    "crates/squad-agents/tests/support/offline/mod.rs",
+    "crates/squad-agents/tests/support/offline/recording_compact.rs",
+    "crates/squad-agents/tests/support/offline/recording_showcase.rs"
+  ],
+  "binary_sha256": "b922db5118f0ddb8cf615a8b2a0c3b3d0272f8852cfd193f1be91545790b5a63",
+  "fixture_sha256": "490e00b86bcd1c25197de59843dcc5f8ed170688edfd03e90a1c74914edca640",
+  "scope": "round-four preparation/dry run only; no round-four publication",
+  "polish_f_assessed": false
+}

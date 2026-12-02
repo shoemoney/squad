@@ -1,0 +1,18 @@
+{
+  "recorded": "2026-12-02",
+  "purpose": "fresh candidate recording; visual inspection complete",
+  "source_commit": "7a502f8588ced2b7e719a6ccec8f7c90930cf00f",
+  "binary": "/data/cache/targets/recordings/release/squad",
+  "binary_version": "squad 0.8.0",
+  "binary_sha256": "eb1feac8ef5232cfd60f7e5c2c63abea9a6e0f48bc978962d7b228e5456d5d46",
+  "fixture_sha256": "d1d087092fa043a9ee771f965784adb5a26230a135e8dd1289db1a2f02703194",
+  "camera_plan_sha256": "038411d6e344791b92af126ff3ed46c3ace9bfc564d18569756741e939a88bb9",
+  "round": "round-4",
+  "fixture": true,
+  "live_calls": false,
+  "visual_review": "complete; every contact, strip and phone derivative viewed; see visual-review.json",
+  "fixture_versions": [
+    "d1d087092fa043a9ee771f965784adb5a26230a135e8dd1289db1a2f02703194"
+  ],
+  "application_candidate": "b61e2ddec410dc8cdc97d1153d0424d70cb2bcc2"
+}
