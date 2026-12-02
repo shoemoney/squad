@@ -1,0 +1,170 @@
+{
+  "commit": "c5a1b0ce496e57228b515a957d4801d6aac508cd",
+  "method": "Read the task again before this single output write. Inspected only round-6 recording evidence: index, captions, all eight published tapes, measures, timelines and build provenance. Opened all eight contact sheets, all supplied strips (also assembled in memory at reduced size for visual stability comparisons), all named 420px key moments and all eight GIF-derived phone payoff images. Opened guided-start/steps/first-result.png to distinguish source UI from editorial composition. Independently resized one full-size frames/ key image per clip to exactly 880px and 420px using Pillow Lanczos, without writing inspection artifacts: hero/champion-next-step, guided-start/first-result, chain/camera-risk-closed, themes/kept-theme, expert/expert, first-run/first-answer, failure/paste and mcp/result. Hero used lossless WebP transport; the other in-memory scaled pairs used quality-95 WebP. At 880px I could read every foreground line in these pairs. At 420px I could read hero's champion and Blow it up immediately, with more effort for the smaller Write the PRD line; guided-start's champion, save-before-OK and lease bullets; chain's model attribution and lease-token fix; expert's complete shortcut characters; first-run's contrasting durable/memory answers; failure's masked replacement and previous-key explanation; and MCP's two findings and filename. Themes' room text and saved-theme notice were readable at 880px, but the small saved notice required deliberate scrutiny at 420px; its enlarged palette names were clear. Across the other phone images I could read the scores and ELIMINATED, submitted question and participants, stale-worker cause, fix, PRD title/Overview/completion criterion, free-scan price, working picker row, rejection instruction, MCP command/progress and report agreement. I could not comfortably read the dim background model identities, tool identity, detailed menus or report context on a phone during one viewing; enlarged characters alone did not explain expert shortcuts. For motion, decoded each published MP4 with ffmpeg into memory and inspected frames immediately before each shot boundary, at the boundary, and 0.2/0.4 seconds after it; also inspected every supplied one-second strip's consecutive 0.1-second samples. Sampled transitions were opaque, completed cleanly and carried CUT/TIME CUT labels where the timelines declared omissions. Judged reading holds by timeline seconds and independently summed published GIF frame delays: hero 19.2s/161 stored frames, guided-start 18.0s/178, chain 21.6s/207, themes 12.4s/124, expert 11.4s/114, first-run 13.2s/125, failure 10.6s/97, MCP 16.1s/124. Maximum stored delays ranged from 0.1 to 0.7s; fewer GIF frames were not treated as faster playback or dropped motion. SHA-256 comparisons confirmed every published GIF, MP4 and tape matched its round-6 evidence copy. Scores assess the captioned fixture stories, not live-model performance. No app execution or recording. No product defect established by this inspection; findings below are recording changes. A 10 means nothing material left within the inspected scope, not proof about every unsampled frame.",
+  "clips": {
+    "hero": {"story": 9, "legible": 9, "pacing": 10, "polish": 10, "honest": 10, "want": 9},
+    "guided-start": {"story": 10, "legible": 10, "pacing": 10, "polish": 9, "honest": 10, "want": 9},
+    "chain": {"story": 10, "legible": 10, "pacing": 10, "polish": 9, "honest": 10, "want": 10},
+    "themes": {"story": 10, "legible": 9, "pacing": 10, "polish": 10, "honest": 10, "want": 9},
+    "expert": {"story": 8, "legible": 9, "pacing": 8, "polish": 9, "honest": 10, "want": 8},
+    "first-run": {"story": 9, "legible": 9, "pacing": 8, "polish": 9, "honest": 10, "want": 9},
+    "failure": {"story": 10, "legible": 10, "pacing": 10, "polish": 9, "honest": 10, "want": 10},
+    "mcp": {"story": 9, "legible": 9, "pacing": 10, "polish": 9, "honest": 10, "want": 8}
+  },
+  "overall_per_criterion": {"story": 9.5, "legible": 9, "pacing": 10, "polish": 9, "honest": 10, "want": 9},
+  "findings": [
+    {
+      "clip": "hero",
+      "evidence": "docs/reports/recordings-evidence/round-6/hero/camera-entry-a-420.png at 0.8s; camera-entry-b-420.png at 4.3s; elimination-420.png at 7.6s; corresponding strip-entry-a.png and strip-entry-b.png",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Story/want: the enlarged LedgerQueue and MemoryQueue excerpts omit their model bylines. The later scores name claude, openai and gemini, but a phone viewer cannot readily connect either contrasted plan to the winner or eliminated entrant. The blind peer-voting explanation also remains in dim context.",
+      "why": "The competition is clear, but the causal payoff is weaker: the reader sees which model wins without easily seeing which displayed approach wins or why these scores are peer scores.",
+      "change": "Re-record/reframe the two real excerpts with their existing model bylines and retain a short real Peer voting heading with the score panel. Keep the current complete champion payoff and label any added cut."
+    },
+    {
+      "clip": "hero",
+      "evidence": "docs/reports/recordings-evidence/round-6/hero/frames/champion-next-step.png at 11.8s, independently scaled to 880px and 420px; gif-champion-next-step-420.png; strip-champion-next-step.png at 11.8-12.7s",
+      "kind": "recording",
+      "severity": "cosmetic",
+      "what": "Legible: Write the PRD is substantially smaller than the selected Blow it up row. I could read it at 420px, but it took more attention than the other payoff lines.",
+      "why": "The build-spec destination is a major reason to try Squad and is the easiest foreground line to miss on a phone.",
+      "change": "Reframe the existing PRD row at the same readable scale as the attack row, keeping its complete build-spec wording and the caption's explanation that this is an edited spotlight."
+    },
+    {
+      "clip": "guided-start",
+      "evidence": "docs/reports/recordings-evidence/round-6/guided-start/camera-question-participants-420.png at 5.3s; strip-question-participants.png at 5.3-6.2s; contact.png at 5-9s",
+      "kind": "recording",
+      "severity": "cosmetic",
+      "what": "Polish: a shallow two-line card occupies a tall 1184px recording, with extensive nearly black space above and below it throughout the participants hold.",
+      "why": "At README width this clip consumes more vertical space than its foreground content warrants, especially on a phone.",
+      "change": "Reframe the published recording into a shorter canvas around the complete setup/question/participants and winner panels. Preserve version/fixture and cut labels, readable glyph margins and adequate reading time."
+    },
+    {
+      "clip": "guided-start",
+      "evidence": "docs/reports/recordings-evidence/round-6/guided-start/contact.png at 9-11s; strip-first-result.png at 10.8-11.7s",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Want: setup jumps directly to a named champion and plan excerpt; no competing answer, vote or elimination is foregrounded in this clip.",
+      "why": "The captioned start-to-plan story reaches its payoff, but the output can resemble an ordinary single-assistant answer to someone who watches this clip alone.",
+      "change": "Include a brief real score/elimination panel between participants and winner, within the existing duration by tightening the setup holds where reading time permits. Keep all omissions labelled."
+    },
+    {
+      "clip": "chain",
+      "evidence": "docs/reports/recordings-evidence/round-6/chain/frames/camera-risk-closed.png at 8.6s, independently scaled to 880px and 420px; strip-risk-closed.png at 8.6-9.5s; findings-420.png at 0.8s",
+      "kind": "recording",
+      "severity": "cosmetic",
+      "what": "Polish: the attack and risk-closed beats put a single line in a tall, predominantly dark frame; the lower portion contributes little readable context.",
+      "why": "The excellent attack-to-fix-to-PRD sequence takes substantial README height for short foreground excerpts.",
+      "change": "Use a shorter consistent recording canvas or closer source framing for this sequence, keeping every complete foreground line, attribution, PRD criterion and overlay label. This is an editorial framing change, not a request to shorten the reading holds."
+    },
+    {
+      "clip": "themes",
+      "evidence": "docs/reports/recordings-evidence/round-6/themes/frames/kept-theme.png at 9.9s, independently scaled to 880px and 420px; kept-theme-420.png; strip-kept-theme.png at 9.9-10.8s",
+      "kind": "recording",
+      "severity": "cosmetic",
+      "what": "Legible: the final Theme gruvbox-light saved notice loses the readable enlargement used for palette names. At 420px its small text requires scrutiny even though the light room itself is obvious.",
+      "why": "Phone readers can see the preview but may miss the explicit confirmation that the choice was kept.",
+      "change": "Briefly enlarge the real saved-theme notice before the existing unobstructed 2.5-second kept room, or frame the room more tightly so that notice survives at phone width."
+    },
+    {
+      "clip": "themes",
+      "evidence": "docs/reports/recordings-evidence/round-6/themes/contact.png at 3-4s and 9-10s; mocha-420.png, everforest-420.png and kept-theme-420.png",
+      "kind": "recording",
+      "severity": "cosmetic",
+      "what": "Want: the room content changes during the palette comparison, from claude's answer with models thinking to different answers and scroll positions.",
+      "why": "The theme changes are attractive, but changing both content and palette makes the visual comparison less immediate.",
+      "change": "Re-record the three palettes and kept room after replies have completed, with the same transcript position throughout. Keep the bright preview and clearly readable name insets."
+    },
+    {
+      "clip": "expert",
+      "evidence": "docs/reports/recordings-evidence/round-6/expert/strip-guided.png at 0.0-0.9s; contact.png at 0-1s; timeline.json guided shot at 0.0-0.5s; published expert.mp4 sampled at 0.4/0.5/0.7/0.9s",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Story/pacing/want: the initial expanded guided menu is visible for only 0.5 seconds before Ctrl+G switches to the compact strip.",
+      "why": "A stranger has insufficient time to recognize the before state, so the keyboard-mode transformation and later return lose their meaning on a single viewing.",
+      "change": "Re-record/re-edit with a readable initial guided-menu hold and an explicit Guided to Expert annotation beside Ctrl+G. Reallocate time from the 4.5-second compact-strip shot if necessary, and label omissions."
+    },
+    {
+      "clip": "expert",
+      "evidence": "docs/reports/recordings-evidence/round-6/expert/frames/expert.png at 1.3s, independently scaled to 880px and 420px; gif-expert-420.png; attack-result-420.png at 5.8s; guided-menu-420.png at 9.1s",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Story/legible/want: I can read the entire shortcut strip, but it contains letters rather than action names. The b annotation is small, while Blow it up and the rest of the action mapping remain dim background text. The return spotlights only Patch rather than the overall expanded menu.",
+      "why": "Readable glyphs do not tell a newcomer what was invoked or why returning to guided mode helps. The clip sells an alphabet strip more strongly than a fast attack workflow.",
+      "change": "Foreground the existing b / Blow it up mapping with the keypress, label the return Guided, and retain a readable portion of the restored expanded menu. Use editorial annotations or real UI excerpts; no product change is established."
+    },
+    {
+      "clip": "expert",
+      "evidence": "docs/reports/recordings-evidence/round-6/expert/frames/expert.png at 1.3s; strip-expert.png at 1.3-2.2s; contact.png at 1-4s",
+      "kind": "recording",
+      "severity": "cosmetic",
+      "what": "Polish: the compact strip occupies one thin line with a large almost-black lower half for most of its hold.",
+      "why": "The composition feels sparse at 880px and wastes a phone's limited vertical space.",
+      "change": "Crop/reframe more closely around the genuine mode context and shortcut strip, retaining complete labels and the before/after states described above."
+    },
+    {
+      "clip": "first-run",
+      "evidence": "docs/reports/recordings-evidence/round-6/first-run/contact.png at 0-1s; timeline.json key-screen shot at 0.0-0.4s; published first-run.mp4 sampled at 0.0/0.2/0.3/0.4s",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Pacing: the fresh empty-key setup screen lasts only 0.4 seconds before the free-scan screen takes over.",
+      "why": "A newcomer cannot read the OpenRouter-key prerequisite or understand this opening step on one viewing, despite the caption promising a fresh setup sequence.",
+      "change": "Give a short, readable spotlight to the actual key requirement and masked submission before free-scan consent. Recover time from later holds where possible, or narrow the caption to the scan-to-first-answers story. Label any resulting omitted interval."
+    },
+    {
+      "clip": "first-run",
+      "evidence": "docs/reports/recordings-evidence/round-6/first-run/frames/first-answer.png at 8.3s, independently scaled to 880px and 420px; first-answer-420.png; strip-first-answer.png at 8.3-9.2s",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Story/legible/want: the foreground answer comparison removes both model bylines and the submitted @all question. I can read the two contrasting answers at phone width, but cannot comfortably read their dim source identities.",
+      "why": "The promised first multi-model interaction can look like a single unattributed answer containing two alternatives, weakening the scan-to-usable-models payoff.",
+      "change": "Re-record/reframe each excerpt with its real model byline and include a readable real @all question or explicitly labelled question excerpt before the comparison. Preserve the caption's honest limitation about zero historical proven models."
+    },
+    {
+      "clip": "first-run",
+      "evidence": "docs/reports/recordings-evidence/round-6/first-run/free-scan-420.png at 1.2s; strip-free-scan.png at 1.2-2.1s; frames/first-answer.png at 8.3s",
+      "kind": "recording",
+      "severity": "cosmetic",
+      "what": "Polish: the one-line scan spotlight and final short comparison leave large dark areas, including most of the lower half of the answer frame.",
+      "why": "The core content is readable, but the recording occupies more README space than it needs.",
+      "change": "Use a closer consistent recording frame around the useful setup/answer context and foreground cards, with complete source glyphs and version/cut labels retained."
+    },
+    {
+      "clip": "failure",
+      "evidence": "docs/reports/recordings-evidence/round-6/failure/frames/paste.png at 4.3s, independently scaled to 880px and 420px; strip-paste.png at 4.3-5.2s; cause-and-options-420.png at 0.8s",
+      "kind": "recording",
+      "severity": "cosmetic",
+      "what": "Polish: the rejection and replacement spotlights sit in a tall setup frame with extensive nearly empty dark space beneath them.",
+      "why": "The repair story is complete and readable, but its presentation is less compact than the brief three-step interaction warrants.",
+      "change": "Reframe the three real rejection/replacement/ready states into a shorter canvas. Keep the masked replacement, prior-key explanation and complete ready row; preserve current reading holds and labelled cuts."
+    },
+    {
+      "clip": "mcp",
+      "evidence": "docs/reports/recordings-evidence/round-6/mcp/progress-420.png at 0.8s; frames/progress.png; strip-progress.png at 0.8-1.7s; result-420.png at 5.3s",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Story/legible/want: the enlarged opening shows python3 mcp-contest.py --rounds 2 and progress, while MCP stdio -> squad_negative_nancy and the request subject/members remain in dim background text. A phone viewer sees an unexplained helper script rather than a clearly identified Squad MCP call.",
+      "why": "The findings and saved report are readable, but the distinctive integration entry point and the connection between the request and its output are easy to miss.",
+      "change": "Reframe the real MCP tool identity and a short actual request excerpt alongside the command/progress, with a clear annotation that mcp-contest.py is a demo client. Alternatively record the call in a recognizable MCP host and retain the same findings/report payoff."
+    },
+    {
+      "clip": "mcp",
+      "evidence": "docs/reports/recordings-evidence/round-6/mcp/frames/result.png at 5.3s, independently scaled to 880px and 420px; strip-result.png at 5.3-6.2s; frames/report.png at 11.5s",
+      "kind": "recording",
+      "severity": "cosmetic",
+      "what": "Polish: the short result/report cards float in predominantly black terminal frames; the lower half provides little useful visual context.",
+      "why": "The report payoff is clear but visually sparse for a README clip this wide.",
+      "change": "Reframe the terminal and spotlight cards more tightly around the identifiable request and saved result, preserving the current readable text, reading durations and fixture/cut disclosures."
+    }
+  ],
+  "best_clip": "chain",
+  "weakest_clip": "expert",
+  "not_assessed": [
+    "Continuous real-time playback perception was not directly assessed in a player. Motion judgments use the supplied consecutive-frame strips and ffmpeg-decoded boundary/ease samples; one-frame defects outside those samples and contact-sheet moments remain unjudged.",
+    "Live provider quality, real network latency, paid-call behavior, real credential validation and real-world model agreement: every recording is explicitly an offline fixture. Synthetic answers and votes disclosed in the captions are not treated as live evidence.",
+    "Historical proven-model ordering: first-run uses a fresh profile with zero proven models, as its caption explicitly states.",
+    "Actual README/browser loading, GIF decoding performance on a physical phone, autoplay behavior and accessibility with reduced motion were not tested. The app was not run and no new recording was made.",
+    "Secret absence outside visible inspected frames was not independently proven with a new scan. No secret was visible in inspected material; replacement keys appeared masked."
+  ]
+}
