@@ -88,7 +88,7 @@
   },
   "scripts": {
     "match-capture.py": "1a1446d86383e319077c0e2e7fe39cb59c0a2a50c728d6826b80bfb433b4e467",
-    "spotlight-camera-r5.py": "7605c3c920faf68c9334db086278284e758500237ee03b4e3cc18afcfe090dcd",
+    "spotlight-camera-r5.py": "a0c3315f42cab918a6cec150b7273c6501467a2231ec69fe8c779970768039b7",
     "evidence.py": "222d756919831e3ef905d148e6b35b3039d53966563893495d3d2432db9a4324",
     "scan.py": "e686daf7532433564707e07f4edfe78eabe81f41c3fb4b107fae242ece74985d"
   }

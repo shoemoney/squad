@@ -209,7 +209,7 @@
           ],
           "character_cell_px": 8.166,
           "required_right_margin_px": 17,
-          "recognized_words": 60,
+          "recognized_words": 65,
           "edge_boxes": [],
           "pass": true
         }

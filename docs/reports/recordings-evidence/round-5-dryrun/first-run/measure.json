@@ -1,6 +1,6 @@
 {
   "clip": "first-run",
-  "source_commit": "8b5ba94112bf0b03a82243c645679dcf090ca318",
+  "source_commit": "8d4758a3cc0299cea5ee3f061b51a8cefeb5a14e",
   "version": "0.8.0",
   "fixture": true,
   "recorded": "2026-12-02",
@@ -41,7 +41,8 @@
         "matched_frame": 16,
         "mean_rgb_error": 0.2792207792207792,
         "start_frame": 16,
-        "seconds": 1.6
+        "seconds": 1.6,
+        "raw_match_frame": 8
       },
       {
         "name": "picker",
@@ -49,7 +50,8 @@
         "matched_frame": 66,
         "mean_rgb_error": 0.5591630591630592,
         "start_frame": 66,
-        "seconds": 6.6
+        "seconds": 6.6,
+        "raw_match_frame": 58
       },
       {
         "name": "first-answer",
@@ -57,7 +59,8 @@
         "matched_frame": 149,
         "mean_rgb_error": 0.20833333333333334,
         "start_frame": 149,
-        "seconds": 14.9
+        "seconds": 14.9,
+        "raw_match_frame": 141
       }
     ]
   },

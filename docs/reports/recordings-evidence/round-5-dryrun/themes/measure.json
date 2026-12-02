@@ -1,6 +1,6 @@
 {
   "clip": "themes",
-  "source_commit": "aa6e6eed966e2f3f77ec9867a6708d6cdc3df1ef",
+  "source_commit": "8d4758a3cc0299cea5ee3f061b51a8cefeb5a14e",
   "version": "0.8.0",
   "fixture": true,
   "recorded": "2026-12-02",
@@ -41,7 +41,8 @@
         "matched_frame": 18,
         "mean_rgb_error": 0.4053030303030303,
         "start_frame": 18,
-        "seconds": 1.8
+        "seconds": 1.8,
+        "raw_match_frame": 10
       },
       {
         "name": "everforest",
@@ -49,7 +50,8 @@
         "matched_frame": 58,
         "mean_rgb_error": 0.49594155844155846,
         "start_frame": 58,
-        "seconds": 5.8
+        "seconds": 5.8,
+        "raw_match_frame": 61
       },
       {
         "name": "light",
@@ -57,7 +59,8 @@
         "matched_frame": 100,
         "mean_rgb_error": 0.5556457431457431,
         "start_frame": 100,
-        "seconds": 10.0
+        "seconds": 10.0,
+        "raw_match_frame": 129
       },
       {
         "name": "kept-theme",
@@ -65,7 +68,8 @@
         "matched_frame": 139,
         "mean_rgb_error": 0.45878427128427124,
         "start_frame": 139,
-        "seconds": 13.9
+        "seconds": 13.9,
+        "raw_match_frame": 176
       }
     ]
   },

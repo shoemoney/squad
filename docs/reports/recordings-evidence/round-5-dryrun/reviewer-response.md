@@ -1,17 +1,24 @@
-# Round-five preparation
+# Response to round-4 review
 
-All 18 findings in origin/review/recordings-r4-codex were read. This is a dry run, not the final candidate evidence.
+All 18 findings read. This rehearsal uses the pre-polish-g build pinned in build.json; product findings remain visible here and must be checked on the final candidate.
 
-| Findings | Planned response |
-|---|---|
-| 1–2 hero | Three stable seconds per entry; continuous elimination block; opaque moving cards. |
-| 3 guided-start | Enlarge Build a plan, tournament choice and typed question before participants/result. Holds satisfy the stricter global minimum of three seconds for cards with five or more source lines. |
-| 4, 6, 9, 11, 15 product | Recheck Markdown rendering, risk provenance, theme/status layout and previous-key wording on the candidate containing polish-g. Keep defects visible and documented until then. |
-| 5 chain | Explicit b/p/w hotkeys, selected-action shots, persistent Attack/Patch/Saved PRD labels. |
-| 7–8 themes | Full-brightness room with small opaque palette-name inset. Labelled cuts over navigation between three selected palettes. |
-| 10 expert | Guided → Ctrl+G → readable strip → visible b → readable attack → Ctrl+G back. No short spotlight holds. |
-| 12–13 first-run | Enlarge actual free-scan/consent lines, choose two free models and ask @all for contrasting short answers. |
-| 14 failure | Masked paste/check tightened, one scan beat and labelled wait cut, three stable seconds on repaired roster. |
-| 16–18 MCP | Enlarge complete request/progress, hold findings longer, crop cards above shell prompt while keeping filename. |
-
-The hold gate deducts both 0.4-second eases. Every card must have 2.5 seconds at full size, or three seconds for five or more source lines. Opaque cards are composited over the real live frame; only that surrounding context dims. Theme insets leave the room undimmed. No source text is retyped or stretched.
+| Finding | Clip | Change / check |
+|---:|---|---|
+| 1 | hero | Both entries now get 3.0 s at full size, excluding camera motion. |
+| 2 | hero | Every card has alpha 255 throughout the 0.4 s ease. |
+| 3 | guided-start | Build a plan, Tournament, and the complete question each have their own enlarged hold. |
+| 4 | guided-start | Still visible on the rehearsal build; check formatted reader on the final candidate. |
+| 5 | chain | Attack, Patch, Write PRD and Saved PRD stage badges follow tape anchors; actions are visible before admission. |
+| 6 | chain | Still visible on the rehearsal build; check Markdown and attacker provenance after rebuilding. |
+| 7 | themes | Three small palette-name insets over the bright live room; intervening navigation removed with CUT labels. |
+| 8 | themes | Insets are opaque throughout motion. |
+| 9 | themes | Still visible on the rehearsal build; check the unobstructed status row after rebuilding. |
+| 10 | expert | Guided 2 s, expert strip 3 s stable, visible b badge, attack 3 s stable, Ctrl+G back for 1.5 s; under 12 s. |
+| 11 | expert | Still visible on the rehearsal build; check the expanded finding after rebuilding. |
+| 12 | first-run | Consent card includes free price, paid opt-in context and controls for 3 s stable. |
+| 13 | first-run | A fixture-only onboarding scenario supplies two contrasting short replies to an @all question. |
+| 14 | failure | One visible masked paste, a brief scan beat, labelled wait cut, and 3.1 s stable repaired roster. |
+| 15 | failure | Still visible on the rehearsal build; check Previous key was rejected after rebuilding. |
+| 16 | mcp | Complete actual request, rounds and three progress notifications enlarged; full progress JSONL retained. |
+| 17 | mcp | Dense result gets 4.1 s stable at full size before the report reader. |
+| 18 | mcp | Result/report source rectangles stop above the trailing prompt; client cursor hidden. |

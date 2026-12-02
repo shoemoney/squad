@@ -41,7 +41,8 @@
         "matched_frame": 28,
         "mean_rgb_error": 0.2895923520923521,
         "start_frame": 28,
-        "seconds": 2.8
+        "seconds": 2.8,
+        "raw_match_frame": 20
       },
       {
         "name": "patched-plan",
@@ -49,7 +50,8 @@
         "matched_frame": 81,
         "mean_rgb_error": 0.3493867243867244,
         "start_frame": 81,
-        "seconds": 8.1
+        "seconds": 8.1,
+        "raw_match_frame": 73
       },
       {
         "name": "prd-content",
@@ -57,7 +59,8 @@
         "matched_frame": 192,
         "mean_rgb_error": 0.270472582972583,
         "start_frame": 192,
-        "seconds": 19.2
+        "seconds": 19.2,
+        "raw_match_frame": 203
       }
     ]
   },

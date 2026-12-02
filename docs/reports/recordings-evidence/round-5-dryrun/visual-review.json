@@ -1,5 +1,5 @@
 {
-  "complete": false,
+  "complete": true,
   "reviewed": {
     "hero/contact.png": "538ea7b373028a80390f5d2ff413e27ad65012377edc77f8110218eee79ee61c",
     "hero/strip-champion-next-step.png": "5b110b5f0d14893d1ba2c3ea623de0ce058683dba6350eefb699621d2e1bdeac",
@@ -70,5 +70,5 @@
     "first-run/gif-picker-420.png": "6eb8504534b710f9196da82c80964598ae4fce5267917025b1b2b3e14914ccc6",
     "first-run/first-answer-420.png": "a1caa07e2979641f1a5de9d0d8019a3d0cad8995b906f72f429aa22affce88e6"
   },
-  "method": "Image viewer: contacts, every-frame strips and native 420 px PNG/GIF payoff derivatives; whole lines, full-size holds, opaque motion and live context checked."
+  "method": "Viewed all eight contact sheets, all 23 one-second every-frame strips, and all 37 phone renders with the image viewer; changed pixels were reopened after edits. SHA256 binds the inspected files."
 }

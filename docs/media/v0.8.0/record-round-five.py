@@ -15,13 +15,16 @@ build=dict(recorded=datetime.date.today().isoformat(),purpose='pipeline dry run;
 if (r/'build.json').exists():
  old=json.loads((r/'build.json').read_text());assert old['binary_sha256']==build['binary_sha256'],'Use a new evidence round for a changed binary';build['source_commit']=old['source_commit'];build['application_candidate']=old['application_candidate']
 (r/'build.json').write_text(json.dumps(build,indent=2)+'\n')
+subprocess.run([sys.executable,str(b/'test-hold-gate.py'),str(r)],check=True)
 def index():
  s='# Round '+round_id+' · opaque spotlights\n\nAll clips: Squad v0.8.0, offline fixture, '+build['recorded']+'. [Build](build.json). No real key or paid calls.\n\n| Clip | GIF bytes | MP4 bytes | Seconds | FPS | Evidence |\n|---|---:|---:|---:|---:|---|\n'
  for n in names:
   p=r/n/'measure.json'
   if p.exists():
    j=json.loads(p.read_text());s+=f'| [{n}](media/{n}.gif) | {j["gif"]["bytes"]:,} | {j["mp4"]["bytes"]:,} | {j["mp4"]["duration"]:.1f} | {j["mp4"]["fps"]:g} | [contact]({n}/contact.png), [measure]({n}/measure.json), [timeline]({n}/timeline.json), [scan]({n}/credential-scan.json) |\n'
- s+='\nOpaque cards over live dimmed/blurred context; 0.4 s ease; unscaled fixture/version caption. Theme-name insets preserve whole-room brightness. Every cut is labelled, with no speed changes. [Crop gate](checks/crop-check.json), [hold gate](checks/hold-check.json). Visual review is mandatory.\n';(r/'index.md').write_text(s)
+ s+='\nOpaque cards over live dimmed/blurred context; 0.4 s ease; unscaled fixture/version caption. Theme-name insets preserve whole-room brightness. Every cut is labelled, with no speed changes. [Crop gate](checks/crop-check.json), [hold gate](checks/hold-check.json). Visual review is mandatory.\n'
+ if (r/'review-notes.md').exists():s+='\n'+(r/'review-notes.md').read_text()
+ (r/'index.md').write_text(s)
 for n in names:
  if os.environ.get('REC_ONLY') and n not in os.environ['REC_ONLY'].split(','):continue
  d=r/n;d.mkdir(exist_ok=True)
@@ -65,5 +68,6 @@ index()
 if os.environ.get('REC_CAPTURE_ONLY'):print('All requested fresh raw captures retained.',flush=True);raise SystemExit(0)
 if not os.environ.get('REC_ONLY') and all((r/n/'edit-complete.json').exists() for n in names):
  for script in ['verify-round.py','crop-check.py','hold-check.py']:subprocess.run(['/usr/bin/python3',str(b/script),str(r)],check=True)
- (r/'captions.md').write_text('\n'.join(f'- **{n}:** Squad v0.8.0, offline fixture, '+build['recorded']+f'. Synthetic answers, votes and failures; labelled cuts and opaque whole-line spotlights. See {n}/timeline.json. No real credentials or paid calls.' for n in names)+'\n')
+ stories={'hero':'Two competing crash-safe queue plans, blind peer scores, elimination, champion and Now what?', 'guided-start':'Build a plan, tournament, question and participants, ending on the complete winning plan.', 'chain':'From a completed contest: Attack finds a stale-worker double commit; Patch fences it; the saved PRD opens on its title, Overview and Definition of done.', 'themes':'Mocha, Everforest Dark and Gruvbox Light over a room receiving answers; keep the light theme. Intervening palette navigation is removed with labelled cuts.', 'expert':'From a completed contest: Ctrl+G exposes the shortcut strip, b runs an attack, and Ctrl+G restores guided mode.', 'first-run':'Fresh setup, free-scan consent and working-model picker, then two contrasting replies to one @all question. Fresh profile has zero proven models; historical proven-first ordering is not demonstrated.', 'failure':'A synthetic rejected key, visible masked replacement paste, free scan and repaired working roster.', 'mcp':'A shell client calls squad_negative_nancy over MCP stdio with rounds=2, receives progress and two findings, then reads an excerpt of the saved report. Only three progress notifications are displayed; all are retained in JSONL.'}
+ (r/'captions.md').write_text('\n\n'.join(f'- **{n}:** '+stories[n]+' Squad v0.8.0; offline fixture; recorded '+build['recorded']+'. Synthetic responses and votes, no real credentials or paid calls. Caption bar labels fixture, camera moves and every cut.' for n in names)+'\n')
  print('Complete: '+str(r/'index.md')+'; inspect all evidence before publishing.',flush=True)

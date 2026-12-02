@@ -41,7 +41,8 @@
         "matched_frame": 17,
         "mean_rgb_error": 0.09172077922077922,
         "start_frame": 17,
-        "seconds": 1.7
+        "seconds": 1.7,
+        "raw_match_frame": 9
       },
       {
         "name": "result",
@@ -49,7 +50,8 @@
         "matched_frame": 72,
         "mean_rgb_error": 0.10966810966810966,
         "start_frame": 72,
-        "seconds": 7.2
+        "seconds": 7.2,
+        "raw_match_frame": 82
       },
       {
         "name": "report",
@@ -57,7 +59,8 @@
         "matched_frame": 135,
         "mean_rgb_error": 0.06457431457431458,
         "start_frame": 135,
-        "seconds": 13.5
+        "seconds": 13.5,
+        "raw_match_frame": 145
       }
     ]
   },

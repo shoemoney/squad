@@ -1,11 +1,13 @@
 {
   "pass": true,
+  "script_sha256": "56f4160dc6cd98c66fd97cb7ea8bba430efbbaafcfa2ffb54e0d7f1669ccf00c",
   "cases": [
     {
       "seconds": 3.8,
       "lines": 5,
       "opaque": true,
       "final": false,
+      "key_sample_frame": null,
       "expected_exit": 0,
       "actual_exit": 0
     },
@@ -14,6 +16,7 @@
       "lines": 5,
       "opaque": true,
       "final": false,
+      "key_sample_frame": null,
       "expected_exit": 1,
       "actual_exit": 1
     },
@@ -22,6 +25,7 @@
       "lines": 2,
       "opaque": true,
       "final": false,
+      "key_sample_frame": null,
       "expected_exit": 0,
       "actual_exit": 0
     },
@@ -30,6 +34,7 @@
       "lines": 2,
       "opaque": true,
       "final": false,
+      "key_sample_frame": null,
       "expected_exit": 1,
       "actual_exit": 1
     },
@@ -38,6 +43,7 @@
       "lines": 5,
       "opaque": false,
       "final": false,
+      "key_sample_frame": null,
       "expected_exit": 1,
       "actual_exit": 1
     },
@@ -46,8 +52,46 @@
       "lines": 5,
       "opaque": true,
       "final": true,
+      "key_sample_frame": null,
       "expected_exit": 0,
       "actual_exit": 0
+    },
+    {
+      "seconds": 3.8,
+      "lines": 5,
+      "opaque": true,
+      "final": false,
+      "key_sample_frame": 8,
+      "expected_exit": 0,
+      "actual_exit": 0
+    },
+    {
+      "seconds": 3.8,
+      "lines": 5,
+      "opaque": true,
+      "final": false,
+      "key_sample_frame": 2,
+      "expected_exit": 1,
+      "actual_exit": 1
+    },
+    {
+      "seconds": 3.8,
+      "lines": 5,
+      "opaque": true,
+      "final": false,
+      "key_sample_frame": 30,
+      "expected_exit": 1,
+      "actual_exit": 1
+    },
+    {
+      "caption": "b \u00b7 Blow it up",
+      "expected_exit": 0,
+      "actual_exit": 0
+    },
+    {
+      "caption": "Champion \u00b7 Now what? \u00b7 TIME CUT 22.9 s",
+      "expected_exit": 1,
+      "actual_exit": 1
     }
   ]
 }
