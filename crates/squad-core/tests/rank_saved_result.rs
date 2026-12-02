@@ -3,7 +3,7 @@ use squad_protocol::ContestKind;
 
 #[test]
 fn rank_document_names_items_and_retains_comparison_audit_in_appendix() {
-    let source = "# RANK\n\nCriterion: impact\n\nResult: ranked\n\n## ORDER\n\n1. I1 — Fix data loss (score 1.0; 3–0)\n   clear gap (90% implied win chance)\n2. I2 — Search (score 0.0; 0–3)\n\n### Why the top items\n\n- I1: Prevents lost work\n- I2: Saves time\n\nCaveats: No usability test\n\n## CYCLES\n\nC1: I1 → I2\n\n## Win matrix and fitted strengths\n\nI1: 0, 3\n\n## All judgments\n\n- @a P1: A=I1 B=I2; winner=A; More impact\n";
+    let source = "# RANK\n\nCriterion: impact\n\nResult: ranked\n\n## ORDER\n\n1. I1 — Fix data loss (score 1.0; 3–0)\n   clear gap (90% implied win chance)\n2. I2 — Search (score 0.0; 0–3)\n\n### Why the top items\n\n- I1: Prevents lost work\n- I2: Saves time\n\nCaveats: No usability test\n\n## CYCLES\n\nC1: I1 → I2\n\nJudgments returned: 1/3\n\n## Win matrix and fitted strengths\n\nI1: 0, 3\n\nSkipped at rank.compare: @b\n\n## All judgments\n\n- @a P1: A=I1 B=I2; winner=A; More impact\n";
     let saved = result::render(
         source,
         ContestKind::Rank,
@@ -19,6 +19,9 @@ fn rank_document_names_items_and_retains_comparison_audit_in_appendix() {
     assert!(main.contains("1. Fix data loss (score 1.0; 3–0)"));
     assert!(main.contains("- Fix data loss: Prevents lost work"));
     assert!(main.contains("No usability test"));
+    assert!(main.contains("Judgments returned: 1/3"));
+    assert!(main.contains("Members without usable comparisons: @b"));
+    assert!(!main.contains("rank.compare"));
     for id in ["I1", "I2", "P1", "C1"] {
         assert!(!main.contains(id));
         assert!(appendix.contains(id));

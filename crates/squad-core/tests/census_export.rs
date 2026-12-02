@@ -105,3 +105,36 @@ fn compact_census_report_keeps_findings_without_internal_provenance() {
     assert!(!main.contains("Chao1 provenance:"));
     assert!(main.contains(&report.headline()));
 }
+
+#[test]
+fn missing_member_phases_use_plain_words_in_compact_and_full_reports() {
+    let report = census::report(
+        ContestId::new(),
+        1,
+        1,
+        vec![],
+        vec![],
+        vec![
+            CensusMissing {
+                member: "alpha".parse().unwrap(),
+                step: text("census.hunt"),
+            },
+            CensusMissing {
+                member: "beta".parse().unwrap(),
+                step: text("census.rate"),
+            },
+            CensusMissing {
+                member: "gamma".parse().unwrap(),
+                step: text("unique-needle"),
+            },
+        ],
+        &[],
+    );
+    for details in [false, true] {
+        let shown = export::census::report_text_with_details(&report, details);
+        assert!(shown.contains("Missing: @alpha · gap search"));
+        assert!(shown.contains("Missing: @beta · gap review"));
+        assert!(shown.contains("Missing: @gamma · unique-needle"));
+        assert!(!shown.contains("census.hunt") && !shown.contains("census.rate"));
+    }
+}

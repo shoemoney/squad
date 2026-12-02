@@ -7,11 +7,14 @@
       "size": "120x36",
       "followup": true,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 38,
+      "run": "/tmp/modes-b-final-verified/blow_it_up-followup-120x36-cancel",
+      "expected_headline": "blow it up \u00b7 Stopped",
+      "source": "0db3c904806c8b5583867c2ba152c0d7f192e3c9",
+      "binary_sha256": "43e56c4705faf286fa34fcf71ed21d9735f73ab261a69134ff3b02cd50389659",
+      "provider_sha256": "8740eff792f5e1a4684679a58c2eb530496e5eb2f6a2213d9e0e5559777b4f0e",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 34,
       "complete": true,
-      "run": "/tmp/modes-b-verified/blow_it_up-followup-120x36-cancel",
       "default": [
         "Rematch"
       ],
@@ -24,7 +27,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/blow_it_up-followup-120x36-cancel"
+      "resume_run": "/tmp/modes-b-final-clean-resume/blow_it_up-followup-120x36-cancel",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "blow_it_up-followup-120x36-format",
@@ -33,11 +38,14 @@
       "size": "120x36",
       "followup": true,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 49,
+      "run": "/tmp/modes-b-final-verified/blow_it_up-followup-120x36-format",
+      "expected_headline": "Blow it up tested the plan",
+      "source": "0db3c904806c8b5583867c2ba152c0d7f192e3c9",
+      "binary_sha256": "43e56c4705faf286fa34fcf71ed21d9735f73ab261a69134ff3b02cd50389659",
+      "provider_sha256": "8740eff792f5e1a4684679a58c2eb530496e5eb2f6a2213d9e0e5559777b4f0e",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 44,
       "complete": true,
-      "run": "/tmp/modes-b-verified/blow_it_up-followup-120x36-format",
       "default": [
         "Patch"
       ],
@@ -52,7 +60,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/blow_it_up-followup-120x36-format"
+      "resume_run": "/tmp/modes-b-final-clean-resume/blow_it_up-followup-120x36-format",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "blow_it_up-followup-120x36-none",
@@ -61,11 +71,14 @@
       "size": "120x36",
       "followup": true,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 51,
+      "run": "/tmp/modes-b-final-verified/blow_it_up-followup-120x36-none",
+      "expected_headline": "Blow it up tested the plan",
+      "source": "0db3c904806c8b5583867c2ba152c0d7f192e3c9",
+      "binary_sha256": "43e56c4705faf286fa34fcf71ed21d9735f73ab261a69134ff3b02cd50389659",
+      "provider_sha256": "8740eff792f5e1a4684679a58c2eb530496e5eb2f6a2213d9e0e5559777b4f0e",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 43,
       "complete": true,
-      "run": "/tmp/modes-b-verified/blow_it_up-followup-120x36-none",
       "default": [
         "Patch"
       ],
@@ -80,7 +93,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/blow_it_up-followup-120x36-none"
+      "resume_run": "/tmp/modes-b-final-clean-resume/blow_it_up-followup-120x36-none",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "blow_it_up-followup-120x36-rate",
@@ -89,11 +104,14 @@
       "size": "120x36",
       "followup": true,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 66,
+      "run": "/tmp/modes-b-final-verified/blow_it_up-followup-120x36-rate",
+      "expected_headline": "Blow it up tested the plan",
+      "source": "0db3c904806c8b5583867c2ba152c0d7f192e3c9",
+      "binary_sha256": "43e56c4705faf286fa34fcf71ed21d9735f73ab261a69134ff3b02cd50389659",
+      "provider_sha256": "8740eff792f5e1a4684679a58c2eb530496e5eb2f6a2213d9e0e5559777b4f0e",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 60,
       "complete": true,
-      "run": "/tmp/modes-b-verified/blow_it_up-followup-120x36-rate",
       "default": [
         "Patch"
       ],
@@ -108,7 +126,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/blow_it_up-followup-120x36-rate"
+      "resume_run": "/tmp/modes-b-final-clean-resume/blow_it_up-followup-120x36-rate",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "blow_it_up-followup-80x24-cancel",
@@ -117,11 +137,14 @@
       "size": "80x24",
       "followup": true,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 38,
+      "run": "/tmp/modes-b-final-verified/blow_it_up-followup-80x24-cancel",
+      "expected_headline": "blow it up \u00b7 Stopped",
+      "source": "0db3c904806c8b5583867c2ba152c0d7f192e3c9",
+      "binary_sha256": "43e56c4705faf286fa34fcf71ed21d9735f73ab261a69134ff3b02cd50389659",
+      "provider_sha256": "8740eff792f5e1a4684679a58c2eb530496e5eb2f6a2213d9e0e5559777b4f0e",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 33,
       "complete": true,
-      "run": "/tmp/modes-b-verified/blow_it_up-followup-80x24-cancel",
       "default": [
         "Rematch"
       ],
@@ -134,7 +157,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/blow_it_up-followup-80x24-cancel"
+      "resume_run": "/tmp/modes-b-final-clean-resume/blow_it_up-followup-80x24-cancel",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "blow_it_up-followup-80x24-format",
@@ -143,11 +168,14 @@
       "size": "80x24",
       "followup": true,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 53,
+      "run": "/tmp/modes-b-final-verified/blow_it_up-followup-80x24-format",
+      "expected_headline": "Blow it up tested the plan",
+      "source": "0db3c904806c8b5583867c2ba152c0d7f192e3c9",
+      "binary_sha256": "43e56c4705faf286fa34fcf71ed21d9735f73ab261a69134ff3b02cd50389659",
+      "provider_sha256": "8740eff792f5e1a4684679a58c2eb530496e5eb2f6a2213d9e0e5559777b4f0e",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 43,
       "complete": true,
-      "run": "/tmp/modes-b-verified/blow_it_up-followup-80x24-format",
       "default": [
         "Patch"
       ],
@@ -162,7 +190,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/blow_it_up-followup-80x24-format"
+      "resume_run": "/tmp/modes-b-final-clean-resume/blow_it_up-followup-80x24-format",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "blow_it_up-followup-80x24-none",
@@ -171,11 +201,14 @@
       "size": "80x24",
       "followup": true,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 53,
+      "run": "/tmp/modes-b-final-verified/blow_it_up-followup-80x24-none",
+      "expected_headline": "Blow it up tested the plan",
+      "source": "0db3c904806c8b5583867c2ba152c0d7f192e3c9",
+      "binary_sha256": "43e56c4705faf286fa34fcf71ed21d9735f73ab261a69134ff3b02cd50389659",
+      "provider_sha256": "8740eff792f5e1a4684679a58c2eb530496e5eb2f6a2213d9e0e5559777b4f0e",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 43,
       "complete": true,
-      "run": "/tmp/modes-b-verified/blow_it_up-followup-80x24-none",
       "default": [
         "Patch"
       ],
@@ -190,7 +223,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/blow_it_up-followup-80x24-none"
+      "resume_run": "/tmp/modes-b-final-clean-resume/blow_it_up-followup-80x24-none",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "blow_it_up-followup-80x24-rate",
@@ -199,11 +234,14 @@
       "size": "80x24",
       "followup": true,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 66,
+      "run": "/tmp/modes-b-final-verified/blow_it_up-followup-80x24-rate",
+      "expected_headline": "Blow it up tested the plan",
+      "source": "0db3c904806c8b5583867c2ba152c0d7f192e3c9",
+      "binary_sha256": "43e56c4705faf286fa34fcf71ed21d9735f73ab261a69134ff3b02cd50389659",
+      "provider_sha256": "8740eff792f5e1a4684679a58c2eb530496e5eb2f6a2213d9e0e5559777b4f0e",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 58,
       "complete": true,
-      "run": "/tmp/modes-b-verified/blow_it_up-followup-80x24-rate",
       "default": [
         "Patch"
       ],
@@ -218,7 +256,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/blow_it_up-followup-80x24-rate"
+      "resume_run": "/tmp/modes-b-final-clean-resume/blow_it_up-followup-80x24-rate",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "blow_it_up-standalone-120x36-cancel",
@@ -227,11 +267,14 @@
       "size": "120x36",
       "followup": false,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 27,
+      "run": "/tmp/modes-b-final-verified/blow_it_up-standalone-120x36-cancel",
+      "expected_headline": "blow it up \u00b7 Stopped",
+      "source": "0db3c904806c8b5583867c2ba152c0d7f192e3c9",
+      "binary_sha256": "43e56c4705faf286fa34fcf71ed21d9735f73ab261a69134ff3b02cd50389659",
+      "provider_sha256": "8740eff792f5e1a4684679a58c2eb530496e5eb2f6a2213d9e0e5559777b4f0e",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 26,
       "complete": true,
-      "run": "/tmp/modes-b-verified/blow_it_up-standalone-120x36-cancel",
       "default": [
         "Rematch"
       ],
@@ -243,7 +286,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/blow_it_up-standalone-120x36-cancel"
+      "resume_run": "/tmp/modes-b-final-clean-resume/blow_it_up-standalone-120x36-cancel",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "blow_it_up-standalone-120x36-format",
@@ -252,11 +297,14 @@
       "size": "120x36",
       "followup": false,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 40,
+      "run": "/tmp/modes-b-final-verified/blow_it_up-standalone-120x36-format",
+      "expected_headline": "Blow it up tested the plan",
+      "source": "0db3c904806c8b5583867c2ba152c0d7f192e3c9",
+      "binary_sha256": "43e56c4705faf286fa34fcf71ed21d9735f73ab261a69134ff3b02cd50389659",
+      "provider_sha256": "8740eff792f5e1a4684679a58c2eb530496e5eb2f6a2213d9e0e5559777b4f0e",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 36,
       "complete": true,
-      "run": "/tmp/modes-b-verified/blow_it_up-standalone-120x36-format",
       "default": [
         "Patch"
       ],
@@ -270,7 +318,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/blow_it_up-standalone-120x36-format"
+      "resume_run": "/tmp/modes-b-final-clean-resume/blow_it_up-standalone-120x36-format",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "blow_it_up-standalone-120x36-none",
@@ -279,11 +329,14 @@
       "size": "120x36",
       "followup": false,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 40,
+      "run": "/tmp/modes-b-final-verified/blow_it_up-standalone-120x36-none",
+      "expected_headline": "Blow it up tested the plan",
+      "source": "0db3c904806c8b5583867c2ba152c0d7f192e3c9",
+      "binary_sha256": "43e56c4705faf286fa34fcf71ed21d9735f73ab261a69134ff3b02cd50389659",
+      "provider_sha256": "8740eff792f5e1a4684679a58c2eb530496e5eb2f6a2213d9e0e5559777b4f0e",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 35,
       "complete": true,
-      "run": "/tmp/modes-b-verified/blow_it_up-standalone-120x36-none",
       "default": [
         "Patch"
       ],
@@ -297,7 +350,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/blow_it_up-standalone-120x36-none"
+      "resume_run": "/tmp/modes-b-final-clean-resume/blow_it_up-standalone-120x36-none",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "blow_it_up-standalone-120x36-rate",
@@ -306,11 +361,14 @@
       "size": "120x36",
       "followup": false,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 56,
+      "run": "/tmp/modes-b-final-verified/blow_it_up-standalone-120x36-rate",
+      "expected_headline": "Blow it up tested the plan",
+      "source": "0db3c904806c8b5583867c2ba152c0d7f192e3c9",
+      "binary_sha256": "43e56c4705faf286fa34fcf71ed21d9735f73ab261a69134ff3b02cd50389659",
+      "provider_sha256": "8740eff792f5e1a4684679a58c2eb530496e5eb2f6a2213d9e0e5559777b4f0e",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 52,
       "complete": true,
-      "run": "/tmp/modes-b-verified/blow_it_up-standalone-120x36-rate",
       "default": [
         "Patch"
       ],
@@ -324,7 +382,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/blow_it_up-standalone-120x36-rate"
+      "resume_run": "/tmp/modes-b-final-clean-resume/blow_it_up-standalone-120x36-rate",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "blow_it_up-standalone-80x24-cancel",
@@ -333,11 +393,14 @@
       "size": "80x24",
       "followup": false,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 27,
+      "run": "/tmp/modes-b-final-verified/blow_it_up-standalone-80x24-cancel",
+      "expected_headline": "blow it up \u00b7 Stopped",
+      "source": "0db3c904806c8b5583867c2ba152c0d7f192e3c9",
+      "binary_sha256": "43e56c4705faf286fa34fcf71ed21d9735f73ab261a69134ff3b02cd50389659",
+      "provider_sha256": "8740eff792f5e1a4684679a58c2eb530496e5eb2f6a2213d9e0e5559777b4f0e",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 26,
       "complete": true,
-      "run": "/tmp/modes-b-verified/blow_it_up-standalone-80x24-cancel",
       "default": [
         "Rematch"
       ],
@@ -349,7 +412,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/blow_it_up-standalone-80x24-cancel"
+      "resume_run": "/tmp/modes-b-final-clean-resume/blow_it_up-standalone-80x24-cancel",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "blow_it_up-standalone-80x24-format",
@@ -358,11 +423,14 @@
       "size": "80x24",
       "followup": false,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 39,
+      "run": "/tmp/modes-b-final-verified/blow_it_up-standalone-80x24-format",
+      "expected_headline": "Blow it up tested the plan",
+      "source": "0db3c904806c8b5583867c2ba152c0d7f192e3c9",
+      "binary_sha256": "43e56c4705faf286fa34fcf71ed21d9735f73ab261a69134ff3b02cd50389659",
+      "provider_sha256": "8740eff792f5e1a4684679a58c2eb530496e5eb2f6a2213d9e0e5559777b4f0e",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 35,
       "complete": true,
-      "run": "/tmp/modes-b-verified/blow_it_up-standalone-80x24-format",
       "default": [
         "Patch"
       ],
@@ -376,7 +444,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/blow_it_up-standalone-80x24-format"
+      "resume_run": "/tmp/modes-b-final-clean-resume/blow_it_up-standalone-80x24-format",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "blow_it_up-standalone-80x24-none",
@@ -385,11 +455,14 @@
       "size": "80x24",
       "followup": false,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 41,
+      "run": "/tmp/modes-b-final-verified/blow_it_up-standalone-80x24-none",
+      "expected_headline": "Blow it up tested the plan",
+      "source": "0db3c904806c8b5583867c2ba152c0d7f192e3c9",
+      "binary_sha256": "43e56c4705faf286fa34fcf71ed21d9735f73ab261a69134ff3b02cd50389659",
+      "provider_sha256": "8740eff792f5e1a4684679a58c2eb530496e5eb2f6a2213d9e0e5559777b4f0e",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 36,
       "complete": true,
-      "run": "/tmp/modes-b-verified/blow_it_up-standalone-80x24-none",
       "default": [
         "Patch"
       ],
@@ -403,7 +476,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/blow_it_up-standalone-80x24-none"
+      "resume_run": "/tmp/modes-b-final-clean-resume/blow_it_up-standalone-80x24-none",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "blow_it_up-standalone-80x24-rate",
@@ -412,11 +487,14 @@
       "size": "80x24",
       "followup": false,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 56,
+      "run": "/tmp/modes-b-final-verified/blow_it_up-standalone-80x24-rate",
+      "expected_headline": "Blow it up tested the plan",
+      "source": "0db3c904806c8b5583867c2ba152c0d7f192e3c9",
+      "binary_sha256": "43e56c4705faf286fa34fcf71ed21d9735f73ab261a69134ff3b02cd50389659",
+      "provider_sha256": "8740eff792f5e1a4684679a58c2eb530496e5eb2f6a2213d9e0e5559777b4f0e",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 54,
       "complete": true,
-      "run": "/tmp/modes-b-verified/blow_it_up-standalone-80x24-rate",
       "default": [
         "Patch"
       ],
@@ -430,7 +508,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/blow_it_up-standalone-80x24-rate"
+      "resume_run": "/tmp/modes-b-final-clean-resume/blow_it_up-standalone-80x24-rate",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "census-standalone-120x36-cancel",
@@ -439,11 +519,14 @@
       "size": "120x36",
       "followup": false,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 32,
+      "run": "/tmp/modes-b-final-verified/census-standalone-120x36-cancel",
+      "expected_headline": "census \u00b7 Stopped",
+      "source": "0db3c904806c8b5583867c2ba152c0d7f192e3c9",
+      "binary_sha256": "43e56c4705faf286fa34fcf71ed21d9735f73ab261a69134ff3b02cd50389659",
+      "provider_sha256": "8740eff792f5e1a4684679a58c2eb530496e5eb2f6a2213d9e0e5559777b4f0e",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 34,
       "complete": true,
-      "run": "/tmp/modes-b-verified/census-standalone-120x36-cancel",
       "default": [
         "Leave"
       ],
@@ -455,7 +538,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/census-standalone-120x36-cancel"
+      "resume_run": "/tmp/modes-b-final-clean-resume/census-standalone-120x36-cancel",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "census-standalone-120x36-format",
@@ -464,11 +549,14 @@
       "size": "120x36",
       "followup": false,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 62,
+      "run": "/tmp/modes-b-final-verified/census-standalone-120x36-format",
+      "expected_headline": "census \u00b7 Complete",
+      "source": "0db3c904806c8b5583867c2ba152c0d7f192e3c9",
+      "binary_sha256": "43e56c4705faf286fa34fcf71ed21d9735f73ab261a69134ff3b02cd50389659",
+      "provider_sha256": "8740eff792f5e1a4684679a58c2eb530496e5eb2f6a2213d9e0e5559777b4f0e",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 54,
       "complete": true,
-      "run": "/tmp/modes-b-verified/census-standalone-120x36-format",
       "default": [
         "Read"
       ],
@@ -482,7 +570,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/census-standalone-120x36-format"
+      "resume_run": "/tmp/modes-b-final-clean-resume/census-standalone-120x36-format",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "census-standalone-120x36-none",
@@ -491,11 +581,14 @@
       "size": "120x36",
       "followup": false,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 61,
+      "run": "/tmp/modes-b-final-verified/census-standalone-120x36-none",
+      "expected_headline": "census \u00b7 Complete",
+      "source": "0db3c904806c8b5583867c2ba152c0d7f192e3c9",
+      "binary_sha256": "43e56c4705faf286fa34fcf71ed21d9735f73ab261a69134ff3b02cd50389659",
+      "provider_sha256": "8740eff792f5e1a4684679a58c2eb530496e5eb2f6a2213d9e0e5559777b4f0e",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 54,
       "complete": true,
-      "run": "/tmp/modes-b-verified/census-standalone-120x36-none",
       "default": [
         "Read"
       ],
@@ -509,7 +602,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/census-standalone-120x36-none"
+      "resume_run": "/tmp/modes-b-final-clean-resume/census-standalone-120x36-none",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "census-standalone-120x36-rate",
@@ -518,12 +613,14 @@
       "size": "120x36",
       "followup": false,
       "exit": 0,
-      "recheck": true,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 96,
+      "run": "/tmp/modes-b-final-verified/census-standalone-120x36-rate",
+      "expected_headline": "census \u00b7 Complete",
+      "source": "0db3c904806c8b5583867c2ba152c0d7f192e3c9",
+      "binary_sha256": "43e56c4705faf286fa34fcf71ed21d9735f73ab261a69134ff3b02cd50389659",
+      "provider_sha256": "8740eff792f5e1a4684679a58c2eb530496e5eb2f6a2213d9e0e5559777b4f0e",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 86,
       "complete": true,
-      "run": "/tmp/modes-b-rechecks/census-standalone-120x36-rate",
       "default": [
         "Read"
       ],
@@ -537,7 +634,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/census-standalone-120x36-rate"
+      "resume_run": "/tmp/modes-b-final-clean-resume/census-standalone-120x36-rate",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "census-standalone-80x24-cancel",
@@ -546,11 +645,14 @@
       "size": "80x24",
       "followup": false,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 33,
+      "run": "/tmp/modes-b-final-verified/census-standalone-80x24-cancel",
+      "expected_headline": "census \u00b7 Stopped",
+      "source": "0db3c904806c8b5583867c2ba152c0d7f192e3c9",
+      "binary_sha256": "43e56c4705faf286fa34fcf71ed21d9735f73ab261a69134ff3b02cd50389659",
+      "provider_sha256": "8740eff792f5e1a4684679a58c2eb530496e5eb2f6a2213d9e0e5559777b4f0e",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 34,
       "complete": true,
-      "run": "/tmp/modes-b-verified/census-standalone-80x24-cancel",
       "default": [
         "Leave"
       ],
@@ -562,7 +664,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/census-standalone-80x24-cancel"
+      "resume_run": "/tmp/modes-b-final-clean-resume/census-standalone-80x24-cancel",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "census-standalone-80x24-format",
@@ -571,11 +675,14 @@
       "size": "80x24",
       "followup": false,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 65,
+      "run": "/tmp/modes-b-final-verified/census-standalone-80x24-format",
+      "expected_headline": "census \u00b7 Complete",
+      "source": "0db3c904806c8b5583867c2ba152c0d7f192e3c9",
+      "binary_sha256": "43e56c4705faf286fa34fcf71ed21d9735f73ab261a69134ff3b02cd50389659",
+      "provider_sha256": "8740eff792f5e1a4684679a58c2eb530496e5eb2f6a2213d9e0e5559777b4f0e",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 56,
       "complete": true,
-      "run": "/tmp/modes-b-verified/census-standalone-80x24-format",
       "default": [
         "Read"
       ],
@@ -589,7 +696,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/census-standalone-80x24-format"
+      "resume_run": "/tmp/modes-b-final-clean-resume/census-standalone-80x24-format",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "census-standalone-80x24-none",
@@ -598,11 +707,14 @@
       "size": "80x24",
       "followup": false,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 66,
+      "run": "/tmp/modes-b-final-verified/census-standalone-80x24-none",
+      "expected_headline": "census \u00b7 Complete",
+      "source": "0db3c904806c8b5583867c2ba152c0d7f192e3c9",
+      "binary_sha256": "43e56c4705faf286fa34fcf71ed21d9735f73ab261a69134ff3b02cd50389659",
+      "provider_sha256": "8740eff792f5e1a4684679a58c2eb530496e5eb2f6a2213d9e0e5559777b4f0e",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 57,
       "complete": true,
-      "run": "/tmp/modes-b-verified/census-standalone-80x24-none",
       "default": [
         "Read"
       ],
@@ -616,7 +728,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/census-standalone-80x24-none"
+      "resume_run": "/tmp/modes-b-final-clean-resume/census-standalone-80x24-none",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "census-standalone-80x24-rate",
@@ -625,12 +739,14 @@
       "size": "80x24",
       "followup": false,
       "exit": 0,
-      "recheck": true,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 99,
+      "run": "/tmp/modes-b-final-verified/census-standalone-80x24-rate",
+      "expected_headline": "census \u00b7 Complete",
+      "source": "0db3c904806c8b5583867c2ba152c0d7f192e3c9",
+      "binary_sha256": "43e56c4705faf286fa34fcf71ed21d9735f73ab261a69134ff3b02cd50389659",
+      "provider_sha256": "8740eff792f5e1a4684679a58c2eb530496e5eb2f6a2213d9e0e5559777b4f0e",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 89,
       "complete": true,
-      "run": "/tmp/modes-b-rechecks/census-standalone-80x24-rate",
       "default": [
         "Read"
       ],
@@ -644,7 +760,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/census-standalone-80x24-rate"
+      "resume_run": "/tmp/modes-b-final-clean-resume/census-standalone-80x24-rate",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "grill-followup-120x36-cancel",
@@ -653,11 +771,14 @@
       "size": "120x36",
       "followup": true,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 35,
+      "run": "/tmp/modes-b-final-verified/grill-followup-120x36-cancel",
+      "expected_headline": "grill \u00b7 Stopped",
+      "source": "0db3c904806c8b5583867c2ba152c0d7f192e3c9",
+      "binary_sha256": "43e56c4705faf286fa34fcf71ed21d9735f73ab261a69134ff3b02cd50389659",
+      "provider_sha256": "8740eff792f5e1a4684679a58c2eb530496e5eb2f6a2213d9e0e5559777b4f0e",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 34,
       "complete": true,
-      "run": "/tmp/modes-b-verified/grill-followup-120x36-cancel",
       "default": [
         "Rematch"
       ],
@@ -670,7 +791,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/grill-followup-120x36-cancel"
+      "resume_run": "/tmp/modes-b-final-clean-resume/grill-followup-120x36-cancel",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "grill-followup-120x36-format",
@@ -679,11 +802,14 @@
       "size": "120x36",
       "followup": true,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 53,
+      "run": "/tmp/modes-b-final-verified/grill-followup-120x36-format",
+      "expected_headline": "grill \u00b7 Complete",
+      "source": "0db3c904806c8b5583867c2ba152c0d7f192e3c9",
+      "binary_sha256": "43e56c4705faf286fa34fcf71ed21d9735f73ab261a69134ff3b02cd50389659",
+      "provider_sha256": "8740eff792f5e1a4684679a58c2eb530496e5eb2f6a2213d9e0e5559777b4f0e",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 50,
       "complete": true,
-      "run": "/tmp/modes-b-verified/grill-followup-120x36-format",
       "default": [
         "BlowUp"
       ],
@@ -698,7 +824,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/grill-followup-120x36-format"
+      "resume_run": "/tmp/modes-b-final-clean-resume/grill-followup-120x36-format",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "grill-followup-120x36-none",
@@ -707,11 +835,14 @@
       "size": "120x36",
       "followup": true,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 56,
+      "run": "/tmp/modes-b-final-verified/grill-followup-120x36-none",
+      "expected_headline": "grill \u00b7 Complete",
+      "source": "0db3c904806c8b5583867c2ba152c0d7f192e3c9",
+      "binary_sha256": "43e56c4705faf286fa34fcf71ed21d9735f73ab261a69134ff3b02cd50389659",
+      "provider_sha256": "8740eff792f5e1a4684679a58c2eb530496e5eb2f6a2213d9e0e5559777b4f0e",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 53,
       "complete": true,
-      "run": "/tmp/modes-b-verified/grill-followup-120x36-none",
       "default": [
         "BlowUp"
       ],
@@ -726,7 +857,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/grill-followup-120x36-none"
+      "resume_run": "/tmp/modes-b-final-clean-resume/grill-followup-120x36-none",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "grill-followup-120x36-rate",
@@ -735,11 +868,14 @@
       "size": "120x36",
       "followup": true,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 71,
+      "run": "/tmp/modes-b-final-verified/grill-followup-120x36-rate",
+      "expected_headline": "grill \u00b7 Complete",
+      "source": "0db3c904806c8b5583867c2ba152c0d7f192e3c9",
+      "binary_sha256": "43e56c4705faf286fa34fcf71ed21d9735f73ab261a69134ff3b02cd50389659",
+      "provider_sha256": "8740eff792f5e1a4684679a58c2eb530496e5eb2f6a2213d9e0e5559777b4f0e",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 69,
       "complete": true,
-      "run": "/tmp/modes-b-verified/grill-followup-120x36-rate",
       "default": [
         "BlowUp"
       ],
@@ -754,7 +890,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/grill-followup-120x36-rate"
+      "resume_run": "/tmp/modes-b-final-clean-resume/grill-followup-120x36-rate",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "grill-followup-80x24-cancel",
@@ -763,11 +901,14 @@
       "size": "80x24",
       "followup": true,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 39,
+      "run": "/tmp/modes-b-final-verified/grill-followup-80x24-cancel",
+      "expected_headline": "grill \u00b7 Stopped",
+      "source": "0db3c904806c8b5583867c2ba152c0d7f192e3c9",
+      "binary_sha256": "43e56c4705faf286fa34fcf71ed21d9735f73ab261a69134ff3b02cd50389659",
+      "provider_sha256": "8740eff792f5e1a4684679a58c2eb530496e5eb2f6a2213d9e0e5559777b4f0e",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 34,
       "complete": true,
-      "run": "/tmp/modes-b-verified/grill-followup-80x24-cancel",
       "default": [
         "Rematch"
       ],
@@ -780,7 +921,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/grill-followup-80x24-cancel"
+      "resume_run": "/tmp/modes-b-final-clean-resume/grill-followup-80x24-cancel",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "grill-followup-80x24-format",
@@ -789,11 +932,14 @@
       "size": "80x24",
       "followup": true,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 60,
+      "run": "/tmp/modes-b-final-verified/grill-followup-80x24-format",
+      "expected_headline": "grill \u00b7 Complete",
+      "source": "0db3c904806c8b5583867c2ba152c0d7f192e3c9",
+      "binary_sha256": "43e56c4705faf286fa34fcf71ed21d9735f73ab261a69134ff3b02cd50389659",
+      "provider_sha256": "8740eff792f5e1a4684679a58c2eb530496e5eb2f6a2213d9e0e5559777b4f0e",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 51,
       "complete": true,
-      "run": "/tmp/modes-b-verified/grill-followup-80x24-format",
       "default": [
         "BlowUp"
       ],
@@ -808,7 +954,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/grill-followup-80x24-format"
+      "resume_run": "/tmp/modes-b-final-clean-resume/grill-followup-80x24-format",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "grill-followup-80x24-none",
@@ -817,11 +965,14 @@
       "size": "80x24",
       "followup": true,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 62,
+      "run": "/tmp/modes-b-final-verified/grill-followup-80x24-none",
+      "expected_headline": "grill \u00b7 Complete",
+      "source": "0db3c904806c8b5583867c2ba152c0d7f192e3c9",
+      "binary_sha256": "43e56c4705faf286fa34fcf71ed21d9735f73ab261a69134ff3b02cd50389659",
+      "provider_sha256": "8740eff792f5e1a4684679a58c2eb530496e5eb2f6a2213d9e0e5559777b4f0e",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 55,
       "complete": true,
-      "run": "/tmp/modes-b-verified/grill-followup-80x24-none",
       "default": [
         "BlowUp"
       ],
@@ -836,7 +987,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/grill-followup-80x24-none"
+      "resume_run": "/tmp/modes-b-final-clean-resume/grill-followup-80x24-none",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "grill-followup-80x24-rate",
@@ -845,26 +998,31 @@
       "size": "80x24",
       "followup": true,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 56,
+      "run": "/tmp/modes-b-final-verified/grill-followup-80x24-rate",
+      "expected_headline": "grill \u00b7 Complete",
+      "source": "0db3c904806c8b5583867c2ba152c0d7f192e3c9",
+      "binary_sha256": "43e56c4705faf286fa34fcf71ed21d9735f73ab261a69134ff3b02cd50389659",
+      "provider_sha256": "8740eff792f5e1a4684679a58c2eb530496e5eb2f6a2213d9e0e5559777b4f0e",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 66,
       "complete": true,
-      "run": "/tmp/modes-b-verified/grill-followup-80x24-rate",
       "default": [
-        "Rematch"
+        "BlowUp"
       ],
-      "faulted_calls": 8,
+      "faulted_calls": 16,
       "documents": [
         "squad-export.md",
-        "cross-examine-the-cu-partial-1.md",
-        "keep-jobs-in-a-bound-1-partial-grilled.md",
+        "cross-examine-the-cu-1.md",
+        "keep-jobs-in-a-bound-1-grilled.md",
         "keep-jobs-in-a-bound-1.md"
       ],
       "clean_quit_exit": 0,
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/grill-followup-80x24-rate"
+      "resume_run": "/tmp/modes-b-final-clean-resume/grill-followup-80x24-rate",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "grill-standalone-120x36-cancel",
@@ -873,11 +1031,14 @@
       "size": "120x36",
       "followup": false,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 30,
+      "run": "/tmp/modes-b-final-verified/grill-standalone-120x36-cancel",
+      "expected_headline": "grill \u00b7 Stopped",
+      "source": "0db3c904806c8b5583867c2ba152c0d7f192e3c9",
+      "binary_sha256": "43e56c4705faf286fa34fcf71ed21d9735f73ab261a69134ff3b02cd50389659",
+      "provider_sha256": "8740eff792f5e1a4684679a58c2eb530496e5eb2f6a2213d9e0e5559777b4f0e",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 28,
       "complete": true,
-      "run": "/tmp/modes-b-verified/grill-standalone-120x36-cancel",
       "default": [
         "Rematch"
       ],
@@ -889,7 +1050,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/grill-standalone-120x36-cancel"
+      "resume_run": "/tmp/modes-b-final-clean-resume/grill-standalone-120x36-cancel",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "grill-standalone-120x36-format",
@@ -898,11 +1061,14 @@
       "size": "120x36",
       "followup": false,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 46,
+      "run": "/tmp/modes-b-final-verified/grill-standalone-120x36-format",
+      "expected_headline": "grill \u00b7 Failed",
+      "source": "0db3c904806c8b5583867c2ba152c0d7f192e3c9",
+      "binary_sha256": "43e56c4705faf286fa34fcf71ed21d9735f73ab261a69134ff3b02cd50389659",
+      "provider_sha256": "8740eff792f5e1a4684679a58c2eb530496e5eb2f6a2213d9e0e5559777b4f0e",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 43,
       "complete": true,
-      "run": "/tmp/modes-b-verified/grill-standalone-120x36-format",
       "default": [
         "Rematch"
       ],
@@ -916,7 +1082,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/grill-standalone-120x36-format"
+      "resume_run": "/tmp/modes-b-final-clean-resume/grill-standalone-120x36-format",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "grill-standalone-120x36-none",
@@ -925,11 +1093,14 @@
       "size": "120x36",
       "followup": false,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 51,
+      "run": "/tmp/modes-b-final-verified/grill-standalone-120x36-none",
+      "expected_headline": "grill \u00b7 Complete",
+      "source": "0db3c904806c8b5583867c2ba152c0d7f192e3c9",
+      "binary_sha256": "43e56c4705faf286fa34fcf71ed21d9735f73ab261a69134ff3b02cd50389659",
+      "provider_sha256": "8740eff792f5e1a4684679a58c2eb530496e5eb2f6a2213d9e0e5559777b4f0e",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 54,
       "complete": true,
-      "run": "/tmp/modes-b-verified/grill-standalone-120x36-none",
       "default": [
         "BlowUp"
       ],
@@ -943,7 +1114,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/grill-standalone-120x36-none"
+      "resume_run": "/tmp/modes-b-final-clean-resume/grill-standalone-120x36-none",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "grill-standalone-120x36-rate",
@@ -952,11 +1125,14 @@
       "size": "120x36",
       "followup": false,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 58,
+      "run": "/tmp/modes-b-final-verified/grill-standalone-120x36-rate",
+      "expected_headline": "grill \u00b7 Complete",
+      "source": "0db3c904806c8b5583867c2ba152c0d7f192e3c9",
+      "binary_sha256": "43e56c4705faf286fa34fcf71ed21d9735f73ab261a69134ff3b02cd50389659",
+      "provider_sha256": "8740eff792f5e1a4684679a58c2eb530496e5eb2f6a2213d9e0e5559777b4f0e",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 57,
       "complete": true,
-      "run": "/tmp/modes-b-verified/grill-standalone-120x36-rate",
       "default": [
         "BlowUp"
       ],
@@ -970,7 +1146,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/grill-standalone-120x36-rate"
+      "resume_run": "/tmp/modes-b-final-clean-resume/grill-standalone-120x36-rate",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "grill-standalone-80x24-cancel",
@@ -979,11 +1157,14 @@
       "size": "80x24",
       "followup": false,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 29,
+      "run": "/tmp/modes-b-final-verified/grill-standalone-80x24-cancel",
+      "expected_headline": "grill \u00b7 Stopped",
+      "source": "0db3c904806c8b5583867c2ba152c0d7f192e3c9",
+      "binary_sha256": "43e56c4705faf286fa34fcf71ed21d9735f73ab261a69134ff3b02cd50389659",
+      "provider_sha256": "8740eff792f5e1a4684679a58c2eb530496e5eb2f6a2213d9e0e5559777b4f0e",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 28,
       "complete": true,
-      "run": "/tmp/modes-b-verified/grill-standalone-80x24-cancel",
       "default": [
         "Rematch"
       ],
@@ -995,7 +1176,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/grill-standalone-80x24-cancel"
+      "resume_run": "/tmp/modes-b-final-clean-resume/grill-standalone-80x24-cancel",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "grill-standalone-80x24-format",
@@ -1004,11 +1187,14 @@
       "size": "80x24",
       "followup": false,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 47,
+      "run": "/tmp/modes-b-final-verified/grill-standalone-80x24-format",
+      "expected_headline": "grill \u00b7 Failed",
+      "source": "0db3c904806c8b5583867c2ba152c0d7f192e3c9",
+      "binary_sha256": "43e56c4705faf286fa34fcf71ed21d9735f73ab261a69134ff3b02cd50389659",
+      "provider_sha256": "8740eff792f5e1a4684679a58c2eb530496e5eb2f6a2213d9e0e5559777b4f0e",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 43,
       "complete": true,
-      "run": "/tmp/modes-b-verified/grill-standalone-80x24-format",
       "default": [
         "Rematch"
       ],
@@ -1022,7 +1208,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/grill-standalone-80x24-format"
+      "resume_run": "/tmp/modes-b-final-clean-resume/grill-standalone-80x24-format",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "grill-standalone-80x24-none",
@@ -1031,11 +1219,14 @@
       "size": "80x24",
       "followup": false,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 60,
+      "run": "/tmp/modes-b-final-verified/grill-standalone-80x24-none",
+      "expected_headline": "grill \u00b7 Complete",
+      "source": "0db3c904806c8b5583867c2ba152c0d7f192e3c9",
+      "binary_sha256": "43e56c4705faf286fa34fcf71ed21d9735f73ab261a69134ff3b02cd50389659",
+      "provider_sha256": "8740eff792f5e1a4684679a58c2eb530496e5eb2f6a2213d9e0e5559777b4f0e",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 54,
       "complete": true,
-      "run": "/tmp/modes-b-verified/grill-standalone-80x24-none",
       "default": [
         "BlowUp"
       ],
@@ -1049,7 +1240,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/grill-standalone-80x24-none"
+      "resume_run": "/tmp/modes-b-final-clean-resume/grill-standalone-80x24-none",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "grill-standalone-80x24-rate",
@@ -1058,11 +1251,14 @@
       "size": "80x24",
       "followup": false,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 59,
+      "run": "/tmp/modes-b-final-verified/grill-standalone-80x24-rate",
+      "expected_headline": "grill \u00b7 Complete",
+      "source": "0db3c904806c8b5583867c2ba152c0d7f192e3c9",
+      "binary_sha256": "43e56c4705faf286fa34fcf71ed21d9735f73ab261a69134ff3b02cd50389659",
+      "provider_sha256": "8740eff792f5e1a4684679a58c2eb530496e5eb2f6a2213d9e0e5559777b4f0e",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 57,
       "complete": true,
-      "run": "/tmp/modes-b-verified/grill-standalone-80x24-rate",
       "default": [
         "BlowUp"
       ],
@@ -1076,7 +1272,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/grill-standalone-80x24-rate"
+      "resume_run": "/tmp/modes-b-final-clean-resume/grill-standalone-80x24-rate",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "negative_nancy-followup-120x36-cancel",
@@ -1085,11 +1283,14 @@
       "size": "120x36",
       "followup": true,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 37,
+      "run": "/tmp/modes-b-final-verified/negative_nancy-followup-120x36-cancel",
+      "expected_headline": "negative nancy \u00b7 Stopped",
+      "source": "0db3c904806c8b5583867c2ba152c0d7f192e3c9",
+      "binary_sha256": "43e56c4705faf286fa34fcf71ed21d9735f73ab261a69134ff3b02cd50389659",
+      "provider_sha256": "8740eff792f5e1a4684679a58c2eb530496e5eb2f6a2213d9e0e5559777b4f0e",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 36,
       "complete": true,
-      "run": "/tmp/modes-b-verified/negative_nancy-followup-120x36-cancel",
       "default": [
         "Rematch"
       ],
@@ -1102,7 +1303,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/negative_nancy-followup-120x36-cancel"
+      "resume_run": "/tmp/modes-b-final-clean-resume/negative_nancy-followup-120x36-cancel",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "negative_nancy-followup-120x36-format",
@@ -1111,11 +1314,14 @@
       "size": "120x36",
       "followup": true,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 66,
+      "run": "/tmp/modes-b-final-verified/negative_nancy-followup-120x36-format",
+      "expected_headline": "Negative Nancy revised and tested the plan",
+      "source": "0db3c904806c8b5583867c2ba152c0d7f192e3c9",
+      "binary_sha256": "43e56c4705faf286fa34fcf71ed21d9735f73ab261a69134ff3b02cd50389659",
+      "provider_sha256": "8740eff792f5e1a4684679a58c2eb530496e5eb2f6a2213d9e0e5559777b4f0e",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 47,
       "complete": true,
-      "run": "/tmp/modes-b-verified/negative_nancy-followup-120x36-format",
       "default": [
         "Prd"
       ],
@@ -1130,7 +1336,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/negative_nancy-followup-120x36-format"
+      "resume_run": "/tmp/modes-b-final-clean-resume/negative_nancy-followup-120x36-format",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "negative_nancy-followup-120x36-none",
@@ -1139,11 +1347,14 @@
       "size": "120x36",
       "followup": true,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 63,
+      "run": "/tmp/modes-b-final-verified/negative_nancy-followup-120x36-none",
+      "expected_headline": "Negative Nancy revised and tested the plan",
+      "source": "0db3c904806c8b5583867c2ba152c0d7f192e3c9",
+      "binary_sha256": "43e56c4705faf286fa34fcf71ed21d9735f73ab261a69134ff3b02cd50389659",
+      "provider_sha256": "8740eff792f5e1a4684679a58c2eb530496e5eb2f6a2213d9e0e5559777b4f0e",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 48,
       "complete": true,
-      "run": "/tmp/modes-b-verified/negative_nancy-followup-120x36-none",
       "default": [
         "Prd"
       ],
@@ -1158,7 +1369,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/negative_nancy-followup-120x36-none"
+      "resume_run": "/tmp/modes-b-final-clean-resume/negative_nancy-followup-120x36-none",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "negative_nancy-followup-120x36-rate",
@@ -1167,26 +1380,31 @@
       "size": "120x36",
       "followup": true,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 113,
+      "run": "/tmp/modes-b-final-verified/negative_nancy-followup-120x36-rate",
+      "expected_headline": "Rate limited (429)",
+      "source": "0db3c904806c8b5583867c2ba152c0d7f192e3c9",
+      "binary_sha256": "43e56c4705faf286fa34fcf71ed21d9735f73ab261a69134ff3b02cd50389659",
+      "provider_sha256": "8740eff792f5e1a4684679a58c2eb530496e5eb2f6a2213d9e0e5559777b4f0e",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 79,
       "complete": true,
-      "run": "/tmp/modes-b-verified/negative_nancy-followup-120x36-rate",
       "default": [
-        "Prd"
+        "Rematch"
       ],
-      "faulted_calls": 48,
+      "faulted_calls": 32,
       "documents": [
         "squad-export.md",
-        "original-question-k-1.md",
-        "keep-jobs-in-a-bound-1-nancy.md",
+        "original-question-k-partial-1.md",
+        "keep-jobs-in-a-bound-1-partial-nancy.md",
         "keep-jobs-in-a-bound-1.md"
       ],
       "clean_quit_exit": 0,
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/negative_nancy-followup-120x36-rate"
+      "resume_run": "/tmp/modes-b-final-clean-resume/negative_nancy-followup-120x36-rate",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "negative_nancy-followup-80x24-cancel",
@@ -1195,11 +1413,14 @@
       "size": "80x24",
       "followup": true,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 43,
+      "run": "/tmp/modes-b-final-verified/negative_nancy-followup-80x24-cancel",
+      "expected_headline": "negative nancy \u00b7 Stopped",
+      "source": "0db3c904806c8b5583867c2ba152c0d7f192e3c9",
+      "binary_sha256": "43e56c4705faf286fa34fcf71ed21d9735f73ab261a69134ff3b02cd50389659",
+      "provider_sha256": "8740eff792f5e1a4684679a58c2eb530496e5eb2f6a2213d9e0e5559777b4f0e",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 34,
       "complete": true,
-      "run": "/tmp/modes-b-verified/negative_nancy-followup-80x24-cancel",
       "default": [
         "Rematch"
       ],
@@ -1212,7 +1433,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/negative_nancy-followup-80x24-cancel"
+      "resume_run": "/tmp/modes-b-final-clean-resume/negative_nancy-followup-80x24-cancel",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "negative_nancy-followup-80x24-format",
@@ -1221,26 +1444,31 @@
       "size": "80x24",
       "followup": true,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 66,
+      "run": "/tmp/modes-b-final-verified/negative_nancy-followup-80x24-format",
+      "expected_headline": "negative nancy \u00b7 Failed",
+      "source": "0db3c904806c8b5583867c2ba152c0d7f192e3c9",
+      "binary_sha256": "43e56c4705faf286fa34fcf71ed21d9735f73ab261a69134ff3b02cd50389659",
+      "provider_sha256": "8740eff792f5e1a4684679a58c2eb530496e5eb2f6a2213d9e0e5559777b4f0e",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 49,
       "complete": true,
-      "run": "/tmp/modes-b-verified/negative_nancy-followup-80x24-format",
       "default": [
-        "Prd"
+        "Rematch"
       ],
-      "faulted_calls": 12,
+      "faulted_calls": 8,
       "documents": [
         "squad-export.md",
-        "original-question-k-1.md",
-        "keep-jobs-in-a-bound-1-nancy.md",
+        "original-question-k-partial-1.md",
+        "keep-jobs-in-a-bound-1-partial-nancy.md",
         "keep-jobs-in-a-bound-1.md"
       ],
       "clean_quit_exit": 0,
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/negative_nancy-followup-80x24-format"
+      "resume_run": "/tmp/modes-b-final-clean-resume/negative_nancy-followup-80x24-format",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "negative_nancy-followup-80x24-none",
@@ -1249,11 +1477,14 @@
       "size": "80x24",
       "followup": true,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 58,
+      "run": "/tmp/modes-b-final-verified/negative_nancy-followup-80x24-none",
+      "expected_headline": "Negative Nancy revised and tested the plan",
+      "source": "0db3c904806c8b5583867c2ba152c0d7f192e3c9",
+      "binary_sha256": "43e56c4705faf286fa34fcf71ed21d9735f73ab261a69134ff3b02cd50389659",
+      "provider_sha256": "8740eff792f5e1a4684679a58c2eb530496e5eb2f6a2213d9e0e5559777b4f0e",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 48,
       "complete": true,
-      "run": "/tmp/modes-b-verified/negative_nancy-followup-80x24-none",
       "default": [
         "Prd"
       ],
@@ -1268,7 +1499,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/negative_nancy-followup-80x24-none"
+      "resume_run": "/tmp/modes-b-final-clean-resume/negative_nancy-followup-80x24-none",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "negative_nancy-followup-80x24-rate",
@@ -1277,11 +1510,14 @@
       "size": "80x24",
       "followup": true,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 117,
+      "run": "/tmp/modes-b-final-verified/negative_nancy-followup-80x24-rate",
+      "expected_headline": "Negative Nancy revised and tested the plan",
+      "source": "0db3c904806c8b5583867c2ba152c0d7f192e3c9",
+      "binary_sha256": "43e56c4705faf286fa34fcf71ed21d9735f73ab261a69134ff3b02cd50389659",
+      "provider_sha256": "8740eff792f5e1a4684679a58c2eb530496e5eb2f6a2213d9e0e5559777b4f0e",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 99,
       "complete": true,
-      "run": "/tmp/modes-b-verified/negative_nancy-followup-80x24-rate",
       "default": [
         "Prd"
       ],
@@ -1296,7 +1532,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/negative_nancy-followup-80x24-rate"
+      "resume_run": "/tmp/modes-b-final-clean-resume/negative_nancy-followup-80x24-rate",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "negative_nancy-standalone-120x36-cancel",
@@ -1305,11 +1543,14 @@
       "size": "120x36",
       "followup": false,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 28,
+      "run": "/tmp/modes-b-final-verified/negative_nancy-standalone-120x36-cancel",
+      "expected_headline": "negative nancy \u00b7 Stopped",
+      "source": "0db3c904806c8b5583867c2ba152c0d7f192e3c9",
+      "binary_sha256": "43e56c4705faf286fa34fcf71ed21d9735f73ab261a69134ff3b02cd50389659",
+      "provider_sha256": "8740eff792f5e1a4684679a58c2eb530496e5eb2f6a2213d9e0e5559777b4f0e",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 27,
       "complete": true,
-      "run": "/tmp/modes-b-verified/negative_nancy-standalone-120x36-cancel",
       "default": [
         "Rematch"
       ],
@@ -1321,7 +1562,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/negative_nancy-standalone-120x36-cancel"
+      "resume_run": "/tmp/modes-b-final-clean-resume/negative_nancy-standalone-120x36-cancel",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "negative_nancy-standalone-120x36-format",
@@ -1330,11 +1573,14 @@
       "size": "120x36",
       "followup": false,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 46,
+      "run": "/tmp/modes-b-final-verified/negative_nancy-standalone-120x36-format",
+      "expected_headline": "negative nancy \u00b7 Failed",
+      "source": "0db3c904806c8b5583867c2ba152c0d7f192e3c9",
+      "binary_sha256": "43e56c4705faf286fa34fcf71ed21d9735f73ab261a69134ff3b02cd50389659",
+      "provider_sha256": "8740eff792f5e1a4684679a58c2eb530496e5eb2f6a2213d9e0e5559777b4f0e",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 39,
       "complete": true,
-      "run": "/tmp/modes-b-verified/negative_nancy-standalone-120x36-format",
       "default": [
         "Rematch"
       ],
@@ -1348,7 +1594,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/negative_nancy-standalone-120x36-format"
+      "resume_run": "/tmp/modes-b-final-clean-resume/negative_nancy-standalone-120x36-format",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "negative_nancy-standalone-120x36-none",
@@ -1357,11 +1605,14 @@
       "size": "120x36",
       "followup": false,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 47,
+      "run": "/tmp/modes-b-final-verified/negative_nancy-standalone-120x36-none",
+      "expected_headline": "Negative Nancy revised and tested the plan",
+      "source": "0db3c904806c8b5583867c2ba152c0d7f192e3c9",
+      "binary_sha256": "43e56c4705faf286fa34fcf71ed21d9735f73ab261a69134ff3b02cd50389659",
+      "provider_sha256": "8740eff792f5e1a4684679a58c2eb530496e5eb2f6a2213d9e0e5559777b4f0e",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 40,
       "complete": true,
-      "run": "/tmp/modes-b-verified/negative_nancy-standalone-120x36-none",
       "default": [
         "Prd"
       ],
@@ -1375,7 +1626,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/negative_nancy-standalone-120x36-none"
+      "resume_run": "/tmp/modes-b-final-clean-resume/negative_nancy-standalone-120x36-none",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "negative_nancy-standalone-120x36-rate",
@@ -1384,11 +1637,14 @@
       "size": "120x36",
       "followup": false,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 75,
+      "run": "/tmp/modes-b-final-verified/negative_nancy-standalone-120x36-rate",
+      "expected_headline": "Rate limited (429)",
+      "source": "0db3c904806c8b5583867c2ba152c0d7f192e3c9",
+      "binary_sha256": "43e56c4705faf286fa34fcf71ed21d9735f73ab261a69134ff3b02cd50389659",
+      "provider_sha256": "8740eff792f5e1a4684679a58c2eb530496e5eb2f6a2213d9e0e5559777b4f0e",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 71,
       "complete": true,
-      "run": "/tmp/modes-b-verified/negative_nancy-standalone-120x36-rate",
       "default": [
         "Rematch"
       ],
@@ -1402,7 +1658,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/negative_nancy-standalone-120x36-rate"
+      "resume_run": "/tmp/modes-b-final-clean-resume/negative_nancy-standalone-120x36-rate",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "negative_nancy-standalone-80x24-cancel",
@@ -1411,11 +1669,14 @@
       "size": "80x24",
       "followup": false,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "run": "/tmp/modes-b-final-verified/negative_nancy-standalone-80x24-cancel",
+      "expected_headline": "negative nancy \u00b7 Stopped",
+      "source": "0db3c904806c8b5583867c2ba152c0d7f192e3c9",
+      "binary_sha256": "43e56c4705faf286fa34fcf71ed21d9735f73ab261a69134ff3b02cd50389659",
+      "provider_sha256": "8740eff792f5e1a4684679a58c2eb530496e5eb2f6a2213d9e0e5559777b4f0e",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
       "screen_count": 27,
       "complete": true,
-      "run": "/tmp/modes-b-verified/negative_nancy-standalone-80x24-cancel",
       "default": [
         "Rematch"
       ],
@@ -1427,7 +1688,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/negative_nancy-standalone-80x24-cancel"
+      "resume_run": "/tmp/modes-b-final-clean-resume/negative_nancy-standalone-80x24-cancel",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "negative_nancy-standalone-80x24-format",
@@ -1436,11 +1699,14 @@
       "size": "80x24",
       "followup": false,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 44,
+      "run": "/tmp/modes-b-final-verified/negative_nancy-standalone-80x24-format",
+      "expected_headline": "negative nancy \u00b7 Failed",
+      "source": "0db3c904806c8b5583867c2ba152c0d7f192e3c9",
+      "binary_sha256": "43e56c4705faf286fa34fcf71ed21d9735f73ab261a69134ff3b02cd50389659",
+      "provider_sha256": "8740eff792f5e1a4684679a58c2eb530496e5eb2f6a2213d9e0e5559777b4f0e",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 39,
       "complete": true,
-      "run": "/tmp/modes-b-verified/negative_nancy-standalone-80x24-format",
       "default": [
         "Rematch"
       ],
@@ -1454,7 +1720,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/negative_nancy-standalone-80x24-format"
+      "resume_run": "/tmp/modes-b-final-clean-resume/negative_nancy-standalone-80x24-format",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "negative_nancy-standalone-80x24-none",
@@ -1463,11 +1731,14 @@
       "size": "80x24",
       "followup": false,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 44,
+      "run": "/tmp/modes-b-final-verified/negative_nancy-standalone-80x24-none",
+      "expected_headline": "Negative Nancy revised and tested the plan",
+      "source": "0db3c904806c8b5583867c2ba152c0d7f192e3c9",
+      "binary_sha256": "43e56c4705faf286fa34fcf71ed21d9735f73ab261a69134ff3b02cd50389659",
+      "provider_sha256": "8740eff792f5e1a4684679a58c2eb530496e5eb2f6a2213d9e0e5559777b4f0e",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 41,
       "complete": true,
-      "run": "/tmp/modes-b-verified/negative_nancy-standalone-80x24-none",
       "default": [
         "Prd"
       ],
@@ -1481,7 +1752,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/negative_nancy-standalone-80x24-none"
+      "resume_run": "/tmp/modes-b-final-clean-resume/negative_nancy-standalone-80x24-none",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "negative_nancy-standalone-80x24-rate",
@@ -1490,11 +1763,14 @@
       "size": "80x24",
       "followup": false,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 76,
+      "run": "/tmp/modes-b-final-verified/negative_nancy-standalone-80x24-rate",
+      "expected_headline": "Rate limited (429)",
+      "source": "0db3c904806c8b5583867c2ba152c0d7f192e3c9",
+      "binary_sha256": "43e56c4705faf286fa34fcf71ed21d9735f73ab261a69134ff3b02cd50389659",
+      "provider_sha256": "8740eff792f5e1a4684679a58c2eb530496e5eb2f6a2213d9e0e5559777b4f0e",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 72,
       "complete": true,
-      "run": "/tmp/modes-b-verified/negative_nancy-standalone-80x24-rate",
       "default": [
         "Rematch"
       ],
@@ -1508,7 +1784,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/negative_nancy-standalone-80x24-rate"
+      "resume_run": "/tmp/modes-b-final-clean-resume/negative_nancy-standalone-80x24-rate",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "rank-standalone-120x36-cancel",
@@ -1517,11 +1795,14 @@
       "size": "120x36",
       "followup": false,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 41,
+      "run": "/tmp/modes-b-rank-final-verified/rank-standalone-120x36-cancel",
+      "expected_headline": "rank \u00b7 Stopped",
+      "source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af",
+      "provider_sha256": "2a9d09d37e3633bc33a4ce4e70d618787e01e5d954e35996e0316cdad90c3a21",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 40,
       "complete": true,
-      "run": "/tmp/modes-b-verified/rank-standalone-120x36-cancel",
       "default": [
         "Rematch"
       ],
@@ -1535,7 +1816,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/rank-standalone-120x36-cancel"
+      "resume_run": "/tmp/modes-b-final-clean-resume/rank-standalone-120x36-cancel",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "rank-standalone-120x36-format",
@@ -1544,11 +1827,14 @@
       "size": "120x36",
       "followup": false,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 48,
+      "run": "/tmp/modes-b-rank-final-verified/rank-standalone-120x36-format",
+      "expected_headline": "rank \u00b7 Complete",
+      "source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af",
+      "provider_sha256": "2a9d09d37e3633bc33a4ce4e70d618787e01e5d954e35996e0316cdad90c3a21",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 44,
       "complete": true,
-      "run": "/tmp/modes-b-verified/rank-standalone-120x36-format",
       "default": [
         "BlowUp"
       ],
@@ -1562,7 +1848,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/rank-standalone-120x36-format"
+      "resume_run": "/tmp/modes-b-final-clean-resume/rank-standalone-120x36-format",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "rank-standalone-120x36-none",
@@ -1571,11 +1859,14 @@
       "size": "120x36",
       "followup": false,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 49,
+      "run": "/tmp/modes-b-rank-final-verified/rank-standalone-120x36-none",
+      "expected_headline": "rank \u00b7 Complete",
+      "source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af",
+      "provider_sha256": "2a9d09d37e3633bc33a4ce4e70d618787e01e5d954e35996e0316cdad90c3a21",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 44,
       "complete": true,
-      "run": "/tmp/modes-b-verified/rank-standalone-120x36-none",
       "default": [
         "BlowUp"
       ],
@@ -1589,7 +1880,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/rank-standalone-120x36-none"
+      "resume_run": "/tmp/modes-b-final-clean-resume/rank-standalone-120x36-none",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "rank-standalone-120x36-rate",
@@ -1598,11 +1891,14 @@
       "size": "120x36",
       "followup": false,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 55,
+      "run": "/tmp/modes-b-rank-final-verified/rank-standalone-120x36-rate",
+      "expected_headline": "rank \u00b7 Complete",
+      "source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af",
+      "provider_sha256": "2a9d09d37e3633bc33a4ce4e70d618787e01e5d954e35996e0316cdad90c3a21",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 51,
       "complete": true,
-      "run": "/tmp/modes-b-verified/rank-standalone-120x36-rate",
       "default": [
         "BlowUp"
       ],
@@ -1616,7 +1912,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/rank-standalone-120x36-rate"
+      "resume_run": "/tmp/modes-b-final-clean-resume/rank-standalone-120x36-rate",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "rank-standalone-80x24-cancel",
@@ -1625,11 +1923,14 @@
       "size": "80x24",
       "followup": false,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 41,
+      "run": "/tmp/modes-b-rank-final-verified/rank-standalone-80x24-cancel",
+      "expected_headline": "rank \u00b7 Stopped",
+      "source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af",
+      "provider_sha256": "2a9d09d37e3633bc33a4ce4e70d618787e01e5d954e35996e0316cdad90c3a21",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 40,
       "complete": true,
-      "run": "/tmp/modes-b-verified/rank-standalone-80x24-cancel",
       "default": [
         "Rematch"
       ],
@@ -1643,7 +1944,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/rank-standalone-80x24-cancel"
+      "resume_run": "/tmp/modes-b-final-clean-resume/rank-standalone-80x24-cancel",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "rank-standalone-80x24-format",
@@ -1652,11 +1955,14 @@
       "size": "80x24",
       "followup": false,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 47,
+      "run": "/tmp/modes-b-rank-final-verified/rank-standalone-80x24-format",
+      "expected_headline": "rank \u00b7 Complete",
+      "source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af",
+      "provider_sha256": "2a9d09d37e3633bc33a4ce4e70d618787e01e5d954e35996e0316cdad90c3a21",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 45,
       "complete": true,
-      "run": "/tmp/modes-b-verified/rank-standalone-80x24-format",
       "default": [
         "BlowUp"
       ],
@@ -1670,7 +1976,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/rank-standalone-80x24-format"
+      "resume_run": "/tmp/modes-b-final-clean-resume/rank-standalone-80x24-format",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "rank-standalone-80x24-none",
@@ -1679,11 +1987,14 @@
       "size": "80x24",
       "followup": false,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 47,
+      "run": "/tmp/modes-b-rank-final-verified/rank-standalone-80x24-none",
+      "expected_headline": "rank \u00b7 Complete",
+      "source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af",
+      "provider_sha256": "2a9d09d37e3633bc33a4ce4e70d618787e01e5d954e35996e0316cdad90c3a21",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 45,
       "complete": true,
-      "run": "/tmp/modes-b-verified/rank-standalone-80x24-none",
       "default": [
         "BlowUp"
       ],
@@ -1697,7 +2008,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/rank-standalone-80x24-none"
+      "resume_run": "/tmp/modes-b-final-clean-resume/rank-standalone-80x24-none",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "rank-standalone-80x24-rate",
@@ -1706,11 +2019,14 @@
       "size": "80x24",
       "followup": false,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 55,
+      "run": "/tmp/modes-b-rank-final-verified/rank-standalone-80x24-rate",
+      "expected_headline": "rank \u00b7 Complete",
+      "source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af",
+      "provider_sha256": "2a9d09d37e3633bc33a4ce4e70d618787e01e5d954e35996e0316cdad90c3a21",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 50,
       "complete": true,
-      "run": "/tmp/modes-b-verified/rank-standalone-80x24-rate",
       "default": [
         "BlowUp"
       ],
@@ -1724,7 +2040,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/rank-standalone-80x24-rate"
+      "resume_run": "/tmp/modes-b-final-clean-resume/rank-standalone-80x24-rate",
+      "resume_source": "82200c1d19620fc9e1b8cf1a55827afbf23fac38",
+      "resume_binary_sha256": "2c4d600c132d4d19201cc41845d89aa558b20b09a9cd8f1b26bb22b7bf06a9af"
     },
     {
       "name": "survey-standalone-120x36-cancel",
@@ -1733,11 +2051,14 @@
       "size": "120x36",
       "followup": false,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 34,
+      "run": "/tmp/modes-b-survey-final-verified/survey-standalone-120x36-cancel",
+      "expected_headline": "survey \u00b7 Stopped",
+      "source": "a15ca87e54ff202aeffff3dd10a1787edbb0a896",
+      "binary_sha256": "002954c35bd65dba9601238350318f1e6eb3acfe3ad8f0737e45ec66ba5b08c9",
+      "provider_sha256": "2a9d09d37e3633bc33a4ce4e70d618787e01e5d954e35996e0316cdad90c3a21",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 33,
       "complete": true,
-      "run": "/tmp/modes-b-verified/survey-standalone-120x36-cancel",
       "default": [
         "Rematch"
       ],
@@ -1749,7 +2070,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/survey-standalone-120x36-cancel"
+      "resume_run": "/tmp/modes-b-survey-clean-resume/survey-standalone-120x36-cancel",
+      "resume_source": "a15ca87e54ff202aeffff3dd10a1787edbb0a896",
+      "resume_binary_sha256": "002954c35bd65dba9601238350318f1e6eb3acfe3ad8f0737e45ec66ba5b08c9"
     },
     {
       "name": "survey-standalone-120x36-format",
@@ -1758,11 +2081,14 @@
       "size": "120x36",
       "followup": false,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 48,
+      "run": "/tmp/modes-b-survey-final-verified/survey-standalone-120x36-format",
+      "expected_headline": "survey \u00b7 Complete",
+      "source": "a15ca87e54ff202aeffff3dd10a1787edbb0a896",
+      "binary_sha256": "002954c35bd65dba9601238350318f1e6eb3acfe3ad8f0737e45ec66ba5b08c9",
+      "provider_sha256": "2a9d09d37e3633bc33a4ce4e70d618787e01e5d954e35996e0316cdad90c3a21",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 46,
       "complete": true,
-      "run": "/tmp/modes-b-verified/survey-standalone-120x36-format",
       "default": [
         "BlowUp"
       ],
@@ -1776,7 +2102,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/survey-standalone-120x36-format"
+      "resume_run": "/tmp/modes-b-survey-clean-resume/survey-standalone-120x36-format",
+      "resume_source": "a15ca87e54ff202aeffff3dd10a1787edbb0a896",
+      "resume_binary_sha256": "002954c35bd65dba9601238350318f1e6eb3acfe3ad8f0737e45ec66ba5b08c9"
     },
     {
       "name": "survey-standalone-120x36-none",
@@ -1785,11 +2113,14 @@
       "size": "120x36",
       "followup": false,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 47,
+      "run": "/tmp/modes-b-survey-final-verified/survey-standalone-120x36-none",
+      "expected_headline": "survey \u00b7 Complete",
+      "source": "a15ca87e54ff202aeffff3dd10a1787edbb0a896",
+      "binary_sha256": "002954c35bd65dba9601238350318f1e6eb3acfe3ad8f0737e45ec66ba5b08c9",
+      "provider_sha256": "2a9d09d37e3633bc33a4ce4e70d618787e01e5d954e35996e0316cdad90c3a21",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 46,
       "complete": true,
-      "run": "/tmp/modes-b-verified/survey-standalone-120x36-none",
       "default": [
         "BlowUp"
       ],
@@ -1803,7 +2134,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/survey-standalone-120x36-none"
+      "resume_run": "/tmp/modes-b-survey-clean-resume/survey-standalone-120x36-none",
+      "resume_source": "a15ca87e54ff202aeffff3dd10a1787edbb0a896",
+      "resume_binary_sha256": "002954c35bd65dba9601238350318f1e6eb3acfe3ad8f0737e45ec66ba5b08c9"
     },
     {
       "name": "survey-standalone-120x36-rate",
@@ -1812,11 +2145,14 @@
       "size": "120x36",
       "followup": false,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 72,
+      "run": "/tmp/modes-b-survey-final-verified/survey-standalone-120x36-rate",
+      "expected_headline": "survey \u00b7 Complete",
+      "source": "a15ca87e54ff202aeffff3dd10a1787edbb0a896",
+      "binary_sha256": "002954c35bd65dba9601238350318f1e6eb3acfe3ad8f0737e45ec66ba5b08c9",
+      "provider_sha256": "2a9d09d37e3633bc33a4ce4e70d618787e01e5d954e35996e0316cdad90c3a21",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 68,
       "complete": true,
-      "run": "/tmp/modes-b-verified/survey-standalone-120x36-rate",
       "default": [
         "BlowUp"
       ],
@@ -1830,7 +2166,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/survey-standalone-120x36-rate"
+      "resume_run": "/tmp/modes-b-survey-clean-resume/survey-standalone-120x36-rate",
+      "resume_source": "a15ca87e54ff202aeffff3dd10a1787edbb0a896",
+      "resume_binary_sha256": "002954c35bd65dba9601238350318f1e6eb3acfe3ad8f0737e45ec66ba5b08c9"
     },
     {
       "name": "survey-standalone-80x24-cancel",
@@ -1839,11 +2177,14 @@
       "size": "80x24",
       "followup": false,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 34,
+      "run": "/tmp/modes-b-survey-final-verified/survey-standalone-80x24-cancel",
+      "expected_headline": "survey \u00b7 Stopped",
+      "source": "a15ca87e54ff202aeffff3dd10a1787edbb0a896",
+      "binary_sha256": "002954c35bd65dba9601238350318f1e6eb3acfe3ad8f0737e45ec66ba5b08c9",
+      "provider_sha256": "2a9d09d37e3633bc33a4ce4e70d618787e01e5d954e35996e0316cdad90c3a21",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 33,
       "complete": true,
-      "run": "/tmp/modes-b-verified/survey-standalone-80x24-cancel",
       "default": [
         "Rematch"
       ],
@@ -1855,7 +2196,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/survey-standalone-80x24-cancel"
+      "resume_run": "/tmp/modes-b-survey-clean-resume/survey-standalone-80x24-cancel",
+      "resume_source": "a15ca87e54ff202aeffff3dd10a1787edbb0a896",
+      "resume_binary_sha256": "002954c35bd65dba9601238350318f1e6eb3acfe3ad8f0737e45ec66ba5b08c9"
     },
     {
       "name": "survey-standalone-80x24-format",
@@ -1864,11 +2207,14 @@
       "size": "80x24",
       "followup": false,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 48,
+      "run": "/tmp/modes-b-survey-final-verified/survey-standalone-80x24-format",
+      "expected_headline": "survey \u00b7 Complete",
+      "source": "a15ca87e54ff202aeffff3dd10a1787edbb0a896",
+      "binary_sha256": "002954c35bd65dba9601238350318f1e6eb3acfe3ad8f0737e45ec66ba5b08c9",
+      "provider_sha256": "2a9d09d37e3633bc33a4ce4e70d618787e01e5d954e35996e0316cdad90c3a21",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 47,
       "complete": true,
-      "run": "/tmp/modes-b-verified/survey-standalone-80x24-format",
       "default": [
         "BlowUp"
       ],
@@ -1882,7 +2228,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/survey-standalone-80x24-format"
+      "resume_run": "/tmp/modes-b-survey-clean-resume/survey-standalone-80x24-format",
+      "resume_source": "a15ca87e54ff202aeffff3dd10a1787edbb0a896",
+      "resume_binary_sha256": "002954c35bd65dba9601238350318f1e6eb3acfe3ad8f0737e45ec66ba5b08c9"
     },
     {
       "name": "survey-standalone-80x24-none",
@@ -1891,11 +2239,14 @@
       "size": "80x24",
       "followup": false,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 50,
+      "run": "/tmp/modes-b-survey-final-verified/survey-standalone-80x24-none",
+      "expected_headline": "survey \u00b7 Complete",
+      "source": "a15ca87e54ff202aeffff3dd10a1787edbb0a896",
+      "binary_sha256": "002954c35bd65dba9601238350318f1e6eb3acfe3ad8f0737e45ec66ba5b08c9",
+      "provider_sha256": "2a9d09d37e3633bc33a4ce4e70d618787e01e5d954e35996e0316cdad90c3a21",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 47,
       "complete": true,
-      "run": "/tmp/modes-b-verified/survey-standalone-80x24-none",
       "default": [
         "BlowUp"
       ],
@@ -1909,7 +2260,9 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/survey-standalone-80x24-none"
+      "resume_run": "/tmp/modes-b-survey-clean-resume/survey-standalone-80x24-none",
+      "resume_source": "a15ca87e54ff202aeffff3dd10a1787edbb0a896",
+      "resume_binary_sha256": "002954c35bd65dba9601238350318f1e6eb3acfe3ad8f0737e45ec66ba5b08c9"
     },
     {
       "name": "survey-standalone-80x24-rate",
@@ -1918,11 +2271,14 @@
       "size": "80x24",
       "followup": false,
       "exit": 0,
-      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
-      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
-      "screen_count": 76,
+      "run": "/tmp/modes-b-survey-final-verified/survey-standalone-80x24-rate",
+      "expected_headline": "survey \u00b7 Complete",
+      "source": "a15ca87e54ff202aeffff3dd10a1787edbb0a896",
+      "binary_sha256": "002954c35bd65dba9601238350318f1e6eb3acfe3ad8f0737e45ec66ba5b08c9",
+      "provider_sha256": "2a9d09d37e3633bc33a4ce4e70d618787e01e5d954e35996e0316cdad90c3a21",
+      "driver_sha256": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "screen_count": 72,
       "complete": true,
-      "run": "/tmp/modes-b-verified/survey-standalone-80x24-rate",
       "default": [
         "BlowUp"
       ],
@@ -1936,9 +2292,11 @@
       "clean_resume": true,
       "resumed_work_requests": 0,
       "resume_screen_count": 5,
-      "resume_run": "/tmp/modes-b-clean-resume/survey-standalone-80x24-rate"
+      "resume_run": "/tmp/modes-b-survey-clean-resume/survey-standalone-80x24-rate",
+      "resume_source": "a15ca87e54ff202aeffff3dd10a1787edbb0a896",
+      "resume_binary_sha256": "002954c35bd65dba9601238350318f1e6eb3acfe3ad8f0737e45ec66ba5b08c9"
     }
   ],
-  "total_screens": 3808,
+  "total_screens": 3445,
   "clean_resume_screens": 360
 }
