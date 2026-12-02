@@ -53,7 +53,7 @@
 
 ===== 0003-start.txt =====
 ┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃ Checking that each model answers…  0 of 5 · 0.6s                             ┃
+┃ Checking that each model answers…  0 of 5 · 0.3s                             ┃
 ┃                                                                              ┃
 ┃ Using the model list on this computer (9 free models); it is not fetched for ┃
 ┃ a custom provider.                                                           ┃
@@ -79,16 +79,16 @@
 
 ===== 0004-start.txt =====
 ┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃ Checking that each model answers…  0 of 5 · 0.6s                             ┃
+┃ Checking that each model answers…  5 of 5 · 0.4s                             ┃
 ┃                                                                              ┃
 ┃ Using the model list on this computer (9 free models); it is not fetched for ┃
 ┃ a custom provider.                                                           ┃
 ┃                                                                              ┃
-┃   [ ] member0        PAID · waiting for an answer                            ┃
-┃   [ ] member1        PAID · waiting for an answer                            ┃
-┃   [ ] member2        PAID · waiting for an answer                            ┃
-┃   [ ] perplexity     PAID · waiting for an answer                            ┃
-┃   [ ] judge          PAID · waiting for an answer                            ┃
+┃   [ ] member0        PAID ✓ answered (15 ms)                                 ┃
+┃   [ ] member1        PAID ✓ answered (15 ms)                                 ┃
+┃   [ ] member2        PAID ✓ answered (10 ms)                                 ┃
+┃   [ ] perplexity     PAID ✓ answered (14 ms)                                 ┃
+┃   [ ] judge          PAID ✓ answered (9 ms)                                  ┃
 ┃                                                                              ┃
 ┃                                                                              ┃
 ┃                                                                              ┃
@@ -104,30 +104,30 @@
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
 
 ===== 0005-start.txt =====
-┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃ Checking that each model answers…  5 of 5 · 0.7s                             ┃
-┃                                                                              ┃
-┃ Using the model list on this computer (9 free models); it is not fetched for ┃
-┃ a custom provider.                                                           ┃
-┃                                                                              ┃
-┃   [ ] member0        PAID ✓ answered (40 ms)                                 ┃
-┃   [ ] member1        PAID ✓ answered (40 ms)                                 ┃
-┃   [ ] member2        PAID ✓ answered (40 ms)                                 ┃
-┃   [ ] perplexity     PAID ✓ answered (40 ms)                                 ┃
-┃   [ ] judge          PAID ✓ answered (40 ms)                                 ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃ Ctrl+C Quit · ? Help                                                         ┃
-┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ What are you here to do?                                                     │
+│                                                                              │
+│ > 1. [p] Build a plan                                                        │
+│   2. [b] Break something                                                     │
+│   3. [c] Just chat                                                           │
+│                                                                              │
+│     Compete for the best plan; find risks, fix them, save the PRD            │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│ Enter chooses · Esc opens plain chat · q quits · Ctrl+C exits                │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided   │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
 
 ===== 0006-start.txt =====
  SQUAD / New room
@@ -155,59 +155,7 @@ $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 > @all your question…
 
 
-===== 0007-start.txt =====
- SQUAD / New room
-$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
-╭ Start here ──────────────────────────────────────────────────────────────────╮
-│ What are you here to do?                                                     │
-│                                                                              │
-│ > 1. [p] Build a plan                                                        │
-│   2. [b] Break something                                                     │
-│   3. [c] Just chat                                                           │
-│                                                                              │
-│     Compete for the best plan; find risks, fix them, save the PRD            │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│ Enter chooses · Esc opens plain chat · q quits · Ctrl+C exits                │
-│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided   │
-╰──────────────────────────────────────────────────────────────────────────────╯
-─ Input · To squad ─────────────────────────────────────────────────────────────
-> @all your question…
-
-
-===== 0008-build-menu.txt =====
- SQUAD / New room
-$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
-╭ Start here ──────────────────────────────────────────────────────────────────╮
-│ What are you here to do?                                                     │
-│                                                                              │
-│ > 1. [p] Build a plan                                                        │
-│   2. [b] Break something                                                     │
-│   3. [c] Just chat                                                           │
-│                                                                              │
-│     Compete for the best plan; find risks, fix them, save the PRD            │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│ Enter chooses · Esc opens plain chat · q quits · Ctrl+C exits                │
-│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided   │
-╰──────────────────────────────────────────────────────────────────────────────╯
-─ Input · To squad ─────────────────────────────────────────────────────────────
-> @all your question…
-
-
-===== 0009-modes.txt =====
+===== 0007-build-menu.txt =====
  SQUAD / New room
 $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 ╭ Start here ──────────────────────────────────────────────────────────────────╮
@@ -233,7 +181,33 @@ $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 > @all your question…
 
 
-===== 0010-select-mode.txt =====
+===== 0008-modes.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ Build a plan                                                                 │
+│                                                                              │
+│ > 1. [a] tournament · priced when you start                                  │
+│   2. [b] forge · priced when you start                                       │
+│   3. [c] debate · priced when you start                                      │
+│   4. [d] decide · priced when you start                                      │
+│   5. [e] forecast · priced when you start                                    │
+│   6. [f] Write the PRD (build spec) · priced when you start                  │
+│   7. [g] negotiate · priced when you start                                   │
+│   8. [h] rank · priced when you start                                        │
+│   9. [i] survey · priced when you start                                      │
+│      [l] census · priced when you start                                      │
+│      [q] Back                                                                │
+│                                                                              │
+│     Compete to choose the best plan                                          │
+│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                         │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided   │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0009-select-mode.txt =====
  SQUAD / New room
 $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 ╭ Start here ──────────────────────────────────────────────────────────────────╮
@@ -259,7 +233,7 @@ $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 > @all your question…
 
 
-===== 0011-select-mode.txt =====
+===== 0010-select-mode.txt =====
  SQUAD / New room
 $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 ╭ Start here ──────────────────────────────────────────────────────────────────╮
@@ -285,7 +259,7 @@ $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 > @all your question…
 
 
-===== 0012-select-mode.txt =====
+===== 0011-select-mode.txt =====
  SQUAD / New room
 $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 ╭ Start here ──────────────────────────────────────────────────────────────────╮
@@ -311,7 +285,7 @@ $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 > @all your question…
 
 
-===== 0013-mode-input.txt =====
+===== 0012-mode-input.txt =====
  SQUAD / New room
 $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 ╭ Start here ──────────────────────────────────────────────────────────────────╮
@@ -337,7 +311,7 @@ $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 > @all your question…
 
 
-===== 0014-input.txt =====
+===== 0013-input.txt =====
  SQUAD / New room
 $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 ╭ Start here ──────────────────────────────────────────────────────────────────╮
@@ -363,7 +337,7 @@ $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 > @all your question…
 
 
-===== 0015-input-help.txt =====
+===== 0014-input-help.txt =====
  SQUAD / New room
 ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ Decide mode                                                                  ┃
@@ -389,7 +363,7 @@ $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
 
 
-===== 0016-close-help.txt =====
+===== 0015-close-help.txt =====
  SQUAD / New room
 $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 ╭ Start here ──────────────────────────────────────────────────────────────────╮
@@ -415,7 +389,7 @@ $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 > @all your question…
 
 
-===== 0017-material.txt =====
+===== 0016-material.txt =====
  SQUAD / New room
 $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 ╭ Start here ──────────────────────────────────────────────────────────────────╮
@@ -439,6 +413,32 @@ $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
   --
   Build
   Buy
+
+
+===== 0017-participants.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ Who takes part in decide? · priced when you start                            │
+│ > Enter: everyone (all) · or type model numbers below                        │
+│ Available: [1] Member0 · [2] Member1 · [3] Member2 · [4] Perplexity          │
+│ Enter starts via normal cost approval · Esc back · Ctrl+C exits              │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided     │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+Your terminal did not report its background colour, so… · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
 
 
 ===== 0018-participants.txt =====
@@ -467,33 +467,33 @@ Your terminal did not report its background colour, so… · F7 details · Esc c
 > @all your question…
 
 
-===== 0019-participants.txt =====
- SQUAD / New room
-$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
-╭ Start here ──────────────────────────────────────────────────────────────────╮
-│ Who takes part in decide? · priced when you start                            │
-│ > Enter: everyone (all) · or type model numbers below                        │
-│ Available: [1] Member0 · [2] Member1 · [3] Member2 · [4] Perplexity          │
-│ Enter starts via normal cost approval · Esc back · Ctrl+C exits              │
-│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided     │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-╰──────────────────────────────────────────────────────────────────────────────╯
-Your terminal did not report its background colour, so… · F7 details · Esc close
+===== 0019-start-work.txt =====
+ SQUAD / Build or buy a status-page service
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.81 · remaining $199.18
+Members · member0 · member1 · member2 · perplexity
+ CONTEST
+   DECIDE
+   proposing criteria · version 4
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+member1: this attempt 0:00 · ▶ Wait · /stop cancels
 ─ Input · To squad ─────────────────────────────────────────────────────────────
 > @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
 
-
-===== 0020-start-work.txt =====
+===== 0020-running.txt =====
  SQUAD / Build or buy a status-page service
 ~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.81 · remaining $199.18 · 4 unknown
 Members · member0 · member1 · member2 · perplexity
@@ -514,38 +514,12 @@ Members · member0 · member1 · member2 · perplexity
 
 
 
-perplexity: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+member0: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
 ─ Input · To squad ─────────────────────────────────────────────────────────────
 > @all your question…
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
 
-===== 0021-running.txt =====
- SQUAD / Build or buy a status-page service
-~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.81 · remaining $199.18 · 4 unknown
-Members · member0 · member1 · member2 · perplexity
- CONTEST
-   DECIDE
-   proposing criteria · version 4
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-perplexity: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
-─ Input · To squad ─────────────────────────────────────────────────────────────
-> @all your question…
-INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
-
-===== 0022-wait-default.txt =====
+===== 0021-wait-default.txt =====
 
  Request cannot start as configured
 
@@ -571,7 +545,7 @@ INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
  ↑/↓ move · Enter choose · PgUp/PgDn read · F1 help · Esc cancel · Ctrl+C exit
 
 
-===== 0023-cancel-work.txt =====
+===== 0022-cancel-work.txt =====
 
  Request cannot start as configured
 
@@ -597,7 +571,7 @@ INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
  ↑/↓ move · Enter choose · PgUp/PgDn read · F1 help · Esc cancel · Ctrl+C exit
 
 
-===== 0024-result.txt =====
+===== 0023-result.txt =====
 
  Request cannot start as configured
 
@@ -623,7 +597,7 @@ INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
  ↑/↓ move · Enter choose · PgUp/PgDn read · F1 help · Esc cancel · Ctrl+C exit
 
 
-===== 0025-result-menu.txt =====
+===== 0024-result-menu.txt =====
 
  Request cannot start as configured
 
@@ -649,7 +623,7 @@ INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
  ↑/↓ move · Enter choose · PgUp/PgDn read · F1 help · Esc cancel · Ctrl+C exit
 
 
-===== 0026-result-help.txt =====
+===== 0025-result-help.txt =====
  SQUAD / Build or buy a status-page service
 ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ Choose the next step                                                         ┃
@@ -675,7 +649,7 @@ INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
 ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
 
 
-===== 0027-help-search.txt =====
+===== 0026-help-search.txt =====
  SQUAD / Build or buy a status-page service
 ┏ Help · Esc / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ Choose the next step                                                         ┃
@@ -701,7 +675,7 @@ INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
 ┗ Type to search · Backspace edit · Enter open topic · Tab reader ━━━━━━━━━━━━━┛
 
 
-===== 0028-help-mode-query.txt =====
+===== 0027-help-mode-query.txt =====
  SQUAD / Build or buy a status-page service
 ┏ Help · Esc / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ Choose the next step                                                         ┃
@@ -727,7 +701,7 @@ INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
 ┗ Type to search · Backspace edit · Enter open topic · Tab reader ━━━━━━━━━━━━━┛
 
 
-===== 0029-mode-help.txt =====
+===== 0028-mode-help.txt =====
  SQUAD / Build or buy a status-page service
 ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ Decide mode                                                                  ┃
@@ -753,7 +727,7 @@ INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
 ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
 
 
-===== 0030-mode-help-page.txt =====
+===== 0029-mode-help-page.txt =====
  SQUAD / Build or buy a status-page service
 ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ tradeoffs and the recommendation.                                            ┃
@@ -779,7 +753,7 @@ INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
 ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
 
 
-===== 0031-mode-help-page.txt =====
+===== 0030-mode-help-page.txt =====
  SQUAD / Build or buy a status-page service
 ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ /stop: Stop active work                                                      ┃
@@ -802,6 +776,32 @@ INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
 ┃ Wait while other work runs; after a failed contest, start again from its     ┃
 ┃ Topics: Decide mode · / search · Tab index                                   ┃
 ┃ 21-38 of 43 · PgDn more                                                      ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
+
+
+===== 0031-mode-help-page.txt =====
+ SQUAD / Build or buy a status-page service
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ the active contest.                                                          ┃
+┃ Availability and participant requirements are checked before admission.      ┃
+┃ Cost before you start                                                        ┃
+┃ Paid models: historical six-member study $0.443567 per run (cost study).     ┃
+┃ Free models: no measured run totals in that study. A paid judge or rewriter  ┃
+┃ can still add cost.                                                          ┃
+┃ These are historical observations, not current prices or limits. Review the  ┃
+┃ current model and cost preview before approving.                             ┃
+┃ Expected cost is a forecast; the upper bound includes retries. The daily cap ┃
+┃ still applies after approval.                                                ┃
+┃ If this went wrong                                                           ┃
+┃ Keep your draft. Read the refusal before changing participants or models.    ┃
+┃ Wait while other work runs; after a failed contest, start again from its     ┃
+┃ example. Reply retry does not restart a contest.                             ┃
+┃ Related: /help error · /help participants · /help commands                   ┃
+┃ Related topics                                                               ┃
+┃ /help composer: Room composer                                                ┃
+┃ g: Global keys                                                               ┃
+┃ Topics: Decide mode · / search · Tab index                                   ┃
+┃ 26-43 of 43 · end                                                            ┃
 ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
 
 
@@ -831,33 +831,7 @@ INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
 ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
 
 
-===== 0033-mode-help-page.txt =====
- SQUAD / Build or buy a status-page service
-┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃ the active contest.                                                          ┃
-┃ Availability and participant requirements are checked before admission.      ┃
-┃ Cost before you start                                                        ┃
-┃ Paid models: historical six-member study $0.443567 per run (cost study).     ┃
-┃ Free models: no measured run totals in that study. A paid judge or rewriter  ┃
-┃ can still add cost.                                                          ┃
-┃ These are historical observations, not current prices or limits. Review the  ┃
-┃ current model and cost preview before approving.                             ┃
-┃ Expected cost is a forecast; the upper bound includes retries. The daily cap ┃
-┃ still applies after approval.                                                ┃
-┃ If this went wrong                                                           ┃
-┃ Keep your draft. Read the refusal before changing participants or models.    ┃
-┃ Wait while other work runs; after a failed contest, start again from its     ┃
-┃ example. Reply retry does not restart a contest.                             ┃
-┃ Related: /help error · /help participants · /help commands                   ┃
-┃ Related topics                                                               ┃
-┃ /help composer: Room composer                                                ┃
-┃ g: Global keys                                                               ┃
-┃ Topics: Decide mode · / search · Tab index                                   ┃
-┃ 26-43 of 43 · end                                                            ┃
-┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
-
-
-===== 0034-close-result-help.txt =====
+===== 0033-close-result-help.txt =====
 
  Request cannot start as configured
 
@@ -883,7 +857,7 @@ INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
  ↑/↓ move · Enter choose · PgUp/PgDn read · F1 help · Esc cancel · Ctrl+C exit
 
 
-===== 0035-command.txt =====
+===== 0034-command.txt =====
 
  Request cannot start as configured
 
@@ -909,7 +883,7 @@ INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
  ↑/↓ move · Enter choose · PgUp/PgDn read · F1 help · Esc cancel · Ctrl+C exit
 
 
-===== 0036-command-submit.txt =====
+===== 0035-command-submit.txt =====
 decide · Stopped
 0 findings remain · 0 fixed
 No result produced · retry, change models or leave
@@ -935,7 +909,7 @@ Recover
 ↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
 F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
 
-===== 0037-saved.txt =====
+===== 0036-saved.txt =====
 decide · Stopped
 0 findings remain · 0 fixed
 No result produced · retry, change models or leave
@@ -961,7 +935,7 @@ Recover
 ↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
 F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
 
-===== 0038-command.txt =====
+===== 0037-command.txt =====
  SQUAD / Build or buy a status-page service
 $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 Members · member0 · member1 · member2 · perplexity
@@ -987,7 +961,7 @@ decide · Stopped · No final result produced
 > /export decide
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
 
-===== 0039-command-submit.txt =====
+===== 0038-command-submit.txt =====
  SQUAD / Build or buy a status-page service
 $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 Members · member0 · member1 · member2 · perplexity
@@ -1013,7 +987,7 @@ decide · Stopped · No final result produced
 
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
 
-===== 0040-export-save.txt =====
+===== 0039-export-save.txt =====
  SQUAD / Build or buy a status-page service
 $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 Members · member0 · member1 · member2 · perplexity
@@ -1039,7 +1013,7 @@ Exported to squad-export.md · F7 details · Esc close
 > @all your question…
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
 
-===== 0041-exported.txt =====
+===== 0040-exported.txt =====
  SQUAD / Build or buy a status-page service
 $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 Members · member0 · member1 · member2 · perplexity
@@ -1065,7 +1039,7 @@ Exported to squad-export.md · F7 details · Esc close
 > @all your question…
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
 
-===== 0042-dismiss.txt =====
+===== 0041-dismiss.txt =====
  SQUAD / Build or buy a status-page service
 $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 Members · member0 · member1 · member2 · perplexity
@@ -1091,7 +1065,7 @@ decide · Stopped · No final result produced
 > @all your question…
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
 
-===== 0043-quit-idle.txt =====
+===== 0042-quit-idle.txt =====
  SQUAD / Build or buy a status-page service
 $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 Members · member0 · member1 · member2 · perplexity
@@ -1117,7 +1091,8 @@ decide · Stopped · No final result produced
 > @all your question…
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
 
-===== 0044-quit.txt =====
+===== 0043-quit.txt =====
+Resume this session: squad -r 01a2382c · start a new session: squad.
 
 
 
@@ -1141,37 +1116,62 @@ INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
 
 
 
-Pane is dead (status 0, Wed Dec  2 12:42:41 2026)
+
+===== 0044-resumed.txt =====
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 ===== 0045-resumed.txt =====
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Checking that each model answers…  0 of 5 · 0.0s                             ┃
+┃                                                                              ┃
+┃ Using the model list on this computer (9 free models); it is not fetched for ┃
+┃ a custom provider.                                                           ┃
+┃                                                                              ┃
+┃   [ ] member0             · waiting for an answer                            ┃
+┃   [ ] member1             · waiting for an answer                            ┃
+┃   [ ] member2             · waiting for an answer                            ┃
+┃   [ ] perplexity          · waiting for an answer                            ┃
+┃   [ ] judge               · waiting for an answer                            ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃ Ctrl+C Quit · ? Help                                                         ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
 
 ===== 0046-resumed.txt =====
 ┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃ Checking that each model answers…  5 of 5 · 0.0s                             ┃
+┃ Checking that each model answers…  5 of 5 · 0.1s                             ┃
 ┃                                                                              ┃
 ┃ Using the model list on this computer (9 free models); it is not fetched for ┃
 ┃ a custom provider.                                                           ┃

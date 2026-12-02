@@ -16,6 +16,13 @@ These files belong to the other workers and were not edited. Capture references 
 | S8 | Every `documents/squad-export.md` opens with an HTML metadata comment before its title | Shared `squad-core/src/export/result.rs::export_note` / CLI export path prepends the comment. | Put the title first, then an ordinary explanation that this is the complete audit export. Raw audit JSON belongs in that export, rather than the shareable result. |
 | S9 | Help telemetry differs from the visible page; e.g. `decide-happy-80x24/state.jsonl` versus `screens.txt`, `input-help` | `review_state.rs::snapshot` logs `context`, rather than the routed/display topic. It says guided-menus while the page correctly says Decide mode. | Log displayed topic and origin separately. This is a review-tool limitation; the actual input help works. |
 | S10 | Running screens show `▶ Wait`; Enter opens “Request cannot start as configured / Enter a message or command.” All 14 supplemental captures in `../wait-enter/<mode>-cancel-<size>/screens.txt`, `wait-default` | Shared `session.rs` prints a selection marker for Wait, while shared composer key handling submits an empty command on Enter. | Bind Enter to keep waiting when that is the selected action and the composer is empty; show that key. Preserve normal typed-message submission. Ctrl+C still cancels from the resulting error surface and the room stays open. |
+| S11 | Negotiate guided input, `negotiate-happy-80x24/screens.txt`, `mode-input` / `material` | Shared `guided.rs::input_hint` says “Your goal -- the counterpart's position”, which suggests an inline separator; the parser recognizes `--` on its own line. The mode's F1 example correctly uses separate lines. | Say “Your goal, then a line --, then the counterpart's position”, alongside the existing Ctrl+J newline control. |
+
+Earlier gate observation G1: `squad-cli --test onramp`, `review_cancelled_paid_scan_releases_inflight_holds`, failed at `crates/squad-cli/tests/onramp.rs:832`: no `fixture/member0` ping was observed within the unchanged five-second deadline. The identical compiled test passed alone in 0.25 s; no timeout multiplier or source was changed. The failure is in the shared startup test, outside the mode journeys. Its root cause is not established. Investigate diagnosis startup under parallel load and preserve the cancellation/budget-release assertions. The final full gate passed this onramp test as well; the earlier timeout remains recorded as an unconfirmed timing issue. See the retained gate and recheck logs below.
+
+
+Gate handoff G2: `squad-tui --test palette`, `palette_draws_only_its_own_rectangle_and_snapshot`, failed at `crates/squad-tui/tests/palette.rs:821`. The only snapshot difference is the shared palette inventory count: expected `1 of 174`, actual `1 of 175`. Palette/controller/snapshot files were not edited by this branch. Audit the extra inventory entry and reconcile the shared snapshot with the intended command set; the existing snapshot was not accepted or weakened. The unchanged isolated recheck also failed with that same count difference.
+
 
 ## Scope and evidence
 
@@ -31,7 +38,7 @@ The clean app environment uses a private HOME, `--env-file /dev/null`, and the k
 
 Source commit recorded by the final runner: `8c639dc3d19402e09662dbad2742032a6e21a6dc`. Binary SHA-256: `8721b4cc62ada9a4e768ba7c052ddfb6c15be4fa257561b0a7611f6e3cb48228`; provider SHA-256: `50208ef21dfd2cf64fa77453dce14d7310940d15c7212277043be2e6d0d6d491`.
 
-Decide and Negotiate override: source `64298494e804b73d4835d6877c13e2fbdd95ecff`, binary SHA-256 `edf84cce5e08deb80892df5125d37f9ea953e992cddc5d8e34b79f0aab45eac6`. See `manifest.json` overrides for both primary and supplemental matrices. Those are the corrected LF-input runs and include N2.
+Negotiate override: source `64298494` (full pin in the manifests). Decide's final compatibility override: source `8e4ff4b66f687daca84764f0745ff708fea53e87`, binary SHA-256 `048ca72e751701888cbb603703e5038f4c0f23b5fd06dfa97632e4739f0a7761`. Both primary and supplemental manifests record these overrides. Decide and Negotiate use corrected LF input; the Negotiate pin includes N2, and the final Decide pin preserves legacy presentation contracts.
 
 ## tournament
 
@@ -80,7 +87,7 @@ PASS execution means the expected terminal state, file behavior and fresh resume
 
 ## decide
 
-D1: terminal reports resolve option and criterion names throughout rankings, score cells, sensitivity rows and dissents. Internal identities still drive arithmetic, including duplicate display names. The audit export remains unchanged. Readable fixture prose (F1).
+D1: terminal reports resolve option and criterion names throughout rankings, score cells, sensitivity rows and dissents. Internal identities still drive arithmetic, including duplicate display names. Existing uppercase section markers and a single title are preserved for legacy views; retained evidence without a label map keeps its recorded identifier. The audit export remains unchanged. Readable fixture prose (F1).
 
 Handed off: S10; S1, S3, S4, S8, S9; S5, S6.
 
@@ -127,7 +134,7 @@ PASS execution means the expected terminal state, file behavior and fresh resume
 
 N1: human report sections and rehearsal exchanges render as document prose rather than JSON fences; full audit artifacts remain intact. The table outcome label says “no deal”. N2: stopped tables without an outcome say “unfinished”, and the displayed counts include those tables rather than leaving them pending. Readable strategy, reservation and dialogue fixture prose replaces test sentinels (F1).
 
-Handed off: S10; S1, S3, S4, S8, S9; S6.
+Handed off: S10, S11; S1, S3, S4, S8, S9; S6.
 
 | Journey | 80×24 | 120×36 | Contract result |
 |---|---|---|---|
@@ -138,28 +145,33 @@ Handed off: S10; S1, S3, S4, S8, S9; S6.
 
 PASS execution means the expected terminal state, file behavior and fresh resume were reached. It does not waive the shared presentation defects.
 
+Evidence validation: 56/56 primary and 14/14 supplemental journeys completed, with fresh resumed state and inactive terminal contests. The primary matrix contains 42 complete results and 14 stopped runs, 44 readable full/partial results and 144 written documents. The supplemental probes retain 16 written documents. There are 3,639 primary and 676 supplemental numbered captures, plus 5,426 and 936 changed-screen PTY frames respectively. Both frame scans found zero raw JSON, fixture sentinels or raw Markdown headings/fences. Literal reader disclosure HTML and IDs remain S3. See [validation.txt](modes-a-evidence/validation.txt).
+
 ## Fix tests and gate
 
-- D1: `terminal_report_names_options_and_criteria_in_every_comparison` checks all human comparisons and duplicate-name arithmetic; existing raw-export assertions remain intact.
+- D1: `terminal_report_names_options_and_criteria_in_every_comparison` checks human comparisons, duplicate-name arithmetic and missing legacy labels; existing raw-export assertions remain intact. The existing TUI tests `leftover_decide_report_has_one_title` and `decide_report_does_not_repeat_the_matrix_and_winner` retain their original assertions.
 - N1: `human_report_renders_maps_packages_and_exchanges_as_document_prose` checks retained evidence and no JSON fences/internal outcome token; `partial_stopped_export_keeps_committed_transcripts` still checks literal audit JSON.
 - N2: `stopped_tables_are_unfinished_with_matching_counts` checks that stopped role draws have no pending tables, matching unfinished counts and the no-rehearsal caveat.
 - F1: three Python tests check readable plain prose, preservation of structured keys/references/scalars and unchanged unrelated quotations. The fixture CLI's exact scenario-list assertion was updated with the already-existing scenarios; it was not weakened.
-- Focused export tests: the initial 5 passed; the final gate includes the sixth stopped-table regression. Decide/Negotiate workflow tests: 20 passed. Review-kit utility tests: 10 passed. Prose fixture tests: 3 passed.
+- Focused export tests: all 6 passed after the final correction. The two unchanged TUI compatibility suites passed all 55 tests. Decide/Negotiate workflow tests: 20 passed. Review-kit utility tests: 10 passed. Prose fixture tests: 3 passed.
 
-Full gate result: GATE_RESULT_PENDING. The earlier run passed format and Clippy and was interrupted during tests after the Negotiate cancellation document exposed N2. Its partial log is retained separately; it is not counted as a completed gate.
+Full gate result: **FAIL (exit 101)**. Format and Clippy passed. Across 397 completed test targets, 3039 tests passed, 1 failed and 16 remained ignored by their existing definitions. Failed tests: `palette_draws_only_its_own_rectangle_and_snapshot`. An earlier run was interrupted after N2 was found. The next complete run caught two Decide legacy-presentation regressions as well as the shared G1/G2 failures. The mode renderer was corrected, and the existing compatibility assertions were retained unchanged; the final gate was run again after that correction. Earlier logs are retained separately.
 
 ```sh
 env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG bash -c 'cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast'
 ```
 
-The assigned `CARGO_TARGET_DIR=/data/cache/targets/modes-a` and `CARGO_BUILD_JOBS=8` are set around that exact command. The target directory is removed after the gate and review. Gate logs are retained with the report.
+The assigned `CARGO_TARGET_DIR=/data/cache/targets/modes-a` and `CARGO_BUILD_JOBS=8` are set around that exact command. The assigned target directory was removed after the completed gate and review. [Gate metadata](modes-a-evidence/validation/gate-final.json) and the [complete compressed log](modes-a-evidence/validation/gate-final.log.gz) retain the result; earlier and isolated recheck logs are in the same directory.
 
 ## Reproduce
 
 Build the CLI and provider once with the review-state feature, then run the mode driver inside the kit's loopback-only namespace. Use absolute paths for `--binary`, `--provider` and a new `--output` directory:
 
 ```sh
-python3 scripts/review-kit/v2/modes_a.py --binary /path/to/squad --provider /path/to/mock_openrouter --output /new/run/directory --workers 3
+sudo -n unshare --net -- bash -c '
+  ip link set lo up
+  exec setpriv --reuid="$1" --regid="$2" --init-groups python3 scripts/review-kit/v2/modes_a.py --binary "$3" --provider "$4" --output "$5" --workers 3
+' modes-a "$(id -u)" "$(id -g)" /path/to/squad /path/to/mock_openrouter /new/run/directory
 python3 scripts/review-kit/v2/pack_modes_a.py /new/run/directory /new/evidence/directory
 ```
 

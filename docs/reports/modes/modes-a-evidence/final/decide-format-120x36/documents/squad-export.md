@@ -1,5 +1,5 @@
 <!-- Squad /export · complete transcript and evidence. For the shareable result, run /save. -->
-# Decide 01a23811-1666-701a-b83a-5910f7179aa7
+# Decide 01a2382c-7ff8-774b-810c-9cb8a614fd19
 
 Status: complete (complete)
 
@@ -56,27 +56,6 @@ Skipped members
 
 ## Committed proposals and tally inputs
 
-### decide.criteria · member1
-
-```json
-{
-  "criteria": [
-    {
-      "definition": "Lower cost is better",
-      "localId": "a",
-      "name": "Cost",
-      "weight": 60
-    },
-    {
-      "definition": "More reliable is better",
-      "localId": "b",
-      "name": "Reliability",
-      "weight": 40
-    }
-  ]
-}
-```
-
 ### decide.criteria · member2
 
 ```json
@@ -119,6 +98,27 @@ Skipped members
 }
 ```
 
+### decide.criteria · member1
+
+```json
+{
+  "criteria": [
+    {
+      "definition": "Lower cost is better",
+      "localId": "a",
+      "name": "Cost",
+      "weight": 60
+    },
+    {
+      "definition": "More reliable is better",
+      "localId": "b",
+      "name": "Reliability",
+      "weight": 40
+    }
+  ]
+}
+```
+
 ### decide.freeze · judge
 
 ```json
@@ -131,15 +131,15 @@ Skipped members
       "sources": [
         {
           "localId": "a",
-          "memberLabel": "Member4"
+          "memberLabel": "Member3"
+        },
+        {
+          "localId": "a",
+          "memberLabel": "Member1"
         },
         {
           "localId": "a",
           "memberLabel": "Member2"
-        },
-        {
-          "localId": "a",
-          "memberLabel": "Member3"
         }
       ]
     },
@@ -150,15 +150,15 @@ Skipped members
       "sources": [
         {
           "localId": "b",
-          "memberLabel": "Member4"
+          "memberLabel": "Member3"
+        },
+        {
+          "localId": "b",
+          "memberLabel": "Member1"
         },
         {
           "localId": "b",
           "memberLabel": "Member2"
-        },
-        {
-          "localId": "b",
-          "memberLabel": "Member3"
         }
       ]
     }
@@ -180,15 +180,15 @@ Skipped members
         "sources": [
           {
             "localId": "a",
-            "memberLabel": "Member4"
+            "memberLabel": "Member3"
+          },
+          {
+            "localId": "a",
+            "memberLabel": "Member1"
           },
           {
             "localId": "a",
             "memberLabel": "Member2"
-          },
-          {
-            "localId": "a",
-            "memberLabel": "Member3"
           }
         ]
       },
@@ -204,21 +204,54 @@ Skipped members
         "sources": [
           {
             "localId": "b",
-            "memberLabel": "Member4"
+            "memberLabel": "Member3"
+          },
+          {
+            "localId": "b",
+            "memberLabel": "Member1"
           },
           {
             "localId": "b",
             "memberLabel": "Member2"
-          },
-          {
-            "localId": "b",
-            "memberLabel": "Member3"
           }
         ]
       },
       "meanWeight": 40.0,
       "support": 3,
       "weight": 0.4
+    }
+  ]
+}
+```
+
+### decide.score · member2
+
+```json
+{
+  "cells": [
+    {
+      "criterionId": "c1",
+      "evidence": "Source assumptions support this score",
+      "optionId": "o2",
+      "score": 5
+    },
+    {
+      "criterionId": "c2",
+      "evidence": "Source assumptions support this score",
+      "optionId": "o2",
+      "score": 5
+    },
+    {
+      "criterionId": "c1",
+      "evidence": "Source assumptions support this score",
+      "optionId": "o1",
+      "score": 8
+    },
+    {
+      "criterionId": "c2",
+      "evidence": "Source assumptions support this score",
+      "optionId": "o1",
+      "score": 8
     }
   ]
 }
@@ -258,39 +291,6 @@ Skipped members
 ```
 
 ### decide.score · member1
-
-```json
-{
-  "cells": [
-    {
-      "criterionId": "c1",
-      "evidence": "Source assumptions support this score",
-      "optionId": "o2",
-      "score": 5
-    },
-    {
-      "criterionId": "c2",
-      "evidence": "Source assumptions support this score",
-      "optionId": "o2",
-      "score": 5
-    },
-    {
-      "criterionId": "c1",
-      "evidence": "Source assumptions support this score",
-      "optionId": "o1",
-      "score": 8
-    },
-    {
-      "criterionId": "c2",
-      "evidence": "Source assumptions support this score",
-      "optionId": "o1",
-      "score": 8
-    }
-  ]
-}
-```
-
-### decide.score · member2
 
 ```json
 {
@@ -506,10 +506,10 @@ Skipped members
     }
   ],
   "proposers": {
-    "Member1": "member0",
-    "Member2": "member2",
-    "Member3": "perplexity",
-    "Member4": "member1"
+    "Member1": "member2",
+    "Member2": "perplexity",
+    "Member3": "member1",
+    "Member4": "member0"
   },
   "rubric": {
     "dropped": [],
@@ -522,15 +522,15 @@ Skipped members
           "sources": [
             {
               "localId": "a",
-              "memberLabel": "Member4"
+              "memberLabel": "Member3"
+            },
+            {
+              "localId": "a",
+              "memberLabel": "Member1"
             },
             {
               "localId": "a",
               "memberLabel": "Member2"
-            },
-            {
-              "localId": "a",
-              "memberLabel": "Member3"
             }
           ]
         },
@@ -546,15 +546,15 @@ Skipped members
           "sources": [
             {
               "localId": "b",
-              "memberLabel": "Member4"
+              "memberLabel": "Member3"
+            },
+            {
+              "localId": "b",
+              "memberLabel": "Member1"
             },
             {
               "localId": "b",
               "memberLabel": "Member2"
-            },
-            {
-              "localId": "b",
-              "memberLabel": "Member3"
             }
           ]
         },

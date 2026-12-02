@@ -60,15 +60,15 @@ Skipped members
 - **Members:** member0, member1, member2, perplexity
 - **Cost:** $0.0002
 - **Date:** 2026-12-02
-- **Session:** 01a23810
+- **Session:** 01a2382c
 
 ## Appendix: evidence and provenance
 
 <details>
 <summary>Evidence and provenance</summary>
 
-- **Contest ID:** `01a23810-eb1d-7664-a95b-a196f2f7f0f7`
-- **Complete transcript and evidence:** in the original room, run `/export decide 01a23810-eb1d-7664-a95b-a196f2f7f0f7`.
+- **Contest ID:** `01a2382c-5182-73cf-82be-f7773d91bae7`
+- **Complete transcript and evidence:** in the original room, run `/export decide 01a2382c-5182-73cf-82be-f7773d91bae7`.
 
 ### decide.criteria · member2
 
@@ -78,7 +78,7 @@ Skipped members
   | Lower cost is better | a | Cost | 60 |
   | More reliable is better | b | Reliability | 40 |
 
-### decide.criteria · perplexity
+### decide.criteria · member0
 
 - **Criteria:**
   | Definition | Local id | Name | Weight |
@@ -94,7 +94,7 @@ Skipped members
   | Lower cost is better | a | Cost | 60 |
   | More reliable is better | b | Reliability | 40 |
 
-### decide.criteria · member0
+### decide.criteria · perplexity
 
 - **Criteria:**
   | Definition | Local id | Name | Weight |
