@@ -57,7 +57,7 @@ fn registered_result_wraps_every_row_at_80_columns() {
 }
 
 #[test]
-fn saved_report_path_preserves_uuid_directories_in_compact_view() {
+fn saved_report_locator_hides_internal_uuid_directories_in_compact_view() {
     use squad_protocol::*;
     use squad_tui::{
         composed::Composed,
@@ -87,5 +87,14 @@ fn saved_report_path_preserves_uuid_directories_in_compact_view() {
         .map(|row| row.to_string().trim_end().to_owned())
         .collect::<Vec<_>>()
         .join("");
-    assert!(compact.contains(path), "{compact}");
+    let locator = squad_tui::startup::path_line(std::path::Path::new(path), 40);
+    assert!(
+        compact.contains(&format!("Saved report: {locator}")),
+        "{compact}"
+    );
+    assert!(!compact.contains("/tmp/sessions/"), "{compact}");
+    assert!(
+        !compact.contains("01900000-0000-7000-8000-000000000009"),
+        "{compact}"
+    );
 }

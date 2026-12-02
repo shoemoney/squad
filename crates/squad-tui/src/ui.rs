@@ -665,7 +665,12 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
                 .set_string(title.right() - width, title.y, label, label_style);
         }
     }
-    frame.render_stateful_widget(InputWidget, editor, &mut app.input);
+    InputWidget::render_with_hint(
+        editor,
+        frame.buffer_mut(),
+        &mut app.input,
+        app.theme_picker.is_none(),
+    );
     if app.focus_input
         && app.theme_picker.is_none()
         && app.now_what.menu.is_none()
@@ -705,7 +710,15 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     let footer = if app.theme_picker.is_some() {
         String::new()
     } else if complete_room {
-        "/save · /export · F7 details · Esc dismiss · Ctrl+G guidance · Ctrl+C quit".to_owned()
+        completion_hints(
+            app.session
+                .latest_lifecycle()
+                .expect("complete lifecycle")
+                .kind
+                .as_str(),
+            usize::from(geometry.help.width),
+            app.session.transcript.follow,
+        )
     } else {
         footer
     };
@@ -1465,4 +1478,28 @@ mod waiting_tests {
         assert!(screen.contains("+2 notices · F7"), "{screen}");
         assert_eq!(app.status_notices.len(), 3);
     }
+}
+
+/// One completion hint row, retaining the export scope even in an 80-column room.
+pub fn completion_hints(scope: &str, width: usize, follow: bool) -> String {
+    let mut parts = vec![
+        "/save".to_owned(),
+        format!("/export {scope}"),
+        "F7 details".to_owned(),
+        "Esc back".to_owned(),
+        "Ctrl+G mode".to_owned(),
+        "Ctrl+C quit".to_owned(),
+    ];
+    if !follow {
+        parts.insert(0, "End: back to live".to_owned());
+        parts.retain(|part| part != "Ctrl+G mode");
+    }
+    let mut row = parts.join(" · ");
+    if unicode_width::UnicodeWidthStr::width(row.as_str()) > width {
+        row = row.replace("F7 details", "F7");
+    }
+    if unicode_width::UnicodeWidthStr::width(row.as_str()) > width {
+        row = row.replace("Esc back", "Esc");
+    }
+    row
 }

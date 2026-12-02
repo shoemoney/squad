@@ -621,7 +621,7 @@ impl App {
                         self.export_alternative = Some(alternative.display().to_string());
                         self.export_error = Some(format!(
                             "{message}\nTry: {} · Tab uses this name",
-                            alternative.display()
+                            crate::startup::path_line(&alternative, 40)
                         ));
                     }
                 }

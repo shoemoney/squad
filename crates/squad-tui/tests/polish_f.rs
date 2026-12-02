@@ -10,6 +10,10 @@ fn locators_do_not_disclose_temp_roots_and_summaries_drop_markers() {
         82,
     );
     assert_eq!(shown, "result-prd.md · in this session's folder");
+    assert_eq!(
+        squad_tui::startup::path_line(std::path::Path::new("/srv/project/result.md"), 82),
+        "result.md"
+    );
     let styled =
         squad_tui::widgets::contest_status::compact_styled_report(&[ratatui::text::Line::raw(
             "Saved report: /data/cache/temporary/session/result-prd.md",
@@ -19,6 +23,22 @@ fn locators_do_not_disclose_temp_roots_and_summaries_drop_markers() {
         squad_tui::markdown::plain_summary("## Queue\n- Durable jobs\n.\n"),
         "Queue\n- Durable jobs"
     );
+    for level in 1..=6 {
+        let marker = "#".repeat(level);
+        for label in ["Deliverable: ", "Champion: @alpha · ", ""] {
+            assert_eq!(
+                squad_tui::widgets::contest_status::fit_summary(
+                    &format!("{label}{marker} Queue"),
+                    82
+                ),
+                format!("{label}Queue")
+            );
+        }
+    }
+    assert_eq!(
+        squad_tui::markdown::plain_summary("Language: C#"),
+        "Language: C#"
+    );
 }
 #[test]
 fn captures_reflowed_room_and_consent_at_both_widths() {
@@ -27,6 +47,7 @@ fn captures_reflowed_room_and_consent_at_both_widths() {
             TerminalCaps::resolve(
                 |k| match k {
                     "TERM" => Some("xterm-256color".into()),
+                    "COLORTERM" => Some("truecolor".into()),
                     "SQUAD_FX" => Some("off".into()),
                     _ => None,
                 },
@@ -50,6 +71,43 @@ fn captures_reflowed_room_and_consent_at_both_widths() {
             .draw(|f| ui::render(&mut app, f, Duration::ZERO))
             .unwrap();
         assert!(app.composed.viewport.width < width * 2 / 3);
+        let screen = terminal
+            .backend()
+            .buffer()
+            .content
+            .iter()
+            .map(|c| c.symbol())
+            .collect::<String>();
+        assert_eq!(screen.matches("F1").count(), 1, "picker owns its help hint");
+        let mut consent =
+            ratatui::buffer::Buffer::empty(ratatui::layout::Rect::new(0, 0, width, 24));
+        squad_tui::wizard::render_scan_consent(
+            &app.theme,
+            consent.area,
+            &mut consent,
+            "Paid option only: about $0.18",
+        );
+        let rows = consent
+            .content
+            .chunks(usize::from(width))
+            .map(|row| row.iter().map(|c| c.symbol()).collect::<String>())
+            .collect::<Vec<_>>();
+        let free = rows
+            .iter()
+            .position(|row| row.contains("Free scan: $0.00 (Enter)"))
+            .unwrap();
+        let paid = rows
+            .iter()
+            .position(|row| row.contains("Optional paid scan (billed)"))
+            .unwrap();
+        let estimate = rows
+            .iter()
+            .position(|row| row.contains("Paid option only: about $0.18"))
+            .unwrap();
+        assert!(
+            free + 1 < paid && paid < estimate,
+            "free choice must lead and paid pricing stays with the paid choice"
+        );
         if let Ok(dir) = std::env::var("POLISH_F_CAPTURE") {
             std::fs::create_dir_all(&dir).unwrap();
             let save = |name: &str, b: &ratatui::buffer::Buffer| {
@@ -61,7 +119,42 @@ fn captures_reflowed_room_and_consent_at_both_widths() {
                 .unwrap();
             };
             save("theme", terminal.backend().buffer());
-            app.theme_picker = None;
+            for name in ["dracula", "github-light", "mono"] {
+                let picker = app.theme_picker.as_ref().unwrap();
+                let target = picker
+                    .menu
+                    .options
+                    .iter()
+                    .position(|o| o.action == name)
+                    .unwrap();
+                while app.theme_picker.as_ref().unwrap().menu.selected != target {
+                    let code = if app.theme_picker.as_ref().unwrap().menu.selected < target {
+                        crossterm::event::KeyCode::Down
+                    } else {
+                        crossterm::event::KeyCode::Up
+                    };
+                    app.handle(
+                        crossterm::event::Event::Key(crossterm::event::KeyEvent::new(
+                            code,
+                            crossterm::event::KeyModifiers::NONE,
+                        )),
+                        Duration::ZERO,
+                    );
+                }
+                terminal
+                    .draw(|f| ui::render(&mut app, f, Duration::ZERO))
+                    .unwrap();
+                assert_eq!(app.theme.name(), name);
+                save(&format!("theme-{name}"), terminal.backend().buffer());
+            }
+            app.handle(
+                crossterm::event::Event::Key(crossterm::event::KeyEvent::new(
+                    crossterm::event::KeyCode::Esc,
+                    crossterm::event::KeyModifiers::NONE,
+                )),
+                Duration::ZERO,
+            );
+            app.notice = None;
             terminal
                 .draw(|f| ui::render(&mut app, f, Duration::ZERO))
                 .unwrap();
@@ -78,7 +171,9 @@ fn captures_reflowed_room_and_consent_at_both_widths() {
                 .unwrap();
             save("consent", terminal.backend().buffer());
             app.theme_picker = None;
-            let markdown="# Queue PRD\n\n## Overview\nDurable jobs and bounded retries.\n\n## Requirements\n- Fence stale writes.\n".to_owned();
+            let markdown = std::env::var("POLISH_F_PRD")
+                .ok().map(|p| std::fs::read_to_string(p).unwrap())
+                .unwrap_or_else(|| "# Queue PRD\n\n## Overview\nDurable jobs and bounded retries.\n\n## Requirements\n- Fence stale writes.\n".to_owned());
             app.now_what.result = Some(squad_tui::now_what::ResultPlan {
         repeat:None, chain:None, id:squad_protocol::ContestId::new(), kind:squad_protocol::ContestKind::BassAckwardsPrd,
         question:"Crash-safe job queue".into(), rematch_prompt:"Crash-safe job queue".into(), rematch_command:None,
@@ -133,10 +228,31 @@ fn complete_room_hint_rows_have_unique_keys_and_no_dangling_separators() {
     for row in &hints {
         assert!(!row.trim_end().ends_with('·'), "{row}");
     }
-    for key in ["F7", "Ctrl+G", "Ctrl+C", "/save", "/export"] {
+    for key in ["F1", "F7", "Ctrl+G", "Ctrl+C", "/save", "/export"] {
         assert!(
             hints.iter().map(|r| r.matches(key).count()).sum::<usize>() == 1,
             "duplicate {key}: {hints:?}"
         );
+    }
+}
+
+#[test]
+fn completion_hint_scopes_fit_without_duplicate_controls() {
+    for width in [80, 82] {
+        for scope in ["tournament", "negative_nancy", "bass_ackwards_prd"] {
+            let row = ui::completion_hints(scope, width, true);
+            assert!(
+                unicode_width::UnicodeWidthStr::width(row.as_str()) <= width,
+                "{row}"
+            );
+            assert!(row.contains(&format!("/export {scope}")));
+            assert!(!row.ends_with('·'));
+            let scrolled = ui::completion_hints(scope, width, false);
+            assert!(scrolled.contains("End: back to live"));
+            assert!(unicode_width::UnicodeWidthStr::width(scrolled.as_str()) <= width);
+            for key in ["/save", "/export", "F7", "Esc", "Ctrl+G", "Ctrl+C"] {
+                assert_eq!(row.matches(key).count(), 1, "{row}");
+            }
+        }
     }
 }

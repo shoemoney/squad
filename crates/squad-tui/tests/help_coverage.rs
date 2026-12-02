@@ -548,9 +548,11 @@ fn every_binding_drives_real_dispatch() {
                     Some(squad_tui::now_what::Action::Prd)
                 );
                 assert!(
-                    a.pending.is_none(),
-                    "the menu first shows the price and saved inputs"
+                    matches!(&a.pending, Some(Request::FollowupQuote { source, .. })
+                        if source.mode == squad_protocol::FollowupMode::Prd),
+                    "the menu requests only a price quote, never starts the paid follow-up"
                 );
+                assert!(a.now_what.quote_pending);
             }
             Action::Confirm => assert!(matches!(a.pending, Some(Request::DebateConfirm { .. }))),
             Action::Cancel => assert!(matches!(a.pending, Some(Request::DebateCancel { .. }))),

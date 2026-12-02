@@ -582,7 +582,7 @@ impl Backend {
             tokio::select! { biased; ()=ctx.ct.cancelled()=>{}, ()=tokio::time::sleep(std::time::Duration::from_millis(50))=>{} }
         };
         cleanup.armed = false;
-        progress(&ctx, &mut count, "Round finished; saving report.".into()).await;
+        progress(&ctx, &mut count, "Review finished; saving report.".into()).await;
         let scope = match tool {
             "squad_negative_nancy" => ExportScope::NegativeNancy,
             "squad_blow_it_up" => ExportScope::BlowItUp,

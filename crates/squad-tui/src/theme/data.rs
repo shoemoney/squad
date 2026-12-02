@@ -220,13 +220,23 @@ pub fn load(name: &str, dir: &Path) -> Result<ThemeData, String> {
         ));
     }
     let path = dir.join("themes").join(format!("{name}.toml"));
-    let source =
-        std::fs::read_to_string(&path).map_err(|e| format!("{}:1: {e}", path.display()))?;
+    let source = std::fs::read_to_string(&path).map_err(|e| {
+        format!(
+            "{}:1: {e}",
+            path.file_name().unwrap_or_default().to_string_lossy()
+        )
+    })?;
     parse(name, &source, &path)
 }
 pub fn parse(name: &str, source: &str, path: &Path) -> Result<ThemeData, String> {
-    let table: BTreeMap<String, toml::Spanned<toml::Value>> = toml::from_str(source)
-        .map_err(|e: toml::de::Error| format!("{}: {}", path.display(), e))?;
+    let table: BTreeMap<String, toml::Spanned<toml::Value>> =
+        toml::from_str(source).map_err(|e: toml::de::Error| {
+            format!(
+                "{}: {}",
+                path.file_name().unwrap_or_default().to_string_lossy(),
+                e
+            )
+        })?;
     let error = |key: &str, why: &str| {
         let offset = table.get(key).map_or(0, |value| value.span().start);
         let line = source[..offset]
@@ -234,7 +244,10 @@ pub fn parse(name: &str, source: &str, path: &Path) -> Result<ThemeData, String>
             .filter(|byte| *byte == b'\n')
             .count()
             + 1;
-        format!("{}:{line}: {key}: {why}", path.display())
+        format!(
+            "{}:{line}: {key}: {why}",
+            path.file_name().unwrap_or_default().to_string_lossy()
+        )
     };
     let parent = table
         .get("inherits")
@@ -362,7 +375,12 @@ pub fn starter(name: &str, from: &str, dir: &Path) -> Result<PathBuf, String> {
         .write(true)
         .create_new(true)
         .open(&path)
-        .map_err(|e| format!("{}: {e}", path.display()))?;
+        .map_err(|e| {
+            format!(
+                "{}: {e}",
+                path.file_name().unwrap_or_default().to_string_lossy()
+            )
+        })?;
     writeln!(file,"# Edit any role below; omitted roles inherit the original.\ninherits = {from:?}\nlight = {}",data.light).map_err(|e|e.to_string())?;
     for role in ROLES {
         writeln!(file, "{role} = {:?}", format_hex(data.color(role))).map_err(|e| e.to_string())?;

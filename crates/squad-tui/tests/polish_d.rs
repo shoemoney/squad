@@ -679,6 +679,8 @@ async fn theme_switch_recolours_retained_report_rows_like_a_fresh_frame() {
     fresh.session.restore(snapshot);
     fresh.theme = a.theme.clone();
     fresh.theme_manual = true;
+    // Both frames must reserve the same picker width before wrapping retained content.
+    fresh.theme_picker = a.theme_picker.clone();
     let mut reference = Terminal::new(TestBackend::new(98, 24)).unwrap();
     reference
         .draw(|f| squad_tui::ui::render(&mut fresh, f, Duration::ZERO))

@@ -478,7 +478,7 @@ fn write_error(path: &Path, error: &std::io::Error) -> String {
     match error.kind() {
         std::io::ErrorKind::NotFound if !parent.exists() => format!(
             "Folder {} does not exist. Try: /save out.md",
-            parent.display()
+            crate::startup::path_line(parent, 40)
         ),
         std::io::ErrorKind::PermissionDenied => format!(
             "Permission denied saving {}. Try: /save out.md in a writable folder.",

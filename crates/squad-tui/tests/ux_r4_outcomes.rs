@@ -538,7 +538,9 @@ async fn accepted_interim_results_survive_interruptions_without_a_final_report()
                 );
                 let body_evidence = match kind {
                     ContestKind::Debugging => "H1",
-                    ContestKind::BassAckwardsPrd => "/tmp/spec.md",
+                    ContestKind::BassAckwardsPrd => {
+                        "PRD saved to spec.md · in this session's folder"
+                    }
                     _ => expected,
                 };
                 assert!(
