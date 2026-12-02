@@ -100,6 +100,7 @@ pub struct NowWhat {
     pub overrides: Option<crate::followup_recovery::Overrides>,
     pub unavailable_actions: BTreeMap<Action, String>,
     pub menu: Option<Menu<Action>>,
+    pub resume_reminder: Option<(ContestId, String)>,
     pub result: Option<ResultPlan>,
     pub seen: BTreeSet<(ContestId, u64)>,
     pub saved: BTreeMap<ContestId, SavedResult>,
@@ -680,11 +681,12 @@ impl App {
     pub fn restore_now_what(&mut self) {
         // A reply result uses its submitted message identity, not the prior contest.
         // Keep save work queued for the normal event loop after restoring its menu.
-        if self.now_what.pending_reply.is_some() && !self.session.active_contest() {
-            if self.prepare_reply_result().is_some() {
-                self.now_what.saving = false;
-                self.now_what.retry_save_requested = true;
-            }
+        if self.now_what.pending_reply.is_some()
+            && !self.session.active_contest()
+            && self.prepare_reply_result().is_some()
+        {
+            self.now_what.saving = false;
+            self.now_what.retry_save_requested = true;
         }
         if self.now_what.lineage.is_none()
             && !self.session.active_contest()
@@ -694,29 +696,27 @@ impl App {
                 .as_ref()
                 .is_some_and(|result| self.result_matches_latest_user(result.id))
         {
+            let result = self.now_what.result.as_ref().expect("restored result");
+            self.now_what.resume_reminder = Some((
+                result.id,
+                format!(
+                    "Resumed: {} {}",
+                    result.action.map_or("Step", |a| match a {
+                        Action::Patch => "Patch",
+                        Action::Ask => "Champion reply",
+                        _ => "Step",
+                    }),
+                    if matches!(
+                        result.status,
+                        LifecycleStatus::Failed | LifecycleStatus::Cancelled
+                    ) {
+                        "failed; your saved plan is kept."
+                    } else {
+                        "finished; choose the next step."
+                    }
+                ),
+            ));
             self.rebuild_now_what();
-            if let Some(menu) = &mut self.now_what.menu {
-                let result = self.now_what.result.as_ref().expect("restored result");
-                menu.title.insert(
-                    0,
-                    format!(
-                        "Resumed: {} {}",
-                        result.action.map_or("Step", |a| match a {
-                            Action::Patch => "Patch",
-                            Action::Ask => "Champion reply",
-                            _ => "Step",
-                        }),
-                        if matches!(
-                            result.status,
-                            LifecycleStatus::Failed | LifecycleStatus::Cancelled
-                        ) {
-                            "failed; your saved plan is kept."
-                        } else {
-                            "finished; choose the next step."
-                        }
-                    ),
-                );
-            }
         } else {
             self.now_what.menu = None;
             self.dirty = true;
@@ -882,6 +882,11 @@ impl App {
             headline
         };
         let mut title = vec![headline];
+        if let Some((id, reminder)) = &self.now_what.resume_reminder
+            && *id == result.id
+        {
+            title.insert(0, reminder.clone());
+        }
         if let Some(finished) =
             self.session
                 .contests

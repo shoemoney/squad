@@ -481,7 +481,14 @@ pub fn render(view: &DebateView, area: Rect, buf: &mut Buffer, palette: &Palette
                         if c.area.width < 80 && turn.status == "complete" {
                             String::new()
                         } else {
-                            format!(" · {}", turn.status)
+                            format!(
+                                " · {}",
+                                if view.state.state.is_terminal() && !turn.is_final {
+                                    "incomplete"
+                                } else {
+                                    &turn.status
+                                }
+                            )
                         },
                         if turn.attempt > 1 {
                             format!(" · retry {}", turn.attempt)
@@ -503,7 +510,7 @@ pub fn render(view: &DebateView, area: Rect, buf: &mut Buffer, palette: &Palette
                 c.area.width += 2;
                 out.turn_bodies.push(c.markdown(
                     &turn.text,
-                    turn.is_final,
+                    turn.is_final || view.state.state.is_terminal(),
                     palette.tier == crate::fx::ColorTier::NoColor,
                 ));
             } else {
