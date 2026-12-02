@@ -18,7 +18,7 @@ import threading
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
-TARGET = Path(os.environ.get('CARGO_TARGET_DIR', ROOT/'target'))
+TARGET = Path(os.environ.get('CARGO_TARGET_DIR', ROOT/'target')).resolve()
 KEY = 'evidence-synthetic-key'
 BAD_KEY = 'bad-fixture-key'
 ENV = {'PATH': '/usr/local/bin:/usr/bin:/bin', 'DISPLAY': ':1', 'LANG': 'C.UTF-8'}
@@ -966,20 +966,30 @@ def theme_matrix(c):
         c.bootstrap('80x24',theme)
         c.wait(lambda t:'What are you here to do?' in t)
         c.shot('theme-start')
+        c.send('C-g')
+        c.wait(lambda t:'[p]lan' in t and 'Expert mode on' in t,stable=True)
+        c.shot('theme-expert-start')
+        c.send('C-g')
+        c.wait(lambda t:'What are you here to do?' in t,stable=True)
         c.send('Escape'); c.send(literal='@all Show a markdown and code example'); c.send('Enter')
         c.wait(lambda t:'Theme preview' in t and 'hello' in t,timeout=40,stable=True)
         c.shot('theme-markdown')
         c.send(literal='@all $survey Why test software?'); c.send('Enter')
         c.wait(lambda t:'Now what?' in t and 'Saved to' in t,timeout=60,stable=True)
         c.shot('theme-now-what')
+        c.send('C-g')
+        c.wait(lambda t:'[q]' in t and 'Keep going' not in t,stable=True)
+        c.shot('theme-expert')
+        c.send('C-g')
+        c.wait(lambda t:'Keep going' in t,stable=True)
         c.send('C-p'); c.send(literal='Themes'); c.send('Enter')
         c.wait(lambda t:'Themes · live preview' in t and 'Esc restore previous' in t,stable=True)
         c.shot('theme-picker')
         c.send('Escape')
-    lines=['# Themes at 80×24','', 'Real terminal captures; synthetic offline streamed answers. Each row links all four full-size PNGs and their terminal text.','', '| Theme | Start | Markdown/code | Now what? | Picker |','|---|---|---|---|---|']
+    lines=['# Themes at 80×24','', 'Real terminal captures; synthetic offline streamed answers. Each row links all six full-size PNGs and their terminal text.','', '| Theme | Start | Expert start | Markdown/code | Now what? | Expert result | Picker |','|---|---|---|---|---|---|---|']
     for theme in names:
         cells=[]
-        for screen in ['start','markdown','now-what','picker']:
+        for screen in ['start','expert-start','markdown','now-what','expert','picker']:
             stem=f'80x24-{theme}-theme-{screen}'
             cells.append(f'[![{theme} {screen}]({stem}.png)]({stem}.png) [text]({stem}.txt)')
         lines.append('| '+theme+' | '+' | '.join(cells)+' |')

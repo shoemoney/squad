@@ -1,0 +1,881 @@
+//! Blocking contest fronts. Preview, cap check and confirmation use core receipts.
+use super::*;
+use crate::mcp::types::ModeArgs;
+use rmcp::{
+    model::ProgressNotificationParam,
+    service::{RequestContext, RoleServer},
+};
+use std::path::{Path, PathBuf};
+
+const MAX_FILE: u64 = 1024 * 1024;
+
+pub fn material(args: &ModeArgs, cwd: &Path, allow: &[PathBuf]) -> Result<String, BackendError> {
+    match (&args.subject, &args.path) {
+        (Some(text), None) if !text.trim().is_empty() && text.len() as u64 <= MAX_FILE => {
+            Ok(text.clone())
+        }
+        (None, Some(path)) => {
+            let path = cwd.join(path).canonicalize().map_err(|_| {
+                BackendError::new(
+                    ErrorCode::INVALID_REFERENCE,
+                    "File does not exist or cannot be resolved; limit is 1048576 bytes.",
+                )
+            })?;
+            let allowed = std::iter::once(cwd.to_path_buf())
+                .chain(allow.iter().filter_map(|p| p.canonicalize().ok()));
+            if !allowed.into_iter().any(|root| path.starts_with(root)) {
+                return Err(BackendError::new(
+                    ErrorCode::INVALID_REFERENCE,
+                    "Path is outside the working directory and --allow-path roots (0 authorized matches).",
+                ));
+            }
+            // Never permit credential files even within an allowed root.
+            if path.components().any(|c| {
+                c.as_os_str().to_string_lossy().starts_with(".env")
+                    || c.as_os_str().to_string_lossy().ends_with(".env")
+            }) {
+                return Err(BackendError::new(
+                    ErrorCode::INVALID_REFERENCE,
+                    "Environment credential files are not review material (0 files read).",
+                ));
+            }
+            let mut open = std::fs::OpenOptions::new();
+            open.read(true);
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::OpenOptionsExt;
+                open.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
+            }
+            let file = open.open(&path).map_err(|_| {
+                BackendError::new(ErrorCode::INVALID_REFERENCE, "File cannot be read.")
+            })?;
+            if !file
+                .metadata()
+                .is_ok_and(|m| m.is_file() && m.len() <= MAX_FILE)
+            {
+                return Err(BackendError::new(
+                    ErrorCode::MESSAGE_TOO_LARGE,
+                    "Expected a regular UTF-8 file of at most 1048576 bytes.",
+                ));
+            }
+            use std::io::Read;
+            let mut text = String::new();
+            file.take(MAX_FILE + 1)
+                .read_to_string(&mut text)
+                .map_err(|_| {
+                    BackendError::new(
+                        ErrorCode::INVALID_REFERENCE,
+                        "File must contain UTF-8 text.",
+                    )
+                })?;
+            if text.len() as u64 > MAX_FILE || text.trim().is_empty() {
+                return Err(BackendError::new(
+                    ErrorCode::MESSAGE_TOO_LARGE,
+                    "Expected 1 to 1048576 bytes of review material.",
+                ));
+            }
+            Ok(text)
+        }
+        _ => Err(BackendError::new(
+            ErrorCode::INVALID_COMMAND,
+            "Supply exactly 1 nonempty subject or path, at most 1048576 bytes.",
+        )),
+    }
+}
+
+pub fn fix(code: ErrorCode) -> Option<&'static str> {
+    Some(match code {
+        ErrorCode::DAILY_MAX_REACHED => {
+            "Use verified free members, reduce rounds, or supply an authorized max_usd covering the quoted bound. The daily cap still applies."
+        }
+        ErrorCode::CONTEXT_TOO_LARGE => {
+            "Shorten the material, reduce rounds where supported, or inspect larger-context members with squad_roster."
+        }
+        ErrorCode::CONFIG_INVALID => {
+            "Configure the server with squad setup and restart it. Never put credentials in tool arguments."
+        }
+        ErrorCode::INVALID_REFERENCE | ErrorCode::MESSAGE_TOO_LARGE => {
+            "Use a nonempty regular UTF-8 plan file of at most 1048576 bytes within the working directory or an allowed root, or pass plan text as subject."
+        }
+        ErrorCode::INVALID_COMMAND
+        | ErrorCode::UNKNOWN_RECIPIENT
+        | ErrorCode::TOURNAMENT_ENTRANTS_REQUIRED => {
+            "Supply exactly one subject or path, choose distinct nicknames from squad_roster, and use the tool's documented rounds range."
+        }
+        _ => return None,
+    })
+}
+
+pub fn alias_options() -> Value {
+    json!([
+        {"label":"Pin the configured roster IDs", "selected":true,
+         "steps":[{"command":"squad catalog"},{"action":"Set the model variables named in the error to explicit catalog IDs and restart the MCP server"}],
+         "call":{"name":"squad_roster","arguments":{}}},
+        {"label":"Configure a pinned free roster",
+         "steps":[{"command":"squad catalog"},{"action":"Choose at least three free catalog model IDs and a free judge, set the server model variables, and restart"}],
+         "call":{"name":"squad_roster","arguments":{}}},
+        {"label":"Stop here", "action":"Return to caller without model calls"}
+    ])
+}
+
+pub fn options(tool: &str, args: &ModeArgs, code: Option<ErrorCode>) -> Value {
+    let mut retry = serde_json::to_value(args).unwrap_or_default();
+    let exit =
+        json!({"label":"Stop here", "action":"Return to the caller without making another call"});
+    if args.subject.is_some() && args.path.is_some() {
+        let mut text = retry.clone();
+        text.as_object_mut().expect("arguments").remove("path");
+        let mut file = retry;
+        file.as_object_mut().expect("arguments").remove("subject");
+        return json!([
+            {"label":"Review only the supplied subject", "selected":true,"call":{"name":tool,"arguments":text}},
+            {"label":"Review only the supplied file", "call":{"name":tool,"arguments":file}},
+            exit
+        ]);
+    }
+    if code == Some(ErrorCode::CONTEXT_TOO_LARGE)
+        && matches!(tool, "squad_negative_nancy" | "squad_grill")
+        && args.rounds.unwrap_or(3) > 1
+    {
+        retry["rounds"] = json!(1);
+        return json!([
+            {"label":"Retry with one round", "selected":true,"call":{"name":tool,"arguments":retry}},
+            {"label":"Inspect larger-context roster models", "call":{"name":"squad_roster","arguments":{}}},
+            exit
+        ]);
+    }
+    // Never invent approval to spend money. The caller must choose the ceiling.
+    if let Some(m) = retry.as_object_mut() {
+        m.remove("max_usd");
+        m.remove("members");
+        if args
+            .rounds
+            .is_some_and(|r| !(1..=if tool == "squad_grill" { 10 } else { 5 }).contains(&r))
+        {
+            m.insert("rounds".into(), json!(1));
+        }
+        if !matches!(tool, "squad_negative_nancy" | "squad_grill") {
+            m.remove("rounds");
+        }
+        if args.subject.is_none() && args.path.is_none() {
+            m.insert(
+                "subject".into(),
+                json!("Paste the plan text to review here"),
+            );
+        }
+    }
+    json!([
+        {"label":"Retry with free members", "selected":true,"call":{"name":tool,"arguments":retry}},
+        {"label":"Inspect roster and prices", "call":{"name":"squad_roster","arguments":{}}},
+        exit
+    ])
+}
+
+fn mode_submission(result: RequestResult) -> Result<(), BackendError> {
+    match result {
+        RequestResult::Rejected { error, .. } => Err(BackendError::rejected(&error)),
+        other => check_submission(other),
+    }
+}
+
+async fn progress(ctx: &RequestContext<RoleServer>, n: &mut u64, message: String) {
+    *n += 1;
+    if let Some(token) = ctx.meta.get_progress_token() {
+        tokio::select! {
+            biased;
+            ()=ctx.ct.cancelled()=>{},
+            _=ctx.peer.notify_progress(ProgressNotificationParam::new(token, *n as f64).with_message(message))=>{},
+        }
+    }
+}
+
+impl Backend {
+    pub async fn mode(
+        &self,
+        tool: &str,
+        args: ModeArgs,
+        ctx: RequestContext<RoleServer>,
+    ) -> Result<Value, BackendError> {
+        let cwd = std::env::current_dir()
+            .and_then(|p| p.canonicalize())
+            .map_err(|_| {
+                BackendError::new(ErrorCode::UNAVAILABLE, "Working directory is unavailable.")
+            })?;
+        let text = material(&args, &cwd, &self.allow_paths)?;
+        if args.max_usd.is_some_and(|v| !v.is_finite() || v < 0.) {
+            return Err(BackendError::new(
+                ErrorCode::INVALID_COMMAND,
+                "max_usd must be finite and at least 0 USD.",
+            ));
+        }
+        let max_rounds = if tool == "squad_grill" { 10 } else { 5 };
+        if args.rounds.is_some_and(|r| !(1..=max_rounds).contains(&r))
+            || (args.rounds.is_some() && !matches!(tool, "squad_negative_nancy" | "squad_grill"))
+        {
+            return Err(BackendError::new(
+                ErrorCode::INVALID_COMMAND,
+                "Nancy accepts 1 to 5 rounds; Grill accepts 1 to 10 (default 3); other modes determine their own steps.",
+            ));
+        }
+        // Startup model pings are provider calls too. Mode discovery/admission must not spend before preview.
+        let slot = self.room_without_ping().await?;
+        let RoomSlot::Open(room) = &*slot else {
+            unreachable!("opened room")
+        };
+        let room_handle = room.clone();
+        drop(slot);
+        let room = room_handle.as_ref();
+        let state = read_snapshot(room).await?;
+        let mut members: Vec<MemberNick> = match &args.members {
+            Some(names) => names
+                .iter()
+                .map(|n| {
+                    n.parse().map_err(|_| {
+                        BackendError::new(ErrorCode::UNKNOWN_RECIPIENT, "Invalid member nickname.")
+                    })
+                })
+                .collect::<Result<_, _>>()?,
+            None => RoomHandle::parse_context(&state).roster.clone(),
+        };
+        let is_free = |nick: &MemberNick| {
+            state
+                .room
+                .models
+                .iter()
+                .any(|m| m.nick == Actor::Member(nick.clone()) && m.free())
+        };
+        if args.max_usd.is_none() {
+            if args.members.is_some() && members.iter().any(|n| !is_free(n)) {
+                return Err(BackendError::new(
+                    ErrorCode::DAILY_MAX_REACHED,
+                    format!(
+                        "max_usd is absent (0 USD authorized); {} selected members have paid, unknown or unavailable pricing.",
+                        members.iter().filter(|n| !is_free(n)).count()
+                    ),
+                ));
+            }
+            members.retain(is_free);
+        }
+        let min = if tool == "squad_grill" { 2 } else { 3 };
+        if members.len() < min
+            || members.iter().collect::<BTreeSet<_>>().len() != members.len()
+            || members
+                .iter()
+                .any(|n| !RoomHandle::parse_context(&state).roster.contains(n))
+        {
+            return Err(BackendError::new(
+                ErrorCode::INVALID_COMMAND,
+                format!(
+                    "{} eligible selected members; {min} distinct configured members required.",
+                    members.len()
+                ),
+            ));
+        }
+        // Judge-using modes must authorize the judge as well. Peers may fall back to the judge.
+        if args.max_usd.is_none()
+            && matches!(
+                tool,
+                "squad_tournament" | "squad_blow_it_up" | "squad_forge"
+            )
+            && !state
+                .room
+                .models
+                .iter()
+                .any(|m| m.nick == Actor::Judge && m.free())
+        {
+            return Err(BackendError::new(
+                ErrorCode::DAILY_MAX_REACHED,
+                "max_usd is absent (0 USD authorized), but this mode's judge/fallback judge is paid or has unknown pricing.",
+            ));
+        }
+        let ctx_parse = RoomHandle::parse_context(&state);
+        // Literal material is prefixed so Nancy never interprets subject text as a path.
+        let target = format!("Review material:\n{text}");
+        let id = EventId::new();
+        let raw = if tool == "squad_grill" {
+            target.clone()
+        } else {
+            let mode = tool.strip_prefix("squad_").unwrap_or(tool);
+            let selection = members
+                .iter()
+                .map(|n| format!("@{n}"))
+                .collect::<Vec<_>>()
+                .join(" ");
+            let rounds = if tool == "squad_negative_nancy" {
+                format!("--rounds {} ", args.rounds.unwrap_or(3))
+            } else {
+                String::new()
+            };
+            let peers = if tool == "squad_tournament" {
+                " @peers"
+            } else {
+                ""
+            };
+            format!("{selection} ${mode} {rounds}Review material supplied separately{peers}")
+        };
+        let input = UserMessageInput {
+            message_id: id.to_string().parse().expect("UUID"),
+            text: Text::new(&raw).map_err(|_| {
+                BackendError::new(
+                    ErrorCode::MESSAGE_TOO_LARGE,
+                    "Material exceeds the room input limit.",
+                )
+            })?,
+            quote: None,
+            reply_to: None,
+            tournament_entry_tokens: None,
+        };
+        let request = if tool == "squad_grill" {
+            Request::GrillPlanPreview {
+                input,
+                plan: target,
+                participants: members,
+                rounds: args.rounds.unwrap_or(3),
+                focus: args.focus.clone().unwrap_or_default(),
+            }
+        } else {
+            let parsed = parse(&raw, &SubmissionMeta::default(), &ctx_parse)
+                .map_err(|e| BackendError::new(e.code, e.message))?;
+            Request::ContestPreview {
+                input,
+                parsed,
+                material: target,
+                focus: args.focus.clone(),
+            }
+        };
+        if ctx.ct.is_cancelled() {
+            return Err(BackendError::new(
+                ErrorCode::NOT_READY,
+                "Cancelled before admission; 0 calls started.",
+            ));
+        }
+        let preflight = match room.submit(request).await {
+            RequestResult::PendingConfirmation {
+                preflight: PendingPreflight::Contest(p),
+                ..
+            } => p,
+            other => {
+                mode_submission(other)?;
+                return Err(BackendError::new(
+                    ErrorCode::INTERNAL_ERROR,
+                    "Expected a preview before dispatch (0 USD authorized).",
+                ));
+            }
+        };
+        let contest = preflight.contest_id;
+        let mut cleanup = Cleanup {
+            room: room_handle.clone(),
+            contest,
+            plan: Some(preflight.plan_id),
+            armed: true,
+        };
+        let bound = preflight
+            .settings
+            .get("worstCaseUsd")
+            .and_then(Value::as_f64)
+            .unwrap_or(preflight.estimate.reserved_usd);
+        if bound > args.max_usd.unwrap_or(0.) || ctx.ct.is_cancelled() {
+            mode_submission(
+                room.submit(Request::ContestCancel {
+                    request_id: EventId::new(),
+                    contest_id: contest,
+                    plan_id: preflight.plan_id,
+                })
+                .await,
+            )?;
+            return Err(BackendError::new(
+                ErrorCode::DAILY_MAX_REACHED,
+                format!(
+                    "Bounded cost {bound:.6} USD exceeds authorized max_usd {:.6} USD, or call was cancelled. 0 provider calls started.",
+                    args.max_usd.unwrap_or(0.)
+                ),
+            ));
+        }
+        mode_submission(
+            room.submit(Request::ContestConfirm {
+                request_id: EventId::new(),
+                contest_id: contest,
+                plan_id: preflight.plan_id,
+            })
+            .await,
+        )?;
+        cleanup.plan = None;
+        let mut count = 0;
+        let mut cursor = state.events.last().map(|e| e.commit.seq.get()).unwrap_or(0);
+        let mut last_round = String::new();
+        let final_state = loop {
+            if ctx.ct.is_cancelled() {
+                mode_submission(
+                    room.submit(Request::ContestStop {
+                        request_id: EventId::new(),
+                        contest_id: contest,
+                    })
+                    .await,
+                )?;
+                return Err(BackendError::new(
+                    ErrorCode::NOT_READY,
+                    "Cancelled; unstarted reservations released. Already started provider calls may remain billable.",
+                ));
+            }
+            let snapshot = read_snapshot(room).await?;
+            for event in snapshot
+                .events
+                .iter()
+                .filter(|e| e.commit.seq.get() > cursor)
+            {
+                let value = serde_json::to_value(&event.content).unwrap_or_default();
+                // Durable events are replayed by cursor: rapid fixture rounds are not missed.
+                let text = value.to_string();
+                if text.contains(&contest.to_string()) {
+                    match &event.content {
+                        EnvelopePayload::WorkState(w)
+                            if w.contest_id == Some(contest)
+                                && w.status == WorkStatus::Completed =>
+                        {
+                            progress(
+                                &ctx,
+                                &mut count,
+                                format!(
+                                    "Member answered: {}",
+                                    match &w.target {
+                                        Target::Member(n) => n.to_string(),
+                                        Target::Judge => "judge".to_owned(),
+                                    }
+                                ),
+                            )
+                            .await
+                        }
+                        EnvelopePayload::SystemNotice(n) if n.contest_id == Some(contest) => {
+                            progress(&ctx, &mut count, n.text.to_string()).await
+                        }
+                        _ => {
+                            if let Some(s) = contest_state(&event.content, contest) {
+                                let step = format!(
+                                    "Round {} / {}",
+                                    s["round"],
+                                    s["state"].as_str().unwrap_or("UNKNOWN")
+                                );
+                                if step != last_round {
+                                    if !last_round.is_empty() {
+                                        progress(
+                                            &ctx,
+                                            &mut count,
+                                            format!("Round finished: {last_round}"),
+                                        )
+                                        .await;
+                                    }
+                                    if !matches!(
+                                        s["state"].as_str(),
+                                        Some("COMPLETE" | "FAILED" | "STOPPED")
+                                    ) {
+                                        progress(&ctx,&mut count,format!("Round started: {step}. Cancel with notifications/cancelled or tasks/cancel.")).await;
+                                    }
+                                    last_round = step;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            cursor = snapshot
+                .events
+                .last()
+                .map(|e| e.commit.seq.get())
+                .unwrap_or(cursor);
+            let terminal = snapshot
+                .events
+                .iter()
+                .rev()
+                .find_map(|e| contest_state(&e.content, contest))
+                .is_some_and(|s| {
+                    matches!(s["state"].as_str(), Some("COMPLETE" | "STOPPED" | "FAILED"))
+                });
+            if terminal {
+                break snapshot;
+            }
+            tokio::select! { biased; ()=ctx.ct.cancelled()=>{}, ()=tokio::time::sleep(std::time::Duration::from_millis(50))=>{} }
+        };
+        cleanup.armed = false;
+        progress(&ctx, &mut count, "Round finished; saving report.".into()).await;
+        let scope = match tool {
+            "squad_negative_nancy" => ExportScope::NegativeNancy,
+            "squad_blow_it_up" => ExportScope::BlowItUp,
+            "squad_tournament" => ExportScope::Tournament,
+            "squad_forge" => ExportScope::Forge,
+            _ => ExportScope::Grill,
+        };
+        let markdown = RoomApi::export(room, scope, Some(contest))
+            .await
+            .map_err(|e| BackendError::new(e.code, "Could not export report."))?;
+        let mut output = mode_result(&final_state, contest, tool);
+        let activity = room
+            .contest_activity(contest)
+            .await
+            .map_err(|e| BackendError::new(e.code, e.message))?;
+        output["cost"] = json!(activity.usage);
+        output["max_usd"] = json!(args.max_usd.unwrap_or(0.));
+        output["worst_case_usd"] = json!(bound);
+        output["contest_id"] = json!(contest);
+        output["options"] = json!([
+            {"label":if tool=="squad_grill" {"Cross-examine this result again"} else {"Review this result again"},"selected":true,"call":{"name":if tool=="squad_grill" {"squad_grill"} else {"squad_negative_nancy"},"arguments":{"path":"REPORT_PATH"}}},
+            {"label":"Inspect roster","call":{"name":"squad_roster","arguments":{}}},
+            {"label":"Finish","action":"Return result to caller"}
+        ]);
+        let dir = cwd.join(".squad/mcp-reports");
+        std::fs::create_dir_all(&dir).map_err(|_| {
+            BackendError::new(
+                ErrorCode::UNAVAILABLE,
+                "Cannot create .squad/mcp-reports; check directory permissions and retry.",
+            )
+        })?;
+        let dir = dir.canonicalize().map_err(|_| {
+            BackendError::new(ErrorCode::UNAVAILABLE, "Cannot resolve report directory.")
+        })?;
+        if !dir.starts_with(&cwd) {
+            return Err(BackendError::new(
+                ErrorCode::INVALID_REFERENCE,
+                "Report directory resolves outside working directory.",
+            ));
+        }
+        let path = dir.join(format!("{contest}.md"));
+        let key = &self
+            .config
+            .as_ref()
+            .map_err(|_| {
+                BackendError::new(ErrorCode::CONFIG_INVALID, "Configuration unavailable.")
+            })?
+            .openrouter_api_key;
+        use std::io::Write;
+        let mut file = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&path)
+            .map_err(|_| {
+                BackendError::new(
+                    ErrorCode::UNAVAILABLE,
+                    "Cannot save report; check directory permissions.",
+                )
+            })?;
+        file.write_all(key.redact(&markdown).as_bytes())
+            .map_err(|_| {
+                BackendError::new(ErrorCode::UNAVAILABLE, "Could not finish saving report.")
+            })?;
+        output["report_path"] = json!(path);
+        output["options"][0]["call"]["arguments"]["path"] = json!(path);
+        if let Some(max) = args.max_usd {
+            output["options"][0]["call"]["arguments"]["max_usd"] = json!(max);
+        }
+        if let Some(members) = &args.members {
+            output["options"][0]["call"]["arguments"]["members"] = json!(members);
+        }
+        if matches!(tool, "squad_negative_nancy" | "squad_grill")
+            && let Some(rounds) = args.rounds
+        {
+            output["options"][0]["call"]["arguments"]["rounds"] = json!(rounds);
+        }
+        if let Some(focus) = &args.focus {
+            output["options"][0]["call"]["arguments"]["focus"] = json!(focus);
+        }
+
+        let clean = key.redact(&output.to_string());
+        serde_json::from_str(&clean).map_err(|_| {
+            BackendError::new(ErrorCode::INTERNAL_ERROR, "Cannot encode redacted result.")
+        })
+    }
+}
+
+fn contest_state(payload: &EnvelopePayload, id: ContestId) -> Option<Value> {
+    let value = match payload {
+        EnvelopePayload::NegativeNancyState(s) => json!(s),
+        EnvelopePayload::BlowItUpState(s) => json!(s),
+        EnvelopePayload::TournamentState(s) => json!(s),
+        EnvelopePayload::ForgeState(s) => json!(s),
+        EnvelopePayload::GrillState(s) => json!(s),
+        EnvelopePayload::ContestState(s) => {
+            let v = json!(s);
+            v.as_object()?
+                .values()
+                .find(|v| v.is_object())
+                .cloned()
+                .unwrap_or(v)
+        }
+        _ => return None,
+    };
+    (value["contestId"] == id.to_string()).then_some(value)
+}
+
+fn mode_result(state: &State, id: ContestId, tool: &str) -> Value {
+    let mut out = json!({"status":"complete","findings":[],"placements":[],"revised_plan":null,"champion_answer":null,"warnings":[]});
+    let runs = project_runs(&state.events);
+    let accepted_rounds = runs
+        .get(&id)
+        .map(|r| {
+            r.rankings
+                .iter()
+                .map(|r| (r.round, r.replay))
+                .collect::<BTreeSet<_>>()
+        })
+        .unwrap_or_default();
+    let mut provenance: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    for event in &state.events {
+        if let EnvelopePayload::ContestArtifact(a) = &event.content
+            && a.contest_id == id
+        {
+            let body = a.body.as_ref().unwrap_or(&a.data);
+            for p in body["provenance"].as_array().into_iter().flatten() {
+                if let (Some(vector), Some(member)) =
+                    (p["vectorId"].as_str(), p["attacker"].as_str())
+                {
+                    provenance
+                        .entry(vector.into())
+                        .or_default()
+                        .insert(member.into());
+                }
+            }
+        }
+    }
+    for event in &state.events {
+        match &event.content {
+            EnvelopePayload::ContestArtifact(a) if a.contest_id == id => {
+                let body = a.body.as_ref().unwrap_or(&a.data);
+                match a.artifact_kind.as_str() {
+                    "negative_nancy.report" => {
+                        out["report"] = body.clone();
+                        out["revised_plan"] = body["revision"]["plan"].clone();
+                        out["warnings"] = json!(
+                            body["forfeits"]
+                                .as_array()
+                                .into_iter()
+                                .flatten()
+                                .chain(body["labelledReplies"].as_array().into_iter().flatten())
+                                .cloned()
+                                .collect::<Vec<_>>()
+                        );
+                        out["findings"]=json!(body["reasons"].as_array().into_iter().flatten().enumerate().map(|(i,r)|json!({"rank":i+1,"raised_by":r["occurrences"],"status":r["status"],"reason":r})).collect::<Vec<_>>());
+                    }
+                    "blow_it_up.report" => {
+                        out["report"] = body.clone();
+                        out["findings"]=json!(body["findings"].as_array().into_iter().flatten().enumerate().map(|(i,f)|json!({"rank":i+1,"status":"survived","finding":f,"raised_by":f["finding"]["sourceVectorIds"].as_array().into_iter().flatten().filter_map(Value::as_str).filter_map(|id|provenance.get(id)).flatten().collect::<BTreeSet<_>>()})).collect::<Vec<_>>());
+                        out["warnings"] = json!(
+                            body["skipped"]
+                                .as_array()
+                                .into_iter()
+                                .flatten()
+                                .map(|s| format!(
+                                    "{} forfeited {}",
+                                    s["member"].as_str().unwrap_or("A member"),
+                                    s["step"].as_str().unwrap_or("a step")
+                                ))
+                                .collect::<Vec<_>>()
+                        );
+                    }
+                    "forge.report" => {
+                        out["report"] = body.clone();
+                        out["champion_answer"] = body["body"].clone();
+                        out["warnings"] = body["skipped"].clone();
+                    }
+                    _ => {}
+                }
+            }
+            EnvelopePayload::TournamentChampion(c) if c.contest_id == id => {
+                out["champion"] = json!(c.champion);
+                out["placements"] = json!(c.placements);
+            }
+            EnvelopePayload::TournamentEntry(e)
+                if e.contest_id == id && accepted_rounds.contains(&(e.round, e.replay)) =>
+            {
+                if let DebateTurnOutcome::Completed { content, .. } = &e.outcome {
+                    out["entries"]
+                        .as_array_mut()
+                        .map(|a| a.push(json!({"member":e.entrant,"answer":content})))
+                        .unwrap_or_else(|| {
+                            out["entries"] = json!([{"member":e.entrant,"answer":content}]);
+                        });
+                }
+            }
+            EnvelopePayload::GrillPlan(p) if p.contest_id == id => {
+                out["revised_plan"] = json!(p.text)
+            }
+            EnvelopePayload::GrillComplete(c) if c.contest_id == id => {
+                out["cross_examination"] = json!(c.appendix)
+            }
+            EnvelopePayload::WorkState(w)
+                if w.contest_id == Some(id)
+                    && matches!(w.status, WorkStatus::Failed | WorkStatus::Cancelled) =>
+            {
+                out["warnings"].as_array_mut().unwrap().push(json!(format!(
+                    "{} did not finish: {}",
+                    match &w.target {
+                        Target::Member(n) => n.as_str(),
+                        Target::Judge => "judge",
+                    },
+                    w.error
+                        .as_ref()
+                        .map(|e| e.text.as_str())
+                        .unwrap_or("cancelled")
+                )));
+            }
+            _ => {}
+        }
+    }
+    if tool == "squad_tournament" {
+        out["champion_answer"] = out["entries"]
+            .as_array()
+            .and_then(|entries| {
+                entries
+                    .iter()
+                    .rev()
+                    .find(|e| e["member"] == out["champion"])
+            })
+            .map(|e| e["answer"].clone())
+            .unwrap_or(Value::Null);
+    }
+    if let Some(s) = state
+        .events
+        .iter()
+        .rev()
+        .find_map(|e| contest_state(&e.content, id))
+    {
+        out["status"] = s["state"].clone();
+        out["terminal_reason"] = s["terminalReason"].clone();
+    }
+    out
+}
+
+/// Also runs on read/export failure or an abruptly dropped future.
+struct Cleanup {
+    room: Arc<RoomHandle>,
+    contest: ContestId,
+    plan: Option<PlanId>,
+    armed: bool,
+}
+impl Drop for Cleanup {
+    fn drop(&mut self) {
+        if !self.armed {
+            return;
+        }
+        let room = self.room.clone();
+        let contest = self.contest;
+        let plan = self.plan;
+        tokio::spawn(async move {
+            let request = match plan {
+                Some(plan_id) => Request::ContestCancel {
+                    request_id: EventId::new(),
+                    contest_id: contest,
+                    plan_id,
+                },
+                None => Request::ContestStop {
+                    request_id: EventId::new(),
+                    contest_id: contest,
+                },
+            };
+            let _ = room.submit(request).await;
+        });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn args(value: Value) -> ModeArgs {
+        serde_json::from_value(value).unwrap()
+    }
+    #[test]
+    fn recovery_calls_separate_conflicting_material_and_reduce_context_rounds() {
+        let choices = options(
+            "squad_negative_nancy",
+            &args(json!({"subject":"Plan","path":"plan.md","max_usd":2})),
+            Some(ErrorCode::INVALID_COMMAND),
+        );
+        let first: ModeArgs =
+            serde_json::from_value(choices[0]["call"]["arguments"].clone()).unwrap();
+        let second: ModeArgs =
+            serde_json::from_value(choices[1]["call"]["arguments"].clone()).unwrap();
+        assert!(first.subject.is_some() && first.path.is_none());
+        assert!(second.subject.is_none() && second.path.is_some());
+        let choices = options(
+            "squad_negative_nancy",
+            &args(json!({"subject":"Plan","max_usd":2})),
+            Some(ErrorCode::CONTEXT_TOO_LARGE),
+        );
+        assert_eq!(choices[0]["call"]["arguments"]["rounds"], 1);
+        assert_eq!(choices[0]["call"]["arguments"]["max_usd"], 2.0);
+        let choices = options(
+            "squad_negative_nancy",
+            &args(json!({"subject":"Plan","rounds":6})),
+            Some(ErrorCode::INVALID_COMMAND),
+        );
+        assert_eq!(choices[0]["call"]["arguments"]["rounds"], 1);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn named_pipe_is_refused_without_waiting_for_a_writer() {
+        let root = tempfile::tempdir().unwrap();
+        assert!(
+            std::process::Command::new("mkfifo")
+                .arg(root.path().join("pipe"))
+                .status()
+                .unwrap()
+                .success()
+        );
+        let cwd = root.path().to_path_buf();
+        let (send, receive) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let _ = send.send(material(&args(json!({"path":"pipe"})), &cwd, &[]));
+        });
+        assert!(
+            receive
+                .recv_timeout(std::time::Duration::from_secs(2))
+                .expect("non-regular files must not block material validation")
+                .is_err()
+        );
+    }
+
+    #[test]
+    fn paths_confine_symlinks_traversal_allow_roots_and_reject_environment() {
+        let root = tempfile::tempdir().unwrap();
+        let outside = tempfile::tempdir().unwrap();
+        std::fs::write(root.path().join("plan.md"), "Plan").unwrap();
+        std::fs::write(root.path().join(".env"), "not review material").unwrap();
+        std::fs::write(outside.path().join("other.md"), "Outside plan").unwrap();
+        let allowed = args(json!({"path":"plan.md"}));
+        assert_eq!(material(&allowed, root.path(), &[]).unwrap(), "Plan");
+        assert!(material(&args(json!({"path":".env"})), root.path(), &[]).is_err());
+        assert!(
+            material(
+                &args(json!({"path":outside.path().join("other.md")})),
+                root.path(),
+                &[]
+            )
+            .is_err()
+        );
+        assert_eq!(
+            material(
+                &args(json!({"path":outside.path().join("other.md")})),
+                root.path(),
+                &[outside.path().into()]
+            )
+            .unwrap(),
+            "Outside plan"
+        );
+        assert!(material(&args(json!({"path":"../missing.md"})), root.path(), &[]).is_err());
+        assert!(
+            material(
+                &args(json!({"subject":"Plan","path":"plan.md"})),
+                root.path(),
+                &[]
+            )
+            .is_err()
+        );
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink(
+                outside.path().join("other.md"),
+                root.path().join("link.md"),
+            )
+            .unwrap();
+            assert!(material(&args(json!({"path":"link.md"})), root.path(), &[]).is_err());
+        }
+    }
+}

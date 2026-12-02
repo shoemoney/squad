@@ -303,6 +303,30 @@ impl<A: Clone> Menu<A> {
                     },
                 )));
             }
+            // Expand the focused description into spare rows while retaining every choice.
+            if i == self.selected && !o.description.is_empty() && label.chars().count() > width {
+                let spare = usize::from(body_height).saturating_sub(minimum_rows + 1);
+                let mut detail = String::from("    ");
+                let mut details = Vec::new();
+                for word in o.description.split_whitespace() {
+                    if unicode_width::UnicodeWidthStr::width(detail.as_str())
+                        + word.chars().count()
+                        + 1
+                        > width
+                    {
+                        details.push(Line::from(detail));
+                        detail = String::from("    ");
+                    }
+                    if detail.len() > 4 {
+                        detail.push(' ');
+                    }
+                    detail.push_str(word);
+                }
+                details.push(Line::from(detail));
+                if details.len() <= spare {
+                    lines.extend(details);
+                }
+            }
             if i == self.selected
                 && let Some(reason) = self.unavailable.get(&i)
             {

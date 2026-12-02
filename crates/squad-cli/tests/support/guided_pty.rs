@@ -294,8 +294,22 @@ async fn guided_and_expert_pty_short_prd_path_survives_quit_and_resume() {
         pty.send(b"Design a bounded offline marketplace\r");
         pty.wait_for("participants", |s| s.contains("Who takes part"));
         pty.send(b"\r");
-        pty.wait_for("tournament has PRD option", |s| {
-            s.contains("Congratulations!") && s.contains("[w]") && saved_result_screen(s, expert)
+        // The first menu frame can precede the asynchronous save. Expert mode
+        // omits the acknowledgement, so use the persisted result in both forms.
+        let manifest = super::session_dir(root.path()).join("plan-chains.json");
+        pty.wait_for("saved tournament has PRD option", |s| {
+            let saved = std::fs::read(&manifest)
+                .ok()
+                .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok())
+                .is_some_and(|m| {
+                    m["result"]["saved"]["path"].as_str().is_some_and(|path| {
+                        std::fs::metadata(path).is_ok_and(|m| m.is_file() && m.len() > 0)
+                    })
+                });
+            s.contains("Congratulations!")
+                && s.contains("[w]")
+                && saved
+                && saved_result_screen(s, expert)
         });
         pty.send(b"w");
         pty.wait_for("PRD confirmation", |s| {

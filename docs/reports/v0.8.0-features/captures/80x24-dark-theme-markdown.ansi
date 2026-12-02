@@ -1,0 +1,24 @@
+[2m SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, +2 more
+[0mFree models: no charge
+[1m[38;2;224;130;90mernie · FREE    [0m [2m[38;2;100;35;0m▌[0m  [38;2;180;142;173mfn[38;2;192;197;206m [38;2;143;161;179mmain[38;2;192;197;206m() { println!("[38;2;163;190;140mhello[38;2;192;197;206m"); }[39m
+[2mready           [0m [2m[38;2;100;35;0m▌[0m  • Success, warning and error keep their meaning. [1mDone.[0m
+[1m[38;2;167;139;250msuper · FREE    [0m [2m[38;2;65;20;0m▌[0m
+[2mready           [0m [2m[38;2;100;35;0m▌[0;1m[38;2;0;191;222mnano · complete
+[38;2;25;195;154multra · FREE    [0m [2m[38;2;100;35;0m▌[0m  [1mTheme preview[0m
+[2mready           [0m [2m[38;2;100;35;0m▌[0m  Reply from nano. [1mReadable[0m text and [4m[38;5;6mdocs[0m.
+[1m[38;2;91;155;255mlightning · FREE[0m [2m[38;2;100;35;0m▌[0m  [38;5;8m│ [39mQuiet quotation
+[2mready           [0m [2m[38;2;100;35;0m▌[0m  [38;5;8m```rust[39m
+[1m[38;2;230;233;239mgemma · FREE    [0m [2m[38;2;100;35;0m▌[0m  [38;2;180;142;173mfn[38;2;192;197;206m [38;2;143;161;179mmain[38;2;192;197;206m() { println!("[38;2;163;190;140mhello[38;2;192;197;206m"); }[39m
+[2mready           [0m [2m[38;2;100;35;0m▌[0m  • Success, warning and error keep their meaning. [1mDone.[0m
+[1m[38;2;255;79;163mparticle · FREE [0m [2m[38;2;65;20;0m▌[0m
+[2mready           [0m [2m[38;2;100;35;0m▌[0;1m[38;2;215;161;12mgemma_26b · complete
+[38;2;172;214;76mflint · FREE    [0m [2m[38;2;100;35;0m▌[0m  [1mTheme preview[0m
+[2mready           [0m [2m[38;2;100;35;0m▌[0m  Reply from gemma_26b. [1mReadable[0m text and [4m[38;5;6mdocs[0m.
+[1m[38;2;0;191;222mnano · FREE     [0m [2m[38;2;100;35;0m▌[0m  [38;5;8m│ [39mQuiet quotation
+[2mready           [0m [2m[38;2;100;35;0m▌[0m  [38;5;8m```rust[39m
+[1m[38;2;215;161;12mgemma_26b · FREE[0m [2m[38;2;100;35;0m▌[0m  [38;2;180;142;173mfn[38;2;192;197;206m [38;2;143;161;179mmain[38;2;192;197;206m() { println!("[38;2;163;190;140mhello[38;2;192;197;206m"); }[39m
+[2mready           [0m [2m[38;2;100;35;0m▌[0m  • Success, warning and error keep their meaning. [1mDone.[0m
+                 [2m[38;2;65;20;0m▌[0m
+[1m[38;2;255;210;63m─ Input · To squad [0;2m─────────────────────────────────────────────────────────────
+[0m> [2m@all your question…  ·  F1 help[0m
+[2mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

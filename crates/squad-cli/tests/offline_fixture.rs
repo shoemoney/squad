@@ -194,6 +194,10 @@ mode!(
     happy_debate,
     "@member0 @member1 $debate Compare designs @judge"
 );
+mode!(
+    happy_negative_nancy,
+    "@all $negative_nancy Deploy without a rollback plan"
+);
 mode!(happy_tournament, "@all $tournament Propose a service");
 mode!(happy_grill, "@all $grill Build a database service");
 mode!(happy_census, "@all $census Build a database service");
@@ -230,9 +234,10 @@ mode!(
 
 #[test]
 fn list_names_every_scenario() {
-    assert_eq!(offline::SCENARIOS.len(), 29);
+    assert_eq!(offline::SCENARIOS.len(), 30);
     for name in [
         "happy",
+        "mcp-free",
         "slow",
         "auth-401",
         "rate-429",

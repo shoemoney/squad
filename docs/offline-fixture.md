@@ -182,7 +182,7 @@ show streaming and timing. Effects default to off for stable comparisons.
 ## Regression checks
 
 `CARGO_BUILD_JOBS=8 cargo test -p squad-cli --test offline_fixture` boots the same
-server in-process and drives all eighteen modes through RoomHandle. It asserts
+server in-process and drives all nineteen modes through RoomHandle. It asserts
 terminal success and checks that a terminal report has not hidden failed work.
 It supplies real picks, human answers and Census continuation requests where
 needed. The suite also checks every failure scenario, streaming delay, scenario

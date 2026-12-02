@@ -1675,35 +1675,42 @@ async fn session_switch_then_models_keeps_destination_and_scan_ledger() {
     pty.send(b"fixture-key\r");
     pty.wait_for("initial picker", |s| s.contains("Choose models"));
     pty.send(b"\r");
-    pty.wait_for("initial room", |s| {
-        s.contains("Input") && s.contains("FREE:")
-    });
+    let attempts = |dir: &Path| -> rusqlite::Result<i64> {
+        rusqlite::Connection::open_with_flags(
+            dir.join("squad.db"),
+            rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+        )?
+        .query_row("SELECT COUNT(*) FROM attempts", [], |r| r.get(0))
+    };
     let source = session_dir(root.path());
+    pty.wait_for("initial room with opened store", |s| {
+        s.contains("Input") && s.contains("FREE:") && attempts(&source).is_ok()
+    });
     let destination = squad_cli::sessions::select(&root.path().join("data"), None, true).unwrap();
     drop(squad_store::open(destination.data_dir.join("squad.db")).unwrap());
     pty.send(b"/sessions\r");
     pty.wait_for("session picker", |s| s.contains(&destination.id[..8]));
     pty.send(b"\r");
-    pty.wait_for("destination room", |s| {
-        s.contains("Input") && !s.contains("Enter switch")
+    // The empty destination has no application schema until navigation opens
+    // its room. Input and a cleared picker footer can precede that open during
+    // a partial terminal redraw. A read-only query must succeed before sampling
+    // the ledger; it must never create an empty database on a premature read.
+    pty.wait_for("destination room with opened store", |s| {
+        s.contains("Input")
+            && !s.contains("Enter switch")
+            && attempts(&destination.data_dir).is_ok()
     });
     assert_eq!(session_dir(root.path()), destination.data_dir);
-    let attempts = |dir: &Path| -> i64 {
-        rusqlite::Connection::open(dir.join("squad.db"))
-            .unwrap()
-            .query_row("SELECT COUNT(*) FROM attempts", [], |r| r.get(0))
-            .unwrap()
-    };
-    let source_before = attempts(&source);
-    let destination_before = attempts(&destination.data_dir);
+    let source_before = attempts(&source).unwrap();
+    let destination_before = attempts(&destination.data_dir).unwrap();
     pty.send(b"/models\r");
     pty.wait_for("destination picker", |s| s.contains("Choose models"));
     assert!(
-        attempts(&destination.data_dir) > destination_before,
+        attempts(&destination.data_dir).unwrap() > destination_before,
         "scan must use destination ledger"
     );
     assert_eq!(
-        attempts(&source),
+        attempts(&source).unwrap(),
         source_before,
         "source ledger must stay unchanged"
     );

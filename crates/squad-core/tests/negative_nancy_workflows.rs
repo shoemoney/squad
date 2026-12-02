@@ -354,7 +354,17 @@ async fn failed_member_has_plain_words_forfeit_and_other_members_finish() {
 #[tokio::test]
 async fn saved_file_uses_champion_and_saves_beside_original() {
     let f = Fixture::new(Scenario::Happy).await;
-    let path = f._dir.path().join("winner.md");
+    // Keep a directory alias in the submitted path. On Darwin /var itself is
+    // also a symlink; saving must use the user's spelling on every platform.
+    let directory = f._dir.path().join("plans");
+    std::fs::create_dir(&directory).unwrap();
+    #[cfg(unix)]
+    let directory = {
+        let alias = f._dir.path().join("my-plans");
+        std::os::unix::fs::symlink(&directory, &alias).unwrap();
+        alias
+    };
+    let path = directory.join("winner.md");
     let original =
         "**Champion:** member2 · trophies 1\n\nAll requests are accepted without authentication.";
     std::fs::write(&path, original).unwrap();
@@ -375,8 +385,7 @@ async fn saved_file_uses_champion_and_saves_beside_original() {
     assert_eq!(
         state.finished.unwrap().saved_result_path,
         Some(
-            f._dir
-                .path()
+            directory
                 .join("winner-nancy.md")
                 .to_string_lossy()
                 .into_owned()

@@ -62,7 +62,8 @@ impl Picker {
             .iter()
             .position(|o| o.action == theme.name())
             .unwrap_or(0);
-        menu.hint = "↑/↓ preview · Enter keep · Esc restore previous".into();
+        menu.hint =
+            "↑/↓ preview · Enter keep · Esc restore previous · F1 help · Ctrl+C exit".into();
         Self {
             menu,
             previous: theme.clone(),
@@ -106,7 +107,13 @@ impl App {
                 self.theme_picker = Some(picker);
                 return;
             }
-            if key.code == KeyCode::Esc {
+            if key.code == KeyCode::F(1) {
+                self.theme_manual = picker.previous_manual;
+                self.theme = picker.previous;
+                self.help = Some(crate::widgets::help::HelpState::new(
+                    crate::help::HelpContext::Commands,
+                ));
+            } else if key.code == KeyCode::Esc {
                 self.theme_manual = picker.previous_manual;
                 self.theme = picker.previous;
                 self.notice = Some("Previous theme restored · /theme opens the picker.".into());

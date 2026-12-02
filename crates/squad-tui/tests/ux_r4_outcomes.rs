@@ -6,7 +6,8 @@ use squad_tui::{
     session::{FakeRoom, RoomPort, Session},
 };
 
-const MODES: [&str; 18] = [
+const MODES: [&str; 19] = [
+    "negative_nancy",
     "debate",
     "tournament",
     "grill",
@@ -663,7 +664,7 @@ async fn typed_legacy_reports_do_not_require_optional_kind_metadata() {
 }
 
 #[tokio::test]
-async fn leftover_f7_admission_and_hints_match_capabilities_for_all_eighteen_modes() {
+async fn leftover_f7_admission_and_hints_match_capabilities_for_all_nineteen_modes() {
     use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
     use squad_tui::{app::App, fx::TerminalCaps};
     for mode in MODES {

@@ -758,3 +758,37 @@ fn dead_end_nancy_complete_failed_stopped_show_options_and_exit() {
         }
     }
 }
+
+#[test]
+fn theme_picker_shows_keep_restore_and_exit_without_work() {
+    let mut a = App::new(TerminalCaps::resolve(|_| None, false, Size::new(80, 24)).unwrap());
+    let previous = a.theme.name().to_owned();
+    a.handle(
+        crossterm::event::Event::Paste("/theme".into()),
+        Duration::ZERO,
+    );
+    a.submit();
+    let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+    terminal
+        .draw(|f| squad_tui::ui::render(&mut a, f, Duration::ZERO))
+        .unwrap();
+    let text: String = terminal
+        .backend()
+        .buffer()
+        .content
+        .iter()
+        .map(|c| c.symbol())
+        .collect();
+    for label in ["Enter keep", "Esc restore previous", "Ctrl+C exit"] {
+        assert!(text.contains(label), "missing {label}: {text}");
+    }
+    a.handle(
+        crossterm::event::Event::Key(crossterm::event::KeyEvent::new(
+            crossterm::event::KeyCode::Esc,
+            crossterm::event::KeyModifiers::NONE,
+        )),
+        Duration::ZERO,
+    );
+    assert_eq!(a.theme.name(), previous);
+    assert!(a.theme_picker.is_none() && a.pending.is_none());
+}

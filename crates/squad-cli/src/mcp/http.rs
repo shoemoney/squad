@@ -34,6 +34,7 @@ const SHUTDOWN_GRACE: Duration = Duration::from_secs(5);
 
 pub struct HttpOptions {
     pub listen: SocketAddr,
+    pub allow_remote: bool,
     /// The exact client-facing /mcp URL. The TLS proxy must preserve its Host.
     pub public_url: Url,
     pub auth: AuthOptions,
@@ -166,8 +167,11 @@ fn validate_options(options: &HttpOptions) -> Result<(), String> {
                 .to_owned(),
         );
     }
-    if !options.listen.ip().is_loopback() {
-        return Err("MCP HTTP must listen on loopback behind an HTTPS reverse proxy".to_owned());
+    if !options.listen.ip().is_loopback() && url.scheme() != "https" {
+        return Err("Non-loopback HTTP requires an HTTPS --public-url and --allow-remote; use loopback, configure a TLS proxy, or stop the server".to_owned());
+    }
+    if !options.listen.ip().is_loopback() && !options.allow_remote {
+        return Err("MCP HTTP must listen on loopback; --allow-remote explicitly permits other interfaces behind an HTTPS reverse proxy".to_owned());
     }
     if is_local_http && url.port_or_known_default() != Some(options.listen.port()) {
         return Err("loopback MCP public URL port must match the listener".to_owned());
@@ -364,6 +368,40 @@ async fn shutdown_signal() {
     let _ = tokio::signal::ctrl_c().await;
 }
 
+/// Generate once with owner-only access; existing tokens are validated by the auth loader.
+pub fn ensure_token(path: &Path) -> Result<(), String> {
+    use std::io::{Read, Write};
+    if path.symlink_metadata().is_ok() {
+        return Ok(());
+    }
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).map_err(|_| "Cannot create token directory")?;
+    }
+    let mut bytes = [0u8; 32];
+    std::fs::File::open("/dev/urandom")
+        .and_then(|mut f| f.read_exact(&mut bytes))
+        .map_err(|_| "Cannot obtain secure randomness for HTTP token")?;
+    let token = bytes.iter().map(|b| format!("{b:02x}")).collect::<String>();
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    let mut file = options
+        .open(path)
+        .map_err(|_| "Cannot create private HTTP token file")?;
+    file.write_all(token.as_bytes())
+        .and_then(|()| file.sync_all())
+        .map_err(|_| "Cannot save HTTP token")?;
+    eprintln!(
+        "Squad MCP HTTP bearer token (shown once): {token}\nSaved privately to {}. Configure the client Authorization header; Ctrl+C stops the server.",
+        path.display()
+    );
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -430,6 +468,38 @@ mod tests {
         let endpoint = Endpoint::new(&Url::parse("http://[::1]:8787/mcp").unwrap()).unwrap();
         assert!(endpoint.accepts_authority(&"[::1]:8787".parse().unwrap()));
         assert!(!endpoint.accepts_authority(&"[::1]".parse().unwrap()));
+    }
+
+    #[test]
+    fn remote_bind_requires_explicit_opt_in_and_https() {
+        let mut options = HttpOptions {
+            listen: "0.0.0.0:8790".parse().unwrap(),
+            allow_remote: false,
+            public_url: Url::parse("https://squad.example/mcp").unwrap(),
+            auth: AuthOptions::BearerFile("test-token".into()),
+        };
+        assert!(validate_options(&options).is_err());
+        options.allow_remote = true;
+        assert!(validate_options(&options).is_ok());
+        options.public_url = Url::parse("http://127.0.0.1:8790/mcp").unwrap();
+        assert!(validate_options(&options).is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn generated_bearer_is_private_and_not_replaced() {
+        use std::os::unix::fs::PermissionsExt;
+        let root = tempfile::tempdir().unwrap();
+        let path = root.path().join("token");
+        ensure_token(&path).unwrap();
+        let before = read_token_file(&path).unwrap();
+        assert_eq!(
+            std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+            0o600
+        );
+        assert_eq!(before.len(), 64);
+        ensure_token(&path).unwrap();
+        assert_eq!(read_token_file(&path).unwrap(), before);
     }
 
     #[cfg(unix)]
