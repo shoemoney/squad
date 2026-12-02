@@ -42,7 +42,7 @@ def call(i,method,params):
     match=re.search(r'round\s+(\d+)',value,re.I)
     if not match or match.group(1)=='0': continue
     stage=match.group(1)
-   if stage in shown_rounds: continue
+   if stage in shown_rounds or len(shown_rounds)>=3: continue
    shown_rounds.add(stage)
    value=value.split('. Cancel with')[0]
    print(textwrap.fill('progress: '+value,44,subsequent_indent='  '),flush=True)

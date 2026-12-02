@@ -53,7 +53,15 @@
     "themes/mocha-420.png": "7fec2e6b20f7bb22c7fadc854609736f35145aeb0363bd85f657e7f9f6b4b7cc",
     "themes/gif-light-420.png": "55261527bc15f052cd7db5fd9d47ebe90e6a1037c9020cd87e79d22bed66d478",
     "themes/everforest-420.png": "36e867ebfdf527f5ba0020afccce2ba2ad6fe583af7fea20ca483acf497aa1e0",
-    "themes/light-420.png": "50d2ba37415858aa1e5a026a1d4dcc1a380f5bc90b285c0dc40dc9a27b027f7b"
+    "themes/light-420.png": "50d2ba37415858aa1e5a026a1d4dcc1a380f5bc90b285c0dc40dc9a27b027f7b",
+    "mcp/contact.png": "3018a28ec019f5ac9f6cb5862aaa972676ae0a1aa8a0ff5edd0d225a51e0a413",
+    "mcp/strip-report.png": "7f0ebc800fdc470eea3acf133baabb331c1f10a0a3e5ac976e0ac63c2e0b33ad",
+    "mcp/strip-progress.png": "63430a46f934d54007226a7f26129bc20cef9b5e5c424d4e9ac8fe3ea6f43ef3",
+    "mcp/strip-result.png": "9de90fa7878c8e3e03a9187aea30121716bdcc337234cb74b93494d83def2ea9",
+    "mcp/progress-420.png": "722267bffb6a440a3dea5833551c4eb11f8c3bfa776c82c928b2a0f4ac0f9010",
+    "mcp/gif-report-420.png": "9389dd3c8e0ed29c1645942514bf73ce9683a46ac8582159e384eb6d9058babe",
+    "mcp/result-420.png": "c2f2dfa0da0e492cb9db15e8d7b3d3daf922f7bca34c1db38afb1e0197bdb843",
+    "mcp/report-420.png": "01b10dad580d21f6b6752562c265e43717a38b1649ea5cd2845aacbfdf462414"
   },
   "method": "Image viewer: contacts, every-frame strips and native 420 px PNG/GIF payoff derivatives; whole lines, full-size holds, opaque motion and live context checked."
 }

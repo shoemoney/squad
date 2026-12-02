@@ -1,3 +1,4 @@
+# Progress display: first three distinct stage notifications; full JSONL retained.
 # Prepared recipe: supplied release binary via REC_BINARY, loopback fixture example via CARGO_TARGET_DIR.
 # Render with record-all.sh; camera/cut annotations are in camera-plan-r5.json. No real credentials.
 Output "{{MEDIA}}/mcp.mp4"
