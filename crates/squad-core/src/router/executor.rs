@@ -195,7 +195,7 @@ pub fn failed(
             }
 
             if !matches!(decision, crate::orchestrator::types::AttemptDecision::Retry { repair: true, .. }) { return Err(super::authorization::forbidden()); }
-            let limit = u32::from(if work.kind == WorkKind::JudgeRound { constants::ROUND_JUDGE_ATTEMPTS } else { constants::FINAL_JUDGE_ATTEMPTS });
+            let limit = u32::from(constants::attempt_limit(&work.kind));
             if !matches!(owner, ExecutorKey::Case(_)) || !matches!(work.kind, WorkKind::Judge | WorkKind::JudgeRound | WorkKind::JudgeTournament | WorkKind::CrosscheckGoal | WorkKind::CrosscheckNormalize | WorkKind::CrosscheckRule | WorkKind::SurveyExtract | WorkKind::SurveyReport | WorkKind::ProbeReport) || !matches!(failure.code,ErrorCode::JUDGE_INVALID_VERDICT|ErrorCode::JUDGE_INVALID_MODE_OUTPUT) || repair.attempt != attempt + 1 || attempt >= limit {
                 return Err(super::authorization::forbidden());
             }

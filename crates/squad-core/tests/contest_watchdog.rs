@@ -102,6 +102,8 @@ fn every_work_kind_settles_when_abandoned_exhausted_or_expired() {
                 db.execute("INSERT INTO work(work_id,kind,target,context_id,trigger_event_seq,trigger_event_id,message_id,history_through,attempt,status,epoch,lease_fence,runnable,scheduling_meta,execution_deadline,lease_until,lease_owner,contest_id,step_id,case_id,round,debate_id,max_output_tokens,replay,in_reply_to_message_id) VALUES (?,?,?,?,?,?,?,1,?,?,1,1,1,?,?,?,?,?,?,?,?,?,?,0,?)", rusqlite::params![work_id.to_string(), kind_name,target.to_string(),context.0,seq,trigger.to_string(),work.message_id.to_string(), if state=="exhausted"{limit}else if state.ends_with("retry"){limit-1}else{1}, if state=="exhausted" || state.ends_with("retry"){"queued"}else{"running"}, meta.to_string(), if state=="expired"{Some((now-chrono::Duration::seconds(1)).to_rfc3339())}else{None}, (if state=="abandoned"{now-chrono::Duration::seconds(1)}else{now+chrono::Duration::minutes(1)}).to_rfc3339(),serde_json::to_string(&if judge{ExecutorKey::Case(case)}else{ExecutorKey::Member("alice".parse().unwrap())})?,contest.to_string(),step.to_string(),judge.then(||case.to_string()),round,debate.map(|id|id.to_string()),visible,reply_to.map(|id|id.to_string())])?;
                 Ok(())
             }).unwrap_or_else(|e|panic!("{name}/{state}: {e}"));
+            // Retry waits live in the executor, while durable work remains queued.
+            // Observe it during that wait as well as immediately after admission.
             let sweep_at = if state == "delayed_retry" {
                 now + chrono::Duration::seconds(20)
             } else {
@@ -127,6 +129,14 @@ fn every_work_kind_settles_when_abandoned_exhausted_or_expired() {
                 "{name}: {state}"
             );
             assert_eq!(record.runnable, state.ends_with("retry"));
+            let eligible = store
+                .call(move |db| squad_store::leases::eligible_at(db, sweep_at))
+                .unwrap();
+            assert_eq!(
+                eligible.iter().any(|w| w.work_id == work_id),
+                state.ends_with("retry"),
+                "{name}: lease eligibility after {state}"
+            );
             assert!(watchdog::sweep(&mut router, now).unwrap().is_empty());
         }
     }

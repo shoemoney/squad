@@ -123,6 +123,7 @@ pub fn attempt_limit(kind: &crate::WorkKind) -> u8 {
         return FINAL_JUDGE_ATTEMPTS;
     }
     match kind {
+        WorkKind::Reply => REPLY_ATTEMPTS,
         WorkKind::JudgeRound => ROUND_JUDGE_ATTEMPTS,
         WorkKind::JudgeTournament => TOURNAMENT_JUDGE_ATTEMPTS,
         WorkKind::CensusMerge | WorkKind::CensusFinal => FINAL_JUDGE_ATTEMPTS,
@@ -130,7 +131,7 @@ pub fn attempt_limit(kind: &crate::WorkKind) -> u8 {
         | WorkKind::CrosscheckGoal
         | WorkKind::CrosscheckNormalize
         | WorkKind::CrosscheckRule => FINAL_JUDGE_ATTEMPTS,
-        WorkKind::SurveyExtract | WorkKind::SurveyReport => 3,
+        WorkKind::SurveyExtract | WorkKind::SurveyReport => FINAL_JUDGE_ATTEMPTS,
         WorkKind::ProbeReport => FINAL_JUDGE_ATTEMPTS,
         _ => DEBATE_TURN_ATTEMPTS,
     }
