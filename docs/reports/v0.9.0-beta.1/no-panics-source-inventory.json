@@ -13,7 +13,9 @@
       "kind": "macro_debug_assert",
       "line": 105,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "AttemptAccounting is created from the same immutable grant used to construct this attribution; with_attribution is invoked only by the shared stream path with that grant.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -306,7 +308,9 @@
       "kind": "index",
       "line": 217,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -319,7 +323,9 @@
       "kind": "index",
       "line": 221,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -332,7 +338,9 @@
       "kind": "index",
       "line": 227,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -345,7 +353,9 @@
       "kind": "index",
       "line": 228,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -358,7 +368,9 @@
       "kind": "index",
       "line": 230,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -371,7 +383,9 @@
       "kind": "index",
       "line": 238,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -1323,7 +1337,9 @@
       "kind": "macro_unreachable",
       "line": 285,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "The immediately preceding match converts every RetryAfter variant into Transport plus its delay before this match consumes outcome.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -1403,7 +1419,9 @@
       "kind": "macro_unreachable",
       "line": 257,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "This function unconditionally assigns SingleAttempt to request.policy before constructing its accounting record; subsequent code changes only model/limits/effort, never policy.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -1535,7 +1553,9 @@
       "kind": "index",
       "line": 9,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -1548,7 +1568,9 @@
       "kind": "index",
       "line": 15,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -2268,7 +2290,9 @@
       "kind": "index",
       "line": 243,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -2281,7 +2305,9 @@
       "kind": "index",
       "line": 258,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -2294,7 +2320,9 @@
       "kind": "index",
       "line": 263,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -2307,7 +2335,9 @@
       "kind": "index",
       "line": 291,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -2320,7 +2350,9 @@
       "kind": "index",
       "line": 296,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -2333,7 +2365,9 @@
       "kind": "index",
       "line": 298,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -2346,7 +2380,9 @@
       "kind": "index",
       "line": 300,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -3535,14 +3571,53 @@
     },
     {
       "access": "read",
+      "column": 39,
+      "end_column": 55,
+      "end_line": 29,
+      "expression": "16 * 1024 * 1024",
+      "file": "crates/squad-agents/src/openrouter.rs",
+      "function": "",
+      "kind": "arithmetic",
+      "line": 29,
+      "phase": "runtime",
+      "status": "pending"
+    },
+    {
+      "access": "read",
+      "column": 39,
+      "end_column": 48,
+      "end_line": 29,
+      "expression": "16 * 1024",
+      "file": "crates/squad-agents/src/openrouter.rs",
+      "function": "",
+      "kind": "arithmetic",
+      "line": 29,
+      "phase": "runtime",
+      "status": "pending"
+    },
+    {
+      "access": "read",
+      "column": 33,
+      "end_column": 63,
+      "end_line": 47,
+      "expression": "MAX_JSON_RESPONSE_BYTES as u64",
+      "file": "crates/squad-agents/src/openrouter.rs",
+      "function": "bounded_json",
+      "kind": "cast",
+      "line": 47,
+      "phase": "runtime",
+      "status": "pending"
+    },
+    {
+      "access": "read",
       "column": 8,
       "end_column": 42,
-      "end_line": 86,
+      "end_line": 120,
       "expression": "self.duration().as_millis() as u64",
       "file": "crates/squad-agents/src/openrouter.rs",
       "function": "impl DeadlineClass::first_output_ms",
       "kind": "cast",
-      "line": 86,
+      "line": 120,
       "phase": "runtime",
       "status": "pending"
     },
@@ -3550,12 +3625,12 @@
       "access": "read",
       "column": 30,
       "end_column": 42,
-      "end_line": 101,
+      "end_line": 135,
       "expression": "seconds / 60",
       "file": "crates/squad-agents/src/openrouter.rs",
       "function": "impl DeadlineClass::footer",
       "kind": "arithmetic",
-      "line": 101,
+      "line": 135,
       "phase": "runtime",
       "status": "pending"
     },
@@ -3563,12 +3638,12 @@
       "access": "read",
       "column": 16,
       "end_column": 56,
-      "end_line": 108,
+      "end_line": 142,
       "expression": "limits::TOURNAMENT_WAIT_CREDIT_MS / 1000",
       "file": "crates/squad-agents/src/openrouter.rs",
       "function": "impl DeadlineClass::footer",
       "kind": "arithmetic",
-      "line": 108,
+      "line": 142,
       "phase": "runtime",
       "status": "pending"
     },
@@ -3576,12 +3651,12 @@
       "access": "read",
       "column": 12,
       "end_column": 41,
-      "end_line": 115,
+      "end_line": 149,
       "expression": "self.first_output_ms() / 1000",
       "file": "crates/squad-agents/src/openrouter.rs",
       "function": "impl DeadlineClass::footer",
       "kind": "arithmetic",
-      "line": 115,
+      "line": 149,
       "phase": "runtime",
       "status": "pending"
     },
@@ -3589,12 +3664,12 @@
       "access": "read",
       "column": 12,
       "end_column": 44,
-      "end_line": 116,
+      "end_line": 150,
       "expression": "self.silent_ms(reasoning) / 1000",
       "file": "crates/squad-agents/src/openrouter.rs",
       "function": "impl DeadlineClass::footer",
       "kind": "arithmetic",
-      "line": 116,
+      "line": 150,
       "phase": "runtime",
       "status": "pending"
     },
@@ -3602,12 +3677,12 @@
       "access": "read",
       "column": 12,
       "end_column": 42,
-      "end_line": 117,
+      "end_line": 151,
       "expression": "limits::IDLE_TIMEOUT_MS / 1000",
       "file": "crates/squad-agents/src/openrouter.rs",
       "function": "impl DeadlineClass::footer",
       "kind": "arithmetic",
-      "line": 117,
+      "line": 151,
       "phase": "runtime",
       "status": "pending"
     },
@@ -3615,12 +3690,12 @@
       "access": "read",
       "column": 26,
       "end_column": 47,
-      "end_line": 168,
+      "end_line": 202,
       "expression": "visible + reservation",
       "file": "crates/squad-agents/src/openrouter.rs",
       "function": "impl ChatRequest::body",
       "kind": "arithmetic",
-      "line": 168,
+      "line": 202,
       "phase": "runtime",
       "status": "pending"
     },
@@ -3628,12 +3703,12 @@
       "access": "mutable",
       "column": 12,
       "end_column": 29,
-      "end_line": 173,
+      "end_line": 207,
       "expression": "body[\"reasoning\"]",
       "file": "crates/squad-agents/src/openrouter.rs",
       "function": "impl ChatRequest::body",
       "kind": "index",
-      "line": 173,
+      "line": 207,
       "phase": "runtime",
       "status": "safe",
       "reason": "Request/probe bodies are locally created json! objects before property writes. The response chunk is bytes (not str), and its prefix ends at min(chunk.len(), left).",
@@ -3643,12 +3718,12 @@
       "access": "mutable",
       "column": 12,
       "end_column": 35,
-      "end_line": 213,
+      "end_line": 247,
       "expression": "body[\"response_format\"]",
       "file": "crates/squad-agents/src/openrouter.rs",
       "function": "impl ChatRequest::body",
       "kind": "index",
-      "line": 213,
+      "line": 247,
       "phase": "runtime",
       "status": "safe",
       "reason": "Request/probe bodies are locally created json! objects before property writes. The response chunk is bytes (not str), and its prefix ends at min(chunk.len(), left).",
@@ -3658,12 +3733,12 @@
       "access": "read",
       "column": 41,
       "end_column": 71,
-      "end_line": 334,
+      "end_line": 368,
       "expression": "limits::IDLE_TIMEOUT_MS / 1000",
       "file": "crates/squad-agents/src/openrouter.rs",
       "function": "impl TransportError::fmt",
       "kind": "arithmetic",
-      "line": 334,
+      "line": 368,
       "phase": "runtime",
       "status": "pending"
     },
@@ -3671,12 +3746,12 @@
       "access": "read",
       "column": 36,
       "end_column": 66,
-      "end_line": 500,
+      "end_line": 534,
       "expression": "chunk[..chunk.len().min(left)]",
       "file": "crates/squad-agents/src/openrouter.rs",
       "function": "impl OpenRouterClient::http_error",
       "kind": "index",
-      "line": 500,
+      "line": 534,
       "phase": "runtime",
       "status": "safe",
       "reason": "Request/probe bodies are locally created json! objects before property writes. The response chunk is bytes (not str), and its prefix ends at min(chunk.len(), left).",
@@ -3686,12 +3761,12 @@
       "access": "mutable",
       "column": 12,
       "end_column": 29,
-      "end_line": 541,
+      "end_line": 575,
       "expression": "body[\"reasoning\"]",
       "file": "crates/squad-agents/src/openrouter.rs",
       "function": "impl OpenRouterClient::probe_alias_with_reasoning",
       "kind": "index",
-      "line": 541,
+      "line": 575,
       "phase": "runtime",
       "status": "safe",
       "reason": "Request/probe bodies are locally created json! objects before property writes. The response chunk is bytes (not str), and its prefix ends at min(chunk.len(), left).",
@@ -3701,12 +3776,12 @@
       "access": "mutable",
       "column": 12,
       "end_column": 29,
-      "end_line": 595,
+      "end_line": 629,
       "expression": "body[\"reasoning\"]",
       "file": "crates/squad-agents/src/openrouter.rs",
       "function": "impl OpenRouterClient::ping_with_cancel",
       "kind": "index",
-      "line": 595,
+      "line": 629,
       "phase": "runtime",
       "status": "safe",
       "reason": "Request/probe bodies are locally created json! objects before property writes. The response chunk is bytes (not str), and its prefix ends at min(chunk.len(), left).",
@@ -3716,12 +3791,12 @@
       "access": "read",
       "column": 8,
       "end_column": 9,
-      "end_line": 604,
+      "end_line": 638,
       "expression": "tokio::select! {\n            biased;\n            _ = cancel.cancelled() => Err(TransportError::Cancelled),\n            response = tokio::time::timeout(\n                timeout,\n                self.json_model_call(self.http.post(self.endpoint.clone()).json(&body), Some(model)),\n            ) => response.unwrap_or(Err(TransportError::Deadline)),\n        }",
       "file": "crates/squad-agents/src/openrouter.rs",
       "function": "impl OpenRouterClient::ping_with_cancel",
       "kind": "opaque_macro",
-      "line": 597,
+      "line": 631,
       "phase": "runtime",
       "status": "pending"
     },
@@ -3729,12 +3804,12 @@
       "access": "mutable",
       "column": 43,
       "end_column": 60,
-      "end_line": 626,
+      "end_line": 660,
       "expression": "body[\"reasoning\"]",
       "file": "crates/squad-agents/src/openrouter.rs",
       "function": "impl OpenRouterClient::contest_probe",
       "kind": "index",
-      "line": 626,
+      "line": 660,
       "phase": "runtime",
       "status": "safe",
       "reason": "Request/probe bodies are locally created json! objects before property writes. The response chunk is bytes (not str), and its prefix ends at min(chunk.len(), left).",
@@ -3744,12 +3819,12 @@
       "access": "read",
       "column": 70,
       "end_column": 122,
-      "end_line": 748,
+      "end_line": 779,
       "expression": "limits::TOURNAMENT_WAIT_CREDIT_MS - credited_wait_ms",
       "file": "crates/squad-agents/src/openrouter.rs",
       "function": "impl OpenRouterClient::stream_until",
       "kind": "arithmetic",
-      "line": 748,
+      "line": 779,
       "phase": "runtime",
       "status": "pending"
     },
@@ -3757,12 +3832,12 @@
       "access": "read",
       "column": 71,
       "end_column": 84,
-      "end_line": 759,
+      "end_line": 790,
       "expression": "remaining / 2",
       "file": "crates/squad-agents/src/openrouter.rs",
       "function": "impl OpenRouterClient::stream_until",
       "kind": "arithmetic",
-      "line": 759,
+      "line": 790,
       "phase": "runtime",
       "status": "pending"
     },
@@ -3770,12 +3845,12 @@
       "access": "read",
       "column": 64,
       "end_column": 93,
-      "end_line": 760,
+      "end_line": 791,
       "expression": "Instant::now() + report_every",
       "file": "crates/squad-agents/src/openrouter.rs",
       "function": "impl OpenRouterClient::stream_until",
       "kind": "arithmetic",
-      "line": 760,
+      "line": 791,
       "phase": "runtime",
       "status": "pending"
     },
@@ -3783,12 +3858,12 @@
       "access": "read",
       "column": 47,
       "end_column": 148,
-      "end_line": 771,
+      "end_line": 802,
       "expression": "began.elapsed().as_millis().min(u128::from(limits::TOURNAMENT_WAIT_CREDIT_MS)) as u64 + prior_wait_ms",
       "file": "crates/squad-agents/src/openrouter.rs",
       "function": "impl OpenRouterClient::stream_until",
       "kind": "arithmetic",
-      "line": 771,
+      "line": 802,
       "phase": "runtime",
       "status": "pending"
     },
@@ -3796,12 +3871,12 @@
       "access": "read",
       "column": 47,
       "end_column": 132,
-      "end_line": 771,
+      "end_line": 802,
       "expression": "began.elapsed().as_millis().min(u128::from(limits::TOURNAMENT_WAIT_CREDIT_MS)) as u64",
       "file": "crates/squad-agents/src/openrouter.rs",
       "function": "impl OpenRouterClient::stream_until",
       "kind": "cast",
-      "line": 771,
+      "line": 802,
       "phase": "runtime",
       "status": "pending"
     },
@@ -3809,12 +3884,12 @@
       "access": "read",
       "column": 70,
       "end_column": 96,
-      "end_line": 773,
+      "end_line": 804,
       "expression": "elapsed - credited_wait_ms",
       "file": "crates/squad-agents/src/openrouter.rs",
       "function": "impl OpenRouterClient::stream_until",
       "kind": "arithmetic",
-      "line": 773,
+      "line": 804,
       "phase": "runtime",
       "status": "pending"
     },
@@ -3822,12 +3897,12 @@
       "access": "read",
       "column": 153,
       "end_column": 168,
-      "end_line": 800,
+      "end_line": 831,
       "expression": "first_ms / 1000",
       "file": "crates/squad-agents/src/openrouter.rs",
       "function": "impl OpenRouterClient::stream_until",
       "kind": "arithmetic",
-      "line": 800,
+      "line": 831,
       "phase": "runtime",
       "status": "pending"
     },
@@ -3835,12 +3910,12 @@
       "access": "read",
       "column": 168,
       "end_column": 184,
-      "end_line": 801,
+      "end_line": 832,
       "expression": "silent_ms / 1000",
       "file": "crates/squad-agents/src/openrouter.rs",
       "function": "impl OpenRouterClient::stream_until",
       "kind": "arithmetic",
-      "line": 801,
+      "line": 832,
       "phase": "runtime",
       "status": "pending"
     },
@@ -3848,12 +3923,12 @@
       "access": "read",
       "column": 20,
       "end_column": 21,
-      "end_line": 819,
+      "end_line": 850,
       "expression": "tokio::select! {\n                        biased;\n                        _ = cancel.cancelled() => break TransportError::Cancelled,\n                        _ = sleep_until(deadline) => break if got_token { TransportError::Deadline } else { TransportError::FirstTokenTimeout { seconds: first_ms / 1000 } },\n                        _ = sleep_until(activity_deadline) => break if got_activity { TransportError::IdleTimeout } else { TransportError::FirstTokenTimeout { seconds: silent_ms / 1000 } },\n                        event = call.next() => match event {\n                            Some(Ok(event)) => {\n                                generation_started |= matches!(event, StreamEvent::Metadata { .. } | StreamEvent::Usage { .. } | StreamEvent::Delta { .. } | StreamEvent::Finish { .. });\n                                if matches!(event, StreamEvent::Delta { .. }) {\n                                    got_token = true;\n                                }\n                                if matches!(event, StreamEvent::Activity) {\n                                    got_activity = true;\n                                    activity_deadline = Instant::now() + Duration::from_millis(limits::IDLE_TIMEOUT_MS);\n                                }\n                                let complete = matches!(event, StreamEvent::Complete { .. });\n                                yield event;\n                                if complete { return; }\n                            },\n                            Some(Err(error)) => break error,\n                            None => break TransportError::Disconnected,\n                        }\n                    }",
       "file": "crates/squad-agents/src/openrouter.rs",
       "function": "impl OpenRouterClient::stream_until",
       "kind": "opaque_macro",
-      "line": 797,
+      "line": 828,
       "phase": "runtime",
       "status": "pending"
     },
@@ -3861,12 +3936,12 @@
       "access": "read",
       "column": 20,
       "end_column": 21,
-      "end_line": 829,
+      "end_line": 860,
       "expression": "tokio::select! {\n                        biased;\n                        _ = cancel.cancelled() => {},\n                        _ = sleep_until(deadline) => {},\n                        _ = recovery.recover(this.clone(), request.model.clone()) => {},\n                    }",
       "file": "crates/squad-agents/src/openrouter.rs",
       "function": "impl OpenRouterClient::stream_until",
       "kind": "opaque_macro",
-      "line": 824,
+      "line": 855,
       "phase": "runtime",
       "status": "pending"
     },
@@ -3874,12 +3949,12 @@
       "access": "read",
       "column": 63,
       "end_column": 79,
-      "end_line": 833,
+      "end_line": 864,
       "expression": "rate_retries + 1",
       "file": "crates/squad-agents/src/openrouter.rs",
       "function": "impl OpenRouterClient::stream_until",
       "kind": "arithmetic",
-      "line": 833,
+      "line": 864,
       "phase": "runtime",
       "status": "pending"
     },
@@ -3887,12 +3962,12 @@
       "access": "read",
       "column": 33,
       "end_column": 59,
-      "end_line": 852,
+      "end_line": 883,
       "expression": "1_000_u64 << (attempt - 1)",
       "file": "crates/squad-agents/src/openrouter.rs",
       "function": "impl OpenRouterClient::stream_until",
       "kind": "arithmetic",
-      "line": 852,
+      "line": 883,
       "phase": "runtime",
       "status": "pending"
     },
@@ -3900,12 +3975,12 @@
       "access": "read",
       "column": 47,
       "end_column": 58,
-      "end_line": 852,
+      "end_line": 883,
       "expression": "attempt - 1",
       "file": "crates/squad-agents/src/openrouter.rs",
       "function": "impl OpenRouterClient::stream_until",
       "kind": "arithmetic",
-      "line": 852,
+      "line": 883,
       "phase": "runtime",
       "status": "pending"
     },
@@ -3913,12 +3988,12 @@
       "access": "read",
       "column": 17,
       "end_column": 9,
-      "end_line": 866,
+      "end_line": 897,
       "expression": "async_stream::stream! {\n            let body = match request.body() {\n                Ok(body) => body,\n                Err(error) => { yield StreamEvent::AttemptFailed { attempt: 0, error }; return; }\n            };\n            let (attempts, class) = match request.policy {\n                ExecutionPolicy::OrdinaryReply => (limits::REPLY_ATTEMPTS, DeadlineClass::Ordinary),\n                ExecutionPolicy::SingleAttempt(class) => (1, class),\n            };\n            let constant_deadline = Instant::now() + class.duration();\n            let mut deadline = authorized_deadline.map_or(constant_deadline, |limit| limit.min(constant_deadline));\n            let credit_waits = matches!(class, DeadlineClass::TournamentEntry { .. });\n            let mut credited_wait_ms = 0_u64;\n            let mut attempt = 1;\n            let mut rate_retries = 0;\n            loop {\n                if cancel.is_cancelled() {\n                    yield StreamEvent::AttemptFailed { attempt, error: TransportError::Cancelled }; return;\n                }\n                let key = (this.endpoint.to_string(), request.model.clone());\n                let wait_result = if credit_waits {\n                    // Credit only actual time in the shared model cooldown. Periodic\n                    // reports keep the durable router deadline current during a long\n                    // wait; cumulative reports are safe to replay. Generation, HTTP\n                    // latency and other work never receive this extension.\n                    let began = Instant::now();\n                    let prior_wait_ms = credited_wait_ms;\n                    // This is the same final bound the stream can reach after\n                    // consuming all remaining cooldown credit.\n                    let wait_limit = deadline + Duration::from_millis(limits::TOURNAMENT_WAIT_CREDIT_MS - credited_wait_ms);\n                    let wait = rate_limit::wait(&key, &cancel, rate_retries.max(1), wait_limit);\n                    tokio::pin!(wait);\n                    if let std::task::Poll::Ready(result) = futures::poll!(wait.as_mut()) {\n                        // No cooldown was awaited: do not credit scheduling or CPU time.\n                        result\n                    } else {\n                        let remaining = deadline.saturating_duration_since(Instant::now());\n                        if remaining.is_zero() {\n                            yield StreamEvent::AttemptFailed { attempt, error: TransportError::Deadline }; return;\n                        }\n                        let report_every = Duration::from_secs(10).min(remaining / 2).max(Duration::from_millis(1));\n                        let mut tick = tokio::time::interval_at(Instant::now() + report_every, report_every);\n                        tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);\n                        // Set both timer deadlines before publishing the wait observation.\n                        yield StreamEvent::RateLimitWait { elapsed_ms: credited_wait_ms };\n                        loop {\n                            let result = tokio::select! {\n                                biased;\n                                result = &mut wait => Some(result),\n                                _ = tick.tick() => None,\n                            };\n                            if !matches!(result, Some(Err(TransportError::Cancelled))) {\n                                let elapsed = (began.elapsed().as_millis().min(u128::from(limits::TOURNAMENT_WAIT_CREDIT_MS)) as u64 + prior_wait_ms).min(limits::TOURNAMENT_WAIT_CREDIT_MS);\n                                if elapsed > credited_wait_ms {\n                                    deadline += Duration::from_millis(elapsed - credited_wait_ms);\n                                    credited_wait_ms = elapsed;\n                                    yield StreamEvent::RateLimitWait { elapsed_ms: credited_wait_ms };\n                                }\n                            }\n                            if let Some(result) = result { break result; }\n                        }\n                    }\n                } else {\n                    rate_limit::wait(&key, &cancel, rate_retries.max(1), deadline).await\n                };\n                if let Err(error) = wait_result {\n                    yield StreamEvent::AttemptFailed { attempt, error }; return;\n                }\n                yield StreamEvent::AttemptStarted { attempt };\n                let first_ms = class.first_output_ms();\n                let silent_ms = class.silent_ms(request.supports_reasoning);\n                let mut retry_after = None;\n                let mut call = this.call(&body, attempt, &mut retry_after);\n                let mut activity_deadline = Instant::now() + Duration::from_millis(silent_ms);\n                let mut got_activity = false;\n                let mut got_token = false;\n                let mut generation_started = false;\n                let error = loop {\n                    tokio::select! {\n                        biased;\n                        _ = cancel.cancelled() => break TransportError::Cancelled,\n                        _ = sleep_until(deadline) => break if got_token { TransportError::Deadline } else { TransportError::FirstTokenTimeout { seconds: first_ms / 1000 } },\n                        _ = sleep_until(activity_deadline) => break if got_activity { TransportError::IdleTimeout } else { TransportError::FirstTokenTimeout { seconds: silent_ms / 1000 } },\n                        event = call.next() => match event {\n                            Some(Ok(event)) => {\n                                generation_started |= matches!(event, StreamEvent::Metadata { .. } | StreamEvent::Usage { .. } | StreamEvent::Delta { .. } | StreamEvent::Finish { .. });\n                                if matches!(event, StreamEvent::Delta { .. }) {\n                                    got_token = true;\n                                }\n                                if matches!(event, StreamEvent::Activity) {\n                                    got_activity = true;\n                                    activity_deadline = Instant::now() + Duration::from_millis(limits::IDLE_TIMEOUT_MS);\n                                }\n                                let complete = matches!(event, StreamEvent::Complete { .. });\n                                yield event;\n                                if complete { return; }\n                            },\n                            Some(Err(error)) => break error,\n                            None => break TransportError::Disconnected,\n                        }\n                    }\n                };\n                drop(call);\n                if error.missing_model()\n                    && let Some(recovery) = &this.model_recovery {\n                    tokio::select! {\n                        biased;\n                        _ = cancel.cancelled() => {},\n                        _ = sleep_until(deadline) => {},\n                        _ = recovery.recover(this.clone(), request.model.clone()) => {},\n                    }\n                }\n                let limited = error.rate_limited();\n                if limited {\n                    let delay = rate_limit::delay(retry_after, rate_retries + 1);\n                    rate_limit::cool_down(key, delay);\n                    retry_after = Some(delay);\n                }\n                if let Some(delay) = retry_after { yield StreamEvent::RetryAfter { delay }; }\n                // A rejected rate-limited request has no generation to replace.\n                // Keep its admitted attempt identity and retry only before output.\n                if limited && !generation_started && rate_retries < 3 {\n                    rate_retries += 1;\n                    continue;\n                }\n                let error = if limited && !generation_started && rate_retries > 0 {\n                    let status = error.http_status().unwrap_or(429);\n                    TransportError::HttpMessage { status, message: format!(\"{error}; rate-limit retries exhausted: {rate_retries}\") }\n                } else { error };\n                let retry = !limited && attempt < attempts && error.retryable();\n                yield StreamEvent::AttemptFailed { attempt, error };\n                if !retry { return; }\n                // Full jitter over the exponential window; first retry is [0, 1s].\n                let window_ms = (1_000_u64 << (attempt - 1)).min(30_000);\n                let jitter = Duration::from_millis(rand::random_range(0..=window_ms));\n                let delay = retry_after.unwrap_or_default().max(jitter);\n                let wake = Instant::now().checked_add(delay);\n                let Some(wake) = wake.filter(|wake| *wake < deadline) else {\n                    yield StreamEvent::AttemptFailed { attempt, error: TransportError::Deadline }; return;\n                };\n                tokio::select! {\n                    biased;\n                    _ = cancel.cancelled() => { yield StreamEvent::AttemptFailed { attempt, error: TransportError::Cancelled }; return; },\n                    _ = sleep_until(wake) => {}\n                }\n                attempt += 1;\n            }\n        }",
       "file": "crates/squad-agents/src/openrouter.rs",
       "function": "impl OpenRouterClient::stream_until",
       "kind": "opaque_macro",
-      "line": 719,
+      "line": 750,
       "phase": "runtime",
       "status": "pending"
     },
@@ -3926,12 +4001,12 @@
       "access": "read",
       "column": 17,
       "end_column": 9,
-      "end_line": 981,
+      "end_line": 1012,
       "expression": "async_stream::try_stream! {\n            let response = self.http.post(self.endpoint.clone())\n                .header(reqwest::header::AUTHORIZATION, self.authorization.clone())\n                .json(body).send().await.map_err(|_| TransportError::Network)?;\n            let status = response.status();\n            if !status.is_success() {\n                *retry_after = response.headers().get(RETRY_AFTER).and_then(|v| v.to_str().ok()).and_then(parse_retry_after);\n                Err(self.http_error(response).await)?;\n                return;\n            }\n            let mut bytes = response.bytes_stream();\n            let mut parser = sse::SseParser::default();\n            let mut finished = false;\n            let mut visible = false;\n            let mut reasoning = false;\n            let mut refusal = false;\n            let mut tool_call = false;\n            let mut empty_kind = EmptyResponseKind::NoContent;\n            while let Some(chunk) = bytes.next().await {\n                let chunk = chunk.map_err(|_| TransportError::Network)?;\n                if !chunk.is_empty() { yield StreamEvent::Activity; }\n                for event in parser.push(&chunk)? {\n                    let payload = event.data;\n                    if payload == \"[DONE]\" {\n                        if !finished { Err(TransportError::Disconnected)?; }\n                        if !visible {\n                            let kind = if empty_kind == EmptyResponseKind::Truncated && reasoning {\n                                EmptyResponseKind::ReasoningTruncated\n                            } else if empty_kind == EmptyResponseKind::Truncated || empty_kind == EmptyResponseKind::ProviderError {\n                                empty_kind\n                            } else if refusal {\n                                EmptyResponseKind::Refusal\n                            } else if tool_call {\n                                EmptyResponseKind::ToolCall\n                            } else if reasoning {\n                                EmptyResponseKind::ReasoningOnly\n                            } else {\n                                empty_kind\n                            };\n                            Err(TransportError::EmptyResponse(kind))?;\n                        }\n                        yield StreamEvent::Complete { attempt };\n                        return;\n                    }\n                    let value: Value = serde_json::from_str(&payload).map_err(|_| TransportError::MalformedEvent)?;\n                    if event.is_error || value.get(\"error\").is_some() {\n                        Err(self.provider_error(&value, None, &payload))?;\n                    }\n                    // Only product metadata belongs in durable accounting. Routing\n                    // diagnostics repeat on every chunk and are not response sources.\n                    let fields = value.as_object().into_iter().flatten()\n                        .filter(|(key, _)| matches!(key.as_str(), \"citations\" | \"search_results\"))\n                        .map(|(key, value)| (key.clone(), value.clone())).collect::<std::collections::BTreeMap<_, _>>();\n                    if !fields.is_empty() { yield StreamEvent::ResponseMetadata { fields }; }\n                    let id = value.get(\"id\").and_then(Value::as_str).map(str::to_owned);\n                    let model = value.get(\"model\").and_then(Value::as_str).map(str::to_owned);\n                    if id.is_some() || model.is_some() {\n                        yield StreamEvent::Metadata { attempt, generation_id: id, response_model: model };\n                    }\n                    if let Some(choices) = value.get(\"choices\").and_then(Value::as_array) {\n                        for choice in choices {\n                            if choice.get(\"index\").and_then(Value::as_u64).unwrap_or(0) != 0 { continue; }\n                            // Content parts are typed: thinking/reasoning is never an answer.\n                            let delta = choice.get(\"delta\").or_else(|| choice.get(\"message\"));\n                            if let Some(delta) = delta {\n                                reasoning |= delta.get(\"reasoning\").is_some_and(nonempty)\n                                    || delta.get(\"reasoning_details\").is_some_and(nonempty);\n                                refusal |= delta.get(\"refusal\").is_some_and(nonempty);\n                                tool_call |= delta.get(\"tool_calls\").is_some_and(nonempty)\n                                    || delta.get(\"function_call\").is_some_and(nonempty);\n                                if let Some(content) = delta.get(\"content\") {\n                                    if let Some(parts) = content.as_array() {\n                                        reasoning |= parts.iter().any(|part| matches!(part.get(\"type\").and_then(Value::as_str), Some(\"thinking\" | \"reasoning\")));\n                                    }\n                                    let text = answer_text(content);\n                                    if !text.is_empty() {\n                                        visible |= !text.trim().is_empty();\n                                        yield StreamEvent::Delta { attempt, text };\n                                    }\n                                }\n                            }\n                            if let Some(reason) = choice.get(\"finish_reason\").and_then(Value::as_str) {\n                                empty_kind = match reason {\n                                    \"length\" => EmptyResponseKind::Truncated,\n                                    \"error\" => EmptyResponseKind::ProviderError,\n                                    \"content_filter\" => EmptyResponseKind::Refusal,\n                                    \"tool_calls\" | \"function_call\" => EmptyResponseKind::ToolCall,\n                                    _ => EmptyResponseKind::NoContent,\n                                };\n                                refusal |= empty_kind == EmptyResponseKind::Refusal;\n                                tool_call |= empty_kind == EmptyResponseKind::ToolCall;\n                                finished = true;\n                                yield StreamEvent::Finish { attempt, reason: reason.to_owned() };\n                            }\n                        }\n                    }\n                    if let Some(usage) = value.get(\"usage\").filter(|u| !u.is_null()) {\n                        reasoning |= usage.pointer(\"/completion_tokens_details/reasoning_tokens\").and_then(Value::as_u64).is_some_and(|n| n > 0);\n                        let usage = serde_json::from_value(usage.clone()).map_err(|_| TransportError::MalformedEvent)?;\n                        yield StreamEvent::Usage { attempt, usage };\n                    }\n                }\n            }\n            // A clean EOF without DONE is still incomplete, even after finish_reason:\n            // terminal usage might have been lost.\n            Err(TransportError::Disconnected)?;\n        }",
       "file": "crates/squad-agents/src/openrouter.rs",
       "function": "impl OpenRouterClient::call",
       "kind": "opaque_macro",
-      "line": 875,
+      "line": 906,
       "phase": "runtime",
       "status": "pending"
     },
@@ -3939,12 +4014,12 @@
       "access": "read",
       "column": 28,
       "end_column": 66,
-      "end_line": 1019,
+      "end_line": 1050,
       "expression": "when.duration_since(SystemTime::now())",
       "file": "crates/squad-agents/src/openrouter.rs",
       "function": "parse_retry_after",
       "kind": "time_method",
-      "line": 1019,
+      "line": 1050,
       "phase": "runtime",
       "status": "pending"
     },
@@ -3998,7 +4073,9 @@
       "kind": "macro_unreachable",
       "line": 76,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "The Ballot branch returns before this match; ProbeBallot is a closed enum, so only the remaining variants can reach it.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -4136,7 +4213,9 @@
       "kind": "macro_unreachable",
       "line": 334,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "The fixed three-attempt loop returns on success or a nonretryable/final error. Only attempts below three can continue, so the final iteration always returns.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -4220,7 +4299,9 @@
       "kind": "index",
       "line": 85,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -5081,7 +5162,9 @@
       "kind": "expect",
       "line": 138,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "The finite search creates taken.len()+1 distinct numbered ASCII candidates against at most taken.len() occupied names; prefix headroom keeps every candidate within MemberNick limits.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -5473,7 +5556,9 @@
       "kind": "expect",
       "line": 178,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "The enclosing Ok branch was obtained by mapping this same resolved_data_dir Result through the writable-path check; it therefore contains Ok(path).",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -5486,7 +5571,9 @@
       "kind": "expect",
       "line": 363,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "base is parsed and explicitly restricted to HTTP(S), without credentials/query/fragment; joining each fixed relative models/key path cannot fail on such a hierarchical URL.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -5889,7 +5976,9 @@
       "kind": "macro_unreachable",
       "line": 145,
       "phase": "runtime",
-      "status": "pending"
+      "status": "excluded",
+      "reason": "Observed mixed CLI screen lifecycle/dispatch code belongs to the screen owner; no implementation edit in this audit.",
+      "ownership": "screen owner; observed only"
     },
     {
       "access": "read",
@@ -5980,7 +6069,9 @@
       "kind": "expect",
       "line": 771,
       "phase": "runtime",
-      "status": "pending"
+      "status": "excluded",
+      "reason": "Observed mixed CLI screen lifecycle/dispatch code belongs to the screen owner; no implementation edit in this audit.",
+      "ownership": "screen owner; observed only"
     },
     {
       "access": "read",
@@ -6019,7 +6110,9 @@
       "kind": "macro_unreachable",
       "line": 833,
       "phase": "runtime",
-      "status": "pending"
+      "status": "excluded",
+      "reason": "Observed mixed CLI screen lifecycle/dispatch code belongs to the screen owner; no implementation edit in this audit.",
+      "ownership": "screen owner; observed only"
     },
     {
       "access": "read",
@@ -6032,7 +6125,9 @@
       "kind": "expect",
       "line": 846,
       "phase": "runtime",
-      "status": "pending"
+      "status": "excluded",
+      "reason": "Observed mixed CLI screen lifecycle/dispatch code belongs to the screen owner; no implementation edit in this audit.",
+      "ownership": "screen owner; observed only"
     },
     {
       "access": "read",
@@ -6045,7 +6140,9 @@
       "kind": "index",
       "line": 12,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -6058,7 +6155,9 @@
       "kind": "index",
       "line": 13,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -6326,7 +6425,9 @@
       "kind": "macro_unreachable",
       "line": 363,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "room_without_ping returns a held MutexGuard only after open_room has ensured RoomSlot::Open. That same guard prevents concurrent shutdown between return and this match.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -6382,7 +6483,9 @@
       "kind": "index",
       "line": 664,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -6395,7 +6498,9 @@
       "kind": "index",
       "line": 664,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -6408,7 +6513,9 @@
       "kind": "index",
       "line": 664,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -6867,7 +6974,9 @@
       "kind": "index",
       "line": 832,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -6880,7 +6989,9 @@
       "kind": "index",
       "line": 834,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -6893,7 +7004,9 @@
       "kind": "index",
       "line": 834,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -6964,7 +7077,9 @@
       "kind": "index",
       "line": 851,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "mutable",
@@ -6992,7 +7107,9 @@
       "kind": "index",
       "line": 853,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -7005,7 +7122,9 @@
       "kind": "index",
       "line": 857,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "mutable",
@@ -7033,7 +7152,9 @@
       "kind": "index",
       "line": 861,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -7059,7 +7180,9 @@
       "kind": "index",
       "line": 861,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -7072,7 +7195,9 @@
       "kind": "index",
       "line": 861,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "mutable",
@@ -7115,7 +7240,9 @@
       "kind": "index",
       "line": 865,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -7156,7 +7283,9 @@
       "kind": "index",
       "line": 865,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "mutable",
@@ -7184,7 +7313,9 @@
       "kind": "index",
       "line": 867,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -7197,7 +7328,9 @@
       "kind": "index",
       "line": 873,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -7210,7 +7343,9 @@
       "kind": "index",
       "line": 874,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "mutable",
@@ -7253,7 +7388,9 @@
       "kind": "index",
       "line": 881,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "mutable",
@@ -7416,7 +7553,9 @@
       "kind": "index",
       "line": 945,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -7444,7 +7583,9 @@
       "kind": "index",
       "line": 947,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "mutable",
@@ -7695,7 +7836,9 @@
       "kind": "index",
       "line": 983,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -7933,7 +8076,9 @@
       "kind": "macro_unreachable",
       "line": 526,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "RoomSlot::handle is private and is called only on guards returned by room/open_room, which return Err for Closed and initialize Unopened before returning a held guard.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -8549,7 +8694,9 @@
       "kind": "expect",
       "line": 41,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Both direct and legacy schema branches construct fresh json! object literals; the optional direct envelope also constructs an object.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -8749,7 +8896,9 @@
       "kind": "index",
       "line": 259,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -8762,7 +8911,9 @@
       "kind": "index",
       "line": 262,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -8926,7 +9077,9 @@
       "kind": "index",
       "line": 576,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -8939,7 +9092,9 @@
       "kind": "index",
       "line": 577,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -8952,7 +9107,9 @@
       "kind": "index",
       "line": 577,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -9216,7 +9373,9 @@
       "kind": "index",
       "line": 14,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -9402,7 +9561,9 @@
       "kind": "index",
       "line": 225,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -9415,7 +9576,9 @@
       "kind": "index",
       "line": 226,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -9458,7 +9621,9 @@
       "kind": "index",
       "line": 228,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -9471,7 +9636,9 @@
       "kind": "index",
       "line": 231,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -9484,7 +9651,9 @@
       "kind": "index",
       "line": 233,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -9510,7 +9679,9 @@
       "kind": "index",
       "line": 238,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -9611,7 +9782,9 @@
       "kind": "expect",
       "line": 16,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "The write target is String and all formatted inputs are owned strings; fmt::Write for String cannot return a formatting error.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -10226,7 +10399,9 @@
       "kind": "macro_unreachable",
       "line": 311,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "check_scope rejects Room with an id before this branch; every remaining closed ExportScope variant is covered explicitly by this match.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -12621,7 +12796,9 @@
       "kind": "index",
       "line": 223,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -12725,7 +12902,9 @@
       "kind": "index",
       "line": 27,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -12738,7 +12917,9 @@
       "kind": "index",
       "line": 31,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -12751,7 +12932,9 @@
       "kind": "index",
       "line": 41,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -12764,7 +12947,9 @@
       "kind": "index",
       "line": 42,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -12790,7 +12975,9 @@
       "kind": "index",
       "line": 60,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -12803,7 +12990,9 @@
       "kind": "index",
       "line": 64,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -12816,7 +13005,9 @@
       "kind": "index",
       "line": 69,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -12972,7 +13163,9 @@
       "kind": "expect",
       "line": 89,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "The fallback is a fixed small valid match-all regular expression; no configured text is interpolated into it.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -13320,7 +13513,9 @@
       "kind": "index",
       "line": 379,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -13348,7 +13543,9 @@
       "kind": "index",
       "line": 381,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -14013,7 +14210,9 @@
       "kind": "index",
       "line": 171,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -14026,7 +14225,9 @@
       "kind": "index",
       "line": 176,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -14039,7 +14240,9 @@
       "kind": "index",
       "line": 206,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -14067,7 +14270,9 @@
       "kind": "index",
       "line": 260,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -14080,7 +14285,9 @@
       "kind": "index",
       "line": 332,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -14119,7 +14326,9 @@
       "kind": "index",
       "line": 440,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -14132,7 +14341,9 @@
       "kind": "index",
       "line": 443,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -14145,7 +14356,9 @@
       "kind": "index",
       "line": 447,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -15117,7 +15330,9 @@
       "kind": "macro_unreachable",
       "line": 381,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "The private turns helper returns only events matched as DebateTurn for the requested round and speakers; no mutation occurs before this mapping.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -16686,7 +16901,9 @@
       "kind": "index",
       "line": 130,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -18153,7 +18370,9 @@
       "kind": "expect",
       "line": 88,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "try_design checks unique nonempty members before constructing deal and roster from that same member set; modulo selects an existing roster member/map key.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -18205,7 +18424,9 @@
       "kind": "expect",
       "line": 125,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Setup and each batch are validated against that member deal before the pair lookup; every accepted choice has a matching pair.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -19388,7 +19609,9 @@
       "kind": "index",
       "line": 305,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -19401,7 +19624,9 @@
       "kind": "index",
       "line": 309,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -19414,7 +19639,9 @@
       "kind": "index",
       "line": 318,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -19427,7 +19654,9 @@
       "kind": "index",
       "line": 324,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -19453,7 +19682,9 @@
       "kind": "index",
       "line": 332,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -19769,7 +20000,9 @@
       "kind": "index",
       "line": 222,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -19782,7 +20015,9 @@
       "kind": "index",
       "line": 236,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -19795,7 +20030,9 @@
       "kind": "index",
       "line": 240,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -19808,7 +20045,9 @@
       "kind": "index",
       "line": 251,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -19821,7 +20060,9 @@
       "kind": "index",
       "line": 252,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -19847,7 +20088,9 @@
       "kind": "index",
       "line": 253,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -19873,7 +20116,9 @@
       "kind": "index",
       "line": 254,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -20982,7 +21227,9 @@
       "kind": "index",
       "line": 223,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -20995,7 +21242,9 @@
       "kind": "index",
       "line": 230,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -21008,7 +21257,9 @@
       "kind": "index",
       "line": 231,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -21034,7 +21285,9 @@
       "kind": "index",
       "line": 252,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -21047,7 +21300,9 @@
       "kind": "index",
       "line": 261,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -21060,7 +21315,9 @@
       "kind": "index",
       "line": 277,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -21114,7 +21371,9 @@
       "kind": "index",
       "line": 398,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -21142,7 +21401,9 @@
       "kind": "index",
       "line": 399,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -21170,7 +21431,9 @@
       "kind": "index",
       "line": 399,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -21183,7 +21446,9 @@
       "kind": "index",
       "line": 401,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -21196,7 +21461,9 @@
       "kind": "index",
       "line": 401,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -21209,7 +21476,9 @@
       "kind": "index",
       "line": 403,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -21222,7 +21491,9 @@
       "kind": "index",
       "line": 406,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -21274,7 +21545,9 @@
       "kind": "index",
       "line": 416,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -21748,7 +22021,9 @@
       "kind": "macro_debug_assert",
       "line": 457,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "The probe prompt and repair prefix are fixed embedded text; no provider output or configured persona is appended to this assertion-bound string.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -22503,7 +22778,9 @@
       "kind": "index",
       "line": 15,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -22516,7 +22793,9 @@
       "kind": "index",
       "line": 16,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -22793,7 +23072,9 @@
       "kind": "index",
       "line": 27,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -22806,7 +23087,9 @@
       "kind": "index",
       "line": 34,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -22951,7 +23234,9 @@
       "kind": "index",
       "line": 15,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -22964,7 +23249,9 @@
       "kind": "index",
       "line": 16,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -23018,7 +23305,9 @@
       "kind": "index",
       "line": 27,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -23031,7 +23320,9 @@
       "kind": "index",
       "line": 34,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -23400,7 +23691,9 @@
       "kind": "index",
       "line": 28,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -23593,7 +23886,9 @@
       "kind": "index",
       "line": 39,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "mutable",
@@ -25209,7 +25504,9 @@
       "kind": "index",
       "line": 603,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "mutable",
@@ -25568,7 +25865,9 @@
       "kind": "index",
       "line": 916,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -25682,7 +25981,9 @@
       "kind": "index",
       "line": 1078,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -25695,7 +25996,9 @@
       "kind": "index",
       "line": 1079,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -25708,7 +26011,9 @@
       "kind": "index",
       "line": 1082,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -25721,7 +26026,9 @@
       "kind": "index",
       "line": 1085,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -25734,7 +26041,9 @@
       "kind": "index",
       "line": 1086,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -26009,7 +26318,9 @@
       "kind": "index",
       "line": 1419,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -26037,7 +26348,9 @@
       "kind": "index",
       "line": 1422,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -26050,7 +26363,9 @@
       "kind": "index",
       "line": 1422,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -26063,7 +26378,9 @@
       "kind": "index",
       "line": 1423,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -26076,7 +26393,9 @@
       "kind": "index",
       "line": 1427,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -26089,7 +26408,9 @@
       "kind": "index",
       "line": 1429,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -26132,7 +26453,9 @@
       "kind": "index",
       "line": 1446,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -26145,7 +26468,9 @@
       "kind": "index",
       "line": 1447,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -26173,7 +26498,9 @@
       "kind": "index",
       "line": 1449,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -26713,7 +27040,9 @@
       "kind": "index",
       "line": 561,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -26726,7 +27055,9 @@
       "kind": "index",
       "line": 580,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -26752,7 +27083,9 @@
       "kind": "index",
       "line": 609,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -26765,7 +27098,9 @@
       "kind": "index",
       "line": 615,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -26778,7 +27113,9 @@
       "kind": "index",
       "line": 619,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -26804,7 +27141,9 @@
       "kind": "index",
       "line": 622,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -26918,7 +27257,9 @@
       "kind": "index",
       "line": 822,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -27410,7 +27751,9 @@
       "kind": "index",
       "line": 299,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -27423,7 +27766,9 @@
       "kind": "index",
       "line": 300,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -27436,7 +27781,9 @@
       "kind": "index",
       "line": 303,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -27449,7 +27796,9 @@
       "kind": "index",
       "line": 303,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -27475,7 +27824,9 @@
       "kind": "index",
       "line": 311,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -27488,7 +27839,9 @@
       "kind": "index",
       "line": 312,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -27501,7 +27854,9 @@
       "kind": "index",
       "line": 313,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -27514,7 +27869,9 @@
       "kind": "index",
       "line": 314,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "mutable",
@@ -28302,7 +28659,9 @@
       "kind": "index",
       "line": 582,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -28328,7 +28687,9 @@
       "kind": "index",
       "line": 583,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -28617,7 +28978,9 @@
       "kind": "index",
       "line": 853,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -28645,7 +29008,9 @@
       "kind": "index",
       "line": 885,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -28658,7 +29023,9 @@
       "kind": "index",
       "line": 886,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -28701,7 +29068,9 @@
       "kind": "index",
       "line": 903,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -28714,7 +29083,9 @@
       "kind": "index",
       "line": 904,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -28740,7 +29111,9 @@
       "kind": "index",
       "line": 965,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -28813,7 +29186,9 @@
       "kind": "index",
       "line": 1112,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -28927,7 +29302,9 @@
       "kind": "index",
       "line": 1184,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "mutable",
@@ -29207,7 +29584,9 @@
       "kind": "index",
       "line": 1262,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -29220,7 +29599,9 @@
       "kind": "index",
       "line": 1266,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -29401,7 +29782,9 @@
       "kind": "macro_unreachable",
       "line": 225,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "kind is assigned only from the immediately preceding closed payload-to-new-mode mapping; every possible Some variant is dispatched in this match.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -31851,7 +32234,9 @@
       "kind": "index",
       "line": 690,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -31864,7 +32249,9 @@
       "kind": "index",
       "line": 694,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -31892,7 +32279,9 @@
       "kind": "index",
       "line": 719,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -33567,7 +33956,9 @@
       "kind": "index",
       "line": 939,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -33580,7 +33971,9 @@
       "kind": "index",
       "line": 940,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -34394,7 +34787,9 @@
       "kind": "index",
       "line": 958,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -34422,7 +34817,9 @@
       "kind": "index",
       "line": 1035,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -34450,7 +34847,9 @@
       "kind": "index",
       "line": 1037,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -34463,7 +34862,9 @@
       "kind": "index",
       "line": 1038,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -35044,7 +35445,9 @@
       "kind": "index",
       "line": 586,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -35147,7 +35550,9 @@
       "kind": "index",
       "line": 635,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -36573,7 +36978,9 @@
       "kind": "index",
       "line": 483,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -36586,7 +36993,9 @@
       "kind": "index",
       "line": 485,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -36599,7 +37008,9 @@
       "kind": "index",
       "line": 493,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -36612,7 +37023,9 @@
       "kind": "index",
       "line": 499,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -39887,7 +40300,9 @@
       "kind": "index",
       "line": 809,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "mutable",
@@ -41832,7 +42247,9 @@
       "kind": "index",
       "line": 516,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -43013,7 +43430,9 @@
       "kind": "index",
       "line": 532,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -45613,7 +46032,9 @@
       "kind": "index",
       "line": 1170,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -45928,7 +46349,9 @@
       "kind": "index",
       "line": 1750,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -48437,7 +48860,9 @@
       "kind": "index",
       "line": 340,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -48530,7 +48955,9 @@
       "kind": "index",
       "line": 444,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -48543,7 +48970,9 @@
       "kind": "index",
       "line": 445,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -48804,7 +49233,9 @@
       "kind": "index",
       "line": 896,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -48817,7 +49248,9 @@
       "kind": "index",
       "line": 900,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -48830,7 +49263,9 @@
       "kind": "index",
       "line": 906,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -48843,7 +49278,9 @@
       "kind": "index",
       "line": 921,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -48856,7 +49293,9 @@
       "kind": "index",
       "line": 929,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -48869,7 +49308,9 @@
       "kind": "index",
       "line": 929,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -48882,7 +49323,9 @@
       "kind": "index",
       "line": 947,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -48910,7 +49353,9 @@
       "kind": "index",
       "line": 953,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -48938,7 +49383,9 @@
       "kind": "index",
       "line": 957,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -48951,7 +49398,9 @@
       "kind": "index",
       "line": 961,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -48964,7 +49413,9 @@
       "kind": "index",
       "line": 967,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -48977,7 +49428,9 @@
       "kind": "index",
       "line": 981,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -48990,7 +49443,9 @@
       "kind": "index",
       "line": 989,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -49003,7 +49458,9 @@
       "kind": "index",
       "line": 1010,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -49016,7 +49473,9 @@
       "kind": "index",
       "line": 1043,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -49059,7 +49518,9 @@
       "kind": "index",
       "line": 1170,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -49072,7 +49533,9 @@
       "kind": "index",
       "line": 1177,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -49085,7 +49548,9 @@
       "kind": "index",
       "line": 1177,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -49566,7 +50031,9 @@
       "kind": "index",
       "line": 527,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -49594,7 +50061,9 @@
       "kind": "index",
       "line": 532,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -49607,7 +50076,9 @@
       "kind": "index",
       "line": 533,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -49620,7 +50091,9 @@
       "kind": "index",
       "line": 560,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -51078,7 +51551,9 @@
       "kind": "index",
       "line": 437,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -51117,7 +51592,9 @@
       "kind": "index",
       "line": 447,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -51130,7 +51607,9 @@
       "kind": "index",
       "line": 448,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -51156,7 +51635,9 @@
       "kind": "index",
       "line": 454,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -51169,7 +51650,9 @@
       "kind": "index",
       "line": 456,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -51182,7 +51665,9 @@
       "kind": "index",
       "line": 457,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -51208,7 +51693,9 @@
       "kind": "index",
       "line": 471,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -51221,7 +51708,9 @@
       "kind": "index",
       "line": 475,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -51234,7 +51723,9 @@
       "kind": "index",
       "line": 477,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -51247,7 +51738,9 @@
       "kind": "index",
       "line": 481,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -51260,7 +51753,9 @@
       "kind": "index",
       "line": 488,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -51454,7 +51949,9 @@
       "kind": "index",
       "line": 61,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -51467,7 +51964,9 @@
       "kind": "index",
       "line": 61,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -51480,7 +51979,9 @@
       "kind": "index",
       "line": 62,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -51493,7 +51994,9 @@
       "kind": "index",
       "line": 62,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -51506,7 +52009,9 @@
       "kind": "index",
       "line": 63,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -51644,7 +52149,9 @@
       "kind": "index",
       "line": 395,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -51657,7 +52164,9 @@
       "kind": "index",
       "line": 396,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "mutable",
@@ -51713,7 +52222,9 @@
       "kind": "index",
       "line": 409,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -51726,7 +52237,9 @@
       "kind": "index",
       "line": 414,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -51739,7 +52252,9 @@
       "kind": "index",
       "line": 414,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -51752,7 +52267,9 @@
       "kind": "index",
       "line": 415,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -51778,7 +52295,9 @@
       "kind": "index",
       "line": 430,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -51791,7 +52310,9 @@
       "kind": "index",
       "line": 433,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "mutable",
@@ -51871,7 +52392,9 @@
       "kind": "index",
       "line": 568,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -51884,7 +52407,9 @@
       "kind": "index",
       "line": 569,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -51925,7 +52450,9 @@
       "kind": "index",
       "line": 573,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -51938,7 +52465,9 @@
       "kind": "index",
       "line": 575,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -51964,7 +52493,9 @@
       "kind": "index",
       "line": 581,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -51977,7 +52508,9 @@
       "kind": "index",
       "line": 588,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -51990,7 +52523,9 @@
       "kind": "index",
       "line": 589,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -52137,7 +52672,9 @@
       "kind": "index",
       "line": 351,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -52163,7 +52700,9 @@
       "kind": "index",
       "line": 359,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -52189,7 +52728,9 @@
       "kind": "index",
       "line": 265,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -52215,7 +52756,9 @@
       "kind": "index",
       "line": 278,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -52241,7 +52784,9 @@
       "kind": "index",
       "line": 285,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -52254,7 +52799,9 @@
       "kind": "index",
       "line": 288,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -52267,7 +52814,9 @@
       "kind": "index",
       "line": 290,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -52280,7 +52829,9 @@
       "kind": "index",
       "line": 291,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -52306,7 +52857,9 @@
       "kind": "index",
       "line": 304,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -53023,7 +53576,9 @@
       "kind": "index",
       "line": 438,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -53036,7 +53591,9 @@
       "kind": "index",
       "line": 443,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -53062,7 +53619,9 @@
       "kind": "index",
       "line": 445,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -53088,7 +53647,9 @@
       "kind": "index",
       "line": 451,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -53114,7 +53675,9 @@
       "kind": "index",
       "line": 457,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -54088,7 +54651,9 @@
       "kind": "macro_unreachable",
       "line": 493,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Private dispatch is reached only from the validated fixed command/new-mode tables; Tune returns from its separate parser before the later new-mode match. The closed admitted variants are all covered.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -55044,7 +55609,9 @@
       "kind": "macro_unreachable",
       "line": 1192,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Private dispatch is reached only from the validated fixed command/new-mode tables; Tune returns from its separate parser before the later new-mode match. The closed admitted variants are all covered.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -55087,7 +55654,9 @@
       "kind": "macro_unreachable",
       "line": 1228,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Private dispatch is reached only from the validated fixed command/new-mode tables; Tune returns from its separate parser before the later new-mode match. The closed admitted variants are all covered.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -55100,7 +55669,9 @@
       "kind": "macro_unreachable",
       "line": 1339,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Private dispatch is reached only from the validated fixed command/new-mode tables; Tune returns from its separate parser before the later new-mode match. The closed admitted variants are all covered.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -55518,7 +56089,9 @@
       "kind": "macro_unreachable",
       "line": 284,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "validate_snapshot enters the match only after its is-contest predicate; private validate_plan is called only for Census/Crosscheck. Their closed admitted variant sets are fully matched.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -55531,7 +56104,9 @@
       "kind": "macro_unreachable",
       "line": 300,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "validate_snapshot enters the match only after its is-contest predicate; private validate_plan is called only for Census/Crosscheck. Their closed admitted variant sets are fully matched.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -56141,7 +56716,9 @@
       "kind": "index",
       "line": 376,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -56459,7 +57036,9 @@
       "kind": "index",
       "line": 271,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "object is a serde_json::Map; the enclosing get(properties).is_some_and(is_object) guard proves that key exists before indexing it.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -56528,7 +57107,9 @@
       "kind": "index",
       "line": 299,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -56894,7 +57475,9 @@
       "kind": "macro_unreachable",
       "line": 448,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "The immediately preceding validation proves Target::Member: Target is a closed Member/Judge enum, with no mutation between the successful ensure and this match.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -56937,7 +57520,9 @@
       "kind": "macro_unreachable",
       "line": 477,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "The immediately preceding validation proves Target::Member: Target is a closed Member/Judge enum, with no mutation between the successful ensure and this match.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -57792,7 +58377,9 @@
       "kind": "index",
       "line": 98,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -57805,7 +58392,9 @@
       "kind": "index",
       "line": 99,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -57818,7 +58407,9 @@
       "kind": "index",
       "line": 100,
       "phase": "runtime",
-      "status": "pending"
+      "status": "safe",
+      "reason": "Reviewed literal-key read of serde_json::Value; missing keys and wrong containers return Null, and consuming decoders/options enforce the required shape.",
+      "basis": "individual source review"
     },
     {
       "access": "read",
@@ -58962,19 +59553,20 @@
       "basis": "reviewed original Clippy site and unchanged expression in the same function/impl"
     }
   ],
-  "source_base": "94503b6d",
-  "status": "Work in progress: classifications copied only for matching reviewed expressions in the same function/impl; remaining arithmetic/cast/bounds/macro candidates need individual review.",
+  "source_base": "789d371f",
+  "status": "Work in progress: recorded source invariants cover matched original sites, reviewed JSON reads, explicit unreachable paths and selected helpers. Remaining arithmetic, cast, bounds and other candidates still require review.",
   "counts": {
-    "pending": 2913,
-    "safe": 1406
+    "safe": 1678,
+    "pending": 2640,
+    "excluded": 4
   },
   "kinds": {
     "macro_debug_assert": 2,
     "opaque_macro": 193,
     "index": 1574,
     "expect": 359,
-    "arithmetic": 1243,
-    "cast": 382,
+    "arithmetic": 1245,
+    "cast": 383,
     "macro_unreachable": 19,
     "bounds_method": 445,
     "aggregate_arithmetic": 60,
@@ -59008,7 +59600,7 @@
     "crates/squad-agents/src/catalog/mod.rs": "ae54453f87bfb4d7823aaa13d0f9b8ea9065a77eda30b4f01ad54ece8c956fda",
     "crates/squad-agents/src/context.rs": "520161a0d68836ce0ac39c2fba562f32675d58ce8e92c2756a1ccf50b0b012df",
     "crates/squad-agents/src/judge.rs": "7eb9348b777907d983ee36d91e4a2e06b12eb004440384a6ea295e0ab4553bf3",
-    "crates/squad-agents/src/openrouter.rs": "7c0b492536d7936af78d1395d496db09c5f7823dcbe59439f8a889fdf18d9b74",
+    "crates/squad-agents/src/openrouter.rs": "7be0ac124d975d7205ff074d96fa8fd4681073223088b0db7b514c80110aa8df",
     "crates/squad-agents/src/openrouter/rate_limit.rs": "754e30fae2d7184d4768fa40a78f8c21d88c35311e23455a1597f460a752375a",
     "crates/squad-agents/src/openrouter/rejection.rs": "6de9567c9f6d07176e8f814e8565478ca4d2023bd91554f393650c8d30ab576c",
     "crates/squad-agents/src/openrouter/sse.rs": "3d1ca47ce914bf623a6ffc3d9c0994ed4cdd094b94cb9042e845b1333eaac53d",
