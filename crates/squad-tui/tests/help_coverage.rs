@@ -2955,6 +2955,24 @@ fn failure_help_leads_with_repair_and_returns_to_the_same_choice() {
             None,
             "The result is kept, but saving failed",
         ),
+        (
+            LifecycleStatus::Complete,
+            Some(ErrorCode::PROVIDER_ERROR),
+            Some(401),
+            "The result is kept, but saving failed",
+        ),
+        (
+            LifecycleStatus::CompleteWithOpenItems,
+            Some(ErrorCode::PROVIDER_ERROR),
+            Some(401),
+            "The result is kept, but saving failed",
+        ),
+        (
+            LifecycleStatus::Unjudged,
+            Some(ErrorCode::PROVIDER_ERROR),
+            Some(401),
+            "The result is kept, but saving failed",
+        ),
     ] {
         let mut a = app();
         let id = ContestId::new();
@@ -2979,14 +2997,24 @@ fn failure_help_leads_with_repair_and_returns_to_the_same_choice() {
             findings: None,
             status,
             error: Some(
-                if status == LifecycleStatus::Complete {
+                if matches!(
+                    status,
+                    LifecycleStatus::Complete
+                        | LifecycleStatus::CompleteWithOpenItems
+                        | LifecycleStatus::Unjudged
+                ) {
                     "Chain not saved. Fixture write failure"
                 } else {
                     "fixture diagnostic"
                 }
                 .into(),
             ),
-            can_save: status == LifecycleStatus::Complete,
+            can_save: matches!(
+                status,
+                LifecycleStatus::Complete
+                    | LifecycleStatus::CompleteWithOpenItems
+                    | LifecycleStatus::Unjudged
+            ),
         });
         if let Some(code) = code {
             a.session.error_payload = Some(serde_json::from_value(serde_json::json!({

@@ -88,6 +88,17 @@ impl HelpState {
             page.notice = Some(notice);
         }
     }
+    // Match the result menu's retained-output outcomes. Earlier failed attempts
+    // are history after successful failover, not the current recovery cause.
+    fn retained_outcome(status: crate::session::LifecycleStatus) -> bool {
+        use crate::session::LifecycleStatus;
+        matches!(
+            status,
+            LifecycleStatus::Complete
+                | LifecycleStatus::CompleteWithOpenItems
+                | LifecycleStatus::Unjudged
+        )
+    }
     fn prompt_available(app: &crate::app::App) -> bool {
         !(app.awaiting_ack
             || !app.session.snapshot.preflights.is_empty()
@@ -287,7 +298,7 @@ impl HelpState {
                     Some(
                         "This run was cancelled. Keep its partial evidence; starting again makes a new run. Use the offered return option to leave this result.",
                     )
-                } else if result.status == LifecycleStatus::Complete
+                } else if Self::retained_outcome(result.status)
                     && result.error.is_some()
                     && app.now_what.blocked_action.is_none()
                     && menu
@@ -309,6 +320,7 @@ impl HelpState {
                 }
             }
             if let Some(result) = &app.now_what.result
+                && !Self::retained_outcome(result.status)
                 && let Some((cause, repair)) = app.session.provider_failure_summary(result.id)
             {
                 lines.insert(0, format!("{repair}\n{cause}"));
@@ -316,6 +328,7 @@ impl HelpState {
             if let Some(result) = &app.now_what.result
                 && let Some(error) = &app.session.error_payload
                 && error.contest_id == Some(result.id)
+                && (!Self::retained_outcome(result.status) || app.now_what.blocked_action.is_some())
             {
                 lines.insert(0, help::recovery::provider_repair(error).into());
             }
