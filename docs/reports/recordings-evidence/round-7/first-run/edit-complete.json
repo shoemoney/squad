@@ -1,0 +1,94 @@
+{
+  "capture": {
+    "binary": "7be64de8fe1b126cb19af6eba3430346e3d891f5018746af7186054713a61ab2",
+    "fixture_sha256": "dc61ef91b6917174a2eb5dec93eb8cc9298062802dd0a56deb4caa5534873032",
+    "tape": "2260d5f8ccdcc7c9d9479d121451211f13a86d25bcb731dc32ba48ba68e31573",
+    "mp4": "6d253bafa1ca81aa2ab883efbd607aec9b942ae14624fd919e20e04aabf24b33"
+  },
+  "plan": {
+    "payoff": "first-answer",
+    "shots": [
+      {
+        "moment": "key-screen",
+        "source": "key-screen",
+        "offset": 0,
+        "panels": [],
+        "kind": "room",
+        "seconds": 1.5
+      },
+      {
+        "moment": "scan-picker",
+        "source": "free-scan",
+        "panels": [
+          {
+            "anchor": "free-scan",
+            "box": [
+              60,
+              162,
+              270,
+              32
+            ],
+            "scale_width": 650
+          },
+          {
+            "anchor": "picker",
+            "box": [
+              60,
+              132,
+              650,
+              32
+            ]
+          }
+        ]
+      },
+      {
+        "moment": "first-answer",
+        "source": "first-answer",
+        "panels": [
+          {
+            "anchor": "question",
+            "box": [
+              44,
+              798,
+              760,
+              35
+            ]
+          },
+          {
+            "anchor": "first-answer",
+            "box": [
+              314,
+              221,
+              700,
+              94
+            ]
+          },
+          {
+            "anchor": "first-answer",
+            "box": [
+              314,
+              374,
+              700,
+              64
+            ]
+          },
+          {
+            "anchor": "first-answer",
+            "box": [
+              314,
+              466,
+              700,
+              33
+            ]
+          }
+        ]
+      }
+    ],
+    "canvas_height": 480
+  },
+  "scripts": {
+    "spotlight-camera-r7.py": "3f2f6b81f1671db5ec4f135b852d7f8caa14816c6821501f6cb279407e1892cc",
+    "evidence.py": "f6a5504153f43f68bc55aacbc97fd2ffd716f715ecac2ac166d6230f35a73414",
+    "scan.py": "59e546193a3fe638dfcc89b82164d118b49e353f66319defd72e1cd60f30951c"
+  }
+}
