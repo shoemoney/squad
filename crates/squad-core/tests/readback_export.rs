@@ -19,9 +19,31 @@ fn report_distinguishes_unread_final_rewrite_and_keeps_raw_answers_in_export() {
         }],
     };
     let out = report_text(&report, true);
+    assert!(out.starts_with("# READBACK\n"));
+    assert!(out.contains("Result: rounds complete"));
+    assert!(!out.contains("rounds_complete"));
     assert!(out.contains("Final exact spec"));
     assert!(out.contains("last rewrite was not read back"));
     assert!(out.contains("| 1 | 1 | 6 | 3 | 1 | 2 | 0 |"));
     assert!(out.contains("- 1b\n- 1a"));
     assert!(!report_text(&report, false).contains("Human raw answers"));
+}
+
+#[test]
+fn open_items_follow_the_document_title() {
+    let report: ReadbackReport = serde_json::from_value(serde_json::json!({
+        "rounds": [{"spec":"A spec", "interpretations":{}, "provenance":{},
+            "ledger":{"entries":[{"entryId":"retention","passage":"A spec",
+                "question":"For how long?", "readings":[], "behaviourChange":"Expiry"}]},
+            "choices":null, "rewrite":null, "skipped":[]}],
+        "rawAnswers":[], "finalSpec":"A spec", "reason":"no_readings_chosen",
+        "lastRewriteNotReadBack":false, "convergence":[]
+    }))
+    .unwrap();
+    for details in [false, true] {
+        let text = report_text(&report, details);
+        assert!(text.starts_with("# READBACK\n\nComplete with 1 open items"));
+        assert!(text.contains("For how long?"));
+        assert!(text.contains("A spec"));
+    }
 }

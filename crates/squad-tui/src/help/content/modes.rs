@@ -130,7 +130,7 @@ pub static Crosscheck: HelpTopic = HelpTopic {
     ],
     commands: &[
         (
-            "@all $crosscheck Launch one region first",
+            "@all $crosscheck Launch one region first\n--\nRecover safely from outages",
             "Start (use your configured roster)",
         ),
         ("/stop", "Stop active work"),
@@ -141,6 +141,7 @@ pub static Crosscheck: HelpTopic = HelpTopic {
         ),
     ],
     tips: &[
+        "Paste the plan first, then -- on its own line, then the goal and constraints. Without the separator, the whole input is treated as a plan and the goal is inferred. Review the resulting gaps and supporting evidence.",
         "Results appear in the transcript. Esc twice within two seconds also stops the active contest.",
         "Availability and participant requirements are checked before admission.",
     ],
@@ -199,6 +200,7 @@ pub static Probe: HelpTopic = HelpTopic {
         ),
     ],
     tips: &[
+        "Describe the unexplained observation and any safety limits. The squad proposes explanations and checks, predicts outcomes and writes an investigation report; no physical test is run for you.",
         "Results appear in the transcript. Esc twice within two seconds also stops the active contest.",
         "Availability and participant requirements are checked before admission.",
     ],
@@ -408,6 +410,7 @@ pub static Readback: HelpTopic = HelpTopic {
         ),
     ],
     tips: &[
+        "Paste the specification to review. The squad compares independent readings; choose readings with 1a 2b, or type /answer 1: followed by your intended meaning. It rewrites the specification and reads it back again.",
         "Results appear in the transcript. Esc twice within two seconds also stops the active contest.",
         "Availability and participant requirements are checked before admission.",
     ],
@@ -437,6 +440,7 @@ pub static Debugging: HelpTopic = HelpTopic {
         ),
     ],
     tips: &[
+        "Type the failure, then -- on its own line, then any limits on investigation. Run the proposed test yourself and submit /answer O1 followed by what you observed; /answer unknown records an inconclusive test.",
         "Results appear in the transcript. Esc twice within two seconds also stops the active contest.",
         "Availability and participant requirements are checked before admission.",
     ],
@@ -466,6 +470,7 @@ pub static Trace: HelpTopic = HelpTopic {
         ),
     ],
     tips: &[
+        "Type your question, then -- on its own line, then the source text. Add another -- line between sources. The squad extracts claims, checks exact quotations and assembles a source-backed brief.",
         "Results appear in the transcript. Esc twice within two seconds also stops the active contest.",
         "Availability and participant requirements are checked before admission.",
     ],
@@ -524,6 +529,7 @@ pub static Tune: HelpTopic = HelpTopic {
         ),
     ],
     tips: &[
+        "Type the reusable prompt, then -- on its own line, then the task to test. The squad builds test cases, tries prompt variants and checks held-out cases before selecting a prompt.",
         "Results appear in the transcript. Esc twice within two seconds also stops the active contest.",
         "Availability and participant requirements are checked before admission.",
     ],
@@ -568,5 +574,37 @@ mod mode_b_review_tests {
         assert!(tips.contains("produces a revised plan"));
         assert!(tips.contains("Grill the plan from a finished result"));
         assert!(tips.contains("keeps the room"));
+    }
+}
+
+#[cfg(test)]
+mod mode_c_review_tests {
+    use super::*;
+    #[test]
+    fn structured_mode_help_explains_material_and_next_steps() {
+        for topic in [&Crosscheck, &Debugging, &Trace, &Tune] {
+            assert!(
+                topic
+                    .tips
+                    .iter()
+                    .any(|tip| tip.contains("-- on its own line")),
+                "{}",
+                topic.id
+            );
+        }
+        assert!(Debugging.tips.iter().any(|tip| tip.contains("/answer O1")));
+        assert!(
+            Readback
+                .tips
+                .iter()
+                .any(|tip| tip.contains("1a 2b") && tip.contains("/answer 1:"))
+        );
+        assert!(
+            Probe
+                .tips
+                .iter()
+                .any(|tip| tip.contains("no physical test"))
+        );
+        assert!(Crosscheck.commands[0].0.contains("\n--\n"));
     }
 }

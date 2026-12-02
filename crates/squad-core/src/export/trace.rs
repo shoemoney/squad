@@ -5,7 +5,8 @@ use std::fmt::Write;
 pub fn report_text(r: &TraceReport, details: bool) -> String {
     let mut out = format!(
         "# TRACE\n\n{}\n\nResult: {}\n\n## BRIEF\n",
-        r.question, r.reason
+        r.question,
+        squad_protocol::human::humanize(&r.reason)
     );
     if let Some(b) = &r.brief {
         for s in &b.sections {

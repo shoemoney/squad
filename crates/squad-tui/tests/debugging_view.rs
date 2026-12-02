@@ -155,3 +155,19 @@ async fn composed_differential_greys_only_eliminated_rows() {
         }
     }
 }
+
+#[test]
+fn settled_reason_is_readable() {
+    let state = DebuggingState {
+        contest_id: ContestId::new(),
+        state_version: 1,
+        state: DebuggingStatus::Failed,
+        step_id: None,
+        round: 1,
+        artifact_event_ids: vec![],
+        terminal_reason: Some("judge_failed".parse().unwrap()),
+    };
+    let text = lines(&state).join("\n");
+    assert!(text.contains("The judge could not finish this step."));
+    assert!(!text.contains("judge_failed"));
+}

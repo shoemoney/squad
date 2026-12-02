@@ -31,8 +31,11 @@ pub fn report(run: &squad_store::tune::TuneRun) -> String {
         return "Tune is in progress. Committed work is retained below.\n".into();
     };
     let mut out = format!(
-        "# TUNE\n\n{}\n\nReason: `{}`\n\n## Winning prompt\n\n{}\n\n## Diff\n\n```diff\n{}```\n",
-        report.result_line, report.reason, report.prompt, report.diff
+        "# TUNE\n\n{}\n\nReason: {}\n\n## Winning prompt\n\n{}\n\n## Diff\n\n```diff\n{}```\n",
+        report.result_line,
+        squad_protocol::human::humanize(&report.reason),
+        report.prompt,
+        report.diff
     );
     let mut lineage = vec![];
     let mut id = Some(report.winner.as_str());

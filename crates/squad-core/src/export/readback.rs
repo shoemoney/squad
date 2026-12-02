@@ -5,7 +5,8 @@ use std::fmt::Write;
 pub fn report_text(report: &ReadbackReport, details: bool) -> String {
     let mut out = format!(
         "# READBACK\n\nResult: {}\n\n## Final spec\n\n{}\n",
-        report.reason, report.final_spec
+        squad_protocol::human::humanize(&report.reason),
+        report.final_spec
     );
     if let Some(round) = report.rounds.last()
         && let Some(ledger) = &round.ledger
@@ -35,7 +36,7 @@ pub fn report_text(report: &ReadbackReport, details: bool) -> String {
                     .collect::<Vec<_>>()
                     .join("\n")
             );
-            out.insert_str(0, &recap);
+            out.insert_str("# READBACK\n\n".len(), &recap);
         }
     }
     if report.last_rewrite_not_read_back {

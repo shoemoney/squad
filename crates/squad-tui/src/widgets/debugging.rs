@@ -20,7 +20,7 @@ pub fn lines(s: &DebuggingState) -> Vec<String> {
         .into(),
         s.terminal_reason
             .as_ref()
-            .map(ToString::to_string)
+            .map(|reason| squad_protocol::human::humanize(reason.as_str()))
             .unwrap_or_default(),
     ]
 }
