@@ -2226,7 +2226,7 @@ fn review_latest(path: &Path) -> serde_json::Value {
         .unwrap_or_default()
         .lines()
         .filter_map(|line| serde_json::from_str::<serde_json::Value>(line).ok())
-        .last()
+        .next_back()
         .map(|record| record["state"].clone())
         .unwrap_or(serde_json::Value::Null)
 }
