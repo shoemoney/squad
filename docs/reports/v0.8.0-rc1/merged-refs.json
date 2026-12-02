@@ -126,5 +126,19 @@
     "conflicts": [
       "event-loop.md: retain integration artifact names and final gate/cleanup sections"
     ]
+  },
+  {
+    "branch": "fix/v0.8.0-chain-a",
+    "fetched_head": "8ce583bc5e8f74bfbad4736b22daa19245e48bb1",
+    "merge_commit": "49d6e2a3101286c22a3360c7c1b63cf7cb4bc3bb",
+    "included": true,
+    "phase": "Matching admission quotes, bounded member failover, model-recovery picker",
+    "conflicts": [
+      "CHANGELOG.md: retain all chain entries"
+    ],
+    "integration_corrections": [
+      "Exact fixture inventory now41 with both added names",
+      "Continue remains unavailable until its asynchronous quote is ready; rejected quotes expose repair choices"
+    ]
   }
 ]

@@ -1556,6 +1556,17 @@ impl App {
                     .into();
             self.now_what.menu.as_mut().unwrap().options[0].compact_label =
                 Some("Continue to admission".into());
+            if self.now_what.quote_pending {
+                let menu = self.now_what.menu.as_mut().unwrap();
+                menu.options[0].label = "Calculating price".into();
+                menu.options[0].compact_label = Some("Calculating price".into());
+                menu.unavailable.insert(
+                    0,
+                    "Wait for the price quote, or choose Back to keep your result.".into(),
+                );
+                menu.hint =
+                    "Calculating price · q/Esc: back to the result · Ctrl+C: exit Squad".into();
+            }
             self.dirty = true;
             return;
         }

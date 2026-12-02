@@ -598,14 +598,15 @@ impl App {
         }
         match result {
             RequestResult::Rejected { error, .. } => {
-                if self.now_what.quote_pending {
-                    self.now_what.quote_pending = false;
-                    if let Some(menu) = &mut self.now_what.menu {
-                        for line in &mut menu.title {
-                            if line.starts_with("Calculating likely") {
-                                *line = "Quote unavailable. Review the refusal, choose different models, or go back.".into();
-                            }
-                        }
+                if std::mem::take(&mut self.now_what.quote_pending)
+                    && let Some(action) = self.now_what.confirmation
+                {
+                    if budget_recovery {
+                        self.now_what.blocked_action = Some(action);
+                        self.now_what.confirmation = None;
+                        self.now_what.menu = None;
+                    } else {
+                        self.show_followup_recovery(action, error.text.to_string());
                     }
                 }
                 let message = actions::notice_message(error.text.as_str());
@@ -663,6 +664,18 @@ impl App {
                             (estimate.reserved_usd * 100.0).ceil() / 100.0,
                             estimate.remaining_usd
                         );
+                        menu.options[0].label = "Continue to admission".into();
+                        menu.options[0].compact_label = Some("Continue to admission".into());
+                        menu.options[0].price = Some(if estimate.reserved_usd == 0.0 {
+                            "free".into()
+                        } else {
+                            format!(
+                                "at most ${:.2}",
+                                (estimate.reserved_usd * 100.0).ceil() / 100.0
+                            )
+                        });
+                        menu.unavailable.remove(&0);
+                        menu.hint = "Enter: continue to admission · q/Esc: back to the result · Ctrl+C: exit Squad".into();
                     }
                 }
             }
