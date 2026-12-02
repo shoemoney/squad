@@ -62,7 +62,7 @@ fn terminal_report_names_options_and_criteria_in_every_comparison() {
         "skipped":[]
     })).unwrap();
     let text = squad_core::export::decide::report_text(&report);
-    assert!(text.starts_with("# Decide\n"));
+    assert!(text.starts_with("DECIDE\n\nOPTIONS\n"));
     assert!(text.contains("Winner: SQLite"));
     assert!(text.contains("PostgreSQL / Cost"));
     assert!(text.contains("Check hosting costs"));
@@ -76,4 +76,9 @@ fn terminal_report_names_options_and_criteria_in_every_comparison() {
         duplicate_names.contains("| Cost | 8.00 | 5.00* |"),
         "{duplicate_names}"
     );
+    // Retained legacy evidence can predate the option-label map. Do not invent
+    // an "unknown" name or discard the recorded winner in that case.
+    report.options.clear();
+    let legacy = squad_core::export::decide::report_text(&report);
+    assert!(legacy.contains("Winner: internal-option-a"));
 }

@@ -179,23 +179,20 @@ pub fn report_text(r: &DecideReport) -> String {
         r.options
             .iter()
             .find(|o| o.option_id == id)
-            .map_or_else(|| "Unknown option".to_owned(), |o| o.name.clone())
+            .map_or_else(|| id.to_owned(), |o| o.name.clone())
     };
     let criterion = |id: &str| {
         r.rubric
             .kept
             .iter()
             .find(|c| c.criterion.criterion_id == id)
-            .map_or_else(
-                || "Unknown criterion".to_owned(),
-                |c| c.criterion.name.clone(),
-            )
+            .map_or_else(|| id.to_owned(), |c| c.criterion.name.clone())
     };
-    let mut out = String::from("# Decide\n\n## Options\n\n");
+    let mut out = String::from("DECIDE\n\nOPTIONS\n");
     for o in &r.options {
         writeln!(out, "- {} — {}", o.name, o.description).expect("string");
     }
-    out.push_str("\n## Rubric\n\n");
+    out.push_str("\nRUBRIC\n\n");
     for c in &r.rubric.kept {
         writeln!(
             out,
@@ -218,7 +215,7 @@ pub fn report_text(r: &DecideReport) -> String {
         .expect("string");
     }
     if let Some(e) = &r.explanation {
-        out.push_str("\n## Flip conditions\n");
+        out.push_str("\nFlip conditions\n");
         for f in &e.flip_conditions {
             writeln!(
                 out,
@@ -229,7 +226,7 @@ pub fn report_text(r: &DecideReport) -> String {
             )
             .expect("string");
         }
-        out.push_str("\n## Dissents\n");
+        out.push_str("\nDissents\n");
         for d in &e.dissents {
             writeln!(
                 out,
@@ -244,7 +241,7 @@ pub fn report_text(r: &DecideReport) -> String {
             )
             .expect("string");
         }
-        out.push_str("\n## Evidence gaps\n");
+        out.push_str("\nEvidence gaps\n");
         for gap in &e.evidence_gaps {
             writeln!(out, "- {gap}").expect("string");
         }
