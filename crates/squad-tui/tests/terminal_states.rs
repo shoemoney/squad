@@ -1526,6 +1526,13 @@ async fn dead_end_every_contest_terminal_outcome_opens_now_what() {
                 match mode {
                     "blow_it_up" => squad_tui::now_what::Action::Nancy,
                     "negative_nancy" => squad_tui::now_what::Action::Prd,
+                    "bass_ackwards_prd" => {
+                        if app.now_what.result.as_ref().unwrap().saved.is_some() {
+                            squad_tui::now_what::Action::Read
+                        } else {
+                            squad_tui::now_what::Action::Leave
+                        }
+                    }
                     _ => squad_tui::now_what::Action::BlowUp,
                 }
             } else {

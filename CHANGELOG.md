@@ -17,6 +17,7 @@ Squad started as a room where models debate. In 0.8.0 it helps you finish a plan
 - Replace exhausted single-member format failures automatically; identify cut-off patches and request a shorter complete answer. Retry names the next member.
 - Price Nancy attacks per member and omit repeated evidence from attack prompts; offer a computed cheaper roster within the remaining daily limit. Defer catalog-only menu prices until material is quoted.
 - Recover PRD completion criteria without consensus, disclose criteria not agreed by the squad, and save finished documents with `-prd.md` while keeping partial filenames separate.
+- Advance the guided chain with Enter through saved PRD, reading and return; keep rejected critiques in details, name unchallenged vectors, and scope failure notices to their step with readable PRD retry guidance.
 
 - Hide internal cache roots in result locators, avoid repeated PRD overviews, distinguish free scan consent from paid estimates, and reflow live theme previews with concise result summaries and one scoped completion hint row. Name MCP attack, revision and ruling stages without inflating the requested round count.
 

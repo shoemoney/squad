@@ -1,0 +1,52 @@
+     Running tests/help_coverage.rs (/data/cache/targets/chain-d/debug/deps/help_coverage-9ac175829d535989)
+
+running 46 tests
+test binding_labels_and_uppercase_confirmation_are_canonical ... ok
+test diagnostics_and_budget_explain_visible_counters ... ok
+test composer_help_includes_active_mode_and_phase ... ok
+test help_coverage_command_query_edits_immediately_with_backspace ... ok
+test every_help_token_is_registered ... ok
+test help_coverage_current_validation_error_outranks_informational_notice ... ok
+test help_coverage_editing_keys_stay_in_export_path ... ok
+test help_coverage_editing_keys_stay_in_help_filter ... ok
+test help_coverage_editing_keys_stay_in_search ... ok
+test help_coverage_error_fix_precedes_diagnostic_and_requires_retry_target ... ok
+test help_command_body_query_starts_at_first_match ... ok
+test help_coverage_every_lifecycle_has_a_real_next_action ... ok
+test help_coverage_filter_and_open_topic ... ok
+test help_coverage_healthy_accounting_and_live_completion ... ok
+test full_help_search_accepts_paste_and_navigation_does_not_scroll ... ok
+test help_coverage_guided_screens_leave_for_normal_help ... ok
+test help_coverage_help_controls_globals_never_insert_a_hidden_example ... ok
+test help_coverage_human_identifiers_follow_answer ... ok
+test help_coverage_insert_example_preserves_draft_in_history ... ok
+test global_keys_are_explicitly_disclosed ... ok
+test help_coverage_help_controls_filter_footer_only_offers_working_keys ... ok
+test help_coverage_mode_reference_refreshes_without_resetting_reader ... ok
+test help_coverage_answer_first_compact_reader_and_index ... ok
+test help_coverage_mode_start_examples_parse ... ok
+test help_coverage_modal_preserves_surroundings_and_small_viewport ... ok
+test help_coverage_nancy_is_distinct_from_blow_it_up_and_lists_rounds ... ok
+test help_coverage_queued_provider_work_is_healthy_but_final_unknown_cost_is_not ... ok
+test help_coverage_reader_enter_uses_visible_example_after_leaving_search ... ok
+test help_coverage_open_items_and_stale_human_refresh ... ok
+test help_coverage_topic_typeahead ... ok
+test help_references_follow_inventories_and_current_values ... ok
+test human_help_projects_real_choices_labels_and_answer_syntax ... ok
+test help_coverage_multiline_commands_preserve_separator_rows ... ok
+test question_mark_types_in_help_filter ... ok
+test mode_example_enters_composer_without_submission ... ok
+test sessions_reference_teaches_open_switch_and_back ... ok
+test startup_teaches_ping_recovery_and_free_notice ... ok
+test help_coverage_keyboard_audit_is_searchable_and_true ... ok
+test theme_help_teaches_preview_keep_and_restore ... ok
+test question_marks_belong_to_every_text_editor ... ok
+test help_coverage_human_examples_parse_and_metadata_is_last ... ok
+test visible_surfaces_override_sticky_details_and_help_preserves_stop_arm ... ok
+test help_coverage_search_ranks_exact_keys_and_commands ... ok
+test help_coverage_f1_escape_and_question_mark_draft ... ok
+test every_binding_drives_real_dispatch ... ok
+test help_coverage_every_context_renders_and_keys_resolve ... ok
+
+test result: ok. 46 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.30s
+

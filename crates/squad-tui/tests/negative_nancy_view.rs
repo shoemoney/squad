@@ -82,10 +82,15 @@ fn saved_report_locator_hides_internal_uuid_directories_in_compact_view() {
         .unwrap();
     let report: squad_protocol::negative_nancy::NegativeNancyReport =
         serde_json::from_value(artifact.body.clone().unwrap()).unwrap();
-    let canonical = squad_core::export::negative_nancy::report_text(&report, false);
+    let canonical = squad_core::export::negative_nancy::report_text(&report, true);
     assert!(canonical.contains(path), "{canonical}");
-    let compact_report = squad_tui::widgets::contest_status::compact_report(&canonical);
-    assert!(compact_report.contains(path), "{compact_report}");
+    let compact_report = squad_core::export::negative_nancy::report_text(&report, false);
+    assert!(!compact_report.contains(path), "{compact_report}");
+    assert!(!compact_report.contains("01900000-"), "{compact_report}");
+    assert!(
+        compact_report.contains("session folder"),
+        "{compact_report}"
+    );
     let mut composed = Composed::default();
     composed.prepare(&session, 80, &Palette::new(ColorTier::TrueColor));
     let card = composed
@@ -99,11 +104,11 @@ fn saved_report_locator_hides_internal_uuid_directories_in_compact_view() {
         .map(|row| row.to_string().trim_end().to_owned())
         .collect::<Vec<_>>()
         .join("");
-    let locator = squad_tui::startup::path_line(std::path::Path::new(path), 40);
     assert!(
-        compact.contains(&format!("Saved report: {locator}")),
+        compact.contains("Saved report: session folder"),
         "{compact}"
     );
+    assert!(!compact.contains("01900000-"), "{compact}");
     assert!(!compact.contains("/tmp/sessions/"), "{compact}");
     assert!(
         !compact.contains("01900000-0000-7000-8000-000000000009"),

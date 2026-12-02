@@ -66,11 +66,11 @@ pub fn render(view: &View) -> Vec<String> {
                     if g.generation == s.round {
                         out.retain(|line| line != &format!("GENERATION {}", g.generation));
                     }
-                    for (id, score) in &g.scores {
+                    for (index, (id, score)) in g.scores.iter().enumerate() {
                         out.push(format!(
-                            "Generation {} · {} · {:.2}{}",
+                            "Generation {} · Candidate {} · {:.2}{}",
                             g.generation,
-                            id,
+                            index + 1,
                             score,
                             if g.promoted && id == &g.champion {
                                 " ✓ promoted"

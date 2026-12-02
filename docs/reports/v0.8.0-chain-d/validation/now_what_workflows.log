@@ -1,0 +1,11 @@
+     Running tests/now_what_workflows.rs (/data/cache/targets/chain-d/debug/deps/now_what_workflows-aa5327a3f0c43ef4)
+
+running 1 test
+test full_and_short_plan_chains_write_prd_from_saved_context_after_resume ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 12.10s
+
+   Compiling squad-core v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.8.0-chain-d-766b9ad8d53f8cbb/crates/squad-core)
+   Compiling squad-tui v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.8.0-chain-d-766b9ad8d53f8cbb/crates/squad-tui)
+   Compiling squad-cli v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.8.0-chain-d-766b9ad8d53f8cbb/crates/squad-cli)
+    Finished `test` profile [unoptimized] target(s) in 15.77s

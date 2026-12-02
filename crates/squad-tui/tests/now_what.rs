@@ -720,14 +720,7 @@ fn nancy_patch_targets_revised_plan_and_remains_listed_without_findings() {
         } else {
             "0 failure reasons remain. The revision addressed"
         })));
-        assert_eq!(
-            menu.options[menu.selected].action,
-            if survivors {
-                Action::Patch
-            } else {
-                Action::Prd
-            }
-        );
+        assert_eq!(menu.options[menu.selected].action, Action::Prd);
         assert!(
             app.now_what
                 .menu
@@ -1310,7 +1303,7 @@ fn suggested_path_follows_findings_then_patch_nancy_and_build_spec() {
     for (kind, action, remaining, suggested) in [
         (ContestKind::Tournament, None, false, Action::BlowUp),
         (ContestKind::BlowItUp, None, true, Action::Patch),
-        (ContestKind::NegativeNancy, None, true, Action::Patch),
+        (ContestKind::NegativeNancy, None, true, Action::Prd),
         (
             ContestKind::Tournament,
             Some(Action::Patch),

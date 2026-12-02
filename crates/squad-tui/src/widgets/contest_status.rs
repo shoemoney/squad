@@ -200,17 +200,17 @@ pub fn terminal_lines(state: &ContestState) -> Option<Vec<String>> {
         RunOutcome::Stopped => (
             "Stopped",
             "The contest ended before all work finished.",
-            "Run it again: edit and resubmit the contest command.",
+            "Run it again: Enter for Retry in the result menu · m: change models · q: back to room.",
         ),
         RunOutcome::Failed => (
             "Failed",
             "The contest could not produce a complete result.",
-            "Run it again: edit and resubmit the contest command.",
+            "Run it again: Enter for Retry in the result menu · m: change models · q: back to room.",
         ),
         RunOutcome::Cancelled => (
             "Cancelled",
             "The contest was cancelled before it finished.",
-            "Run it again: edit and resubmit the contest command.",
+            "Run it again: Enter for Retry in the result menu · m: change models · q: back to room.",
         ),
     };
     // All state variants share this public field; selection states have no reason.
@@ -223,6 +223,7 @@ pub fn terminal_lines(state: &ContestState) -> Option<Vec<String>> {
         "JUDGE_INVALID_VERDICT" | "JUDGE_INVALID_MODE_OUTPUT" => {
             "The judge could not return a usable decision.".into()
         }
+        "no_shared_done" => "The models could not agree on shared completion criteria.".into(),
         "PROVIDER_ERROR" => "The model provider could not finish the request.".into(),
         "PROVIDER_TIMEOUT" => "The model timed out.".into(),
         "PROVIDER_NETWORK_ERROR" => "The connection dropped.".into(),
@@ -483,6 +484,7 @@ pub fn has_details(state: &ContestState) -> bool {
             | ContestKind::Survey
             | ContestKind::Probe
             | ContestKind::Forge
+            | ContestKind::BassAckwardsPrd
             | ContestKind::Decide
             | ContestKind::BlowItUp
             | ContestKind::NegativeNancy
@@ -494,7 +496,12 @@ pub fn has_details(state: &ContestState) -> bool {
 }
 pub fn any_details(session: &crate::session::Session) -> bool {
     // Typed setup events can publish a live widget before its first state event.
-    !session.provider_limit_details().is_empty()
+    session
+        .transcript
+        .cards
+        .values()
+        .any(|card| card.author != Actor::Me && crate::transcript::structured_body(&card.text))
+        || !session.provider_limit_details().is_empty()
         || !session.debates.is_empty()
         || !crate::failure_groups::collapse(session, false)
             .leaders
@@ -619,11 +626,14 @@ struct CompactRow {
     redactions: Vec<std::ops::Range<usize>>,
 }
 fn compact_rows(text: &str) -> Vec<CompactRow> {
+    compact_rows_policy(text, true)
+}
+fn compact_rows_policy(text: &str, collapse: bool) -> Vec<CompactRow> {
     let mut visible = Vec::new();
     let mut hidden = false;
     for (source, line) in text.lines().enumerate() {
         // File locators must remain usable, including their UUID path components.
-        if line.starts_with("PRD saved to ") || line.starts_with("Saved report: ") {
+        if collapse && (line.starts_with("PRD saved to ") || line.starts_with("Saved report: ")) {
             visible.push(CompactRow {
                 source,
                 text: line.to_owned(),
@@ -632,23 +642,24 @@ fn compact_rows(text: &str) -> Vec<CompactRow> {
             continue;
         }
         let heading = line.trim_start_matches('#').trim();
-        if [
-            "Complete attributed question-and-answer appendix",
-            "Borda",
-            "Provenance",
-            "Steals and fatal flaws",
-            "Judge reasons and seams",
-            "CYCLES",
-            "Prediction matrix",
-            "Dropped check",
-            "Chao1 provenance",
-            "Split pairs:",
-            "Skipped",
-            "Diagnostics",
-            "Checks and provenance",
-        ]
-        .iter()
-        .any(|prefix| heading.starts_with(prefix))
+        if collapse
+            && [
+                "Complete attributed question-and-answer appendix",
+                "Borda",
+                "Provenance",
+                "Steals and fatal flaws",
+                "Judge reasons and seams",
+                "CYCLES",
+                "Prediction matrix",
+                "Dropped check",
+                "Chao1 provenance",
+                "Split pairs:",
+                "Skipped",
+                "Diagnostics",
+                "Checks and provenance",
+            ]
+            .iter()
+            .any(|prefix| heading.starts_with(prefix))
         {
             hidden = true;
         }
@@ -710,6 +721,20 @@ pub fn compact_styled_report_for_width(
     lines: &[ratatui::text::Line<'static>],
     width: usize,
 ) -> Vec<ratatui::text::Line<'static>> {
+    styled_rows_policy(lines, width, true)
+}
+/// Remove machine identifiers from live widgets without changing their row geometry.
+/// F7 retains the original rows and export commands.
+pub fn human_styled_rows(
+    lines: &[ratatui::text::Line<'static>],
+) -> Vec<ratatui::text::Line<'static>> {
+    styled_rows_policy(lines, usize::MAX, false)
+}
+fn styled_rows_policy(
+    lines: &[ratatui::text::Line<'static>],
+    width: usize,
+    collapse: bool,
+) -> Vec<ratatui::text::Line<'static>> {
     use ratatui::text::Span;
     let mut source = Vec::new();
     for line in lines {
@@ -736,10 +761,12 @@ pub fn compact_styled_report_for_width(
         .map(ToString::to_string)
         .collect::<Vec<_>>()
         .join("\n");
-    compact_rows(&text)
+    compact_rows_policy(&text, collapse)
         .into_iter()
         .map(|mut row| {
-            row.text = compact_report_for_width(&row.text, width);
+            if collapse {
+                row.text = compact_report_for_width(&row.text, width);
+            }
             let mut line = source[row.source].clone();
             if line.to_string() != row.text {
                 if row.redactions.is_empty() {
