@@ -123,6 +123,10 @@ fn missing_member_phases_use_plain_words_in_compact_and_full_reports() {
                 member: "beta".parse().unwrap(),
                 step: text("census.rate"),
             },
+            CensusMissing {
+                member: "gamma".parse().unwrap(),
+                step: text("unique-needle"),
+            },
         ],
         &[],
     );
@@ -130,6 +134,7 @@ fn missing_member_phases_use_plain_words_in_compact_and_full_reports() {
         let shown = export::census::report_text_with_details(&report, details);
         assert!(shown.contains("Missing: @alpha · gap search"));
         assert!(shown.contains("Missing: @beta · gap review"));
+        assert!(shown.contains("Missing: @gamma · unique-needle"));
         assert!(!shown.contains("census.hunt") && !shown.contains("census.rate"));
     }
 }
