@@ -3436,6 +3436,12 @@ impl Session {
         }
         if errors
             .iter()
+            .any(|e| e.provider_status == Some(429) || e.code == ErrorCode::RATE_LIMITED)
+        {
+            return Some(("Rate limited (429)".into(), "Wait for the provider's retry-after time, then retry or choose another model; your draft is kept.".into()));
+        }
+        if errors
+            .iter()
             .any(|e| e.provider_status == Some(504) || e.code == ErrorCode::PROVIDER_TIMEOUT)
         {
             return Some(("The model timed out (504)".into(), "The provider did not finish in time. Try again later or choose another model; your draft is kept.".into()));

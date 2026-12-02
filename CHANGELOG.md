@@ -67,6 +67,7 @@ Squad started as a room where models debate. In 0.8.0 it helps you finish a plan
 
 ### Fixed
 
+- Name exhausted rate-limit failures as HTTP 429 in live and restored result menus, with retry-after guidance.
 - Print a copyable setup command for the actual built binary, including custom Cargo target directories and paths containing spaces.
 - CI: the `rust` job now installs cargo-nextest 0.9.152 itself (prebuilt binary, `cargo install` fallback, skipped when already present), so a brand-new self-hosted runner or a hosted runner no longer fails with "no such command: nextest".
 

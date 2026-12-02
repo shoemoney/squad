@@ -1,0 +1,27 @@
+[
+  {
+    "branch": "integration/v0.8.0-merged",
+    "fetched_head": "125eb89cdb6b3492262ca9700f6a13dc7b6ece29",
+    "included": true
+  },
+  {
+    "branch": "fix/v0.8.0-round6",
+    "fetched_head": "4446b280710f7bc4248b8e79c2fc3c171b2b2604",
+    "included": true
+  },
+  {
+    "branch": "fix/v0.8.0-attack-engine",
+    "fetched_head": "058593bfcfa275f83a5e7f6c947e60b6d40d330d",
+    "included": true
+  },
+  {
+    "branch": "tools/review-kit",
+    "fetched_head": "4473273882853d3a4f2b696ea4242bf2be2915ce",
+    "included": true
+  },
+  {
+    "branch": "docs/reference-tuis",
+    "fetched_head": "5261c7e9a9c3958cd1467ab14b180116ebcaa01e",
+    "included": true
+  }
+]

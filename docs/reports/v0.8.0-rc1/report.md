@@ -10,6 +10,7 @@ The candidate joins the guided, status, engine and review work on `integration/v
 | `fix/v0.8.0-round6` | `d2931c12` | CHANGELOG retains both entries; now_what keeps cause-specific recovery and limits room-card controls; session combines the newer scoped execution implementation with the presence-only fallback and terminal-clock suppression | now_what 32, round6_status 4, terminal_states 28 passed |
 | `fix/v0.8.0-attack-engine` | `e4e45aad` | None | Four offline attack-chain tests passed |
 | `fix/v0.8.0-attack-engine` refresh (`f18806a8`) | `b99d6bdd` | Fixture inventory named the same five scenarios in a different order; keep every name and exact count 35. Owning mode recovery runs before the watchdog, preserving admitted retries | 11 attack workflows, 1 all-work-kind watchdog, 13 recovery and 4 attack-chain tests passed |
+| `fix/v0.8.0-attack-engine` final report (`058593bf`) | `c24bfa97` | None; documentation only, Rust tree remains byte-for-byte identical to the verified source | Existing full Cargo and CI gates remain applicable |
 | `tools/review-kit` | `8cf8f934` | None | Shellcheck passed; docs/scripts only |
 | `docs/reference-tuis` | `3c79dc2c` | None | Docs only; unchanged compiled tree |
 
@@ -30,6 +31,8 @@ The draft was checked against guided start and MCP mode code: three start choice
 The setup check exposed a stale final command when `CARGO_TARGET_DIR` was overridden. Setup now prints the actual absolute binary path with shell quoting. The real-doctor script parses and launches the displayed command with `--version`; both setup checks and shellcheck passed again after Nextest, including launching the displayed path. This shell-only correction does not change the Rust source tested at `b99d6bdd`.
 
 ## Validation
+
+Manual inspection of the first sixteen native final screens found that HTTP 429 still fell through to a generic judge failure, despite the transport error retaining status 429. The summary now names rate limiting and directs waiting for retry-after before retrying or choosing another model. The restored-transport regression covers both HTTP 429 and typed RATE_LIMITED. The before screen is in `before-429/`; complete initial recordings remain at `/data/review-kit/initial-c24bfa97-captures`. Final gates and captures are repeated on this correction. The passing gates below predate that final cause correction and are retained with `-before-429` names until replaced by final results.
 
 The first full gate recorded 2,808 passed, 2 failed and 15 ignored (exit 101). It found the fixture inventory test still expecting 30 scenarios after the attack branch added five. Its exact count is updated to 35, and all five new names are asserted explicitly. The guided menu golden files also required the requested blank numeric column above nine; their only changes replace `-.` with aligned spaces. The initial failed log is retained; it is not passing evidence.
 
