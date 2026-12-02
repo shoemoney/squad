@@ -15,6 +15,11 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Lead analytical results with Read and their own mode trail, preserve recovery instructions, show Census plan pauses explicitly, and keep empty Enter waiting during provider work.
+- Derive plain room titles from fenced material and use readable Rank explanations in terminal cards.
+- Preserve carriage-return paste sections and block credential-like help input with invisible separators.
+- Require nonzero panic receipts in the review kit, close resources after constructor failures, and unify setup telemetry without copying private text.
+
 - Keep plain/quiet JSON behavior consistent, retain typed partial results in exit codes, and report plan destination errors as storage failures with the completed PRD retained.
 
 - Explain the standalone separator line in guided Negotiate input.

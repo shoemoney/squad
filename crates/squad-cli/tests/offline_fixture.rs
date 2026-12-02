@@ -236,7 +236,11 @@ mode!(
 #[test]
 fn list_names_every_scenario() {
     let unique: std::collections::BTreeSet<_> = offline::SCENARIOS.iter().collect();
-    assert_eq!(unique.len(), offline::SCENARIOS.len(), "fixture names must be unique");
+    assert_eq!(
+        unique.len(),
+        offline::SCENARIOS.len(),
+        "fixture names must be unique"
+    );
     let required = [
         "accounting-timeout",
         "attack-degraded",
@@ -290,7 +294,10 @@ fn list_names_every_scenario() {
         "wizard-recording-compact",
     ];
     for name in required {
-        assert!(offline::SCENARIOS.contains(&name), "missing required fixture: {name}");
+        assert!(
+            offline::SCENARIOS.contains(&name),
+            "missing required fixture: {name}"
+        );
     }
 }
 
