@@ -4,9 +4,9 @@ The second-pass source inventory contains **717 states/source sites** and **683 
 
 Corrections include actual menu choices/costs/defaults, separate follow-up confirmation and readiness answers, complete narrow setup controls, safe example insertion, preserved asynchronous results and exact return navigation. The original nineteen mode starters still run through offline fixtures. Prices remain historical observations from `docs/costs.md`, with unmeasured totals identified.
 
-The requested workspace gate at `762f0a63` passed format and Clippy: **2,894 tests passed, 10 failed, 14 ignored**. Nine failures were subsequently repaired and passed focused checks. The theme handoff remains enforced, without a waiver. See [verification](verification.md), the [gate receipt](pass2-gate.json), and [exact owner changes](needs-widget-change.md).
+The final merged workspace gate at `7683c781` passed format and Clippy: **2,928 tests passed, 3 failed, 14 ignored**, across 391 root harness summaries. Two picker layout assertions exposed an integration conflict; their repair preserves every control and the expected visible model row. The third failure enforces the excluded theme-picker handoff, without a waiver. The earlier gate's ten failures and subsequent repairs are preserved separately. See [verification](verification.md), the [merged gate receipt](pass2-merged-gate.json), and [exact owner changes](needs-widget-change.md).
 
-Ten refreshed 80×24 help frames plus readiness help were inspected in `pass2-captures/`. Physical PTY text evidence is in `pass2-pty/`; these are not native Linux X11 screenshots. Further integration/check receipts are appended to the verification report.
+Ten refreshed 80×24 help frames plus readiness help were inspected in `pass2-captures/`. Physical PTY text evidence is in `pass2-pty/`; these are not native Linux X11 screenshots. Integration is included through `aea48401`; focused repair and cleanup receipts are in the verification report.
 
 ## First-pass baseline
 

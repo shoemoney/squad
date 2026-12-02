@@ -1,5 +1,7 @@
 # Verification results
 
+The first-pass sections below are historical. The current second-pass outcome and merged gate receipt are at the end of this file; see also [the current audit summary](README.md).
+
 Host: wick, Apple Silicon macOS. Rust and Cargo: 1.100.1 (Homebrew).
 Base: `b99d6bdd0da3acbd637a87127686e04f0628b18b` (`origin/integration/v0.8.0-rc1`).
 Feature branch: `feat/v0.9.0-help-everywhere`.
@@ -71,3 +73,53 @@ Ten refreshed 80×24 frames were captured with the existing Ratatui harness and 
 The final audited inventory has 668 source sites and 634 semantic contracts. Its one known generic F1 route is the explicitly excluded theme picker. Commit `762f0a63` adds its dedicated searchable topic and makes the mandatory audit test fail on the existing owner implementation (`Commands != ThemePicker`); returning from help must also retain its picker. This guard is neither ignored nor waived. The required owner changes and exact footer text are in `needs-widget-change.md`.
 
 Final gate and cleanup receipts will be appended below.
+
+## Second pass: repaired gate failures and final integration
+
+The first requested gate at `762f0a63` reached all workspace tests: format and Clippy passed; **2,894 passed, 10 failed, 14 ignored**, from 390 root harness summaries. [pass2-gate.json](pass2-gate.json) records the command and exact failures. Nine were repaired in focused checks; the mandatory theme route remains failing.
+
+Repairs retained the assertions' intent: wrap all setup controls, close help before quitting setup, select both transcript messages explicitly, keep guided selection across F1, preserve export editing, and match settled replay labels. Reviewed snapshots change only the intended recovery/footer text, help-topic count and settled replay wording. No test was ignored or weakened to hide a failure.
+
+The final pre-merge focused sweep passed 237 tests with one theme failure across twelve TUI targets (`/tmp/help-pass2-last-suite.log`). CLI library/onramp/physical PTY checks passed 69/44/34 (`/tmp/help-final-focused-cli.log`). The generalized example guard also passed: pending choices never receive a hidden replacement draft.
+
+A late fetch found the expected integration changes after the earlier gate. Merged `aea48401` in `d53c32e2`; the only conflict was narrow wizard hints. Kept wrapped complete key/label pairs instead of dropping controls. Reconciled the restored F6 behavior in help and tests: F6 changes keyboard focus; with no selected message, Down starts at the first and Up at the latest. Both original two-message quote/copy assertions remain. The final focused check passed 10 app-shell, 4 copy/search and one capture test before pushing `7683c781`.
+
+The final gate uses `7683c781`, the same environment cleanup, two build jobs and the dedicated target directory. It is a fresh gate because integration changed after the previous run, not a retry that hides failed evidence. The completed receipt is [pass2-merged-gate.json](pass2-merged-gate.json).
+
+The expanded inventory is **717 source sites / 683 reviewed semantic contracts**. Source regeneration passes without accepting new contracts. The expanded known-generic count is **one**, compared with 569 before and 185 after the first pass. That route is `surface/ThemePicker`, whose implementation is explicitly excluded. Its dedicated answer exists, but the hook still discards the picker and opens Commands. The mandatory audit checks actual F1 routing, visible help and exact preview/selection return; it is not waived.
+
+Eleven refreshed 80×24 text framebuffer captures (the required ten plus readiness) were read after integration. Purpose/action and close/navigation controls are visible; longer content has a scroll indicator. Physical setup PTY evidence remains in `pass2-pty/`. Native Linux X11 PNG capture was not run on this Mac. All provider exercises use offline/loopback fixtures; no service was stopped.
+
+### Final merged gate
+
+At `7683c781`, format and workspace Clippy passed. The workspace test stage completed with exit 101: **2,928 passed, 3 failed, 14 ignored**, across **391 root harness summaries**. The [receipt](pass2-merged-gate.json) includes the exact command, commit, full log location and SHA-256. The failures were:
+
+- `default_picker_caps_answering_models_and_keeps_distinctive_id_suffixes`: a wrapped footer used a list row expected by the integrated assertion.
+- `model_picker_footer_is_one_row_with_help_and_exit_at_every_supported_width`: the integrated contract requires the primary decision controls on one row.
+- `checked_in_audit_covers_the_runtime_help_inventory`: excluded theme F1 opens Commands instead of its dedicated answer and discards the picker.
+
+The picker repair groups Tick, Save, Retry, Back, Quit and `?` Help on one row. Movement, expert, all-free and F1 shortcuts remain visible in the title. No key is dropped and no model row is lost. Both original assertions remain unchanged; the model-ID test additionally requires every secondary shortcut to be visible. Generic wizard frames still wrap complete key/label pairs instead of silently dropping them.
+
+The theme implementation remains outside this pass's permission scope. Its route/dispatch/render handoff is documented and its mandatory failing audit remains enabled.
+
+### Final focused repair checks
+
+Committed and pushed the picker repair as `80215e5c`:
+
+| Check | Result |
+|---|---|
+| CLI onramp | **44 passed**, including the unchanged full-ID/visible-row assertion and added secondary-key checks. |
+| Affected TUI targets | **173 passed, 1 failed**: context recovery 10, dead end 28, help 70 plus the theme failure, result menus 38, palette safety 15, polish-d 8, proven models 4. |
+| Physical PTY, concurrent | **28 passed, 6 failed before app launch** because the host returned `openpty -6`. Log: `/tmp/help-pass2-picker-final-cli.log`. |
+| Physical PTY, serial | **34 passed, 0 failed** with `--test-threads=1`; all assertions and deadlines unchanged. Log: `/tmp/help-pass2-picker-serial-pty.log`. |
+| Final format | `cargo fmt --all --check` passed. |
+| Final affected-package Clippy | `cargo clippy -p squad-tui -p squad-cli --all-targets -- -D warnings` passed. |
+| Inventory and whitespace | `python3 docs/help/audit.py --check` and `git diff --check` passed. |
+
+Focused TUI log: `/tmp/help-pass2-picker-final-tui.log`; final lint log: `/tmp/help-pass2-final-lint.log`. Physical picker frames at 80×24 and 140×42 were refreshed and inspected after regrouping the controls. The eleven help frames were captured again by the final focused suite; their answers and navigation remain visible.
+
+The full merged workspace gate remains recorded as **2,928/3/14** (passed/failed/ignored); the two picker failures were repaired and verified afterward. No green full-workspace gate is claimed. The one remaining specific-help gap and mandatory failure is the excluded theme-picker hook, dispatch and render layering listed in [the handoff](needs-widget-change.md).
+
+### Cleanup and handback
+
+After all builds and tests ended, removed `/Users/shoemoney/squad-targets/help-everywhere` (60 GB). A filesystem check confirmed the directory no longer exists. No service was stopped. All code, captures and receipts are on `feat/v0.9.0-help-everywhere`; no main push, force push or tag was used. The release outcome remains **blocked** by the explicitly excluded theme F1/return/render handoff.

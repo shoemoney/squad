@@ -1,4 +1,4 @@
-┏ Choose models · 0 proven ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┏ Choose models · 0 proven · ↑/↓ Move · e Expert · f All free · F1 Help ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ FREE  no cost; limited and not always reliable                                                                                           ┃
 ┃ > [x] ernie          FREE ✓ ready            general chat and reasoning                                                                  ┃
 ┃   [x] super          FREE ✓ ready            reads images and video                                                                      ┃
@@ -38,5 +38,5 @@
 ┃ Using free models. Have fun, but they are limited and not reliable.                                                                      ┃
 ┃ Prices per reply: 500 input + 500 output tokens (about 375 words each).                                                                  ┃
 ┃                                                                                                                                          ┃
-┃ ↑/↓ Move · Space Tick · e Expert · f All free · Enter Save and open · r Retry scan · Esc Back · q Quit · F1/? Help                       ┃
+┃ Space Tick · Enter Save and open · r Retry scan · Esc Back · q Quit · ? Help                                                             ┃
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

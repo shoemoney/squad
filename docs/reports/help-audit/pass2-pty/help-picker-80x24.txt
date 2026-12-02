@@ -1,4 +1,4 @@
-┏ Choose models · 0 proven ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┏ Choose models · 0 proven · ↑/↓ Move · e Expert · f All free · F1 Help ━━━━━━━┓
 ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ Choose models                                                                ┃
 ┃ What can I do here?                                                          ┃
