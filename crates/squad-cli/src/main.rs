@@ -37,8 +37,9 @@ impl CliFailure {
 fn main() -> ExitCode {
     let cli = Cli::validated();
     resource_limits::warn_if_low();
-    let json = matches!(&cli.command, Some(Command::Send(args)) if args.json)
-        || matches!(&cli.command, Some(Command::Sessions { json: true }));
+    let json = cli.json || matches!(&cli.command, Some(Command::Send(args)) if args.json)
+        || matches!(&cli.command, Some(Command::Sessions { json: true }))
+        || matches!(&cli.command, Some(Command::Run { command: cli::RunCommand::Plan(args) }) if args.json);
     let result = run(cli);
     squad_tui::startup::discard_handoff();
     match result {
@@ -67,24 +68,46 @@ fn main() -> ExitCode {
     }
 }
 
+fn emit(json: bool, quiet: bool, command: &str, text: &str) -> Result<(), CliFailure> {
+    if json {
+        squad_cli::output::Output { json: true, stdout: &mut std::io::stdout(), stderr: &mut std::io::stderr() }
+            .record(serde_json::json!({"type":"command.result", "command":command, "text":text})).map_err(|_| CliFailure::from("Cannot write output"))?;
+    } else if !quiet { print!("{text}"); }
+    Ok(())
+}
+
 fn run(mut cli: Cli) -> Result<u8, CliFailure> {
+    // Refuse fullscreen before configuration, setup, session allocation or probes.
+    let presentation = squad_tui::accessibility::Presentation::detect();
+    if cli.command.is_none() && (cli.plain || !presentation.fullscreen) {
+        println!("Full-screen UI unavailable: plain mode, TERM=dumb, or no interactive TTY. Use squad send, squad run plan, squad sessions, squad export, squad models, or squad doctor. Run squad --help for details.");
+        return Ok(if cli.resume.is_some() { 2 } else { 0 });
+    }
+    let mut plan = None;
+    if matches!(cli.command, Some(Command::Run { .. })) {
+        let Some(Command::Run { command: cli::RunCommand::Plan(mut args) }) = cli.command.take() else { unreachable!() };
+        args.goal = squad_cli::material::read(&args.goal, args.file.as_deref()).map_err(|message| CliFailure {code: ErrorCode::INVALID_COMMAND, message})?;
+        if args.output.as_ref().is_some_and(|p| !p.to_string_lossy().ends_with("-prd.md")) {
+            return Err(CliFailure { code: ErrorCode::INVALID_COMMAND, message: "Plan output must end in -prd.md".into() });
+        }
+        cli.command = Some(Command::Send(cli::Send { message: "@all plan".into(), ..Default::default() }));
+        plan = Some(args);
+    } else if let Some(Command::Send(args)) = &mut cli.command {
+        args.message = squad_cli::material::read(&args.message, args.file.as_deref()).map_err(|message| CliFailure {code: ErrorCode::INVALID_COMMAND, message})?;
+    }
+
     if let Some(Command::Theme { command }) = &cli.command {
         let dir = squad_tui::theme::data::config_dir();
         match command {
             cli::ThemeCommand::List => {
-                for name in squad_tui::theme::data::names(&dir) {
-                    println!("{name}");
-                }
+                emit(cli.json, cli.quiet, "theme.list", &squad_tui::theme::data::names(&dir).join("\n"))?;
                 eprintln!(
                     "Next (recommended): squad --theme <name>\nCreate a theme: squad theme new my-theme --from dracula\nDone: this command has exited."
                 );
             }
             cli::ThemeCommand::New { name, from } => {
                 let path = squad_tui::theme::data::starter(name, from, &dir)?;
-                println!(
-                    "Created {}\nNext: edit the file, then squad --theme {name}. squad theme list lists alternatives.",
-                    path.display()
-                );
+                emit(cli.json, cli.quiet, "theme.new", &format!("Created {}\nNext: edit the file, then squad --theme {name}. squad theme list lists alternatives.\n", path.display()))?;
             }
         }
         return Ok(0);
@@ -151,21 +174,21 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                 .block_on(squad_cli::catalog::prove(
                     &config, *free, *cheap, model_ids, *max_usd,
                 ))?;
-            print!("{output}");
+            emit(cli.json, cli.quiet, "catalog.prove", &output)?;
             return Ok(0);
         }
         let root = effective.data_dir(&options).map_err(|e| e.to_string())?;
         let mut catalog_options = squad_agents::catalog::LoadOptions::new(root);
         catalog_options.enabled = effective.catalog_enabled() && !cli.no_catalog_update;
         catalog_options.refresh = *refresh;
-        println!("Loading model catalog");
+        if !cli.quiet { eprintln!("Loading model catalog"); }
         let catalog = squad_cli::async_runtime::build()
             .map_err(|_| "Cannot start async runtime.")?
             .block_on(squad_cli::catalog::load_catalog(
                 &catalog_options,
                 &environment,
             ));
-        print!("{}", squad_cli::catalog::render(&catalog));
+        emit(cli.json, cli.quiet, "catalog", &squad_cli::catalog::render(&catalog))?;
         return Ok(0);
     }
     let mut config = effective.validate(&options).map_err(|mut errors| {
@@ -265,7 +288,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                 .map_err(|_| "Could not format the session list.")?;
             println!("{text}");
         } else {
-            print!("{}", squad_cli::sessions::render(&sessions));
+            emit(false, cli.quiet, "sessions", &squad_cli::sessions::render(&sessions))?;
         }
         return Ok(0);
     }
@@ -364,12 +387,14 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         let data_dir = effective
             .data_dir(&options)
             .map_err(|error| error.to_string())?;
-        squad_cli::export::run(&data_dir, export, &mut std::io::stdout()).map_err(|error| {
+        let mut bytes = Vec::new();
+        squad_cli::export::run(&data_dir, export, &mut bytes).map_err(|error| {
             CliFailure {
                 code: error.code,
                 message: error.message,
             }
         })?;
+        emit(cli.json, cli.quiet, "export", &String::from_utf8_lossy(&bytes))?;
         return Ok(0);
     }
     if let Some(Command::Models) = &cli.command {
@@ -390,10 +415,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         let data_dir = effective
             .data_dir(&options)
             .map_err(|error| error.to_string())?;
-        print!(
-            "{}",
-            squad_cli::models::run(&data_dir, config.as_ref().ok())?
-        );
+        emit(cli.json, cli.quiet, "models", &squad_cli::models::run(&data_dir, config.as_ref().ok())?)?;
         return Ok(0);
     }
     if let Some(Command::Doctor {
@@ -488,7 +510,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         report
             .text
             .push_str(&doctor::summary(&report.text, report.code));
-        print!("{}", report.text);
+        emit(cli.json, cli.quiet, "doctor", &report.text)?;
         if setup_status {
             let status = if report.code == 0 {
                 "ready"
@@ -627,16 +649,24 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                         code
                     }),
                 Some(Command::Send(args)) => {
-                    if !args.json && std::io::stderr().is_terminal() {
+                    if !cli.quiet && !args.json && std::io::stderr().is_terminal() {
                         eprintln!("Resolving {} models…", config.agents.len() + 1);
                     }
                     let mut stdout = std::io::stdout();
                     let mut stderr = std::io::stderr();
+                    let json = plan.as_ref().map_or(args.json, |p| p.json);
+                    let mut sink_out = std::io::sink();
+                    let mut sink_err = std::io::sink();
                     let mut output = squad_cli::output::Output {
-                        json: args.json,
-                        stdout: &mut stdout,
-                        stderr: &mut stderr,
+                        json,
+                        stdout: if cli.quiet && !json { &mut sink_out } else { &mut stdout },
+                        stderr: if cli.quiet { &mut sink_err } else { &mut stderr },
                     };
+                    if let Some(plan) = &plan {
+                        use squad_cli::lifecycle::Runtime as _;
+                        let room = runtime.open(config, squad_cli::room_api::OpenPolicy::send(false)).await.map_err(|e| CliFailure {code:e.code,message:e.message})?;
+                        return squad_cli::plan::run(&room, plan, &mut output).await.map_err(|e| CliFailure {code:e.code,message:e.message});
+                    }
                     squad_cli::lifecycle::send(&runtime, config, &args, &mut output, || {
                         if args.json || !std::io::stdin().is_terminal() {
                             return None;

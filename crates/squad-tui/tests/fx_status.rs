@@ -51,11 +51,11 @@ fn real_rate_uses_rolling_half_second() {
 #[test]
 fn fallbacks_and_idle() {
     let f = fx(Level::Off, false);
-    assert_eq!(f.thinking(Duration::ZERO).text, "T");
+    assert_eq!(f.thinking(Duration::ZERO).text, "Thinking");
     assert_eq!(f.streaming(Some(90.0)).text, "S");
     assert!(f.thinking(Duration::ZERO).next_wake.is_none());
     let f = fx(Level::Full, true);
-    assert_eq!(f.thinking(Duration::ZERO).text, "...");
+    assert_eq!(f.thinking(Duration::ZERO).text, "Thinking");
     assert_eq!(
         f.backoff(Duration::from_millis(100), Duration::from_secs(3))
             .text,

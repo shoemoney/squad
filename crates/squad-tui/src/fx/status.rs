@@ -30,13 +30,11 @@ impl StatusStyle {
     pub fn thinking(self, elapsed: Duration) -> Indicator {
         let mut out = self.indicator(
             if self.level == Level::Off {
-                "T".into()
+                "Thinking".into()
             } else if self.no_color {
-                "...".into()
+                "Thinking".into()
             } else {
-                ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"]
-                    [(elapsed.as_millis() / 100 % 10) as usize]
-                    .into()
+                format!("Thinking {}", ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"][(elapsed.as_millis() / 100 % 10) as usize])
             },
             self.level != Level::Off && !self.no_color,
         );

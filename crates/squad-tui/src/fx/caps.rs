@@ -86,9 +86,10 @@ impl TerminalCaps {
         let preference = env("SQUAD_THEME").unwrap_or_default().to_ascii_lowercase();
         let mono = preference == "mono";
         let no_color = env("NO_COLOR").is_some_and(|v| !v.is_empty());
-        let available_color = if no_color || term == "dumb" {
+        let forced = ["CLICOLOR_FORCE", "FORCE_COLOR"].iter().any(|key| env(key).is_some_and(|v| !v.is_empty() && v != "0"));
+        let available_color = if no_color || (term == "dumb" && !forced) || env("CLICOLOR").as_deref() == Some("0") && !forced {
             ColorTier::NoColor
-        } else if colorterm == "truecolor" || colorterm == "24bit" || term.ends_with("-direct") {
+        } else if forced || colorterm == "truecolor" || colorterm == "24bit" || term.ends_with("-direct") {
             ColorTier::TrueColor
         } else if term.is_empty() || low_colour_term(&term) {
             ColorTier::Ansi16
@@ -122,7 +123,7 @@ impl TerminalCaps {
             ssh,
             tmux: env("TMUX").is_some(),
             size,
-            level: FxLevel::resolve(env("SQUAD_FX").as_deref(), ssh, synchronized_output)?,
+            level: if crate::accessibility::Presentation::resolve(&env, true).reduced_motion { FxLevel::Off } else { FxLevel::resolve(env("SQUAD_FX").as_deref(), ssh, synchronized_output)? },
             debug: env("SQUAD_FX_DEBUG").as_deref() == Some("1"),
         })
     }
@@ -140,7 +141,7 @@ impl TerminalCaps {
         let saved = std::fs::read_to_string(crate::theme::data::config_dir().join("theme"))
             .ok()
             .map(|s| s.trim().to_owned());
-        Self::resolve(
+        let mut caps = Self::resolve(
             |key| {
                 if key == "SQUAD_THEME" {
                     flag.clone()
@@ -152,7 +153,9 @@ impl TerminalCaps {
             },
             synchronized_output,
             Size::new(width, height),
-        )
+        )?;
+        if crate::accessibility::Presentation::detect().reduced_motion { caps.level = FxLevel::Off; }
+        Ok(caps)
     }
     /// Whether asking the terminal for its background could change anything.
     pub fn wants_background_query(&self) -> bool {

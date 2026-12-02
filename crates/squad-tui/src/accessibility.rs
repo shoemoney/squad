@@ -1,0 +1,75 @@
+//! Shared presentation policy. Environment resolution is pure for contract tests.
+use std::io::IsTerminal;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Presentation {
+    pub fullscreen: bool,
+    pub plain: bool,
+    pub color: bool,
+    pub ascii: bool,
+    pub reduced_motion: bool,
+}
+impl Presentation {
+    pub fn resolve(env: impl Fn(&str) -> Option<String>, tty: bool) -> Self {
+        let enabled = |name| env(name).is_some_and(|v| !v.is_empty() && v != "0");
+        let plain = enabled("SQUAD_PLAIN");
+        let dumb = env("TERM").as_deref() == Some("dumb");
+        let forced = enabled("CLICOLOR_FORCE") || enabled("FORCE_COLOR");
+        let locale = env("LC_ALL").filter(|s| !s.is_empty())
+            .or_else(|| env("LC_CTYPE").filter(|s| !s.is_empty()))
+            .or_else(|| env("LANG")).unwrap_or_default().to_ascii_lowercase();
+        Self {
+            fullscreen: tty && !dumb && !plain,
+            plain,
+            color: !env("NO_COLOR").is_some_and(|v| !v.is_empty())
+                && !plain && (forced || (tty && !dumb && env("CLICOLOR").as_deref() != Some("0"))),
+            ascii: !locale.contains("utf-8") && !locale.contains("utf8"),
+            reduced_motion: enabled("SQUAD_REDUCED_MOTION") || plain,
+        }
+    }
+    pub fn detect() -> Self {
+        let mut policy = Self::resolve(|key| std::env::var(key).ok(),
+            std::io::stdin().is_terminal() && std::io::stdout().is_terminal());
+        policy.reduced_motion |= macos_reduce_motion();
+        policy
+    }
+}
+#[cfg(target_os = "macos")]
+fn macos_reduce_motion() -> bool {
+    // A local preferences read, once at startup; no service or network access.
+    static VALUE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *VALUE.get_or_init(|| std::process::Command::new("/usr/bin/defaults")
+        .args(["read", "com.apple.universalaccess", "reduceMotion"])
+        .output().is_ok_and(|out| out.status.success() && out.stdout.starts_with(b"1")))
+}
+#[cfg(not(target_os = "macos"))]
+fn macos_reduce_motion() -> bool { false }
+
+/// Total fallback: every non-ASCII scalar has a printable replacement, including
+/// provider content and newly introduced glyphs. Never send unrepresentable text.
+pub fn ascii(text: &str) -> String {
+    text.chars().map(|c| match c {
+        c if c.is_ascii() => c,
+        '─' | '━' | '═' | '—' | '–' => '-',
+        '│' | '┃' | '║' => '|',
+        '┌'..='╿' => '+',
+        '✓' | '✔' => 'v', '✗' | '✘' | '×' => 'x',
+        '▶' | '→' | '›' => '>', '◀' | '←' | '‹' => '<',
+        '•' | '·' | '●' | '○' => '*',
+        '…' => '.', _ => '?',
+    }).collect()
+}
+/// Crossterm emits default colour resets even for unstyled cells. Strip SGR at
+/// the output boundary as well, so NO_COLOR means no colour escapes on the wire.
+pub fn without_sgr(bytes: &[u8]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i..].starts_with(b"\x1b[") {
+            let end = bytes[i+2..].iter().position(|b| (0x40..=0x7e).contains(b)).map(|n| i+2+n);
+            if let Some(end) = end && bytes[end] == b'm' { i = end+1; continue; }
+        }
+        out.push(bytes[i]); i += 1;
+    }
+    out
+}

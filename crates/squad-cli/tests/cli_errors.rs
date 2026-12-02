@@ -69,7 +69,6 @@ fn every_failing_exit_has_a_sentence_a_fix_and_no_debug_text() {
     let table: Vec<Case> = vec![
         ("send, no sessions", vec!["send", "@all hi"], key.to_vec()),
         ("export, no sessions", vec!["export", "room"], key.to_vec()),
-        ("bare squad, piped", vec![], key.to_vec()),
         ("send, no key", vec!["send", "@all hi"], vec![]),
         (
             "models, bad setting",
