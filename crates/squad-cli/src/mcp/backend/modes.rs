@@ -39,29 +39,38 @@ fn material_with_policy(
             if data.as_ref().is_some_and(|d| path.starts_with(d)) {
                 return Err(refused());
             }
-            let implicit_safe = cwd.parent().is_some()
-                && home.as_deref() != Some(cwd)
-                && !data.as_ref().is_some_and(|d| cwd.starts_with(d));
+            let real_cwd = cwd.canonicalize().map_err(|_| refused())?;
+            let implicit_safe = real_cwd.parent().is_some()
+                && home.as_deref() != Some(real_cwd.as_path())
+                && !data.as_ref().is_some_and(|d| real_cwd.starts_with(d));
+            // Keep both spellings. Platform aliases (for example /var on macOS)
+            // must not break containment, and the supplied spelling must still
+            // reject hidden credential paths even when a symlink resolves safely.
             let roots = implicit_safe
-                .then(|| cwd.to_path_buf())
+                .then(|| (cwd.to_path_buf(), real_cwd))
                 .into_iter()
-                .chain(allow.iter().filter_map(|p| cwd.join(p).canonicalize().ok()));
-            let allowed = roots.filter(|r| r.is_dir()).any(|root| {
-                let Ok(real) = path.strip_prefix(&root) else {
-                    return false;
-                };
-                let Ok(spelled) = input.strip_prefix(&root) else {
-                    return false;
-                };
-                safe_components(real)
-                    && safe_components(spelled)
-                    && !root.components().any(|c| {
-                        matches!(
-                            c.as_os_str().to_str(),
-                            Some(".ssh" | ".aws" | ".gnupg" | ".config" | ".git")
-                        )
-                    })
-            });
+                .chain(allow.iter().filter_map(|p| {
+                    let spelled = cwd.join(p);
+                    spelled.canonicalize().ok().map(|real| (spelled, real))
+                }));
+            let allowed = roots
+                .filter(|(_, real)| real.is_dir())
+                .any(|(spelled_root, root)| {
+                    let Ok(real) = path.strip_prefix(&root) else {
+                        return false;
+                    };
+                    let Ok(spelled) = input.strip_prefix(&spelled_root) else {
+                        return false;
+                    };
+                    safe_components(real)
+                        && safe_components(spelled)
+                        && !root.components().chain(spelled_root.components()).any(|c| {
+                            matches!(
+                                c.as_os_str().to_str(),
+                                Some(".ssh" | ".aws" | ".gnupg" | ".config" | ".git")
+                            )
+                        })
+                });
             if !allowed {
                 return Err(refused());
             }
@@ -1076,6 +1085,16 @@ mod tests {
             )
             .unwrap();
             assert!(material(&args(json!({"path":"link.md"})), root.path(), &[]).is_err());
+            std::os::unix::fs::symlink(outside.path(), root.path().join(".ssh")).unwrap();
+            assert!(
+                material(
+                    &args(json!({"path":".ssh/other.md"})),
+                    root.path(),
+                    &[root.path().join(".ssh")]
+                )
+                .is_err(),
+                "an explicit root must not hide a credential-directory spelling"
+            );
         }
     }
 }
