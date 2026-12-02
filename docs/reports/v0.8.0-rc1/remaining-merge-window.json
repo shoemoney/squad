@@ -21,5 +21,10 @@
   "capture_policy": "Run final scenario walk and regenerated captures once after chain-c/chain-d release gate and CI",
   "chain_c_done": "b6b2dba2",
   "chain_d_done": "17ef93ae",
-  "current_ci_finish_window_utc": "2026-12-02T12:36:00Z"
+  "current_ci_finish_window_utc": "2026-12-02T12:36:00Z",
+  "optional_polish_g": {
+    "rule": "After local release gate green, fetch once before CI; merge pushed polish-g commits with focused reader/transcript/wizard/theme checks and inspected snapshots; push, then CI is full proof",
+    "fix_limit_minutes": 20,
+    "do_not_wait": true
+  }
 }

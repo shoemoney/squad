@@ -7,7 +7,7 @@
     "macOS fixes": "portable allowed-root alias cases and real ANSI byte/flush comparison with controlled OS dimensions"
   },
   "focused_result": {
-    "passed": 414,
+    "passed": 538,
     "failed": 0,
     "ignored": 1
   },
