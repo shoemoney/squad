@@ -1,0 +1,24 @@
+Blow it up tested the plan
+1 finding remains · 0 fixed. Review before using the plan.
+Saved to design-an-offline-sh-1-blown-up.md
+Now what?
+Tournament → [Blow it up] → Patch → Negative Nancy → PRD
+
+Keep going
+  1. [n] !  Negative Nancy · free: Every model lists why it fails; revise, repe…
+> 2. [p] ✎  Patch the holes · free: Rewrite the plan against the findings so far
+  3. [g] ♨  Grill the plan · free: Cross-examine the current final plan
+  4. [f] ⚒  Forge it · free: Merge all final accepted entries
+  5. [r] ↻  Blow it up again · free: Same prompt, same models, run it again
+  6. [a] ?  Ask the champion · free: One-on-one chat about the plan
+
+Finish
+  7. [w] ▤  Write the PRD (build spec) · free: Turn everything so far into a bu…
+  8. [v] ▤  Read the result · free: Open the saved report
+  9. [q] →  Back to the room · free
+
+
+
+    Rewrite the plan against the findings so far
+↑/↓ choose · Enter select · q/Esc: back to the room · Ctrl+C: exit Squad
+Ctrl+P palette · $ modes / @ model / F1 help: normal prompt; result kept
