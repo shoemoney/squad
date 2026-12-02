@@ -452,8 +452,18 @@ pub fn room_title(name: Option<&str>, prompt: Option<&str>) -> String {
         text.to_owned()
     } else {
         text.lines()
-            .filter(|line| {
-                !line.trim_start().starts_with("```") && !line.trim_start().starts_with("~~~")
+            .filter_map(|line| {
+                let line = line.trim();
+                for marker in ["```", "~~~"] {
+                    if let Some(after) = line.strip_prefix(marker) {
+                        if let Some(content) = after.strip_suffix(marker) {
+                            return Some(content.trim());
+                        }
+                        // An opening delimiter may carry an optional info string.
+                        return None;
+                    }
+                }
+                Some(line)
             })
             .collect::<Vec<_>>()
             .join(" ")

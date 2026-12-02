@@ -370,7 +370,7 @@ async fn terminal_rank_keeps_report_without_comparison_phase() {
         "c".parse().unwrap(),
     ];
     let (pairs, votes_per_pair, deal) = squad_core::orchestrator::rank::design(3, &participants, 2);
-    let report = RankReport {
+    let mut report = RankReport {
         setup: RankSetup {
             criterion: "Impact".into(),
             items: (1..=3)
@@ -393,6 +393,29 @@ async fn terminal_rank_keeps_report_without_comparison_phase() {
         skipped: vec![],
         reason: "ranked".into(),
     };
+    for (nick, deals) in &report.setup.deal {
+        report.batches.insert(
+            nick.clone(),
+            RankBatch {
+                choices: deals
+                    .iter()
+                    .map(|deal| RankChoice {
+                        pair_id: deal.pair_id.clone(),
+                        winner: if deal.a < deal.b {
+                            RankWinner::A
+                        } else {
+                            RankWinner::B
+                        },
+                        reason: "Lower numbered proposal has more impact".into(),
+                    })
+                    .collect(),
+            },
+        );
+    }
+    report.tally = Some(squad_core::orchestrator::rank::aggregate(
+        &report.setup,
+        &report.batches,
+    ));
     room.commit(Actor::System, payload(state("rank", id, "COMPARING", 1)));
     room.commit(
         Actor::System,
@@ -426,6 +449,11 @@ async fn terminal_rank_keeps_report_without_comparison_phase() {
         card.source
     );
     assert!(!card.source.contains("Result: ranked\n"));
+    for order in ["1. Proposal 1", "2. Proposal 2", "3. Proposal 3"] {
+        assert!(card.source.contains(order), "{}", card.source);
+    }
+    assert!(!card.source.contains("No fitted order"));
+    assert!(!card.source.contains("## COMPARISONS"));
     let exports = composed.terminal_exports;
     composed.invalidate_artifacts();
     composed.prepare(&session, 100, &Palette::new(ColorTier::TrueColor));

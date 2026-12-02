@@ -17,6 +17,7 @@ use std::{
 )]
 pub enum Action {
     Read,
+    ErrorDetails,
     BlowUp,
     Nancy,
     Grill,
@@ -39,7 +40,7 @@ impl Action {
     pub fn icon(self) -> &'static str {
         match self {
             Self::FreshChain | Self::ChainFolder => "▤",
-            Self::Read => "▤",
+            Self::Read | Self::ErrorDetails => "▤",
             Self::BlowUp => "💣",
             Self::Nancy => "!",
             Self::Grill => "♨",
@@ -189,6 +190,7 @@ fn row(
                 Action::ChainFolder => "Open the file's folder path",
                 Action::Read if label == "Read the PRD" => "Read the PRD",
                 Action::Read => "Read the result",
+                Action::ErrorDetails => "Read full error",
                 Action::BlowUp => "low it up",
                 Action::Nancy => "ancy",
                 Action::Patch => "atch",
@@ -223,7 +225,7 @@ fn row(
         price: price.or_else(|| {
             matches!(
                 action,
-                Action::Read | Action::Save | Action::Leave | Action::Back
+                Action::Read | Action::ErrorDetails | Action::Save | Action::Leave | Action::Back
             )
             .then(|| "free".into())
         }),
@@ -1099,7 +1101,24 @@ impl App {
         title.push("Now what?".into());
         if let Some(error) = &result.error {
             let first = error.lines().next().unwrap_or(error);
-            let summary = first.to_owned();
+            let mut summary = String::new();
+            for word in first.split_whitespace() {
+                let candidate = if summary.is_empty() {
+                    word.to_owned()
+                } else {
+                    format!("{summary} {word}")
+                };
+                if crate::text::display_width(&candidate) > 100 {
+                    break;
+                }
+                summary = candidate;
+            }
+            if summary.is_empty() {
+                summary = crate::widgets::menu::compact_text(first, 100);
+            }
+            if summary != first {
+                summary.push_str("… Read full error: e.");
+            }
             title.push(
                 summary
                     .replace(
@@ -1312,6 +1331,18 @@ impl App {
                 ),
             );
         }
+        if result.error.is_some() {
+            options.insert(
+                options.len() - 1,
+                row(
+                    'e',
+                    "Read full error",
+                    "Open scrollable error details; Esc returns to these choices.",
+                    None,
+                    Action::ErrorDetails,
+                ),
+            );
+        }
         let exit = options.len() - 1;
         let finish = if is_prd { exit } else { finish };
         let selected = options
@@ -1365,7 +1396,12 @@ impl App {
             }
             if matches!(
                 option.action,
-                Action::Leave | Action::Models | Action::CheckKey | Action::Save | Action::Read
+                Action::Leave
+                    | Action::Models
+                    | Action::CheckKey
+                    | Action::Save
+                    | Action::Read
+                    | Action::ErrorDetails
             ) {
                 continue;
             }
@@ -1545,6 +1581,21 @@ impl App {
         }
         // Palette actions can start a follow-up while the saved report is open.
         self.now_what.reading = false;
+        if action == Action::ErrorDetails {
+            if let Some(error) = self
+                .now_what
+                .result
+                .as_ref()
+                .and_then(|result| result.error.as_deref())
+            {
+                self.transient = Some(format!(
+                    "Full error\n\n{error}\n\nEsc: back to this result · ↑/↓: scroll"
+                ));
+                self.status_scroll = 0;
+                self.dirty = true;
+            }
+            return;
+        }
         if action == Action::Read {
             self.now_what.reading = true;
             self.now_what.read_scroll = 0;

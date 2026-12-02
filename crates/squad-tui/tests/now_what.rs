@@ -113,7 +113,7 @@ fn analytical_results_default_to_read_with_their_own_trail_and_failure_recovery(
             if status == LifecycleStatus::Failed {
                 result.error = Some(format!(
                     "{}Retry failed jobs and retain all accepted results.",
-                    "The provider could not finish this request. ".repeat(5)
+                    "The provider could not finish this request. ".repeat(100)
                 ));
             }
             saved_followups::attach(&mut app, &mut result);
@@ -144,11 +144,41 @@ fn analytical_results_default_to_read_with_their_own_trail_and_failure_recovery(
                     "failure must lead with recovery"
                 );
                 assert_eq!(selected.key, 'r');
-                assert!(
-                    menu.title
-                        .join(" ")
-                        .contains("Retry failed jobs and retain all accepted results.")
-                );
+                let full_error = app.now_what.result.as_ref().unwrap().error.clone().unwrap();
+                for expert in [false, true] {
+                    let area = Rect::new(0, 0, 80, 24);
+                    let mut buffer = Buffer::empty(area);
+                    menu.render(
+                        area,
+                        &mut buffer,
+                        &squad_tui::theme::Theme::new(ColorTier::NoColor),
+                        expert,
+                    );
+                    let frame = buffer
+                        .content
+                        .chunks(80)
+                        .map(|row| row.iter().map(|cell| cell.symbol()).collect::<String>())
+                        .collect::<Vec<_>>()
+                        .join("\n");
+                    assert!(frame.contains("[r]"), "recovery disappeared: {frame}");
+                    assert!(
+                        frame.contains("[e]") || frame.contains("Read full error: e."),
+                        "error details disappeared: {frame}"
+                    );
+                    assert!(
+                        frame.contains("[q]") || frame.contains("Esc"),
+                        "exit disappeared: {frame}"
+                    );
+                }
+                app.handle(key(KeyCode::Char('e')), std::time::Duration::ZERO);
+                assert!(app.transient.as_deref().unwrap().contains(&full_error));
+                assert!(app.pending.is_none());
+                app.handle(key(KeyCode::Down), std::time::Duration::ZERO);
+                assert!(app.status_scroll > 0);
+                app.handle(key(KeyCode::Esc), std::time::Duration::ZERO);
+                assert!(app.transient.is_none());
+                let menu = app.now_what.menu.as_ref().unwrap();
+                assert_eq!(menu.options[menu.selected].key, 'e');
             }
         }
     }

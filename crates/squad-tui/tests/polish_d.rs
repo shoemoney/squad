@@ -167,6 +167,9 @@ fn human_titles_and_saved_followups_keep_raw_material_private() {
             "title projection must preserve submitted material"
         );
     }
+    for inline in ["```retry queue```", "~~~retry queue~~~"] {
+        assert_eq!(room_title(None, Some(inline)), "retry queue");
+    }
     assert_eq!(room_title(Some("``` My room"), None), "``` My room");
     for mode in [
         FollowupMode::BlowItUp,
