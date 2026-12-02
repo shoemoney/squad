@@ -1,0 +1,42 @@
+# Prepared recipe: supplied release binary via REC_BINARY, loopback fixture example via CARGO_TARGET_DIR.
+# Render with record-all.sh; camera/cut annotations are in camera-plan.json. No real credentials.
+Output "{{MEDIA}}/first-run.mp4"
+Set Shell "bash"
+Set FontFamily "DejaVu Sans Mono"
+Set FontSize 32
+Set LetterSpacing 0
+Set Width 1320
+Set Height 1120
+Set Padding 48
+Set Theme "Catppuccin Mocha"
+Set TypingSpeed 45ms
+Set Framerate 10
+Set WindowBar Colorful
+Hide
+Type `REC_PACE=0.18 source docs/media/v0.8.0/fixture-shell.sh wizard-recording-compact wizard`
+Enter
+Sleep 1s
+Type "squad"
+Enter
+Wait+Screen@30s /Your OpenRouter key/
+Show
+Sleep 700ms
+Type@1ms "fixture-key"
+Enter
+Wait+Screen@15s /2 of 3/
+Screenshot {{EVIDENCE}}/first-run/steps/free-scan.png
+Sleep 2s
+Type "f"
+Wait+Screen@20s /Choose models/
+Screenshot {{EVIDENCE}}/first-run/steps/picker.png
+Sleep 2500ms
+Enter
+Wait+Screen@30s /Build a plan/
+Screenshot {{EVIDENCE}}/first-run/marks/room-open.png
+Sleep 300ms
+Escape
+Type@35ms "@ernie Save a job safely"
+Enter
+Wait+Screen@20s /LedgerQueue/
+Screenshot {{EVIDENCE}}/first-run/steps/first-answer.png
+Sleep 4s

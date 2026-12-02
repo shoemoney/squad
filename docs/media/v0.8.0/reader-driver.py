@@ -24,6 +24,7 @@ try:
    if b'\x19' in data:
     paging=True; pages=0; next_page=time.monotonic()+.2
     data=data.replace(b'\x19',b'')
+   data=data.replace(b'\x14',b'\x1b[18~') # Ctrl+T transparently emits F7 (VHS lacks F-keys).
    if data: os.write(master,data)
   if paging and time.monotonic()>=next_page:
    text='\n'.join(screen.display).lower()

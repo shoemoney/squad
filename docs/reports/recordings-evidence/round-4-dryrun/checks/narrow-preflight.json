@@ -1,0 +1,27 @@
+{
+  "tests": [
+    {
+      "requested_columns": 63,
+      "font_size": 32,
+      "padding": 48,
+      "blocked": true,
+      "screen_text": "eee\n\nTerminal too small: needs 80x24, has 63x25. Resize to continue,\n\nor Ctrl+C to quit.",
+      "frame": "preflight-63.png",
+      "tape": "preflight-63.tape"
+    },
+    {
+      "requested_columns": 66,
+      "font_size": 31,
+      "padding": 48,
+      "blocked": true,
+      "screen_text": "eee\n\nTerminal too small: needs 80x24, has 66x27. Resize to continue, or\n\nCtrl+C to quit.",
+      "frame": "preflight-66.png",
+      "tape": "preflight-66.tape"
+    }
+  ],
+  "room_blocked": true,
+  "binary": "/data/cache/targets/recordings/release/squad",
+  "production_code_modified": false,
+  "binary_sha256": "cf29e82d525b7cc3469e78400ddbc2c1dbf6a2685779e1559b85cdfa1f46cb1a",
+  "recipe_revision": 3
+}

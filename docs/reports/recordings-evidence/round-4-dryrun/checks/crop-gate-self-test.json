@@ -1,0 +1,62 @@
+{
+  "synthetic_validation_only": true,
+  "tests": [
+    {
+      "test": "safe",
+      "expected_exit": 0,
+      "actual_exit": 0,
+      "recognized_words": 1,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "test": "right-edge",
+      "expected_exit": 1,
+      "actual_exit": 1,
+      "recognized_words": 1,
+      "edge_boxes": [
+        {
+          "box": [
+            344,
+            44,
+            76,
+            15
+          ],
+          "right_gap": 0,
+          "bottom_gap": 121
+        }
+      ],
+      "pass": true
+    },
+    {
+      "test": "bottom-edge",
+      "expected_exit": 1,
+      "actual_exit": 1,
+      "recognized_words": 2,
+      "edge_boxes": [
+        {
+          "box": [
+            25,
+            167,
+            15,
+            13
+          ],
+          "right_gap": 380,
+          "bottom_gap": 0
+        },
+        {
+          "box": [
+            50,
+            167,
+            57,
+            13
+          ],
+          "right_gap": 313,
+          "bottom_gap": 0
+        }
+      ],
+      "pass": true
+    }
+  ],
+  "pass": true
+}

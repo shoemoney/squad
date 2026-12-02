@@ -17,15 +17,15 @@ import PIL, pyte
 root=Path('docs/reports/recordings-evidence')/round_id; root.mkdir(parents=True,exist_ok=True)
 media=root/'media'; media.mkdir(exist_ok=True)
 # Resume only completed/hash-verified clips; do not overwrite a successful take.
-base=Path('docs/media/v0.8.0'); names=['hero','guided-start','chain','themes','expert','first-run','failure','mcp']
-env=os.environ.copy(); env.update(REC_BINARY=str(binary),REC_MEDIA_DIR=str(media.resolve()),REC_EVIDENCE_ROOT=str(root.resolve()),REC_TIMELINE='1',REC_CAPTION_HEIGHT='64',CARGO_BUILD_JOBS='8')
+base=Path('docs/media/v0.8.0'); compact=int(sys.argv[2].split('-')[0])>=4; recipe_dir=base/('recipes-r4' if compact else 'recipes'); camera_plan=base/('camera-plan-r4.json' if compact else 'camera-plan.json'); names=['hero','guided-start','chain','themes','expert','first-run','failure','mcp']
+env=os.environ.copy(); env.update(REC_CAMERA_PLAN=str(camera_plan.resolve()),REC_COMPACT='1' if compact else '0',REC_BINARY=str(binary),REC_MEDIA_DIR=str(media.resolve()),REC_EVIDENCE_ROOT=str(root.resolve()),REC_TIMELINE='1',REC_CAPTION_HEIGHT='64',CARGO_BUILD_JOBS='8')
 target=Path(env.get('CARGO_TARGET_DIR','/data/cache/targets/recordings'));env['CARGO_TARGET_DIR']=str(target); env['TMPDIR']=str(target);target.mkdir(parents=True,exist_ok=True)
 fixture=target/'release/examples/mock_openrouter'
 if not fixture.exists():
  with (root/'fixture-build.log').open('w') as log:
   subprocess.run(['cargo','build','--release','-p','squad-cli','--example','mock_openrouter'],env=env,stdout=log,stderr=subprocess.STDOUT,check=True)
 sha=lambda f:hashlib.sha256(Path(f).read_bytes()).hexdigest()
-provenance={'recorded':datetime.date.today().isoformat(),'purpose':'pipeline dry run; not for review or publication' if 'dryrun' in round_id else 'candidate recording; requires visual inspection','source_commit':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),'binary':str(binary),'binary_version':version,'binary_sha256':sha(binary),'fixture_sha256':sha(fixture),'camera_plan_sha256':sha(base/'camera-plan.json'),'round':round_id,'fixture':True,'live_calls':False,'visual_review':'pending'}
+provenance={'recorded':datetime.date.today().isoformat(),'purpose':'pipeline dry run; not for review or publication' if 'dryrun' in round_id else 'candidate recording; requires visual inspection','source_commit':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),'binary':str(binary),'binary_version':version,'binary_sha256':sha(binary),'fixture_sha256':sha(fixture),'camera_plan_sha256':sha(camera_plan),'round':round_id,'fixture':True,'live_calls':False,'visual_review':'pending'}
 if (root/'build.json').exists():
  previous=json.loads((root/'build.json').read_text())
  if previous['binary_sha256']!=provenance['binary_sha256'] or previous['fixture_sha256']!=provenance['fixture_sha256']:
@@ -45,13 +45,27 @@ def index():
  if (root/'mcp/mcp-progress.jsonl').exists(): s+='\nMCP: [all progress events](mcp/mcp-progress.jsonl), [actual saved report](mcp/job-queue-review.md).\n'
  if (root/'chain/saved-report.md').exists(): s+='\nChain: [actual saved PRD](chain/saved-report.md).\n'
  (root/'index.md').write_text(s)
+all_names=list(names)
+# Emit all prepared tapes even when a candidate minimum blocks their stories.
+if compact:
+ for clip in names:
+  resolved=(recipe_dir/(clip+'.tape')).read_text().replace('{{MEDIA}}',str(media.resolve())).replace('{{EVIDENCE}}',str(root.resolve()))
+  resolved='# Binary: '+str(binary)+' sha256 '+sha(binary)+'\n# Fixture: '+str(fixture.resolve())+'\n'+resolved
+  resolved=resolved.replace('Hide\n','Env REC_BINARY '+json.dumps(str(binary))+'\nEnv CARGO_TARGET_DIR '+json.dumps(str(target.resolve()))+'\nHide\n',1)
+  resolved='\n'.join('Screenshot '+json.dumps(line.split(' ',1)[1]) if line.startswith('Screenshot ') else line for line in resolved.splitlines())+'\n'
+  (media/(clip+'.tape')).write_text(resolved)
+if compact:
+ subprocess.run(['/usr/bin/python3',str(base/'narrow-preflight.py'),str(root)],env=env,check=True)
+ if json.loads((root/'checks/narrow-preflight.json').read_text())['room_blocked']:
+  names=['failure','mcp']
+  print('Room minimum blocks six stories; record independent wizard repair and MCP only.',flush=True)
 for n in names:
  d=root/n;d.mkdir(exist_ok=True);(d/'steps').mkdir(exist_ok=True);(d/'marks').mkdir(exist_ok=True);(d/'cuts').mkdir(exist_ok=True)
  scan=d/'credential-scan.json'
  if scan.exists():
   j=json.loads(scan.read_text())
-  duration_ok=(d/'measure.json').exists() and 12<=json.loads((d/'measure.json').read_text())['mp4']['duration']<=35
-  plan=json.loads((base/'camera-plan.json').read_text())[n]
+  duration_ok=(d/'measure.json').exists() and (6 if compact and n=='expert' else 12)<=json.loads((d/'measure.json').read_text())['mp4']['duration']<=35
+  plan=json.loads(camera_plan.read_text())[n]
   old_timeline=json.loads((d/'timeline.json').read_text())
   keys=['moment','box','seconds','pan_to']
   camera_ok=[{k:z[k] for k in keys if k in z} for z in old_timeline['zooms']]==plan.get('zooms',[])
@@ -60,7 +74,7 @@ for n in names:
   payoff_ok=(d/'payoff-check.json').exists() and json.loads((d/'payoff-check.json').read_text()).get('recognized') is True
   extras=payoff_ok and badge_ok and camera_ok and duration_ok and (n!='chain' or (d/'saved-report.md').exists()) and (n!='mcp' or (d/'mcp-progress.jsonl').exists())
   if extras and all((media/(n+ext)).exists() and sha(media/(n+ext))==v for ext,v in j['sha256'].items()): print('resume: verified '+n,flush=True);continue
- tape=(base/'recipes'/(n+'.tape')).read_text().replace('{{MEDIA}}',str(media.resolve())).replace('{{EVIDENCE}}',str(root.resolve()))
+ tape=(recipe_dir/(n+'.tape')).read_text().replace('{{MEDIA}}',str(media.resolve())).replace('{{EVIDENCE}}',str(root.resolve()))
  tape='# Binary: '+str(binary)+' sha256 '+sha(binary)+'\n# Fixture: '+str(fixture.resolve())+'\n'+tape
  tape=tape.replace('Hide\n','Env REC_BINARY '+json.dumps(str(binary))+'\nEnv CARGO_TARGET_DIR '+json.dumps(str(target.resolve()))+'\nHide\n',1)
  tape='\n'.join('Screenshot '+json.dumps(line.split(' ',1)[1]) if line.startswith('Screenshot ') else line for line in tape.splitlines())+'\n'
@@ -90,7 +104,10 @@ for n in names:
  (d/'raw.mp4').unlink(missing_ok=True)
  index(); print('completed: '+n,flush=True)
 stories={'hero':'Blind queue-design votes, lowest-score elimination, champion plan and suggested follow-up.', 'guided-start':'Build a plan, pasted question, participant choice and completed judged result.', 'chain':'Attack finding, fenced/bounded patch, Nancy critique and saved PRD title/Definition of done.', 'themes':'Five deliberate theme previews over a completed contest; actual room before/after the picker.', 'expert':'Same completed contest in guided and expert layouts, with two-second Ctrl+G badges.', 'first-run':'No key, three-step wizard, four-second free picker and two-second final room.', 'failure':'Named key rejection, visible masked replacement paste and answered free roster.', 'mcp':'MCP stdio contest with rounds, selected actual progress events, concrete findings and saved-report excerpt.'}
+if compact: stories.update({'chain':'Attack finds a stale-worker risk, Patch fences it, then a saved PRD; Nancy is omitted.','themes':'Three contrasting palettes, including light, over arriving answers; keep the last palette.','expert':'Guided controls, Ctrl+G, an invoked attack and actual result, then guided controls.','first-run':'Free consent, picker and first short question ending on its answer.','mcp':'Requested rounds, selected actual progress events with a labelled wait cut, findings and a narrow saved-report excerpt held five seconds.'})
 (root/'captions.md').write_text('\n'.join(f'- **{n}:** {stories[n]} Squad v0.8.0, offline fixture, {provenance["recorded"]}; {round_id}. Camera punch-ins labelled zoom; all wait cuts listed in {n}/timeline.json. Synthetic model aliases, answers, scores and failures; no real credentials or paid calls.' for n in names)+'\n')
-subprocess.run(['/usr/bin/python3',str(base/'verify-round.py'),str(root)],check=True)
-subprocess.run(['/usr/bin/python3',str(base/'fix-evidence.py'),str(root)],check=True)
+if len(names)==8: subprocess.run(['/usr/bin/python3',str(base/'verify-round.py'),str(root)],check=True)
+else: (root/'verification.json').write_text(json.dumps({'pipeline_verified':False,'reason':'Candidate rejects 63 and 66 columns; six required stories cannot run.','recorded':names,'blocked':[n for n in all_names if n not in names]},indent=2)+'\n')
+index()
+subprocess.run(['/usr/bin/python3',str(base/('crop-check.py' if compact else 'fix-evidence.py')),str(root)],check=True)
 index();print('Complete: '+str(root/'index.md')+'; inspect contacts and strips before committing.',flush=True)

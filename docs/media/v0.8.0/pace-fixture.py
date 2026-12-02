@@ -16,7 +16,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
    response=urllib.request.urlopen(req)
   except urllib.error.HTTPError as e: response=e
   data=response.read()
-  if body and self.path.endswith('/chat/completions'): time.sleep(float(os.environ.get('REC_PACE','0.65')))
+  if body and self.path.endswith('/chat/completions'):
+   delay=float(os.environ.get('REC_PACE','0.65'))
+   payload=__import__('json').loads(body); profile=os.environ.get('REC_PROFILE','')
+   prompt=str(payload.get('messages',[]))
+   if profile=='hero' and 'Tournament prompt and anonymized answers' in prompt: delay=9
+   if profile=='themes':
+    delay={'fixture/member0':1.0,'fixture/member1':3.2,'fixture/member2':5.4}.get(payload.get('model'),delay)
+   time.sleep(delay)
   self.send_response(response.status); self.send_header('Content-Type',response.headers.get('Content-Type','application/json')); self.send_header('Content-Length',str(len(data))); self.end_headers(); self.wfile.write(data)
 server=http.server.ThreadingHTTPServer(('127.0.0.1',0),Handler)
 print(f'http://127.0.0.1:{server.server_port}/api/v1/',flush=True)
