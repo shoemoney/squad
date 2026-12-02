@@ -530,7 +530,9 @@ async fn run_enter_only_chaos_chain(paid_small_context: bool) {
     pty.send(b"\r");
     if paid_small_context {
         pty.wait_for("computed tournament context recovery", |s| {
-            s.contains("Shorter plans for all 3 entrants") && s.contains("selected")
+            s.contains("Shorter plans for all 4 entrants")
+                && s.contains("Currently selected:")
+                && s.contains("forecast $")
         });
         capture(&pty, "chaos-paid-tournament-context-recovery");
         pty.send(b"\r");

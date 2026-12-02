@@ -598,13 +598,16 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
             let reply = debate::Answers.respond(&req);
             let ordinary_answer =
                 reply.body.contains("SOURCE_") || reply.body.contains("CURRENT_TURN_");
-            if scenario == "chaos-chain"
+            if matches!(scenario, "chaos-chain" | "chaos-chain-paid")
                 && v["model"] == "perplexity/sonar-pro-search"
                 && ordinary_answer
             {
                 return provider_error(503);
             }
-            if scenario == "chaos-chain" && v["model"] == "fixture/member3" && ordinary_answer {
+            if matches!(scenario, "chaos-chain" | "chaos-chain-paid")
+                && v["model"] == "fixture/member3"
+                && ordinary_answer
+            {
                 streaming(
                     "CHAOS_PREFERRED_PLAN: use bounded queues, authenticated requests and measurable recovery checks.",
                     "stop",

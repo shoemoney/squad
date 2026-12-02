@@ -298,13 +298,27 @@ fn recovery_menu(recovery: &RecoveryDecision) -> crate::widgets::menu::Menu<usiz
         .options
         .iter()
         .enumerate()
-        .map(|(i, o)| OptionRow {
-            key: o.key.chars().next().unwrap_or('q'),
-            label: o.label.clone(),
-            compact_label: None,
-            description: String::new(),
-            price: None,
-            action: i,
+        .map(|(i, o)| {
+            let price = o
+                .label
+                .rsplit_once("; forecast ")
+                .map(|(_, price)| price.trim_end_matches(')').to_owned());
+            let label = if price.is_some() {
+                o.label
+                    .split_once(" (")
+                    .map_or(o.label.as_str(), |(label, _)| label)
+                    .to_owned()
+            } else {
+                o.label.clone()
+            };
+            OptionRow {
+                key: o.key.chars().next().unwrap_or('q'),
+                label,
+                compact_label: None,
+                description: format!("Currently selected: {}", o.label),
+                price,
+                action: i,
+            }
         })
         .collect();
     let exit = recovery
@@ -359,7 +373,22 @@ pub fn render(app: &App, frame: &mut Frame<'_>) {
     let options = Paragraph::new(options).wrap(Wrap { trim: false });
     let guided = app.guided_menus_enabled() && app.guided.admission_origin.is_some();
     let rows = if guided {
-        recovery.options.len() as u16 + 3
+        let selected_rows = recovery
+            .options
+            .iter()
+            .find(|option| option.selected)
+            .map(|option| {
+                Paragraph::new(format!("Currently selected: {}", option.label))
+                    .wrap(Wrap { trim: true })
+                    .line_count(inner.width.saturating_sub(4).max(1))
+            })
+            .unwrap_or(0);
+        recovery
+            .options
+            .len()
+            .saturating_add(selected_rows)
+            .saturating_add(4)
+            .min(usize::from(inner.height.saturating_sub(3))) as u16
     } else {
         options.line_count(inner.width) as u16
     };

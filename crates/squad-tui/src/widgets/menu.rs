@@ -179,13 +179,15 @@ impl<A: Clone> Menu<A> {
                 .map(|p| format!(" · {p}"))
                 .unwrap_or_default()
         };
-        let tail = format!("{}{price}", option.label);
-        let tail = compact_text(
-            &tail,
-            width.saturating_sub(
-                crate::text::display_width(&prefix) + crate::text::display_width(&icon),
-            ),
+        let available = width.saturating_sub(
+            crate::text::display_width(&prefix) + crate::text::display_width(&icon),
         );
+        let price = compact_text(&price, available);
+        let label = compact_text(
+            &option.label,
+            available.saturating_sub(crate::text::display_width(&price)),
+        );
+        let tail = format!("{label}{price}");
         let padding = width.saturating_sub(
             crate::text::display_width(&prefix)
                 + crate::text::display_width(&icon)
