@@ -1,0 +1,14 @@
+{
+  "source": "33244796",
+  "merge": "5ae13632",
+  "readiness": "Report/documentation head unchanged observed18:49:47UTC through19:10:02UTC, owner20min quiet-report fallback. Worker fullgate pending; laterremotea45ccaae not yet merged.",
+  "distinct_passes": 42,
+  "core": 26,
+  "tui_views": 8,
+  "tui_mode_unit": 3,
+  "python": 4,
+  "parser": 1,
+  "failed_after_repair": 0,
+  "initial_failures": "Two Census snapshots, then Nancy snapshots/wording wrapping; inspected everydiff, fixed prose capitalization and updated intendedhiddenprovenance/findingnames/idlequit hints.",
+  "serial_execution_note": "Parser Cargo started before coretest process ended, interrupted130 immediately; rerun serial --lib exits0. Repeated checks not counted as distinct passes."
+}

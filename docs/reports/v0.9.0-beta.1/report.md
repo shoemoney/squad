@@ -183,3 +183,23 @@ three prose-fixture tests and ten review-kit utility tests, zero failures.
 The changed Rust mock-provider example compiles. Shared handoff defects remain
 tracked for integration repairs; mode-owned fixes are retained. Checkpoint CI
 continues independently on the prior fixed code at `5c72e83c`.
+
+## Modes B integration
+
+Merged `33244796` via `5ae13632`, under the same observed quiet-report window
+18:49:47–19:10:02 UTC. Both CHANGELOG lists are retained. The source worker
+full-gate receipt remains pending; its newer `a45ccaae` follow-up is queued.
+Integration checks pass **42 distinct tests**: 26 core export/workflow, eight
+TUI view, three mode-widget unit, four Python journey and one exact parser
+validation-table regression. Repeated Nancy checks are not double counted.
+
+The focused run exposed stale snapshots and a prose regression. Census keeps
+already-readable status capitalization, hides estimator provenance only while
+collapsed, and explicitly asserts complete provenance while expanded. Nancy
+uses readable finding names; both terminal-size snapshot diffs were inspected.
+Unsupported `/quit` hints are replaced with the idle Ctrl+C contract in widget,
+export and parser guidance. Action, row-width and exit-hint assertions remain;
+semantic hint checks normalize whitespace across wrapped rows. No test was
+removed, ignored or given a longer deadline. Failed runs remain in validation.
+A parser check accidentally started before the core test process finished; it
+was interrupted130, then rerun serially with exit0. No failed run is called green.

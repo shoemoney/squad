@@ -75,7 +75,7 @@ pub fn report_text(r: &NegativeNancyReport, expanded: bool) -> String {
     }
     let _ = writeln!(
         out,
-        "\n{}\nSaved report: {}\nNext: > /save keep result · /export negative_nancy full evidence · /quit leave",
+        "\n{}\nSaved report: {}\nNext: > /save keep result · /export negative_nancy full evidence · Ctrl+C when idle: leave",
         r.summary,
         if expanded {
             r.finished

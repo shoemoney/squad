@@ -15,6 +15,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Preserve readable Census status sentences, keep estimator details behind expansion, and replace unsupported Nancy exit commands with idle Ctrl+C guidance.
+
 - Show option and criterion names in Decide reports and render Negotiate report sections as prose while retaining audit evidence. Preserve retained Decide report headings and fallback labels. Close stopped negotiation tables as unfinished with matching outcome counts.
 - Add state-aware offline journeys and readable fixture prose for the seven Modes A review modes.
 - Keep Rank comparison identifiers and failure codes out of its compact report, name Nancy findings in revision dispositions, explain Blow it up export status, and keep Census estimator internals behind details.

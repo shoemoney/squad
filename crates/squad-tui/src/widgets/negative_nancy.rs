@@ -14,9 +14,9 @@ pub fn lines(state: &NegativeNancyState) -> Vec<String> {
     }
     out.push(
         if state.state.is_terminal() {
-            "Next: > /save keep · /export negative_nancy evidence · /quit leave"
+            "Next: > /save keep · /export negative_nancy evidence · Ctrl+C when idle: leave"
         } else {
-            "Next: > wait for replies · /stop end run · /quit save and leave"
+            "Next: > wait for replies · /stop end run · Ctrl+C cancel work; Ctrl+C when idle: leave"
         }
         .into(),
     );

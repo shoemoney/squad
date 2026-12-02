@@ -146,7 +146,7 @@ impl Rule {
                 "Add something to attack for $blow_it_up: quote one message, paste it, or use @nick for that member's latest reply."
             }
             Self::NegativeNancyMissing => {
-                "Use @all $negative_nancy <plan or path> [--rounds 1..5] [--author nick] [-- focus]. Or /quit to leave."
+                "Use @all $negative_nancy <plan or path> [--rounds 1..5] [--author nick] [-- focus]. Or Ctrl+C when idle to leave."
             }
             Self::ReadbackMissing => {
                 "Add a spec for $readback: quote one message, paste it, or use @nick for that member's latest reply."

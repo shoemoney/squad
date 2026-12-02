@@ -207,6 +207,10 @@ fn finder_drilldown_sources_and_lenses_at_both_widths() {
             }
             if !expanded {
                 assert!(view.text().contains("F7: member-by-gap details"));
+                assert!(!view.text().contains("Chao1 provenance:"));
+            } else {
+                assert!(view.text().contains("Chao1 provenance:"));
+                assert!(view.text().contains("branch=zero_doubletons"));
             }
             assert!(view.text().contains("Singleton:"));
             assert!(view.text().contains("Restore from backup"));

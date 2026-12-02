@@ -6,10 +6,10 @@ fn result_screen_80x24_and_140x42() {
         let screen = nancy_view::capture(w, h);
         assert!(screen.contains("capacity"), "{screen}");
         assert!(screen.contains("/save"), "{screen}");
-        assert!(
-            screen.contains("/quit") || screen.contains("Ctrl+Q"),
-            "{screen}"
-        );
+        assert!(screen.contains("Ctrl+C"), "{screen}");
+        assert!(screen.contains("when idle"), "{screen}");
+        assert!(screen.contains("leave"), "{screen}");
+        assert!(!screen.contains("/quit"), "{screen}");
         insta::assert_snapshot!(format!("nancy_{w}x{h}"), screen);
     }
 }
@@ -40,6 +40,8 @@ fn registered_result_wraps_every_row_at_80_columns() {
             .map(ToString::to_string)
             .collect::<Vec<_>>()
             .join("\n");
+        let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
+        assert!(!text.contains("/quit"), "{text}");
         for needle in [
             "Capacity fails",
             "round 1",
@@ -49,7 +51,7 @@ fn registered_result_wraps_every_row_at_80_columns() {
             "What the revision fixed",
             "Authenticate requests",
             "/save",
-            "/quit",
+            "Ctrl+C when idle: leave",
         ] {
             assert!(text.contains(needle), "missing {needle}: {text}");
         }
