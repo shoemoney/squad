@@ -96,3 +96,20 @@ Theme help/dead-end tests and MCP discovery help/recovery tests pass in both gat
 
 All traffic is loopback fixture traffic. No real provider calls, key access,
 main push, force push or release tag was performed.
+
+
+## Queued documentation and CI joins
+
+After pushing both gates and visual evidence at `a493e8b0`, merged round-five
+UX reports/evidence (`a03c3a86`), imported the separate first-run summary as
+`round-5-onramp.md` and linked it without replacing the main report (`a41cf27d`),
+merged the release story (`af8f7c5d`), fresh-runner pinned Nextest installation
+(`1c931baa`) and round-six report (`ed447974`). The CI merge's sole changelog
+conflict retains both the complete v0.8 section and the new CI Fixed entry.
+No Rust source changed in this documentation/CI stage. Formatting, shellcheck
+and all three setup scripts passed again (`validation/docs-checks.exit`: 0).
+
+The capture matrix reached **114/114** cases in **109.6 seconds**. A final fetch
+and explicit integration merge again reported Already up to date, including
+resume fix `2241fae6`. `cargo clean` removed **16,298 files / 144.8 GiB** from
+the assigned target. No implementation or verification work remains open.
