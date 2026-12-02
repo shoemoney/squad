@@ -28,6 +28,7 @@ Type "@all $tournament Design a job queue that survives a crash"
 Escape
 Enter
 Wait+Screen@20s /Now what\?/
+Ctrl+G
 Type "q"
 Sleep 500ms
 Show
@@ -48,9 +49,13 @@ Sleep 1300ms
 Down
 Sleep 1300ms
 Down
-# moment: kept-theme
-Sleep 200ms
-Screenshot docs/reports/recordings-evidence/round-2/themes/steps/kept-theme.png
 Sleep 1300ms
+# Also show a light palette, then keep GitHub Dark.
+Down 11
+Sleep 1300ms
+Up 11
 Enter
+Sleep 300ms
+# moment: kept-theme
+Screenshot docs/reports/recordings-evidence/round-2/themes/steps/kept-theme.png
 Sleep 3s
