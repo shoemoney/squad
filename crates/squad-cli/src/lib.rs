@@ -1,3 +1,4 @@
+#![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::panic))]
 //! Frontend command implementation. Runtime ownership stays with squad-core.
 pub mod args;
 pub mod async_runtime;
@@ -19,6 +20,8 @@ pub mod sessions;
 
 pub mod onboarding;
 
+// Screen code is maintained by the wizard worker.
+#[allow(clippy::unwrap_used, clippy::panic)]
 pub mod wizard;
 
 pub mod material;

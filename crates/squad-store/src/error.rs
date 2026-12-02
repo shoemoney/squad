@@ -95,3 +95,18 @@ fn sql_remedy(error: &rusqlite::Error) -> &'static str {
         }
     }
 }
+
+/// Replay validates the same invariants as admission before any consumer indexes state.
+pub fn decode_state<T: serde::de::DeserializeOwned>(
+    raw: &str,
+    validate: impl FnOnce(&T) -> squad_protocol::validation::ValidationResult,
+) -> Result<T> {
+    let state = serde_json::from_str(raw)?;
+    validate(&state).map_err(|_| {
+        StoreError::Domain(
+            ErrorCode::INVALID_REFERENCE,
+            "Saved state is inconsistent; keep this session as a backup and start a new run",
+        )
+    })?;
+    Ok(state)
+}

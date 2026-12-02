@@ -172,7 +172,7 @@ impl<S: ResolutionStore> ResolutionStore for SharedStore<'_, S> {
     ) -> Result<(), Self::Error> {
         self.0
             .lock()
-            .expect("resolution store")
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
             .before_probe(nick, alias, attempt, tokens)
     }
     fn after_probe(
@@ -184,7 +184,7 @@ impl<S: ResolutionStore> ResolutionStore for SharedStore<'_, S> {
     ) -> Result<(), Self::Error> {
         self.0
             .lock()
-            .expect("resolution store")
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
             .after_probe(nick, alias, attempt, probe)
     }
     fn cached_alias(
@@ -194,7 +194,7 @@ impl<S: ResolutionStore> ResolutionStore for SharedStore<'_, S> {
     ) -> Result<Option<AliasCacheEntry>, Self::Error> {
         self.0
             .lock()
-            .expect("resolution store")
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
             .cached_alias(provider, alias)
     }
     fn save_alias(
@@ -205,22 +205,25 @@ impl<S: ResolutionStore> ResolutionStore for SharedStore<'_, S> {
     ) -> Result<(), Self::Error> {
         self.0
             .lock()
-            .expect("resolution store")
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
             .save_alias(provider, alias, entry)
     }
     fn remove_alias(&mut self, provider: &str, alias: &str) -> Result<(), Self::Error> {
         self.0
             .lock()
-            .expect("resolution store")
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
             .remove_alias(provider, alias)
     }
     fn cached_catalog(&self) -> Result<Option<CatalogSnapshot>, Self::Error> {
-        self.0.lock().expect("resolution store").cached_catalog()
+        self.0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .cached_catalog()
     }
     fn save_resolution(&mut self, snapshot: &ResolutionSnapshot) -> Result<(), Self::Error> {
         self.0
             .lock()
-            .expect("resolution store")
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
             .save_resolution(snapshot)
     }
 }
@@ -664,6 +667,8 @@ async fn resolve_inner<S: ResolutionStore>(
     }))
     .await;
     let mut members = results.into_iter().collect::<Result<Vec<_>, _>>()?;
+    // selections always appends the judge; join_all preserves its length, and
+    // collect propagated every failed result before reaching this pop.
     let judge = members.pop().expect("judge selection");
     let mut diagnostics = Vec::new();
     if cached {

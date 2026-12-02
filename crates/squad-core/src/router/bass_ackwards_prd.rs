@@ -47,10 +47,7 @@ pub fn save(
             })?
             .collect::<rusqlite::Result<Vec<_>>>()?;
         for (r, day, amount) in rows {
-            tx.execute(
-                "UPDATE spend_daily SET reserved_micros=reserved_micros-? WHERE day=?",
-                params![amount, day],
-            )?;
+            squad_store::accounting::release_daily(tx, &day, amount)?;
             tx.execute("DELETE FROM reservations WHERE reservation_id=?", [r])?;
         }
     }
@@ -66,7 +63,7 @@ fn advance(
 ) -> Result<()> {
     let version = s.state_version;
     s.state = next;
-    s.state_version += 1;
+    s.state_version = s.state_version.saturating_add(1);
     s.step_id = None;
     s.terminal_reason = reason.map(|s| Text::new(s).expect("reason"));
     save(tx, g, id, s, Some(version))
@@ -348,7 +345,7 @@ pub fn prepare(
             reserved_usd: priced.reserved_usd(),
             remaining_usd: a
                 .daily_max
-                .saturating_sub(daily.spent_micros + daily.reserved_micros)
+                .saturating_sub(daily.spent_micros.saturating_add(daily.reserved_micros))
                 as f64
                 / 1e6,
             model_calls: calls,
@@ -403,7 +400,7 @@ pub fn prepare(
     tx.execute("UPDATE contests SET plan_id=?,plan_json=?,expires_at=?,pending_request_json=? WHERE contest_id=?",params![plan.plan_id.to_string(),serde_json::to_string(&plan)?,plan.expires_at.to_rfc3339(),json!({"input":input,"preconfirmed":a.preconfirmed,"max":a.daily_max}).to_string(),contest.to_string()])?;
     if priced.reserved_micros
         > a.daily_max
-            .saturating_sub(daily.spent_micros + daily.reserved_micros)
+            .saturating_sub(daily.spent_micros.saturating_add(daily.reserved_micros))
     {
         let mut state = s;
         advance(
@@ -455,7 +452,7 @@ pub fn resolve(
     }
     let expired = g.accepted_at >= plan.expires_at;
     let version = state.state_version;
-    state.state_version += 1;
+    state.state_version = state.state_version.saturating_add(1);
     if cancel || expired {
         state.state = BassAckwardsPrdStatus::Stopped;
         state.terminal_reason =
@@ -575,10 +572,10 @@ fn projection(
                 let Target::Member(nick) = target else {
                     return Err(invalid());
                 };
-                let lens = script::lens(&setup.rotation, nick);
+                let lens = script::lens(&setup.rotation, nick)?;
                 data["lens"] = lens.into();
                 if lens == "READBACK" {
-                    let mi = script::readback(&setup.rotation, nick, d.milestones.len());
+                    let mi = script::readback(&setup.rotation, nick, d.milestones.len())?;
                     data["milestone"] =
                         json!({"display":format!("M{}",mi+1),"title":d.milestones[mi].title});
                 }
@@ -720,7 +717,7 @@ fn allocate(
             round: None,
             replay: None,
             case_id: case,
-            prompt_ref: Some(setup.prompt_refs[name].clone()),
+            prompt_ref: Some((*setup.prompt_refs.get(name).ok_or_else(|| squad_store::StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Saved run references missing model, prompt, or score data; start a new run"))?).clone()),
             max_output_tokens: Some(visible),
             contest_id: Some(s.contest_id),
             step_id: Some(step),
@@ -829,7 +826,7 @@ fn allocate(
     }
     let mut next = s.clone();
     next.step_id = Some(step);
-    next.state_version += 1;
+    next.state_version = next.state_version.saturating_add(1);
     save(tx, g, id, &next, Some(s.state_version))
 }
 fn binding_context(db: &Connection, model: &Text) -> Result<u32> {
@@ -1091,7 +1088,7 @@ pub fn drive_move(
                     group.text = original.into();
                 }
             }
-            let frozen = script::freeze(&grouping, &items);
+            let frozen = script::freeze(&grouping, &items)?;
             store::put(tx, s.contest_id, "grouping", &grouping)?;
             store::put(tx, s.contest_id, "done", &frozen)?;
             artifact(tx, g, id, &s, "definition", serde_json::to_value(&frozen)?)?;
@@ -1276,7 +1273,7 @@ fn enter_human(
     let version = s.state_version;
     s.step_id = None;
     empty_step(tx, g, id, s, 9)?;
-    s.state_version += 1;
+    s.state_version = s.state_version.saturating_add(1);
     save(tx, g, id, s, Some(version))?;
     let d = document(tx, s.contest_id)?;
     let checks = script::checks(&d, &done(tx, s.contest_id)?);
@@ -1297,7 +1294,7 @@ fn enter_human(
         &parser::PendingHuman {
             contest_id: s.contest_id,
             kind: ContestKind::BassAckwardsPrd,
-            state_version: s.state_version + 1,
+            state_version: s.state_version.saturating_add(1),
             step_id: s.step_id.ok_or_else(invalid)?,
             prompt,
             items: vec![],
@@ -1332,7 +1329,7 @@ pub fn human_answered(
     let mut s = store::state(tx, p.contest_id)?;
     let version = s.state_version;
     s.step_id = None;
-    s.state_version += 1;
+    s.state_version = s.state_version.saturating_add(1);
     save(tx, g, id, &s, Some(version))
 }
 pub fn stop(
@@ -1487,15 +1484,15 @@ fn release_skipped(tx: &Connection, contest: ContestId, kind: &WorkKind) -> Resu
         [&reservation],
         |r| Ok((r.get(0)?, r.get(1)?)),
     )?;
-    let release = (share * 3).min(remaining);
+    if share < 0 || remaining < 0 {
+        return Err(invalid());
+    }
+    let release = super::bounds::reservation_cost(share, 1, 3)?.min(remaining);
     tx.execute(
         "UPDATE reservations SET amount_micros=amount_micros-? WHERE reservation_id=?",
         params![release, reservation],
     )?;
-    tx.execute(
-        "UPDATE spend_daily SET reserved_micros=reserved_micros-? WHERE day=?",
-        params![release, day],
-    )?;
+    squad_store::accounting::release_daily(tx, &day, release)?;
     Ok(())
 }
 
@@ -1505,6 +1502,6 @@ fn mint_committed(
     doc: &mut BassAckwardsPrdDocument,
 ) -> Result<()> {
     let mut counter: u64 = store::optional(tx, contest, "key_counter")?.unwrap_or(0);
-    script::mint_keys_after(doc, &mut counter);
+    script::mint_keys_after(doc, &mut counter)?;
     store::put(tx, contest, "key_counter", &counter)
 }

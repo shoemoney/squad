@@ -152,7 +152,7 @@ async fn execute<R: RoomApi>(
                 let name = serde_json::to_value(scope).expect("scope serializes");
                 let filename = contest_id.map_or_else(
                     || "squad-room.md".to_owned(),
-                    |id| format!("squad-{}-{id}.md", name.as_str().unwrap()),
+                    |id| format!("squad-{}-{id}.md", name.as_str().unwrap_or("contest")),
                 );
                 let path = std::env::current_dir().map_err(io_error)?.join(&filename);
                 std::fs::write(&path, markdown).map_err(io_error)?;

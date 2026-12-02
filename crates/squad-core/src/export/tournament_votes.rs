@@ -20,7 +20,7 @@ pub fn participation(p: &TournamentPeerRound) -> String {
     let coverage = if counts.len() == 1 {
         format!(
             "Each entry received {} score{}; voters never score themselves.",
-            counts.first().unwrap(),
+            counts.first().copied().unwrap_or(0),
             if counts.first() == Some(&1) { "" } else { "s" }
         )
     } else {

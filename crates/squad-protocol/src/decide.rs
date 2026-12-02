@@ -43,7 +43,7 @@ pub struct DecideState {
 impl DecideState {
     pub fn validate(&self) -> ValidationResult {
         ensure(
-            self.state_version > 0 && unique(&self.artifact_event_ids),
+            (1..=i64::MAX as u64).contains(&self.state_version) && unique(&self.artifact_event_ids),
             "invalid decide state",
         )?;
         ensure(

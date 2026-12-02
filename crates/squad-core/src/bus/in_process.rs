@@ -16,7 +16,17 @@ pub struct InProcessBus {
     mailboxes: Mailboxes,
 }
 impl InProcessBus {
-    pub fn start(mut router: Router) -> Self {
+    pub fn start(mut router: Router) -> squad_store::Result<Self> {
+        let unavailable = |error: std::io::Error| {
+            squad_store::StoreError::DomainOwned(
+                ErrorCode::UNAVAILABLE,
+                format!("Cannot start the room router: {error}"),
+            )
+        };
+        let timer = tokio::runtime::Builder::new_current_thread()
+            .enable_time()
+            .build()
+            .map_err(unavailable)?;
         let (sender, mut receiver) = mpsc::channel::<Ingress>(constants::INGRESS_CAPACITY);
         let (feed, _) = broadcast::channel(constants::FEED_CAPACITY);
         let mailboxes: Mailboxes = Arc::new(Mutex::new(Vec::new()));
@@ -28,10 +38,6 @@ impl InProcessBus {
         std::thread::Builder::new()
             .name("squad-router".into())
             .spawn(move || {
-                let timer = tokio::runtime::Builder::new_current_thread()
-                    .enable_time()
-                    .build()
-                    .expect("router timer");
                 loop {
                     let ingress = match timer.block_on(async {
                         tokio::time::timeout(std::time::Duration::from_secs(1), receiver.recv())
@@ -51,8 +57,10 @@ impl InProcessBus {
                                         }
                                     }
                                     if changed {
-                                        for (_, sender) in
-                                            mailboxes.lock().expect("mailbox lock").iter()
+                                        for (_, sender) in mailboxes
+                                            .lock()
+                                            .unwrap_or_else(std::sync::PoisonError::into_inner)
+                                            .iter()
                                         {
                                             let _ = sender.try_send(Wakeup);
                                         }
@@ -104,7 +112,9 @@ impl InProcessBus {
                                 let _ = feed.send(item);
                             }
                             if notify {
-                                let boxes = mailboxes.lock().expect("mailbox lock");
+                                let boxes = mailboxes
+                                    .lock()
+                                    .unwrap_or_else(std::sync::PoisonError::into_inner);
                                 for (key, sender) in boxes.iter() {
                                     let result = sender.try_send(Wakeup);
                                     super::diagnostics::mailbox(key, result.is_err());
@@ -120,12 +130,15 @@ impl InProcessBus {
                     }
                 }
             })
-            .expect("router thread");
-        bus
+            .map_err(unavailable)?;
+        Ok(bus)
     }
     pub fn register(&self, key: ExecutorKey) -> mpsc::Receiver<Wakeup> {
         let (sender, receiver) = mpsc::channel(constants::MAILBOX_CAPACITY);
-        let mut boxes = self.mailboxes.lock().expect("mailbox lock");
+        let mut boxes = self
+            .mailboxes
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         boxes.retain(|(old, _)| *old != key);
         boxes.push((key, sender));
         receiver
@@ -164,7 +177,10 @@ impl Bus for InProcessBus {
         self.feed.subscribe()
     }
     fn wake_mailbox(&self, key: &ExecutorKey) {
-        let boxes = self.mailboxes.lock().expect("mailbox lock");
+        let boxes = self
+            .mailboxes
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         if let Some((_, sender)) = boxes.iter().find(|(k, _)| k == key) {
             let result = sender.try_send(Wakeup);
             super::diagnostics::mailbox(key, result.is_err());

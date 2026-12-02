@@ -326,6 +326,12 @@ pub(crate) fn try_next(
             |r| r.get(0),
         )?;
         let mut replacement_meta: serde_json::Value = serde_json::from_str(&replacement_meta)?;
+        if !replacement_meta.is_object() {
+            return Err(StoreError::Domain(
+                ErrorCode::INVALID_REFERENCE,
+                "Saved work metadata is damaged; start a new run",
+            ));
+        }
         replacement_meta["failedModels"] = serde_json::json!(tried);
         replacement_meta["fallbackBudgetMicros"] = serde_json::json!(fallback_budget);
         if let Some(data) = fallback_data {
@@ -385,7 +391,7 @@ pub(crate) fn try_next(
 }
 
 fn recently_failed(db: &rusqlite::Connection, model: &str, now: DateTime) -> Result<bool> {
-    Ok(db.query_row("SELECT EXISTS(SELECT 1 FROM attempts WHERE model=? AND outcome='failed' AND COALESCE(ended_at,started_at)>?)",params![model,(now-chrono::Duration::minutes(5)).to_rfc3339()],|r|r.get(0))?)
+    Ok(db.query_row("SELECT EXISTS(SELECT 1 FROM attempts WHERE model=? AND outcome='failed' AND COALESCE(ended_at,started_at)>?)",params![model,now.checked_sub_signed(chrono::Duration::minutes(5)).ok_or_else(|| StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Stored failure timestamp overflow"))?.to_rfc3339()],|r|r.get(0))?)
 }
 #[cfg(test)]
 mod tests {

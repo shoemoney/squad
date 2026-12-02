@@ -565,7 +565,7 @@
   },
   {
     "key": "mcp/modes/1616f31f132d65a7",
-    "state": "mcp/modes/332",
+    "state": "mcp/modes/334",
     "cause": "Invalid member nickname.",
     "sites": 1
   },
@@ -583,13 +583,13 @@
   },
   {
     "key": "mcp/modes/2d14735f09c48890",
-    "state": "mcp/modes/649",
+    "state": "mcp/modes/651",
     "cause": "Configuration unavailable.",
     "sites": 2
   },
   {
     "key": "mcp/modes/4709dd808a3a9b39",
-    "state": "mcp/modes/639",
+    "state": "mcp/modes/641",
     "cause": "Report directory resolves outside working directory.",
     "sites": 1
   },
@@ -601,25 +601,25 @@
   },
   {
     "key": "mcp/modes/4fd7bab0537a0dbf",
-    "state": "mcp/modes/636",
+    "state": "mcp/modes/638",
     "cause": "Cannot resolve report directory.",
     "sites": 1
   },
   {
     "key": "mcp/modes/5ae37a6fe617dd55",
-    "state": "mcp/modes/658",
+    "state": "mcp/modes/660",
     "cause": "Cannot save report; check directory permissions.",
     "sites": 1
   },
   {
     "key": "mcp/modes/682200d6068f758d",
-    "state": "mcp/modes/683",
+    "state": "mcp/modes/685",
     "cause": "Cannot encode redacted result.",
     "sites": 1
   },
   {
     "key": "mcp/modes/6850c9f970c6f3fb",
-    "state": "mcp/modes/630",
+    "state": "mcp/modes/632",
     "cause": "Cannot create squad-mcp-reports; check directory permissions and retry.",
     "sites": 1
   },
@@ -631,13 +631,19 @@
   },
   {
     "key": "mcp/modes/776f33873e388fcb",
-    "state": "mcp/modes/604",
+    "state": "mcp/modes/606",
     "cause": "Could not export report.",
     "sites": 1
   },
   {
+    "key": "mcp/modes/7861fdc9cdb26b3f",
+    "state": "mcp/modes/786",
+    "cause": "Could not export report. Saved Forge report has invalid skipped entries.",
+    "sites": 1
+  },
+  {
     "key": "mcp/modes/799e48e1a0b144e0",
-    "state": "mcp/modes/665",
+    "state": "mcp/modes/667",
     "cause": "Could not finish saving report.",
     "sites": 1
   },
@@ -649,37 +655,37 @@
   },
   {
     "key": "mcp/modes/8dc4b5c0f394f0f9",
-    "state": "mcp/modes/364",
+    "state": "mcp/modes/366",
     "cause": "{} eligible selected members; {min} distinct configured members required.",
     "sites": 1
   },
   {
     "key": "mcp/modes/a22fc065a894fce2",
-    "state": "mcp/modes/513",
+    "state": "mcp/modes/515",
     "cause": "Cancelled; unstarted reservations released. Already started provider calls may remain billable.",
     "sites": 1
   },
   {
     "key": "mcp/modes/a3b574ff85eaa9be",
-    "state": "mcp/modes/304",
+    "state": "mcp/modes/306",
     "cause": "max_usd must be finite and at least 0 USD.",
     "sites": 1
   },
   {
     "key": "mcp/modes/b35d3d936b8a07f7",
-    "state": "mcp/modes/445",
+    "state": "mcp/modes/447",
     "cause": "Cancelled before admission; 0 calls started.",
     "sites": 1
   },
   {
     "key": "mcp/modes/bb3accf58105098f",
-    "state": "mcp/modes/457",
+    "state": "mcp/modes/459",
     "cause": "Expected a preview before dispatch (0 USD authorized).",
     "sites": 1
   },
   {
     "key": "mcp/modes/c17e9d64f869e292",
-    "state": "mcp/modes/292",
+    "state": "mcp/modes/294",
     "cause": "Working directory is unavailable.",
     "sites": 1
   },
@@ -691,19 +697,19 @@
   },
   {
     "key": "mcp/modes/cb51b53d9d69a395",
-    "state": "mcp/modes/347",
+    "state": "mcp/modes/349",
     "cause": "max_usd is absent (0 USD authorized); {} selected members have paid, unknown or unavailable pricing.",
     "sites": 1
   },
   {
     "key": "mcp/modes/d393dca69ef03524",
-    "state": "mcp/modes/313",
+    "state": "mcp/modes/315",
     "cause": "Nancy accepts 1 to 5 rounds; Grill accepts 1 to 10 (default 3); other modes determine their own steps.",
     "sites": 1
   },
   {
     "key": "mcp/modes/d743f86618acb04d",
-    "state": "mcp/modes/417",
+    "state": "mcp/modes/419",
     "cause": "Material exceeds the room input limit.",
     "sites": 1
   },
@@ -715,13 +721,19 @@
   },
   {
     "key": "mcp/modes/ea98368d108b670c",
-    "state": "mcp/modes/384",
+    "state": "mcp/modes/386",
     "cause": "max_usd is absent (0 USD authorized), but this mode's judge/fallback judge is paid or has unknown pricing.",
     "sites": 1
   },
   {
+    "key": "mcp/modes/f581d53b82696611",
+    "state": "mcp/modes/821",
+    "cause": "Could not export report. Saved contest warnings must be an array.",
+    "sites": 1
+  },
+  {
     "key": "mcp/modes/f86c77aef74855cb",
-    "state": "mcp/modes/484",
+    "state": "mcp/modes/486",
     "cause": "Bounded cost {bound:.6} USD exceeds authorized max_usd {:.6} USD, or call was cancelled. 0 provider calls started.",
     "sites": 1
   },
@@ -793,19 +805,19 @@
   },
   {
     "key": "mcp/tasks/3706d4bf21097b5b",
-    "state": "mcp/tasks/90",
+    "state": "mcp/tasks/93",
     "cause": "Session task limit reached",
     "sites": 1
   },
   {
     "key": "mcp/tasks/a29015f9bacfc2b1",
-    "state": "mcp/tasks/73",
+    "state": "mcp/tasks/76",
     "cause": "Session already has 16 running tasks",
     "sites": 1
   },
   {
     "key": "mcp/tasks/ee01637eb1cf159f",
-    "state": "mcp/tasks/115",
+    "state": "mcp/tasks/121",
     "cause": "Unknown or expired task",
     "sites": 1
   },
@@ -2845,7 +2857,7 @@
   },
   {
     "key": "setup/wizard/102718789218e5e3",
-    "state": "setup/wizard/959/Cannot draw model picker.",
+    "state": "setup/wizard/997/Cannot draw model picker.",
     "cause": "Cannot draw model picker.",
     "sites": 1
   },
@@ -2869,19 +2881,19 @@
   },
   {
     "key": "setup/wizard/2ca9522a04820dd3",
-    "state": "setup/wizard/907/Cannot read price-check input.",
+    "state": "setup/wizard/935/Cannot read price-check input.",
     "cause": "Cannot read price-check input.",
     "sites": 1
   },
   {
     "key": "setup/wizard/2d2741b634dd8fe9",
-    "state": "setup/wizard/666/Cannot draw setup.",
+    "state": "setup/wizard/693/Cannot draw setup.",
     "cause": "Cannot draw setup.",
     "sites": 5
   },
   {
     "key": "setup/wizard/2f8a22d85bc1667c",
-    "state": "setup/wizard/762/No free models available; retr",
+    "state": "setup/wizard/789/No free models available; retr",
     "cause": "No free models available; retry catalog update.",
     "sites": 1
   },
@@ -2905,13 +2917,13 @@
   },
   {
     "key": "setup/wizard/45adf09cfab35da7",
-    "state": "setup/wizard/231/Cannot draw setup choices.",
+    "state": "setup/wizard/233/Cannot draw setup choices.",
     "cause": "Cannot draw setup choices.",
     "sites": 1
   },
   {
     "key": "setup/wizard/4bcff3e260eafabd",
-    "state": "setup/wizard/669/Cannot read setup input.",
+    "state": "setup/wizard/696/Cannot read setup input.",
     "cause": "Cannot read setup input.",
     "sites": 4
   },
@@ -2935,37 +2947,37 @@
   },
   {
     "key": "setup/wizard/6555307454610583",
-    "state": "setup/wizard/1297/Existing settings need repair.",
+    "state": "setup/wizard/1335/Existing settings need repair.",
     "cause": "Existing settings need repair. Run squad setup --env-file with a new writable file path.",
     "sites": 1
   },
   {
     "key": "setup/wizard/668c1c0fa82f4509",
-    "state": "setup/wizard/234/Cannot read setup choices.",
+    "state": "setup/wizard/236/Cannot read setup choices.",
     "cause": "Cannot read setup choices.",
     "sites": 1
   },
   {
     "key": "setup/wizard/66f732d739a6098e",
-    "state": "setup/wizard/962/Cannot read picker input.",
+    "state": "setup/wizard/1000/Cannot read picker input.",
     "cause": "Cannot read picker input.",
     "sites": 1
   },
   {
     "key": "setup/wizard/798e2d29ceb3a2da",
-    "state": "setup/wizard/1268/Cannot read existing settings;",
+    "state": "setup/wizard/1306/Cannot read existing settings;",
     "cause": "Cannot read existing settings; choose a new --env-file for setup.",
     "sites": 1
   },
   {
     "key": "setup/wizard/7d490bafb69a4ffa",
-    "state": "setup/wizard/731/Cannot draw catalog update.",
+    "state": "setup/wizard/758/Cannot draw catalog update.",
     "cause": "Cannot draw catalog update.",
     "sites": 1
   },
   {
     "key": "setup/wizard/89c24d0123c0d7a7",
-    "state": "setup/wizard/838/Cannot read scan input.",
+    "state": "setup/wizard/866/Cannot read scan input.",
     "cause": "Cannot read scan input.",
     "sites": 1
   },
@@ -2983,7 +2995,7 @@
   },
   {
     "key": "setup/wizard/9d2e55957307db16",
-    "state": "setup/wizard/769/Invalid candidate nick.",
+    "state": "setup/wizard/796/Invalid candidate nick.",
     "cause": "Invalid candidate nick.",
     "sites": 1
   },
@@ -3001,7 +3013,7 @@
   },
   {
     "key": "setup/wizard/bdc9f43a66eb0ec1",
-    "state": "setup/wizard/366/Cannot start setup terminal.",
+    "state": "setup/wizard/368/Cannot start setup terminal.",
     "cause": "Cannot start setup terminal.",
     "sites": 1
   },
@@ -3013,13 +3025,13 @@
   },
   {
     "key": "setup/wizard/d1f583c202b3d906",
-    "state": "setup/wizard/370/Cannot start setup screen.",
+    "state": "setup/wizard/372/Cannot start setup screen.",
     "cause": "Cannot start setup screen.",
     "sites": 1
   },
   {
     "key": "setup/wizard/e66af207b24a6737",
-    "state": "setup/wizard/1295/Cannot prepare existing settin",
+    "state": "setup/wizard/1333/Cannot prepare existing settin",
     "cause": "Cannot prepare existing settings privately.",
     "sites": 1
   },
@@ -3031,7 +3043,7 @@
   },
   {
     "key": "setup/wizard/f621f36efdab5397",
-    "state": "setup/wizard/827/Cannot draw setup scan.",
+    "state": "setup/wizard/855/Cannot draw setup scan.",
     "cause": "Cannot draw setup scan.",
     "sites": 1
   },
@@ -3043,7 +3055,7 @@
   },
   {
     "key": "setup/wizard/ff6b4ac4daedbdab",
-    "state": "setup/wizard/742/Cannot read catalog input.",
+    "state": "setup/wizard/769/Cannot read catalog input.",
     "cause": "Cannot read catalog input.",
     "sites": 1
   },
@@ -3487,283 +3499,283 @@
   },
   {
     "key": "terminal-call/bass_ackwards_prd/daily_max_reached",
-    "state": "terminal-call/bass_ackwards_prd/360/daily_max_reached",
+    "state": "terminal-call/bass_ackwards_prd/357/daily_max_reached",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/bass_ackwards_prd/insufficient_done",
-    "state": "terminal-call/bass_ackwards_prd/1004/insufficient_done",
+    "state": "terminal-call/bass_ackwards_prd/1001/insufficient_done",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/bass_ackwards_prd/insufficient_trees",
-    "state": "terminal-call/bass_ackwards_prd/1057/insufficient_trees",
+    "state": "terminal-call/bass_ackwards_prd/1054/insufficient_trees",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/bass_ackwards_prd/judge_failed",
-    "state": "terminal-call/bass_ackwards_prd/994/judge_failed",
+    "state": "terminal-call/bass_ackwards_prd/991/judge_failed",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/bass_ackwards_prd/no_shared_done",
-    "state": "terminal-call/bass_ackwards_prd/1050/no_shared_done",
+    "state": "terminal-call/bass_ackwards_prd/1047/no_shared_done",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/bass_ackwards_prd/stopped",
-    "state": "terminal-call/bass_ackwards_prd/1296/stopped",
+    "state": "terminal-call/bass_ackwards_prd/1293/stopped",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/debugging/insufficient_hypotheses",
-    "state": "terminal-call/debugging/852/insufficient_hypotheses",
+    "state": "terminal-call/debugging/849/insufficient_hypotheses",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/debugging/judge_failed",
-    "state": "terminal-call/debugging/778/judge_failed",
+    "state": "terminal-call/debugging/775/judge_failed",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/debugging/stopped",
-    "state": "terminal-call/debugging/513/stopped",
+    "state": "terminal-call/debugging/510/stopped",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/forecast/complete",
-    "state": "terminal-call/forecast/574/complete",
+    "state": "terminal-call/forecast/571/complete",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/forecast/insufficient_forecasts",
-    "state": "terminal-call/forecast/678/insufficient_forecasts",
+    "state": "terminal-call/forecast/675/insufficient_forecasts",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/forecast/judge_failed",
-    "state": "terminal-call/forecast/636/judge_failed",
+    "state": "terminal-call/forecast/633/judge_failed",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/forecast/not_forecastable",
-    "state": "terminal-call/forecast/657/not_forecastable",
+    "state": "terminal-call/forecast/654/not_forecastable",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/forecast/stopped",
-    "state": "terminal-call/forecast/1067/stopped",
+    "state": "terminal-call/forecast/1064/stopped",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/forge/insufficient_ballots",
-    "state": "terminal-call/forge/637/insufficient_ballots",
+    "state": "terminal-call/forge/634/insufficient_ballots",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/forge/insufficient_drafts",
-    "state": "terminal-call/forge/630/insufficient_drafts",
+    "state": "terminal-call/forge/627/insufficient_drafts",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/forge/judge_failed",
-    "state": "terminal-call/forge/656/judge_failed",
+    "state": "terminal-call/forge/653/judge_failed",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/negotiate/insufficient_maps",
-    "state": "terminal-call/negotiate/658/insufficient_maps",
+    "state": "terminal-call/negotiate/655/insufficient_maps",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/negotiate/judge_failed",
-    "state": "terminal-call/negotiate/736/judge_failed",
+    "state": "terminal-call/negotiate/733/judge_failed",
     "cause": "",
     "sites": 2
   },
   {
     "key": "terminal-call/rank/daily_max_reached",
-    "state": "terminal-call/rank/572/daily_max_reached",
+    "state": "terminal-call/rank/569/daily_max_reached",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/rank/insufficient_comparisons",
-    "state": "terminal-call/rank/602/insufficient_comparisons",
+    "state": "terminal-call/rank/599/insufficient_comparisons",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/rank/judge_failed",
-    "state": "terminal-call/rank/671/judge_failed",
+    "state": "terminal-call/rank/668/judge_failed",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/rank/ranked",
-    "state": "terminal-call/rank/625/ranked",
+    "state": "terminal-call/rank/622/ranked",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/rank/stopped",
-    "state": "terminal-call/rank/457/stopped",
+    "state": "terminal-call/rank/454/stopped",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/readback/converged",
-    "state": "terminal-call/readback/797/converged",
+    "state": "terminal-call/readback/794/converged",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/readback/insufficient_readings",
-    "state": "terminal-call/readback/769/insufficient_readings",
+    "state": "terminal-call/readback/766/insufficient_readings",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/readback/judge_attempts_exhausted",
-    "state": "terminal-call/readback/709/judge_attempts_exhausted",
+    "state": "terminal-call/readback/706/judge_attempts_exhausted",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/readback/no_readings_chosen",
-    "state": "terminal-call/readback/668/no_readings_chosen",
+    "state": "terminal-call/readback/665/no_readings_chosen",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/readback/rounds_complete",
-    "state": "terminal-call/readback/821/rounds_complete",
+    "state": "terminal-call/readback/818/rounds_complete",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/readback/stopped",
-    "state": "terminal-call/readback/528/stopped",
+    "state": "terminal-call/readback/525/stopped",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/trace/complete",
-    "state": "terminal-call/trace/633/complete",
+    "state": "terminal-call/trace/630/complete",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/trace/empty_claims",
-    "state": "terminal-call/trace/815/empty_claims",
+    "state": "terminal-call/trace/812/empty_claims",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/trace/insufficient_extractions",
-    "state": "terminal-call/trace/774/insufficient_extractions",
+    "state": "terminal-call/trace/771/insufficient_extractions",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/trace/judge_failed",
-    "state": "terminal-call/trace/703/judge_failed",
+    "state": "terminal-call/trace/700/judge_failed",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/trace/stopped",
-    "state": "terminal-call/trace/508/stopped",
+    "state": "terminal-call/trace/505/stopped",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/tune/daily_max_reached",
-    "state": "terminal-call/tune/723/daily_max_reached",
+    "state": "terminal-call/tune/737/daily_max_reached",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/tune/holdout_unavailable",
-    "state": "terminal-call/tune/1443/holdout_unavailable",
+    "state": "terminal-call/tune/1498/holdout_unavailable",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/tune/insufficient_cases",
-    "state": "terminal-call/tune/1443/insufficient_cases",
+    "state": "terminal-call/tune/1498/insufficient_cases",
     "cause": "",
     "sites": 3
   },
   {
     "key": "terminal-call/tune/judge_failed",
-    "state": "terminal-call/tune/920/judge_failed",
+    "state": "terminal-call/tune/956/judge_failed",
     "cause": "",
     "sites": 2
   },
   {
     "key": "terminal/bass_ackwards_prd/cancelled",
-    "state": "terminal/bass_ackwards_prd/412/cancelled",
+    "state": "terminal/bass_ackwards_prd/409/cancelled",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/bass_ackwards_prd/dynamic reason (inspect assignment)",
-    "state": "terminal/bass_ackwards_prd/71/dynamic reason (inspect assignment)",
+    "state": "terminal/bass_ackwards_prd/68/dynamic reason (inspect assignment)",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/bass_ackwards_prd/expired",
-    "state": "terminal/bass_ackwards_prd/412/expired",
+    "state": "terminal/bass_ackwards_prd/409/expired",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/blow_it_up/insufficient_attacks",
-    "state": "terminal/blow_it_up/923/insufficient_attacks",
+    "state": "terminal/blow_it_up/927/insufficient_attacks",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/blow_it_up/preflight_expired",
-    "state": "terminal/blow_it_up/369/preflight_expired",
+    "state": "terminal/blow_it_up/373/preflight_expired",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/blow_it_up/reported",
-    "state": "terminal/blow_it_up/1067/reported",
+    "state": "terminal/blow_it_up/1071/reported",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/blow_it_up/reported_unruled",
-    "state": "terminal/blow_it_up/1067/reported_unruled",
+    "state": "terminal/blow_it_up/1071/reported_unruled",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/blow_it_up/stopped",
-    "state": "terminal/blow_it_up/707/stopped",
+    "state": "terminal/blow_it_up/711/stopped",
     "cause": "",
     "sites": 2
   },
@@ -3781,7 +3793,7 @@
   },
   {
     "key": "terminal/census/dynamic reason (inspect assignment)",
-    "state": "terminal/census/713/dynamic reason (inspect assignment)",
+    "state": "terminal/census/710/dynamic reason (inspect assignment)",
     "cause": "",
     "sites": 1
   },
@@ -3793,31 +3805,31 @@
   },
   {
     "key": "terminal/census/failed",
-    "state": "terminal/census/1429/failed",
+    "state": "terminal/census/1432/failed",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/census/judge_attempts_exhausted",
-    "state": "terminal/census/753/judge_attempts_exhausted",
+    "state": "terminal/census/750/judge_attempts_exhausted",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/census/no_hunts",
-    "state": "terminal/census/804/no_hunts",
+    "state": "terminal/census/801/no_hunts",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/census/no_ratings",
-    "state": "terminal/census/975/no_ratings",
+    "state": "terminal/census/972/no_ratings",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/census/stopped",
-    "state": "terminal/census/1429/stopped",
+    "state": "terminal/census/1432/stopped",
     "cause": "",
     "sites": 1
   },
@@ -3829,223 +3841,223 @@
   },
   {
     "key": "terminal/debugging/cancelled",
-    "state": "terminal/debugging/396/cancelled",
+    "state": "terminal/debugging/393/cancelled",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/debugging/daily_max_reached",
-    "state": "terminal/debugging/355/daily_max_reached",
+    "state": "terminal/debugging/352/daily_max_reached",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/debugging/dynamic reason (inspect assignment)",
-    "state": "terminal/debugging/602/dynamic reason (inspect assignment)",
+    "state": "terminal/debugging/599/dynamic reason (inspect assignment)",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/debugging/expired",
-    "state": "terminal/debugging/396/expired",
+    "state": "terminal/debugging/393/expired",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/decide/cancelled",
-    "state": "terminal/decide/376/cancelled",
+    "state": "terminal/decide/373/cancelled",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/decide/complete",
-    "state": "terminal/decide/901/complete",
+    "state": "terminal/decide/903/complete",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/decide/daily_max_reached",
-    "state": "terminal/decide/320/daily_max_reached",
+    "state": "terminal/decide/317/daily_max_reached",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/decide/dynamic reason (inspect assignment)",
-    "state": "terminal/decide/979/dynamic reason (inspect assignment)",
+    "state": "terminal/decide/981/dynamic reason (inspect assignment)",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/decide/expired",
-    "state": "terminal/decide/376/expired",
+    "state": "terminal/decide/373/expired",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/decide/judge_failed",
-    "state": "terminal/decide/969/judge_failed",
+    "state": "terminal/decide/971/judge_failed",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/decide/no_shared_rubric",
-    "state": "terminal/decide/1033/no_shared_rubric",
+    "state": "terminal/decide/1052/no_shared_rubric",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/decide/stopped",
-    "state": "terminal/decide/437/stopped",
+    "state": "terminal/decide/434/stopped",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/forecast/cancelled",
-    "state": "terminal/forecast/342/cancelled",
+    "state": "terminal/forecast/339/cancelled",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/forecast/daily_max_reached",
-    "state": "terminal/forecast/285/daily_max_reached",
+    "state": "terminal/forecast/282/daily_max_reached",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/forecast/dynamic reason (inspect assignment)",
-    "state": "terminal/forecast/451/dynamic reason (inspect assignment)",
+    "state": "terminal/forecast/448/dynamic reason (inspect assignment)",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/forecast/expired",
-    "state": "terminal/forecast/342/expired",
+    "state": "terminal/forecast/339/expired",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/forge/cancelled",
-    "state": "terminal/forge/366/cancelled",
+    "state": "terminal/forge/363/cancelled",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/forge/daily_max_reached",
-    "state": "terminal/forge/310/daily_max_reached",
+    "state": "terminal/forge/307/daily_max_reached",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/forge/dynamic reason (inspect assignment)",
-    "state": "terminal/forge/537/dynamic reason (inspect assignment)",
+    "state": "terminal/forge/534/dynamic reason (inspect assignment)",
     "cause": "",
     "sites": 2
   },
   {
     "key": "terminal/forge/expired",
-    "state": "terminal/forge/366/expired",
+    "state": "terminal/forge/363/expired",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/forge/stopped",
-    "state": "terminal/forge/434/stopped",
+    "state": "terminal/forge/431/stopped",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/negative_nancy/dynamic reason (inspect assignment)",
-    "state": "terminal/negative_nancy/687/dynamic reason (inspect assignment)",
+    "state": "terminal/negative_nancy/693/dynamic reason (inspect assignment)",
     "cause": "",
     "sites": 4
   },
   {
     "key": "terminal/negotiate/cancelled",
-    "state": "terminal/negotiate/370/cancelled",
+    "state": "terminal/negotiate/367/cancelled",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/negotiate/daily_max_reached",
-    "state": "terminal/negotiate/314/daily_max_reached",
+    "state": "terminal/negotiate/311/daily_max_reached",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/negotiate/dynamic reason (inspect assignment)",
-    "state": "terminal/negotiate/519/dynamic reason (inspect assignment)",
+    "state": "terminal/negotiate/516/dynamic reason (inspect assignment)",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/negotiate/expired",
-    "state": "terminal/negotiate/370/expired",
+    "state": "terminal/negotiate/367/expired",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/negotiate/rehearsed",
-    "state": "terminal/negotiate/562/rehearsed",
+    "state": "terminal/negotiate/559/rehearsed",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/negotiate/stopped",
-    "state": "terminal/negotiate/441/stopped",
+    "state": "terminal/negotiate/438/stopped",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/probe/dynamic reason (inspect assignment)",
-    "state": "terminal/probe/877/dynamic reason (inspect assignment)",
+    "state": "terminal/probe/880/dynamic reason (inspect assignment)",
     "cause": "",
     "sites": 2
   },
   {
     "key": "terminal/rank/cancelled",
-    "state": "terminal/rank/309/cancelled",
+    "state": "terminal/rank/306/cancelled",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/rank/daily_max_reached",
-    "state": "terminal/rank/268/daily_max_reached",
+    "state": "terminal/rank/265/daily_max_reached",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/rank/dynamic reason (inspect assignment)",
-    "state": "terminal/rank/544/dynamic reason (inspect assignment)",
+    "state": "terminal/rank/541/dynamic reason (inspect assignment)",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/rank/expired",
-    "state": "terminal/rank/309/expired",
+    "state": "terminal/rank/306/expired",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/readback/cancelled",
-    "state": "terminal/readback/375/cancelled",
+    "state": "terminal/readback/372/cancelled",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/readback/daily_max_reached",
-    "state": "terminal/readback/334/daily_max_reached",
+    "state": "terminal/readback/331/daily_max_reached",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/readback/dynamic reason (inspect assignment)",
-    "state": "terminal/readback/624/dynamic reason (inspect assignment)",
+    "state": "terminal/readback/621/dynamic reason (inspect assignment)",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/readback/expired",
-    "state": "terminal/readback/375/expired",
+    "state": "terminal/readback/372/expired",
     "cause": "",
     "sites": 1
   },
@@ -4063,67 +4075,67 @@
   },
   {
     "key": "terminal/survey/dynamic reason (inspect assignment)",
-    "state": "terminal/survey/718/dynamic reason (inspect assignment)",
+    "state": "terminal/survey/725/dynamic reason (inspect assignment)",
     "cause": "",
     "sites": 3
   },
   {
     "key": "terminal/tournament_jury/dynamic reason (inspect assignment)",
-    "state": "terminal/tournament_jury/496/dynamic reason (inspect assignment)",
+    "state": "terminal/tournament_jury/500/dynamic reason (inspect assignment)",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/tournaments/dynamic reason (inspect assignment)",
-    "state": "terminal/tournaments/833/dynamic reason (inspect assignment)",
+    "state": "terminal/tournaments/830/dynamic reason (inspect assignment)",
     "cause": "",
     "sites": 2
   },
   {
     "key": "terminal/trace/cancelled",
-    "state": "terminal/trace/412/cancelled",
+    "state": "terminal/trace/409/cancelled",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/trace/daily_max_reached",
-    "state": "terminal/trace/371/daily_max_reached",
+    "state": "terminal/trace/368/daily_max_reached",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/trace/dynamic reason (inspect assignment)",
-    "state": "terminal/trace/592/dynamic reason (inspect assignment)",
+    "state": "terminal/trace/589/dynamic reason (inspect assignment)",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/trace/expired",
-    "state": "terminal/trace/412/expired",
+    "state": "terminal/trace/409/expired",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/tune/dynamic reason (inspect assignment)",
-    "state": "terminal/tune/1576/dynamic reason (inspect assignment)",
+    "state": "terminal/tune/1638/dynamic reason (inspect assignment)",
     "cause": "",
     "sites": 2
   },
   {
     "key": "terminal/tune/judge_failed",
-    "state": "terminal/tune/567/judge_failed",
+    "state": "terminal/tune/569/judge_failed",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/tune/plan_expired",
-    "state": "terminal/tune/459/plan_expired",
+    "state": "terminal/tune/461/plan_expired",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/tune/stopped",
-    "state": "terminal/tune/546/stopped",
+    "state": "terminal/tune/548/stopped",
     "cause": "",
     "sites": 2
   }

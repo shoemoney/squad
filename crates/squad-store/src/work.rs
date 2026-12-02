@@ -138,9 +138,16 @@ pub fn insert(
                 (
                     plan.plan_id,
                     plan.estimate.reserved_usd,
-                    plan.settings["reservedCalls"]
-                        .as_u64()
-                        .map(|v| v as u32)
+                    plan.settings
+                        .get("reservedCalls")
+                        .map(|value| {
+                            value
+                                .as_u64()
+                                .and_then(|v| u32::try_from(v).ok())
+                                .filter(|n| *n > 0)
+                                .ok_or_else(|| invalid("Invalid saved Census call count"))
+                        })
+                        .transpose()?
                         .unwrap_or_else(|| setup.reserved_calls()),
                 )
             } else if work.kind.new_mode_kind().is_some() {
@@ -159,7 +166,13 @@ pub fn insert(
                 (
                     p.base.plan_id,
                     p.base.estimate.reserved_usd,
-                    (2..=p.total_rounds + 1).map(|n| 2 * (2 * n + 3)).sum(),
+                    (2..=p
+                        .total_rounds
+                        .checked_add(1)
+                        .filter(|r| *r <= 12)
+                        .ok_or_else(|| invalid("Invalid stored tournament round count"))?)
+                        .try_fold(0u32, |sum, n| sum.checked_add(2 * (2 * n + 3)))
+                        .ok_or_else(|| invalid("Tournament call count overflow"))?,
                 )
             } else {
                 let p: DebatePreflight = serde_json::from_value(value)?;
@@ -167,6 +180,9 @@ pub fn insert(
             };
             let total = crate::accounting::reservation_micros(reserved)
                 .map_err(|_| invalid("Invalid plan reservation"))?;
+            if calls == 0 {
+                return Err(invalid("Missing plan call reservation"));
+            }
             let share = frozen_share.unwrap_or(total / i64::from(calls));
             meta["planId"] = serde_json::json!(plan_id);
             meta["attemptReservationMicros"] = serde_json::json!(share);
@@ -194,10 +210,10 @@ pub fn template(db: &Connection, id: WorkId) -> Result<Option<(Work, ExecutorBin
         .optional()?;
     meta.map(|meta| {
         let value: serde_json::Value = decode(meta)?;
-        Ok((
-            serde_json::from_value(value["work"].clone())?,
-            serde_json::from_value(value["binding"].clone())?,
-        ))
+        let work: Work = serde_json::from_value(value["work"].clone())?;
+        // Recovery must be able to inspect and terminalize an incomplete contract.
+        // ScopedReaders validates executable work immediately before dispatch.
+        Ok((work, serde_json::from_value(value["binding"].clone())?))
     })
     .transpose()
 }

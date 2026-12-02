@@ -195,7 +195,7 @@ async fn spin_until(mut check: impl FnMut() -> bool) {
 #[tokio::test]
 async fn worker_renews_the_same_tournament_lease_beyond_five_minutes() {
     let (f, router, works) = tournament().await;
-    let bus = InProcessBus::start(router);
+    let bus = InProcessBus::start(router).unwrap();
     let mut feed = bus.subscribe();
     let (work, owner) = &works[0];
     let id = work.work_id;

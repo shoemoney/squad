@@ -389,14 +389,17 @@ pub fn barrier_projections(
                     (HistoryRole::User, Some("squad".into()), text.to_string())
                 }
             };
-            projections.push(squad_store::history::attributed(
-                event,
-                ContextId(recipient.to_string()),
-                "debate.turn",
-                role,
-                name,
-                content,
-            ));
+            projections.push(
+                squad_store::history::attributed(
+                    event,
+                    ContextId(recipient.to_string()),
+                    "debate.turn",
+                    role,
+                    name,
+                    content,
+                )
+                .map_err(|_| ErrorCode::INVALID_REFERENCE)?,
+            );
         }
     }
     if state.judge_requested {
@@ -404,24 +407,60 @@ pub fn barrier_projections(
         for (event, turn) in ordered {
             // Retain finish reason, usage and explicit forfeits in case evidence.
             let content = serde_json::to_string(turn).map_err(|_| ErrorCode::INTERNAL_ERROR)?;
-            projections.push(squad_store::history::attributed(
-                event,
-                super::cases::context(case_id),
-                "debate.turn",
-                HistoryRole::User,
-                Some("squad".into()),
-                content,
-            ));
+            projections.push(
+                squad_store::history::attributed(
+                    event,
+                    super::cases::context(case_id),
+                    "debate.turn",
+                    HistoryRole::User,
+                    Some("squad".into()),
+                    content,
+                )
+                .map_err(|_| ErrorCode::INVALID_REFERENCE)?,
+            );
         }
     }
     Ok(projections)
 }
 
-pub fn deadline(work: &Work, started_at: DateTime) -> DateTime {
+pub fn deadline(work: &Work, started_at: DateTime) -> squad_store::Result<DateTime> {
     let ms = match work.kind {
         WorkKind::JudgeRound => constants::ROUND_JUDGE_DEADLINE_MS,
         WorkKind::Judge => constants::FINAL_JUDGE_DEADLINE_MS,
         _ => constants::DEBATE_TURN_DEADLINE_MS,
     };
-    started_at + chrono::Duration::milliseconds(ms as i64)
+    checked_deadline(started_at, ms)
+}
+/// Persisted timestamps and durations may be outside chrono's arithmetic range.
+pub(crate) fn checked_deadline(started_at: DateTime, ms: u64) -> squad_store::Result<DateTime> {
+    let invalid = || {
+        squad_store::StoreError::Domain(
+            ErrorCode::INVALID_REFERENCE,
+            "Saved work deadline is outside the supported time range; start a new run",
+        )
+    };
+    let duration = i64::try_from(ms)
+        .ok()
+        .and_then(chrono::Duration::try_milliseconds)
+        .ok_or_else(invalid)?;
+    started_at.checked_add_signed(duration).ok_or_else(invalid)
+}
+#[cfg(test)]
+mod deadline_bounds_tests {
+    use super::*;
+    #[test]
+    fn zero_adjacent_and_overflow_deadlines_do_not_unwind() {
+        assert_eq!(
+            checked_deadline(DateTime::MAX_UTC, 0).unwrap(),
+            DateTime::MAX_UTC
+        );
+        assert!(
+            checked_deadline(DateTime::MAX_UTC, 1)
+                .unwrap_err()
+                .to_string()
+                .contains("deadline")
+        );
+        assert!(checked_deadline(DateTime::MIN_UTC, 1).is_ok());
+        assert!(checked_deadline(chrono::Utc::now(), u64::MAX).is_err());
+    }
 }

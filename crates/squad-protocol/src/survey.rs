@@ -90,7 +90,7 @@ impl SurveyState {
             )?;
         }
         ensure(
-            self.state_version > 0
+            (1..=i64::MAX as u64).contains(&self.state_version)
                 && self
                     .artifact_event_ids
                     .iter()

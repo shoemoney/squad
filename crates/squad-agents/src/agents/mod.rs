@@ -66,7 +66,7 @@ pub async fn provider_status(
                 fence: grant.fence,
                 epoch: grant.epoch,
                 limits,
-                text: Text::new(text).expect("provider status"),
+                text: Text::diagnostic(text),
             })
             .await,
     )
@@ -233,7 +233,10 @@ pub async fn stream_attempt(
     }
     account.submit(context.submit.as_ref()).await?;
     let authorized_deadline = grant.deadline.map(|deadline| {
-        tokio::time::Instant::now() + (deadline - chrono::Utc::now()).to_std().unwrap_or_default()
+        let now = tokio::time::Instant::now();
+        // An unrepresentable saved deadline expires immediately, through the timeout path.
+        now.checked_add((deadline - chrono::Utc::now()).to_std().unwrap_or_default())
+            .unwrap_or(now)
     });
     let ExecutionPolicy::SingleAttempt(class) = request.policy else {
         unreachable!("attempt policy")
@@ -251,7 +254,7 @@ pub async fn stream_attempt(
     progress_tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
     let mut content = String::new();
     let mut finish = None;
-    let mut chunk_index = 0;
+    let mut chunk_index = 0_u64;
     let mut retry_after = None;
     let mut error = TransportError::Disconnected;
     loop {
@@ -376,7 +379,11 @@ pub async fn stream_attempt(
                         account.submit(context.submit.as_ref()).await?;
                         return Err(error.into());
                     }
-                    chunk_index += 1;
+                    let Some(next) = chunk_index.checked_add(1) else {
+                        error = TransportError::MalformedEvent;
+                        break;
+                    };
+                    chunk_index = next;
                 }
                 content.push_str(&text);
             }
@@ -388,6 +395,8 @@ pub async fn stream_attempt(
                     _ => None,
                 }
             }
+            // This guard proves finish exists through the accounting awaits;
+            // no other task can mutate this local Option.
             StreamEvent::Complete { .. } if finish.is_some() => {
                 account.finish(UsageOutcome::Completed, chrono::Utc::now());
                 account.submit(context.submit.as_ref()).await?;
@@ -565,7 +574,7 @@ pub async fn failed_detail(
                 repair: None,
                 error: ErrorPayload {
                     code,
-                    text: Text::new(text).expect("error code"),
+                    text: Text::diagnostic(text),
                     retryable,
                     related_event_id: Some(grant.work.trigger_event_id),
                     work_id: Some(grant.work.work_id),

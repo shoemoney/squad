@@ -568,7 +568,7 @@ impl squad_core::runtime::contexts::CaseExecutorHook for SharedHook {
 #[test]
 fn shared_case_executor_hook_adapter_constructs_only_case_bound_contexts() {
     let (store, router) = fixture();
-    let bus = squad_core::bus::InProcessBus::start(router);
+    let bus = squad_core::bus::InProcessBus::start(router).unwrap();
     let observed = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
     let mut adapter = squad_core::router::recovery::ScopedCaseExecutors {
         hook: SharedHook(observed.clone()),

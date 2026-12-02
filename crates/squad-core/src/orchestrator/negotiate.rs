@@ -106,8 +106,7 @@ pub fn blind(text: &str, setup: &NegotiateSetup) -> String {
         .map(|t| regex::escape(t.trim_start_matches('~')))
         .collect::<Vec<_>>()
         .join("|");
-    regex::Regex::new(&format!(r"(?i)\b(?:{alternatives})\b"))
-        .expect("escaped tokens")
+    crate::orchestrator::blind::identity_pattern(&format!(r"(?i)\b(?:{alternatives})\b"))
         .replace_all(text, "[redacted]")
         .into_owned()
 }

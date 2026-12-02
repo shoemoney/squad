@@ -34,6 +34,7 @@ pub fn collected_before(
 ) -> squad_store::Result<Vec<RankedReason>> {
     collect_through(db, id, step.saturating_sub(1))
 }
+#[allow(clippy::unwrap_used)] // Generated reason IDs always start with the nonempty literal R.
 fn collect_through(
     db: &rusqlite::Connection,
     id: ContestId,

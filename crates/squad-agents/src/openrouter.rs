@@ -82,6 +82,7 @@ impl DeadlineClass {
 
     /// Once the provider is active, thinking may use the entire call budget.
     pub fn first_output_ms(self) -> u64 {
+        // duration() constructs Duration from a u64 millisecond count, so this is exact.
         self.duration().as_millis() as u64
     }
 
@@ -846,10 +847,10 @@ impl OpenRouterClient {
                 let window_ms = (1_000_u64 << (attempt - 1)).min(30_000);
                 let jitter = Duration::from_millis(rand::random_range(0..=window_ms));
                 let delay = retry_after.unwrap_or_default().max(jitter);
-                let wake = Instant::now() + delay;
-                if wake >= deadline {
+                let wake = Instant::now().checked_add(delay);
+                let Some(wake) = wake.filter(|wake| *wake < deadline) else {
                     yield StreamEvent::AttemptFailed { attempt, error: TransportError::Deadline }; return;
-                }
+                };
                 tokio::select! {
                     biased;
                     _ = cancel.cancelled() => { yield StreamEvent::AttemptFailed { attempt, error: TransportError::Cancelled }; return; },
@@ -1122,6 +1123,45 @@ mod tests {
                 .await,
             Err(TransportError::Cancelled)
         );
+    }
+
+    #[tokio::test]
+    async fn enormous_non_rate_limited_retry_after_returns_a_deadline_error() {
+        use futures::StreamExt;
+        use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
+        let server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .respond_with(
+                ResponseTemplate::new(503).insert_header("retry-after", "18446744073709551615"),
+            )
+            .expect(1)
+            .mount(&server)
+            .await;
+        let client = OpenRouterClient::new(&format!("{}/", server.uri()), "fixture").unwrap();
+        let events = client
+            .stream(
+                ChatRequest {
+                    model: "fixture/model".into(),
+                    messages: vec![],
+                    visible_ceiling: 16,
+                    published_output_limit: 32,
+                    supports_reasoning: false,
+                    reasoning_effort: ReasoningEffort::Low,
+                    reasoning_explicit: false,
+                    response_format: None,
+                    policy: ExecutionPolicy::OrdinaryReply,
+                },
+                CancellationToken::new(),
+            )
+            .collect::<Vec<_>>()
+            .await;
+        assert!(events.iter().any(|event| matches!(
+            event,
+            StreamEvent::AttemptFailed {
+                error: TransportError::Deadline,
+                ..
+            }
+        )));
     }
 
     #[test]

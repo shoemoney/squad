@@ -53,7 +53,7 @@ pub struct TuneState {
 impl TuneState {
     pub fn validate(&self) -> ValidationResult {
         ensure(
-            self.state_version > 0 && unique(&self.artifact_event_ids),
+            (1..=i64::MAX as u64).contains(&self.state_version) && unique(&self.artifact_event_ids),
             "invalid tune state",
         )?;
         ensure(
@@ -304,7 +304,7 @@ impl TuneCaseMaterial {
         }
     }
     pub fn validate_output(&self, body: &serde_json::Value) -> ValidationResult {
-        validate_artifact(work_name(&self.kind()), body)?;
+        validate_artifact(try_work_name(&self.kind())?, body)?;
         match self {
             Self::Mutate {
                 prompt,
@@ -581,9 +581,22 @@ pub fn output_schema(kind: &WorkKind) -> Option<serde_json::Value> {
     })
 }
 
+/// Total name helper for display and legacy callers. Runtime admission uses
+/// try_work_name so a corrupted work kind produces a protocol validation error.
 pub fn work_name(kind: &WorkKind) -> &'static str {
+    try_work_name(kind).unwrap_or("tune.invalid")
+}
+pub fn try_work_name(kind: &WorkKind) -> Result<&'static str, validation::ValidationError> {
     match kind {
-        WorkKind::TuneExecute => "tune.execute",
-        _ => kind.new_mode_composition().expect("tune composition"),
+        WorkKind::TuneExecute => Ok("tune.execute"),
+        WorkKind::TuneCases | WorkKind::TuneFreeze | WorkKind::TuneScore | WorkKind::TuneMutate => {
+            kind.new_mode_composition()
+                .ok_or_else(|| validation::ValidationError {
+                    message: "Unknown Tune work composition".into(),
+                })
+        }
+        _ => Err(validation::ValidationError {
+            message: "Invalid saved Tune work kind".into(),
+        }),
     }
 }

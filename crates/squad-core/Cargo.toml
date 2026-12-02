@@ -30,6 +30,7 @@ rand = "0.9"
 sha2 = "0.10"
 
 [dev-dependencies]
+proptest.workspace = true
 squad-test-support.workspace = true
 tracing-subscriber = { workspace = true, features = ["fmt"] }
 wiremock = "0.6"

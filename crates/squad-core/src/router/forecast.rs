@@ -18,7 +18,7 @@ pub fn load_state(tx: &Connection, contest: ContestId) -> Result<ForecastState> 
         [contest.to_string()],
         |r| r.get(0),
     )?;
-    Ok(serde_json::from_str(&raw)?)
+    squad_store::error::decode_state(&raw, ForecastState::validate)
 }
 fn push(
     tx: &Transaction<'_>,
@@ -56,7 +56,7 @@ fn save(
             EnvelopePayload::ForecastState(s.clone()),
         ),
     )?;
-    tx.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active,updated_seq) VALUES (?,'forecast',(SELECT epoch FROM room_meta),?,?,?,?) ON CONFLICT(contest_id) DO UPDATE SET state_version=excluded.state_version,state_json=excluded.state_json,active=excluded.active,updated_seq=excluded.updated_seq",params![s.contest_id.to_string(),s.state_version as i64,serde_json::to_string(s)?,!s.state.is_terminal(),seq.get()])?;
+    tx.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active,updated_seq) VALUES (?,'forecast',(SELECT epoch FROM room_meta),?,?,?,?) ON CONFLICT(contest_id) DO UPDATE SET state_version=excluded.state_version,state_json=excluded.state_json,active=excluded.active,updated_seq=excluded.updated_seq",params![s.contest_id.to_string(),i64::try_from(s.state_version).map_err(|_| squad_store::StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Stored state version overflow"))?,serde_json::to_string(s)?,!s.state.is_terminal(),seq.get()])?;
     squad_store::contests::associate(tx, s.contest_id, ContestKind::Forecast, seq)?;
     if s.state.is_terminal() {
         tx.execute("UPDATE work SET status='cancelled',runnable=0,lease_fence=lease_fence+1 WHERE contest_id=? AND status IN ('queued','running')",[s.contest_id.to_string()])?;
@@ -73,10 +73,7 @@ fn save(
             })?
             .collect::<rusqlite::Result<Vec<_>>>()?;
         for (reservation, day, amount) in rows {
-            tx.execute(
-                "UPDATE spend_daily SET reserved_micros=reserved_micros-? WHERE day=?",
-                params![amount, day],
-            )?;
+            squad_store::accounting::release_daily(tx, &day, amount)?;
             tx.execute(
                 "DELETE FROM reservations WHERE reservation_id=?",
                 [reservation],
@@ -257,7 +254,7 @@ pub fn prepare(
             reserved_usd: priced.reserved_usd(),
             remaining_usd: a
                 .daily_max
-                .saturating_sub(daily.spent_micros + daily.reserved_micros)
+                .saturating_sub(daily.spent_micros.saturating_add(daily.reserved_micros))
                 as f64
                 / 1e6,
             model_calls: 2 * participants.len() as u32 + 2,
@@ -277,11 +274,11 @@ pub fn prepare(
     tx.execute("UPDATE contests SET plan_id=?,plan_json=?,expires_at=?,pending_request_json=? WHERE contest_id=?",params![plan.plan_id.to_string(),serde_json::to_string(&plan)?,plan.expires_at.to_rfc3339(),serde_json::json!({"input":input,"preconfirmed":a.preconfirmed,"max":a.daily_max}).to_string(),contest.to_string()])?;
     if priced.reserved_micros
         > a.daily_max
-            .saturating_sub(daily.spent_micros + daily.reserved_micros)
+            .saturating_sub(daily.spent_micros.saturating_add(daily.reserved_micros))
     {
         let mut failed = s;
         failed.state = ForecastStatus::Failed;
-        failed.state_version += 1;
+        failed.state_version = failed.state_version.saturating_add(1);
         failed.terminal_reason = Some(Text::new("daily_max_reached").expect("reason"));
         save(tx, g, id, &failed, Some(1))?;
         let mut error = super::daily_cap_error(tx, &day, priced.reserved_micros, a.daily_max);
@@ -336,7 +333,7 @@ pub fn resolve(
     }
     let expired = group.accepted_at >= plan.expires_at;
     let version = state.state_version;
-    state.state_version += 1;
+    state.state_version = state.state_version.saturating_add(1);
     if cancel || expired {
         state.state = ForecastStatus::Stopped;
         state.terminal_reason =
@@ -447,7 +444,7 @@ fn terminal(
 ) -> Result<RequestResult> {
     let version = state.state_version;
     state.state = status;
-    state.state_version += 1;
+    state.state_version = state.state_version.saturating_add(1);
     state.terminal_reason = Some(Text::new(reason).map_err(|_| invalid())?);
     save(tx, g, id, &state, Some(version))?;
     Ok(g.accepted(id))
@@ -511,7 +508,7 @@ pub fn drive_move(
         }
         let v = state.state_version;
         state.state = ForecastStatus::Framing;
-        state.state_version += 1;
+        state.state_version = state.state_version.saturating_add(1);
         save(tx, g, id, &state, Some(v))?;
         return Ok(g.accepted(id));
     }
@@ -543,7 +540,7 @@ pub fn drive_move(
         let v = state.state_version;
         state.state = ForecastStatus::Explaining;
         state.step_id = None;
-        state.state_version += 1;
+        state.state_version = state.state_version.saturating_add(1);
         save(tx, g, id, &state, Some(v))?;
         return Ok(g.accepted(id));
     }
@@ -791,7 +788,7 @@ pub fn drive_move(
     ) {
         state.step_id = None
     }
-    state.state_version += 1;
+    state.state_version = state.state_version.saturating_add(1);
     save(tx, g, id, &state, Some(v))?;
     Ok(g.accepted(id))
 }
@@ -913,7 +910,7 @@ fn allocate(
             round: None,
             replay: None,
             case_id: judge.then_some(case),
-            prompt_ref: Some(setup.prompt_refs[name].clone()),
+            prompt_ref: Some((*setup.prompt_refs.get(name).ok_or_else(|| squad_store::StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Saved run references missing model, prompt, or score data; start a new run"))?).clone()),
             max_output_tokens: kind.new_mode_visible_tokens(),
             contest_id: Some(s.contest_id),
             step_id: Some(step_id),
@@ -1045,7 +1042,7 @@ fn allocate(
     }
     let mut next = s.clone();
     next.step_id = Some(step_id);
-    next.state_version += 1;
+    next.state_version = next.state_version.saturating_add(1);
     save(tx, g, id, &next, Some(s.state_version))
 }
 pub fn accepted_work(tx: &Connection, w: &Work, a: &ContestArtifact, seq: Cursor) -> Result<()> {

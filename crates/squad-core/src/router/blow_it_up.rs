@@ -42,7 +42,7 @@ fn save(
     s: &mut BlowItUpState,
 ) -> Result<()> {
     let previous = s.state_version;
-    s.state_version += 1;
+    s.state_version = s.state_version.saturating_add(1);
     let seq = push(
         tx,
         g,
@@ -50,7 +50,7 @@ fn save(
         s.contest_id,
         EnvelopePayload::BlowItUpState(s.clone()),
     )?;
-    if tx.execute("UPDATE contests SET state_version=?,state_json=?,active=?,updated_seq=? WHERE contest_id=? AND state_version=?",params![s.state_version as i64,serde_json::to_string(s)?,!s.state.is_terminal(),seq.get(),s.contest_id.to_string(),previous as i64])?!=1{return Err(invalid());}
+    if tx.execute("UPDATE contests SET state_version=?,state_json=?,active=?,updated_seq=? WHERE contest_id=? AND state_version=?",params![i64::try_from(s.state_version).map_err(|_| squad_store::StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Stored state version overflow"))?,serde_json::to_string(s)?,!s.state.is_terminal(),seq.get(),s.contest_id.to_string(),previous as i64])?!=1{return Err(invalid());}
     if s.state.is_terminal() {
         tx.execute("UPDATE work SET status='cancelled',runnable=0,lease_fence=lease_fence+1 WHERE contest_id=? AND status IN ('queued','running')",[s.contest_id.to_string()])?;
         squad_store::accounting::release_contest(tx, s.contest_id)?;
@@ -204,7 +204,11 @@ pub fn prepare(
         estimate: DebateEstimate {
             estimated_usd: priced.estimated_usd,
             reserved_usd: priced.reserved_usd(),
-            remaining_usd: (a.daily_max - spend.spent_micros - spend.reserved_micros) as f64 / 1e6,
+            remaining_usd: (a
+                .daily_max
+                .saturating_sub(spend.spent_micros)
+                .saturating_sub(spend.reserved_micros)) as f64
+                / 1e6,
             model_calls: setup.calls(),
         },
         participants: participants.clone(),
@@ -266,7 +270,7 @@ pub fn prepare(
         EnvelopePayload::BlowItUpSetup(ContestSetup {
             contest_id,
             kind: ContestKind::BlowItUp,
-            script_version: Text::new("blow_it_up-v1").unwrap(),
+            script_version: Text::new("blow_it_up-v1").map_err(|_| invalid())?,
             participants: participants.clone(),
             source_event_ids: setup.source_event_ids.clone(),
             settings: serde_json::to_value(&setup)?,
@@ -372,7 +376,7 @@ pub fn resolve(
             } else {
                 "preflight_expired"
             })
-            .unwrap(),
+            .map_err(|_| invalid())?,
         );
     } else {
         reserve(tx, &p)?;
@@ -704,7 +708,7 @@ pub fn human_answer(_tx: &Connection, _p: &parser::PendingHuman, _complete: bool
 pub fn stop(tx: &Transaction<'_>, g: &mut CommitGroup, id: EventId, c: ContestId) -> Result<()> {
     let mut s = load_state(tx, c)?;
     s.state = BlowItUpStatus::Stopped;
-    s.terminal_reason = Some(Text::new("stopped").unwrap());
+    s.terminal_reason = Some(Text::new("stopped").map_err(|_| invalid())?);
     save(tx, g, id, &mut s)
 }
 pub fn recover(db: &Connection, c: ContestId) -> Result<()> {
@@ -747,7 +751,7 @@ fn system_artifact(
     let artifact = ContestArtifact {
         contest_id: s.contest_id,
         step_id: s.step_id.ok_or_else(invalid)?,
-        artifact_kind: Text::new(name).unwrap(),
+        artifact_kind: Text::new(name).map_err(|_| invalid())?,
         work_id: None,
         source_refs: vec![],
         data: json!({}),
@@ -876,7 +880,7 @@ fn complete_stage(
                 let participants = squad_store::blow_it_up::setup(tx, s.contest_id)?
                     .participants
                     .len();
-                push(tx,g,id,s.contest_id,EnvelopePayload::SystemNotice(SystemNotice{code:Text::new("BLOW_IT_UP_QUORUM").unwrap(),text:Text::new(format!("Only {}/{participants} attackers supplied usable answers after the allowed attempts; at least 2 are required. The contest has ended. Rerun, choose different models, or leave.",attacks.len())).unwrap(),work_id:None,debate_id:None,case_id:None,contest_id:Some(s.contest_id)}))?;
+                push(tx,g,id,s.contest_id,EnvelopePayload::SystemNotice(SystemNotice{code:Text::new("BLOW_IT_UP_QUORUM").map_err(|_| invalid())?,text:Text::new(format!("Only {}/{participants} attackers supplied usable answers after the allowed attempts; at least 2 are required. The contest has ended. Rerun, choose different models, or leave.",attacks.len())).map_err(|_| invalid())?,work_id:None,debate_id:None,case_id:None,contest_id:Some(s.contest_id)}))?;
                 if !pool.vectors.is_empty() {
                     squad_store::blow_it_up::save_pool(tx, s.contest_id, &pool)?;
                     let tally = script::tally(&pool, &[]);
@@ -920,7 +924,7 @@ fn complete_stage(
                     )?;
                 }
                 s.state = BlowItUpStatus::Failed;
-                s.terminal_reason = Some(Text::new("insufficient_attacks").unwrap());
+                s.terminal_reason = Some(Text::new("insufficient_attacks").map_err(|_| invalid())?);
             } else {
                 use rand::seq::SliceRandom;
                 pool.vectors.shuffle(&mut rand::rng());
@@ -985,7 +989,7 @@ fn complete_stage(
             };
             if let Some((member, binding)) = next_judge {
                 tx.execute("INSERT INTO contest_private_maps(contest_id,scope_key,map_json) VALUES (?,'blow_it_up.fallback',?)",params![s.contest_id.to_string(),json!({"member":member,"binding":binding}).to_string()])?;
-                push(tx,g,id,s.contest_id,EnvelopePayload::SystemNotice(SystemNotice{code:Text::new("JUDGE_FALLBACK").unwrap(),text:Text::new(format!("The judge could not rule after one retry. Participant {member} will rule on other members’ findings; its own findings remain Unruled, kept. Wait, /stop, or review the result when ready.")).unwrap(),work_id:None,debate_id:None,case_id:None,contest_id:Some(s.contest_id)}))?;
+                push(tx,g,id,s.contest_id,EnvelopePayload::SystemNotice(SystemNotice{code:Text::new("JUDGE_FALLBACK").map_err(|_| invalid())?,text:Text::new(format!("The judge could not rule after one retry. Participant {member} will rule on other members’ findings; its own findings remain Unruled, kept. Wait, /stop, or review the result when ready.")).map_err(|_| invalid())?,work_id:None,debate_id:None,case_id:None,contest_id:Some(s.contest_id)}))?;
             } else {
                 let unruled = rulings.is_empty();
                 let pool = squad_store::blow_it_up::pool(tx, s.contest_id)?;
@@ -1070,7 +1074,7 @@ fn complete_stage(
                     } else {
                         "reported"
                     })
-                    .unwrap(),
+                    .map_err(|_| invalid())?,
                 );
             }
         }
@@ -1093,6 +1097,7 @@ fn complete_stage(
     s.step_id = None;
     save(tx, g, id, s)
 }
+#[allow(clippy::unwrap_used)] // A UUID string has 36 characters, so Text cannot be empty.
 fn add_vector(pool: &mut BlowItUpPool, attacker: MemberNick, v: BlowItUpVector, addition: bool) {
     let id = Text::new(uuid::Uuid::new_v4().to_string()).unwrap();
     pool.provenance.push(VectorProvenance {
@@ -1200,22 +1205,22 @@ fn allocate(
             target: target.clone(),
             context_id: context.clone(),
             trigger_event_id: trigger,
-            history_through: HistoryPosition::new(1).unwrap(),
+            history_through: HistoryPosition::new(1).map_err(|_| invalid())?,
             attempt: 1,
             debate_id: None,
             round: None,
             replay: None,
             case_id,
             prompt_ref: Some(PromptRef {
-                template_id: Text::new(name).unwrap(),
+                template_id: Text::new(name).map_err(|_| invalid())?,
                 pack_version: Text::new(p.settings["packVersion"].as_str().ok_or_else(invalid)?)
-                    .unwrap(),
+                    .map_err(|_| invalid())?,
                 template_hash: Text::new(
                     p.settings["prompts"][name]["hash"]
                         .as_str()
                         .ok_or_else(invalid)?,
                 )
-                .unwrap(),
+                .map_err(|_| invalid())?,
             }),
             max_output_tokens: Some(if ordinal == 1 { 2048 } else { 4096 }),
             contest_id: Some(s.contest_id),
@@ -1233,7 +1238,7 @@ fn allocate(
         contest_id: s.contest_id,
         step_id: step,
         ordinal,
-        script_version: Text::new("blow_it_up-v1").unwrap(),
+        script_version: Text::new("blow_it_up-v1").map_err(|_| invalid())?,
         move_name: movement,
         inputs: vec![],
         assignments,
@@ -1293,7 +1298,7 @@ fn allocate(
             &HistoryProjection {
                 context_id: w.context_id.clone(),
                 origin_event_id: source.base.id,
-                projection_key: Text::new("blow_it_up.input").unwrap(),
+                projection_key: Text::new("blow_it_up.input").map_err(|_| invalid())?,
                 role: HistoryRole::User,
                 name: None,
                 content: frozen.to_string(),

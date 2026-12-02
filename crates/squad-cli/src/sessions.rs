@@ -1075,19 +1075,28 @@ impl StartupAllocation {
         let (root, session) = (self.root.clone(), self.session.clone());
         let lease = self.startup_lease.clone();
         Box::new(move || {
-            lease.lock().expect("startup lease").take();
+            lease
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .take();
             discard_failed_start(&root, &session);
         })
     }
     pub fn preserve(&mut self) {
         let _ = std::fs::remove_file(self.session.data_dir.join(".startup-pending"));
-        self.startup_lease.lock().expect("startup lease").take();
+        self.startup_lease
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .take();
         self.preserve = true;
     }
 }
 impl Drop for StartupAllocation {
     fn drop(&mut self) {
-        self.startup_lease.lock().expect("startup lease").take();
+        self.startup_lease
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .take();
         if !self.preserve {
             discard_failed_start(&self.root, &self.session);
         }

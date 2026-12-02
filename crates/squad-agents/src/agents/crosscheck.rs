@@ -100,6 +100,8 @@ impl WorkExecutor for CrosscheckExecutor {
                         .await,
                 );
             }
+            // valid was false for None; that branch returned a failure above.
+            // composition is a fixed nonempty string for every material variant.
             acknowledged(
                 context
                     .submit

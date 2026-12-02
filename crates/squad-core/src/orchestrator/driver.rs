@@ -613,7 +613,7 @@ impl Router {
                     HistoryRole::User,
                     None,
                     serde_json::to_string(&bundle)?,
-                ),
+                )?,
             )?;
             tx.commit()?;
             Ok(())

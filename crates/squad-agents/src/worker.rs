@@ -103,7 +103,7 @@ impl PresenceObserver {
     fn reached_provider(&self, id: WorkId, attempt: u32) -> bool {
         self.accounted
             .lock()
-            .expect("accounted lock")
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
             .range((id, attempt)..)
             .next()
             .is_some_and(|(work, _)| *work == id)
@@ -112,12 +112,15 @@ impl PresenceObserver {
 impl ExecutorSubmit for PresenceObserver {
     fn submit(&self, request: ExecutorRequest) -> SubmitFuture<'_> {
         if let ExecutorRequest::Presence(presence) = &request {
-            *self.status.lock().expect("presence lock") = presence.status.clone();
+            *self
+                .status
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner) = presence.status.clone();
         }
         if let ExecutorRequest::Account { record, .. } = &request {
             self.accounted
                 .lock()
-                .expect("accounted lock")
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
                 .insert((record.work_id, record.attempt));
         }
         self.inner.submit(request)
@@ -234,7 +237,7 @@ pub async fn run(
                             Ok(Some(current)) if matches!(current.status, WorkStatus::Running) => {},
                             _ => cancel.cancel(),
                         }
-                        let observed_status = status.lock().expect("presence lock").clone();
+                        let observed_status = status.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone();
                         if presence(&context, observed_status, Some(id), active_depth).await.is_err() { cancel.cancel(); }
                     },
                     _ = renewal.tick() => {

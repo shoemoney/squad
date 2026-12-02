@@ -38,7 +38,7 @@ pub struct RankState {
 impl RankState {
     pub fn validate(&self) -> ValidationResult {
         ensure(
-            self.state_version > 0 && unique(&self.artifact_event_ids),
+            (1..=i64::MAX as u64).contains(&self.state_version) && unique(&self.artifact_event_ids),
             "invalid rank state",
         )?;
         ensure(
@@ -156,7 +156,11 @@ impl RankSetup {
             loads.push(deals.len());
         }
         ensure(
-            loads.iter().max().unwrap() - loads.iter().min().unwrap() <= 1,
+            loads
+                .iter()
+                .max()
+                .zip(loads.iter().min())
+                .is_some_and(|(max, min)| max.saturating_sub(*min) <= 1),
             "unbalanced deal",
         )?;
         for p in &self.pairs {

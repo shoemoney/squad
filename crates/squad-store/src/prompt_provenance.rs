@@ -86,14 +86,15 @@ pub(crate) fn record(db: &Connection, work: &Work, binding: &ExecutorBinding) ->
             "hash":commit::digest(&projection)?}
     });
     let key = work.work_id.to_string();
-    let settings = if plan.get("base").is_some() {
-        &mut plan["base"]["settings"]
+    let path: &[&str] = if plan.get("base").is_some() {
+        &["base", "settings", "promptProvenance", "invocations", &key]
     } else if plan.get("settings").is_some() {
-        &mut plan["settings"]
+        &["settings", "promptProvenance", "invocations", &key]
     } else {
-        &mut plan
+        &["promptProvenance", "invocations", &key]
     };
-    settings["promptProvenance"]["invocations"][&key] = invocation.clone();
+    squad_protocol::validation::set_field(&mut plan, path, invocation.clone())
+        .map_err(|_| crate::error::invalid("Invalid saved prompt provenance"))?;
     db.execute(
         "UPDATE contests SET plan_json=? WHERE contest_id=?",
         params![plan.to_string(), contest.to_string()],
@@ -105,10 +106,25 @@ pub(crate) fn record(db: &Connection, work: &Work, binding: &ExecutorBinding) ->
             |r| r.get(0),
         )?;
         let mut state: Value = serde_json::from_str(&raw)?;
-        state["promptProvenance"]["invocations"][&key] = invocation;
+        squad_protocol::validation::set_field(
+            &mut state,
+            &["promptProvenance", "invocations", &key],
+            invocation,
+        )
+        .map_err(|_| crate::error::invalid("Invalid saved case provenance"))?;
         if work.debate_id.is_some() {
-            state["promptProvenance"]["settings"] = plan["promptSettings"].clone();
-            state["promptProvenance"]["overrideHashes"] = plan["promptOverrideHashes"].clone();
+            squad_protocol::validation::set_field(
+                &mut state,
+                &["promptProvenance", "settings"],
+                plan["promptSettings"].clone(),
+            )
+            .map_err(|_| crate::error::invalid("Invalid saved case provenance"))?;
+            squad_protocol::validation::set_field(
+                &mut state,
+                &["promptProvenance", "overrideHashes"],
+                plan["promptOverrideHashes"].clone(),
+            )
+            .map_err(|_| crate::error::invalid("Invalid saved case provenance"))?;
         }
         db.execute(
             "UPDATE cases SET state_json=? WHERE case_id=?",

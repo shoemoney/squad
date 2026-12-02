@@ -372,7 +372,7 @@ pub fn credit_rate_limit_wait(
             params![attempt, work_id.to_string()], |r| Ok((r.get(0)?, r.get(1)?)))?;
         let credited = (waited_ms.min(constants::TOURNAMENT_WAIT_CREDIT_MS) as u32).max(prior);
         let deadline: DateTime = deadline.parse().map_err(|_| StoreError::Unavailable)?;
-        let deadline = deadline + chrono::Duration::milliseconds((credited - prior) as i64);
+        let deadline = crate::orchestrator::rounds::checked_deadline(deadline, u64::from(credited - prior))?;
         tx.execute("UPDATE work SET execution_deadline=?,scheduling_meta=json_set(scheduling_meta,'$.tournamentWaitAttempt',?,'$.tournamentWaitMs',?) WHERE work_id=?", params![deadline.to_rfc3339(), attempt, credited, work_id.to_string()])?;
         Ok(group.accepted(id))
     })

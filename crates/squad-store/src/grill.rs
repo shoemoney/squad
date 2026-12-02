@@ -103,7 +103,11 @@ pub fn retain(db: &Connection, event: &CommittedEnvelope) -> Result<()> {
                 || v.round != current.round
                 || v.turn != current.turn
                 || v.leader != current.leader
-                || v.griller != current.griller_order[current.turn as usize]
+                || v.griller
+                    != *current
+                        .griller_order
+                        .get(usize::try_from(current.turn).map_err(|_| invalid())?)
+                        .ok_or_else(invalid)?
                 || v.plan_version != current.plan_version
             {
                 return Err(invalid());
@@ -129,7 +133,11 @@ pub fn retain(db: &Connection, event: &CommittedEnvelope) -> Result<()> {
             if current.state != GrillStatus::Questioning
                 || v.round != current.round
                 || v.turn != current.turn
-                || v.griller != current.griller_order[current.turn as usize]
+                || v.griller
+                    != *current
+                        .griller_order
+                        .get(usize::try_from(current.turn).map_err(|_| invalid())?)
+                        .ok_or_else(invalid)?
             {
                 return Err(invalid());
             }
@@ -154,7 +162,7 @@ pub fn retain(db: &Connection, event: &CommittedEnvelope) -> Result<()> {
                 HistoryRole::User,
                 None,
                 serde_json::to_string(&event.content)?,
-            ),
+            )?,
         )?;
     }
     Ok(())
@@ -187,7 +195,7 @@ pub fn projection(
                 HistoryRole::User,
                 None,
                 text,
-            ));
+            )?);
         }
     }
     Ok(result)

@@ -14,7 +14,7 @@ fn quorum_freeze_caps_and_order_are_application_owned() {
             })
             .collect(),
     };
-    let d = freeze(&groups, &items);
+    let d = freeze(&groups, &items).unwrap();
     assert_eq!(d.items.len(), 12);
     assert_eq!(d.items[11].id, "D12");
     assert_eq!(d.single_source.len(), 1);
@@ -28,10 +28,10 @@ fn lens_deal_and_call_counts() {
             .collect::<Vec<MemberNick>>();
         let lenses = n
             .iter()
-            .map(|p| lens(&n, p))
+            .map(|p| lens(&n, p).unwrap())
             .collect::<std::collections::BTreeSet<_>>();
         assert_eq!(lenses.len(), 3);
-        assert_eq!(readback(&n, &n[2], 2), 0);
+        assert_eq!(readback(&n, &n[2], 2).unwrap(), 0);
     }
     assert_eq!(calls(6, false), (28, 60));
     assert_eq!(calls(3, false), (16, 36));
@@ -40,7 +40,7 @@ fn lens_deal_and_call_counts() {
 #[test]
 fn keys_levels_critical_chain_and_slug() {
     let mut d: BassAckwardsPrdDocument = serde_json::from_value(fixtures::document()).unwrap();
-    mint_keys(&mut d);
+    mint_keys(&mut d).unwrap();
     d.validate().unwrap();
     let first = d.lines()[0].key.clone().unwrap();
     assert_eq!(
@@ -68,13 +68,13 @@ fn keys_levels_critical_chain_and_slug() {
     assert_eq!(slug(""), "prd");
     assert_eq!(slug(&"a".repeat(100)).len(), 48);
     let old = d.clone();
-    mint_keys(&mut d);
+    mint_keys(&mut d).unwrap();
     assert_eq!(d, old);
 }
 #[test]
 fn revision_integrity_decision_coverage_and_add_only() {
     let mut doc: BassAckwardsPrdDocument = serde_json::from_value(fixtures::document()).unwrap();
-    mint_keys(&mut doc);
+    mint_keys(&mut doc).unwrap();
     let mut data = fixtures::data();
     data["document"] = serde_json::to_value(&doc).unwrap();
     data["sourceIds"] = json!(["R1"]);
@@ -122,7 +122,7 @@ fn diamond_and_equal_chains_tie_by_document_order() {
 fn redaction_does_not_change_unaddressed_committed_bytes() {
     let mut original: BassAckwardsPrdDocument =
         serde_json::from_value(fixtures::document()).unwrap();
-    mint_keys(&mut original);
+    mint_keys(&mut original).unwrap();
     original.milestones[0].phases[0].line_items[0].text = "Ask @alpha to deploy the page".into();
     let mut projected = original.clone();
     projected.milestones[0].phases[0].line_items[0].text =
@@ -136,14 +136,14 @@ fn redaction_does_not_change_unaddressed_committed_bytes() {
 fn compact_key_counter_never_reuses_removed_identities() {
     let mut doc: BassAckwardsPrdDocument = serde_json::from_value(fixtures::document()).unwrap();
     let mut counter = 0;
-    mint_keys_after(&mut doc, &mut counter);
+    mint_keys_after(&mut doc, &mut counter).unwrap();
     let removed = doc.milestones[1].phases[0].line_items[0]
         .key
         .clone()
         .unwrap();
     doc.milestones[1].phases[0].line_items[0].key = None;
     doc.milestones[1].phases[0].line_items[0].local_id = "replacement".into();
-    mint_keys_after(&mut doc, &mut counter);
+    mint_keys_after(&mut doc, &mut counter).unwrap();
     assert_ne!(doc.lines()[1].key.as_ref(), Some(&removed));
     assert!(doc.order().iter().all(|key| key.len() <= 3));
     doc.validate().unwrap();
@@ -176,7 +176,7 @@ fn large_prd_revision_output_does_not_repeat_the_document() {
             milestone.phases.push(phase);
         }
     }
-    mint_keys(&mut doc);
+    mint_keys(&mut doc).unwrap();
     doc.validate().unwrap();
     assert_eq!(doc.lines().len(), 60);
     // Larger than the old 8,192-token response even under a generous 4 bytes/token.
@@ -201,7 +201,7 @@ fn large_prd_revision_output_does_not_repeat_the_document() {
 #[test]
 fn patches_reject_invalid_targets_identity_mutations_and_partial_documents() {
     let mut doc: BassAckwardsPrdDocument = serde_json::from_value(fixtures::document()).unwrap();
-    mint_keys(&mut doc);
+    mint_keys(&mut doc).unwrap();
     let key = doc.lines()[0].key.clone().unwrap();
     for edit in [
         json!({"op":"setText","key":"unknown","field":"text","value":"changed"}),
@@ -228,7 +228,7 @@ fn patches_reject_invalid_targets_identity_mutations_and_partial_documents() {
 #[test]
 fn accepted_sparse_addition_is_sourced_and_final_assembly_is_add_only() {
     let mut doc: BassAckwardsPrdDocument = serde_json::from_value(fixtures::document()).unwrap();
-    mint_keys(&mut doc);
+    mint_keys(&mut doc).unwrap();
     let mut line = doc.lines()[0].clone();
     line.key = None;
     line.local_id = "new-guide".into();
@@ -247,7 +247,7 @@ fn accepted_sparse_addition_is_sourced_and_final_assembly_is_add_only() {
 #[test]
 fn sparse_edit_preserves_redacted_fields_on_the_same_item() {
     let mut stored: BassAckwardsPrdDocument = serde_json::from_value(fixtures::document()).unwrap();
-    mint_keys(&mut stored);
+    mint_keys(&mut stored).unwrap();
     stored.milestones[0].phases[0].line_items[0].text = "Ask @alpha to deploy".into();
     let edits = vec![BassAckwardsPrdEdit::SetText {
         key: stored.lines()[0].key.clone().unwrap(),
@@ -257,4 +257,14 @@ fn sparse_edit_preserves_redacted_fields_on_the_same_item() {
     let next = apply_edits(&stored, &edits).unwrap();
     assert_eq!(next.lines()[0].text, "Ask @alpha to deploy");
     assert_eq!(next.lines()[0].risk, "Verify deployment");
+}
+
+#[test]
+fn exhausted_saved_key_counter_returns_a_typed_error() {
+    let mut document: BassAckwardsPrdDocument =
+        serde_json::from_value(fixtures::document()).unwrap();
+    let mut counter = u64::MAX;
+    let error = mint_keys_after(&mut document, &mut counter).unwrap_err();
+    assert!(error.to_string().contains("bass_ackwards_prd"));
+    assert_eq!(counter, u64::MAX);
 }

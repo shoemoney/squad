@@ -8,8 +8,12 @@ pub const ESTIMATOR: &str = "utf8-bytes-plus-16";
 pub fn estimate(messages: &[ChatMessage]) -> u64 {
     messages
         .iter()
-        .map(|m| m.content.len() as u64 + m.name.as_ref().map_or(0, |n| n.len() as u64) + 16)
-        .sum()
+        .map(|m| {
+            (m.content.len() as u64)
+                .saturating_add(m.name.as_ref().map_or(0, |n| n.len() as u64))
+                .saturating_add(16)
+        })
+        .fold(0, u64::saturating_add)
 }
 #[derive(Debug, Clone, PartialEq)]
 pub enum ContextError {
@@ -312,6 +316,8 @@ pub async fn member_messages_with_feedback_limit(
                 .then_some(i + 1)
             })
             .collect();
+        // Non-contest history contributes exactly one message per entry after
+        // the system message. Sorted starts retain those offsets after each drain.
         while estimate(&messages) > allowed && starts.len() > 1 {
             let remove = starts[1] - 1;
             messages.drain(1..starts[1]);

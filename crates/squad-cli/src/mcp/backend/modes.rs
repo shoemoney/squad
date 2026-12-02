@@ -10,13 +10,13 @@ use std::path::{Path, PathBuf};
 /// Internal state ordinals are stages, not user-requested round counts.
 fn progress_stage(tool: &str, state: &Value, rounds: u32) -> String {
     let phase = state["state"].as_str().unwrap_or("Preparing");
-    let round = state["round"].as_u64().unwrap_or(0) as u32;
+    let round = state["round"].as_u64().unwrap_or(0);
     if tool == "squad_negative_nancy" {
         return match phase {
-            "ATTACKING" if round <= rounds => format!("Attack {round} of {rounds}"),
+            "ATTACKING" if round <= u64::from(rounds) => format!("Attack {round} of {rounds}"),
             "ATTACKING" => format!(
                 "Attack {} of {rounds} (after revision)",
-                round.saturating_sub(rounds + 1)
+                round.saturating_sub(u64::from(rounds).saturating_add(1))
             ),
             "REVISING" => "Revision".into(),
             _ => phase.to_lowercase().replace('_', " "),
@@ -206,6 +206,8 @@ pub fn alias_options() -> Value {
     ])
 }
 
+// ModeArgs derives struct serialization with scalar/string/vector fields, so
+// to_value produces an object; clones retain that shape until the removals.
 pub fn options(tool: &str, args: &ModeArgs, code: Option<ErrorCode>) -> Value {
     let mut retry = serde_json::to_value(args).unwrap_or_default();
     retry.as_object_mut().expect("arguments").remove("max_usd");
@@ -412,7 +414,7 @@ impl Backend {
             format!("{selection} ${mode} {rounds}Review material supplied separately{peers}")
         };
         let input = UserMessageInput {
-            message_id: id.to_string().parse().expect("UUID"),
+            message_id: MessageId::from_event(id),
             text: Text::new(&raw).map_err(|_| {
                 BackendError::new(
                     ErrorCode::MESSAGE_TOO_LARGE,
@@ -602,7 +604,7 @@ impl Backend {
         let markdown = RoomApi::export(room, scope, Some(contest))
             .await
             .map_err(|e| BackendError::new(e.code, "Could not export report."))?;
-        let mut output = mode_result(&final_state, contest, tool);
+        let mut output = mode_result(&final_state.events, contest, tool)?;
         let markdown = if output["status"] != "COMPLETE" {
             format!(
                 "# {}\n\n{}",
@@ -705,9 +707,16 @@ fn contest_state(payload: &EnvelopePayload, id: ContestId) -> Option<Value> {
     (value["contestId"] == id.to_string()).then_some(value)
 }
 
-fn mode_result(state: &State, id: ContestId, tool: &str) -> Value {
+// Root and finding objects are built locally; the only nested mutable option
+// paths are in the fixed nonempty options literal above. Saved report fields are
+// read through Value indexing, which returns null for absent/wrong shapes.
+fn mode_result(
+    events: &[CommittedEnvelope],
+    id: ContestId,
+    tool: &str,
+) -> Result<Value, BackendError> {
     let mut out = json!({"status":"partial","findings":[],"placements":[],"revised_plan":null,"champion_answer":null,"warnings":[]});
-    let runs = project_runs(&state.events);
+    let runs = project_runs(events);
     let accepted_rounds = runs
         .get(&id)
         .map(|r| {
@@ -718,7 +727,7 @@ fn mode_result(state: &State, id: ContestId, tool: &str) -> Value {
         })
         .unwrap_or_default();
     let mut provenance: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
-    for event in &state.events {
+    for event in events {
         if let EnvelopePayload::ContestArtifact(a) = &event.content
             && a.contest_id == id
         {
@@ -735,7 +744,7 @@ fn mode_result(state: &State, id: ContestId, tool: &str) -> Value {
             }
         }
     }
-    for event in &state.events {
+    for event in events {
         match &event.content {
             EnvelopePayload::ContestArtifact(a) if a.contest_id == id => {
                 let body = a.body.as_ref().unwrap_or(&a.data);
@@ -773,7 +782,9 @@ fn mode_result(state: &State, id: ContestId, tool: &str) -> Value {
                     "forge.report" => {
                         out["report"] = body.clone();
                         out["champion_answer"] = body["body"].clone();
-                        out["warnings"] = body["skipped"].clone();
+                        let skipped = body.get("skipped").and_then(Value::as_array).ok_or_else(||
+                            BackendError::new(ErrorCode::INVALID_REFERENCE, "Could not export report. Saved Forge report has invalid skipped entries."))?;
+                        out["warnings"] = json!(skipped);
                     }
                     _ => {}
                 }
@@ -804,17 +815,25 @@ fn mode_result(state: &State, id: ContestId, tool: &str) -> Value {
                 if w.contest_id == Some(id)
                     && matches!(w.status, WorkStatus::Failed | WorkStatus::Cancelled) =>
             {
-                out["warnings"].as_array_mut().unwrap().push(json!(format!(
-                    "{} did not finish: {}",
-                    match &w.target {
-                        Target::Member(n) => n.as_str(),
-                        Target::Judge => "judge",
-                    },
-                    w.error
-                        .as_ref()
-                        .map(|e| e.text.as_str())
-                        .unwrap_or("cancelled")
-                )));
+                out["warnings"]
+                    .as_array_mut()
+                    .ok_or_else(|| {
+                        BackendError::new(
+                            ErrorCode::INVALID_REFERENCE,
+                            "Could not export report. Saved contest warnings must be an array.",
+                        )
+                    })?
+                    .push(json!(format!(
+                        "{} did not finish: {}",
+                        match &w.target {
+                            Target::Member(n) => n.as_str(),
+                            Target::Judge => "judge",
+                        },
+                        w.error
+                            .as_ref()
+                            .map(|e| e.text.as_str())
+                            .unwrap_or("cancelled")
+                    )));
             }
             _ => {}
         }
@@ -831,8 +850,7 @@ fn mode_result(state: &State, id: ContestId, tool: &str) -> Value {
             .map(|e| e["answer"].clone())
             .unwrap_or(Value::Null);
     }
-    if let Some(s) = state
-        .events
+    if let Some(s) = events
         .iter()
         .rev()
         .find_map(|e| contest_state(&e.content, id))
@@ -864,7 +882,7 @@ fn mode_result(state: &State, id: ContestId, tool: &str) -> Value {
                 .unwrap_or("No terminal reason was recorded.")
         ));
     }
-    out
+    Ok(out)
 }
 
 /// Also runs on read/export failure or an abruptly dropped future.
@@ -882,7 +900,11 @@ impl Drop for Cleanup {
         let room = self.room.clone();
         let contest = self.contest;
         let plan = self.plan;
-        tokio::spawn(async move {
+        let Ok(runtime) = tokio::runtime::Handle::try_current() else {
+            // Without a runtime the durable work is left for startup recovery.
+            return;
+        };
+        runtime.spawn(async move {
             let request = match plan {
                 Some(plan_id) => Request::ContestCancel {
                     request_id: EventId::new(),
@@ -911,6 +933,56 @@ mod tests {
     fn args(value: Value) -> ModeArgs {
         serde_json::from_value(value).unwrap()
     }
+    #[test]
+    fn corrupted_forge_report_replay_returns_a_useful_error() {
+        let contest = ContestId::new();
+        for skipped in [Value::Null, json!("wrong type"), json!({}), json!(1)] {
+            let request = EventId::new();
+            let event = CommittedEnvelope {
+                base: EnvelopeBase {
+                    version: 1,
+                    id: EventId::new(),
+                    room_id: MainRoom::Main,
+                    correlation_id: request,
+                    causation_id: Some(request),
+                    sender: Actor::System,
+                    recipients: vec![Recipient::Me],
+                    created_at: std::time::SystemTime::now().into(),
+                },
+                commit: CommitFields {
+                    seq: Cursor::new(1).unwrap(),
+                    accepted_at: std::time::SystemTime::now().into(),
+                    commit_index: 0,
+                    commit_size: 1,
+                },
+                content: EnvelopePayload::ContestArtifact(ContestArtifact {
+                    kind: Some(ContestKind::Forge),
+                    round: None,
+                    actor: None,
+                    audience: None,
+                    body: None,
+                    contest_id: contest,
+                    step_id: StepId::new(),
+                    artifact_kind: "forge.report".parse().unwrap(),
+                    work_id: None,
+                    source_refs: vec![],
+                    data: json!({"skipped":skipped}),
+                }),
+            };
+            let error = mode_result(&[event], contest, "squad_forge").unwrap_err();
+            assert_eq!(error.code, ErrorCode::INVALID_REFERENCE);
+            assert!(error.message.contains("Saved Forge report"));
+        }
+        assert!(
+            progress_stage(
+                "squad_negative_nancy",
+                &json!({"round":u64::MAX,"state":"ATTACKING"}),
+                u32::MAX
+            )
+            .contains("after revision")
+        );
+    }
+
     #[test]
     fn progress_numbers_stay_within_requested_attack_rounds() {
         for (round, phase, expected) in [

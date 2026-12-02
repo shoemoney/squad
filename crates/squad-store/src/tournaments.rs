@@ -9,7 +9,7 @@ pub fn state(db: &Connection, id: ContestId) -> Result<TournamentState> {
         [id.to_string()],
         |r| r.get(0),
     )?;
-    Ok(serde_json::from_str(&raw)?)
+    crate::error::decode_state(&raw, TournamentState::validate)
 }
 pub fn setup(db: &Connection, id: ContestId) -> Result<TournamentSetup> {
     let raw: String = db.query_row("SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key='tournament.setup'", [id.to_string()], |r|r.get(0))?;

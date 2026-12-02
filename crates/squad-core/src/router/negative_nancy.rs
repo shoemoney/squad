@@ -42,7 +42,7 @@ fn save(
     s: &mut NegativeNancyState,
 ) -> Result<()> {
     let previous = s.state_version;
-    s.state_version += 1;
+    s.state_version = s.state_version.saturating_add(1);
     let seq = push(
         tx,
         g,
@@ -50,7 +50,7 @@ fn save(
         s.contest_id,
         EnvelopePayload::NegativeNancyState(s.clone()),
     )?;
-    if tx.execute("UPDATE contests SET state_version=?,state_json=?,active=?,updated_seq=? WHERE contest_id=? AND state_version=?",params![s.state_version as i64,serde_json::to_string(s)?,!s.state.is_terminal(),seq.get(),s.contest_id.to_string(),previous as i64])?!=1{return Err(invalid());}
+    if tx.execute("UPDATE contests SET state_version=?,state_json=?,active=?,updated_seq=? WHERE contest_id=? AND state_version=?",params![i64::try_from(s.state_version).map_err(|_| squad_store::StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Stored state version overflow"))?,serde_json::to_string(s)?,!s.state.is_terminal(),seq.get(),s.contest_id.to_string(),previous as i64])?!=1{return Err(invalid());}
     if s.state.is_terminal() {
         tx.execute("UPDATE work SET status='cancelled',runnable=0,lease_fence=lease_fence+1 WHERE contest_id=? AND status IN ('queued','running')",[s.contest_id.to_string()])?;
         squad_store::accounting::release_contest(tx, s.contest_id)?;
@@ -87,7 +87,9 @@ pub fn steps(
             target: n.to_string(),
             alternatives: vec![],
             template: template(pack, "negative_nancy.attack")?,
-            schema: schema_bytes(output_schema(&WorkKind::NegativeNancyAttack).unwrap()),
+            schema: schema_bytes(
+                output_schema(&WorkKind::NegativeNancyAttack).ok_or_else(invalid)?,
+            ),
             data: attack_data,
             visible: ATTACK_TOKENS,
             calls: 2 * u32::from(setup.rounds),
@@ -105,7 +107,7 @@ pub fn steps(
             .map(ToString::to_string)
             .collect(),
         template: template(pack, "negative_nancy.revision")?,
-        schema: schema_bytes(output_schema(&WorkKind::NegativeNancyRevision).unwrap()),
+        schema: schema_bytes(output_schema(&WorkKind::NegativeNancyRevision).ok_or_else(invalid)?),
         data: revision_data,
         visible: constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS,
         calls: 1,
@@ -237,7 +239,11 @@ pub fn prepare(
         estimate: DebateEstimate {
             estimated_usd: priced.estimated_usd,
             reserved_usd: priced.reserved_usd(),
-            remaining_usd: (a.daily_max - spend.spent_micros - spend.reserved_micros) as f64 / 1e6,
+            remaining_usd: (a
+                .daily_max
+                .saturating_sub(spend.spent_micros)
+                .saturating_sub(spend.reserved_micros)) as f64
+                / 1e6,
             model_calls: setup.calls(),
         },
         participants: participants.clone(),
@@ -300,7 +306,7 @@ pub fn prepare(
         EnvelopePayload::NegativeNancySetup(ContestSetup {
             contest_id,
             kind: ContestKind::NegativeNancy,
-            script_version: Text::new("negative_nancy-v1").unwrap(),
+            script_version: Text::new("negative_nancy-v1").map_err(|_| invalid())?,
             participants: participants.clone(),
             source_event_ids: setup.source_event_ids.clone(),
             settings: serde_json::to_value(&setup)?,
@@ -412,7 +418,7 @@ pub fn resolve(
             } else {
                 "Start confirmation expired. > Run $negative_nancy again; /help lists examples; /quit leaves."
             })
-            .unwrap(),
+            .map_err(|_| invalid())?,
         );
     } else {
         reserve(tx, &p)?;
@@ -551,7 +557,7 @@ pub fn stop(tx: &Transaction<'_>, g: &mut CommitGroup, id: EventId, c: ContestId
         Text::new(
             "Stopped. /save keeps partial evidence; start Nancy again to retry; /quit leaves.",
         )
-        .unwrap(),
+        .map_err(|_| invalid())?,
     );
     save(tx, g, id, &mut s)
 }
@@ -596,7 +602,7 @@ fn system_artifact(
     let artifact = ContestArtifact {
         contest_id: s.contest_id,
         step_id: s.step_id.ok_or_else(invalid)?,
-        artifact_kind: Text::new(name).unwrap(),
+        artifact_kind: Text::new(name).map_err(|_| invalid())?,
         work_id: None,
         source_refs: vec![],
         data: json!({}),
@@ -667,7 +673,7 @@ fn complete_stage(
         .is_empty()
     {
         s.state = NegativeNancyStatus::Failed;
-        s.terminal_reason=Some(Text::new("The rewrite could not be completed within the admitted attempts and budget. /save keeps partial evidence; start Nancy again to retry; /quit leaves.").unwrap());
+        s.terminal_reason=Some(Text::new("The rewrite could not be completed within the admitted attempts and budget. /save keeps partial evidence; start Nancy again to retry; /quit leaves.").map_err(|_| invalid())?);
     } else if s.round == 2 * u32::from(setup.rounds) + 1 {
         let mut report = script::report(tx, &setup)?;
         if publish(&report).is_err() {
@@ -684,7 +690,7 @@ fn complete_stage(
         )?;
         s.finished = Some(report.finished.clone());
         s.state = NegativeNancyStatus::Complete;
-        s.terminal_reason = Some(Text::new(report.summary).unwrap());
+        s.terminal_reason = Some(Text::new(report.summary).map_err(|_| invalid())?);
     } else {
         s.round += 1;
         s.state = if s.round == u32::from(setup.rounds) + 1 {
@@ -799,22 +805,22 @@ fn allocate(
             target: target.clone(),
             context_id: context.clone(),
             trigger_event_id: trigger,
-            history_through: HistoryPosition::new(1).unwrap(),
+            history_through: HistoryPosition::new(1).map_err(|_| invalid())?,
             attempt: 1,
             debate_id: None,
             round: Some(s.round),
             replay: None,
             case_id,
             prompt_ref: Some(PromptRef {
-                template_id: Text::new(name).unwrap(),
+                template_id: Text::new(name).map_err(|_| invalid())?,
                 pack_version: Text::new(p.settings["packVersion"].as_str().ok_or_else(invalid)?)
-                    .unwrap(),
+                    .map_err(|_| invalid())?,
                 template_hash: Text::new(
                     p.settings["prompts"][name]["hash"]
                         .as_str()
                         .ok_or_else(invalid)?,
                 )
-                .unwrap(),
+                .map_err(|_| invalid())?,
             }),
             max_output_tokens: Some(visible),
             contest_id: Some(s.contest_id),
@@ -832,7 +838,7 @@ fn allocate(
         contest_id: s.contest_id,
         step_id: step,
         ordinal,
-        script_version: Text::new("negative_nancy-v1").unwrap(),
+        script_version: Text::new("negative_nancy-v1").map_err(|_| invalid())?,
         move_name: movement,
         inputs: vec![],
         assignments,
@@ -863,7 +869,7 @@ fn allocate(
             &HistoryProjection {
                 context_id: w.context_id.clone(),
                 origin_event_id: source.base.id,
-                projection_key: Text::new("negative_nancy.input").unwrap(),
+                projection_key: Text::new("negative_nancy.input").map_err(|_| invalid())?,
                 role: HistoryRole::User,
                 name: None,
                 content: frozen.to_string(),

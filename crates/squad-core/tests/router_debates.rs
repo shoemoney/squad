@@ -534,7 +534,8 @@ fn score_fixture(store: &Store) -> (DebateState, EventId) {
                         HistoryRole::User,
                         None,
                         "case input".into(),
-                    ),
+                    )
+                    .unwrap(),
                 )?;
                 Ok(group.accepted(trigger))
             },
@@ -1589,7 +1590,7 @@ async fn streaming_ingress_deduplicates_chunks_and_rejects_obsolete_or_foreign_s
     let RequestResult::Internal(InternalResult::Claimed(grant)) = out.result else {
         panic!("claim")
     };
-    let bus = squad_core::bus::InProcessBus::start(router);
+    let bus = squad_core::bus::InProcessBus::start(router).unwrap();
     let submit = bus.executor_submit(owner);
     let mut feed = bus.subscribe();
     let delta = Delta {

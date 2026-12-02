@@ -182,10 +182,7 @@ pub fn release(db: &Connection, id: ContestId) -> Result<()> {
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
     for (day, amount) in rows {
-        db.execute(
-            "UPDATE spend_daily SET reserved_micros=reserved_micros-? WHERE day=?",
-            params![amount, day],
-        )?;
+        crate::accounting::release_daily(db, &day, amount)?;
     }
     db.execute(
         "DELETE FROM reservations WHERE contest_id=? AND attempt IS NULL AND unresolved=0",

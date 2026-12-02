@@ -1,3 +1,4 @@
+#![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::panic))]
 //! Squad wire types: envelopes, work, errors, config and the command parser.
 
 pub mod config;

@@ -12,12 +12,12 @@ fn matrix_text_names(
     let mut s = String::new();
     if let Some(w) = &m.winner {
         writeln!(s, "Winner: {}", option(w)).expect("string");
-    } else {
+    } else if let [first, second, ..] = m.ranking.as_slice() {
         writeln!(
             s,
             "Too close to call between {} and {}.",
-            option(&m.ranking[0].option_id),
-            option(&m.ranking[1].option_id)
+            option(&first.option_id),
+            option(&second.option_id)
         )
         .expect("string");
     }
@@ -54,8 +54,11 @@ fn matrix_text_names(
             let cell = m
                 .cells
                 .iter()
-                .find(|x| x.option_id == o.option_id && x.criterion_id == c)
-                .expect("complete");
+                .find(|x| x.option_id == o.option_id && x.criterion_id == c);
+            let Some(cell) = cell else {
+                s.push_str(" unavailable |");
+                continue;
+            };
             write!(
                 s,
                 " {:.2}{} |",

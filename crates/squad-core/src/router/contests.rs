@@ -368,7 +368,7 @@ fn produce(
                     HistoryRole::Assistant,
                     Some("judge".into()),
                     serde_json::to_string(&score)?,
-                ),
+                )?,
             )?;
         }
         EnvelopePayload::ContestPreflight(plan) => {
@@ -441,7 +441,7 @@ fn produce(
                         HistoryRole::User,
                         None,
                         text.clone(),
-                    ),
+                    )?,
                 )?;
             }
         }
@@ -476,7 +476,7 @@ fn produce(
                         HistoryRole::User,
                         None,
                         text.clone(),
-                    ),
+                    )?,
                 )?;
             }
         }
@@ -506,7 +506,7 @@ fn produce(
                     HistoryRole::User,
                     None,
                     serde_json::to_string(&opened.material)?,
-                ),
+                )?,
             )?;
         }
         EnvelopePayload::ContestArtifact(artifact) => {
@@ -823,7 +823,7 @@ impl Router {
             }
             let case=opened.case_id;produce(tx,group,event)?;
             let source=squad_store::events::by_id(tx,id)?.ok_or(StoreError::Unavailable)?;
-            squad_store::history::project(tx,&squad_store::history::attributed(&source,ContextId(format!("judge:{case}")),"case.bundle",HistoryRole::User,None,serde_json::to_string(&bundle)?))?;
+            squad_store::history::project(tx,&squad_store::history::attributed(&source,ContextId(format!("judge:{case}")),"case.bundle",HistoryRole::User,None,serde_json::to_string(&bundle)?)?)?;
             Ok(group.accepted(id))
         })
     }

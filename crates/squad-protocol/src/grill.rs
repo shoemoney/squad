@@ -200,7 +200,8 @@ impl GrillState {
     pub fn validate(&self) -> validation::ValidationResult {
         use validation::ensure;
         ensure(
-            self.state_version > 0 && (1..=10).contains(&self.total_rounds),
+            (1..=i64::MAX as u64).contains(&self.state_version)
+                && (1..=10).contains(&self.total_rounds),
             "invalid grill version or rounds",
         )?;
         ensure(
@@ -334,7 +335,11 @@ impl GrillWorkInput {
         };
         match kind {
             WorkKind::GrillQuestion if s.state == GrillStatus::Questioning => {
-                let griller = s.griller_order[s.turn as usize].clone();
+                let griller = s
+                    .griller_order
+                    .get(usize::try_from(s.turn).map_err(|_| invalid())?)
+                    .ok_or_else(invalid)?
+                    .clone();
                 if raw == "PASS" {
                     return Ok(EnvelopePayload::GrillPass(GrillPass {
                         contest_id: s.contest_id,
@@ -415,7 +420,9 @@ pub fn grill_angle(state: &GrillState) -> String {
         "user experience",
         "operations",
     ];
-    ANGLES[((state.round - 1) as usize * state.griller_order.len() + state.turn as usize)
+    ANGLES[((state.round.saturating_sub(1) as usize)
+        .saturating_mul(state.griller_order.len())
+        .saturating_add(state.turn as usize))
         % ANGLES.len()]
     .into()
 }

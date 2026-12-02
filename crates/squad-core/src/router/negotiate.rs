@@ -68,10 +68,7 @@ fn save(
             })?
             .collect::<rusqlite::Result<Vec<_>>>()?;
         for (key, day, amount) in rows {
-            tx.execute(
-                "UPDATE spend_daily SET reserved_micros=reserved_micros-? WHERE day=?",
-                params![amount, day],
-            )?;
+            squad_store::accounting::release_daily(tx, &day, amount)?;
             tx.execute("DELETE FROM reservations WHERE reservation_id=?", [key])?;
         }
     }
@@ -286,7 +283,7 @@ pub fn prepare(
             reserved_usd: priced.reserved_usd(),
             remaining_usd: a
                 .daily_max
-                .saturating_sub(daily.spent_micros + daily.reserved_micros)
+                .saturating_sub(daily.spent_micros.saturating_add(daily.reserved_micros))
                 as f64
                 / 1e6,
             model_calls: calls(participants.len(), setup.rounds),
@@ -306,11 +303,11 @@ pub fn prepare(
     tx.execute("UPDATE contests SET plan_id=?,plan_json=?,expires_at=?,pending_request_json=? WHERE contest_id=?",params![plan.plan_id.to_string(),serde_json::to_string(&plan)?,plan.expires_at.to_rfc3339(),json!({"max":a.daily_max,"preconfirmed":a.preconfirmed}).to_string(),c.to_string()])?;
     if priced.reserved_micros
         > a.daily_max
-            .saturating_sub(daily.spent_micros + daily.reserved_micros)
+            .saturating_sub(daily.spent_micros.saturating_add(daily.reserved_micros))
     {
         let mut s = state;
         s.state = NegotiateStatus::Failed;
-        s.state_version += 1;
+        s.state_version = s.state_version.saturating_add(1);
         s.terminal_reason = Some("daily_max_reached".parse().expect("literal"));
         save(tx, g, id, &s, Some(1))?;
         let mut e = super::daily_cap_error(tx, &day, priced.reserved_micros, a.daily_max);
@@ -364,7 +361,7 @@ pub fn resolve(
     }
     let expired = g.accepted_at >= plan.expires_at;
     let old = s.state_version;
-    s.state_version += 1;
+    s.state_version = s.state_version.saturating_add(1);
     if cancel || expired {
         s.state = NegotiateStatus::Stopped;
         s.terminal_reason = Some(
@@ -437,7 +434,7 @@ pub fn stop(tx: &Transaction<'_>, g: &mut CommitGroup, id: EventId, c: ContestId
         report(tx, g, id, &s)?;
     }
     s.state = NegotiateStatus::Stopped;
-    s.state_version += 1;
+    s.state_version = s.state_version.saturating_add(1);
     s.terminal_reason = Some("stopped".parse().expect("literal"));
     save(tx, g, id, &s, Some(v))
 }
@@ -518,7 +515,7 @@ fn finish(
     s.state = NegotiateStatus::Failed;
     s.terminal_reason = Some(reason.parse().map_err(|_| invalid())?);
     let old = s.state_version;
-    s.state_version += 1;
+    s.state_version = s.state_version.saturating_add(1);
     save(tx, g, id, s, Some(old))
 }
 /// Advance at most one durable move. No accepted work is allocated twice.
@@ -553,14 +550,14 @@ pub(crate) fn advance(
             if tx.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE target=? AND kind='reply' AND status IN ('queued','running') AND held_by_contest_id IS NULL)",[n.as_str()],|r|r.get::<_,bool>(0))?{return Ok(());}
         }
         s.state = NegotiateStatus::Mapping;
-        s.state_version += 1;
+        s.state_version = s.state_version.saturating_add(1);
         return save(tx, g, id, &s, Some(old));
     }
     if s.state == NegotiateStatus::Reporting {
         report(tx, g, id, &s)?;
         s.state = NegotiateStatus::Complete;
         s.terminal_reason = Some("rehearsed".parse().expect("literal"));
-        s.state_version += 1;
+        s.state_version = s.state_version.saturating_add(1);
         return save(tx, g, id, &s, Some(old));
     }
     if s.step_id.is_none() {
@@ -749,7 +746,7 @@ pub(crate) fn advance(
             matches!(e.content, EnvelopePayload::ContestArtifact(_)).then_some(e.base.id)
         })
         .collect();
-    s.state_version += 1;
+    s.state_version = s.state_version.saturating_add(1);
     save(tx, g, id, &s, Some(old))
 }
 /// Role-specific projections are assembled in the owned runtime module.
@@ -847,7 +844,12 @@ fn allocate(
             .get(&target.to_string())
             .ok_or_else(invalid)?
             .clone();
-        let source = &setup.prompts[name];
+        let source = setup.prompts.get(name).ok_or_else(|| {
+            squad_store::StoreError::Domain(
+                ErrorCode::INVALID_REFERENCE,
+                "Saved run references missing model, prompt, or score data; start a new run",
+            )
+        })?;
         let prompt = PromptRef {
             pack_version: setup.pack_version.parse().map_err(|_| invalid())?,
             template_id: name.parse().expect("literal"),
@@ -969,7 +971,7 @@ fn allocate(
     }
     let mut next = s.clone();
     next.step_id = Some(step_id);
-    next.state_version += 1;
+    next.state_version = next.state_version.saturating_add(1);
     save(tx, g, id, &next, Some(s.state_version))
 }
 fn report(
@@ -1024,11 +1026,19 @@ fn release_future(
     let share = |kind: &str| {
         plan.settings["attemptShares"][kind]
             .as_i64()
+            .filter(|amount| *amount >= 0)
             .ok_or_else(invalid)
     };
-    let amount = 2
-        * (i64::from(moves) * share("negotiate.move")?
-            + i64::from(counters) * share("negotiate.counter")?);
+    let amount = i64::from(moves)
+        .checked_mul(share("negotiate.move")?)
+        .and_then(|moves| {
+            i64::from(counters)
+                .checked_mul(share("negotiate.counter").ok()?)
+                .and_then(|c| moves.checked_add(c))
+        })
+        .and_then(|n| n.checked_mul(2))
+        .filter(|n| *n >= 0)
+        .ok_or_else(invalid)?;
     if amount == 0 {
         return Ok(());
     }
@@ -1041,16 +1051,13 @@ fn release_future(
         )
         .optional()?;
     if let Some((day, remaining)) = row {
-        if amount > remaining {
+        if remaining < 0 || amount > remaining {
             return Err(invalid());
         }
+        squad_store::accounting::release_daily(db, &day, amount)?;
         db.execute(
-            "UPDATE spend_daily SET reserved_micros=reserved_micros-? WHERE day=?",
-            params![amount, day],
-        )?;
-        db.execute(
-            "UPDATE reservations SET amount_micros=amount_micros-? WHERE reservation_id=?",
-            params![amount, key],
+            "UPDATE reservations SET amount_micros=? WHERE reservation_id=?",
+            params![remaining.checked_sub(amount).ok_or_else(invalid)?, key],
         )?;
     }
     Ok(())

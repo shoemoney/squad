@@ -8,7 +8,7 @@ use squad_protocol::{bass_ackwards_prd::*, *};
 #[test]
 fn house_style_includes_check_findings_and_positions_not_keys() {
     let mut d: BassAckwardsPrdDocument = serde_json::from_value(fixtures::document()).unwrap();
-    mint_keys(&mut d);
+    mint_keys(&mut d).unwrap();
     let done = BassAckwardsPrdDone {
         items: ["D1", "D2", "D3"]
             .map(|id| BassAckwardsPrdDoneEntry {

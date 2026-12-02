@@ -7,7 +7,10 @@ use rusqlite::{Connection, OptionalExtension, params};
 use squad_protocol::*;
 pub fn state(db: &Connection, id: ContestId) -> Result<CrosscheckState> {
     let raw: Option<String> = db.query_row("SELECT state_json FROM contests WHERE contest_id=? AND kind='crosscheck' AND epoch=(SELECT epoch FROM room_meta)",[id.to_string()],|r|r.get(0)).optional()?;
-    decode(raw.ok_or_else(|| invalid("Crosscheck not retained"))?)
+    crate::error::decode_state(
+        &raw.ok_or_else(|| invalid("Crosscheck not retained"))?,
+        CrosscheckState::validate,
+    )
 }
 pub fn save_state(
     db: &Connection,
@@ -152,10 +155,7 @@ pub fn release_plan(db: &Connection, contest: ContestId) -> Result<()> {
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
     for (id, day, amount) in rows {
-        db.execute(
-            "UPDATE spend_daily SET reserved_micros=reserved_micros-? WHERE day=?",
-            params![amount, day],
-        )?;
+        crate::accounting::release_daily(db, &day, amount)?;
         db.execute("DELETE FROM reservations WHERE reservation_id=?", [id])?;
     }
     Ok(())

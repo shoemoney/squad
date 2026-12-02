@@ -436,6 +436,7 @@ impl ContestArtifact {
         )?;
         Ok(())
     }
+    // validate_header proves both kind and object body are present.
     pub fn validate_mode(&self) -> crate::validation::ValidationResult {
         self.validate_header()?;
         use crate::validation::ensure;

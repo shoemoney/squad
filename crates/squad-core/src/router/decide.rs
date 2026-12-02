@@ -66,10 +66,7 @@ fn save(
             })?
             .collect::<rusqlite::Result<Vec<_>>>()?;
         for (rid, day, amount) in rows {
-            tx.execute(
-                "UPDATE spend_daily SET reserved_micros=reserved_micros-? WHERE day=?",
-                params![amount, day],
-            )?;
+            squad_store::accounting::release_daily(tx, &day, amount)?;
             tx.execute("DELETE FROM reservations WHERE reservation_id=?", [rid])?;
         }
     }
@@ -292,7 +289,7 @@ pub fn prepare(
             reserved_usd: priced.reserved_usd(),
             remaining_usd: a
                 .daily_max
-                .saturating_sub(daily.spent_micros + daily.reserved_micros)
+                .saturating_sub(daily.spent_micros.saturating_add(daily.reserved_micros))
                 as f64
                 / 1e6,
             model_calls: calls,
@@ -312,11 +309,11 @@ pub fn prepare(
     tx.execute("UPDATE contests SET plan_id=?,plan_json=?,expires_at=?,pending_request_json=? WHERE contest_id=?",params![plan.plan_id.to_string(),serde_json::to_string(&plan)?,plan.expires_at.to_rfc3339(),json!({"input":input,"max":a.daily_max,"preconfirmed":a.preconfirmed}).to_string(),c.to_string()])?;
     if priced.reserved_micros
         > a.daily_max
-            .saturating_sub(daily.spent_micros + daily.reserved_micros)
+            .saturating_sub(daily.spent_micros.saturating_add(daily.reserved_micros))
     {
         let mut s = s;
         s.state = DecideStatus::Failed;
-        s.state_version += 1;
+        s.state_version = s.state_version.saturating_add(1);
         s.terminal_reason = Some(Text::new("daily_max_reached").expect("literal"));
         let mut error = super::daily_cap_error(tx, &day, priced.reserved_micros, a.daily_max);
         error.contest_id = Some(c);
@@ -370,7 +367,7 @@ pub fn resolve(
     }
     let expired = g.accepted_at >= plan.expires_at;
     let old = s.state_version;
-    s.state_version += 1;
+    s.state_version = s.state_version.saturating_add(1);
     if cancel || expired {
         s.state = DecideStatus::Stopped;
         s.terminal_reason =
@@ -432,7 +429,7 @@ pub fn human_answer(_db: &Connection, _p: &parser::PendingHuman, _complete: bool
 pub fn stop(tx: &Transaction<'_>, g: &mut CommitGroup, id: EventId, c: ContestId) -> Result<()> {
     let mut s = load_state(tx, c)?;
     let old = s.state_version;
-    s.state_version += 1;
+    s.state_version = s.state_version.saturating_add(1);
     s.state = DecideStatus::Stopped;
     s.terminal_reason = Some(Text::new("stopped").expect("literal"));
     save(tx, g, id, &s, Some(old))
@@ -528,7 +525,7 @@ pub fn blind(mut v: Value, setup: &DecideSetup) -> Value {
             .collect::<Vec<_>>()
             .join("|")
     );
-    let re = regex::Regex::new(&pattern).expect("escaped tokens");
+    let re = crate::orchestrator::blind::identity_pattern(&pattern);
     fn walk(v: &mut Value, re: &regex::Regex) {
         match v {
             Value::String(s) => *s = re.replace_all(s, "[redacted]").into_owned(),
@@ -637,7 +634,7 @@ fn allocate(
             .clone();
         let mut data = data.clone();
         if k == WorkKind::DecideScore {
-            let rank = labels[&target.to_string()]
+            let rank = (*labels.get(&target.to_string()).ok_or_else(invalid)?)
                 .trim_start_matches("Member")
                 .parse::<usize>()
                 .map_err(|_| invalid())?;
@@ -653,7 +650,12 @@ fn allocate(
         }
         data = blind(data, setup);
         let schema = output_schema(&k).ok_or_else(invalid)?;
-        let source = &setup.prompts[name];
+        let source = setup.prompts.get(name).ok_or_else(|| {
+            squad_store::StoreError::Domain(
+                ErrorCode::INVALID_REFERENCE,
+                "Saved run references missing model, prompt, or score data; start a new run",
+            )
+        })?;
         let mut values = BTreeMap::from([
             ("mode_data_json".into(), data.to_string()),
             ("mode_schema_json".into(), schema.to_string()),
@@ -662,7 +664,7 @@ fn allocate(
                 if judge {
                     "judge".into()
                 } else {
-                    labels[&target.to_string()].clone()
+                    (*labels.get(&target.to_string()).ok_or_else(invalid)?).clone()
                 },
             ),
             ("model_slug".into(), binding.model.to_string()),
@@ -979,40 +981,57 @@ pub fn advance(tx: &Transaction<'_>, g: &mut CommitGroup, id: EventId, c: Contes
                 s.terminal_reason = Some(Text::new(reason).expect("literal"));
             } else {
                 let labels: BTreeMap<String, String> = storage::get(tx, c, "labels")?;
-                let proposals = || {
+                let proposals = || -> Result<Vec<Value>> {
                     artifacts
                         .iter()
                         .map(|(w, a, _)| {
-                            let mut v = a.body.clone().expect("validated");
-                            v["memberLabel"] = json!(labels[&w.target.to_string()]);
-                            blind(v, &setup)
+                            let mut v = a.body.clone().ok_or_else(invalid)?;
+                            let label = labels.get(&w.target.to_string()).ok_or_else(invalid)?;
+                            v.as_object_mut()
+                                .ok_or_else(invalid)?
+                                .insert("memberLabel".into(), json!(label));
+                            Ok(blind(v, &setup))
                         })
-                        .collect::<Vec<_>>()
+                        .collect::<Result<Vec<_>>>()
                 };
                 match k {
                     WorkKind::DecideOptions => {
-                        storage::put(tx, c, "option_proposals", &proposals())?;
+                        storage::put(tx, c, "option_proposals", &proposals()?)?;
                         s.state = DecideStatus::Shortlisting;
                     }
                     WorkKind::DecideShortlist => {
-                        let out: DecideShortlist =
-                            serde_json::from_value(artifacts[0].1.body.clone().expect("body"))?;
+                        let out: DecideShortlist = serde_json::from_value(
+                            artifacts
+                                .first()
+                                .ok_or_else(invalid)?
+                                .1
+                                .body
+                                .clone()
+                                .ok_or_else(invalid)?,
+                        )?;
                         storage::put(tx, c, "shortlist", &out)?;
                         storage::put(tx, c, "options", &script::shortlist(&out))?;
                         s.state = DecideStatus::ProposingCriteria;
                     }
                     WorkKind::DecideCriteria => {
-                        storage::put(tx, c, "criteria_proposals", &proposals())?;
+                        storage::put(tx, c, "criteria_proposals", &proposals()?)?;
                         s.state = DecideStatus::Freezing;
                     }
                     WorkKind::DecideFreeze => {
-                        let merged: DecideFreeze =
-                            serde_json::from_value(artifacts[0].1.body.clone().expect("body"))?;
+                        let merged: DecideFreeze = serde_json::from_value(
+                            artifacts
+                                .first()
+                                .ok_or_else(invalid)?
+                                .1
+                                .body
+                                .clone()
+                                .ok_or_else(invalid)?,
+                        )?;
                         let lists: Vec<Value> = storage::get(tx, c, "criteria_proposals")?;
                         let mut input = BTreeMap::new();
                         for mut v in lists {
                             let label = v["memberLabel"].as_str().ok_or_else(invalid)?.to_owned();
-                            v.as_object_mut().expect("object").remove("memberLabel");
+                            v.as_object_mut().ok_or_else(invalid)?.remove("memberLabel");
                             input.insert(label, serde_json::from_value(v)?);
                         }
                         match script::rubric(&input, &merged) {
@@ -1036,11 +1055,16 @@ pub fn advance(tx: &Transaction<'_>, g: &mut CommitGroup, id: EventId, c: Contes
                         }
                     }
                     WorkKind::DecideScore => {
-                        storage::put(tx, c, "score_proposals", &proposals())?;
+                        storage::put(tx, c, "score_proposals", &proposals()?)?;
                         s.state = DecideStatus::Computing;
                     }
                     WorkKind::DecideExplain => {
-                        storage::put(tx, c, "explanation", &artifacts[0].1.body)?;
+                        storage::put(
+                            tx,
+                            c,
+                            "explanation",
+                            &artifacts.first().ok_or_else(invalid)?.1.body,
+                        )?;
                         s.state = DecideStatus::Reporting;
                     }
                     _ => return Err(invalid()),
@@ -1052,6 +1076,6 @@ pub fn advance(tx: &Transaction<'_>, g: &mut CommitGroup, id: EventId, c: Contes
             s.step_id = None;
         }
     }
-    s.state_version += 1;
+    s.state_version = s.state_version.saturating_add(1);
     save(tx, g, id, &s, Some(old))
 }

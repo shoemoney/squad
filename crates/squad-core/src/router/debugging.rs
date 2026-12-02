@@ -18,7 +18,7 @@ pub fn load_state(db: &Connection, id: ContestId) -> Result<DebuggingState> {
         [id.to_string()],
         |r| r.get(0),
     )?;
-    Ok(serde_json::from_str(&s)?)
+    squad_store::error::decode_state(&s, DebuggingState::validate)
 }
 fn push(
     tx: &Transaction<'_>,
@@ -66,9 +66,9 @@ pub fn save(
         ),
     )?;
     if expected.is_none() {
-        tx.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active,updated_seq) VALUES (?,'debug',(SELECT epoch FROM room_meta),?,?,1,?)",params![s.contest_id.to_string(),s.state_version as i64,serde_json::to_string(s)?,seq.get()])?;
+        tx.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active,updated_seq) VALUES (?,'debug',(SELECT epoch FROM room_meta),?,?,1,?)",params![s.contest_id.to_string(),i64::try_from(s.state_version).map_err(|_| squad_store::StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Stored state version overflow"))?,serde_json::to_string(s)?,seq.get()])?;
     } else {
-        tx.execute("UPDATE contests SET state_version=?,state_json=?,active=?,updated_seq=?,expires_at=CASE WHEN ? THEN NULL ELSE expires_at END WHERE contest_id=?",params![s.state_version as i64,serde_json::to_string(s)?,!s.state.is_terminal(),seq.get(),s.state==DebuggingStatus::AwaitingHuman,s.contest_id.to_string()])?;
+        tx.execute("UPDATE contests SET state_version=?,state_json=?,active=?,updated_seq=?,expires_at=CASE WHEN ? THEN NULL ELSE expires_at END WHERE contest_id=?",params![i64::try_from(s.state_version).map_err(|_| squad_store::StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Stored state version overflow"))?,serde_json::to_string(s)?,!s.state.is_terminal(),seq.get(),s.state==DebuggingStatus::AwaitingHuman,s.contest_id.to_string()])?;
     }
     squad_store::contests::associate(tx, s.contest_id, ContestKind::Debugging, seq)?;
     if s.state.is_terminal() {
@@ -95,10 +95,7 @@ pub fn save(
             .collect::<rusqlite::Result<Vec<_>>>()?
         };
         for (reservation, day, amount) in rows {
-            tx.execute(
-                "UPDATE spend_daily SET reserved_micros=reserved_micros-? WHERE day=?",
-                params![amount, day],
-            )?;
+            squad_store::accounting::release_daily(tx, &day, amount)?;
             tx.execute(
                 "DELETE FROM reservations WHERE reservation_id=?",
                 [reservation],
@@ -333,7 +330,7 @@ pub fn prepare(
             reserved_usd: priced.reserved_usd(),
             remaining_usd: a
                 .daily_max
-                .saturating_sub(daily.spent_micros + daily.reserved_micros)
+                .saturating_sub(daily.spent_micros.saturating_add(daily.reserved_micros))
                 as f64
                 / 1e6,
             model_calls: calls,
@@ -347,11 +344,11 @@ pub fn prepare(
     tx.execute("UPDATE contests SET plan_id=?,plan_json=?,expires_at=?,pending_request_json=? WHERE contest_id=?",params![plan.plan_id.to_string(),serde_json::to_string(&plan)?,plan.expires_at.to_rfc3339(),serde_json::json!({"input":input,"preconfirmed":a.preconfirmed,"max":a.daily_max,"threshold":a.confirmation_threshold}).to_string(),contest.to_string()])?;
     if priced.reserved_micros
         > a.daily_max
-            .saturating_sub(daily.spent_micros + daily.reserved_micros)
+            .saturating_sub(daily.spent_micros.saturating_add(daily.reserved_micros))
     {
         let mut s = state;
         s.state = DebuggingStatus::Failed;
-        s.state_version += 1;
+        s.state_version = s.state_version.saturating_add(1);
         s.terminal_reason = Some("daily_max_reached".parse().expect("reason"));
         save(tx, g, id, &s, Some(1))?;
         return Ok(RequestResult::Rejected {
@@ -390,7 +387,7 @@ pub fn resolve(
     }
     let expired = group.accepted_at >= plan.expires_at;
     let version = state.state_version;
-    state.state_version += 1;
+    state.state_version = state.state_version.saturating_add(1);
     if cancel || expired {
         state.state = DebuggingStatus::Stopped;
         state.terminal_reason =
@@ -591,7 +588,7 @@ pub fn finish(
     squad_store::contest_steps::artifact(tx, &artifact, seq)?;
     squad_store::contests::associate(tx, s.contest_id, ContestKind::Debugging, seq)?;
     let v = s.state_version;
-    s.state_version += 1;
+    s.state_version = s.state_version.saturating_add(1);
     s.state = if failed {
         DebuggingStatus::Failed
     } else if reason == "stopped" {
@@ -636,7 +633,7 @@ pub(crate) fn drive_move(
         let v = s.state_version;
         s.state = run.resume;
         s.step_id = None;
-        s.state_version += 1;
+        s.state_version = s.state_version.saturating_add(1);
         save(tx, g, id, &s, Some(v))?;
         return Ok(g.accepted(id));
     }
@@ -699,7 +696,7 @@ pub(crate) fn drive_move(
         }
         squad_store::debugging::save(tx, s.contest_id, &run)?;
         let v = s.state_version;
-        s.state_version += 1;
+        s.state_version = s.state_version.saturating_add(1);
         s.step_id = None;
         save(tx, g, id, &s, Some(v))?;
         return Ok(g.accepted(id));
@@ -933,7 +930,7 @@ pub(crate) fn drive_move(
                 };
                 squad_store::debugging::save(tx, s.contest_id, &run)?;
                 let v = s.state_version;
-                s.state_version += 1;
+                s.state_version = s.state_version.saturating_add(1);
                 save(tx, g, id, &s, Some(v))?;
                 super::human::request(tx, g, id, &pending)?;
                 return Ok(g.accepted(id));
@@ -953,7 +950,7 @@ pub(crate) fn drive_move(
     }
     squad_store::debugging::save(tx, s.contest_id, &run)?;
     let v = s.state_version;
-    s.state_version += 1;
+    s.state_version = s.state_version.saturating_add(1);
     s.step_id = None;
     save(tx, g, id, &s, Some(v))?;
     Ok(g.accepted(id))
@@ -1150,7 +1147,7 @@ fn allocate(
             round: None,
             replay: None,
             case_id: judge.then_some(run.case_id),
-            prompt_ref: Some(setup.prompt_refs[name].clone()),
+            prompt_ref: Some((*setup.prompt_refs.get(name).ok_or_else(|| squad_store::StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Saved run references missing model, prompt, or score data; start a new run"))?).clone()),
             max_output_tokens: Some(if judge { 4096 } else { 2048 }),
             contest_id: Some(s.contest_id),
             step_id: Some(step_id),
@@ -1233,7 +1230,7 @@ fn allocate(
     }
     let mut next = s.clone();
     next.step_id = Some(step_id);
-    next.state_version += 1;
+    next.state_version = next.state_version.saturating_add(1);
     save(tx, g, id, &next, Some(s.state_version))
 }
 pub fn transition(

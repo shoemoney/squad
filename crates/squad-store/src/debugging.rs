@@ -48,7 +48,7 @@ pub fn setup(db: &Connection, id: ContestId) -> Result<DebuggingSetup> {
         [id.to_string()],
         |r| r.get(0),
     )?;
-    Ok(serde_json::from_str(&s)?)
+    crate::error::decode_state(&s, DebuggingSetup::validate)
 }
 pub fn run(db: &Connection, id: ContestId) -> Result<Run> {
     let s: String = db.query_row(

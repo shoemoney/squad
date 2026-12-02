@@ -10,7 +10,7 @@ fn invalid() -> StoreError {
 }
 pub fn state(db: &Connection, id: ContestId) -> Result<CensusState> {
     let raw: String = db.query_row("SELECT state_json FROM contests WHERE contest_id=? AND kind='census' AND epoch=(SELECT epoch FROM room_meta)", [id.to_string()], |r| r.get(0))?;
-    Ok(serde_json::from_str(&raw)?)
+    crate::error::decode_state(&raw, CensusState::validate)
 }
 pub fn setup(db: &Connection, id: ContestId) -> Result<CensusSetup> {
     let raw: String = db.query_row(
@@ -18,7 +18,7 @@ pub fn setup(db: &Connection, id: ContestId) -> Result<CensusSetup> {
         [id.to_string()],
         |r| r.get(0),
     )?;
-    Ok(serde_json::from_str(&raw)?)
+    crate::error::decode_state(&raw, CensusSetup::validate)
 }
 pub fn plan(db: &Connection, id: ContestId) -> Result<CensusPlan> {
     let raw: String = db.query_row(
@@ -69,7 +69,12 @@ pub fn validate_output(db: &Connection, work: &Work, output: &serde_json::Value)
     let data: serde_json::Value =
         serde_json::from_str(values.get("mode_data_json").ok_or_else(invalid)?)?;
     if census_prose_words(output)
-        > values["step_word_limit"]
+        > values
+            .get("step_word_limit")
+            .ok_or(StoreError::Domain(
+                ErrorCode::INVALID_STATE_TRANSITION,
+                "Saved Census input lacks a step word limit",
+            ))?
             .parse::<usize>()
             .map_err(|_| invalid())?
     {

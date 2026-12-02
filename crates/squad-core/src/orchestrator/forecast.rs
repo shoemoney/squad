@@ -40,7 +40,7 @@ impl Blind {
                 .collect::<Vec<_>>()
                 .join("|")
         );
-        Self(Some(regex::Regex::new(&pat).expect("escaped tokens")))
+        Self(Some(crate::orchestrator::blind::identity_pattern(&pat)))
     }
     pub(crate) fn apply(&self, text: &str) -> String {
         self.0.as_ref().map_or_else(

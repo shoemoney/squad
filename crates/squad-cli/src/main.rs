@@ -1,3 +1,4 @@
+#![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::panic))]
 mod cli;
 mod doctor;
 mod logging;
@@ -55,7 +56,9 @@ fn main() -> ExitCode {
                 }
                 .error(None, error.code, &error.message, false);
             } else {
-                let args: Vec<String> = std::env::args().collect();
+                let args: Vec<String> = std::env::args_os()
+                    .map(|arg| arg.to_string_lossy().into_owned())
+                    .collect();
                 eprintln!(
                     "{}",
                     human_text(&squad_cli::explain::human(

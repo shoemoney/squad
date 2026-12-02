@@ -82,12 +82,14 @@ pub fn report(run: &squad_store::tune::TuneRun) -> String {
         for case in &record.sheet.cases {
             let find = |candidate: &str| {
                 case.outputs.iter().find(|o| {
-                    record.maps[&case.case_label]
-                        .get(&o.label)
+                    record
+                        .maps
+                        .get(&case.case_label)
+                        .and_then(|map| map.get(&o.label))
                         .is_some_and(|id| id == candidate)
                 })
             };
-            let original = find(&run.candidates[0].id);
+            let original = run.candidates.first().and_then(|c| find(&c.id));
             let winner = find(&report.winner);
             if let (Some(a), Some(b)) = (original, winner) {
                 for score in &a.scores {

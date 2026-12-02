@@ -71,7 +71,7 @@ pub fn envelope(
 pub fn error(code: ErrorCode, text: impl Into<String>) -> ErrorPayload {
     ErrorPayload {
         code,
-        text: Text::new(text).expect("nonempty error"),
+        text: Text::diagnostic(text),
         retryable: false,
         related_event_id: None,
         work_id: None,
@@ -494,6 +494,7 @@ impl Router {
         }
         Ok(outcome)
     }
+    #[allow(clippy::unwrap_used)] // The notice code is the nonempty literal PATCH_FINDING_IDS.
     fn process_request(
         &mut self,
         request: Request,
@@ -600,8 +601,11 @@ impl Router {
                 let mut estimate = plan.estimate;
                 let day = chrono::Local::now().format("%Y-%m-%d").to_string();
                 let spend = squad_store::accounting::daily(&tx, &day)?;
-                estimate.remaining_usd =
-                    (max - spend.spent_micros - spend.reserved_micros).max(0) as f64 / 1e6;
+                estimate.remaining_usd = (max
+                    .saturating_sub(spend.spent_micros)
+                    .saturating_sub(spend.reserved_micros))
+                .max(0) as f64
+                    / 1e6;
                 tx.rollback()?;
                 Ok(estimate)
             })?;
@@ -1066,7 +1070,7 @@ impl Router {
                         EnvelopePayload::TournamentEntry(entry) => {
                             squad_store::contests::associate(tx,entry.contest_id,ContestKind::Tournament,seq)?;
                             let DebateTurnOutcome::Completed{content,..}=&entry.outcome else{return Err(authorization::forbidden());};
-                            squad_store::history::project(tx,&squad_store::history::attributed(&event,work.context_id.clone(),"tournament.entry",HistoryRole::Assistant,Some(entry.entrant.to_string()),content.clone()))?;
+                            squad_store::history::project(tx,&squad_store::history::attributed(&event,work.context_id.clone(),"tournament.entry",HistoryRole::Assistant,Some(entry.entrant.to_string()),content.clone())?)?;
                             squad_store::work::finish(tx,work_id,WorkStatus::Completed,seq)?;
                         }
                         EnvelopePayload::MessageFinal(reply) => {
@@ -1079,7 +1083,7 @@ impl Router {
                                     HistoryRole::Assistant,
                                     Some(work.target.to_string()),
                                     reply.content.clone(),
-                                ),
+                                )?,
                             )?;
                             squad_store::work::finish(tx, work_id, WorkStatus::Completed, seq)?;
                             if let Some(step)=work.step_id {squad_store::contest_steps::settle(tx,step,&work.target,None)?;}
@@ -1107,7 +1111,7 @@ impl Router {
                                     HistoryRole::Assistant,
                                     Some("judge".into()),
                                     serde_json::to_string(score)?,
-                                ),
+                                )?,
                             )?;
                         }
                         EnvelopePayload::Verdict(verdict) => {
@@ -1126,7 +1130,7 @@ impl Router {
                                     HistoryRole::Assistant,
                                     Some("judge".into()),
                                     ruling.content.to_string(),
-                                ),
+                                )?,
                             )?;
                             squad_store::work::finish(tx, work_id, WorkStatus::Completed, seq)?;
                         }
@@ -1995,7 +1999,7 @@ fn ordinary_message_context(
             HistoryRole::User,
             None,
             content.clone(),
-        );
+        )?;
         if let Some(contest) = held {
             squad_store::history::defer(tx, contest, &projection)?;
         } else {
