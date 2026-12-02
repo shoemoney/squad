@@ -24,6 +24,11 @@ pub(crate) fn try_next(
     {
         return Ok(false);
     }
+    // Tune compares prompt versions using one frozen executor. Substituting a
+    // different model would change the experiment and misattribute its outputs.
+    if work.kind == WorkKind::TuneExecute {
+        return Ok(false);
+    }
     if work.kind == WorkKind::JudgeTournament
         && let Some(contest) = work.contest_id
     {

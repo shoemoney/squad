@@ -78,6 +78,14 @@ fn every_isolated_single_seat_preserves_material_and_replaces_each_failure_class
                 failure.work_id=Some(work.work_id);
                 failure.contest_id=Some(contest);
                 failure.case_id=work.case_id;
+                if kind == WorkKind::TuneExecute {
+                    assert!(!try_next(&tx,&mut group,id,&work,&failure)?);
+                    let unchanged: String = tx.query_row("SELECT work_id FROM contest_assignments WHERE step_id=?", [step.to_string()], |r|r.get(0))?;
+                    assert_eq!(unchanged, work.work_id.to_string());
+                    let count: i64 = tx.query_row("SELECT COUNT(*) FROM work WHERE contest_id=?", [contest.to_string()], |r|r.get(0))?;
+                    assert_eq!(count, 1, "fixed executor cannot acquire replacement work");
+                    return Ok(());
+                }
                 assert!(try_next(&tx,&mut group,id,&work,&failure)?,"{kind:?}/{code:?}");
                 let next:String = tx.query_row("SELECT work_id FROM contest_assignments WHERE step_id=?",[step.to_string()],|r|r.get(0))?;
                 let next:WorkId = next.parse().unwrap();

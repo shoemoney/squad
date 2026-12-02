@@ -324,9 +324,9 @@ async fn incident_roster_with_roomy_contexts_admits_without_a_recovery_decision(
     room.shutdown().await.unwrap();
 }
 
-#[derive(Clone, Default)]
+#[derive(Clone)]
 struct MaximumReplayAnswers {
-    rounds: std::sync::Arc<std::sync::Mutex<BTreeMap<u64, u32>>>,
+    db_path: std::path::PathBuf,
 }
 impl Respond for MaximumReplayAnswers {
     fn respond(&self, request: &HttpRequest) -> ResponseTemplate {
@@ -344,10 +344,22 @@ impl Respond for MaximumReplayAnswers {
                 .trim_start();
             let mut de = serde_json::Deserializer::from_str(data);
             let data: serde_json::Value = serde::Deserialize::deserialize(&mut de).unwrap();
-            let mut rounds = self.rounds.lock().unwrap();
-            let calls = rounds.entry(data["round"].as_u64().unwrap()).or_default();
-            *calls += 1;
-            if *calls <= 3 {
+            // Fail every eligible judge until the actual round replay begins.
+            // A fixed three-call counter permits a paid replacement to succeed
+            // in replay zero and no longer exercises the maximum replay bound.
+            let db = rusqlite::Connection::open_with_flags(
+                &self.db_path,
+                rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+            )
+            .unwrap();
+            let replay: u32 = db
+                .query_row(
+                    "SELECT MAX(replay) FROM tournament_rounds WHERE round=?",
+                    [data["round"].as_i64().unwrap()],
+                    |row| row.get(0),
+                )
+                .unwrap();
+            if replay == 0 {
                 return raw_sse(stream_body_chunked(r#"{"ranking":[]}"#, "stop", 4096));
             }
         }
@@ -360,7 +372,9 @@ async fn every_round_replay_with_maximum_entries_stays_within_bounds_and_shares(
     let f = Fixture::new().await;
     Mock::given(method("POST"))
         .and(path("/api/v1/chat/completions"))
-        .respond_with(MaximumReplayAnswers::default())
+        .respond_with(MaximumReplayAnswers {
+            db_path: f.config.data_dir.join("squad.db"),
+        })
         .with_priority(2)
         .mount(&f.fake.server)
         .await;
