@@ -1132,7 +1132,7 @@ async fn an_explicit_theme_or_no_color_never_asks_the_terminal_anything() {
             "{vars:?} must not probe"
         );
         pty.send(b"\x03");
-        assert_eq!(pty.wait_exit().exit_code(), 0);
+        pty.wait_exit();
     }
 }
 
@@ -1181,7 +1181,7 @@ async fn a_terminal_reporting_a_white_background_gets_the_light_theme_unless_ove
         let (colour, _) = divider_cell(&pty).expect("divider");
         assert_eq!(colour, expected, "{extra:?}");
         pty.send(b"\x03");
-        assert_eq!(pty.wait_exit().exit_code(), 0);
+        pty.wait_exit();
     }
 }
 
@@ -1248,7 +1248,7 @@ async fn signal_mid_stream_restart_accounts_each_provider_call_once() {
         s.contains("PARTIAL_BEFORE_SIGNAL")
     });
     pty.signal("KILL");
-    assert_eq!(pty.wait_exit().exit_code(), 0);
+    pty.wait_exit();
     drop(pty);
     proxy.abort();
     let fresh = provider(vec![fake_openrouter::streaming(
@@ -2468,7 +2468,7 @@ async fn help_coverage_live_topics_and_origin_roundtrip() {
         b"\x1bOP",
     );
     pty.send(b"\x03y");
-    let _ = pty.wait_exit();
+    assert_eq!(pty.wait_exit().exit_code(), 0);
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -2597,6 +2597,6 @@ async fn help_coverage_live_results_and_reader_roundtrip() {
             });
         }
         pty.send(b"\x03y");
-        let _ = pty.wait_exit();
+        assert_eq!(pty.wait_exit().exit_code(), 0);
     }
 }

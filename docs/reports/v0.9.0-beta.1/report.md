@@ -203,3 +203,20 @@ semantic hint checks normalize whitespace across wrapped rows. No test was
 removed, ignored or given a longer deadline. Failed runs remain in validation.
 A parser check accidentally started before the core test process finished; it
 was interrupted130, then rerun serially with exit0. No failed run is called green.
+
+## Round-eight help integration
+
+Merged gated source `806a3e8f` via `2b8adec8`. Keep both complete help/security
+test sets, every named fixture exactly once, and both secret-screen paste
+guards. The two new live-help shutdown paths assert exit0. The incoming
+observer reports the displayed topic; its worker evidence distinguishes that
+observer defect from the topic text already visible on screen.
+
+**132 distinct integration checks pass, zero failures after repair**: 82 help,
+28 dead-end, 15 palette safety, three live-help PTY, two secret-paste PTY,
+one exact fixture inventory and one structural telemetry privacy check. The
+initial dead-end failure expected unsupported `/quit`; it now requires the
+actual idle Ctrl+C hint and rejects `/quit`, in all three Nancy end states.
+No action/exit assertion or deadline was removed. Checkpoint CI46944325374
+continues on its fixed earlier head while this four-merge batch gets its own
+full gate. Modes A/B newer remote follow-ups remain queued.

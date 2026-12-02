@@ -755,9 +755,15 @@ fn dead_end_nancy_complete_failed_stopped_show_options_and_exit() {
         let session = nancy_view::session(status);
         let view = &session.contests.values().next().unwrap().negative_nancy;
         let text = squad_tui::widgets::negative_nancy::render(view).join("\n");
-        for option in ["Next:", "> /save", "/export negative_nancy", "/quit"] {
+        for option in [
+            "Next:",
+            "> /save",
+            "/export negative_nancy",
+            "Ctrl+C when idle: leave",
+        ] {
             assert!(text.contains(option), "{status:?}: {text}");
         }
+        assert!(!text.contains("/quit"), "{status:?}: {text}");
     }
 }
 
