@@ -915,10 +915,11 @@ impl App {
             .map(|id| format!("\n\nSession: {id}"))
             .unwrap_or_default();
         self.transient = Some(format!(
-            "{}\n\n{}{session}\n\nEsc: return to room · Ctrl+C: exit",
+            "Saved material\n{}\n\n{}{session}\n\nEsc: return to room · Ctrl+C: exit",
             display.message,
             display.rows.join("\n")
         ));
+        self.status_scroll = 0;
         self.dirty = true;
         true
     }
@@ -1657,29 +1658,25 @@ impl App {
                 return;
             }
             if bindings::matches(key, Action::Detail)
-                && self
-                    .transient
-                    .as_deref()
-                    .is_some_and(|s| s.starts_with("Status details\n"))
+                && self.transient.as_deref().is_some_and(|s| {
+                    s.starts_with("Status details\n") || s.starts_with("Saved material\n")
+                })
             {
                 self.transient = None;
                 self.dirty = true;
                 return;
             }
-            if self
-                .transient
-                .as_deref()
-                .is_some_and(|s| s.starts_with("Status details\n"))
-                && matches!(
-                    key.code,
-                    KeyCode::Up
-                        | KeyCode::Down
-                        | KeyCode::PageUp
-                        | KeyCode::PageDown
-                        | KeyCode::Home
-                        | KeyCode::End
-                )
-            {
+            if self.transient.as_deref().is_some_and(|s| {
+                s.starts_with("Status details\n") || s.starts_with("Saved material\n")
+            }) && matches!(
+                key.code,
+                KeyCode::Up
+                    | KeyCode::Down
+                    | KeyCode::PageUp
+                    | KeyCode::PageDown
+                    | KeyCode::Home
+                    | KeyCode::End
+            ) {
                 self.status_scroll = match key.code {
                     KeyCode::Home => 0,
                     KeyCode::End => u16::MAX,

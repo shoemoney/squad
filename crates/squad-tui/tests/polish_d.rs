@@ -338,3 +338,34 @@ fn session_identity_is_a_detail_in_the_picker_and_f7() {
     );
     assert!(a.transient.as_ref().unwrap().contains(&id));
 }
+
+#[test]
+fn attached_saved_material_scrolls_to_the_last_section_and_home() {
+    let (mut a, s) = fixture();
+    admit(&mut a, &s);
+    let display = a.session.followup_cards.values_mut().next().unwrap();
+    display
+        .rows
+        .extend((0..200).map(|i| format!("Saved plan section {i}")));
+    display.rows.push("LAST SAVED SECTION".into());
+    a.handle(
+        Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    assert!(!capture(&mut a, 80, "scroll-top").contains("LAST SAVED SECTION"));
+    a.handle(
+        Event::Key(KeyEvent::new(KeyCode::End, KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    assert!(capture(&mut a, 80, "scroll-end").contains("LAST SAVED SECTION"));
+    a.handle(
+        Event::Key(KeyEvent::new(KeyCode::Home, KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    assert!(capture(&mut a, 80, "scroll-home").contains("Queue drops work"));
+    a.handle(
+        Event::Key(KeyEvent::new(KeyCode::F(7), KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    assert!(a.transient.is_none());
+}

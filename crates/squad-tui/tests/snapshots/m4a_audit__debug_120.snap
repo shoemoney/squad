@@ -2,7 +2,7 @@
 source: crates/squad-tui/tests/m4a_audit.rs
 expression: debug
 ---
- SQUAD   /   main   ·   many minds, one room
+ SQUAD / New room
 Free · paid requests disabled · request limits apply
 alpha                ╭ Diagnostics ────────────────────────────────────────────────────────────────────────────────────╮
 ready                │ Diagnostics · Esc / q / F12 close · draws 23 · feed 41                                          │

@@ -103,7 +103,11 @@ fn free_member_header_does_not_invent_a_judge_seat() {
             app.session.snapshot.models.push(model(Actor::Judge, "0"));
         }
         let rows = screen(&mut app);
-        assert!(rows[0].contains("SQUAD · FREE: alpha"), "{}", rows[0]);
+        assert!(
+            rows[0].contains("SQUAD / New room · FREE: alpha"),
+            "{}",
+            rows[0]
+        );
         assert!(!rows[0].contains("judge"), "{}", rows[0]);
     }
 }

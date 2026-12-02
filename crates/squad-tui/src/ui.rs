@@ -237,7 +237,19 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             .collect::<Vec<_>>(),
     )
     .render(outcome_area, buffer);
-    Paragraph::new(format!(" SQUAD / {}", app.room_title()))
+    let restored = app
+        .session
+        .restored_messages
+        .filter(|count| *count > 0)
+        .map(|count| {
+            format!(
+                " · Resumed: {count} {}",
+                if count == 1 { "message" } else { "messages" }
+            )
+        })
+        .unwrap_or_default();
+    let room_headline = format!(" SQUAD / {}{restored}", app.room_title());
+    Paragraph::new(room_headline.clone())
         .style(theme.quiet_chrome())
         .render(geometry.status, buffer);
     let free: Vec<_> = app
@@ -282,8 +294,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             mixed_header(&paid_names, free.len(), width)
         };
         let line = format!(
-            " SQUAD / {} · {}",
-            app.room_title(),
+            "{room_headline} · {}",
             line.trim_start_matches(" SQUAD").trim_start_matches(" · ")
         );
         Paragraph::new(line)
@@ -771,7 +782,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         } else {
             crate::markdown::rendered_lines(&content, usize::from(target.width.saturating_sub(4)))
         };
-        let status = text.starts_with("Status details\n");
+        let status = text.starts_with("Status details\n") || text.starts_with("Saved material\n");
         let paragraph = Paragraph::new(rendered).wrap(Wrap { trim: false });
         if status {
             let max = paragraph

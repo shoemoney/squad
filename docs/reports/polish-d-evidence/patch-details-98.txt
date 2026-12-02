@@ -1,14 +1,14 @@
- SQUAD / Design a reliable job queue for                                                          
+ SQUAD / Design a reliable job queue for · Resumed: 1 message                                     
 Free · paid requests disabled · request limits apply                                              
-alice            ┏ Esc / q close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-ready            ┃   Patch the holes: fixing 1 surviving finding from Blow it up                 ┃
-bob              ┃   • Queue drops work · high · raised by alice · surviving                     ┃
-ready            ┃   Original question: Design a reliable job queue for overnight imports        ┃
+alice            ┏ ↑/↓ PgUp/PgDn Home/End scroll · F7/Esc/q close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+ready            ┃   Saved material                                                              ┃
+bob              ┃   Patch the holes: fixing 1 surviving finding from Blow it up                 ┃
+ready            ┃   • Queue drops work · high · raised by alice · surviving                     ┃
+                 ┃   Original question: Design a reliable job queue for overnight imports        ┃
                  ┃   Saved plan:                                                                 ┃
                  ┃   Use a bounded queue                                                         ┃
-                 ┃   Session: 01a23598-e4c8-710b-afbb-7cc4529ab99b                               ┃
+                 ┃   Session: 01a235b4-b44e-7646-9a27-bf8f5b907c02                               ┃
                  ┃   Esc: return to room · Ctrl+C: exit                                          ┃
-                 ┃                                                                               ┃
                  ┃                                                                               ┃
                  ┃                                                                               ┃
                  ┃                                                                               ┃

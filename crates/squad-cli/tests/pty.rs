@@ -585,7 +585,15 @@ async fn provider(responses: Vec<wiremock::ResponseTemplate>) -> FakeOpenRouter 
 }
 
 fn ready_screen(screen: &str) -> bool {
-    screen.contains("SQUAD   /")
+    screen.contains("Ctrl+C")
+        && screen.lines().any(|line| {
+            line.trim_start()
+                .strip_prefix("SQUAD / ")
+                .is_some_and(|title| {
+                    let title = title.split(" · ").next().unwrap_or("").trim();
+                    !title.is_empty() && uuid::Uuid::parse_str(title).is_err()
+                })
+        })
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -602,7 +610,16 @@ async fn at_all_hello_streams_replies_and_ctrl_c_restores_the_terminal() {
     let mut pty = Pty::spawn(root.path(), Some(&server), &[("SQUAD_LOG_LEVEL", "debug")]);
     pty.wait_for("the room to render", ready_screen);
     let session = squad_cli::sessions::select(&root.path().join("data"), Some(""), false).unwrap();
-    assert!(pty.contents().contains(&session.id));
+    assert!(!pty.contents().contains(&session.id));
+    assert!(pty.contents().contains("SQUAD / New room"));
+    pty.send(b"\x1b[18~");
+    pty.wait_for("full session identity in F7 details", |s| {
+        s.contains(&format!("Session: {}", session.id))
+    });
+    pty.send(b"\x1b");
+    pty.wait_for("F7 details closed", |s| {
+        ready_screen(s) && !s.contains(&session.id)
+    });
     pty.send(b"@all hello");
     pty.wait_for("the draft in the input", |s| s.contains("@all hello"));
     pty.send(b"\r");
