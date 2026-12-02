@@ -878,14 +878,13 @@ pub fn fit_summary(text: &str, width: usize) -> String {
     .join(" ");
     let text = plain.as_str();
     use unicode_segmentation::UnicodeSegmentation;
-    use unicode_width::UnicodeWidthStr;
     if crate::text::display_width(text) <= width {
         return text.into();
     }
     let mut used = 0usize;
     let mut end = 0;
     for (i, grapheme) in text.grapheme_indices(true) {
-        let cells = grapheme.width();
+        let cells = crate::text::grapheme_width(grapheme);
         if used.saturating_add(cells) > width - 1 {
             break;
         }

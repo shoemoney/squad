@@ -1156,7 +1156,7 @@ pub fn shorten_middle(text: &str, width: usize) -> String {
     let mut used = 0usize;
     let mut prefix_end = 0;
     for (offset, grapheme) in text.grapheme_indices(true) {
-        used = used.saturating_add(grapheme.width());
+        used = used.saturating_add(crate::text::grapheme_width(grapheme));
         if used > left {
             break;
         }
@@ -1165,7 +1165,7 @@ pub fn shorten_middle(text: &str, width: usize) -> String {
     let mut used = 0usize;
     let mut suffix_start = text.len();
     for (offset, grapheme) in text.grapheme_indices(true).rev() {
-        used = used.saturating_add(grapheme.width());
+        used = used.saturating_add(crate::text::grapheme_width(grapheme));
         if used > right {
             break;
         }

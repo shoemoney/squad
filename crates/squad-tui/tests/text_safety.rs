@@ -1,5 +1,10 @@
 use proptest::prelude::*;
-use ratatui::text::{Line, Span};
+use ratatui::{
+    buffer::{Buffer, CellWidth},
+    layout::Rect,
+    style::Style,
+    text::{Line, Span},
+};
 use squad_tui::{markdown, text};
 use unicode_segmentation::UnicodeSegmentation;
 use unicode_width::UnicodeWidthStr;
@@ -104,7 +109,7 @@ fn editor_rows_preserve_source_ranges_and_safe_bounded_cells() {
                 let mut column = 0;
                 for cell in &row.cells {
                     assert_eq!(cell.column, column);
-                    assert_eq!(cell.width, cell.display.width());
+                    assert_eq!(cell.width, usize::from(cell.display.as_str().cell_width()));
                     assert!(boundaries.binary_search(&cell.source.start).is_ok());
                     assert!(boundaries.binary_search(&cell.source.end).is_ok());
                     assert!(!cell.display.chars().any(char::is_control));
@@ -146,8 +151,12 @@ proptest! {
         }
         let clean = markdown::sanitize(&source).replace(['\n', '\t'], " ");
         let fitted = text::help_prefix(&clean, width);
-        prop_assert!(fitted.width() <= width);
-        let prefix = if clean.width() > width {
+        let mut buffer = Buffer::empty(Rect::new(0,0,1024,1));
+        let (original_columns,_) = buffer.set_stringn(0,0,&clean,usize::MAX,Style::default());
+        buffer.reset();
+        let (fitted_columns,_) = buffer.set_stringn(0,0,&fitted,usize::MAX,Style::default());
+        prop_assert!(usize::from(fitted_columns) <= width);
+        let prefix = if usize::from(original_columns) > width {
             fitted.strip_suffix('…').expect("visible omission")
         } else { &fitted };
         prop_assert!(prefix.width() <= width);

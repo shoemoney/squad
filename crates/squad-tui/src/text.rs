@@ -12,8 +12,21 @@ pub fn display_width(text: &str) -> usize {
         return text.bytes().filter(|byte| !byte.is_ascii_control()).count();
     }
     text.graphemes(true)
-        .map(UnicodeWidthStr::width)
+        .map(grapheme_width)
         .fold(0usize, usize::saturating_add)
+}
+
+/// Match Ratatui 0.30's extra cells for halfwidth dakuten/handakuten.
+pub(crate) fn grapheme_width(grapheme: &str) -> usize {
+    if grapheme.len() == 1 {
+        return usize::from(!grapheme.as_bytes()[0].is_ascii_control());
+    }
+    grapheme.width().saturating_add(
+        grapheme
+            .chars()
+            .filter(|c| matches!(c, '\u{ff9e}' | '\u{ff9f}'))
+            .count(),
+    )
 }
 
 pub fn normalize_newlines(text: &str) -> String {
@@ -62,7 +75,7 @@ pub fn wrap(text: &str, width: usize) -> Vec<VisualRow> {
             continue;
         }
         let control = grapheme != "\t" && grapheme.chars().any(unsafe_control);
-        let measured = if control { 1 } else { grapheme.width() };
+        let measured = if control { 1 } else { grapheme_width(grapheme) };
         let mut cells = if grapheme == "\t" {
             4 - column % 4
         } else {
@@ -78,7 +91,11 @@ pub fn wrap(text: &str, width: usize) -> Vec<VisualRow> {
             cells = if grapheme == "\t" { 4 } else { measured };
         }
         let oversized = cells > width;
-        cells = cells.min(width);
+        cells = if oversized && grapheme != "\t" {
+            1
+        } else {
+            cells.min(width)
+        };
         let display = if grapheme == "\t" {
             " ".repeat(cells)
         } else if oversized {
@@ -156,7 +173,7 @@ pub fn help_prefix(text: &str, width: usize) -> String {
     let mut prefix: String = text
         .graphemes(true)
         .take_while(|g| {
-            used = used.saturating_add(g.width());
+            used = used.saturating_add(grapheme_width(g));
             used < width
         })
         .collect();

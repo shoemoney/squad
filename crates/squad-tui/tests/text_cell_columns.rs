@@ -1,9 +1,15 @@
 use ratatui::{buffer::Buffer, layout::Rect, style::Style};
 use squad_tui::{markdown, startup, text, widgets::contest_status};
+use unicode_segmentation::UnicodeSegmentation;
 
 #[test]
 fn clipped_labels_cannot_overwrite_the_next_column_with_contextual_ligatures() {
     for source in [
+        "ｶﾞ",
+        "ｶﾟ",
+        "ﾞ",
+        "ﾟ",
+        "aﾞ",
         "لا",
         "لآ",
         "א\u{200d}ל",
@@ -104,6 +110,26 @@ fn cached_code_resize_measures_contextual_ligatures_per_written_grapheme() {
                 usize::from(end) <= width,
                 "cached row uses {end} cells at width {width}: {line:?}"
             );
+        }
+    }
+}
+
+#[test]
+fn oversized_indic_cluster_metadata_matches_its_visible_replacement() {
+    let source = "क्".repeat(7) + "क";
+    assert_eq!(source.graphemes(true).count(), 1);
+    for width in 1..9 {
+        for row in text::wrap(&source, width) {
+            for cell in row.cells {
+                let mut buffer = Buffer::empty(Rect::new(0, 0, 64, 1));
+                let (end, _) =
+                    buffer.set_stringn(0, 0, &cell.display, usize::MAX, Style::default());
+                assert_eq!(
+                    cell.width,
+                    usize::from(end),
+                    "replacement metadata at width {width}"
+                );
+            }
         }
     }
 }

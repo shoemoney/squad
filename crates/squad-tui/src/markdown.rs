@@ -17,7 +17,6 @@ use ratatui::{
     widgets::Widget,
 };
 use unicode_segmentation::UnicodeSegmentation;
-use unicode_width::UnicodeWidthStr;
 
 use self::highlight::FenceHighlighter;
 
@@ -838,7 +837,11 @@ fn wrap_lines_policy(lines: &[Line<'_>], width: usize, prose: bool) -> Vec<Line<
             // graphemes borrowed and avoid allocating a Vec for every character.
             let tab = grapheme == "\t";
             let parts = if tab { 4 - source_cells % 4 } else { 1 };
-            let measured = if tab { 1 } else { grapheme.width() };
+            let measured = if tab {
+                1
+            } else {
+                crate::text::grapheme_width(grapheme)
+            };
             // An indivisible cluster cannot fit in a one-cell content pane.
             // Show the omission explicitly rather than returning an overwide row.
             let part = if tab {

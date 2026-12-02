@@ -1,6 +1,11 @@
 #[path = "support/nancy_view.rs"]
 mod nancy_view;
-use ratatui::{Terminal, backend::TestBackend, buffer::Buffer, layout::Rect};
+use ratatui::{
+    Terminal,
+    backend::TestBackend,
+    buffer::{Buffer, CellWidth},
+    layout::Rect,
+};
 use squad_protocol::{Actor, ContestId, ContestKind, MessageId};
 use squad_tui::{
     app::App,
@@ -9,7 +14,6 @@ use squad_tui::{
     ui,
 };
 use std::time::Duration;
-use unicode_width::UnicodeWidthStr;
 
 const SIZES: &[(u16, u16)] = &[
     (80, 24),
@@ -27,6 +31,9 @@ fn inputs() -> Vec<String> {
         "世界한글カナ",
         "👩🏽‍💻👨‍👩‍👧‍👦🇺🇳",
         "e\u{301}a\u{308}",
+        "@alpha hello",
+        "─ Input · To fake",
+        "لا لا لا",
         "שלום العربية\u{202e}abc\u{2066}def\u{2069}",
         "a\u{200b}\u{200d}\u{feff}z",
         "a\tb\r\nc",
@@ -54,17 +61,40 @@ fn app() -> App {
 fn assert_buffer(b: &Buffer, context: &str) {
     for y in 0..b.area.height {
         for x in 0..b.area.width {
-            let s = b[(x, y)].symbol();
-            assert!(!s.chars().any(|c| c.is_control() || matches!(c,
-                '\u{061c}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')),
-                "unsafe {context} ({x},{y}): {s:?}");
-            assert!(
-                s.width() <= usize::from(b.area.width - x),
-                "overflow {context} ({x},{y}): {s:?}"
-            );
+            let cell = &b[(x, y)];
+            let symbol = cell.symbol();
+            let unsafe_symbol = symbol.chars().any(|c| c.is_control() || matches!(c,
+                '\u{061c}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}'));
+            let columns = if unsafe_symbol {
+                0
+            } else {
+                usize::from(cell.cell_width())
+            };
+            let overflow = columns > usize::from(b.area.width - x);
+            if (unsafe_symbol || overflow)
+                && let Ok(path) = std::env::var("TEXT_SAFETY_FAILURE_CAPTURE")
+            {
+                let rows = b
+                    .content
+                    .chunks(usize::from(b.area.width).max(1))
+                    .map(|r| r.iter().map(|c| c.symbol()).collect::<String>())
+                    .collect::<Vec<_>>();
+                std::fs::write(
+                    path,
+                    serde_json::to_vec_pretty(&serde_json::json!({
+                        "context":context,"width":b.area.width,"height":b.area.height,
+                        "cell":{"x":x,"y":y,"symbol":symbol,"columns":columns},"rows":rows
+                    }))
+                    .unwrap(),
+                )
+                .unwrap();
+            }
+            assert!(!unsafe_symbol, "unsafe {context} ({x},{y}): {symbol:?}");
+            assert!(!overflow, "overflow {context} ({x},{y}): {symbol:?}");
         }
     }
 }
+
 fn frame(a: &mut App, w: u16, h: u16, context: &str) -> Buffer {
     let mut t = Terminal::new(TestBackend::new(w, h)).unwrap();
     t.draw(|f| ui::render(a, f, Duration::ZERO)).unwrap();
@@ -152,6 +182,7 @@ fn exercise_room_surfaces(input: String, w: u16, h: u16) {
     }
     if w >= 80 && h >= 24 {
         let divider = (0..h)
+            .rev()
             .find(|&y| {
                 (0..w)
                     .map(|x| rendered[(x, y)].symbol())
@@ -159,21 +190,41 @@ fn exercise_room_surfaces(input: String, w: u16, h: u16) {
                     .starts_with("─ Input ·")
             })
             .expect("composer chrome remains visible");
-        for x in 0..18 {
+        // Recipient captions and line counters are generated from user input.
+        // Preserve the fixed title, then compare the whole row to the same
+        // composer input without hostile transcript/catalog/notice content.
+        for x in 0..7 {
             assert_eq!(
                 rendered[(x, divider)],
                 chrome[(x, h - 3)],
-                "composer chrome overwritten"
+                "fixed composer title overwritten"
             );
         }
-        // The remaining divider may contain the UI's generated line counter.
-        let suffix = (18..w)
-            .map(|x| rendered[(x, divider)].symbol())
-            .collect::<String>();
-        assert!(
-            suffix.chars().all(|c| "─ line0123456789/".contains(c)),
-            "content in divider: {suffix:?}"
-        );
+        if input.len() <= 32768 {
+            clean
+                .input
+                .apply(squad_tui::widgets::input::EditorAction::Insert(
+                    input.clone(),
+                ))
+                .unwrap();
+        }
+        let trusted = frame(&mut clean, w, h, "trusted composer caption");
+        let trusted_y = (0..h)
+            .rev()
+            .find(|&y| {
+                (0..w)
+                    .map(|x| trusted[(x, y)].symbol())
+                    .collect::<String>()
+                    .starts_with("─ Input ·")
+            })
+            .expect("trusted composer title");
+        for x in 0..w {
+            assert_eq!(
+                rendered[(x, divider)],
+                trusted[(x, trusted_y)],
+                "content overwrote composer caption at {x},{divider}"
+            );
+        }
     }
 
     a.open_start_menu();
@@ -317,7 +368,13 @@ fn exercise_setup_surfaces(input: String, w: u16, h: u16) {
             3 => squad_tui::startup::render_ping_failure_themed(&theme, &report, b.area, &mut b),
             _ => menu.render(b.area, &mut b, &theme, screen == 5),
         }
-        assert_buffer(&b, &format!("setup/menu {screen} {w}x{h}"));
+        assert_buffer(
+            &b,
+            &format!(
+                "setup/menu {screen} {w}x{h} input={:?}",
+                input.chars().take(256).collect::<String>()
+            ),
+        );
     }
 }
 
