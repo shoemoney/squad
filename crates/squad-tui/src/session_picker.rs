@@ -156,6 +156,12 @@ pub fn render(picker: &SessionPicker, area: Rect, buffer: &mut Buffer) {
             .map(|entry| format!("Selected: {}", entry.label))
             .unwrap_or_else(|| "Esc keeps the current room and draft.".into())
     }));
+    if let Some(entry) = picker.entries.get(picker.selected) {
+        lines.push(format!(
+            "Session ID: {}",
+            crate::markdown::sanitize(&entry.id)
+        ));
+    }
     Paragraph::new(lines.join("\n"))
         .wrap(Wrap { trim: false })
         .render(inner, buffer);

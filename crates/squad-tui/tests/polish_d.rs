@@ -303,3 +303,38 @@ fn every_result_strip_keeps_all_keys_on_one_row_at_supported_widths() {
         }
     }
 }
+
+#[test]
+fn session_identity_is_a_detail_in_the_picker_and_f7() {
+    use squad_tui::session_picker::{SessionEntry, SessionPicker};
+    let id = EventId::new().to_string();
+    let picker = SessionPicker {
+        entries: vec![SessionEntry {
+            id: id.clone(),
+            label: "Design a reliable queue · 4 msgs".into(),
+            unavailable: false,
+        }],
+        ..Default::default()
+    };
+    for width in [80, 98, 120, 140] {
+        let mut b = ratatui::buffer::Buffer::empty(ratatui::layout::Rect::new(0, 0, width, 24));
+        squad_tui::session_picker::render(&picker, b.area, &mut b);
+        let rows = (0..24)
+            .map(|y| (0..width).map(|x| b[(x, y)].symbol()).collect::<String>())
+            .collect::<Vec<_>>();
+        let row = rows.iter().find(|s| s.contains("> Design")).unwrap();
+        assert!(!row.contains(&id));
+        assert!(
+            rows.iter()
+                .any(|s| s.contains(&format!("Session ID: {id}")))
+        );
+    }
+    let mut a = app();
+    a.session_id = Some(id.clone());
+    a.status_notices = vec!["A provider notice".into()];
+    a.handle(
+        Event::Key(KeyEvent::new(KeyCode::F(7), KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    assert!(a.transient.as_ref().unwrap().contains(&id));
+}

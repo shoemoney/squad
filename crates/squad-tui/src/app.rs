@@ -1918,8 +1918,13 @@ impl App {
                         }
                         if !self.status_notices.is_empty() {
                             self.status_scroll = 0;
+                            let identity = self
+                                .session_id
+                                .as_ref()
+                                .map(|id| format!("Session: {id}\n"))
+                                .unwrap_or_default();
                             self.transient = Some(format!(
-                                "Status details\n{}\n{}\nEsc: close · Ctrl+C: exit",
+                                "Status details\n{identity}{}\n{}\nEsc: close · Ctrl+C: exit",
                                 self.status_notices.join("\n\n"),
                                 self.session.contest_call_details()
                             ));
