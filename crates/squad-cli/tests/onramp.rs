@@ -616,6 +616,9 @@ fn default_picker_caps_answering_models_and_keeps_distinctive_id_suffixes() {
         frame.contains("12 ticked. You can tick up to 12."),
         "{frame}"
     );
+    for control in ["↑/↓ Move", "e Expert", "f All free", "F1 Help"] {
+        assert!(frame.contains(control), "missing {control}: {frame}");
+    }
     assert!(frame.contains("3 more models below ↓"), "{frame}");
     assert!(
         frame.contains("model13"),

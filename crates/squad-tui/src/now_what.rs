@@ -1729,8 +1729,7 @@ impl App {
                 1,
             ));
             self.now_what.menu.as_mut().unwrap().hint =
-                "Enter: continue to admission · q/Esc: back to the result · Ctrl+C: exit Squad"
-                    .into();
+                "Enter choose · y admission · q/Esc result · F1 help · Ctrl+C exit".into();
             self.now_what.menu.as_mut().unwrap().options[0].compact_label =
                 Some("Continue to admission".into());
             if self.now_what.quote_pending {

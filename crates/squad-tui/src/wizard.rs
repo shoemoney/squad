@@ -67,38 +67,23 @@ pub fn hint_line(theme: &Theme, pairs: &[(&str, &str)]) -> Line<'static> {
     Line::from(spans)
 }
 
-/// Keep one footer row. Movement, expert and bulk selection hints yield first;
-/// help and the direct exit are retained at supported terminal widths.
+/// Wrap labelled controls without hiding a choice, its default or the exit.
 fn hint_lines(theme: &Theme, pairs: &[(&str, &str)], width: usize) -> Vec<Line<'static>> {
-    let mut kept = pairs.to_vec();
-    let priority = |key: &str| match key {
-        "?" | "F1" | "q" | "Ctrl+C" => 100,
-        "Esc" => 90,
-        "Enter" => 80,
-        "Space" => 70,
-        "↑/↓" => 10,
-        "f" => 30,
-        "e" => 20,
-        "r" => 60,
-        _ => 40,
-    };
-    while hint_line(theme, &kept).width() > width {
-        let Some(index) = kept
-            .iter()
-            .enumerate()
-            .filter(|(_, (key, _))| priority(key) < 100)
-            .min_by_key(|(_, (key, _))| priority(key))
-            .map(|(i, _)| i)
-        else {
-            break;
-        };
-        kept.remove(index);
+    let mut lines = Vec::new();
+    let mut row = Vec::new();
+    for &pair in pairs {
+        row.push(pair);
+        if row.len() > 1 && hint_line(theme, &row).width() > width {
+            row.pop();
+            lines.push(hint_line(theme, &row));
+            row.clear();
+            row.push(pair);
+        }
     }
-    if kept.is_empty() {
-        vec![]
-    } else {
-        vec![hint_line(theme, &kept)]
+    if !row.is_empty() {
+        lines.push(hint_line(theme, &row));
     }
+    lines
 }
 
 /// The frame every first-run screen shares: the overlay surface with its title, the key
@@ -322,7 +307,63 @@ pub struct Picker {
     pub reply_prices: std::collections::BTreeMap<String, f64>,
     top: Cell<usize>,
 }
+fn help_explanation(result: &PingResult) -> String {
+    let mut answer = result.explanation();
+    if let Some(check) = &result.readiness {
+        answer.push_str(&format!(
+            " · {}: {}",
+            check.status.label(),
+            crate::markdown::sanitize(&check.reason)
+        ));
+    }
+    if result.ok && !result.price_known {
+        answer.push_str(" · Price is unconfirmed. This model cannot be selected yet; r rescans, or choose a model with a confirmed price.");
+    }
+    answer
+}
+
 impl Picker {
+    pub fn help(&self) -> crate::widgets::help::HelpState {
+        let mut help =
+            crate::widgets::help::HelpState::read_only(crate::help::HelpContext::ModelPicker);
+        let mut lines = vec![format!(
+            "Choose models: {} ready; {} selected.",
+            self.ready_count(),
+            self.count()
+        )];
+        if self.low_ready() {
+            let default = [
+                "use the ready models",
+                "include shaky models",
+                "return to the key",
+            ][self.low_ready_default()];
+            lines.push(format!("Too few ready models. Enter will {default} (preselected). u uses ready models when any exist; s includes shaky models; a returns to the key; e opens the expert picker. Esc or q exits."));
+        } else if self.nothing_works() {
+            lines.push(
+                "No model is usable. r rescans; Esc returns to the key; q exits. Nothing is saved."
+                    .into(),
+            );
+        } else if let Some(result) = self.results.get(self.selected) {
+            lines.push(format!(
+                "Highlighted member {}: {}",
+                result.nick,
+                help_explanation(result)
+            ));
+        }
+        if self.nothing_works() || self.low_ready() {
+            lines.extend(
+                self.results
+                    .iter()
+                    .map(|result| format!("{}: {}", result.nick, help_explanation(result))),
+            );
+        }
+        if !self.message.is_empty() {
+            lines.push(crate::markdown::sanitize(&self.message));
+        }
+        help.notice = Some(lines.join("\n"));
+        help
+    }
+
     pub fn new(mut candidates: Vec<PickerCandidate>, report: PingReport, free_only: bool) -> Self {
         candidates.retain(|c| !c.hidden);
         candidates.sort_by_key(|c| c.order);
@@ -666,11 +707,17 @@ impl Picker {
         if self.nothing_works() {
             return self.render_none(theme, area, buffer);
         }
-        let mut footer: Vec<(&str, &str)> =
-            vec![("↑/↓", "Move"), ("Space", "Tick"), ("e", "Expert")];
+        // Keep the decision keys together at 80 columns. Secondary shortcuts live
+        // in the title so none are dropped and the model list keeps its height.
+        let mut title = format!(
+            "Choose models · {} proven · ↑/↓ Move · e Expert",
+            self.proven.len()
+        );
         if self.results.iter().any(|r| r.free && r.ok) {
-            footer.push(("f", "All free"));
+            title.push_str(" · f All free");
         }
+        title.push_str(" · F1 Help");
+        let mut footer = vec![("Space", "Tick")];
         if self.count() > 0 {
             footer.push(("Enter", "Save and open"));
         }
@@ -680,13 +727,7 @@ impl Picker {
             ("q", "Back"),
             ("?", "Help"),
         ]);
-        let body = frame(
-            theme,
-            area,
-            buffer,
-            &format!("Choose models · {} proven", self.proven.len()),
-            &footer,
-        );
+        let body = frame(theme, area, buffer, &title, &footer);
         let width = usize::from(body.width);
         let count = self.count();
         let (free_n, paid_n) = self

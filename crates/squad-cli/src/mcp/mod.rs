@@ -33,6 +33,11 @@ fn result(value: Result<Value, BackendError>) -> CallToolResult {
     match value {
         Ok(value) => CallToolResult::structured(value),
         Err(error) => {
+            let recovery = error
+                .recovery
+                .clone()
+                .or_else(|| squad_core::router::error(error.code, error.message.clone()).recovery)
+                .unwrap_or_else(squad_tui::help::recovery::fallback_decision);
             if error.message.starts_with(backend::ALIAS_PIN_REQUIRED) {
                 return CallToolResult::structured_error(
                     json!({"code":error.code,"message":error.message,"fix":"Run squad catalog, pin explicit model IDs and restart the server.","options":backend::modes::alias_options()}),
@@ -41,7 +46,7 @@ fn result(value: Result<Value, BackendError>) -> CallToolResult {
             if let Ok(report) = serde_json::from_str::<squad_core::ping::PingReport>(&error.message)
             {
                 return CallToolResult::structured_error(
-                    json!({"code":error.code,"message":"Model ping check failed. Run squad doctor or squad setup in a terminal.","models":report.models,"freeModelsNotice":report.notice,"recovery":error.recovery}),
+                    json!({"code":error.code,"message":"Model ping check failed. Run squad doctor or squad setup in a terminal.","fix":squad_tui::help::mcp::repair("Model ping check failed. Run squad doctor or squad setup in a terminal."),"models":report.models,"freeModelsNotice":report.notice,"recovery":recovery}),
                 );
             }
             let message = squad_tui::markdown::sanitize(&crate::explain::human(
@@ -55,7 +60,7 @@ fn result(value: Result<Value, BackendError>) -> CallToolResult {
                 .map(str::to_owned)
                 .unwrap_or_else(|| crate::explain::fix(error.code));
             CallToolResult::structured_error(json!({
-                "code": error.code, "message": squad_tui::markdown::sanitize(&crate::explain::scrub(&error.message)), "fix": fix, "recovery": error.recovery,
+                "code": error.code, "message": squad_tui::markdown::sanitize(&crate::explain::scrub(&error.message)), "fix": fix, "recovery": recovery,
             }))
         }
     }
@@ -115,7 +120,8 @@ impl SquadMcp {
                 let fix = if error.message.starts_with(backend::ALIAS_PIN_REQUIRED) {
                     None
                 } else {
-                    backend::modes::fix(error.code)
+                    squad_tui::help::mcp::repair(&error.message)
+                        .or_else(|| backend::modes::fix(error.code))
                 };
                 let options = if error.message.starts_with(backend::ALIAS_PIN_REQUIRED) {
                     backend::modes::alias_options()
@@ -131,7 +137,7 @@ impl SquadMcp {
                 CallToolResult::structured_error(value)
             }
             Err(_) => CallToolResult::structured_error(
-                json!({"message":"Contest worker stopped unexpectedly","options":backend::modes::options(name,&recovery_args,None)}),
+                json!({"message":"Contest worker stopped unexpectedly","fix":squad_tui::help::mcp::repair("Contest worker stopped unexpectedly"),"options":backend::modes::options(name,&recovery_args,None)}),
             ),
         };
         self.backend.redact_result(response)
@@ -532,6 +538,31 @@ mod ping_error_tests {
 
 #[cfg(test)]
 mod context_recovery_tests {
+    #[test]
+    fn every_audited_mcp_cause_reaches_the_wire_with_its_specific_repair() {
+        for &(cause, expected) in squad_tui::help::mcp::REPAIRS {
+            let error = super::backend::BackendError {
+                code: squad_protocol::ErrorCode::INTERNAL_ERROR,
+                message: cause.into(),
+                recovery: None,
+            };
+            let wire = serde_json::to_value(super::result(Err(error))).unwrap();
+            let data = &wire["structuredContent"];
+            assert_eq!(data["fix"].as_str(), Some(expected), "{cause}");
+            let options = data["recovery"]["options"].as_array().unwrap();
+            assert_eq!(
+                options
+                    .iter()
+                    .filter(|option| option["selected"] == true)
+                    .count(),
+                1,
+                "{cause}"
+            );
+            assert!(options.iter().any(|option| option["action"] == "cancel"));
+            assert!(options.iter().all(|option| option["action"] != "submit"));
+        }
+    }
+
     #[test]
     fn structured_admission_refusal_preserves_numbers_and_options() {
         let error = super::backend::BackendError {

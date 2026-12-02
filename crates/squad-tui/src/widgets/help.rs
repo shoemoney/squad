@@ -24,9 +24,14 @@ const ARMED_STOP: help::HelpTopic = help::HelpTopic {
     tips: &[],
     see_also: &[HelpContext::Confirm],
 };
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct HelpState {
     pub context: HelpContext,
+    examples_enabled: bool,
+    history: Vec<HelpState>,
+    origin: HelpContext,
+    routed_context: Option<HelpContext>,
+    return_page: Option<Box<HelpState>>,
     pub filter: String,
     pub filtering: bool,
     pub globals: bool,
@@ -41,27 +46,323 @@ impl HelpState {
     pub fn new(context: HelpContext) -> Self {
         Self {
             context,
+            examples_enabled: true,
+            history: Vec::new(),
+            origin: context,
+            routed_context: None,
+            return_page: None,
             filter: String::new(),
             filtering: false,
             globals: false,
             index_open: false,
-            selected: HelpContext::ALL
-                .iter()
-                .position(|c| *c == context)
-                .unwrap_or(0),
+            selected: 0,
             scroll: 0,
             notice: None,
             mode: None,
             vars: Default::default(),
         }
     }
+    /// Keep overlay order tied to its origin while browsing other topics.
+    pub fn opened_from(&self) -> HelpContext {
+        self.origin
+    }
+    /// Setup and modal choices have no available room prompt for a starter.
+    pub fn read_only(context: HelpContext) -> Self {
+        let mut state = Self::new(context);
+        state.examples_enabled = false;
+        state
+    }
+    /// Update asynchronous results without replacing a topic the user browsed to.
+    pub fn set_origin_notice(&mut self, notice: String) {
+        if self.display_context() == self.origin {
+            self.notice = Some(notice.clone());
+        }
+        for page in &mut self.history {
+            if page.display_context() == self.origin {
+                page.notice = Some(notice.clone());
+            }
+        }
+        if let Some(page) = &mut self.return_page
+            && page.display_context() == self.origin
+        {
+            page.notice = Some(notice);
+        }
+    }
+    // Match the result menu's retained-output outcomes. Earlier failed attempts
+    // are history after successful failover, not the current recovery cause.
+    fn retained_outcome(status: crate::session::LifecycleStatus) -> bool {
+        use crate::session::LifecycleStatus;
+        matches!(
+            status,
+            LifecycleStatus::Complete
+                | LifecycleStatus::CompleteWithOpenItems
+                | LifecycleStatus::Unjudged
+        )
+    }
+    fn prompt_available(app: &crate::app::App) -> bool {
+        !(app.awaiting_ack
+            || !app.session.snapshot.preflights.is_empty()
+            || app.guided.screen.is_some()
+            || app.now_what.menu.is_some()
+            || app.session_picker.is_some()
+            || app.theme_picker.is_some()
+            || app.palette.is_some()
+            || app.readiness_admission.pending.is_some()
+            || app.export_path.is_some()
+            || app.transient.is_some()
+            || app.debug_open
+            || app.search_open
+            || app.action_menu
+            || app.session.pick.is_some()
+            || app.stop_confirmation.is_some()
+            || help::pending_human(app).is_some()
+            || crate::recovery::decision(app).is_some())
+    }
+    pub(crate) fn sync_prompt(app: &mut crate::app::App) {
+        let available = Self::prompt_available(app);
+        if let Some(reader) = &mut app.help {
+            reader.examples_enabled = available;
+        }
+    }
     pub fn from_app(app: &crate::app::App, context: HelpContext) -> Self {
-        let mut help = Self::new(context);
+        let routed = help::surface_context(app, context);
+        let mut help = if Self::prompt_available(app) {
+            Self::new(context)
+        } else {
+            Self::read_only(context)
+        };
+        help.routed_context = (routed != context).then_some(routed);
+        help.origin = routed;
         help.vars = app.session.snapshot.context.vars.clone();
         help.notice = app
             .notice
             .clone()
             .or_else(|| app.session.last_error.clone());
+        if matches!(
+            routed,
+            HelpContext::GuidedStart
+                | HelpContext::GuidedBuild
+                | HelpContext::GuidedBreak
+                | HelpContext::GuidedOffer
+        ) {
+            help.notice = None;
+        }
+        if routed == HelpContext::Palette
+            && let Some(palette) = &app.palette
+        {
+            let selected = palette.selected_entry().map_or_else(
+                || "No matching action. Edit the filter or Esc to return.".to_owned(),
+                |entry| {
+                    format!(
+                        "Selected: {} ({}). {}{}",
+                        entry.title,
+                        entry.effect.label(),
+                        entry.description,
+                        entry
+                            .unavailable
+                            .as_ref()
+                            .map_or_else(String::new, |cause| format!(" Unavailable: {cause}"))
+                    )
+                },
+            );
+            help.notice = Some(format!(
+                "Find a command or topic without leaving your current task.\nFilter: {}\n{}\nClose help to keep filtering or choosing. Enter runs or inserts the selected action as labelled. Esc closes the palette; no action runs by opening help.",
+                palette.query, selected
+            ));
+        }
+        if let Some(crate::guided::Screen::Input(_, mode)) = &app.guided.screen {
+            let prerequisites = match mode.as_str() {
+                "$debate" => {
+                    "Choose two speakers and a separate judge; three different models are needed."
+                }
+                "$tournament" => {
+                    "Choose at least three entrants. Peer voting or a separate judge chooses winners."
+                }
+                _ => {
+                    "Choose the participants after entering the material. The next preview checks the format and cost."
+                }
+            };
+            help.notice = Some(format!(
+                "Enter material for {}.\n{}\nCtrl+J: insert a newline, or paste multiple lines.\n{}\nEnter: review participants next. Esc: return to mode selection with your material kept. Close help first to edit; opening help never submits.\nIf the format is refused, keep the draft and correct the named missing section.",
+                help::topic(routed).title,
+                crate::guided::input_hint(mode),
+                prerequisites
+            ));
+        }
+        if let Some(crate::guided::Screen::Participants(_, mode, _)) = &app.guided.screen {
+            let choices = app
+                .session
+                .snapshot
+                .context
+                .roster
+                .iter()
+                .enumerate()
+                .map(|(i, nick)| format!("{}: {}", i + 1, nick))
+                .collect::<Vec<_>>()
+                .join(" · ");
+            help.notice = Some(format!(
+                "Choose participants for {}.\nAvailable: {}\nCurrent choice: {}\nEnter: use these participants and review normal cost approval. Esc: return to the material. Close help first; this page never starts work.",
+                help::topic(help::mode_input_context(mode)).title,
+                choices,
+                if app.input.text().trim().is_empty() {
+                    "Everyone (default)"
+                } else {
+                    app.input.text()
+                }
+            ));
+        }
+        if context == HelpContext::Confirm
+            && !app.awaiting_ack
+            && let Some(plan) = app.session.snapshot.preflights.first()
+        {
+            let (kind, participants, estimate) = match plan {
+                squad_protocol::PendingPreflight::Debate(plan) => (
+                    squad_protocol::ContestKind::Debate,
+                    plan.debaters
+                        .iter()
+                        .map(ToString::to_string)
+                        .collect::<Vec<_>>(),
+                    &plan.estimate,
+                ),
+                squad_protocol::PendingPreflight::Contest(plan) => (
+                    plan.kind,
+                    plan.participants
+                        .iter()
+                        .map(ToString::to_string)
+                        .collect::<Vec<_>>(),
+                    &plan.estimate,
+                ),
+            };
+            let topic = help::topic(help::kind_context(kind));
+            help.notice = Some(format!(
+                "Review {} before starting.\nMembers: {}\nExpected cost: ${:.4}; upper bound: ${:.4}; remaining daily budget: ${:.4}.\nCancel is preselected: Enter / Esc / n / q cancels; y approves.",
+                topic.title,
+                participants.join(", "),
+                estimate.estimated_usd,
+                estimate.reserved_usd,
+                estimate.remaining_usd
+            ));
+        }
+        if routed == HelpContext::ReadinessGate && app.readiness_admission.pending.is_some() {
+            let admission = &app.readiness_admission;
+            let mut lines = vec!["Choose how to continue this contest. Opening help does not send it. Close help to use the options; Ctrl+C exits.".to_owned()];
+            for name in &admission.members {
+                let cause = app
+                    .session
+                    .snapshot
+                    .models
+                    .iter()
+                    .find(|model| model.nick.to_string() == *name)
+                    .and_then(|model| admission.checks.get(model.resolved_slug.as_str()))
+                    .map_or(
+                        "No current readiness detail; cancel and recheck this model.",
+                        |check| check.reason.as_str(),
+                    );
+                lines.push(format!("@{name}: {}", crate::markdown::sanitize(cause)));
+            }
+            lines.extend(crate::readiness_admission::CHOICES.iter().enumerate().map(
+                |(index, (key, label))| {
+                    format!(
+                        "{} {}{key}: {label}",
+                        if index == admission.selected {
+                            ">"
+                        } else {
+                            " "
+                        },
+                        if index == admission.selected {
+                            "Enter / "
+                        } else {
+                            ""
+                        }
+                    )
+                },
+            ));
+            help.notice = Some(lines.join("\n"));
+        }
+        if matches!(
+            routed,
+            HelpContext::FollowupConfirm | HelpContext::ResultMenu
+        ) && let Some(menu) = &app.now_what.menu
+        {
+            let mut lines = vec![if let Some(action) = app.now_what.confirmation {
+                format!(
+                    "Approve the next step: {}. Enter chooses the highlighted option; q/Esc goes back; Ctrl+C exits.",
+                    help::menus::action_label(action)
+                )
+            } else {
+                "Choose your next step. Enter chooses the highlighted option; Esc leaves the result; Ctrl+C exits.".into()
+            }];
+            if let Some(result) = &app.now_what.result {
+                use crate::session::LifecycleStatus;
+                let repair = if result.status == LifecycleStatus::Cancelled {
+                    Some(
+                        "This run was cancelled. Keep its partial evidence; starting again makes a new run. Use the offered return option to leave this result.",
+                    )
+                } else if Self::retained_outcome(result.status)
+                    && result.error.is_some()
+                    && app.now_what.blocked_action.is_none()
+                    && menu
+                        .options
+                        .iter()
+                        .any(|option| option.action == crate::now_what::Action::Save)
+                {
+                    Some(
+                        "The result is kept, but saving failed. Choose the offered save repair, use a new filename in a writable directory, or return with the result retained.",
+                    )
+                } else {
+                    None
+                };
+                if let Some(repair) = repair {
+                    lines.insert(0, repair.into());
+                }
+                if let Some(cause) = &result.error {
+                    lines.insert(1.min(lines.len()), crate::markdown::sanitize(cause));
+                }
+            }
+            if let Some(result) = &app.now_what.result
+                && !Self::retained_outcome(result.status)
+                && let Some((cause, repair)) = app.session.provider_failure_summary(result.id)
+            {
+                lines.insert(0, format!("{repair}\n{cause}"));
+            }
+            if let Some(result) = &app.now_what.result
+                && let Some(error) = &app.session.error_payload
+                && error.contest_id == Some(result.id)
+                && (!Self::retained_outcome(result.status) || app.now_what.blocked_action.is_some())
+            {
+                lines.insert(0, help::recovery::provider_repair(error).into());
+            }
+            lines.extend(menu.title.clone());
+            lines.extend(menu.options.iter().enumerate().map(|(index, option)| {
+                let unavailable = menu
+                    .unavailable
+                    .get(&index)
+                    .map_or_else(String::new, |cause| {
+                        format!(" · Unavailable: {}", crate::markdown::sanitize(cause))
+                    });
+                format!(
+                    "{} {}{}: {}{}{}",
+                    if index == menu.selected { ">" } else { " " },
+                    if index == menu.selected {
+                        "Enter / "
+                    } else {
+                        ""
+                    },
+                    option.key,
+                    option.label,
+                    option
+                        .price
+                        .as_ref()
+                        .map_or_else(String::new, |price| format!(" · {price}")),
+                    unavailable
+                )
+            }));
+            help.notice = Some(lines.join("\n"));
+        }
+
+        if routed == HelpContext::AdmissionWaiting {
+            help.notice = None;
+        }
         if app.stop_confirmation.is_some() && context == HelpContext::Confirm {
             help.notice = Some("Stop armed: a second Esc within two seconds stops active work. F1 opens this explanation without cancelling the arm; the original deadline still applies. Close help to return to the room.".into());
         }
@@ -76,14 +377,20 @@ impl HelpState {
                 .as_ref()
                 .map(|error| format!("{repair}\n{error}"));
         }
-        if context == HelpContext::Settings {
+        if matches!(routed, HelpContext::Settings | HelpContext::StatusDetails) {
             help.notice = app.transient.clone();
         }
-        if let Some((mode, notice)) = help::task_context(app)
+        if routed == context
+            && let Some((mode, notice)) = help::task_context(app)
             && (context == HelpContext::Composer || context == mode)
         {
             help.mode = Some(mode);
             help.notice = Some(notice);
+        }
+        if context == HelpContext::Pick
+            && let Some(answer) = help::states::selection_surface(app)
+        {
+            help.notice = Some(answer);
         }
         if context == HelpContext::HumanStep
             && let Some(pending) = help::pending_human(app)
@@ -102,13 +409,54 @@ impl HelpState {
             } else {
                 help::recovery_message(app, dead_end)
             };
+            let fix = if let Some(error) = &app.session.error_payload {
+                let repair = help::recovery::repair(error.code);
+                if !fix.contains(repair) {
+                    format!("{fix}\n{repair}")
+                } else {
+                    fix
+                }
+            } else {
+                fix
+            };
             help.notice = Some(match help.notice.take() {
                 Some(diagnostic) => format!("{fix}\n{diagnostic}"),
                 None => fix,
             });
         }
+        if context == HelpContext::Error
+            && let Some(decision) = crate::recovery::decision(app)
+        {
+            let mut choices = vec!["Choose a repair: Up/Down changes the highlighted option; Enter chooses it. Esc cancels and keeps the draft.".to_owned()];
+            choices.extend(decision.options.iter().map(|option| {
+                format!(
+                    "{} {}{}: {}",
+                    if option.selected { ">" } else { " " },
+                    if option.selected { "Enter / " } else { "" },
+                    option.key,
+                    option.label
+                )
+            }));
+            let choices = choices.join("\n");
+            help.notice = Some(match help.notice.take() {
+                Some(cause) => format!("{cause}\n{choices}"),
+                None => choices,
+            });
+        }
+        let details = help::details::current(app, context);
+        if !details.is_empty() {
+            help.notice = Some(match help.notice.take() {
+                Some(notice) => format!("{details}\n{notice}"),
+                None => details,
+            });
+        }
         let limits = app.session.provider_limit_details();
-        if !limits.is_empty() {
+        if !limits.is_empty()
+            && !matches!(
+                routed,
+                HelpContext::AdmissionWaiting | HelpContext::ReadinessGate
+            )
+        {
             help.notice = Some(match help.notice.take() {
                 Some(text) => format!(
                     "{text}\nCall limits\n{limits}\nF7 opens call details; Esc closes help."
@@ -133,8 +481,11 @@ impl HelpState {
                 self.context
             };
         let fresh = Self::from_app(app, next_context);
-        let changed = self.context != next_context || self.notice != fresh.notice;
+        let changed = self.context != next_context
+            || self.routed_context != fresh.routed_context
+            || self.notice != fresh.notice;
         self.context = next_context;
+        self.routed_context = fresh.routed_context;
         self.notice = fresh.notice;
         self.mode = fresh.mode;
         self.vars = fresh.vars;
@@ -193,8 +544,16 @@ impl HelpState {
         ));
         lines.join("\n")
     }
+    /// Keep the originating surface context stable for callers while rendering
+    /// the precise step captured before the event loop dismisses its menu.
+    pub fn display_context(&self) -> HelpContext {
+        self.routed_context.unwrap_or(self.context)
+    }
     pub fn example(&self) -> Option<&'static str> {
-        help::topic(self.context)
+        if !self.examples_enabled {
+            return None;
+        }
+        help::topic(self.display_context())
             .commands
             .iter()
             .find(|(c, _)| c.contains('$'))
@@ -252,6 +611,9 @@ impl HelpState {
                 }
             })
             .collect();
+        if query.is_empty() {
+            topics.sort_by_key(|context| *context != self.origin);
+        }
         if !query.is_empty() {
             topics.sort_by_key(|c| {
                 let t = help::topic(*c);
@@ -286,6 +648,7 @@ impl HelpState {
     /// Literal bracketed paste belongs to this widget, never the room composer.
     /// Newlines become spaces and other control characters are dropped.
     pub fn paste(&mut self, text: &str) {
+        self.remember_reader();
         self.filtering = true;
         self.index_open = true;
         self.filter.extend(
@@ -295,6 +658,14 @@ impl HelpState {
         );
         self.selected = 0;
         self.scroll = 0;
+    }
+    fn remember_reader(&mut self) {
+        if !self.index_open && !self.filtering {
+            let mut page = self.clone();
+            page.history.clear();
+            page.return_page = None;
+            self.return_page = Some(Box::new(page));
+        }
     }
     /// Returns true when the modal should close.
     pub fn key(&mut self, key: &KeyEvent) -> bool {
@@ -309,6 +680,20 @@ impl HelpState {
             self.globals = !self.globals;
             self.scroll = 0;
             return false;
+        }
+        if key.code == KeyCode::Backspace && !self.filtering && !self.index_open {
+            if let Some(mut previous) = self.history.pop() {
+                previous.history = std::mem::take(&mut self.history);
+                *self = previous;
+            }
+            return false;
+        }
+        if key.code == KeyCode::Tab
+            || bindings::matches(key, Action::Filter)
+            || bindings::matches(key, Action::Up)
+            || bindings::matches(key, Action::Down)
+        {
+            self.remember_reader();
         }
         match key.code {
             _ if bindings::matches(key, Action::Filter) && !self.filtering => {
@@ -338,12 +723,21 @@ impl HelpState {
                 self.filtering = false;
             }
             _ if bindings::matches(key, Action::Enter) && (self.index_open || self.filtering) => {
-                if let Some(ctx) = self.topics().get(self.selected) {
-                    if self.context != *ctx {
+                if let Some(ctx) = self.topics().get(self.selected).copied() {
+                    if self.context != ctx {
+                        let mut previous = self
+                            .return_page
+                            .take()
+                            .map(|page| *page)
+                            .unwrap_or_else(|| self.clone());
+                        previous.history.clear();
+                        previous.return_page = None;
+                        self.history.push(previous);
                         self.notice = None;
                         self.mode = None;
                     }
-                    self.context = *ctx;
+                    self.context = ctx;
+                    self.routed_context = None;
                 }
                 self.scroll = 0;
                 self.filtering = false;
@@ -384,6 +778,7 @@ pub fn render(state: &HelpState, area: Rect, buf: &mut Buffer) {
 }
 pub fn render_themed(state: &HelpState, area: Rect, buf: &mut Buffer, theme: &Theme) {
     let Some(modal) = modal_rect(area) else {
+        crate::screens::terminal_too_small(area, buf, "");
         return;
     };
     Clear.render(modal, buf);
@@ -406,9 +801,9 @@ pub fn render_themed(state: &HelpState, area: Rect, buf: &mut Buffer, theme: &Th
             } else if state.globals {
                 " PgUp/PgDn scroll · Tab index · / search · g topic "
             } else if state.example().is_some() {
-                " Enter insert example · PgUp/PgDn scroll · Tab index · g globals "
+                " Enter insert example · Backspace back · PgUp/PgDn · Tab index · / search "
             } else {
-                " PgUp/PgDn scroll · Tab index · / search · g globals "
+                " Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals "
             },
             theme.quiet_chrome(),
         ));
@@ -422,9 +817,12 @@ pub fn render_themed(state: &HelpState, area: Rect, buf: &mut Buffer, theme: &Th
     {
         &ARMED_STOP
     } else {
-        help::topic(state.context)
+        help::topic(state.display_context())
     };
-    let mut lines = vec![Line::styled(t.title, theme.chrome())];
+    let mut lines = vec![
+        Line::styled(t.title, theme.chrome()),
+        Line::styled("What can I do here?", theme.chrome()),
+    ];
     let mut details = Vec::new();
     if let Some(notice) = &state.notice {
         let mut notice_lines = notice.lines().peekable();
@@ -439,12 +837,24 @@ pub fn render_themed(state: &HelpState, area: Rect, buf: &mut Buffer, theme: &Th
             }
         }
     }
-    let next_step_first = matches!(
-        state.context,
-        HelpContext::Confirm | HelpContext::ExportPath
-    );
-    if next_step_first {
-        lines.push(Line::raw(t.summary));
+    lines.push(Line::raw(t.summary));
+    lines.push(Line::styled("Local keys", theme.chrome()));
+    if state.context == HelpContext::GuidedMenus && help::costs::is_mode(state.display_context()) {
+        for (key, action) in [
+            ("Enter", "Continue to participants"),
+            ("Ctrl+J", "Insert a newline"),
+            ("Esc", "Return to mode selection"),
+            ("F1", "Help"),
+        ] {
+            lines.push(Line::raw(format!("{key}: {action}")));
+        }
+    } else {
+        for (k, d) in t.keys {
+            lines.push(Line::raw(format!("{k}: {d}")));
+        }
+    }
+    if state.context == HelpContext::GuidedMenus && help::costs::is_mode(state.display_context()) {
+        lines.push(Line::raw("Command-prompt examples below include the mode command. In this guided step, enter only the material described above."));
     }
     for (command, description) in t.commands {
         // The concrete answer and continuation consequence already lead this task.
@@ -457,15 +867,10 @@ pub fn render_themed(state: &HelpState, area: Rect, buf: &mut Buffer, theme: &Th
         let answer = format!("{command}: {description}");
         lines.extend(answer.lines().map(|line| Line::raw(line.to_owned())));
     }
-    if !next_step_first {
-        lines.push(Line::raw(t.summary));
-    }
+
+    lines.push(Line::styled("If this went wrong", theme.chrome()));
     for tip in t.tips {
-        lines.push(Line::raw(format!("Tip: {tip}")));
-    }
-    lines.push(Line::styled("Local keys", theme.chrome()));
-    for (k, d) in t.keys {
-        lines.push(Line::raw(format!("{k}: {d}")));
+        lines.push(Line::raw(*tip));
     }
     if state.context == HelpContext::Composer {
         lines.push(Line::raw(bindings::newline_hint()));
@@ -487,18 +892,38 @@ pub fn render_themed(state: &HelpState, area: Rect, buf: &mut Buffer, theme: &Th
         )));
     }
     lines.extend(
-        help::reference(state.context, &state.vars)
+        help::reference(state.display_context(), &state.vars)
             .lines()
             .map(|line| Line::raw(line.to_owned())),
     );
     lines.extend(details);
+    lines.push(Line::styled("Related topics", theme.chrome()));
+    for related in t.see_also {
+        lines.push(Line::raw(format!(
+            "/help {}: {}",
+            help::topic(*related).id,
+            help::topic(*related).title
+        )));
+    }
     lines.push(Line::raw(format!(
         "{}: Global keys",
         bindings::key(Action::Globals)
     )));
     if state.globals {
         lines.clear();
-        lines.push(Line::styled("Global keys", theme.chrome()));
+        lines.push(Line::styled(
+            if state.examples_enabled {
+                "Global keys"
+            } else {
+                "Room key reference"
+            },
+            theme.chrome(),
+        ));
+        if !state.examples_enabled {
+            lines.push(Line::raw(
+                "Finish setup or close the current view before using room-only keys.",
+            ));
+        }
         for b in bindings::BINDINGS.iter().filter(|b| {
             matches!(
                 b.action,
@@ -560,7 +985,7 @@ pub fn render_themed(state: &HelpState, area: Rect, buf: &mut Buffer, theme: &Th
         return;
     }
     let mut index = vec![Line::raw(format!(
-        "All topics · {}/{} · / filter: {}",
+        "What can I do here? · Tab reader · {}/{} · / filter: {}",
         if state.topics().is_empty() {
             0
         } else {
@@ -576,7 +1001,11 @@ pub fn render_themed(state: &HelpState, area: Rect, buf: &mut Buffer, theme: &Th
         index.push(Line::raw(format!(
             "{} {}",
             if i == state.selected { ">" } else { " " },
-            help::topic(*c).title
+            if *c == state.origin && state.filter.is_empty() {
+                "What can I do here?"
+            } else {
+                help::topic(*c).title
+            }
         )));
     }
     if topics.is_empty() {

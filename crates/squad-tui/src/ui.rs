@@ -19,16 +19,39 @@ use ratatui::{
 };
 use std::time::Duration;
 
+fn paint_help(app: &App, area: Rect, frame: &mut Frame<'_>, theme: &crate::theme::Theme) {
+    if let Some(help) = &app.help {
+        if let Some(rect) = crate::widgets::help::modal_rect(area) {
+            clear_overlay_rows(rect, area, frame.buffer_mut());
+            theme.dim_outside(frame.buffer_mut(), area, rect);
+        }
+        crate::widgets::help::render_themed(help, area, frame.buffer_mut(), theme);
+    }
+}
+fn paint_theme_picker(
+    app: &App,
+    area: Rect,
+    outcome_area: Rect,
+    frame: &mut Frame<'_>,
+    theme: &crate::theme::Theme,
+) {
+    if let Some(picker) = &app.theme_picker {
+        let preview = Rect::new(
+            area.x,
+            area.y,
+            area.width,
+            outcome_area
+                .y
+                .saturating_sub(area.y)
+                .saturating_add(3)
+                .min(area.height),
+        );
+        picker.render(preview, frame.buffer_mut(), theme);
+    }
+}
+
 pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     render_with_waits(app, frame, now, &squad_core::waiting_notices());
-    if app.readiness_admission.pending.is_some() {
-        crate::readiness_admission::render(
-            &app.readiness_admission,
-            &app.theme,
-            frame.area(),
-            frame.buffer_mut(),
-        );
-    }
     crate::markdown::sanitize_buffer(frame.buffer_mut());
 }
 
@@ -735,7 +758,12 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     if app.session.active_contest() || app.session.execution_in_flight() {
         footer = footer.replace("Ctrl+C quit", "Ctrl+C stop");
     }
-    if app.quit_confirmation {
+    if app.quit_confirmation
+        && !app
+            .help
+            .as_ref()
+            .is_some_and(|help| help.opened_from() == crate::help::HelpContext::QuitConfirm)
+    {
         use crate::help::bindings::{Action, key};
         footer = format!(
             "DIALOG · {} / {} / {} keep editing · {} discard and quit",
@@ -1114,18 +1142,34 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             frame.buffer_mut(),
         );
     }
-    if let Some(picker) = &app.theme_picker {
-        let preview = Rect::new(
-            area.x,
-            area.y,
-            area.width,
-            outcome_area
-                .y
-                .saturating_sub(area.y)
-                .saturating_add(3)
-                .min(area.height),
+    crate::recovery::render(app, frame);
+    if app.readiness_admission.pending.is_some() {
+        crate::readiness_admission::render(
+            &app.readiness_admission,
+            &app.theme,
+            frame.area(),
+            frame.buffer_mut(),
         );
-        picker.render(preview, frame.buffer_mut(), &theme);
+    }
+    crate::widgets::help::HelpState::sync_prompt(app);
+    let origin = app.help.as_ref().map(|help| help.opened_from());
+    let theme_under_help = matches!(
+        origin,
+        Some(
+            crate::help::HelpContext::ThemePicker
+                | crate::help::HelpContext::Palette
+                | crate::help::HelpContext::QuitConfirm
+        )
+    );
+    if theme_under_help {
+        paint_theme_picker(app, area, outcome_area, frame, &theme);
+    }
+    let help_over_palette = matches!(
+        origin,
+        Some(crate::help::HelpContext::Palette | crate::help::HelpContext::QuitConfirm)
+    );
+    if !help_over_palette {
+        paint_help(app, area, frame, &theme);
     }
     if let Some(palette) = &app.palette {
         clear_overlay_rows(
@@ -1140,13 +1184,11 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         );
         crate::widgets::palette::render_themed(palette, area, frame.buffer_mut(), &theme);
     }
-    crate::recovery::render(app, frame);
-    if let Some(help) = &app.help {
-        if let Some(rect) = crate::widgets::help::modal_rect(area) {
-            clear_overlay_rows(rect, area, frame.buffer_mut());
-            theme.dim_outside(frame.buffer_mut(), area, rect);
-        }
-        crate::widgets::help::render_themed(help, area, frame.buffer_mut(), &theme);
+    if help_over_palette {
+        paint_help(app, area, frame, &theme);
+    }
+    if !theme_under_help {
+        paint_theme_picker(app, area, outcome_area, frame, &theme);
     }
     if app.quit_confirmation {
         let rect = Rect::new(
@@ -1157,7 +1199,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         );
         clear_overlay_rows(rect, area, frame.buffer_mut());
         theme.dim_outside(frame.buffer_mut(), area, rect);
-        Paragraph::new("Unsaved text will be lost.\n\n▶ [Enter / Esc / n] Keep editing\n  [y] Discard and quit")
+        Paragraph::new("Unsaved text will be lost.\n\n▶ [Enter / Esc / n] Keep editing\n  [y] Discard and quit · F1 / ? Help")
             .block(theme.overlay("Discard unsaved draft?"))
             .wrap(Wrap { trim: false })
             .render(rect, frame.buffer_mut());

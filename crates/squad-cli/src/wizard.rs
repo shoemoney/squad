@@ -268,6 +268,7 @@ async fn next_event(
 }
 
 /// Dropping the pending load cancels its requests; input errors must also end the wait.
+#[cfg(test)]
 async fn catalog_until_quit<T>(
     load: impl std::future::Future<Output = T>,
     mut input: impl AsyncFnMut() -> io::Result<Event>,
@@ -282,6 +283,53 @@ async fn catalog_until_quit<T>(
                     return Ok(None);
                 }
             }
+        }
+    }
+}
+
+async fn catalog_with_help<T>(
+    load: impl std::future::Future<Output = T>,
+    guard: &mut squad_tui::terminal::TerminalGuard,
+    terminal: &mut squad_tui::startup::StartupTerminal,
+    pending: &mut std::collections::VecDeque<Event>,
+    operation: &str,
+    summary: impl Fn(&T) -> String,
+) -> io::Result<Option<T>> {
+    tokio::pin!(load);
+    let mut help: Option<squad_tui::widgets::help::HelpState> = None;
+    let mut completed = None;
+    loop {
+        if help.is_none() && completed.is_some() {
+            return Ok(completed.take());
+        }
+        let theme = setup_theme(guard.capabilities().background);
+        terminal.draw(|frame| {
+            let body = squad_tui::wizard::frame(&theme, frame.area(), frame.buffer_mut(), operation, &[("F1/?", "Help"), ("Esc/q", "Quit"), ("Ctrl+C", "Exit")]);
+            Paragraph::new("Reading model information. No model reply is being generated. Keep waiting, or use the labelled exit controls.").wrap(Wrap { trim: false }).render(body, frame.buffer_mut());
+            if let Some(help) = &help { squad_tui::widgets::help::render_themed(help, frame.area(), frame.buffer_mut(), &theme); }
+        })?;
+        tokio::select! {
+            result=&mut load, if completed.is_none() => {
+                if let Some(help) = &mut help { help.set_origin_notice(format!("{operation}\n{}\nClose help to continue to the next step.", summary(&result))); }
+                completed = Some(result);
+            },
+            input=next_event(guard, pending) => {
+                let input = input?;
+                if interrupted(&input) { return Ok(None); }
+                if let Some(open) = &mut help {
+                    match input {
+                        Event::Key(key) if key.kind != KeyEventKind::Release => { if open.key(&key) { help = None; } },
+                        Event::Paste(text) => open.paste(&text),
+                        _ => (),
+                    }
+                } else if setup_quit(&input) { return Ok(None); }
+                else if matches!(&input, Event::Key(key) if key.kind != KeyEventKind::Release && matches!(key.code, KeyCode::F(1) | KeyCode::Char('?'))) {
+                    let mut page = squad_tui::widgets::help::HelpState::read_only(squad_tui::help::HelpContext::CatalogWait);
+                    page.notice = Some(format!("{operation}\nWaiting for the read-only catalog request. No paid scan has been approved by opening help."));
+                    help = Some(page);
+                }
+            },
+            _=tokio::time::sleep(Duration::from_millis(30))=>(),
         }
     }
 }
@@ -384,6 +432,7 @@ async fn run_inner(
     let mut scan_session: Option<crate::sessions::Session> = None;
     let mut force_scan = false;
     'setup: loop {
+        let mut key_help: Option<squad_tui::widgets::help::HelpState> = None;
         while !validated {
             let theme = setup_theme(guard.capabilities().background);
             terminal
@@ -396,13 +445,55 @@ async fn run_inner(
                         &status,
                         tone,
                         &squad_tui::startup::path_line(&path, 48),
-                    )
+                    );
+                    if let Some(help) = &key_help {
+                        squad_tui::widgets::help::render_themed(
+                            help,
+                            f.area(),
+                            f.buffer_mut(),
+                            &theme,
+                        );
+                    }
                 })
                 .map_err(|_| "Cannot draw setup.")?;
             guard.detect_background();
             let input = next_event(&mut guard, &mut pending)
                 .await
                 .map_err(|_| "Cannot read setup input.")?;
+            if let Event::Paste(text) = &input
+                && let Some(help) = &mut key_help
+            {
+                help.paste(text);
+                continue;
+            }
+            if let Event::Key(event) = &input {
+                if event.kind == KeyEventKind::Release {
+                    continue;
+                }
+                if let Some(help) = &mut key_help {
+                    if interrupted(&input) {
+                        return Ok(None);
+                    }
+                    if help.key(event) {
+                        key_help = None;
+                    }
+                    continue;
+                }
+                if event.code == bindings::HELP_FUNCTION {
+                    let mut help = squad_tui::widgets::help::HelpState::read_only(
+                        squad_tui::help::HelpContext::WizardKey,
+                    );
+                    if tone == Tone::Problem {
+                        let cause = crate::explain::scrub(&status);
+                        help.notice = Some(match squad_tui::help::setup::repair(&cause) {
+                            Some(fix) => format!("{cause}\n{fix}"),
+                            None => cause,
+                        });
+                    }
+                    key_help = Some(help);
+                    continue;
+                }
+            }
             if stopped(&input) {
                 if interrupted(&input) && key.is_empty() {
                     return Ok(None);
@@ -414,62 +505,115 @@ async fn run_inner(
             }
             match input {
                 Event::Paste(text) => key.extend(text.chars().filter(|c| !c.is_control())),
-                Event::Key(event) if event.kind != KeyEventKind::Release => {
-                    match event.code {
-                        bindings::QUIT_LETTER if key.is_empty() => return Ok(None),
-                        bindings::OPEN_KEY_PAGE if key.is_empty() => {
-                            status = open_key_page();
-                            tone = Tone::Plain;
-                        }
-                        bindings::HELP_FUNCTION => {
-                            status="Paste your key, then press Enter to check it. Nothing is saved until you have chosen your models. Esc opens Quit setup; Enter keeps editing.".into();
-                            tone = Tone::Plain;
-                        }
-                        KeyCode::Char(c) if !event.modifiers.contains(KeyModifiers::CONTROL) => {
-                            key.push(c)
-                        }
-                        bindings::BACKSPACE => {
-                            key.pop();
-                        }
-                        bindings::ENTER => {
+                Event::Key(event) if event.kind != KeyEventKind::Release => match event.code {
+                    bindings::QUIT_LETTER if key.is_empty() => return Ok(None),
+                    bindings::OPEN_KEY_PAGE if key.is_empty() => {
+                        status = open_key_page();
+                        tone = Tone::Plain;
+                    }
+                    bindings::HELP_FUNCTION => {
+                        status="Paste your key, then press Enter to check it. Nothing is saved until you have chosen your models. Esc opens Quit setup; Enter keeps editing.".into();
+                        tone = Tone::Plain;
+                    }
+                    KeyCode::Char(c) if !event.modifiers.contains(KeyModifiers::CONTROL) => {
+                        key.push(c)
+                    }
+                    bindings::BACKSPACE => {
+                        key.pop();
+                    }
+                    bindings::ENTER => {
+                        terminal
+                            .draw(|f| {
+                                render_key_at(
+                                    &theme,
+                                    f.area(),
+                                    f.buffer_mut(),
+                                    key.chars().count(),
+                                    "Checking your key with OpenRouter… Ctrl+C cancels",
+                                    Tone::Working,
+                                    &squad_tui::startup::path_line(&path, 48),
+                                )
+                            })
+                            .map_err(|_| "Cannot draw setup.")?;
+                        let candidate_key = key.clone();
+                        let validation = validate_key(&base, &candidate_key);
+                        tokio::pin!(validation);
+                        let mut checking_help: Option<squad_tui::widgets::help::HelpState> = None;
+                        let mut completed: Option<Result<bool, String>> = None;
+                        let result = loop {
+                            if checking_help.is_none() && completed.is_some() {
+                                break completed.take();
+                            }
+                            let theme = setup_theme(guard.capabilities().background);
                             terminal
-                                .draw(|f| {
+                                .draw(|frame| {
                                     render_key_at(
                                         &theme,
-                                        f.area(),
-                                        f.buffer_mut(),
+                                        frame.area(),
+                                        frame.buffer_mut(),
                                         key.chars().count(),
                                         "Checking your key with OpenRouter… Ctrl+C cancels",
                                         Tone::Working,
-                                        &squad_tui::startup::path_line(&path, 48),
-                                    )
+                                        &squad_tui::startup::tidy_path(&path),
+                                    );
+                                    if let Some(help) = &checking_help {
+                                        squad_tui::widgets::help::render_themed(
+                                            help,
+                                            frame.area(),
+                                            frame.buffer_mut(),
+                                            &theme,
+                                        );
+                                    }
                                 })
                                 .map_err(|_| "Cannot draw setup.")?;
-                            let candidate_key = key.clone();
-                            let validation = validate_key(&base, &candidate_key);
-                            tokio::pin!(validation);
-                            let result = loop {
-                                tokio::select! { result=&mut validation=>break Some(result),input=next_event(&mut guard,&mut pending)=> { if input.as_ref().is_ok_and(stopped) {break None;} } }
-                            };
-                            match result {
-                                None => {
-                                    status = "Key check cancelled. Enter retries · Esc opens Quit setup.".into();
-                                    tone = Tone::Plain;
-                                }
-                                Some(Ok(free)) => {
-                                    free_only = free;
-                                    validated = true;
-                                }
-                                Some(Err(message)) => {
-                                    status = message;
-                                    tone = Tone::Problem;
-                                    key.clear();
-                                }
+                            tokio::select! {
+                                result=&mut validation, if completed.is_none() => {
+                                    if let Some(help) = &mut checking_help {
+                                        help.set_origin_notice(match &result {
+                                            Ok(_) => "The key was accepted. Close help to continue to model checks. Nothing is saved yet.".into(),
+                                            Err(cause) => format!("{}
+{}
+Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::help::setup::repair(cause).unwrap_or("Check the provider and retry, or exit setup.")),
+                                        });
+                                    }
+                                    completed = Some(result);
+                                },
+                                input=next_event(&mut guard, &mut pending) => {
+                                    let input = input.map_err(|_| "Cannot read setup input.")?;
+                                    if interrupted(&input) { break None; }
+                                    match input {
+                                        Event::Key(event) if event.kind != KeyEventKind::Release => {
+                                            if let Some(help) = &mut checking_help { if help.key(&event) { checking_help = None; } }
+                                            else if matches!(event.code, KeyCode::F(1) | KeyCode::Char('?')) { checking_help = Some(squad_tui::widgets::help::HelpState::read_only(squad_tui::help::HelpContext::KeyCheck)); }
+                                            else if bindings::matches(&event, Action::Escape) { break None; }
+                                        },
+                                        Event::Paste(text) => if let Some(help) = &mut checking_help { help.paste(&text); },
+                                        _ => (),
+                                    }
+                                },
+                                _=tokio::time::sleep(Duration::from_millis(30))=>(),
+                            }
+                        };
+                        match result {
+                            None => {
+                                status =
+                                    "Key check cancelled. Enter retries · Esc opens Quit setup."
+                                        .into();
+                                tone = Tone::Plain;
+                            }
+                            Some(Ok(free)) => {
+                                free_only = free;
+                                validated = true;
+                            }
+                            Some(Err(message)) => {
+                                status = message;
+                                tone = Tone::Problem;
+                                key.clear();
                             }
                         }
-                        _ => (),
                     }
-                }
+                    _ => (),
+                },
                 _ => (),
             }
             if status.starts_with("Key rejected") && !key.is_empty() {
@@ -482,9 +626,13 @@ async fn run_inner(
             let mut estimate_env = environment.clone();
             estimate_env.insert("OPENROUTER_API_KEY".into(), key.clone());
             let config = accepted_scan_config(options, &estimate_env, existing)?;
-            let Some(estimate) = catalog_until_quit(
+            let Some(estimate) = catalog_with_help(
                 paid_scan_estimate(&base, &key, config.budget.daily_max_usd),
-                async || next_event(&mut guard, &mut pending).await,
+                &mut guard,
+                &mut terminal,
+                &mut pending,
+                "Checking the optional paid scan price",
+                |estimate| estimate.clone(),
             )
             .await
             .map_err(|_| "Cannot read setup input.")?
@@ -495,7 +643,7 @@ async fn run_inner(
                     .into();
                 continue 'setup;
             };
-            let mut scan_help = false;
+            let mut scan_help: Option<squad_tui::widgets::help::HelpState> = None;
             loop {
                 let theme = setup_theme(guard.capabilities().background);
                 terminal
@@ -506,11 +654,9 @@ async fn run_inner(
                             f.buffer_mut(),
                             &estimate,
                         );
-                        if scan_help {
+                        if let Some(help) = &scan_help {
                             squad_tui::widgets::help::render_themed(
-                                &squad_tui::widgets::help::HelpState::new(
-                                    squad_tui::help::HelpContext::ScanConsent,
-                                ),
+                                help,
                                 f.area(),
                                 f.buffer_mut(),
                                 &theme,
@@ -527,11 +673,19 @@ async fn run_inner(
                     }
                     continue;
                 }
-                if stopped(&input) {
-                    if scan_help {
-                        scan_help = false;
-                        continue;
+                if let Some(help) = &mut scan_help {
+                    match input {
+                        Event::Key(key) if key.kind != KeyEventKind::Release => {
+                            if help.key(&key) {
+                                scan_help = None;
+                            }
+                        }
+                        Event::Paste(text) => help.paste(&text),
+                        _ => (),
                     }
+                    continue;
+                }
+                if stopped(&input) {
                     validated = false;
                     status = "Key not saved. Edit it or press Enter to check again.".into();
                     tone = Tone::Plain;
@@ -541,9 +695,17 @@ async fn run_inner(
                     && event.kind != KeyEventKind::Release
                 {
                     match event.code {
-                        bindings::HELP_QUESTION | bindings::HELP_FUNCTION => scan_help = !scan_help,
-                        bindings::FREE_MODELS | bindings::ENTER if !scan_help => break,
-                        bindings::APPROVE_PAID if !scan_help => {
+                        bindings::HELP_QUESTION | bindings::HELP_FUNCTION => {
+                            let mut help = squad_tui::widgets::help::HelpState::read_only(
+                                squad_tui::help::HelpContext::ScanConsent,
+                            );
+                            help.notice = Some(format!(
+                                "Free-only scan is selected. Enter or f checks free models; a approves the paid scan described below. Esc or q returns to key entry.\n{estimate}"
+                            ));
+                            scan_help = Some(help);
+                        }
+                        bindings::FREE_MODELS | bindings::ENTER => break,
+                        bindings::APPROVE_PAID => {
                             include_paid = true;
                             break;
                         }
@@ -568,9 +730,13 @@ async fn run_inner(
                 })
                 .map_err(|_| "Cannot draw catalog update.")?;
         }
-        let Some(catalog) = catalog_until_quit(
+        let Some(catalog) = catalog_with_help(
             crate::catalog::for_setup(options, environment, &base),
-            async || next_event(&mut guard, &mut pending).await,
+            &mut guard,
+            &mut terminal,
+            &mut pending,
+            "Getting the model list",
+            |catalog| crate::catalog::status_line(catalog, &base),
         )
         .await
         .map_err(|_| "Cannot read catalog input.")?
@@ -635,17 +801,24 @@ async fn run_inner(
         let started = std::time::Instant::now();
         let check = squad_core::ping::diagnose_with_progress(&scan, &progress);
         tokio::pin!(check);
-        let mut scan_help = false;
+        let mut scan_help: Option<squad_tui::widgets::help::HelpState> = None;
+        let mut completed_scan = None;
         let mut report = loop {
+            if scan_help.is_none()
+                && let Some(result) = completed_scan.take()
+            {
+                break result;
+            }
             let theme = setup_theme(guard.capabilities().background);
             screen.set_background(guard.capabilities().background);
             terminal
                 .draw(|f| {
-                    if scan_help {
-                        squad_tui::startup::render_scan_help_themed(
-                            &theme,
+                    if let Some(help) = &scan_help {
+                        squad_tui::widgets::help::render_themed(
+                            help,
                             f.area(),
                             f.buffer_mut(),
+                            &theme,
                         );
                     } else {
                         screen.render(f.area(), f.buffer_mut(), started.elapsed());
@@ -653,18 +826,35 @@ async fn run_inner(
                 })
                 .map_err(|_| "Cannot draw setup scan.")?;
             tokio::select! {
-                result=&mut check=>break result.map_err(|e|e.to_string())?,
+                result=&mut check, if completed_scan.is_none()=>{
+                    let result = result.map_err(|e|e.to_string())?;
+                    if let Some(help) = &mut scan_help {
+                        help.set_origin_notice("Model checks finished. Close help to inspect the results and choose models. Nothing is saved yet.".into());
+                        completed_scan = Some(result);
+                    } else { break result; }
+                },
                 update=rx.recv()=>if let Some(update)=update{screen.update(update);},
                 input=next_event(&mut guard,&mut pending)=>{
                     let input=input.map_err(|_| "Cannot read scan input.")?;
-                    if scan_help && matches!(&input, Event::Key(k) if k.kind!=KeyEventKind::Release && k.code==bindings::ESCAPE) {scan_help=false;}
-                    else if setup_quit(&input) {
+                    if let Some(help) = &mut scan_help {
+                        if interrupted(&input) {
+                            scan_help = None;
+                        } else {
+                            match input {
+                                Event::Key(key) if key.kind != KeyEventKind::Release => { if help.key(&key) { scan_help = None; } },
+                                Event::Paste(text) => help.paste(&text),
+                                _ => (),
+                            }
+                            continue;
+                        }
+                    }
+                    if setup_quit(&input) {
                         INTERRUPTED.store(false, std::sync::atomic::Ordering::SeqCst);
                         validated = !free_only;
                         status = "Model scan cancelled. Key kept; Enter retries · Esc opens Quit setup.".into();
                         continue 'setup;
                     }
-                    else if matches!(&input, Event::Key(k) if k.kind!=KeyEventKind::Release && matches!(k.code,bindings::HELP_QUESTION|bindings::HELP_FUNCTION)) {scan_help = !scan_help;}
+                    if matches!(&input, Event::Key(k) if k.kind!=KeyEventKind::Release && matches!(k.code,bindings::HELP_QUESTION|bindings::HELP_FUNCTION)) {scan_help = Some(screen.help());}
                 },
                 _=tokio::time::sleep(Duration::from_millis(30))=>(),
             }
@@ -698,7 +888,7 @@ async fn run_inner(
         let stale_notice = (!stale.is_empty()).then(||format!("Dropped unavailable bindings: {}. Choose the working models below, retry the scan, or go back.", stale.join(", ")));
         let mut picker = Picker::new(candidates, report, free_only);
         picker.apply_proven(catalog.proven.clone());
-        let prices = catalog_until_quit(
+        let prices = catalog_with_help(
             async {
                 tokio::time::timeout(squad_agents::catalog::FETCH_TIMEOUT, async {
                     let client =
@@ -710,7 +900,8 @@ async fn run_inner(
                 .ok()
                 .flatten()
             },
-            async || next_event(&mut guard, &mut pending).await,
+            &mut guard, &mut terminal, &mut pending,
+            "Reading reply-price estimates", |prices| if prices.is_some() { "Price estimates are available. Review them before choosing models.".into() } else { "The reply-price estimate is unavailable. Inspect the normal cost preview before approving a contest.".into() },
         )
         .await
         .map_err(|_| "Cannot read price-check input.")?;
@@ -737,6 +928,7 @@ async fn run_inner(
             }
         }
 
+        let mut picker_help: Option<squad_tui::widgets::help::HelpState> = None;
         loop {
             let theme = setup_theme(guard.capabilities().background);
             let judge_notice = match (
@@ -754,7 +946,15 @@ async fn run_inner(
                         f.area(),
                         f.buffer_mut(),
                         judge_notice.as_deref(),
-                    )
+                    );
+                    if let Some(help) = &picker_help {
+                        squad_tui::widgets::help::render_themed(
+                            help,
+                            f.area(),
+                            f.buffer_mut(),
+                            &theme,
+                        );
+                    }
                 })
                 .map_err(|_| "Cannot draw model picker.")?;
             let input = next_event(&mut guard, &mut pending)
@@ -765,6 +965,27 @@ async fn run_inner(
                     return Ok(None);
                 }
                 continue;
+            }
+            if let Event::Paste(text) = &input
+                && let Some(help) = &mut picker_help
+            {
+                help.paste(text);
+                continue;
+            }
+            if let Event::Key(event) = &input {
+                if event.kind == KeyEventKind::Release {
+                    continue;
+                }
+                if let Some(help) = &mut picker_help {
+                    if help.key(event) {
+                        picker_help = None;
+                    }
+                    continue;
+                }
+                if matches!(event.code, KeyCode::F(1) | KeyCode::Char('?')) {
+                    picker_help = Some(picker.help());
+                    continue;
+                }
             }
             if stopped(&input) {
                 if reuse_session {

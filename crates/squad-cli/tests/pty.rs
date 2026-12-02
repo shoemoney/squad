@@ -1524,6 +1524,35 @@ async fn wizard_paid_scan_needs_consent_and_defaults_to_free_seats() {
     });
     assert!(server.ping_requests().is_empty());
     onramp_capture("paid-scan-consent-80x24", &pty);
+    pty.send(b"\x1bOP");
+    pty.wait_for("shared consent help", |s| {
+        s.contains("Approve a model scan") && s.contains("Tab index")
+    });
+    pty.send(b"\t");
+    pty.wait_for("consent help index", |s| s.contains("Tab reader"));
+    onramp_capture("scan-help-index-80x24", &pty);
+    pty.send(b"\t");
+    pty.wait_for("consent help reader", |s| s.contains("Tab index"));
+    pty.send(b"g");
+    pty.wait_for("consent help globals", |s| s.contains("Room key reference"));
+    onramp_capture("scan-help-globals-80x24", &pty);
+    pty.send(b"g/trace");
+    pty.wait_for("consent help search", |s| {
+        s.contains("Type to search") && s.contains("Trace")
+    });
+    pty.send(b"\r");
+    pty.wait_for("mode topic during setup", |s| {
+        s.contains("Trace mode") && s.contains("Tab index") && !s.contains("Type to search")
+    });
+    assert!(!pty.contents().contains("Enter insert example"));
+    pty.send(b"\x1b");
+    pty.wait_for("consent restored after browsing", |s| {
+        s.contains("Optional paid scan (billed)") && !s.contains("Trace mode")
+    });
+    assert!(
+        server.ping_requests().is_empty(),
+        "Browsing help must not approve a scan"
+    );
     pty.send(b"a");
     pty.wait_for("paid candidates", |s| {
         s.contains("Choose models") && s.contains("PAID")
@@ -1895,6 +1924,11 @@ async fn foreground_browser_opener_does_not_block_wizard_quit() {
     .await
     .unwrap();
     pty.send(b"q");
+    pty.wait_for("help closes to the unchanged key step", |screen| {
+        screen.contains("Opening key page. Or copy:") && !screen.contains("What can I do here?")
+    });
+    assert!(!pty.cooked(), "closing help must retain the setup terminal");
+    pty.send(b"q");
     assert_eq!(pty.wait_exit().exit_code(), 0);
     assert!(
         pty.contents()
@@ -1981,8 +2015,13 @@ fn keyboard_contract_setup_root_routes_and_terminal_restoration() {
             }
             "function-help" => {
                 pty.wait_for("F1 setup help", |s| {
-                    s.contains("Paste your key, then press Enter")
+                    s.contains("OpenRouter key") && s.contains("What can I do here?")
                 });
+                pty.send(b"q");
+                pty.wait_for("help closes without quitting setup", |s| {
+                    s.contains("Creating a key is free") && !s.contains("What can I do here?")
+                });
+                assert!(pty.child.try_wait().unwrap().is_none());
                 pty.send(b"q");
             }
             _ => (),
@@ -1994,6 +2033,93 @@ fn keyboard_contract_setup_root_routes_and_terminal_restoration() {
         );
         assert_restored(&pty);
         assert!(!wizard_config_path(root.path()).exists());
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn help_setup_key_and_picker_restore_exact_input_and_selection() {
+    if pty_deadline::run_test("help_setup_key_and_picker_restore_exact_input_and_selection") {
+        return;
+    }
+    for (width, height) in [(80, 24), (140, 42)] {
+        let server = onramp_provider::OfflineServer::start("wizard-free", 0, 0)
+            .await
+            .unwrap();
+        let root = tempfile::tempdir().unwrap();
+        let mut pty = Pty::spawn_sized(
+            root.path(),
+            None,
+            &[
+                ("OPENROUTER_BASE_URL", &server.base_url),
+                ("SQUAD_FX", "off"),
+            ],
+            width,
+            height,
+        );
+        pty.wait_for("key entry", |screen| {
+            screen.contains("Creating a key is free")
+        });
+        pty.send(b"fixture-");
+        pty.wait_for("masked partial key", |screen| {
+            screen.contains("Key:") && screen.contains('•')
+        });
+        pty.send(b"\x1bOP");
+        pty.wait_for("key help", |screen| {
+            screen.contains("What can I do here?") && screen.contains("OpenRouter key")
+        });
+        onramp_capture(&format!("help-key-{width}x{height}"), &pty);
+        pty.send(b"\x1b[200~models\x1b[201~");
+        pty.wait_for("help paste stays in search", |screen| {
+            screen.contains("filter: models")
+        });
+        pty.send(b"\x1bOP");
+        pty.wait_for("key entry restored", |screen| {
+            !screen.contains("What can I do here?") && screen.contains("Creating a key is free")
+        });
+        // Successful validation proves neither help search nor navigation altered
+        // the partial credential: the fixture accepts only this synthetic value.
+        pty.send(b"key\r");
+        pty.wait_for("model selection", |screen| {
+            screen.contains("Choose models")
+                && screen.contains("FREE")
+                && screen.contains("need credits")
+        });
+        let before_move = pty.contents();
+        pty.send(b"\x1b[B");
+        pty.wait_for("highlighted model", |screen| {
+            let text = screen.split_whitespace().collect::<Vec<_>>().join(" ");
+            screen != before_move
+                && text.contains("> [x] super")
+                && text.contains("super OpenRouter ID:")
+        });
+        let before = pty.contents();
+        let requests = server.ping_requests().len();
+        pty.send(b"\x1bOP");
+        pty.wait_for("picker help", |screen| {
+            screen.contains("What can I do here?") && screen.contains("Highlighted member")
+        });
+        onramp_capture(&format!("help-picker-{width}x{height}"), &pty);
+        pty.send(b"r\x1b[B\x1bOP");
+        pty.wait_for("same picker after help", |screen| screen == before);
+        assert_eq!(
+            server.ping_requests().len(),
+            requests,
+            "help must not rescan or spend"
+        );
+        pty.send(b"q");
+        pty.wait_for("picker back retains key entry", |s| {
+            s.contains("Creating a key is free")
+        });
+        assert!(pty.child.try_wait().unwrap().is_none());
+        pty.send(b"\x1b");
+        pty.wait_for("explicit setup exit choices", |s| {
+            s.contains("Continue setup") && s.contains("Quit setup")
+        });
+        pty.send(b"q");
+        assert_eq!(pty.wait_exit().exit_code(), 0);
+        assert!(pty.cooked());
+        assert!(!wizard_config_path(root.path()).exists());
+        assert!(!String::from_utf8_lossy(&pty.raw()).contains("fixture-key"));
     }
 }
 
@@ -2036,4 +2162,61 @@ async fn startup_picker_back_returns_to_recovery_instead_of_exiting() {
     pty.send(b"q");
     assert_eq!(pty.wait_exit().exit_code(), 0);
     assert_restored(&pty);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn key_validation_finishes_inside_help_without_dismissing_the_answer() {
+    if pty_deadline::run_test("key_validation_finishes_inside_help_without_dismissing_the_answer") {
+        return;
+    }
+    use wiremock::{
+        Mock, MockServer, ResponseTemplate,
+        matchers::{method, path},
+    };
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/api/v1/key"))
+        .respond_with(ResponseTemplate::new(401).set_delay(Duration::from_secs(1)))
+        .expect(1)
+        .mount(&server)
+        .await;
+    let root = tempfile::tempdir().unwrap();
+    let mut pty = Pty::spawn(
+        root.path(),
+        None,
+        &[
+            ("OPENROUTER_BASE_URL", &format!("{}/api/v1", server.uri())),
+            ("SQUAD_FX", "off"),
+        ],
+    );
+    pty.wait_for("key entry", |screen| {
+        screen.contains("Creating a key is free")
+    });
+    pty.send(b"fixture-key\r");
+    pty.wait_for("key check", |screen| {
+        screen.contains("Checking your key with OpenRouter")
+    });
+    pty.send(b"\x1bOP");
+    pty.wait_for("validation help", |screen| {
+        screen.contains("Checking your key") && screen.contains("What can I do here?")
+    });
+    pty.wait_for("specific completed failure stays in help", |screen| {
+        screen.contains("Key rejected") && screen.contains("Close help to return to key entry")
+    });
+    onramp_capture("help-key-rejection-80x24", &pty);
+    assert!(pty.contents().contains("What can I do here?"));
+    pty.send(b"\x1bOP");
+    pty.wait_for("key repair restored", |screen| {
+        screen.contains("Key rejected") && !screen.contains("What can I do here?")
+    });
+    pty.send(b"\x1b");
+    pty.wait_for("safe exit after key repair", |s| {
+        s.contains("Continue setup") && s.contains("Quit setup")
+    });
+    assert!(pty.child.try_wait().unwrap().is_none());
+    pty.send(b"q");
+    assert_eq!(pty.wait_exit().exit_code(), 0);
+    assert!(pty.cooked());
+    assert!(!wizard_config_path(root.path()).exists());
+    assert!(!String::from_utf8_lossy(&pty.raw()).contains("fixture-key"));
 }

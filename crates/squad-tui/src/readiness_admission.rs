@@ -11,6 +11,12 @@ use squad_core::ping::readiness::{Check, Readiness};
 use squad_protocol::*;
 use std::collections::{BTreeMap, BTreeSet};
 
+pub const CHOICES: &[(&str, &str)] = &[
+    ("s", "Swap them for ready models"),
+    ("r", "Run anyway"),
+    ("c", "Cancel"),
+];
+
 #[derive(Default)]
 pub struct Admission {
     pub checks: BTreeMap<String, Check>,
@@ -114,6 +120,27 @@ impl App {
                 self.quit = true;
                 return true;
             }
+            if let Some(help) = &mut self.help {
+                if help.key(key) {
+                    self.help = None;
+                }
+                self.dirty = true;
+                return true;
+            }
+            if crate::help::bindings::matches(key, crate::help::bindings::Action::Help) {
+                self.help = Some(crate::widgets::help::HelpState::from_app(
+                    self,
+                    self.help_context(),
+                ));
+                self.dirty = true;
+                return true;
+            }
+            if key
+                .modifiers
+                .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT)
+            {
+                return true;
+            }
             match key.code {
                 KeyCode::Up => {
                     self.readiness_admission.selected =
@@ -121,7 +148,7 @@ impl App {
                 }
                 KeyCode::Down => {
                     self.readiness_admission.selected =
-                        (self.readiness_admission.selected + 1).min(2)
+                        (self.readiness_admission.selected + 1).min(CHOICES.len().saturating_sub(1))
                 }
                 KeyCode::Esc | KeyCode::Char('q') | KeyCode::Char('c') => {
                     self.readiness_admission.pending = None;
@@ -144,6 +171,11 @@ impl App {
                 }
                 _ => (),
             }
+        }
+        if let Event::Paste(text) = event
+            && let Some(help) = &mut self.help
+        {
+            help.paste(text);
         }
         self.dirty = true;
         true
@@ -245,24 +277,24 @@ pub fn render(admission: &Admission, theme: &crate::theme::Theme, area: Rect, bu
         area,
         buffer,
         "Not ready for contests",
-        &[("↑/↓", "Choose"), ("Enter", "Select"), ("Esc/q", "Cancel")],
+        &[
+            ("↑/↓", "Choose"),
+            ("Enter", "Select"),
+            ("Esc/q", "Cancel"),
+            ("F1/?", "Help"),
+            ("Ctrl+C", "Exit"),
+        ],
     );
     let mut lines = vec![
         Line::raw(format!("Members: {}", admission.members.join(", "))),
         Line::raw("Their contest output was unusable. This contest may stall or end early."),
         Line::raw(""),
     ];
-    for (i, text) in [
-        "s  Swap them for ready models (default)",
-        "r  Run anyway",
-        "c  Cancel",
-    ]
-    .iter()
-    .enumerate()
-    {
+    for (i, (key, label)) in CHOICES.iter().enumerate() {
         lines.push(Line::raw(format!(
-            "{} {text}",
-            if i == admission.selected { ">" } else { " " }
+            "{} {key}  {label}{}",
+            if i == admission.selected { ">" } else { " " },
+            if i == 0 { " (default)" } else { "" }
         )));
     }
     Paragraph::new(lines)

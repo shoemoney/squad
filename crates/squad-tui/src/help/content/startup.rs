@@ -3,7 +3,7 @@ use super::super::{HelpContext, HelpTopic};
 pub static Startup: HelpTopic = HelpTopic {
     id: "startup",
     title: "Startup checklist",
-    summary: "Squad asks every model for a short reply (/ping) before the room opens. Retry with r, continue without failed members with c when allowed, or quit with q. Rate limits are temporary: a busy model usually answers again in a minute. A model OpenRouter no longer has needs a replacement from squad setup. Free models are limited and unreliable; FREE marks them and PAID marks models that cost money. Ctrl+C exits.",
+    summary: "Squad asks every model for a short reply (/ping) before the room opens. Retry with r, continue without failed members with c when allowed, or quit with q. Rate limits can be temporary: follow the provider retry time before trying again. A model OpenRouter no longer has needs a replacement from squad setup. Free models are limited and unreliable; FREE marks them and PAID marks models that cost money. Ctrl+C exits.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Quit),
         super::super::bindings::hint(super::super::bindings::Action::Help),
@@ -90,14 +90,14 @@ pub static ModelPicker: HelpTopic = HelpTopic {
 pub static ModelCheck: HelpTopic = HelpTopic {
     id: "ping",
     title: "Model reachability",
-    summary: "/ping shows whether every member and the judge can answer. Recent passes are cached for 15 minutes. Rate limited means busy; retry later. Paid checks use the ordinary daily budget. Esc closes the table.",
+    summary: "/ping shows whether every member and the judge can answer. Recent passes are cached for 15 minutes by default. Rate limited means busy; retry later. Paid checks use the ordinary daily budget. Esc closes the table.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Quit),
         super::super::bindings::hint(super::super::bindings::Action::Help),
     ],
     commands: &[("/ping", "Check the room models")],
     tips: &[
-        "squad doctor runs the same check. --no-ping skips it; --ping forces fresh startup requests.",
+        "squad doctor checks configuration offline. squad doctor --online reads catalog and key status without billed model probes. Use /ping for reachability checks; --no-ping skips startup checks and --ping forces fresh startup requests.",
     ],
     see_also: &[HelpContext::Startup, HelpContext::ModelPicker],
 };
@@ -117,4 +117,90 @@ pub static ScanConsent: HelpTopic = HelpTopic {
     commands: &[],
     tips: &["Free-tier keys skip this choice and check only free candidates."],
     see_also: &[HelpContext::WizardKey, HelpContext::ModelPicker],
+};
+
+#[allow(non_upper_case_globals)]
+pub static ModelScan: HelpTopic = HelpTopic {
+    id: "model-scan",
+    title: "Checking the models",
+    summary: "Squad is checking which models can answer and follow the contest format. Keep waiting is the default. Results lead to model selection or the room. Ctrl+C stops the check. Help never approves paid checks or starts another scan.",
+    keys: &[
+        super::super::bindings::hint(super::super::bindings::Action::Help),
+        super::super::bindings::hint(super::super::bindings::Action::Quit),
+    ],
+    commands: &[],
+    tips: &[
+        "A failed check is explained in the results. Choose a working model or retry after its reported problem is repaired. Esc closes help; during setup, Esc or q outside help exits without saving.",
+    ],
+    see_also: &[HelpContext::ModelPicker, HelpContext::Startup],
+};
+#[allow(non_upper_case_globals)]
+pub static KeyCheck: HelpTopic = HelpTopic {
+    id: "key-check",
+    title: "Checking your key",
+    summary: "Squad is checking the key with the configured provider. Keep waiting is the default. A successful check leads to scan choices; a failed check returns to key entry with its cause. Esc or Ctrl+C cancels setup without saving the key.",
+    keys: &[
+        super::super::bindings::hint(super::super::bindings::Action::Help),
+        super::super::bindings::hint(super::super::bindings::Action::Quit),
+    ],
+    commands: &[],
+    tips: &[
+        "Close help with Esc to return to the check. If the provider is unreachable, check connectivity with squad doctor --online after quitting, then retry setup.",
+    ],
+    see_also: &[HelpContext::WizardKey, HelpContext::ModelScan],
+};
+
+#[allow(non_upper_case_globals)]
+pub static CatalogWait: HelpTopic = HelpTopic {
+    id: "catalog-wait",
+    title: "Reading model information",
+    summary: "Squad is reading model descriptions or prices. Keep waiting is the default. These requests do not generate model replies or approve a paid scan. The current operation and its result appear above. Esc or q outside help cancels setup; Ctrl+C also exits.",
+    keys: &[
+        super::super::bindings::hint(super::super::bindings::Action::Help),
+        super::super::bindings::hint(super::super::bindings::Action::Quit),
+    ],
+    commands: &[],
+    tips: &[
+        "If the catalog is unreachable, the next step explains whether an included list or missing price estimate was used. Close help to continue. Never assume a failed price lookup makes a paid model free.",
+    ],
+    see_also: &[HelpContext::ScanConsent, HelpContext::ModelPicker],
+};
+
+#[allow(non_upper_case_globals)]
+pub static CreditsLink: HelpTopic = HelpTopic {
+    id: "account-credits",
+    title: "Account credits",
+    summary: "A selected model needs account credits. This screen only shows the OpenRouter credits link; it does not make a payment or start another check. Enter or Esc returns to the recovery options. q or Ctrl+C exits.",
+    keys: &[
+        ("Enter", "Back to recovery options"),
+        ("Esc", "Back to recovery options"),
+        ("q", "Quit"),
+        ("F1", "Help"),
+        ("Ctrl+C", "Exit"),
+    ],
+    commands: &[],
+    tips: &[
+        "After adding credits in your browser, return to the recovery options and retry. You can choose different models instead of adding credits.",
+    ],
+    see_also: &[HelpContext::Startup, HelpContext::ModelPicker],
+};
+
+#[allow(non_upper_case_globals)]
+pub static ReadinessGate: HelpTopic = HelpTopic {
+    id: "contest-readiness",
+    title: "Models are not ready for this contest",
+    summary: "Some chosen models did not pass the contest checks. s swaps them for ready models and is the initial default; r runs anyway; c, q or Esc cancels. Arrows change the choice and Enter chooses it. Running anyway can stall or end early. Normal budget checks still apply. Ctrl+C exits.",
+    keys: &[
+        ("Up", "Previous choice"),
+        ("Down", "Next choice"),
+        ("Enter", "Choose the highlighted option"),
+        ("Esc", "Cancel this contest request"),
+        ("F1", "Help"),
+        ("Ctrl+C", "Exit Squad"),
+    ],
+    commands: &[],
+    tips: &[
+        "If there are too few ready replacements, Swap opens model selection. Cancel keeps the request from being sent. Recheck or replace the affected models before starting again. Opening help never chooses Run anyway.",
+    ],
+    see_also: &[HelpContext::ModelPicker, HelpContext::ModelCheck],
 };

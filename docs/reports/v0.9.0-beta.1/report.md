@@ -11,7 +11,7 @@ This is a prerelease. Stable installation examples remain pinned to v0.8.0.
 | Chain E | `65054487` | 93 focused tests passed, including chaos PTY (11.85 s). |
 | Review Kit v2 | `b98a5389` | An explicitly incomplete tooling checkpoint; native capture and scenario limits remain documented. |
 | Keyboard contract | `94be241c` | 165 TUI and 38 PTY integration checks pass; worker gate receipt inspected. |
-| Help everywhere | Pending | Awaiting worker gate receipt. |
+| Help everywhere | `b255eba4` | 78 help and 28 guided contracts pass after integration repairs; four physical setup/help contract checks pass. |
 | Layout and hierarchy | Pending | Awaiting worker gate receipt. |
 | README recordings | `ff3eead9` | Exact captions, all image paths/sizes, prefix scan and round-seven provenance checks pass. |
 
@@ -30,6 +30,18 @@ run is preserved separately from the repair recheck.
 
 No real provider calls, credential-file reads, main pushes, force pushes or tags
 are part of this integration. All execution fixtures use synthetic local data.
+
+The help merge retains keyboard dispatch, the shared setup HelpState, origin-aware
+painting, telemetry and every appended contract. Theme close and palette F1
+handoff tests now pass. The newly introduced draft-discard dialog has its own
+help topic, safe-default/draft-preservation test and retained underlying reader.
+Its two setup I/O errors have specific repairs. The reviewed inventory contains
+737 source sites and 687 contracts. Initial integration failures and their
+focused repairs remain in separate logs; no guard is ignored or removed.
+Physical setup tests now explicitly close help, keep Esc safe, return from the
+picker to retained key entry, then choose Quit setup. Exact input/selection,
+no scan approval and no saved configuration assertions remain. All four
+help/setup/scan PTY checks pass without changing deadlines.
 
 ## README recording swap
 

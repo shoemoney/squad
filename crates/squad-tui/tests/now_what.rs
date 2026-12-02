@@ -113,6 +113,8 @@ fn help_coverage_commands_and_palette_leave_the_menu_without_losing_result() {
             app.now_what.result = Some(fixture_result);
         }
         app.rebuild_now_what();
+        let selected = app.now_what.menu.as_ref().unwrap().options.len() - 1;
+        app.now_what.menu.as_mut().unwrap().selected = selected;
         assert_eq!(
             app.help_context(),
             squad_tui::help::HelpContext::GuidedMenus
@@ -125,6 +127,10 @@ fn help_coverage_commands_and_palette_leave_the_menu_without_losing_result() {
                 app.help.as_ref().unwrap().context,
                 squad_tui::help::HelpContext::GuidedMenus
             );
+            app.handle(key(KeyCode::Esc), std::time::Duration::ZERO);
+            assert!(app.help.is_none());
+            assert_eq!(app.now_what.menu.as_ref().unwrap().selected, selected);
+            assert!(app.pending.is_none());
         } else {
             assert!(app.input.text().contains(match code {
                 KeyCode::Char(c) => c,

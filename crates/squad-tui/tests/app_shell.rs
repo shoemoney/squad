@@ -184,7 +184,13 @@ fn transcript_focus_select_and_action_menu_attach_quotes() {
     app.handle(key(KeyCode::Char(' ')), Duration::ZERO);
     assert!(app.quotes.ids.is_empty());
     app.handle(key(KeyCode::F(6)), Duration::ZERO);
+    assert_eq!(app.msg_focus, None, "F6 changes keyboard focus only");
     app.handle(key(KeyCode::Down), Duration::ZERO);
+    assert_eq!(
+        app.msg_focus,
+        Some(ids.0),
+        "Down starts at the first message"
+    );
     app.handle(key(KeyCode::Char(' ')), Duration::ZERO);
     app.handle(key(KeyCode::Down), Duration::ZERO);
     app.handle(key(KeyCode::Char(' ')), Duration::ZERO);

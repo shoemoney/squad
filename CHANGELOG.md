@@ -24,6 +24,24 @@ All notable changes to Squad will be documented in this file, following
 - Guided-menu ? and F1 open help without abandoning navigation. Palette ? filters and F1 opens help; Tab expands compact action lists. Only the input owner shows composer focus.
 - Setup and guided navigation share the binding registry; keyboard journey and PTY checks enforce cancellation, focus return and terminal restoration.
 
+### Added and changed
+
+- Keep completed-result help focused on the current repair after model failover, without reviving earlier provider errors.
+
+- Open every guided mode input on its own syntax and prerequisites. Keep theme previews through help, separate status details from settings, and lead failed-result help with the actual repair.
+
+- Explain live result options, follow-up approval costs and failed model-readiness checks. Keep all setup controls visible without reducing the model list, and keep help from choosing pending work or changing a browsed topic when checks finish.
+
+- Keep help open when key validation, catalog loading or model checks finish. Show the exact selected claim, eligible participants and startup recovery choices.
+- Check the code-derived help inventory against reviewed contracts, attach cause-specific setup/MCP repairs, and give every unscoped refusal a visible safe default and exit.
+
+- Keep guided and result-menu selections across F1, and open setup help without changing the key, highlighted model or checked roster. Show the current refusal choices and preselected action in help.
+- Explain finding dispositions, verification, member presence, reply completion and failed review states from exhaustive protocol inventories. Retain dynamic terminal causes with repair and exit instructions.
+
+- Open guided help on the current step; add phase-specific guidance for all nineteen modes and repairs for every protocol refusal. Explain mode choices and historical costs without inventing unmeasured totals.
+- Put the context answer first in the help index, search repairs and cost notes, restore prior reader position with Backspace, and show related topics. Correct cancellation defaults and offline doctor guidance.
+- Exercise help starters through the offline provider fixture, check phase/refusal inventories and prices, audit end-menu defaults and exits, and record ten 80×24 help frames plus widget-owner follow-ups.
+
 ## [0.8.0] - 2026-12-02
 
 Squad started as a room where models debate. In 0.8.0 it helps you finish a plan: make a complete plan, pick a winner, find every reason it will fail, fix those, and save the PRD. A start menu asks what you are here for. It has three choices: Build a plan, Break something, and Just chat. After every contest, a **Now what?** menu suggests the next step (Tournament, then Blow it up, Patch the holes, Negative Nancy, and Write the PRD), and you can write the PRD at any point. Back to the room and Ctrl+C exit stay visible. Expert mode (Ctrl+G) turns the guidance off, puts each decision on one line, and keeps every existing command working. Negative Nancy (also `$why_it_fails`) has every model list all the reasons the plan will fail, then the plan is revised and attacked again. Squad ships 19 colour themes, chosen with `/theme`. Five direct MCP review tools expose the same contests. Among those tools, only Negative Nancy and Grill accept a rounds setting, both defaulting to three.

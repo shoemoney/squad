@@ -3,7 +3,7 @@ use super::super::{HelpContext, HelpTopic};
 pub static Debate: HelpTopic = HelpTopic {
     id: "debate",
     title: "Debate mode",
-    summary: "Head-to-head arguments followed by a judge. Review the preflight, then follow progress and any human prompts in the transcript.",
+    summary: "Head-to-head arguments followed by a judge. Choose it for two opposing positions; choose Survey for independent views. Follow arguments in the room, then read the ruling.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Help),
         super::super::bindings::hint(super::super::bindings::Action::Escape),
@@ -32,7 +32,7 @@ pub static Debate: HelpTopic = HelpTopic {
 pub static Grill: HelpTopic = HelpTopic {
     id: "grill",
     title: "Grill mode",
-    summary: "Question and improve a plan through rounds. Review the preflight, then follow progress and any human prompts in the transcript.",
+    summary: "Question and improve a plan through rounds. Choose it to improve one plan through questions; choose Crosscheck for an audit. Answer any participant selection, then review the revised plan.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Help),
         super::super::bindings::hint(super::super::bindings::Action::Escape),
@@ -61,7 +61,7 @@ pub static Grill: HelpTopic = HelpTopic {
 pub static Tournament: HelpTopic = HelpTopic {
     id: "tournament",
     title: "Tournament mode",
-    summary: "Elimination rounds choose a winner. Review the preflight, then follow progress and any human prompts in the transcript.",
+    summary: "Elimination rounds choose a winner. Choose it to create competing plans and pick a winner; choose Rank for items you already have. Read the winning plan and choose a follow-up.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Help),
         super::super::bindings::hint(super::super::bindings::Action::Escape),
@@ -91,7 +91,7 @@ pub static Tournament: HelpTopic = HelpTopic {
 pub static Census: HelpTopic = HelpTopic {
     id: "census",
     title: "Census mode",
-    summary: "Collect independent findings and refine a plan. Review the preflight, then follow progress and any human prompts in the transcript.",
+    summary: "Collect independent findings and refine a plan. Choose it to refine a plan across passes; choose Survey for a single comparison. At the plan pause, supply a revision or use /continue.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Help),
         super::super::bindings::hint(super::super::bindings::Action::Escape),
@@ -120,7 +120,7 @@ pub static Census: HelpTopic = HelpTopic {
 pub static Crosscheck: HelpTopic = HelpTopic {
     id: "crosscheck",
     title: "Crosscheck mode",
-    summary: "Audit a plan for gaps and risks. Review the preflight, then follow progress and any human prompts in the transcript.",
+    summary: "Audit a plan for gaps and risks. Choose it to find gaps in an existing plan; choose Census to revise through passes. Review findings and their supporting evidence.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Help),
         super::super::bindings::hint(super::super::bindings::Action::Escape),
@@ -149,7 +149,7 @@ pub static Crosscheck: HelpTopic = HelpTopic {
 pub static Survey: HelpTopic = HelpTopic {
     id: "survey",
     title: "Survey mode",
-    summary: "Compare independent answers and claim votes. Review the preflight, then follow progress and any human prompts in the transcript.",
+    summary: "Compare independent answers and claim votes. Choose it for independent answers and agreement; choose Debate for opposing arguments. Review the claim votes and combined answer.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Help),
         super::super::bindings::hint(super::super::bindings::Action::Escape),
@@ -178,7 +178,7 @@ pub static Survey: HelpTopic = HelpTopic {
 pub static Probe: HelpTopic = HelpTopic {
     id: "probe",
     title: "Probe mode",
-    summary: "Investigate hypotheses against evidence. Review the preflight, then follow progress and any human prompts in the transcript.",
+    summary: "Investigate hypotheses against evidence. Choose it to compare explanations from supplied evidence; choose Debug when you can run tests. Review the hypotheses and evidence report.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Help),
         super::super::bindings::hint(super::super::bindings::Action::Escape),
@@ -207,7 +207,7 @@ pub static Probe: HelpTopic = HelpTopic {
 pub static Forge: HelpTopic = HelpTopic {
     id: "forge",
     title: "Forge mode",
-    summary: "Fuse blind drafts into one artifact. Review the preflight, then follow progress and any human prompts in the transcript.",
+    summary: "Fuse blind drafts into one artifact. Choose it to combine competing drafts; choose Tournament to retain a single winner. Compare the combined artifact with the originals.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Help),
         super::super::bindings::hint(super::super::bindings::Action::Escape),
@@ -236,7 +236,7 @@ pub static Forge: HelpTopic = HelpTopic {
 pub static Forecast: HelpTopic = HelpTopic {
     id: "forecast",
     title: "Forecast mode",
-    summary: "Pool probabilities with cruxes and signposts. Review the preflight, then follow progress and any human prompts in the transcript.",
+    summary: "Pool probabilities with cruxes and signposts. Choose it for a future event with a deadline; choose Decide for a choice you control. Review pooled probabilities, cruxes and signposts.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Help),
         super::super::bindings::hint(super::super::bindings::Action::Escape),
@@ -265,7 +265,7 @@ pub static Forecast: HelpTopic = HelpTopic {
 pub static Decide: HelpTopic = HelpTopic {
     id: "decide",
     title: "Decide mode",
-    summary: "Score options on a frozen rubric. Review the preflight, then follow progress and any human prompts in the transcript.",
+    summary: "Score options on a frozen rubric. Choose it to score explicit options against criteria; choose Rank for pairwise ordering. Review scores, tradeoffs and the recommendation.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Help),
         super::super::bindings::hint(super::super::bindings::Action::Escape),
@@ -294,7 +294,7 @@ pub static Decide: HelpTopic = HelpTopic {
 pub static Negotiate: HelpTopic = HelpTopic {
     id: "negotiate",
     title: "Negotiate mode",
-    summary: "Rehearse a negotiation with private roles. Review the preflight, then follow progress and any human prompts in the transcript.",
+    summary: "Rehearse a negotiation with private roles. Choose it to rehearse both sides of a deal; choose Debate to test an argument. Review deals and unfinished tables before using the advice.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Help),
         super::super::bindings::hint(super::super::bindings::Action::Escape),
@@ -322,8 +322,8 @@ pub static Negotiate: HelpTopic = HelpTopic {
 #[allow(non_upper_case_globals)]
 pub static BlowItUp: HelpTopic = HelpTopic {
     id: "blow_it_up",
-    title: "BlowItUp mode",
-    summary: "Red-team a plan and retain surviving attacks. Review the preflight, then follow progress and any human prompts in the transcript.",
+    title: "Blow It Up",
+    summary: "Red-team a plan and retain surviving attacks. Choose it to challenge attacks as well as the plan; choose Negative Nancy for repeated objections. Review surviving findings, then patch the plan.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Help),
         super::super::bindings::hint(super::super::bindings::Action::Escape),
@@ -352,7 +352,7 @@ pub static BlowItUp: HelpTopic = HelpTopic {
 pub static NegativeNancy: HelpTopic = HelpTopic {
     id: "negative_nancy",
     title: "Negative Nancy",
-    summary: "Negative Nancy: every model lists the reasons it will fail, the plan is revised, then they try again. --rounds 1..5 changes each half (default 3); --author nick picks the rewriter. Blow It Up attacks once then challenges the attacks.",
+    summary: "Negative Nancy: every model lists the reasons it will fail, the plan is revised, then they try again. --rounds 1..5 changes each half (default 3); --author nick picks the rewriter. Blow It Up attacks once then challenges the attacks. Choose it for repeated objections with a revision midway; Blow It Up also challenges attacks. Review the revised plan and remaining reasons it could fail.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Help),
         super::super::bindings::hint(super::super::bindings::Action::Escape),
@@ -387,7 +387,7 @@ pub static NegativeNancy: HelpTopic = HelpTopic {
 pub static Readback: HelpTopic = HelpTopic {
     id: "readback",
     title: "Readback mode",
-    summary: "Find ambiguous readings and propose repairs. Review the preflight, then follow progress and any human prompts in the transcript.",
+    summary: "Find ambiguous readings and propose repairs. Choose it to expose ambiguous wording; choose Trace to check quotations against sources. Answer the requested reading or use /continue to leave entries open.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Help),
         super::super::bindings::hint(super::super::bindings::Action::Escape),
@@ -416,7 +416,7 @@ pub static Readback: HelpTopic = HelpTopic {
 pub static Debugging: HelpTopic = HelpTopic {
     id: "debug",
     title: "Debugging mode",
-    summary: "Narrow a failure with tests you run. Review the preflight, then follow progress and any human prompts in the transcript.",
+    summary: "Narrow a failure with tests you run. Choose it when you can run a proposed test; choose Probe for an evidence-only investigation. Run the proposed test yourself, then report observations with /answer.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Help),
         super::super::bindings::hint(super::super::bindings::Action::Escape),
@@ -445,7 +445,7 @@ pub static Debugging: HelpTopic = HelpTopic {
 pub static Trace: HelpTopic = HelpTopic {
     id: "trace",
     title: "Trace mode",
-    summary: "Build claims backed by source quotations. Review the preflight, then follow progress and any human prompts in the transcript.",
+    summary: "Build claims backed by source quotations. Choose it when you have source text to quote; choose Survey for independent opinions. Review each claim and its supporting quotations.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Help),
         super::super::bindings::hint(super::super::bindings::Action::Escape),
@@ -474,7 +474,7 @@ pub static Trace: HelpTopic = HelpTopic {
 pub static Rank: HelpTopic = HelpTopic {
     id: "rank",
     title: "Rank mode",
-    summary: "Order items through pairwise comparisons. Review the preflight, then follow progress and any human prompts in the transcript.",
+    summary: "Order items through pairwise comparisons. Choose it to order existing items pairwise; choose Decide for an explicit scoring rubric. Review the order and explanations.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Help),
         super::super::bindings::hint(super::super::bindings::Action::Escape),
@@ -503,7 +503,7 @@ pub static Rank: HelpTopic = HelpTopic {
 pub static Tune: HelpTopic = HelpTopic {
     id: "tune",
     title: "Tune mode",
-    summary: "Evolve a prompt against a hidden test set. Review the preflight, then follow progress and any human prompts in the transcript.",
+    summary: "Evolve a prompt against a hidden test set. Choose it to improve a reusable prompt against cases; choose Forge to improve one artifact. Review held-out results before keeping the prompt.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Help),
         super::super::bindings::hint(super::super::bindings::Action::Escape),
@@ -531,8 +531,8 @@ pub static Tune: HelpTopic = HelpTopic {
 #[allow(non_upper_case_globals)]
 pub static BassAckwardsPrd: HelpTopic = HelpTopic {
     id: "bass_ackwards_prd",
-    title: "BassAckwardsPrd mode",
-    summary: "Plan backward from a desired result into a PRD. Review the preflight, then follow progress and any human prompts in the transcript.",
+    title: "Write requirements backward",
+    summary: "Plan backward from a desired result into a PRD. Choose it to work backward from an outcome into requirements; choose Tournament to explore competing plans. Review the requirements and saved document; answer review prompts if enabled.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Help),
         super::super::bindings::hint(super::super::bindings::Action::Escape),

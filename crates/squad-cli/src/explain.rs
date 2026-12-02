@@ -4,7 +4,6 @@
 //! concrete command or setting, and never raw debug formatting. The fix table is
 //! an exhaustive `match`, so a new `ErrorCode` cannot compile without a fix.
 use squad_protocol::ErrorCode;
-use squad_tui::help::bindings::{Action, key};
 
 const CATALOG_PREFIX: &str = "MODEL_RESOLUTION_FAILED catalog:";
 
@@ -28,17 +27,13 @@ pub fn exit_code(code: ErrorCode) -> u8 {
 /// The one concrete next step for an error code.
 pub fn fix(code: ErrorCode) -> String {
     use ErrorCode::*;
-    let help = key(Action::Help);
-    let room_help = format!(
-        "open the room with squad and press {help} for what each command needs, then retry."
-    );
     match code {
         INVALID_ENVELOPE | UNSUPPORTED_VERSION => {
             "update squad and any MCP client to the same version, then retry.".into()
         }
         NOT_READY => "wait a few seconds and retry; squad doctor shows what is not ready.".into(),
         INVALID_COMMAND | COMMAND_NOT_IMPLEMENTED => {
-            format!("run squad --help for the commands, or open the room with squad and press {help}.")
+            "run squad --help for supported commands, or open the room and press F1.".into()
         }
         RECIPIENT_REQUIRED | UNKNOWN_RECIPIENT => {
             "start the message with @all or a member name, for example squad send '@all hello'; squad models lists the members.".into()
@@ -63,7 +58,7 @@ pub fn fix(code: ErrorCode) -> String {
             "set OPENROUTER_API_KEY (get a key at https://openrouter.ai/keys), then run squad doctor.".into()
         }
         MODEL_CATALOG_UNAVAILABLE => {
-            "run the same command again in a minute; squad doctor --online checks connectivity and your key.".into()
+            "retry when the catalog is reachable; squad doctor --online checks connectivity and your key.".into()
         }
         MODEL_UNAVAILABLE => {
             "choose another model in SQUAD_MODEL_<NICK> or SQUAD_JUDGE_MODEL; squad models shows what resolved.".into()
@@ -79,9 +74,9 @@ pub fn fix(code: ErrorCode) -> String {
             "check your connection with squad doctor --online, then retry.".into()
         }
         PROVIDER_ERROR => {
-            "retry in a minute, or switch the model in SQUAD_MODEL_<NICK>; squad doctor --online checks your key.".into()
+            "follow the provider retry time, or switch the model in SQUAD_MODEL_<NICK>; squad doctor --online checks your key.".into()
         }
-        RATE_LIMITED => "wait a minute and retry, or switch the model in SQUAD_MODEL_<NICK>.".into(),
+        RATE_LIMITED => "follow the provider retry time before retrying, or switch the model in SQUAD_MODEL_<NICK>.".into(),
         DEBATE_SOURCE_MISSING | DEBATE_TOPIC_MISMATCH | DEBATE_BUSY | DEBATE_NOT_FOUND
         | DEBATE_PLAN_EXPIRED | DEBATE_PLAN_STALE | CONTEST_BUSY | CONTEST_NOT_FOUND
         | CONTEST_PLAN_EXPIRED | CONTEST_PLAN_STALE | CONTEST_PICK_INVALID
@@ -90,7 +85,7 @@ pub fn fix(code: ErrorCode) -> String {
         | CROSSCHECK_SOURCE_MISSING | CROSSCHECK_PARTICIPANTS_REQUIRED
         | CROSSCHECK_ASSIGNMENT_INVALID | CROSSCHECK_ACCEPTANCE_STALE | SURVEY_SOURCE_MISSING
         | SURVEY_PARTICIPANTS_REQUIRED | PROBE_INPUT_REQUIRED | PROBE_PARTICIPANTS_REQUIRED => {
-            room_help
+            squad_tui::help::recovery::repair(code).into()
         }
         INVALID_STATE_TRANSITION | STALE_WORK_ATTEMPT | WORK_CANCELLED => {
             "wait for the current contest to finish or stop it, then retry.".into()
@@ -105,7 +100,7 @@ pub fn fix(code: ErrorCode) -> String {
         REGEN_NOT_ALLOWED => "send a new message instead of regenerating this reply.".into(),
         NOTHING_TO_STOP => "nothing is running; send a message to start work.".into(),
         COST_UNKNOWN => {
-            "run squad doctor to see the unknown-cost calls, then raise SQUAD_DAILY_MAX_USD if needed.".into()
+            "wait for pending receipts to settle, or choose models with published prices; raising the daily cap does not fix missing prices.".into()
         }
         DAILY_MAX_REACHED => {
             "raise SQUAD_DAILY_MAX_USD, or wait for the daily budget to reset; squad doctor shows today's spend.".into()
@@ -126,6 +121,10 @@ pub fn fix(code: ErrorCode) -> String {
 /// Fixes for the CLI's own fixed messages, checked before the per-code table.
 /// Each entry is (message prefix, fix); the first match wins.
 pub const MESSAGE_FIXES: &[(&str, &str)] = &[
+    (
+        "Non-loopback HTTP requires",
+        "use a loopback --http address, or set an HTTPS --public-url behind your TLS proxy and explicitly pass --allow-remote.",
+    ),
     (
         "MCP public URL",
         "set --public-url to the client-facing HTTPS /mcp URL with a hostname.",
@@ -379,10 +378,15 @@ pub fn human(code: ErrorCode, message: &str, retry: &str) -> String {
     {
         message.to_owned()
     } else {
-        let fix = MESSAGE_FIXES
-            .iter()
-            .find(|(prefix, _)| message.starts_with(prefix))
-            .map_or_else(|| fix(code), |(_, fix)| (*fix).to_owned());
+        let fix = squad_tui::help::setup::repair(message)
+            .or_else(|| squad_tui::help::mcp::repair(message))
+            .map(str::to_owned)
+            .unwrap_or_else(|| {
+                MESSAGE_FIXES
+                    .iter()
+                    .find(|(prefix, _)| message.starts_with(prefix))
+                    .map_or_else(|| fix(code), |(_, fix)| (*fix).to_owned())
+            });
         format!("{message}\nFix: {fix}")
     }
 }

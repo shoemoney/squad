@@ -130,11 +130,13 @@ fn back_and_escape_at_each_step_and_normal_command_escape() {
             let mut a = app();
             a.guided.screen = Some(screen.clone());
             key(&mut a, escape);
+            assert!(a.pending.is_none());
             if escape == KeyCode::F(1) {
-                assert_eq!(a.guided.screen, Some(screen.clone()));
+                assert_eq!(a.guided.screen.as_ref(), Some(&screen));
+                assert!(a.help.is_some());
                 key(&mut a, KeyCode::Esc);
-                assert_eq!(a.guided.screen, Some(screen.clone()));
-                assert!(a.help.is_none());
+                assert!(a.help.is_none() && a.pending.is_none());
+                assert_eq!(a.guided.screen.as_ref(), Some(&screen));
             } else {
                 assert!(a.guided.screen.is_none(), "{screen:?} {escape:?}");
             }

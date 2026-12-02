@@ -12,8 +12,30 @@ use squad_protocol::{
     EventId, RecoveryAction, RecoveryDecision, Request, SavedFollowup, constants,
 };
 
+/// Keep computed options intact. Ordinary work failures use their reply actions;
+/// only unscoped notices need this safe choice surface.
+pub fn ensure_decision(app: &mut App) {
+    if let Some(error) = &mut app.session.error_payload
+        && error.work_id.is_none()
+        && error.contest_id.is_none()
+        && error.recovery.is_none()
+    {
+        error.recovery = Some(crate::help::recovery::fallback_decision());
+    }
+}
+
 pub fn decision(app: &App) -> Option<&RecoveryDecision> {
     let error = app.session.error_payload.as_ref()?;
+    // The destination editor already owns this failure and offers retry, a new
+    // filename and Cancel. A fallback notice must not intercept those keys.
+    if app.export_path.is_some()
+        && error
+            .recovery
+            .as_ref()
+            .is_some_and(|r| r.details["displayOnly"] == true)
+    {
+        return None;
+    }
     if error.work_id.is_some()
         || (error.contest_id.is_some()
             && error
@@ -321,21 +343,33 @@ pub fn render(app: &App, frame: &mut Frame<'_>) {
         options.line_count(inner.width) as u16
     };
     let text_rows = inner.height.saturating_sub(rows + 3);
-    Paragraph::new("Request cannot start as configured")
-        .style(app.theme.accent())
-        .render(Rect { height: 1, ..inner }, frame.buffer_mut());
-    let text = app.session.error_payload.as_ref().unwrap().text.as_str();
+    let error = app.session.error_payload.as_ref().unwrap();
+    let display_only = recovery.details["displayOnly"] == true;
+    Paragraph::new(if display_only {
+        "This request needs attention"
+    } else {
+        "Request cannot start as configured"
+    })
+    .style(app.theme.accent())
+    .render(Rect { height: 1, ..inner }, frame.buffer_mut());
+    let cause = error.text.as_str();
+    let repair = crate::help::recovery::repair(error.code);
+    let text = if !cause.contains(repair) {
+        std::borrow::Cow::Owned(format!("{repair}\n\n{cause}"))
+    } else {
+        std::borrow::Cow::Borrowed(cause)
+    };
     let details = Rect {
         y: inner.y + 2,
         height: text_rows,
         ..inner
     };
-    let lines = Paragraph::new(text)
+    let lines = Paragraph::new(text.as_ref())
         .wrap(Wrap { trim: false })
         .line_count(inner.width);
     let scroll =
         usize::from(app.recovery_scroll).min(lines.saturating_sub(usize::from(text_rows))) as u16;
-    Paragraph::new(text)
+    Paragraph::new(text.as_ref())
         .wrap(Wrap { trim: false })
         .scroll((scroll, 0))
         .render(details, frame.buffer_mut());
@@ -349,7 +383,7 @@ pub fn render(app: &App, frame: &mut Frame<'_>) {
     } else {
         options.render(options_area, frame.buffer_mut());
     }
-    Paragraph::new("↑/↓ select · Enter choose · PgUp/PgDn details · Esc cancel · Ctrl+C exit")
+    Paragraph::new("↑/↓ move · Enter choose · PgUp/PgDn read · F1 help · Esc cancel · Ctrl+C exit")
         .render(
             Rect {
                 y: inner.bottom() - 1,

@@ -65,43 +65,38 @@ fn material_with_policy(
             if data.as_ref().is_some_and(|d| path.starts_with(d)) {
                 return Err(refused());
             }
-            let implicit_safe = cwd.parent().is_some()
-                && home.as_deref() != Some(cwd)
-                && !data.as_ref().is_some_and(|d| cwd.starts_with(d));
-            // Keep the explicit root's spelling as well as its physical path:
-            // Darwin's /var alias need not spell the canonical /private/var root.
+            let real_cwd = cwd.canonicalize().map_err(|_| refused())?;
+            let implicit_safe = real_cwd.parent().is_some()
+                && home.as_deref() != Some(real_cwd.as_path())
+                && !data.as_ref().is_some_and(|d| real_cwd.starts_with(d));
+            // Keep both spellings. Platform aliases (for example /var on macOS)
+            // must not break containment, and the supplied spelling must still
+            // reject hidden credential paths even when a symlink resolves safely.
             let roots = implicit_safe
-                .then(|| (cwd.to_path_buf(), cwd.to_path_buf()))
+                .then(|| (cwd.to_path_buf(), real_cwd))
                 .into_iter()
                 .chain(allow.iter().filter_map(|p| {
                     let spelled = cwd.join(p);
-                    let real = spelled.canonicalize().ok()?;
-                    Some((spelled, real))
+                    spelled.canonicalize().ok().map(|real| (spelled, real))
                 }));
-            let allowed =
-                roots
-                    .filter(|(_, real)| real.is_dir())
-                    .any(|(spelled_root, real_root)| {
-                        let Ok(real) = path.strip_prefix(&real_root) else {
-                            return false;
-                        };
-                        let Ok(spelled) = input
-                            .strip_prefix(&spelled_root)
-                            .or_else(|_| input.strip_prefix(&real_root))
-                        else {
-                            return false;
-                        };
-                        safe_components(real)
-                            && safe_components(spelled)
-                            && [&spelled_root, &real_root].iter().all(|root| {
-                                !root.components().any(|c| {
-                                    matches!(
-                                        c.as_os_str().to_str(),
-                                        Some(".ssh" | ".aws" | ".gnupg" | ".config" | ".git")
-                                    )
-                                })
-                            })
-                    });
+            let allowed = roots
+                .filter(|(_, real)| real.is_dir())
+                .any(|(spelled_root, root)| {
+                    let Ok(real) = path.strip_prefix(&root) else {
+                        return false;
+                    };
+                    let Ok(spelled) = input.strip_prefix(&spelled_root) else {
+                        return false;
+                    };
+                    safe_components(real)
+                        && safe_components(spelled)
+                        && !root.components().chain(spelled_root.components()).any(|c| {
+                            matches!(
+                                c.as_os_str().to_str(),
+                                Some(".ssh" | ".aws" | ".gnupg" | ".config" | ".git")
+                            )
+                        })
+                });
             if !allowed {
                 return Err(refused());
             }
@@ -906,6 +901,12 @@ impl Drop for Cleanup {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn help_review_file_limit_tracks_the_file_policy() {
+        let cause = format!("Expected a regular UTF-8 file of at most {MAX_FILE} bytes.");
+        let repair = squad_tui::help::mcp::repair(&cause).expect("file limit needs specific help");
+        assert!(repair.contains(&MAX_FILE.to_string()));
+    }
     use super::*;
     fn args(value: Value) -> ModeArgs {
         serde_json::from_value(value).unwrap()

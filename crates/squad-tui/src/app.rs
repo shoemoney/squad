@@ -90,6 +90,7 @@ pub struct App {
     pub participant_details: bool,
     pub quit: bool,
     pub quit_confirmation: bool,
+    quit_return_help: Option<crate::widgets::help::HelpState>,
     interrupt_pending: bool,
     pub dirty: bool,
     pub redraw: bool,
@@ -185,6 +186,14 @@ impl App {
                 .is_some_and(|(day, count)| *day == spend.day && spend.unknown_calls <= *count)
     }
     pub fn help_context(&self) -> crate::help::HelpContext {
+        if self.viewport_size.width < crate::layout::MIN_WIDTH
+            || self.viewport_size.height < crate::layout::MIN_HEIGHT
+        {
+            return crate::help::HelpContext::TooSmall;
+        }
+        if self.readiness_admission.pending.is_some() {
+            return crate::help::HelpContext::ReadinessGate;
+        }
         if self
             .transient
             .as_ref()
@@ -338,6 +347,7 @@ impl App {
             participant_details: false,
             quit: false,
             quit_confirmation: false,
+            quit_return_help: None,
             interrupt_pending: false,
             dirty: true,
             redraw: false,
@@ -1304,6 +1314,7 @@ impl App {
         self.dirty = true;
     }
     pub fn expire(&mut self, now: Duration) {
+        crate::recovery::ensure_decision(self);
         let storage_error = self
             .storage_errors
             .as_ref()
@@ -1529,6 +1540,7 @@ impl App {
         crate::review_state::observe(self, Some(origin));
     }
     fn handle_review_inner(&mut self, event: Event, now: Duration) {
+        crate::recovery::ensure_decision(self);
         let events = self.terminal_replies.push(event);
         let mut caps = self.fx.caps().clone();
         caps.apply_background(self.terminal_replies.background);
@@ -1592,13 +1604,34 @@ impl App {
         }
     }
     fn handle_filtered(&mut self, event: Event, now: Duration) {
-        if self.quit_confirmation && !matches!(&event, Event::Key(_) | Event::Resize(..)) {
+        if self.quit_confirmation
+            && self.help.is_none()
+            && !matches!(&event, Event::Key(_) | Event::Resize(..))
+        {
             return;
         }
         if let Event::Key(key) = &event
             && key.kind != KeyEventKind::Release
         {
             if self.quit_confirmation {
+                if let Some(help) = &mut self.help
+                    && help.opened_from() == crate::help::HelpContext::QuitConfirm
+                {
+                    if help.key(key) {
+                        self.help = self.quit_return_help.take();
+                    }
+                    self.dirty = true;
+                    return;
+                }
+                if key.kind == KeyEventKind::Press && bindings::matches(key, Action::Help) {
+                    self.quit_return_help = self.help.take();
+                    self.help = Some(crate::widgets::help::HelpState::from_app(
+                        self,
+                        crate::help::HelpContext::QuitConfirm,
+                    ));
+                    self.dirty = true;
+                    return;
+                }
                 if key.kind == KeyEventKind::Press {
                     if bindings::matches(key, Action::Confirm) {
                         self.quit = true;
@@ -1807,6 +1840,7 @@ impl App {
                 self.dirty = true;
                 return;
             }
+            crate::widgets::help::HelpState::sync_prompt(self);
             if let Some(help) = &self.help
                 && !help.filtering
                 && !help.index_open

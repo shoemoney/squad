@@ -113,8 +113,12 @@ impl FailureKind {
                 "Squad blocked this check. Run squad doctor to check your budget and saved data."
             }
             Self::Connection => "Could not reach OpenRouter. Check your connection, then retry.",
-            Self::Overloaded => "Overloaded right now. Wait a minute, then retry.",
-            Self::Unavailable => "Temporarily unavailable. Wait a minute, then retry.",
+            Self::Overloaded => {
+                "Overloaded right now. Follow the provider retry time before retrying."
+            }
+            Self::Unavailable => {
+                "Temporarily unavailable. Follow the provider retry time before retrying."
+            }
             Self::Rejected => "Request rejected. Choose another model or check your key.",
             Self::BadResponse => "The answer could not be read. Retry or choose another model.",
             Self::Other => "OpenRouter gave no reason. Retry or choose another model.",

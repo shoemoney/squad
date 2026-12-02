@@ -1,0 +1,30 @@
+{
+  "testedCommit": "762f0a63",
+  "integrationCommit": "991a3a27",
+  "command": "env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG bash -c 'cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast'",
+  "cargoTargetDir": "$HOME/squad-targets/help-everywhere",
+  "buildJobs": 2,
+  "exitCode": 101,
+  "format": "passed",
+  "clippy": "passed",
+  "testRootSummaries": 390,
+  "tests": {
+    "passed": 2894,
+    "failed": 10,
+    "ignored": 14
+  },
+  "failedTests": [
+    "default_picker_caps_answering_models_and_keeps_distinctive_id_suffixes",
+    "every_onramp_state_keeps_warnings_and_controls_at_80_columns",
+    "foreground_browser_opener_does_not_block_wizard_quit",
+    "transcript_focus_select_and_action_menu_attach_quotes",
+    "decision_at_80_columns_preserves_long_names_options_and_exit",
+    "back_and_escape_at_each_step_and_normal_command_escape",
+    "checked_in_audit_covers_the_runtime_help_inventory",
+    "ctrl_y_copies_focused_and_selected_messages_with_unconfirmed_feedback",
+    "export_collision_keeps_path_and_offers_numbered_alternative",
+    "committed_states_snapshot_and_replay_cues"
+  ],
+  "counting": "Last test-result summary per Cargo Running/Doc-tests block; nested PTY child failure summaries are excluded.",
+  "afterGate": "Affected suites rerun after repairs; mandatory theme-picker audit remains failing. See verification.md."
+}
