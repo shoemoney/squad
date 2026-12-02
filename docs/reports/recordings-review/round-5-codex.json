@@ -1,0 +1,187 @@
+{
+  "commit": "8b7c653d8bcb78b089d07fddef038f9f8b8e8f5e",
+  "method": "Reviewed only round-5 recordings evidence. Opened and visually inspected all eight contact.png sheets and all 23 strip-*.png sheets with the image viewer; read captions.md, recording tapes, index.md, each measure.json and timeline.json, build-source.json and credential-scan summaries. SHA-256 comparisons confirmed that all eight published GIF/MP4/tape triples match round-5/media exactly. Resized full-raster key PNGs in memory with Pillow Lanczos to exactly 880 and 420 px wide, displayed side by side (880 left, 420 right), without cropping or enlarging the phone copy. Inspected hero elimination/champion, guided winning plan, chain patch/Definition of done, themes light preview, expert shortcut strip, first-run replies/free consent, and failure rejection/replacement this way. Also decoded one actual published GIF frame per clip with Pillow, selecting by accumulated frame delays, and inspected each at 420 px: hero 16.8, guided-start 21.9, chain 8.1, themes 9.8, expert 2.8, first-run 14.5, failure 8.0, mcp 13.5 seconds. At 880 I could read the hero scores and winner, all winning-plan bullets, chain fix and risk paragraphs, theme picker, expert shortcut letters, free-scan options, both contrasting replies, rejected-key options, and both MCP findings plus filename. At 420 I could still read ELIMINATED and champion/Now what; the complete guided plan; Fence writes with a lease token and Stale leases cannot commit; gruvbox-light; all expert shortcut letters; Free scan: $0.00, both contrasting answers and FREE/ready; Key rejected and the repaired roster; and the MCP failover finding and job-queue-review.md. I could not comfortably read chain lower risk attribution paragraphs or expert closing mode footer on one pass; the full-wizard replacement explanation required scrutiny. Dimmed background/navigation text was not treated as readable foreground. Judged pacing using the consecutive 10 fps strips and measured stable holds/cuts, not contact sheets alone. Extracted successive 0.1-second MP4 frames in memory with ffmpeg for hero 15.6-17.0 s, failure 4.3-5.7 s and expert 10.2-11.6 s to inspect champion zoom, masked replacement and guided restoration. GIF frame counts/durations: hero 196/20.1 s, guided-start 251/26.2 s, chain 215/22.1 s, themes 148/14.8 s, expert 117/11.7 s, first-run 177/17.8 s, failure 103/11.0 s, mcp 144/16.6 s; MP4s are 10 fps, and optimized GIFs combine some unchanged frames. Observed time cuts are labelled. No app launch, recording or media edits. Honesty scores assess the supplied clips: persistent offline fixture/Squad v0.8.0 labels, matching captions and tapes, masked synthetic keys, and zero credential matches in supplied scans. They do not claim live-model performance. A 10 means nothing material left in the assessed evidence; deductions name their affected criteria in findings. No blocking finding. Chain is best for its flaw-to-fix-to-build-spec story; expert is weakest for its visually weak closing toggle.",
+  "clips": {
+    "hero": {
+      "story": 10,
+      "legible": 10,
+      "pacing": 8,
+      "polish": 9,
+      "honest": 10,
+      "want": 9
+    },
+    "guided-start": {
+      "story": 9,
+      "legible": 10,
+      "pacing": 7,
+      "polish": 10,
+      "honest": 10,
+      "want": 8
+    },
+    "chain": {
+      "story": 10,
+      "legible": 9,
+      "pacing": 8,
+      "polish": 9,
+      "honest": 10,
+      "want": 10
+    },
+    "themes": {
+      "story": 10,
+      "legible": 10,
+      "pacing": 9,
+      "polish": 10,
+      "honest": 10,
+      "want": 9
+    },
+    "expert": {
+      "story": 8,
+      "legible": 8,
+      "pacing": 8,
+      "polish": 10,
+      "honest": 10,
+      "want": 8
+    },
+    "first-run": {
+      "story": 10,
+      "legible": 10,
+      "pacing": 9,
+      "polish": 10,
+      "honest": 10,
+      "want": 9
+    },
+    "failure": {
+      "story": 10,
+      "legible": 9,
+      "pacing": 8,
+      "polish": 10,
+      "honest": 10,
+      "want": 9
+    },
+    "mcp": {
+      "story": 10,
+      "legible": 10,
+      "pacing": 8,
+      "polish": 10,
+      "honest": 10,
+      "want": 9
+    }
+  },
+  "overall_per_criterion": {
+    "story": 10.0,
+    "legible": 10.0,
+    "pacing": 8.0,
+    "polish": 10.0,
+    "honest": 10.0,
+    "want": 9.0
+  },
+  "findings": [
+    {
+      "clip": "hero",
+      "evidence": "docs/reports/recordings-evidence/round-5/hero/strip-elimination.png, 12.7-13.6 s; hero/timeline.json, stable hold 12.3-15.3 s",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Pacing: the elimination spotlight presents roughly 70 words, including voting rules, round state and three scores, for only 3.0 stable seconds. The entry cards also give six bullets only 3.0 stable seconds each.",
+      "why": "I could read the scores and ELIMINATED at 880 and 420, but could not read all the voting explanation and compare it with the plans within one pass.",
+      "change": "Re-edit the recording to spotlight the three score rows and elimination first; put the voting rule in a separate brief card or allow a longer hold. Keep the time-cut labels."
+    },
+    {
+      "clip": "hero",
+      "evidence": "docs/reports/recordings-evidence/round-5/hero/frames/champion-next-step.png and hero/strip-champion-next-step.png, 16.8-17.7 s; hero/contact.png, 16-20 s",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Polish and want: the final spotlight includes seven Keep going actions but excludes the Finish section containing Write the PRD. The source menu briefly shows Finish before the zoom covers it.",
+      "why": "The champion payoff is clear, but the last, most readable frame directs a stranger to more attacks and hides the route from winner to build spec. This is an editorial crop, not evidence of a missing product action.",
+      "change": "Re-record or reframe the final card around champion, the recommended attack and Write the PRD; avoid spending the whole final hold on all seven continuation choices."
+    },
+    {
+      "clip": "guided-start",
+      "evidence": "docs/reports/recordings-evidence/round-5/guided-start/contact.png, 19-22 s; guided-start/frames/first-result.png, 21.9 s; guided-start/strip-first-result.png, 21.9-22.8 s",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Story: after participant selection, the contest passes in about two seconds and the final spotlight says Champion's final answer without naming the winner. The text naming claude is outside the spotlight in the dimmed background.",
+      "why": "A stranger sees a clear setup and a complete plan, but the causal step from choosing models to choosing a winner is easy to miss.",
+      "change": "Re-record with a readable hold on the result summary naming the winner and elimination count, then open the winning plan. Label any newly introduced cut."
+    },
+    {
+      "clip": "guided-start",
+      "evidence": "docs/reports/recordings-evidence/round-5/guided-start/contact.png, 0-20 s; guided-start/timeline.json, start/tournament/question/participants holds; guided-start/measure.json, 26.2 s",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Pacing and want: almost 20 seconds precede the completed contest, including separate 3.0-second stable spotlights on both menu levels, the question and the participants.",
+      "why": "The longest clip spends most of its first viewing on setup rather than competition or the plan; the payoff arrives late for a scrolling README reader.",
+      "change": "Re-record with shorter holds on the two menu selections and combine question plus participants into one readable beat. Preserve time-cut labels if navigation is omitted; spend the saved time on winner selection."
+    },
+    {
+      "clip": "chain",
+      "evidence": "docs/reports/recordings-evidence/round-5/chain/frames/patched-plan.png and chain/strip-patched-plan.png, 8.1-9.0 s; chain/timeline.json, stable hold 7.7-10.7 s",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Legible and pacing: the patch card uses large plan bullets above much smaller Risks addressed and Risks still open paragraphs. At 880 I could read the attribution and fixed/accepted details; at 420 I could read Fence writes with a lease token and Reject writes from expired workers, but could not comfortably read the lower attribution paragraphs at a glance. The roughly 100-word combined card gets 3.0 stable seconds.",
+      "why": "The important fix survives on a phone, but the proof connecting attackers, fixes and the remaining risk is easily lost during one viewing.",
+      "change": "Split the recording spotlight into plan/fix and risk-ledger beats, enlarging the latter. Show one matched risk and its resolution rather than every paragraph simultaneously."
+    },
+    {
+      "clip": "chain",
+      "evidence": "docs/reports/recordings-evidence/round-5/chain/frames/patched-plan.png, 8.1 s; chain/strip-patched-plan.png, 8.1-9.0 s",
+      "kind": "product",
+      "severity": "cosmetic",
+      "what": "Polish: the visible generated report repeats Stale worker can commit twice as both the bold risk name and the immediately following sentence. This is report-content repetition visible in the application; these fixtures do not establish that it happens for every live response.",
+      "why": "It wastes scarce reading space in the frame that is supposed to prove a precise patch, making the report feel less edited.",
+      "change": "Product/report-generation change: omit a description when it only repeats the risk title, or use the description for the actual stale-worker failure mechanism. Then re-record this result."
+    },
+    {
+      "clip": "themes",
+      "evidence": "docs/reports/recordings-evidence/round-5/themes/strip-kept-theme.png, 13.6-14.5 s; themes/contact.png, 1-14 s; themes/measure.json, 14.8 s",
+      "kind": "recording",
+      "severity": "cosmetic",
+      "what": "Pacing and want: most of the 14.8 seconds show the picker, while the clean kept light-theme room appears only around 13.6 s and gets about 1.2 seconds before the loop.",
+      "why": "The three palette names and colours are clear, but the least obstructed view of the attractive final room is the shortest beat.",
+      "change": "Shorten each picker hold modestly and give the kept room two to three seconds. Retain the two labelled palette-navigation cuts."
+    },
+    {
+      "clip": "expert",
+      "evidence": "docs/reports/recordings-evidence/round-5/expert/contact.png, 10-11 s; expert/frames/expert.png, 2.8 s; docs/media/v0.8.0/expert.mp4, extracted successive frames 10.2-11.6 s",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Story, legible, pacing and want: the promised return to guided mode ends on the same attack transcript, with only the small Guided menus on footer and Ctrl+G guided badge for about 1.5 seconds. It does not return to the expanded menu shown at the opening. At 420 I could read the shortcut letters in the earlier spotlight and the attack cause, but could not comfortably read the closing mode-confirmation footer in the available time.",
+      "why": "The attack works, but the final state change is visually weak; a first-time reader can miss half of the shortcut demonstration and fail to understand what the toggle buys them.",
+      "change": "Re-record the ending by toggling back, opening the relevant guided action menu, and holding it two to three seconds. Spotlight the mode confirmation or menu so the before/after difference survives phone width."
+    },
+    {
+      "clip": "first-run",
+      "evidence": "docs/reports/recordings-evidence/round-5/first-run/contact.png, 5-14 s; first-run/strip-picker.png, 6.3-7.2 s; first-run/timeline.json, first-answer spotlight starts 13.7 s",
+      "kind": "recording",
+      "severity": "cosmetic",
+      "what": "Pacing and want: after the scan, the clip gives the static working-model list a 3.0-second stable zoom and then several more seconds to deselection and room opening before the two contrasting replies appear at 13.7 s.",
+      "why": "The free setup is reassuring and the replies are readable, but the most persuasive multi-model moment occupies only the last quarter of the clip.",
+      "change": "Re-record with the two intended room members selected efficiently; trim intermediate selection/navigation with a labelled cut and bring the contrasting answers forward. Keep the free-scan consent readable."
+    },
+    {
+      "clip": "failure",
+      "evidence": "docs/reports/recordings-evidence/round-5/failure/marks/paste.png; failure/contact.png, 4-6 s; docs/media/v0.8.0/failure.mp4, extracted successive frames 4.3-5.7 s",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Legible, pacing and want: the replacement key appears masked at about 4.8 s, but the camera has returned to the full wizard. The crucial Previous key was rejected. Press Enter to check this one line stays small and the wizard advances around 5.7 s. At 880 I could read it; at 420 it required deliberate scrutiny, unlike the enlarged rejection and repaired roster.",
+      "why": "The correction is present and honest, but the visual bridge from rejection to success is less readable than either endpoint; a phone viewer can miss the recovery action.",
+      "change": "Re-record with a two-second spotlight on the masked replacement field and the previous-key explanation before Enter. Continue to mask the fixture key and retain the scan time-cut label."
+    },
+    {
+      "clip": "mcp",
+      "evidence": "docs/reports/recordings-evidence/round-5/mcp/strip-result.png, 7.2-8.1 s; mcp/strip-report.png, 13.5-14.4 s; mcp/timeline.json, result stable 6.8-10.9 s, report stable 13.1-16.6 s",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Pacing and want: the result card presents roughly 75 words in 4.1 stable seconds, then the report excerpt repeats the same failover finding and No drill proves that failover is safe sentence for another 3.5 stable seconds.",
+      "why": "The two findings and saved filename are readable at both widths, but one viewing has too little time to absorb the dense first card and then spends its last beat rereading one finding.",
+      "change": "Re-edit into a concise result spotlight with the two finding titles and saved filename. Let the report beat show new evidence, such as the cross-model support, or remove the duplicate excerpt and give the findings more reading time."
+    }
+  ],
+  "best_clip": "chain",
+  "weakest_clip": "expert",
+  "not_assessed": [
+    "Continuous real-time GIF/MP4 playback and browser decoding/compositing were not observed. Consecutive strips and three extracted transition windows establish sampled frame continuity, not absence of flicker in every unsampled interval or perceived motion smoothness.",
+    "Real phone hardware, README browser layout, device pixel ratio, loading/network cost and autoplay behaviour; 420 px raster inspection is a phone-width proxy.",
+    "Live provider latency, response quality, real credential validation, persistence across restarts and historical proven-first sorting. These are explicitly offline fixtures; first-run has zero proven models.",
+    "No independent binary rebuild or forensic proof of capture provenance; current/honest uses visible labels, supplied provenance/tapes, exact media comparisons and supplied credential scans."
+  ]
+}
