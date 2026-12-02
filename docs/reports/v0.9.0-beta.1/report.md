@@ -354,3 +354,25 @@ selection. Tune's delimiter hint and human-review cancellation wording match
 actual dispatch. Larger shared reader/evidence, human-choice controls, typed
 partial Nancy/Probe exports, Crosscheck typed selection, pasted-plan Grill and
 interactive plain-controller handoffs remain outstanding.
+
+## Chain F integration
+
+Source e5c9192c merged e3a9932d. The worker's initial gate recorded3096 passes,
+15 failures and16 ignored, followed by125 passing repair checks. It repaired
+source while later targets ran; no immutable final-repair-head gate is claimed.
+Parent rechecks pass128 core workflow/recovery/Nancy tests, three single-seat
+failover audit tests,74 CLI library tests, fixture inventory,91 affected TUI
+checks, three fixture-example tests and all50 PTY-harness cases after targeted
+repair. Strict CLI/TUI all-target Clippy and formatting pass.
+
+The paid chaos check exposed two integration issues. Its expected three seats
+contradicted the explicit four-member fixture. The recovery UI also cut off its
+forecast. Rows now reserve price cells and show the full selected description;
+the test requires four entrants, selection and a visible forecast. A later
+assertion then correctly caught paid chaos skipping reply failure: preferred
+plan selection and associated reply-failure rules covered only the free
+scenario. Both now cover free and paid cases, and existing fixture tests run
+both domains. The complete Enter-only PRD run and all actual failure/replacement,
+price, accounting, disclosure and terminal-restoration assertions pass without
+weaker deadlines or assertions. Initial failures and final receipts are retained.
+The full merged-union gate/CI and complete design score remain outstanding.
