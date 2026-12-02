@@ -14,6 +14,18 @@ use squad_protocol::*;
 use squad_store::{Result, StoreError};
 use std::collections::BTreeMap;
 
+/// Reconstruct a persisted reservation without signed casts or overflow.
+pub(super) fn reservation_cost(share: i64, calls: u64, attempts: i64) -> Result<i64> {
+    if share < 0 || attempts < 0 {
+        return Err(invalid("Negative saved reservation share or attempt count"));
+    }
+    i64::try_from(calls)
+        .ok()
+        .and_then(|calls| share.checked_mul(calls))
+        .and_then(|cost| cost.checked_mul(attempts))
+        .ok_or_else(|| invalid("Saved reservation cost exceeds micro-dollar range"))
+}
+
 /// Accepted output bytes per output token when it is re-sent in a later prompt.
 /// The ordinary estimator counts one token per byte, so this is the byte bound.
 pub const OUTPUT_BYTES_PER_TOKEN: u64 = 4;
@@ -23,12 +35,13 @@ pub const ARTIFACT_FRAME: u64 = 256;
 const MESSAGE_FRAME: u64 = 160;
 
 /// One accepted artifact of `visible_tokens` ceiling, as embedded in a later prompt.
+// A widened u32 times four plus 256 is at most 2^34 + 252.
 pub fn artifact(visible_tokens: u32) -> u64 {
     u64::from(visible_tokens) * OUTPUT_BYTES_PER_TOKEN + ARTIFACT_FRAME
 }
 /// Exact bytes of a frozen text value embedded as a JSON string.
 pub fn json_text(text: &str) -> u64 {
-    serde_json::to_string(text).map_or(text.len() as u64 * 6, |s| s.len() as u64)
+    serde_json::to_string(text).map_or((text.len() as u64).saturating_mul(6), |s| s.len() as u64)
 }
 /// Size of a mode response schema as rendered into `mode_schema_json`.
 pub fn schema_bytes(schema: serde_json::Value) -> u64 {
@@ -38,6 +51,7 @@ pub fn schema_bytes(schema: serde_json::Value) -> u64 {
 pub const BYTES_PER_WORD: u64 = 8;
 /// An accepted artifact whose validator enforces a word limit: the lesser of the
 /// word-limit bytes and the output ceiling bytes.
+// Both inputs are widened u32; the largest product plus frame fits u64.
 pub fn limited(visible_tokens: u32, words: u32) -> u64 {
     (u64::from(words) * BYTES_PER_WORD).min(u64::from(visible_tokens) * OUTPUT_BYTES_PER_TOKEN)
         + ARTIFACT_FRAME
@@ -45,17 +59,17 @@ pub fn limited(visible_tokens: u32, words: u32) -> u64 {
 /// An artifact the engine re-projects into a different shape (ids, labels, lenses)
 /// before embedding it: a quarter more than its raw bound.
 pub fn project(artifact_bytes: u64) -> u64 {
-    artifact_bytes * 5 / 4
+    artifact_bytes.saturating_add(artifact_bytes / 4)
 }
 /// A frozen user text after blinding substitutions: at most twice its JSON size.
 pub fn blinded(text: &str) -> u64 {
-    2 * json_text(text)
+    json_text(text).saturating_mul(2)
 }
 /// Bytes of several raw templates (steps that are not provider compositions).
 pub fn raw_templates(pack: &PromptPack, ids: &[&str]) -> Result<u64> {
     ids.iter().try_fold(0_u64, |sum, id| {
         pack.template(id)
-            .map(|t| sum + t.len() as u64)
+            .map(|t| sum.saturating_add(t.len() as u64))
             .map_err(|_| invalid("Unknown contest template"))
     })
 }
@@ -65,7 +79,7 @@ pub fn template(pack: &PromptPack, composition: &str) -> Result<u64> {
         .composition_source(composition, true)
         .or_else(|_| pack.composition_source(composition, false))
         .map_err(|_| invalid("Unknown contest composition"))?;
-    Ok(system.len() as u64 + user.len() as u64)
+    Ok((system.len() as u64).saturating_add(user.len() as u64))
 }
 /// Reasoning budget of a binding's own effort.
 pub fn reasoning_budget(effort: ReasoningEffort) -> u32 {
@@ -126,7 +140,7 @@ pub fn history_bytes(db: &Connection, member: &MemberNick) -> Result<u64> {
         [member.as_str()],
         |r| r.get(0),
     )?;
-    Ok(bytes as u64)
+    u64::try_from(bytes).map_err(|_| invalid("Negative saved history byte count"))
 }
 
 /// Key of a work kind in plan settings: its serialized name.
@@ -189,7 +203,15 @@ pub fn price(
             } else {
                 0
             };
-            let own_input = step.template + MESSAGE_FRAME + step.schema + step.data;
+            let context_length = u64::try_from(length)
+                .ok()
+                .filter(|n| *n > 0)
+                .ok_or_else(|| invalid("Invalid saved model context length"))?;
+            let own_input = step
+                .template
+                .saturating_add(MESSAGE_FRAME)
+                .saturating_add(step.schema)
+                .saturating_add(step.data);
             let visible = if output_limit.is_some() {
                 let limit = output_limit.unwrap_or(u32::MAX);
                 let remaining = limit.checked_sub(reasoning).filter(|n| *n > 0)
@@ -201,21 +223,23 @@ pub fn price(
             let output = u64::from(visible) + u64::from(reasoning);
             let repair_input =
                 if let Some(extra) = step.repair_extra.filter(|_| !step.kind.is_executor()) {
-                    own_input + artifact(visible) + extra
+                    own_input
+                        .saturating_add(artifact(visible))
+                        .saturating_add(extra)
                 } else {
                     own_input
                 };
-            let safety = 1024.max((length as u64).div_ceil(20));
-            let required = repair_input + output + safety;
-            if required > length as u64 {
+            let safety = 1024.max(context_length.div_ceil(20));
+            let required = repair_input.saturating_add(output).saturating_add(safety);
+            if required > context_length {
                 failures.push(serde_json::json!({
                     "member": target, "model": binding.model, "step": step.kind,
                     "contextTokens": length, "requiredUpperBound": required,
-                    "overBy": required - length as u64,
+                    "overBy": required.saturating_sub(context_length),
                     "estimator": "utf8-bytes-plus-16",
                     "templateBytes": step.template, "messageFrameBytes": MESSAGE_FRAME,
                     "schemaBytes": step.schema, "dataBytes": step.data,
-                    "repairBytes": repair_input - own_input,
+                    "repairBytes": repair_input.saturating_sub(own_input),
                     "visibleOutputTokens": visible, "reasoningTokens": reasoning,
                     "safetyTokens": safety,
                 }));
@@ -240,9 +264,18 @@ pub fn price(
         *entry = (*entry).max(share);
         let bound = out.input_bounds.entry(kind_key(&step.kind)).or_insert(0);
         *bound = (*bound).max(input);
-        *attempts_by_kind.entry(kind).or_insert(0) +=
-            i64::from(step.calls) * i64::from(step.attempts);
-        out.calls += step.calls;
+        let attempts = attempts_by_kind.entry(kind).or_insert(0);
+        *attempts = attempts
+            .checked_add(reservation_cost(
+                1,
+                u64::from(step.calls),
+                i64::from(step.attempts),
+            )?)
+            .ok_or_else(|| invalid("Reservation attempt count overflow"))?;
+        out.calls = out
+            .calls
+            .checked_add(step.calls)
+            .ok_or_else(|| invalid("Reservation call count overflow"))?;
     }
     if !failures.is_empty() {
         // Report every affected model and step, rather than hiding the rest behind
@@ -324,7 +357,14 @@ pub fn catalog_ceiling(models: &[Model], steps: &[Step]) -> Result<f64> {
             .entry(kind.clone())
             .and_modify(|v| *v = (*v).max(largest))
             .or_insert(largest);
-        *counts.entry(kind).or_default() += i64::from(step.calls) * i64::from(step.attempts);
+        let count = counts.entry(kind).or_default();
+        *count = count
+            .checked_add(reservation_cost(
+                1,
+                u64::from(step.calls),
+                i64::from(step.attempts),
+            )?)
+            .ok_or_else(|| invalid("Preview attempt count overflow"))?;
     }
     let total = shares
         .iter()
@@ -338,6 +378,78 @@ pub fn catalog_ceiling(models: &[Model], steps: &[Step]) -> Result<f64> {
 #[cfg(test)]
 mod fee_tests {
     use super::*;
+    #[test]
+    fn saved_reservation_cost_checks_signed_and_overflow_boundaries() {
+        assert_eq!(reservation_cost(0, 1, 3).unwrap(), 0);
+        assert_eq!(reservation_cost(1, 1, 1).unwrap(), 1);
+        assert_eq!(reservation_cost(i64::MAX, 1, 1).unwrap(), i64::MAX);
+        assert!(reservation_cost(i64::MAX, 1, 2).is_err());
+        assert!(reservation_cost(1, u64::MAX, 1).is_err());
+        assert!(reservation_cost(-1, 1, 1).is_err());
+        assert!(reservation_cost(1, 1, -1).is_err());
+        assert_eq!(project(u64::MAX), u64::MAX);
+    }
+
+    #[test]
+    fn hostile_saved_pricing_counts_sizes_and_contexts_return_errors() {
+        let db = Connection::open_in_memory().unwrap();
+        db.execute_batch("CREATE TABLE catalog (slug TEXT, context_length INTEGER, pricing_json TEXT, supported_params_json TEXT, max_output INTEGER); INSERT INTO catalog VALUES ('fixture/model',1000000,'{\"prompt\":\"0\",\"completion\":\"0\"}','[]',65536);").unwrap();
+        let bindings = BTreeMap::from([(
+            "member".into(),
+            ExecutorBinding {
+                model: "fixture/model".parse().unwrap(),
+                effort: ReasoningEffort::Low,
+            },
+        )]);
+        let base = Step {
+            kind: WorkKind::Reply,
+            target: "member".into(),
+            alternatives: vec![],
+            template: 0,
+            schema: 0,
+            data: 0,
+            visible: 100,
+            calls: 1,
+            attempts: 1,
+            repair_extra: None,
+        };
+        let mut huge = base.clone();
+        huge.calls = u32::MAX;
+        huge.attempts = u32::MAX;
+        assert!(
+            price(&db, &bindings, &[huge])
+                .unwrap_err()
+                .to_string()
+                .contains("reservation cost")
+        );
+        let mut large = base.clone();
+        large.calls = u32::MAX;
+        assert!(
+            price(&db, &bindings, &[large, base.clone()])
+                .unwrap_err()
+                .to_string()
+                .contains("call count")
+        );
+        for data in [u64::MAX, u64::MAX - 1] {
+            let mut huge = base.clone();
+            huge.data = data;
+            assert_eq!(
+                price(&db, &bindings, &[huge]).unwrap_err().domain_code(),
+                Some(ErrorCode::CONTEXT_TOO_LARGE)
+            );
+        }
+        for context in [0, -1, i64::MIN] {
+            db.execute("UPDATE catalog SET context_length=?", [context])
+                .unwrap();
+            assert!(
+                price(&db, &bindings, std::slice::from_ref(&base))
+                    .unwrap_err()
+                    .to_string()
+                    .contains("context length")
+            );
+        }
+    }
+
     #[test]
     fn history_bounds_count_utf8_bytes_and_only_the_owning_member() {
         let db = Connection::open_in_memory().unwrap();

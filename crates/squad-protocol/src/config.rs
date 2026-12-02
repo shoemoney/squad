@@ -443,6 +443,7 @@ impl SquadConfig {
         let effective = EffectiveEnvironment::load(options, env);
         effective
             .validate(options)
+            // validate returns Err only after checking that its error list is nonempty.
             .map_err(|errors| errors.into_iter().next().expect("validation error"))
     }
 }
@@ -495,6 +496,7 @@ impl EffectiveEnvironment {
             }
             sources.insert(
                 key.clone(),
+                // entries is populated only in the Some(selected file) branch above.
                 VariableSource::File(selected.clone().expect("file entries")),
             );
             values.insert(key, value);
@@ -1011,7 +1013,7 @@ fn select_file(options: &LoadOptions) -> Result<Option<PathBuf>, ConfigError> {
 fn valid_nick(value: &str) -> bool {
     !value.is_empty()
         && value.len() <= NICK_MAX_BYTES
-        && value.as_bytes()[0].is_ascii_lowercase()
+        && value.as_bytes().first().is_some_and(u8::is_ascii_lowercase)
         && value
             .bytes()
             .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
@@ -1086,7 +1088,8 @@ fn parse_literal_env(content: &str, path: &Path) -> Result<Vec<(String, String)>
         let (key, raw_value) = line.split_once('=').ok_or_else(invalid)?;
         let key = key.trim();
         if key.is_empty()
-            || !(key.as_bytes()[0].is_ascii_alphabetic() || key.starts_with('_'))
+            || !(key.as_bytes().first().is_some_and(u8::is_ascii_alphabetic)
+                || key.starts_with('_'))
             || !key.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
         {
             return Err(invalid());

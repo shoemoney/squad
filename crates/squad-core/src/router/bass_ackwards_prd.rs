@@ -523,10 +523,10 @@ fn projection(
                 let Target::Member(nick) = target else {
                     return Err(invalid());
                 };
-                let lens = script::lens(&setup.rotation, nick);
+                let lens = script::lens(&setup.rotation, nick)?;
                 data["lens"] = lens.into();
                 if lens == "READBACK" {
-                    let mi = script::readback(&setup.rotation, nick, d.milestones.len());
+                    let mi = script::readback(&setup.rotation, nick, d.milestones.len())?;
                     data["milestone"] =
                         json!({"display":format!("M{}",mi+1),"title":d.milestones[mi].title});
                 }
@@ -1039,7 +1039,7 @@ pub fn drive_move(
                     group.text = original.into();
                 }
             }
-            let frozen = script::freeze(&grouping, &items);
+            let frozen = script::freeze(&grouping, &items)?;
             store::put(tx, s.contest_id, "grouping", &grouping)?;
             store::put(tx, s.contest_id, "done", &frozen)?;
             artifact(tx, g, id, &s, "definition", serde_json::to_value(&frozen)?)?;
@@ -1435,7 +1435,10 @@ fn release_skipped(tx: &Connection, contest: ContestId, kind: &WorkKind) -> Resu
         [&reservation],
         |r| Ok((r.get(0)?, r.get(1)?)),
     )?;
-    let release = (share * 3).min(remaining);
+    if share < 0 || remaining < 0 {
+        return Err(invalid());
+    }
+    let release = super::bounds::reservation_cost(share, 1, 3)?.min(remaining);
     tx.execute(
         "UPDATE reservations SET amount_micros=amount_micros-? WHERE reservation_id=?",
         params![release, reservation],
@@ -1450,6 +1453,6 @@ fn mint_committed(
     doc: &mut BassAckwardsPrdDocument,
 ) -> Result<()> {
     let mut counter: u64 = store::optional(tx, contest, "key_counter")?.unwrap_or(0);
-    script::mint_keys_after(doc, &mut counter);
+    script::mint_keys_after(doc, &mut counter)?;
     store::put(tx, contest, "key_counter", &counter)
 }

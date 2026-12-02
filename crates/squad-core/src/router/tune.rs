@@ -130,7 +130,7 @@ pub fn steps(
             template: if kind.is_executor() {
                 0
             } else {
-                template(pack, work_name(&kind))?
+                template(pack, try_work_name(&kind).map_err(|_| invalid())?)?
             },
             kind: kind.clone(),
             target,
@@ -491,7 +491,7 @@ pub fn accepted_work(
     let state = load_state(tx, work.contest_id.ok_or_else(invalid)?)?;
     if state.state.is_terminal()
         || state.step_id != work.step_id
-        || artifact.artifact_kind.as_str() != work_name(&work.kind)
+        || artifact.artifact_kind.as_str() != try_work_name(&work.kind).map_err(|_| invalid())?
         || artifact.round != work.round
         || artifact.audience != Some(ArtifactAudience::Human)
     {
@@ -715,8 +715,13 @@ fn consume(
                 if !run.skipped_members.contains(nick) {
                     run.skipped_members.push(nick.clone());
                 }
-                run.skipped_steps
-                    .insert(job.work_id, (nick.clone(), work_name(&work.kind).into()));
+                run.skipped_steps.insert(
+                    job.work_id,
+                    (
+                        nick.clone(),
+                        try_work_name(&work.kind).map_err(|_| invalid())?.into(),
+                    ),
+                );
             }
             squad_store::contest_steps::settle_if_pending(
                 tx,
@@ -1162,7 +1167,7 @@ fn allocate(
             redact_value(&mut v, &run.redaction);
             input = serde_json::from_value(v)?;
         }
-        let frozen = p.settings["prompts"][work_name(&kind)].clone();
+        let frozen = p.settings["prompts"][try_work_name(&kind).map_err(|_| invalid())?].clone();
         let projection = serde_json::json!({"input":input,"frozen":frozen,"model":model,"candidateId":candidate,"caseLabel":case_label,"roomWords":p.settings["roomWords"],"stepWords":if kind==WorkKind::TuneMutate{run.setup.length_budget+150}else if kind==WorkKind::TuneScore{600}else{p.settings["roomWords"].as_u64().unwrap_or(300) as usize}});
         let w = Work {
             work_id: WorkId::new(),
@@ -1176,7 +1181,7 @@ fn allocate(
             } else {
                 Some(PromptRef {
                     pack_version: text(p.settings["packVersion"].as_str().ok_or_else(invalid)?),
-                    template_id: text(work_name(&kind)),
+                    template_id: text(try_work_name(&kind).map_err(|_| invalid())?),
                     template_hash: text(frozen["hash"].as_str().ok_or_else(invalid)?),
                 })
             },
@@ -1247,7 +1252,7 @@ fn allocate(
                         author: Actor::System,
                         text: serde_json::to_string(&input)?,
                     }],
-                    question: text(work_name(&w.kind)),
+                    question: text(try_work_name(&w.kind).map_err(|_| invalid())?),
                 },
                 debate_id: None,
                 contest_id: Some(s.contest_id),
@@ -1733,15 +1738,18 @@ fn resize_reservation(tx: &Connection, s: &TuneState, run: &TuneRun) -> Result<(
         } else {
             2
         };
-        needed += p.settings["attemptShares"][kind]
-            .as_i64()
-            .ok_or_else(invalid)?
-            * n as i64
-            * attempts;
+        let cost = super::bounds::reservation_cost(
+            p.settings["attemptShares"][kind]
+                .as_i64()
+                .ok_or_else(invalid)?,
+            n,
+            attempts,
+        )?;
+        needed = needed.checked_add(cost).ok_or_else(invalid)?;
     }
     for job in &run.jobs {
         let kind = job.input.kind();
-        let share = p.settings["attemptShares"][work_name(&kind)]
+        let share = p.settings["attemptShares"][try_work_name(&kind).map_err(|_| invalid())?]
             .as_i64()
             .ok_or_else(invalid)?;
         let attempt: u32 = tx.query_row(
@@ -1749,8 +1757,12 @@ fn resize_reservation(tx: &Connection, s: &TuneState, run: &TuneRun) -> Result<(
             [job.work_id.to_string()],
             |r| r.get(0),
         )?;
-        needed +=
-            share * i64::from(u32::from(constants::attempt_limit(&kind)).saturating_sub(attempt));
+        let cost = super::bounds::reservation_cost(
+            share,
+            1,
+            i64::from(u32::from(constants::attempt_limit(&kind)).saturating_sub(attempt)),
+        )?;
+        needed = needed.checked_add(cost).ok_or_else(invalid)?;
     }
     let key = format!("plan:{}", p.plan_id);
     let row: Option<(String, i64)> = tx
@@ -1761,13 +1773,17 @@ fn resize_reservation(tx: &Connection, s: &TuneState, run: &TuneRun) -> Result<(
         )
         .optional()?;
     if let Some((day, amount)) = row {
-        if needed > amount {
+        if amount < 0 || needed > amount {
             return Err(StoreError::Domain(
                 ErrorCode::INVALID_STATE_TRANSITION,
                 "Tune future work exceeds frozen reservation",
             ));
         }
-        squad_store::accounting::release_daily(tx, &day, amount - needed)?;
+        squad_store::accounting::release_daily(
+            tx,
+            &day,
+            amount.checked_sub(needed).ok_or_else(invalid)?,
+        )?;
         tx.execute(
             "UPDATE reservations SET amount_micros=? WHERE reservation_id=?",
             params![needed, key],

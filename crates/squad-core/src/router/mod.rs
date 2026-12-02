@@ -71,7 +71,7 @@ pub fn envelope(
 pub fn error(code: ErrorCode, text: impl Into<String>) -> ErrorPayload {
     ErrorPayload {
         code,
-        text: Text::new(text).expect("nonempty error"),
+        text: Text::diagnostic(text),
         retryable: false,
         related_event_id: None,
         work_id: None,

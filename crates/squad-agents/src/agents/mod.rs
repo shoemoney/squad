@@ -66,7 +66,7 @@ pub async fn provider_status(
                 fence: grant.fence,
                 epoch: grant.epoch,
                 limits,
-                text: Text::new(text).expect("provider status"),
+                text: Text::diagnostic(text),
             })
             .await,
     )
@@ -568,7 +568,7 @@ pub async fn failed_detail(
                 repair: None,
                 error: ErrorPayload {
                     code,
-                    text: Text::new(text).expect("error code"),
+                    text: Text::diagnostic(text),
                     retryable,
                     related_event_id: Some(grant.work.trigger_event_id),
                     work_id: Some(grant.work.work_id),

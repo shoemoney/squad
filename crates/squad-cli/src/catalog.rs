@@ -123,11 +123,22 @@ pub fn derive_nick(
         .into_iter()
         .find(|n| valid(n) && !taken.contains(n))
         .unwrap_or_else(|| {
-            let base = words.first().map_or("model", String::as_str);
-            (2..)
-                .map(|i| format!("{base}{i}"))
-                .find(|n| valid(n) && !taken.contains(n))
-                .expect("numbered nick")
+            let raw = words.first().map_or("model", String::as_str);
+            let raw = raw.trim_start_matches(|c: char| !c.is_ascii_lowercase());
+            // ASCII prefix plus the longest usize suffix fits the nickname limit.
+            // Providers may supply a word that starts with digits or exceeds 32 bytes.
+            let base = if raw.is_empty() { "model" } else { raw };
+            let suffix_bytes = usize::MAX.to_string().len();
+            let prefix: String = base
+                .chars()
+                .take(squad_protocol::constants::NICK_MAX_BYTES.saturating_sub(suffix_bytes))
+                .collect();
+            // BTreeSet length is allocation-bounded below isize::MAX; i + 2 fits
+            // usize. len + 1 distinct valid candidates cannot all be in `taken`.
+            (0..=taken.len())
+                .map(|i| format!("{prefix}{}", i + 2))
+                .find(|n| !taken.contains(n))
+                .expect("more numbered nicknames than occupied names")
         })
 }
 
@@ -408,5 +419,29 @@ mod tests {
                 .any(|c| c.id == squad_protocol::roster::FREE_MODELS[0].model)
         );
         assert!(picker.iter().any(|c| !c.free));
+    }
+}
+
+#[cfg(test)]
+mod hostile_nick_tests {
+    use super::*;
+    #[test]
+    fn hostile_model_names_always_produce_bounded_valid_unique_nicks() {
+        for name in [
+            "x".repeat(10000),
+            "123llama".into(),
+            "😀".into(),
+            "1.2.3".into(),
+        ] {
+            let mut taken = std::collections::BTreeSet::new();
+            for _ in 0..20 {
+                let nick = derive_nick(&name, &taken, false);
+                assert!(
+                    nick.parse::<squad_protocol::config::Nick>().is_ok(),
+                    "{nick}"
+                );
+                assert!(taken.insert(nick));
+            }
+        }
     }
 }

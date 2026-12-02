@@ -56,6 +56,8 @@ struct Parts {
     appendix: String,
 }
 
+// String cuts below count only ASCII fence/heading markers. Section suffixes use
+// enumerate() indices from the same vector, so i + 1 is at most its length.
 fn parse(md: &str) -> Doc {
     let mut doc = Doc {
         preamble: String::new(),
@@ -133,6 +135,8 @@ impl Doc {
     }
 }
 
+// Callers obtain i from this slice; a byte slice cannot exceed isize::MAX, so
+// adding 36 fits usize. The length guard covers every fixed-width probe.
 fn is_uuid_at(b: &[u8], i: usize) -> bool {
     if i + 36 > b.len() {
         return false;
@@ -144,6 +148,7 @@ fn is_uuid_at(b: &[u8], i: usize) -> bool {
         && b.get(i + 36).is_none_or(|c| !c.is_ascii_alphanumeric())
 }
 /// Replace every UUID with its first eight characters.
+// i advances by complete UTF-8 characters or a verified 36-byte ASCII UUID.
 fn shorten_uuids(text: &str) -> String {
     let b = text.as_bytes();
     let mut out = String::with_capacity(text.len());
@@ -379,6 +384,9 @@ fn plural(n: usize, one: &str, many: &str) -> String {
 }
 
 // ---------------------------------------------------------------- modes
+// Direct section indices below come from position()/index() on the same immutable
+// Doc; fixed fields use explicit length guards. Ranges combining independently
+// found headings use get(range)? because corrupt exports can reorder headings.
 
 fn survey(doc: &Doc, meta: &ResultMeta) -> Option<Parts> {
     let map_at = doc.index("Survey claim map")?;
@@ -844,12 +852,16 @@ fn probe(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     let tree = doc.index("Decision tree")?;
     let end = doc.index("Probe · complete").unwrap_or(doc.secs.len());
     let body = doc.span(tree, end);
-    let limitation = doc.secs[tree..end]
+    let limitation = doc
+        .secs
+        .get(tree..end)?
         .iter()
         .rev()
         .find(|s| s.title == "Limitation")
         .map(|s| clean(&s.body));
-    let root = doc.secs[tree..end]
+    let root = doc
+        .secs
+        .get(tree..end)?
         .iter()
         .find(|s| s.title.starts_with("Node "))
         .and_then(|s| {
@@ -927,7 +939,7 @@ fn forecast(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         .position(|s| s.title.starts_with("forecast."))
         .unwrap_or(doc.secs.len());
     let mut body = clean(&h1.body);
-    for s in &doc.secs[1..stop] {
+    for s in doc.secs.get(1..stop)? {
         body.push_str("\n\n");
         body.push_str(&sec_md(s, 1));
     }
@@ -983,7 +995,7 @@ fn decide(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         .find(|(id, _)| *id == winner)
         .map_or(winner.clone(), |(id, n)| format!("{n} ({id})"));
     let mut body = clean(&h1.body.replace("DECIDE\n", ""));
-    for s in &doc.secs[1..stop] {
+    for s in doc.secs.get(1..stop)? {
         body.push_str("\n\n");
         body.push_str(&sec_md(s, 1));
     }
@@ -1350,11 +1362,16 @@ fn trace(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         .find_map(|l| l.strip_prefix("Result: "))
         .unwrap_or("complete")
         .to_owned();
-    let claims = doc.secs[brief..stop]
+    // A damaged export can reorder headings; reject reversed section ranges.
+    let claims = doc
+        .secs
+        .get(brief..stop)?
         .iter()
         .filter(|s| s.title.starts_with('['))
         .count();
-    let gist = doc.secs[brief + 1..stop]
+    let gist = doc
+        .secs
+        .get(brief + 1..stop)?
         .iter()
         .find_map(|s| first_prose(&s.body))
         .unwrap_or_default();
@@ -1409,11 +1426,13 @@ fn prd(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     let stop = doc.index("Appendix")?;
     let end = doc.index("Full contest record").unwrap_or(doc.secs.len());
     let mut body = format!("# {}\n\n{}", h1.title, clean(&h1.body));
-    for s in &doc.secs[1..stop] {
+    for s in doc.secs.get(1..stop)? {
         body.push_str("\n\n");
         body.push_str(&sec_md(s, 1));
     }
-    let milestones = doc.secs[1..stop]
+    let milestones = doc
+        .secs
+        .get(1..stop)?
         .iter()
         .filter(|s| s.level == 3 && s.title.starts_with('M'))
         .count();

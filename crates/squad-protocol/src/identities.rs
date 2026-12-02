@@ -77,6 +77,16 @@ impl Text {
             Ok(Self(value))
         }
     }
+    /// Error/status messages still need visible text when a provider omits its
+    /// diagnostic. This fallback does not relax validation of ordinary Text data.
+    pub fn diagnostic(value: impl Into<String>) -> Self {
+        let value = value.into();
+        if value.trim().is_empty() {
+            Self("No diagnostic was provided.".into())
+        } else {
+            Self(value)
+        }
+    }
     pub fn as_str(&self) -> &str {
         &self.0
     }

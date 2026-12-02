@@ -2,9 +2,9 @@
   "baseline": "feac70b5",
   "scope": "Original non-test library Clippy candidates; TUI and wizard excluded. Arithmetic and binary-only sites require a separate source audit.",
   "counts": {
-    "pending": 1018,
-    "rewritten": 191,
-    "safe": 511
+    "safe": 663,
+    "rewritten": 217,
+    "pending": 840
   },
   "sites": [
     {
@@ -12,32 +12,32 @@
       "line": 446,
       "lint": "clippy::expect_used",
       "expression": "errors.into_iter().next().expect(\"validation error\")",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "validate returns Err only for a nonempty errors vector; file entries are populated only with Some(selected file). Each expectation now records its controlling invariant inline."
     },
     {
       "file": "crates/squad-protocol/src/config.rs",
       "line": 498,
       "lint": "clippy::expect_used",
       "expression": "selected.clone().expect(\"file entries\")",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "validate returns Err only for a nonempty errors vector; file entries are populated only with Some(selected file). Each expectation now records its controlling invariant inline."
     },
     {
       "file": "crates/squad-protocol/src/config.rs",
       "line": 1014,
       "lint": "clippy::indexing_slicing",
       "expression": "value.as_bytes()[0]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "rewritten",
+      "reason": "Use fallible get(range) for independently ordered export headings, or a first-byte option for config identifiers."
     },
     {
       "file": "crates/squad-protocol/src/config.rs",
       "line": 1086,
       "lint": "clippy::indexing_slicing",
       "expression": "key.as_bytes()[0]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "rewritten",
+      "reason": "Use fallible get(range) for independently ordered export headings, or a first-byte option for config identifiers."
     },
     {
       "file": "crates/squad-protocol/src/config.rs",
@@ -564,320 +564,320 @@
       "line": 563,
       "lint": "clippy::indexing_slicing",
       "expression": "schema[\"properties\"][property][\"minItems\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "response_schema mutates only object properties of locally generated typed schemas; generic serializes a derived nonempty string enum into Text. Neither path indexes a provider/saved schema. Inline comments record these invariants."
     },
     {
       "file": "crates/squad-protocol/src/crosscheck.rs",
       "line": 563,
       "lint": "clippy::indexing_slicing",
       "expression": "schema[\"properties\"][property]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "response_schema mutates only object properties of locally generated typed schemas; generic serializes a derived nonempty string enum into Text. Neither path indexes a provider/saved schema. Inline comments record these invariants."
     },
     {
       "file": "crates/squad-protocol/src/crosscheck.rs",
       "line": 563,
       "lint": "clippy::indexing_slicing",
       "expression": "schema[\"properties\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "response_schema mutates only object properties of locally generated typed schemas; generic serializes a derived nonempty string enum into Text. Neither path indexes a provider/saved schema. Inline comments record these invariants."
     },
     {
       "file": "crates/squad-protocol/src/crosscheck.rs",
       "line": 564,
       "lint": "clippy::indexing_slicing",
       "expression": "schema[\"properties\"][property][\"maxItems\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "response_schema mutates only object properties of locally generated typed schemas; generic serializes a derived nonempty string enum into Text. Neither path indexes a provider/saved schema. Inline comments record these invariants."
     },
     {
       "file": "crates/squad-protocol/src/crosscheck.rs",
       "line": 564,
       "lint": "clippy::indexing_slicing",
       "expression": "schema[\"properties\"][property]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "response_schema mutates only object properties of locally generated typed schemas; generic serializes a derived nonempty string enum into Text. Neither path indexes a provider/saved schema. Inline comments record these invariants."
     },
     {
       "file": "crates/squad-protocol/src/crosscheck.rs",
       "line": 564,
       "lint": "clippy::indexing_slicing",
       "expression": "schema[\"properties\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "response_schema mutates only object properties of locally generated typed schemas; generic serializes a derived nonempty string enum into Text. Neither path indexes a provider/saved schema. Inline comments record these invariants."
     },
     {
       "file": "crates/squad-protocol/src/crosscheck.rs",
       "line": 566,
       "lint": "clippy::indexing_slicing",
       "expression": "schema[\"$defs\"][definition][\"properties\"][\"cellId\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "response_schema mutates only object properties of locally generated typed schemas; generic serializes a derived nonempty string enum into Text. Neither path indexes a provider/saved schema. Inline comments record these invariants."
     },
     {
       "file": "crates/squad-protocol/src/crosscheck.rs",
       "line": 566,
       "lint": "clippy::indexing_slicing",
       "expression": "schema[\"$defs\"][definition][\"properties\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "response_schema mutates only object properties of locally generated typed schemas; generic serializes a derived nonempty string enum into Text. Neither path indexes a provider/saved schema. Inline comments record these invariants."
     },
     {
       "file": "crates/squad-protocol/src/crosscheck.rs",
       "line": 566,
       "lint": "clippy::indexing_slicing",
       "expression": "schema[\"$defs\"][definition]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "response_schema mutates only object properties of locally generated typed schemas; generic serializes a derived nonempty string enum into Text. Neither path indexes a provider/saved schema. Inline comments record these invariants."
     },
     {
       "file": "crates/squad-protocol/src/crosscheck.rs",
       "line": 566,
       "lint": "clippy::indexing_slicing",
       "expression": "schema[\"$defs\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "response_schema mutates only object properties of locally generated typed schemas; generic serializes a derived nonempty string enum into Text. Neither path indexes a provider/saved schema. Inline comments record these invariants."
     },
     {
       "file": "crates/squad-protocol/src/crosscheck.rs",
       "line": 571,
       "lint": "clippy::indexing_slicing",
       "expression": "schema[\"properties\"][\"items\"][\"minItems\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "response_schema mutates only object properties of locally generated typed schemas; generic serializes a derived nonempty string enum into Text. Neither path indexes a provider/saved schema. Inline comments record these invariants."
     },
     {
       "file": "crates/squad-protocol/src/crosscheck.rs",
       "line": 571,
       "lint": "clippy::indexing_slicing",
       "expression": "schema[\"properties\"][\"items\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "response_schema mutates only object properties of locally generated typed schemas; generic serializes a derived nonempty string enum into Text. Neither path indexes a provider/saved schema. Inline comments record these invariants."
     },
     {
       "file": "crates/squad-protocol/src/crosscheck.rs",
       "line": 571,
       "lint": "clippy::indexing_slicing",
       "expression": "schema[\"properties\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "response_schema mutates only object properties of locally generated typed schemas; generic serializes a derived nonempty string enum into Text. Neither path indexes a provider/saved schema. Inline comments record these invariants."
     },
     {
       "file": "crates/squad-protocol/src/crosscheck.rs",
       "line": 572,
       "lint": "clippy::indexing_slicing",
       "expression": "schema[\"properties\"][\"items\"][\"maxItems\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "response_schema mutates only object properties of locally generated typed schemas; generic serializes a derived nonempty string enum into Text. Neither path indexes a provider/saved schema. Inline comments record these invariants."
     },
     {
       "file": "crates/squad-protocol/src/crosscheck.rs",
       "line": 572,
       "lint": "clippy::indexing_slicing",
       "expression": "schema[\"properties\"][\"items\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "response_schema mutates only object properties of locally generated typed schemas; generic serializes a derived nonempty string enum into Text. Neither path indexes a provider/saved schema. Inline comments record these invariants."
     },
     {
       "file": "crates/squad-protocol/src/crosscheck.rs",
       "line": 572,
       "lint": "clippy::indexing_slicing",
       "expression": "schema[\"properties\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "response_schema mutates only object properties of locally generated typed schemas; generic serializes a derived nonempty string enum into Text. Neither path indexes a provider/saved schema. Inline comments record these invariants."
     },
     {
       "file": "crates/squad-protocol/src/crosscheck.rs",
       "line": 579,
       "lint": "clippy::indexing_slicing",
       "expression": "schema[\"properties\"][\"items\"][\"maxItems\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "response_schema mutates only object properties of locally generated typed schemas; generic serializes a derived nonempty string enum into Text. Neither path indexes a provider/saved schema. Inline comments record these invariants."
     },
     {
       "file": "crates/squad-protocol/src/crosscheck.rs",
       "line": 579,
       "lint": "clippy::indexing_slicing",
       "expression": "schema[\"properties\"][\"items\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "response_schema mutates only object properties of locally generated typed schemas; generic serializes a derived nonempty string enum into Text. Neither path indexes a provider/saved schema. Inline comments record these invariants."
     },
     {
       "file": "crates/squad-protocol/src/crosscheck.rs",
       "line": 579,
       "lint": "clippy::indexing_slicing",
       "expression": "schema[\"properties\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "response_schema mutates only object properties of locally generated typed schemas; generic serializes a derived nonempty string enum into Text. Neither path indexes a provider/saved schema. Inline comments record these invariants."
     },
     {
       "file": "crates/squad-protocol/src/crosscheck.rs",
       "line": 586,
       "lint": "clippy::indexing_slicing",
       "expression": "schema[\"$defs\"][\"CrosscheckSourceItem\"][\"properties\"][\"inventoryEventId\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "response_schema mutates only object properties of locally generated typed schemas; generic serializes a derived nonempty string enum into Text. Neither path indexes a provider/saved schema. Inline comments record these invariants."
     },
     {
       "file": "crates/squad-protocol/src/crosscheck.rs",
       "line": 586,
       "lint": "clippy::indexing_slicing",
       "expression": "schema[\"$defs\"][\"CrosscheckSourceItem\"][\"properties\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "response_schema mutates only object properties of locally generated typed schemas; generic serializes a derived nonempty string enum into Text. Neither path indexes a provider/saved schema. Inline comments record these invariants."
     },
     {
       "file": "crates/squad-protocol/src/crosscheck.rs",
       "line": 586,
       "lint": "clippy::indexing_slicing",
       "expression": "schema[\"$defs\"][\"CrosscheckSourceItem\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "response_schema mutates only object properties of locally generated typed schemas; generic serializes a derived nonempty string enum into Text. Neither path indexes a provider/saved schema. Inline comments record these invariants."
     },
     {
       "file": "crates/squad-protocol/src/crosscheck.rs",
       "line": 586,
       "lint": "clippy::indexing_slicing",
       "expression": "schema[\"$defs\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "response_schema mutates only object properties of locally generated typed schemas; generic serializes a derived nonempty string enum into Text. Neither path indexes a provider/saved schema. Inline comments record these invariants."
     },
     {
       "file": "crates/squad-protocol/src/crosscheck.rs",
       "line": 591,
       "lint": "clippy::indexing_slicing",
       "expression": "schema[\"properties\"][\"additions\"][\"minItems\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "response_schema mutates only object properties of locally generated typed schemas; generic serializes a derived nonempty string enum into Text. Neither path indexes a provider/saved schema. Inline comments record these invariants."
     },
     {
       "file": "crates/squad-protocol/src/crosscheck.rs",
       "line": 591,
       "lint": "clippy::indexing_slicing",
       "expression": "schema[\"properties\"][\"additions\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "response_schema mutates only object properties of locally generated typed schemas; generic serializes a derived nonempty string enum into Text. Neither path indexes a provider/saved schema. Inline comments record these invariants."
     },
     {
       "file": "crates/squad-protocol/src/crosscheck.rs",
       "line": 591,
       "lint": "clippy::indexing_slicing",
       "expression": "schema[\"properties\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "response_schema mutates only object properties of locally generated typed schemas; generic serializes a derived nonempty string enum into Text. Neither path indexes a provider/saved schema. Inline comments record these invariants."
     },
     {
       "file": "crates/squad-protocol/src/crosscheck.rs",
       "line": 592,
       "lint": "clippy::indexing_slicing",
       "expression": "schema[\"properties\"][\"additions\"][\"maxItems\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "response_schema mutates only object properties of locally generated typed schemas; generic serializes a derived nonempty string enum into Text. Neither path indexes a provider/saved schema. Inline comments record these invariants."
     },
     {
       "file": "crates/squad-protocol/src/crosscheck.rs",
       "line": 592,
       "lint": "clippy::indexing_slicing",
       "expression": "schema[\"properties\"][\"additions\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "response_schema mutates only object properties of locally generated typed schemas; generic serializes a derived nonempty string enum into Text. Neither path indexes a provider/saved schema. Inline comments record these invariants."
     },
     {
       "file": "crates/squad-protocol/src/crosscheck.rs",
       "line": 592,
       "lint": "clippy::indexing_slicing",
       "expression": "schema[\"properties\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "response_schema mutates only object properties of locally generated typed schemas; generic serializes a derived nonempty string enum into Text. Neither path indexes a provider/saved schema. Inline comments record these invariants."
     },
     {
       "file": "crates/squad-protocol/src/crosscheck.rs",
       "line": 594,
       "lint": "clippy::indexing_slicing",
       "expression": "schema[\"$defs\"][\"CrosscheckAddition\"][\"properties\"][\"auditWorkId\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "response_schema mutates only object properties of locally generated typed schemas; generic serializes a derived nonempty string enum into Text. Neither path indexes a provider/saved schema. Inline comments record these invariants."
     },
     {
       "file": "crates/squad-protocol/src/crosscheck.rs",
       "line": 594,
       "lint": "clippy::indexing_slicing",
       "expression": "schema[\"$defs\"][\"CrosscheckAddition\"][\"properties\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "response_schema mutates only object properties of locally generated typed schemas; generic serializes a derived nonempty string enum into Text. Neither path indexes a provider/saved schema. Inline comments record these invariants."
     },
     {
       "file": "crates/squad-protocol/src/crosscheck.rs",
       "line": 594,
       "lint": "clippy::indexing_slicing",
       "expression": "schema[\"$defs\"][\"CrosscheckAddition\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "response_schema mutates only object properties of locally generated typed schemas; generic serializes a derived nonempty string enum into Text. Neither path indexes a provider/saved schema. Inline comments record these invariants."
     },
     {
       "file": "crates/squad-protocol/src/crosscheck.rs",
       "line": 594,
       "lint": "clippy::indexing_slicing",
       "expression": "schema[\"$defs\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "response_schema mutates only object properties of locally generated typed schemas; generic serializes a derived nonempty string enum into Text. Neither path indexes a provider/saved schema. Inline comments record these invariants."
     },
     {
       "file": "crates/squad-protocol/src/crosscheck.rs",
       "line": 616,
       "lint": "clippy::expect_used",
       "expression": "Text::new(\n                serde_json::to_value(self.status)\n                    .expect(\"status\")\n                    .as_str()\n                    .expect(\"string\"),\n            )\n            .expect(\"status\")",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "response_schema mutates only object properties of locally generated typed schemas; generic serializes a derived nonempty string enum into Text. Neither path indexes a provider/saved schema. Inline comments record these invariants."
     },
     {
       "file": "crates/squad-protocol/src/crosscheck.rs",
       "line": 617,
       "lint": "clippy::expect_used",
       "expression": "serde_json::to_value(self.status)\n                    .expect(\"status\")\n                    .as_str()\n                    .expect(\"string\")",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "response_schema mutates only object properties of locally generated typed schemas; generic serializes a derived nonempty string enum into Text. Neither path indexes a provider/saved schema. Inline comments record these invariants."
     },
     {
       "file": "crates/squad-protocol/src/crosscheck.rs",
       "line": 617,
       "lint": "clippy::expect_used",
       "expression": "serde_json::to_value(self.status)\n                    .expect(\"status\")",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "response_schema mutates only object properties of locally generated typed schemas; generic serializes a derived nonempty string enum into Text. Neither path indexes a provider/saved schema. Inline comments record these invariants."
     },
     {
       "file": "crates/squad-protocol/src/requests.rs",
       "line": 377,
       "lint": "clippy::expect_used",
       "expression": "record.contest_id.expect(\"validated complete target\")",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "rewritten",
+      "reason": "Explicit Option-to-ParseError propagation preserves control validation and makes missing saved acceptance metadata fallible at the conversion boundary."
     },
     {
       "file": "crates/squad-protocol/src/requests.rs",
       "line": 378,
       "lint": "clippy::expect_used",
       "expression": "record.state_version.expect(\"validated state version\")",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "rewritten",
+      "reason": "Explicit Option-to-ParseError propagation preserves control validation and makes missing saved acceptance metadata fallible at the conversion boundary."
     },
     {
       "file": "crates/squad-protocol/src/requests.rs",
       "line": 379,
       "lint": "clippy::expect_used",
       "expression": "record.plan_event_id.expect(\"validated plan\")",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "rewritten",
+      "reason": "Explicit Option-to-ParseError propagation preserves control validation and makes missing saved acceptance metadata fallible at the conversion boundary."
     },
     {
       "file": "crates/squad-protocol/src/requests.rs",
       "line": 380,
       "lint": "clippy::expect_used",
       "expression": "record.grid_event_id.expect(\"validated grid\")",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "rewritten",
+      "reason": "Explicit Option-to-ParseError propagation preserves control validation and makes missing saved acceptance metadata fallible at the conversion boundary."
     },
     {
       "file": "crates/squad-protocol/src/envelopes.rs",
@@ -1252,8 +1252,8 @@
       "line": 587,
       "lint": "clippy::expect_used",
       "expression": "kind.new_mode_composition().expect(\"tune composition\")",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "rewritten",
+      "reason": "try_work_name returns a typed ValidationError for unrelated saved work kinds. Runtime Tune replay propagates it; the legacy display helper is total."
     },
     {
       "file": "crates/squad-protocol/src/bass_ackwards_prd.rs",
@@ -2108,8 +2108,8 @@
       "line": 69,
       "lint": "clippy::expect_used",
       "expression": "Text::new(text).expect(\"provider status\")",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "rewritten",
+      "reason": "Error/status payloads use Text::diagnostic, which guarantees a visible nonempty fallback for omitted provider diagnostics while ordinary Text validation remains strict."
     },
     {
       "file": "crates/squad-agents/src/agents/mod.rs",
@@ -2132,8 +2132,8 @@
       "line": 568,
       "lint": "clippy::expect_used",
       "expression": "Text::new(text).expect(\"error code\")",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "rewritten",
+      "reason": "Error/status payloads use Text::diagnostic, which guarantees a visible nonempty fallback for omitted provider diagnostics while ordinary Text validation remains strict."
     },
     {
       "file": "crates/squad-agents/src/agents/forge.rs",
@@ -3108,40 +3108,40 @@
       "line": 100,
       "lint": "clippy::indexing_slicing",
       "expression": "doc.secs[i + 1..]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: position/index/rposition come from this immutable Doc; suffixes use enumerated indices; fixed field reads have length guards; UUID byte probes have a 36-byte length guard; span guards start/end. Independently ordered heading ranges were separately rewritten. See inline invariant comments."
     },
     {
       "file": "crates/squad-core/src/export/result.rs",
       "line": 129,
       "lint": "clippy::indexing_slicing",
       "expression": "self.secs[from..to.min(self.secs.len())]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: position/index/rposition come from this immutable Doc; suffixes use enumerated indices; fixed field reads have length guards; UUID byte probes have a 36-byte length guard; span guards start/end. Independently ordered heading ranges were separately rewritten. See inline invariant comments."
     },
     {
       "file": "crates/squad-core/src/export/result.rs",
       "line": 141,
       "lint": "clippy::indexing_slicing",
       "expression": "b[i + k]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: position/index/rposition come from this immutable Doc; suffixes use enumerated indices; fixed field reads have length guards; UUID byte probes have a 36-byte length guard; span guards start/end. Independently ordered heading ranges were separately rewritten. See inline invariant comments."
     },
     {
       "file": "crates/squad-core/src/export/result.rs",
       "line": 142,
       "lint": "clippy::indexing_slicing",
       "expression": "b[i + k]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: position/index/rposition come from this immutable Doc; suffixes use enumerated indices; fixed field reads have length guards; UUID byte probes have a 36-byte length guard; span guards start/end. Independently ordered heading ranges were separately rewritten. See inline invariant comments."
     },
     {
       "file": "crates/squad-core/src/export/result.rs",
       "line": 143,
       "lint": "clippy::indexing_slicing",
       "expression": "b[i - 1]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: position/index/rposition come from this immutable Doc; suffixes use enumerated indices; fixed field reads have length guards; UUID byte probes have a 36-byte length guard; span guards start/end. Independently ordered heading ranges were separately rewritten. See inline invariant comments."
     },
     {
       "file": "crates/squad-core/src/export/result.rs",
@@ -3164,8 +3164,8 @@
       "line": 216,
       "lint": "clippy::indexing_slicing",
       "expression": "items[0]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: position/index/rposition come from this immutable Doc; suffixes use enumerated indices; fixed field reads have length guards; UUID byte probes have a 36-byte length guard; span guards start/end. Independently ordered heading ranges were separately rewritten. See inline invariant comments."
     },
     {
       "file": "crates/squad-core/src/export/result.rs",
@@ -3196,392 +3196,392 @@
       "line": 381,
       "lint": "clippy::indexing_slicing",
       "expression": "doc.secs[..map_at]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: position/index/rposition come from this immutable Doc; suffixes use enumerated indices; fixed field reads have length guards; UUID byte probes have a 36-byte length guard; span guards start/end. Independently ordered heading ranges were separately rewritten. See inline invariant comments."
     },
     {
       "file": "crates/squad-core/src/export/result.rs",
       "line": 389,
       "lint": "clippy::indexing_slicing",
       "expression": "doc.secs[map_at]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: position/index/rposition come from this immutable Doc; suffixes use enumerated indices; fixed field reads have length guards; UUID byte probes have a 36-byte length guard; span guards start/end. Independently ordered heading ranges were separately rewritten. See inline invariant comments."
     },
     {
       "file": "crates/squad-core/src/export/result.rs",
       "line": 396,
       "lint": "clippy::indexing_slicing",
       "expression": "doc.secs[map_at + 1..]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: position/index/rposition come from this immutable Doc; suffixes use enumerated indices; fixed field reads have length guards; UUID byte probes have a 36-byte length guard; span guards start/end. Independently ordered heading ranges were separately rewritten. See inline invariant comments."
     },
     {
       "file": "crates/squad-core/src/export/result.rs",
       "line": 416,
       "lint": "clippy::indexing_slicing",
       "expression": "doc.secs[map_at..]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: position/index/rposition come from this immutable Doc; suffixes use enumerated indices; fixed field reads have length guards; UUID byte probes have a 36-byte length guard; span guards start/end. Independently ordered heading ranges were separately rewritten. See inline invariant comments."
     },
     {
       "file": "crates/squad-core/src/export/result.rs",
       "line": 421,
       "lint": "clippy::indexing_slicing",
       "expression": "doc.secs[map_at..]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: position/index/rposition come from this immutable Doc; suffixes use enumerated indices; fixed field reads have length guards; UUID byte probes have a 36-byte length guard; span guards start/end. Independently ordered heading ranges were separately rewritten. See inline invariant comments."
     },
     {
       "file": "crates/squad-core/src/export/result.rs",
       "line": 465,
       "lint": "clippy::indexing_slicing",
       "expression": "doc.secs[v]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: position/index/rposition come from this immutable Doc; suffixes use enumerated indices; fixed field reads have length guards; UUID byte probes have a 36-byte length guard; span guards start/end. Independently ordered heading ranges were separately rewritten. See inline invariant comments."
     },
     {
       "file": "crates/squad-core/src/export/result.rs",
       "line": 476,
       "lint": "clippy::indexing_slicing",
       "expression": "doc.secs[v..]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: position/index/rposition come from this immutable Doc; suffixes use enumerated indices; fixed field reads have length guards; UUID byte probes have a 36-byte length guard; span guards start/end. Independently ordered heading ranges were separately rewritten. See inline invariant comments."
     },
     {
       "file": "crates/squad-core/src/export/result.rs",
       "line": 479,
       "lint": "clippy::indexing_slicing",
       "expression": "parts[2]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: position/index/rposition come from this immutable Doc; suffixes use enumerated indices; fixed field reads have length guards; UUID byte probes have a 36-byte length guard; span guards start/end. Independently ordered heading ranges were separately rewritten. See inline invariant comments."
     },
     {
       "file": "crates/squad-core/src/export/result.rs",
       "line": 486,
       "lint": "clippy::indexing_slicing",
       "expression": "parts[0]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: position/index/rposition come from this immutable Doc; suffixes use enumerated indices; fixed field reads have length guards; UUID byte probes have a 36-byte length guard; span guards start/end. Independently ordered heading ranges were separately rewritten. See inline invariant comments."
     },
     {
       "file": "crates/squad-core/src/export/result.rs",
       "line": 487,
       "lint": "clippy::indexing_slicing",
       "expression": "parts[1]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: position/index/rposition come from this immutable Doc; suffixes use enumerated indices; fixed field reads have length guards; UUID byte probes have a 36-byte length guard; span guards start/end. Independently ordered heading ranges were separately rewritten. See inline invariant comments."
     },
     {
       "file": "crates/squad-core/src/export/result.rs",
       "line": 498,
       "lint": "clippy::indexing_slicing",
       "expression": "doc.secs[v..]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: position/index/rposition come from this immutable Doc; suffixes use enumerated indices; fixed field reads have length guards; UUID byte probes have a 36-byte length guard; span guards start/end. Independently ordered heading ranges were separately rewritten. See inline invariant comments."
     },
     {
       "file": "crates/squad-core/src/export/result.rs",
       "line": 519,
       "lint": "clippy::indexing_slicing",
       "expression": "doc.secs[v..]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: position/index/rposition come from this immutable Doc; suffixes use enumerated indices; fixed field reads have length guards; UUID byte probes have a 36-byte length guard; span guards start/end. Independently ordered heading ranges were separately rewritten. See inline invariant comments."
     },
     {
       "file": "crates/squad-core/src/export/result.rs",
       "line": 527,
       "lint": "clippy::indexing_slicing",
       "expression": "doc.secs[v]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: position/index/rposition come from this immutable Doc; suffixes use enumerated indices; fixed field reads have length guards; UUID byte probes have a 36-byte length guard; span guards start/end. Independently ordered heading ranges were separately rewritten. See inline invariant comments."
     },
     {
       "file": "crates/squad-core/src/export/result.rs",
       "line": 597,
       "lint": "clippy::indexing_slicing",
       "expression": "doc.secs[at]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: position/index/rposition come from this immutable Doc; suffixes use enumerated indices; fixed field reads have length guards; UUID byte probes have a 36-byte length guard; span guards start/end. Independently ordered heading ranges were separately rewritten. See inline invariant comments."
     },
     {
       "file": "crates/squad-core/src/export/result.rs",
       "line": 624,
       "lint": "clippy::indexing_slicing",
       "expression": "doc.secs[at]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: position/index/rposition come from this immutable Doc; suffixes use enumerated indices; fixed field reads have length guards; UUID byte probes have a 36-byte length guard; span guards start/end. Independently ordered heading ranges were separately rewritten. See inline invariant comments."
     },
     {
       "file": "crates/squad-core/src/export/result.rs",
       "line": 630,
       "lint": "clippy::indexing_slicing",
       "expression": "doc.secs[at]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: position/index/rposition come from this immutable Doc; suffixes use enumerated indices; fixed field reads have length guards; UUID byte probes have a 36-byte length guard; span guards start/end. Independently ordered heading ranges were separately rewritten. See inline invariant comments."
     },
     {
       "file": "crates/squad-core/src/export/result.rs",
       "line": 700,
       "lint": "clippy::indexing_slicing",
       "expression": "doc.secs[end..]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: position/index/rposition come from this immutable Doc; suffixes use enumerated indices; fixed field reads have length guards; UUID byte probes have a 36-byte length guard; span guards start/end. Independently ordered heading ranges were separately rewritten. See inline invariant comments."
     },
     {
       "file": "crates/squad-core/src/export/result.rs",
       "line": 711,
       "lint": "clippy::indexing_slicing",
       "expression": "doc.secs[at]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: position/index/rposition come from this immutable Doc; suffixes use enumerated indices; fixed field reads have length guards; UUID byte probes have a 36-byte length guard; span guards start/end. Independently ordered heading ranges were separately rewritten. See inline invariant comments."
     },
     {
       "file": "crates/squad-core/src/export/result.rs",
       "line": 716,
       "lint": "clippy::indexing_slicing",
       "expression": "doc.secs[at]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: position/index/rposition come from this immutable Doc; suffixes use enumerated indices; fixed field reads have length guards; UUID byte probes have a 36-byte length guard; span guards start/end. Independently ordered heading ranges were separately rewritten. See inline invariant comments."
     },
     {
       "file": "crates/squad-core/src/export/result.rs",
       "line": 730,
       "lint": "clippy::indexing_slicing",
       "expression": "lines[..to]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: position/index/rposition come from this immutable Doc; suffixes use enumerated indices; fixed field reads have length guards; UUID byte probes have a 36-byte length guard; span guards start/end. Independently ordered heading ranges were separately rewritten. See inline invariant comments."
     },
     {
       "file": "crates/squad-core/src/export/result.rs",
       "line": 802,
       "lint": "clippy::indexing_slicing",
       "expression": "doc.secs[ledger_at]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: position/index/rposition come from this immutable Doc; suffixes use enumerated indices; fixed field reads have length guards; UUID byte probes have a 36-byte length guard; span guards start/end. Independently ordered heading ranges were separately rewritten. See inline invariant comments."
     },
     {
       "file": "crates/squad-core/src/export/result.rs",
       "line": 815,
       "lint": "clippy::indexing_slicing",
       "expression": "doc.secs[ledger_at]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: position/index/rposition come from this immutable Doc; suffixes use enumerated indices; fixed field reads have length guards; UUID byte probes have a 36-byte length guard; span guards start/end. Independently ordered heading ranges were separately rewritten. See inline invariant comments."
     },
     {
       "file": "crates/squad-core/src/export/result.rs",
       "line": 827,
       "lint": "clippy::indexing_slicing",
       "expression": "doc.secs[tree..end]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "rewritten",
+      "reason": "Use fallible get(range) for independently ordered export headings, or a first-byte option for config identifiers."
     },
     {
       "file": "crates/squad-core/src/export/result.rs",
       "line": 832,
       "lint": "clippy::indexing_slicing",
       "expression": "doc.secs[tree..end]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "rewritten",
+      "reason": "Use fallible get(range) for independently ordered export headings, or a first-byte option for config identifiers."
     },
     {
       "file": "crates/squad-core/src/export/result.rs",
       "line": 864,
       "lint": "clippy::indexing_slicing",
       "expression": "doc.secs[..tree]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: position/index/rposition come from this immutable Doc; suffixes use enumerated indices; fixed field reads have length guards; UUID byte probes have a 36-byte length guard; span guards start/end. Independently ordered heading ranges were separately rewritten. See inline invariant comments."
     },
     {
       "file": "crates/squad-core/src/export/result.rs",
       "line": 910,
       "lint": "clippy::indexing_slicing",
       "expression": "doc.secs[1..stop]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "rewritten",
+      "reason": "Use fallible get(range) for independently ordered export headings, or a first-byte option for config identifiers."
     },
     {
       "file": "crates/squad-core/src/export/result.rs",
       "line": 915,
       "lint": "clippy::indexing_slicing",
       "expression": "doc.secs[stop..]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: position/index/rposition come from this immutable Doc; suffixes use enumerated indices; fixed field reads have length guards; UUID byte probes have a 36-byte length guard; span guards start/end. Independently ordered heading ranges were separately rewritten. See inline invariant comments."
     },
     {
       "file": "crates/squad-core/src/export/result.rs",
       "line": 966,
       "lint": "clippy::indexing_slicing",
       "expression": "doc.secs[1..stop]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "rewritten",
+      "reason": "Use fallible get(range) for independently ordered export headings, or a first-byte option for config identifiers."
     },
     {
       "file": "crates/squad-core/src/export/result.rs",
       "line": 971,
       "lint": "clippy::indexing_slicing",
       "expression": "doc.secs[stop..]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: position/index/rposition come from this immutable Doc; suffixes use enumerated indices; fixed field reads have length guards; UUID byte probes have a 36-byte length guard; span guards start/end. Independently ordered heading ranges were separately rewritten. See inline invariant comments."
     },
     {
       "file": "crates/squad-core/src/export/result.rs",
       "line": 1054,
       "lint": "clippy::indexing_slicing",
       "expression": "doc.secs[..stop]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: position/index/rposition come from this immutable Doc; suffixes use enumerated indices; fixed field reads have length guards; UUID byte probes have a 36-byte length guard; span guards start/end. Independently ordered heading ranges were separately rewritten. See inline invariant comments."
     },
     {
       "file": "crates/squad-core/src/export/result.rs",
       "line": 1069,
       "lint": "clippy::indexing_slicing",
       "expression": "fields[1]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: position/index/rposition come from this immutable Doc; suffixes use enumerated indices; fixed field reads have length guards; UUID byte probes have a 36-byte length guard; span guards start/end. Independently ordered heading ranges were separately rewritten. See inline invariant comments."
     },
     {
       "file": "crates/squad-core/src/export/result.rs",
       "line": 1085,
       "lint": "clippy::indexing_slicing",
       "expression": "fields[2]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: position/index/rposition come from this immutable Doc; suffixes use enumerated indices; fixed field reads have length guards; UUID byte probes have a 36-byte length guard; span guards start/end. Independently ordered heading ranges were separately rewritten. See inline invariant comments."
     },
     {
       "file": "crates/squad-core/src/export/result.rs",
       "line": 1091,
       "lint": "clippy::indexing_slicing",
       "expression": "fields[2]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: position/index/rposition come from this immutable Doc; suffixes use enumerated indices; fixed field reads have length guards; UUID byte probes have a 36-byte length guard; span guards start/end. Independently ordered heading ranges were separately rewritten. See inline invariant comments."
     },
     {
       "file": "crates/squad-core/src/export/result.rs",
       "line": 1092,
       "lint": "clippy::indexing_slicing",
       "expression": "fields[2]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: position/index/rposition come from this immutable Doc; suffixes use enumerated indices; fixed field reads have length guards; UUID byte probes have a 36-byte length guard; span guards start/end. Independently ordered heading ranges were separately rewritten. See inline invariant comments."
     },
     {
       "file": "crates/squad-core/src/export/result.rs",
       "line": 1099,
       "lint": "clippy::indexing_slicing",
       "expression": "fields[2]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: position/index/rposition come from this immutable Doc; suffixes use enumerated indices; fixed field reads have length guards; UUID byte probes have a 36-byte length guard; span guards start/end. Independently ordered heading ranges were separately rewritten. See inline invariant comments."
     },
     {
       "file": "crates/squad-core/src/export/result.rs",
       "line": 1102,
       "lint": "clippy::indexing_slicing",
       "expression": "fields[4]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: position/index/rposition come from this immutable Doc; suffixes use enumerated indices; fixed field reads have length guards; UUID byte probes have a 36-byte length guard; span guards start/end. Independently ordered heading ranges were separately rewritten. See inline invariant comments."
     },
     {
       "file": "crates/squad-core/src/export/result.rs",
       "line": 1134,
       "lint": "clippy::indexing_slicing",
       "expression": "doc.secs[..stop]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: position/index/rposition come from this immutable Doc; suffixes use enumerated indices; fixed field reads have length guards; UUID byte probes have a 36-byte length guard; span guards start/end. Independently ordered heading ranges were separately rewritten. See inline invariant comments."
     },
     {
       "file": "crates/squad-core/src/export/result.rs",
       "line": 1139,
       "lint": "clippy::indexing_slicing",
       "expression": "doc.secs[..stop]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: position/index/rposition come from this immutable Doc; suffixes use enumerated indices; fixed field reads have length guards; UUID byte probes have a 36-byte length guard; span guards start/end. Independently ordered heading ranges were separately rewritten. See inline invariant comments."
     },
     {
       "file": "crates/squad-core/src/export/result.rs",
       "line": 1143,
       "lint": "clippy::indexing_slicing",
       "expression": "doc.secs[..stop]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: position/index/rposition come from this immutable Doc; suffixes use enumerated indices; fixed field reads have length guards; UUID byte probes have a 36-byte length guard; span guards start/end. Independently ordered heading ranges were separately rewritten. See inline invariant comments."
     },
     {
       "file": "crates/squad-core/src/export/result.rs",
       "line": 1333,
       "lint": "clippy::indexing_slicing",
       "expression": "doc.secs[brief..stop]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "rewritten",
+      "reason": "Use fallible get(range) for independently ordered export headings, or a first-byte option for config identifiers."
     },
     {
       "file": "crates/squad-core/src/export/result.rs",
       "line": 1337,
       "lint": "clippy::indexing_slicing",
       "expression": "doc.secs[brief + 1..stop]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "rewritten",
+      "reason": "Use fallible get(range) for independently ordered export headings, or a first-byte option for config identifiers."
     },
     {
       "file": "crates/squad-core/src/export/result.rs",
       "line": 1392,
       "lint": "clippy::indexing_slicing",
       "expression": "doc.secs[1..stop]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "rewritten",
+      "reason": "Use fallible get(range) for independently ordered export headings, or a first-byte option for config identifiers."
     },
     {
       "file": "crates/squad-core/src/export/result.rs",
       "line": 1396,
       "lint": "clippy::indexing_slicing",
       "expression": "doc.secs[1..stop]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "rewritten",
+      "reason": "Use fallible get(range) for independently ordered export headings, or a first-byte option for config identifiers."
     },
     {
       "file": "crates/squad-core/src/export/result.rs",
       "line": 1434,
       "lint": "clippy::indexing_slicing",
       "expression": "doc.secs[..evidence_at]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: position/index/rposition come from this immutable Doc; suffixes use enumerated indices; fixed field reads have length guards; UUID byte probes have a 36-byte length guard; span guards start/end. Independently ordered heading ranges were separately rewritten. See inline invariant comments."
     },
     {
       "file": "crates/squad-core/src/export/result.rs",
       "line": 1460,
       "lint": "clippy::indexing_slicing",
       "expression": "doc.secs[evidence_at..]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: position/index/rposition come from this immutable Doc; suffixes use enumerated indices; fixed field reads have length guards; UUID byte probes have a 36-byte length guard; span guards start/end. Independently ordered heading ranges were separately rewritten. See inline invariant comments."
     },
     {
       "file": "crates/squad-core/src/export/result.rs",
       "line": 1553,
       "lint": "clippy::indexing_slicing",
       "expression": "doc.secs[0]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: position/index/rposition come from this immutable Doc; suffixes use enumerated indices; fixed field reads have length guards; UUID byte probes have a 36-byte length guard; span guards start/end. Independently ordered heading ranges were separately rewritten. See inline invariant comments."
     },
     {
       "file": "crates/squad-core/src/export/result.rs",
       "line": 1554,
       "lint": "clippy::indexing_slicing",
       "expression": "doc.secs[start]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: position/index/rposition come from this immutable Doc; suffixes use enumerated indices; fixed field reads have length guards; UUID byte probes have a 36-byte length guard; span guards start/end. Independently ordered heading ranges were separately rewritten. See inline invariant comments."
     },
     {
       "file": "crates/squad-core/src/export/result.rs",
       "line": 1556,
       "lint": "clippy::indexing_slicing",
       "expression": "doc.secs[start..]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: position/index/rposition come from this immutable Doc; suffixes use enumerated indices; fixed field reads have length guards; UUID byte probes have a 36-byte length guard; span guards start/end. Independently ordered heading ranges were separately rewritten. See inline invariant comments."
     },
     {
       "file": "crates/squad-core/src/export/result.rs",
       "line": 1573,
       "lint": "clippy::indexing_slicing",
       "expression": "doc.secs[0]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: position/index/rposition come from this immutable Doc; suffixes use enumerated indices; fixed field reads have length guards; UUID byte probes have a 36-byte length guard; span guards start/end. Independently ordered heading ranges were separately rewritten. See inline invariant comments."
     },
     {
       "file": "crates/squad-core/src/export/tournament.rs",
@@ -4676,8 +4676,8 @@
       "line": 53,
       "lint": "clippy::expect_used",
       "expression": "RegexBuilder::new(&pattern)\n                    .case_insensitive(true)\n                    .build()\n                    .expect(\"escaped tokens\")",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "rewritten",
+      "reason": "Unbounded configured identity regex uses identity_pattern, which withholds the entire passage if compilation fails."
     },
     {
       "file": "crates/squad-core/src/orchestrator/crosscheck_redaction.rs",
@@ -5812,32 +5812,32 @@
       "line": 19,
       "lint": "clippy::expect_used",
       "expression": "items.as_array().expect(\"validated proposals\")",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "rewritten",
+      "reason": "PRD freeze/lens/readback return typed StoreError for malformed proposal arrays, missing rotation members and zero milestone counts."
     },
     {
       "file": "crates/squad-core/src/orchestrator/bass_ackwards_prd.rs",
       "line": 94,
       "lint": "clippy::indexing_slicing",
       "expression": "[\"GAPS\", \"ATTACK\", \"READBACK\"][rotation\n        .iter()\n        .position(|n| n == nick)\n        .expect(\"participant\")\n        % 3]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "rewritten",
+      "reason": "PRD freeze/lens/readback return typed StoreError for malformed proposal arrays, missing rotation members and zero milestone counts."
     },
     {
       "file": "crates/squad-core/src/orchestrator/bass_ackwards_prd.rs",
       "line": 94,
       "lint": "clippy::expect_used",
       "expression": "rotation\n        .iter()\n        .position(|n| n == nick)\n        .expect(\"participant\")",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "rewritten",
+      "reason": "PRD freeze/lens/readback return typed StoreError for malformed proposal arrays, missing rotation members and zero milestone counts."
     },
     {
       "file": "crates/squad-core/src/orchestrator/bass_ackwards_prd.rs",
       "line": 101,
       "lint": "clippy::expect_used",
       "expression": "rotation\n        .iter()\n        .position(|n| n == nick)\n        .expect(\"participant\")",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "rewritten",
+      "reason": "PRD freeze/lens/readback return typed StoreError for malformed proposal arrays, missing rotation members and zero milestone counts."
     },
     {
       "file": "crates/squad-core/src/orchestrator/bass_ackwards_prd.rs",
@@ -8308,8 +8308,8 @@
       "line": 74,
       "lint": "clippy::expect_used",
       "expression": "Text::new(text).expect(\"nonempty error\")",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "rewritten",
+      "reason": "Error/status payloads use Text::diagnostic, which guarantees a visible nonempty fallback for omitted provider diagnostics while ordinary Text validation remains strict."
     },
     {
       "file": "crates/squad-core/src/router/mod.rs",
@@ -12748,8 +12748,8 @@
       "line": 127,
       "lint": "clippy::expect_used",
       "expression": "(2..)\n                .map(|i| format!(\"{base}{i}\"))\n                .find(|n| valid(n) && !taken.contains(n))\n                .expect(\"numbered nick\")",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "rewritten",
+      "reason": "Nickname generation truncates an ASCII prefix for suffix headroom and uses a finite usize range with len+1 distinct candidates; hostile long/numeric model names cannot cause an unbounded invalid-name search."
     },
     {
       "file": "crates/squad-cli/src/catalog.rs",
@@ -12764,456 +12764,456 @@
       "line": 211,
       "lint": "clippy::expect_used",
       "expression": "retry.as_object_mut().expect(\"arguments\")",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 217,
       "lint": "clippy::expect_used",
       "expression": "text.as_object_mut().expect(\"arguments\")",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 219,
       "lint": "clippy::expect_used",
       "expression": "file.as_object_mut().expect(\"arguments\")",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 230,
       "lint": "clippy::indexing_slicing",
       "expression": "retry[\"rounds\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 415,
       "lint": "clippy::expect_used",
       "expression": "id.to_string().parse().expect(\"UUID\")",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "rewritten",
+      "reason": "Forge report skipped/warnings shapes now produce typed BackendError; UUID conversion uses MessageId::from_event."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 563,
       "lint": "clippy::indexing_slicing",
       "expression": "s[\"state\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 586,
       "lint": "clippy::indexing_slicing",
       "expression": "s[\"state\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 606,
       "lint": "clippy::indexing_slicing",
       "expression": "output[\"status\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 609,
       "lint": "clippy::indexing_slicing",
       "expression": "output[\"summary\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 619,
       "lint": "clippy::indexing_slicing",
       "expression": "output[\"cost\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 620,
       "lint": "clippy::indexing_slicing",
       "expression": "output[\"max_usd\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 621,
       "lint": "clippy::indexing_slicing",
       "expression": "output[\"worst_case_usd\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 622,
       "lint": "clippy::indexing_slicing",
       "expression": "output[\"contest_id\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 623,
       "lint": "clippy::indexing_slicing",
       "expression": "output[\"options\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 667,
       "lint": "clippy::indexing_slicing",
       "expression": "output[\"report_path\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 668,
       "lint": "clippy::indexing_slicing",
       "expression": "output[\"options\"][0][\"call\"][\"arguments\"][\"path\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 668,
       "lint": "clippy::indexing_slicing",
       "expression": "output[\"options\"][0][\"call\"][\"arguments\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 668,
       "lint": "clippy::indexing_slicing",
       "expression": "output[\"options\"][0][\"call\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 668,
       "lint": "clippy::indexing_slicing",
       "expression": "output[\"options\"][0]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 668,
       "lint": "clippy::indexing_slicing",
       "expression": "output[\"options\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 670,
       "lint": "clippy::indexing_slicing",
       "expression": "output[\"options\"][0][\"call\"][\"arguments\"][\"members\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 670,
       "lint": "clippy::indexing_slicing",
       "expression": "output[\"options\"][0][\"call\"][\"arguments\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 670,
       "lint": "clippy::indexing_slicing",
       "expression": "output[\"options\"][0][\"call\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 670,
       "lint": "clippy::indexing_slicing",
       "expression": "output[\"options\"][0]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 670,
       "lint": "clippy::indexing_slicing",
       "expression": "output[\"options\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 675,
       "lint": "clippy::indexing_slicing",
       "expression": "output[\"options\"][0][\"call\"][\"arguments\"][\"rounds\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 675,
       "lint": "clippy::indexing_slicing",
       "expression": "output[\"options\"][0][\"call\"][\"arguments\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 675,
       "lint": "clippy::indexing_slicing",
       "expression": "output[\"options\"][0][\"call\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 675,
       "lint": "clippy::indexing_slicing",
       "expression": "output[\"options\"][0]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 675,
       "lint": "clippy::indexing_slicing",
       "expression": "output[\"options\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 678,
       "lint": "clippy::indexing_slicing",
       "expression": "output[\"options\"][0][\"call\"][\"arguments\"][\"focus\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 678,
       "lint": "clippy::indexing_slicing",
       "expression": "output[\"options\"][0][\"call\"][\"arguments\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 678,
       "lint": "clippy::indexing_slicing",
       "expression": "output[\"options\"][0][\"call\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 678,
       "lint": "clippy::indexing_slicing",
       "expression": "output[\"options\"][0]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 678,
       "lint": "clippy::indexing_slicing",
       "expression": "output[\"options\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 705,
       "lint": "clippy::indexing_slicing",
       "expression": "value[\"contestId\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 744,
       "lint": "clippy::indexing_slicing",
       "expression": "out[\"report\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 745,
       "lint": "clippy::indexing_slicing",
       "expression": "body[\"revision\"][\"plan\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 745,
       "lint": "clippy::indexing_slicing",
       "expression": "out[\"revised_plan\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 746,
       "lint": "clippy::indexing_slicing",
       "expression": "out[\"warnings\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 755,
       "lint": "clippy::indexing_slicing",
       "expression": "out[\"findings\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 758,
       "lint": "clippy::indexing_slicing",
       "expression": "out[\"report\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 759,
       "lint": "clippy::indexing_slicing",
       "expression": "f[\"finding\"][\"sourceVectorIds\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 759,
       "lint": "clippy::indexing_slicing",
       "expression": "out[\"findings\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 760,
       "lint": "clippy::indexing_slicing",
       "expression": "out[\"warnings\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 774,
       "lint": "clippy::indexing_slicing",
       "expression": "out[\"report\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 775,
       "lint": "clippy::indexing_slicing",
       "expression": "out[\"champion_answer\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 776,
       "lint": "clippy::indexing_slicing",
       "expression": "out[\"warnings\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 782,
       "lint": "clippy::indexing_slicing",
       "expression": "out[\"champion\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 783,
       "lint": "clippy::indexing_slicing",
       "expression": "out[\"placements\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 789,
       "lint": "clippy::indexing_slicing",
       "expression": "out[\"entries\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 793,
       "lint": "clippy::indexing_slicing",
       "expression": "out[\"entries\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 798,
       "lint": "clippy::indexing_slicing",
       "expression": "out[\"revised_plan\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 801,
       "lint": "clippy::indexing_slicing",
       "expression": "out[\"cross_examination\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 807,
       "lint": "clippy::unwrap_used",
       "expression": "out[\"warnings\"].as_array_mut().unwrap()",
-      "status": "safe",
-      "reason": "warnings is initialized as an array here and only appended to."
+      "status": "rewritten",
+      "reason": "Forge report skipped/warnings shapes now produce typed BackendError; UUID conversion uses MessageId::from_event."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 807,
       "lint": "clippy::indexing_slicing",
       "expression": "out[\"warnings\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 823,
       "lint": "clippy::indexing_slicing",
       "expression": "out[\"entries\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
@@ -13228,88 +13228,88 @@
       "line": 823,
       "lint": "clippy::indexing_slicing",
       "expression": "out[\"champion_answer\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 840,
       "lint": "clippy::indexing_slicing",
       "expression": "s[\"state\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 840,
       "lint": "clippy::indexing_slicing",
       "expression": "out[\"status\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 841,
       "lint": "clippy::indexing_slicing",
       "expression": "s[\"terminalReason\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 841,
       "lint": "clippy::indexing_slicing",
       "expression": "out[\"terminal_reason\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 843,
       "lint": "clippy::indexing_slicing",
       "expression": "out[\"status\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 844,
       "lint": "clippy::indexing_slicing",
       "expression": "out[\"warnings\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 845,
       "lint": "clippy::indexing_slicing",
       "expression": "out[\"report\"][\"unruled\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 845,
       "lint": "clippy::indexing_slicing",
       "expression": "out[\"report\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 847,
       "lint": "clippy::indexing_slicing",
       "expression": "out[\"status\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
       "line": 849,
       "lint": "clippy::indexing_slicing",
       "expression": "out[\"status\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
@@ -13324,8 +13324,8 @@
       "line": 855,
       "lint": "clippy::indexing_slicing",
       "expression": "out[\"findings\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend/modes.rs",
@@ -13340,8 +13340,8 @@
       "line": 860,
       "lint": "clippy::indexing_slicing",
       "expression": "out[\"summary\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Source review: roots and finding objects are locally constructed; options is replaced with a fixed nonempty literal before indexing; ModeArgs serializes as an object. Saved fields are read-only Value indexing returning null for wrong/missing shapes. Inline comments document these invariants."
     },
     {
       "file": "crates/squad-cli/src/mcp/backend.rs",

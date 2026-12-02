@@ -998,3 +998,78 @@ proptest::proptest! {
         }
     }
 }
+
+#[test]
+fn incomplete_saved_acceptance_records_return_a_parse_error() {
+    use squad_protocol::{parser::*, *};
+    let cell = CellId::new();
+    let base = RecordSummary {
+        event_id: EventId::new(),
+        message_id: None,
+        seq: Cursor::new(1).unwrap(),
+        kind: "crosscheck.state".parse().unwrap(),
+        author: Actor::System,
+        recipients: vec![Recipient::Me],
+        content: r#"{"state":"COMPLETE"}"#.into(),
+        in_reply_to_message_id: None,
+        contest_id: Some(ContestId::new()),
+        case_id: None,
+        plan_event_id: Some(EventId::new()),
+        grid_event_id: Some(EventId::new()),
+        cell_ids: vec![cell],
+        state_version: Some(1),
+        superseded: false,
+        eligible: true,
+    };
+    for missing in 0..4 {
+        let mut record = base.clone();
+        match missing {
+            0 => record.contest_id = None,
+            1 => record.state_version = None,
+            2 => record.plan_event_id = None,
+            _ => record.grid_event_id = None,
+        }
+        let context = ParseContext {
+            records: vec![record],
+            ..Default::default()
+        };
+        let result = std::panic::catch_unwind(|| {
+            Request::from_parsed_with_context(
+                EventId::new(),
+                ParsedInput::Slash {
+                    raw: "/accept cell -- reviewed".into(),
+                    action: SlashAction::Accept {
+                        cell_ids: vec![cell],
+                        reason: "reviewed".into(),
+                    },
+                },
+                &SubmissionMeta::default(),
+                &context,
+                false,
+            )
+        })
+        .expect("a damaged saved acceptance target must not panic");
+        assert!(!result.unwrap_err().message.is_empty());
+    }
+}
+
+#[test]
+fn tune_work_names_reject_unrelated_saved_kinds() {
+    use squad_protocol::{WorkKind, tune::*};
+    assert!(
+        try_work_name(&WorkKind::Reply)
+            .unwrap_err()
+            .message
+            .contains("Tune")
+    );
+    assert_eq!(work_name(&WorkKind::Reply), "tune.invalid");
+    for kind in [
+        WorkKind::TuneCases,
+        WorkKind::TuneFreeze,
+        WorkKind::TuneScore,
+        WorkKind::TuneMutate,
+        WorkKind::TuneExecute,
+    ] {
+        assert!(try_work_name(&kind).unwrap().starts_with("tune."));
+    }
+}

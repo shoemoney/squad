@@ -269,8 +269,8 @@ pub fn admit(
             estimated_usd: priced.estimated_usd,
             reserved_usd: reserved as f64 / 1e6,
             remaining_usd: (max
-                - squad_store::accounting::daily(tx, &day)?.spent_micros
-                - squad_store::accounting::daily(tx, &day)?.reserved_micros)
+                .saturating_sub(squad_store::accounting::daily(tx, &day)?.spent_micros)
+                .saturating_sub(squad_store::accounting::daily(tx, &day)?.reserved_micros))
                 as f64
                 / 1e6,
             model_calls: calls,

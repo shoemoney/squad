@@ -75,6 +75,10 @@ fn oversized_identity_patterns_withhold_text_instead_of_panicking() {
         squad_core::orchestrator::blind::redact("private source", &tokens),
         "[redacted]"
     );
+    assert_eq!(
+        squad_core::orchestrator::crosscheck_redaction::redact("private source", &tokens),
+        "[redacted]"
+    );
 }
 
 proptest::proptest! {
@@ -118,4 +122,85 @@ proptest::proptest! {
             proptest::prop_assert_eq!(pending.answers,before);
         }
     }
+}
+
+#[test]
+fn damaged_prd_replay_returns_errors() {
+    use squad_core::orchestrator::bass_ackwards_prd as prd;
+    use squad_protocol::bass_ackwards_prd::*;
+    let nick = "a".parse().unwrap();
+    assert!(prd::lens(&[], &nick).is_err());
+    assert!(prd::readback(&[], &nick, 1).is_err());
+    assert!(prd::readback(std::slice::from_ref(&nick), &nick, 0).is_err());
+    let grouping = BassAckwardsPrdGrouping { groups: vec![] };
+    for value in [
+        serde_json::Value::Null,
+        serde_json::json!({}),
+        serde_json::json!("bad"),
+    ] {
+        assert!(
+            prd::freeze(&grouping, &value)
+                .unwrap_err()
+                .to_string()
+                .contains("bass_ackwards_prd")
+        );
+    }
+}
+
+#[test]
+fn reordered_export_headings_preserve_evidence_without_panicking() {
+    use squad_core::export::result::{ResultMeta, render};
+    use squad_protocol::ContestKind::*;
+    let examples = [
+        (Forecast, "# forecast.frame\n\nPooled probability: 50%\n"),
+        (
+            Decide,
+            "# Committed proposals and tally inputs\n\nWinner: A\n",
+        ),
+        (
+            Trace,
+            "# Numbered source packet\n\nevidence\n\n# BRIEF\n\nclaim\n",
+        ),
+        (BassAckwardsPrd, "# Appendix\n\nevidence\n"),
+    ];
+    for (kind, text) in examples {
+        let rendered = render(text, kind, &ResultMeta::default());
+        assert!(!rendered.is_empty());
+        assert!(
+            rendered.contains("evidence")
+                || rendered.contains("Winner")
+                || rendered.contains("Pooled")
+        );
+    }
+}
+
+proptest::proptest! {
+    #[test]
+    fn malformed_exports_and_unicode_never_panic(
+        headings in proptest::collection::vec(proptest::sample::select(vec![
+            "BRIEF", "Numbered source packet", "Appendix", "Full contest record",
+            "forecast.frame", "Committed proposals and tally inputs", "PLAYBOOK",
+            "Claim ledger", "Diagnostic tree", "Survey claim map", "Ballot label maps",
+        ]), 0..10),
+        body in ".{0,128}",
+    ) {
+        use squad_protocol::ContestKind::*;
+        let text = headings.iter().map(|h| format!("# {h}\n\n{body}\n\n")).collect::<String>();
+        for kind in [Tune,BassAckwardsPrd,Forge,Forecast,Decide,Negotiate,BlowItUp,NegativeNancy,
+                     Readback,Debugging,Trace,Rank,Debate,Tournament,Grill,Census,Crosscheck,Survey,Probe] {
+            let rendered = squad_core::export::result::render(&text,kind,&Default::default());
+            proptest::prop_assert!(!rendered.is_empty());
+        }
+    }
+}
+
+#[test]
+fn empty_error_messages_still_reach_the_failure_payload() {
+    for message in ["", " ", "\n\t", "Provider refused"] {
+        let payload =
+            squad_core::router::error(squad_protocol::ErrorCode::INVALID_REFERENCE, message);
+        assert!(!payload.text.as_str().trim().is_empty());
+        assert!(payload.recovery.is_some());
+    }
+    assert!(squad_protocol::Text::new("").is_err());
 }
