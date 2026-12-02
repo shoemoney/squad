@@ -1,0 +1,53 @@
+{
+  "fps": 10,
+  "raw_frame_count": 140,
+  "output_frame_count": 140,
+  "anchors": {
+    "free-scan": {
+      "raw_frame": 23,
+      "tape_line": 36,
+      "match_error": 0.21022727272727273,
+      "key_moment": true,
+      "output_frame": 23
+    },
+    "picker": {
+      "raw_frame": 68,
+      "tape_line": 42,
+      "match_error": 0.4585137085137085,
+      "key_moment": true,
+      "output_frame": 78
+    },
+    "room-open": {
+      "raw_frame": 118,
+      "tape_line": 47,
+      "match_error": 0.297979797979798,
+      "key_moment": true,
+      "output_frame": 118
+    }
+  },
+  "cuts": [],
+  "zooms": [
+    {
+      "moment": "picker",
+      "box": [
+        15,
+        75,
+        700,
+        445
+      ],
+      "seconds": 3.6,
+      "start": 6.8,
+      "end": 10.4
+    }
+  ],
+  "badges": [
+    {
+      "moment": "room-open",
+      "text": "Enter",
+      "seconds": 1,
+      "start": 11.8,
+      "end": 12.8
+    }
+  ],
+  "camera": "0.4 s cosine ease in/out; no retiming; caption composed after zoom"
+}

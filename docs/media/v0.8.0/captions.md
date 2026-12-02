@@ -12,7 +12,7 @@ Each caption identifies its recording round. Round-three clips use integration 6
 
 - **themes:** Round 3. Squad v0.8.0, offline fixture, 2026-12-02, integration 6b9cbadf. Five themes each preview for about 1.5 seconds over the populated live room; keep GitHub Dark. The camera closes in on the resulting room. Enter keep / Esc restore is labelled. No removed waits. No playback acceleration.
 
-- **first-run:** Round 2. Squad v0.8.0, offline fixture, 2026-12-02. No key → three-step wizard → free scan → answered free models, unchecked paid rows and a free judge → Enter Save and open → ready room. No picker backtracking. This build shows catalog order rather than a separate proven-model ranking. Enter badges mark key transitions. No cuts.
+- **first-run:** Round 3. Squad v0.8.0, offline fixture, 2026-12-02, integration 6b9cbadf. No key → three-step wizard → free scan → four-second answered-free picker → Enter opens the room, held for two seconds. The picker receives a labelled close-up. No removed waits. No playback acceleration.
 
 - **mcp:** Round 2. Squad v0.8.0, offline fixture, 2026-12-02. A shell client starts with its command ready, calls `squad_negative_nancy` over MCP stdio with `rounds: 2`, streams actual round/member progress, and prints both returned finding titles and evidence plus the revised plan. It copies the actual saved report to `job-queue-review.md` and visibly reads a wrapped excerpt. No UUID filename as the payoff, no cuts.
 
