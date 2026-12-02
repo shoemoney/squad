@@ -124,6 +124,8 @@ pub fn attempt_limit(kind: &crate::WorkKind) -> u8 {
     }
     match kind {
         WorkKind::JudgeRound => ROUND_JUDGE_ATTEMPTS,
+        WorkKind::JudgeTournament => TOURNAMENT_JUDGE_ATTEMPTS,
+        WorkKind::CensusMerge | WorkKind::CensusFinal => FINAL_JUDGE_ATTEMPTS,
         WorkKind::Judge
         | WorkKind::CrosscheckGoal
         | WorkKind::CrosscheckNormalize
