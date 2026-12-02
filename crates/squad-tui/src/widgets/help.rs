@@ -253,7 +253,7 @@ impl HelpState {
         }
         if routed == HelpContext::ReadinessGate && app.readiness_admission.pending.is_some() {
             let admission = &app.readiness_admission;
-            let mut lines = vec!["Choose how to continue this contest. Opening help does not send it. Close help to use the options; Ctrl+C exits.".to_owned()];
+            let mut lines = vec!["Choose how to continue this contest. Opening help does not send it. Close help to use the options; Ctrl+C cancels work; idle Ctrl+C quits.".to_owned()];
             for name in &admission.members {
                 let cause = app
                     .session
@@ -294,11 +294,11 @@ impl HelpState {
         {
             let mut lines = vec![if let Some(action) = app.now_what.confirmation {
                 format!(
-                    "Approve the next step: {}. Enter chooses the highlighted option; q/Esc goes back; Ctrl+C exits.",
+                    "Approve the next step: {}. Enter chooses the highlighted option; q/Esc goes back; Ctrl+C cancels work; idle Ctrl+C quits.",
                     help::menus::action_label(action)
                 )
             } else {
-                "Choose your next step. Enter chooses the highlighted option; Esc leaves the result; Ctrl+C exits.".into()
+                "Choose your next step. Enter chooses the highlighted option; Esc leaves the result; Ctrl+C cancels work; idle Ctrl+C quits.".into()
             }];
             if let Some(result) = &app.now_what.result {
                 use crate::session::LifecycleStatus;
