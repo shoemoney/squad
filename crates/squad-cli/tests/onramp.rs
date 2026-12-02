@@ -1667,7 +1667,16 @@ fn two_model_warning_counts_concrete_models_instead_of_alias_rows() {
 
 #[test]
 fn paid_scan_picker_refuses_a_thirteenth_tick_with_an_explanation() {
-    let candidates = squad_protocol::roster::picker_candidates();
+    let candidates = (0..13)
+        .map(|i| squad_protocol::roster::PickerCandidate {
+            id: format!("fixture/limit-{i}"),
+            nick: format!("member{i}"),
+            free: i < 4,
+            note: None,
+            order: i,
+            hidden: false,
+        })
+        .collect::<Vec<_>>();
     let models = candidates
         .iter()
         .map(|c| PingResult {

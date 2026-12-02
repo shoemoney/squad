@@ -2107,12 +2107,14 @@ async fn help_setup_key_and_picker_restore_exact_input_and_selection() {
                 && screen.contains("need credits")
         });
         let before_move = pty.contents();
+        let initial = before_move.split_whitespace().collect::<Vec<_>>().join(" ");
+        assert!(initial.contains("> [x] super") && initial.contains("super OpenRouter ID:"));
         pty.send(b"\x1b[B");
         pty.wait_for("highlighted model", |screen| {
             let text = screen.split_whitespace().collect::<Vec<_>>().join(" ");
             screen != before_move
-                && text.contains("> [x] super")
-                && text.contains("super OpenRouter ID:")
+                && text.contains("> [x] ultra")
+                && text.contains("ultra OpenRouter ID:")
         });
         let before = pty.contents();
         let requests = server.ping_requests().len();
