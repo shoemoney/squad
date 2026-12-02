@@ -1142,3 +1142,21 @@ fn preflight_call_counts_saturate_at_integer_boundaries() {
         }
     }
 }
+
+#[test]
+fn survey_counts_saturate_using_wide_arithmetic() {
+    for members in [0, 1, 12, u32::MAX as usize, usize::MAX] {
+        for collect in [false, true] {
+            let m = members as u128;
+            let q = u128::from(collect);
+            let expected = (
+                u32::try_from(q * m + 2 * m + 2).unwrap_or(u32::MAX),
+                u32::try_from(2 * q * m + 4 * m + 6).unwrap_or(u32::MAX),
+            );
+            assert_eq!(
+                squad_protocol::SurveyPreflight::counts(members, collect),
+                expected
+            );
+        }
+    }
+}

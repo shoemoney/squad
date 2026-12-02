@@ -44,7 +44,8 @@ async fn presence(
                     nick: nick.clone(),
                     status: status.clone(),
                     work_id,
-                    queue_depth: depth as u32,
+                    queue_depth: u32::try_from(depth.min(constants::AGENT_QUEUE_DEPTH))
+                        .unwrap_or(u32::MAX),
                     error_code: (status == PresenceStatus::Error)
                         .then_some(ErrorCode::PROVIDER_ERROR),
                     observed_at: chrono::Utc::now(),
