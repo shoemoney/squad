@@ -790,7 +790,7 @@ fn leaving_a_result_waits_for_presence_then_returns_with_the_draft_intact() {
 }
 
 #[test]
-fn startup_shows_catalog_price_before_enter_and_keeps_normal_admission() {
+fn startup_defers_paid_prices_until_material_admission() {
     for free in [false, true] {
         let mut app = app();
         let mut selected = model();
@@ -817,7 +817,7 @@ fn startup_shows_catalog_price_before_enter_and_keeps_normal_admission() {
             text.contains(if free {
                 "Who takes part in tournament? · free"
             } else {
-                "Who takes part in tournament? · up to $"
+                "Who takes part in tournament? · priced when you start"
             }),
             "{text}"
         );

@@ -74,20 +74,22 @@ pub fn resolve(
     // Manual retry must also leave a member whose Patch just exhausted repair.
     if source.mode == FollowupMode::Patch {
         let failed: Option<String> = db.query_row(
-            "SELECT target FROM work WHERE status='failed' AND trigger_event_id IN (SELECT id FROM events WHERE kind='user.message') AND json_extract(scheduling_meta,'$.patchValidation') IS NOT NULL ORDER BY rowid DESC LIMIT 1",
-            [], |r| r.get(0),
-        ).optional()?;
+            "SELECT CASE WHEN status='failed' THEN target END FROM work WHERE json_extract(scheduling_meta,'$.patchValidation') IS NOT NULL ORDER BY rowid DESC LIMIT 1",
+            [], |r| r.get::<_, Option<String>>(0),
+        ).optional()?.flatten();
         if source
             .leader
             .as_ref()
             .is_some_and(|n| failed.as_deref() == Some(n.as_str()))
         {
-            if let Some(next) = source
-                .participants
+            if let Some(next) = roster
                 .iter()
                 .find(|n| failed.as_deref() != Some(n.as_str()))
             {
                 source.leader = Some(next.clone());
+                if !source.participants.contains(next) {
+                    source.participants.push(next.clone());
+                }
             }
         }
     }

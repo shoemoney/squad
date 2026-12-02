@@ -45,6 +45,14 @@ impl Respond for Answers {
                     .collect::<Vec<_>>();
                 groups.push(json!({"text":items[0]["test"],"sourceRefs":items.iter().map(|i|i["ref"].clone()).collect::<Vec<_>>()}));
             }
+            if scenario_no_consensus(&d) {
+                groups = d["items"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|item| json!({"text":item["test"],"sourceRefs":[item["ref"]]}))
+                    .collect();
+            }
             json!({"groups":groups})
         } else if schema.get("nodes").is_some() {
             fixtures::tree()
@@ -117,4 +125,11 @@ impl Default for Answers {
     fn default() -> Self {
         Self
     }
+}
+
+fn scenario_no_consensus(d: &Value) -> bool {
+    d["endResult"]
+        .as_str()
+        .unwrap_or("")
+        .contains("NO_CONSENSUS")
 }

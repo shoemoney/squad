@@ -48,7 +48,7 @@ pub fn save_file(router: &mut crate::router::Router, contest: ContestId) -> Resu
         .store
         .call(move |db| store::get::<BassAckwardsPrdDocument>(db, contest, "document"))?;
     let filename = format!(
-        "prd-{}-{contest}.md",
+        "{}-{contest}-prd.md",
         crate::orchestrator::bass_ackwards_prd::slug(&doc.title)
     );
     let write = crate::export::write_export_file(

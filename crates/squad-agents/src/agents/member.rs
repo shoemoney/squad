@@ -188,7 +188,7 @@ impl WorkExecutor for MemberExecutor {
                                     continue;
                                 }
                                 if patch_cut_off {
-                                    return failed_with(context, &grant, ErrorCode::MODE_INVALID_OUTPUT, Some(&TransportError::EmptyResponse("The answer was cut off".into()))).await;
+                                    return failed_detail(context, &grant, ErrorCode::MODE_INVALID_OUTPUT, None, Some("The answer was cut off, including after a request for a shorter patch. Try another member, review the saved plan, or leave.")).await;
                                 }
                                 return failed(context,&grant,ErrorCode::MODE_INVALID_OUTPUT).await;
                             }
