@@ -1,0 +1,387 @@
+{"time": 1796026068.8065925, "start": "auth-401", "session": "r2024043", "root": "/var/tmp/ux5-recover-6q1sg0f3", "provider": 2024043, "size": [80, 24]}
+{"time": 1796026068.8112347, "session": "r2024043", "capture": "auth-401--start"}
+{"time": 1796026068.8130226, "session": "r2024043", "text": "@member0 @member1 Why test software?"}
+{"time": 1796026068.8151457, "session": "r2024043", "keys": ["Enter"]}
+{"time": 1796026069.4200258, "session": "r2024043", "capture": "auth-401--working"}
+{"time": 1796026075.957604, "start": "slow", "session": "r2024787", "root": "/var/tmp/ux5-recover-fazy1cmr", "provider": 2024787, "size": [80, 24]}
+{"time": 1796026075.959957, "session": "r2024787", "text": "@member0 @member1 Why test software?"}
+{"time": 1796026075.9618297, "session": "r2024787", "keys": ["Enter"]}
+{"time": 1796026077.1369035, "start": "slow", "session": "r2024945", "root": "/var/tmp/ux5-recover-jcw7eumd", "provider": 2024945, "size": [140, 42]}
+{"time": 1796026077.139315, "session": "r2024945", "text": "@all $debate Compare designs @judge"}
+{"time": 1796026077.1411202, "session": "r2024945", "keys": ["Enter"]}
+{"time": 1796026078.4250169, "session": "r2024043", "capture": "auth-401--settled"}
+{"time": 1796026078.4269629, "session": "r2024043", "keys": ["F6", "Home"]}
+{"time": 1796026078.7318296, "session": "r2024043", "capture": "auth-401--selected"}
+{"time": 1796026078.733714, "session": "r2024043", "keys": ["t"]}
+{"time": 1796026078.93815, "session": "r2024043", "capture": "auth-401--retrying"}
+{"time": 1796026080.1475859, "session": "r2024945", "capture": "network--before"}
+{"time": 1796026080.1546419, "network": "private loopback down"}
+{"time": 1796026080.4686232, "session": "r2024787", "capture": "signal-SIGINT--before"}
+{"time": 1796026080.4931614, "signal": "SIGINT", "pid": 2024832, "root": "/var/tmp/ux5-recover-fazy1cmr"}
+{"time": 1796026082.5001924, "session": "r2024787", "capture": "signal-SIGINT--exit"}
+{"time": 1796026083.9447138, "session": "r2024043", "capture": "auth-401--retried"}
+{"time": 1796026086.005962, "start": "rate-429", "session": "r2026408", "root": "/var/tmp/ux5-recover-162c_68c", "provider": 2026408, "size": [80, 24]}
+{"time": 1796026086.0114799, "session": "r2026408", "capture": "rate-429--start"}
+{"time": 1796026086.0135803, "session": "r2026408", "text": "@member0 @member1 Why test software?"}
+{"time": 1796026086.0163522, "session": "r2026408", "keys": ["Enter"]}
+{"time": 1796026086.635251, "session": "r2026408", "capture": "rate-429--working"}
+{"time": 1796026092.1596718, "session": "r2024945", "capture": "network--down"}
+{"time": 1796026092.1656876, "network": "private loopback restored"}
+{"time": 1796026095.6399727, "session": "r2026408", "capture": "rate-429--settled"}
+{"time": 1796026096.4935608, "start": "fail-once-500", "session": "r2028845", "root": "/var/tmp/ux5-recover-vzmzihio", "provider": 2028845, "size": [80, 24]}
+{"time": 1796026096.5168753, "session": "r2024787", "capture": "signal-SIGINT--resumed"}
+{"time": 1796026096.5190732, "session": "r2024787", "text": "@member0 hello after restart"}
+{"time": 1796026096.5213559, "session": "r2024787", "keys": ["Enter"]}
+{"time": 1796026097.700111, "start": "server-500", "session": "r2029088", "root": "/var/tmp/ux5-recover-2u8znrnb", "provider": 2029088, "size": [80, 24]}
+{"time": 1796026097.7058406, "session": "r2029088", "capture": "server-500--start"}
+{"time": 1796026097.7083662, "session": "r2029088", "text": "@member0 @member1 Why test software?"}
+{"time": 1796026097.710745, "session": "r2029088", "keys": ["Enter"]}
+{"time": 1796026098.3163407, "session": "r2029088", "capture": "server-500--working"}
+{"time": 1796026099.5007246, "window": "46137356", "xterm_pid": 2029309}
+{"time": 1796026099.740392, "window": "46137356", "xdotool_type": "@member0 @member1 Why test software?"}
+{"time": 1796026099.754683, "window": "46137356", "xdotool_keys": ["Return"]}
+{"time": 1796026107.2600691, "session": "r2028845", "capture": "terminal--failed"}
+{"time": 1796026107.3043067, "window": "46137356", "xdotool_keys": ["F6", "Home"]}
+{"time": 1796026107.3214333, "session": "r2029088", "capture": "server-500--settled"}
+{"time": 1796026107.8090677, "session": "r2028845", "capture": "terminal--selected"}
+{"time": 1796026107.8227727, "window": "46137356", "xdotool_keys": ["t"]}
+{"time": 1796026108.3276947, "session": "r2028845", "capture": "terminal--retrying"}
+{"time": 1796026108.5261972, "session": "r2024787", "capture": "signal-SIGINT--next-request"}
+{"time": 1796026109.384528, "start": "partial-stream", "session": "r2030259", "root": "/var/tmp/ux5-recover-umegy1hu", "provider": 2030259, "size": [80, 24]}
+{"time": 1796026109.3897882, "session": "r2030259", "capture": "partial-stream--start"}
+{"time": 1796026109.391862, "session": "r2030259", "text": "@member0 @member1 Why test software?"}
+{"time": 1796026109.3937385, "session": "r2030259", "keys": ["Enter"]}
+{"time": 1796026109.9984784, "session": "r2030259", "capture": "partial-stream--working"}
+{"time": 1796026110.586248, "start": "slow", "session": "r2030414", "root": "/var/tmp/ux5-recover-uxqz_rb5", "provider": 2030414, "size": [80, 24]}
+{"time": 1796026110.5894248, "session": "r2030414", "text": "@member0 @member1 Why test software?"}
+{"time": 1796026110.5917282, "session": "r2030414", "keys": ["Enter"]}
+{"time": 1796026113.3332102, "session": "r2028845", "capture": "terminal--retried"}
+{"time": 1796026115.0976877, "session": "r2030414", "capture": "signal-SIGTERM--before"}
+{"time": 1796026115.1208167, "signal": "SIGTERM", "pid": 2030459, "root": "/var/tmp/ux5-recover-uxqz_rb5"}
+{"time": 1796026117.1257753, "session": "r2030414", "capture": "signal-SIGTERM--exit"}
+{"time": 1796026117.19147, "session": "r2024945", "capture": "network--restored"}
+{"time": 1796026117.1932125, "session": "r2024945", "text": "/stop"}
+{"time": 1796026117.1949308, "session": "r2024945", "keys": ["Enter"]}
+{"time": 1796026119.0043452, "session": "r2030259", "capture": "partial-stream--settled"}
+{"time": 1796026119.007353, "session": "r2030259", "keys": ["F6", "Home"]}
+{"time": 1796026119.200089, "session": "r2024945", "capture": "network--stop"}
+{"time": 1796026119.2018127, "session": "r2024945", "text": "@member0 after network restored"}
+{"time": 1796026119.2035134, "session": "r2024945", "keys": ["Enter"]}
+{"time": 1796026119.311804, "session": "r2030259", "capture": "partial-stream--selected"}
+{"time": 1796026119.3136199, "session": "r2030259", "keys": ["t"]}
+{"time": 1796026119.5181644, "session": "r2030259", "capture": "partial-stream--retrying"}
+{"time": 1796026124.5272512, "session": "r2030259", "capture": "partial-stream--retried"}
+{"time": 1796026125.212158, "session": "r2024945", "capture": "network--next"}
+{"time": 1796026126.598134, "start": "one-member-offline", "session": "r2032274", "root": "/var/tmp/ux5-recover-e61i4_o2", "provider": 2032274, "size": [80, 24]}
+{"time": 1796026126.602963, "session": "r2032274", "capture": "one-member-offline--start"}
+{"time": 1796026126.6048703, "session": "r2032274", "text": "@member0 @member1 Why test software?"}
+{"time": 1796026126.606724, "session": "r2032274", "keys": ["Enter"]}
+{"time": 1796026127.2144194, "session": "r2032274", "capture": "one-member-offline--working"}
+{"time": 1796026127.282377, "start": "happy", "session": "r2032602", "root": "/var/tmp/ux5-recover-c8q57kau", "provider": 2032602, "size": [140, 42]}
+{"time": 1796026127.286933, "session": "r2032602", "keys": ["C-c"]}
+{"time": 1796026131.1382818, "session": "r2030414", "capture": "signal-SIGTERM--resumed"}
+{"time": 1796026131.1403992, "session": "r2030414", "text": "@member0 hello after restart"}
+{"time": 1796026131.1422176, "session": "r2030414", "keys": ["Enter"]}
+{"time": 1796026131.2483115, "start": "fail-once-500", "session": "r2033865", "root": "/var/tmp/ux5-recover-h2acb_cm", "provider": 2033865, "size": [80, 24]}
+{"time": 1796026131.308211, "session": "r2032602", "text": "@member0 before full disk"}
+{"time": 1796026131.3100572, "session": "r2032602", "keys": ["Enter"]}
+{"time": 1796026134.2604253, "window": "46137356", "xterm_pid": 2034213}
+{"time": 1796026134.4929707, "window": "46137356", "xdotool_type": "@member0 @member1 Why test software?"}
+{"time": 1796026134.507496, "window": "46137356", "xdotool_keys": ["Return"]}
+{"time": 1796026135.3162007, "session": "r2032602", "capture": "disk--before"}
+{"time": 1796026135.3195622, "full_disk": "[Errno 28] No space left on device"}
+{"time": 1796026136.2210073, "session": "r2032274", "capture": "one-member-offline--settled"}
+{"time": 1796026138.2844758, "start": "fail-once-429", "session": "r2034899", "root": "/var/tmp/ux5-recover-51cx9s0x", "provider": 2034899, "size": [80, 24]}
+{"time": 1796026138.2892118, "session": "r2034899", "capture": "fail-once-429--start"}
+{"time": 1796026138.2911177, "session": "r2034899", "text": "@member0 @member1 Why test software?"}
+{"time": 1796026138.2929761, "session": "r2034899", "keys": ["Enter"]}
+{"time": 1796026138.8972738, "session": "r2034899", "capture": "fail-once-429--working"}
+{"time": 1796026142.015635, "session": "r2033865", "capture": "terminal--failed"}
+{"time": 1796026142.0682015, "window": "46137356", "xdotool_keys": ["F6", "Up"]}
+{"time": 1796026142.5776398, "session": "r2033865", "capture": "terminal--selected"}
+{"time": 1796026142.5930824, "window": "46137356", "xdotool_keys": ["t"]}
+{"time": 1796026143.1253211, "session": "r2033865", "capture": "terminal--retrying"}
+{"time": 1796026143.147546, "session": "r2030414", "capture": "signal-SIGTERM--next-request"}
+{"time": 1796026145.2130268, "start": "slow", "session": "r2036383", "root": "/var/tmp/ux5-recover-_d3kyaxt", "provider": 2036383, "size": [80, 24]}
+{"time": 1796026145.2155504, "session": "r2036383", "text": "@member0 @member1 Why test software?"}
+{"time": 1796026145.2174082, "session": "r2036383", "keys": ["Enter"]}
+{"time": 1796026147.902163, "session": "r2034899", "capture": "fail-once-429--settled"}
+{"time": 1796026147.9040189, "session": "r2034899", "keys": ["F6", "Home"]}
+{"time": 1796026148.1307583, "session": "r2033865", "capture": "terminal--retried"}
+{"time": 1796026148.2085094, "session": "r2034899", "capture": "fail-once-429--selected"}
+{"time": 1796026148.210314, "session": "r2034899", "keys": ["t"]}
+{"time": 1796026148.4154546, "session": "r2034899", "capture": "fail-once-429--retrying"}
+{"time": 1796026149.721993, "session": "r2036383", "capture": "signal-SIGKILL--before"}
+{"time": 1796026149.7455058, "signal": "SIGKILL", "pid": 2036433, "root": "/var/tmp/ux5-recover-_d3kyaxt"}
+{"time": 1796026151.7513337, "session": "r2036383", "capture": "signal-SIGKILL--exit"}
+{"time": 1796026153.420942, "session": "r2034899", "capture": "fail-once-429--retried"}
+{"time": 1796026155.4810627, "start": "fail-once-500", "session": "r2038171", "root": "/var/tmp/ux5-recover-_gkjtiiu", "provider": 2038171, "size": [80, 24]}
+{"time": 1796026155.4867957, "session": "r2038171", "capture": "fail-once-500--start"}
+{"time": 1796026155.4890144, "session": "r2038171", "text": "@member0 @member1 Why test software?"}
+{"time": 1796026155.491142, "session": "r2038171", "keys": ["Enter"]}
+{"time": 1796026156.0959566, "session": "r2038171", "capture": "fail-once-500--working"}
+{"time": 1796026164.3980315, "start": "slow", "session": "r2040753", "root": "/var/tmp/ux5-recover-rlhos6hq", "provider": 2040753, "size": [140, 42]}
+{"time": 1796026164.4007382, "session": "r2040753", "text": "@all $debate Compare designs @judge"}
+{"time": 1796026164.4026098, "session": "r2040753", "keys": ["Enter"]}
+{"time": 1796026165.1011488, "session": "r2038171", "capture": "fail-once-500--settled"}
+{"time": 1796026165.1031601, "session": "r2038171", "keys": ["F6", "Home"]}
+{"time": 1796026165.4089937, "session": "r2038171", "capture": "fail-once-500--selected"}
+{"time": 1796026165.4110856, "session": "r2038171", "keys": ["t"]}
+{"time": 1796026165.616673, "session": "r2038171", "capture": "fail-once-500--retrying"}
+{"time": 1796026165.766061, "session": "r2036383", "capture": "signal-SIGKILL--resumed"}
+{"time": 1796026165.768329, "session": "r2036383", "text": "@member0 hello after restart"}
+{"time": 1796026165.7705276, "session": "r2036383", "keys": ["Enter"]}
+{"time": 1796026168.4056358, "session": "r2040753", "text": "@member0 @member1"}
+{"time": 1796026168.4080396, "session": "r2040753", "keys": ["Enter"]}
+{"time": 1796026168.9129672, "session": "r2040753", "capture": "network--before"}
+{"time": 1796026168.9188843, "network": "private loopback down"}
+{"time": 1796026170.621519, "session": "r2038171", "capture": "fail-once-500--retried"}
+{"time": 1796026172.682593, "start": "accounting-timeout", "session": "r2041964", "root": "/var/tmp/ux5-recover-s23vp390", "provider": 2041964, "size": [80, 24]}
+{"time": 1796026172.6872938, "session": "r2041964", "capture": "accounting-timeout--start"}
+{"time": 1796026172.6891603, "session": "r2041964", "text": "@member0 @member1 Why test software?"}
+{"time": 1796026172.690982, "session": "r2041964", "keys": ["Enter"]}
+{"time": 1796026173.2956216, "session": "r2041964", "capture": "accounting-timeout--working"}
+{"time": 1796026176.6177313, "start": "fail-once-429", "session": "r2042456", "root": "/var/tmp/ux5-recover-415x0mql", "provider": 2042456, "size": [80, 24]}
+{"time": 1796026176.6208289, "session": "r2042456", "text": "@member0 @member1 Why test software?"}
+{"time": 1796026176.6237204, "session": "r2042456", "keys": ["Enter"]}
+{"time": 1796026177.7761512, "session": "r2036383", "capture": "signal-SIGKILL--next-request"}
+{"time": 1796026179.8385024, "start": "slow", "session": "r2042743", "root": "/var/tmp/ux5-recover-mx53kgv5", "provider": 2042743, "size": [140, 42]}
+{"time": 1796026179.8410518, "session": "r2042743", "text": "@all $survey Why test software?"}
+{"time": 1796026179.84318, "session": "r2042743", "keys": ["Enter"]}
+{"time": 1796026180.9249194, "session": "r2040753", "capture": "network--down"}
+{"time": 1796026180.9310544, "network": "private loopback restored"}
+{"time": 1796026181.8504572, "session": "r2042743", "capture": "survey--progress"}
+{"time": 1796026181.8541617, "session": "r2042743", "resize": [20, 5]}
+{"time": 1796026181.8572118, "session": "r2042743", "resize": [180, 60]}
+{"time": 1796026181.8606172, "session": "r2042743", "resize": [40, 10]}
+{"time": 1796026181.8635054, "session": "r2042743", "resize": [80, 24]}
+{"time": 1796026181.86621, "session": "r2042743", "resize": [140, 42]}
+{"time": 1796026181.8688197, "session": "r2042743", "resize": [20, 5]}
+{"time": 1796026181.8715641, "session": "r2042743", "resize": [180, 60]}
+{"time": 1796026181.8745904, "session": "r2042743", "resize": [40, 10]}
+{"time": 1796026181.8772295, "session": "r2042743", "resize": [80, 24]}
+{"time": 1796026181.879803, "session": "r2042743", "resize": [140, 42]}
+{"time": 1796026181.882402, "session": "r2042743", "resize": [20, 5]}
+{"time": 1796026181.885082, "session": "r2042743", "resize": [180, 60]}
+{"time": 1796026181.887717, "session": "r2042743", "resize": [40, 10]}
+{"time": 1796026181.8903368, "session": "r2042743", "resize": [80, 24]}
+{"time": 1796026181.8929029, "session": "r2042743", "resize": [140, 42]}
+{"time": 1796026181.8953855, "session": "r2042743", "resize": [20, 5]}
+{"time": 1796026181.8978386, "session": "r2042743", "resize": [180, 60]}
+{"time": 1796026181.9002328, "session": "r2042743", "resize": [40, 10]}
+{"time": 1796026181.9026825, "session": "r2042743", "resize": [80, 24]}
+{"time": 1796026181.9052718, "session": "r2042743", "resize": [140, 42]}
+{"time": 1796026181.9077346, "session": "r2042743", "resize": [20, 5]}
+{"time": 1796026181.9096627, "session": "r2042743", "resize": [180, 60]}
+{"time": 1796026181.911488, "session": "r2042743", "resize": [40, 10]}
+{"time": 1796026181.913288, "session": "r2042743", "resize": [80, 24]}
+{"time": 1796026181.9150848, "session": "r2042743", "resize": [140, 42]}
+{"time": 1796026181.9168713, "session": "r2042743", "resize": [20, 5]}
+{"time": 1796026181.9186687, "session": "r2042743", "resize": [180, 60]}
+{"time": 1796026181.9204583, "session": "r2042743", "resize": [40, 10]}
+{"time": 1796026181.9222753, "session": "r2042743", "resize": [80, 24]}
+{"time": 1796026181.9240563, "session": "r2042743", "resize": [140, 42]}
+{"time": 1796026182.628817, "session": "r2042456", "capture": "fail-once-429--failure-proof"}
+{"time": 1796026182.6306636, "session": "r2042456", "keys": ["F6"]}
+{"time": 1796026182.63248, "session": "r2042456", "keys": ["Up"]}
+{"time": 1796026182.938596, "session": "r2042456", "capture": "fail-once-429--up"}
+{"time": 1796026182.9409754, "session": "r2042456", "keys": ["Up"]}
+{"time": 1796026183.2471142, "session": "r2042456", "capture": "fail-once-429--up2"}
+{"time": 1796026183.2499328, "session": "r2042456", "keys": ["t"]}
+{"time": 1796026183.4573486, "session": "r2042456", "capture": "fail-once-429--retry-proof"}
+{"time": 1796026187.4659674, "session": "r2042456", "capture": "fail-once-429--success-proof"}
+{"time": 1796026187.468524, "session": "r2042456", "keys": ["t"]}
+{"time": 1796026187.7747009, "session": "r2042456", "capture": "fail-once-429--repeat-refused"}
+{"time": 1796026189.8367646, "start": "fail-once-500", "session": "r2043733", "root": "/var/tmp/ux5-recover-_2xcto4z", "provider": 2043733, "size": [80, 24]}
+{"time": 1796026189.8394637, "session": "r2043733", "text": "@member0 @member1 Why test software?"}
+{"time": 1796026189.8417149, "session": "r2043733", "keys": ["Enter"]}
+{"time": 1796026190.9337685, "start": "slow", "session": "r2044258", "root": "/var/tmp/ux5-recover-0_33vmx4", "provider": 2044258, "size": [80, 24]}
+{"time": 1796026190.9369106, "session": "r2044258", "text": "@member0 @member1 Why test software?"}
+{"time": 1796026190.939248, "session": "r2044258", "keys": ["Enter"]}
+{"time": 1796026191.302197, "session": "r2041964", "capture": "accounting-timeout--settled"}
+{"time": 1796026193.3665, "start": "catalog-down", "session": "r2044682", "root": "/var/tmp/ux5-recover-n2r51qst", "provider": 2044682, "size": [80, 24]}
+{"time": 1796026193.371637, "session": "r2044682", "capture": "catalog-down--start"}
+{"time": 1796026193.5294833, "provider_paused": 2044258}
+{"time": 1796026193.7350137, "session": "r2044258", "capture": "stream-SIGINT--before"}
+{"time": 1796026193.766781, "signal": "SIGINT", "pid": 2044295}
+{"time": 1796026193.9297838, "session": "r2042743", "capture": "survey--after-resize"}
+{"time": 1796026193.9318385, "session": "r2042743", "keys": ["F1"]}
+{"time": 1796026194.33729, "session": "r2042743", "capture": "survey--help"}
+{"time": 1796026194.33921, "session": "r2042743", "keys": ["Escape"]}
+{"time": 1796026194.7719047, "session": "r2044258", "capture": "stream-SIGINT--exit"}
+{"time": 1796026195.4325478, "start": "malformed", "session": "r2045001", "root": "/var/tmp/ux5-recover-nr0f2qu4", "provider": 2045001, "size": [140, 42]}
+{"time": 1796026195.4373095, "session": "r2045001", "capture": "malformed--start"}
+{"time": 1796026195.4413023, "session": "r2045001", "paste": "@all $rank prioritize by user impact\n--\nRepair data loss\nImprove search\nRefresh icons"}
+{"time": 1796026195.4433303, "session": "r2045001", "keys": ["Enter"]}
+{"time": 1796026195.8480668, "session": "r2043733", "capture": "fail-once-500--failure-proof"}
+{"time": 1796026195.8512259, "session": "r2043733", "keys": ["F6"]}
+{"time": 1796026195.8538177, "session": "r2043733", "keys": ["Up"]}
+{"time": 1796026196.048943, "session": "r2045001", "capture": "malformed--working"}
+{"time": 1796026196.1596682, "session": "r2043733", "capture": "fail-once-500--up"}
+{"time": 1796026196.1618114, "session": "r2043733", "keys": ["Up"]}
+{"time": 1796026196.467912, "session": "r2043733", "capture": "fail-once-500--up2"}
+{"time": 1796026196.4699817, "session": "r2043733", "keys": ["t"]}
+{"time": 1796026196.6765757, "session": "r2043733", "capture": "fail-once-500--retry-proof"}
+{"time": 1796026197.6495337, "session": "second", "capture": "second-instance--locked"}
+{"time": 1796026197.656806, "session": "r2042743", "paste_generator": "'huge paste '+('x'*200000)", "bytes": 200011}
+{"time": 1796026200.6647203, "session": "r2042743", "capture": "paste--composing"}
+{"time": 1796026200.6666312, "session": "r2042743", "keys": ["Enter"]}
+{"time": 1796026200.680845, "session": "r2043733", "capture": "fail-once-500--success-proof"}
+{"time": 1796026200.682724, "session": "r2043733", "keys": ["t"]}
+{"time": 1796026200.9885535, "session": "r2043733", "capture": "fail-once-500--repeat-refused"}
+{"time": 1796026202.7863832, "session": "r2044258", "capture": "stream-SIGINT--resumed"}
+{"time": 1796026202.7885478, "session": "r2044258", "text": "@member0 after interruption"}
+{"time": 1796026202.7913074, "session": "r2044258", "keys": ["Enter"]}
+{"time": 1796026204.6724155, "session": "r2042743", "capture": "paste--submitted"}
+{"time": 1796026204.6744072, "session": "r2042743", "keys": ["C-u"]}
+{"time": 1796026204.6763976, "session": "r2042743", "text": "@member0 small next message"}
+{"time": 1796026204.6782582, "session": "r2042743", "keys": ["Enter"]}
+{"time": 1796026205.0539274, "session": "r2045001", "capture": "malformed--settled"}
+{"time": 1796026205.9365685, "session": "r2040753", "capture": "network--restored"}
+{"time": 1796026205.9384327, "session": "r2040753", "text": "/stop"}
+{"time": 1796026205.9406543, "session": "r2040753", "keys": ["Enter"]}
+{"time": 1796026206.7962909, "session": "r2044258", "capture": "stream-SIGINT--next"}
+{"time": 1796026207.1168175, "start": "happy", "session": "r2046504", "root": "/var/tmp/ux5-recover-2ntqo8fl", "provider": 2046504, "size": [140, 42]}
+{"time": 1796026207.1214583, "session": "r2046504", "capture": "happy--start"}
+{"time": 1796026207.1233463, "session": "r2046504", "text": "@member0 @member1 Why test software?"}
+{"time": 1796026207.125175, "session": "r2046504", "keys": ["Enter"]}
+{"time": 1796026207.7300403, "session": "r2046504", "capture": "happy--working"}
+{"time": 1796026207.9460387, "session": "r2040753", "capture": "network--stop"}
+{"time": 1796026207.947847, "session": "r2040753", "text": "@member0 after network restored"}
+{"time": 1796026207.9498734, "session": "r2040753", "keys": ["Enter"]}
+{"time": 1796026208.8590577, "start": "slow", "session": "r2046850", "root": "/var/tmp/ux5-recover-p5oqhs92", "provider": 2046850, "size": [80, 24]}
+{"time": 1796026208.8619955, "session": "r2046850", "text": "@member0 @member1 Why test software?"}
+{"time": 1796026208.864043, "session": "r2046850", "keys": ["Enter"]}
+{"time": 1796026209.683154, "session": "r2042743", "capture": "paste--next"}
+{"time": 1796026211.4542756, "provider_paused": 2046850}
+{"time": 1796026211.6597571, "session": "r2046850", "capture": "stream-SIGTERM--before"}
+{"time": 1796026211.6833603, "signal": "SIGTERM", "pid": 2046892}
+{"time": 1796026211.7433043, "start": "happy", "session": "r2047457", "root": "/var/tmp/ux5-recover-n26zu4d2", "provider": 2047457, "size": [80, 24]}
+{"time": 1796026211.745606, "session": "r2047457", "keys": ["C-c"]}
+{"time": 1796026212.6876395, "session": "r2046850", "capture": "stream-SIGTERM--exit"}
+{"time": 1796026213.7492087, "readonly": "/var/tmp/ux5-recover-n26zu4d2/data"}
+{"time": 1796026213.9549034, "session": "r2040753", "capture": "network--next"}
+{"time": 1796026215.75987, "session": "r2047457", "capture": "readonly--startup"}
+{"time": 1796026216.0220633, "start": "happy", "session": "r2047913", "root": "/var/tmp/ux5-recover-ao1mbtbv", "provider": 2047913, "size": [140, 42]}
+{"time": 1796026216.0251212, "session": "r2047913", "keys": ["C-c"]}
+{"time": 1796026216.7347894, "session": "r2046504", "capture": "happy--settled"}
+{"time": 1796026217.7727184, "session": "r2047457", "capture": "readonly--recovered"}
+{"time": 1796026218.7978218, "start": "slow", "session": "r2048235", "root": "/var/tmp/ux5-recover-3i3rj6qb", "provider": 2048235, "size": [140, 42]}
+{"time": 1796026218.8028324, "session": "r2048235", "capture": "slow--start"}
+{"time": 1796026218.8050253, "session": "r2048235", "text": "@member0 @member1 Why test software?"}
+{"time": 1796026218.8071437, "session": "r2048235", "keys": ["Enter"]}
+{"time": 1796026219.4129145, "session": "r2048235", "capture": "slow--working"}
+{"time": 1796026220.0437417, "session": "r2047913", "text": "@member0 before full disk"}
+{"time": 1796026220.0455978, "session": "r2047913", "keys": ["Enter"]}
+{"time": 1796026220.700662, "session": "r2046850", "capture": "stream-SIGTERM--resumed"}
+{"time": 1796026220.703056, "session": "r2046850", "text": "@member0 after interruption"}
+{"time": 1796026220.7053027, "session": "r2046850", "keys": ["Enter"]}
+{"time": 1796026224.0504282, "session": "r2047913", "capture": "disk--before"}
+{"time": 1796026224.0607002, "full_disk": "[Errno 28] No space left on device"}
+{"time": 1796026224.7125478, "session": "r2046850", "capture": "stream-SIGTERM--next"}
+{"time": 1796026226.777787, "start": "slow", "session": "r2050660", "root": "/var/tmp/ux5-recover-68f_iim1", "provider": 2050660, "size": [80, 24]}
+{"time": 1796026226.7801983, "session": "r2050660", "text": "@member0 @member1 Why test software?"}
+{"time": 1796026226.7820642, "session": "r2050660", "keys": ["Enter"]}
+{"time": 1796026228.4181573, "session": "r2048235", "capture": "slow--settled"}
+{"time": 1796026229.3722637, "provider_paused": 2050660}
+{"time": 1796026229.5777106, "session": "r2050660", "capture": "stream-SIGKILL--before"}
+{"time": 1796026229.6031864, "signal": "SIGKILL", "pid": 2050698}
+{"time": 1796026230.6078124, "session": "r2050660", "capture": "stream-SIGKILL--exit"}
+{"time": 1796026236.3481436, "start": "fail-once-500", "session": "r2054237", "root": "/var/tmp/ux5-recover-3988rywd", "provider": 2054237, "size": [80, 24]}
+{"time": 1796026238.6211138, "session": "r2050660", "capture": "stream-SIGKILL--resumed"}
+{"time": 1796026238.6230145, "session": "r2050660", "text": "@member0 after interruption"}
+{"time": 1796026238.624892, "session": "r2050660", "keys": ["Enter"]}
+{"time": 1796026239.3583431, "window": "48234508", "direct_xterm": 2054597}
+{"time": 1796026239.589397, "window": "48234508", "xdotool_type": "@member0 @member1 Why test software?"}
+{"time": 1796026239.6032443, "window": "48234508", "xdotool_keys": ["Return"]}
+{"time": 1796026242.6308146, "session": "r2050660", "capture": "stream-SIGKILL--next"}
+{"time": 1796026246.0663073, "window": "48234508", "xdotool_keys": ["F6", "Up", "Up"]}
+{"time": 1796026246.4969096, "window": "48234508", "xdotool_keys": ["t"]}
+{"time": 1796026250.9559157, "window": "48234508", "xdotool_keys": ["ctrl+c"]}
+{"time": 1796026251.5504014, "start": "happy", "session": "r2056005", "root": "/var/tmp/ux5-recover-_bxcnw9r", "provider": 2056005, "size": [140, 42]}
+{"time": 1796026251.5529337, "session": "r2056005", "keys": ["C-c"]}
+{"time": 1796026255.5708542, "session": "r2056005", "text": "@member0 before full disk"}
+{"time": 1796026255.573105, "session": "r2056005", "keys": ["Enter"]}
+{"time": 1796026259.5782309, "session": "r2056005", "capture": "disk--before"}
+{"time": 1796026259.5888135, "full_disk": "[Errno 28] No space left on device"}
+{"time": 1796026259.5902207, "df": "Filesystem      Size  Used Avail Use% Mounted on\ntmpfs            32M   32M     0 100% /var/tmp/ux5-recover-_bxcnw9r/data\n"}
+{"time": 1796026259.5925014, "session": "r2056005", "text": "@member0 after full disk"}
+{"time": 1796026259.5943086, "session": "r2056005", "keys": ["Enter"]}
+{"time": 1796026263.598754, "session": "r2056005", "capture": "disk--full"}
+{"time": 1796026263.6024413, "disk": "filler removed"}
+{"time": 1796026263.604233, "session": "r2056005", "text": "@member0 after freeing disk"}
+{"time": 1796026263.6059399, "session": "r2056005", "keys": ["Enter"]}
+{"time": 1796026265.2044697, "start": "slow", "session": "r2057358", "root": "/var/tmp/ux5-recover-649igg69", "provider": 2057358, "size": [80, 24]}
+{"time": 1796026265.2071228, "session": "r2057358", "text": "@member0 @member1 Why test software?"}
+{"time": 1796026265.2090302, "session": "r2057358", "keys": ["Enter"]}
+{"time": 1796026268.610267, "session": "r2056005", "capture": "disk--freed"}
+{"time": 1796026268.6120486, "session": "r2056005", "keys": ["C-c"]}
+{"time": 1796026270.8364987, "session": "r2057358", "capture": "cancelled--advice"}
+{"time": 1796026270.8384206, "session": "r2057358", "keys": ["F6", "Up"]}
+{"time": 1796026271.0428984, "session": "r2057358", "capture": "cancelled--selected"}
+{"time": 1796026271.0449443, "session": "r2057358", "keys": ["t"]}
+{"time": 1796026271.549724, "session": "r2057358", "capture": "cancelled--retry-refused"}
+{"time": 1796026271.551563, "session": "r2057358", "keys": ["F6"]}
+{"time": 1796026271.5533288, "session": "r2057358", "keys": ["Up"]}
+{"time": 1796026271.857853, "session": "r2057358", "capture": "cancelled--history"}
+{"time": 1796026272.6297019, "session": "r2056005", "capture": "disk--restart"}
+{"time": 1796026273.9205017, "start": "accounting-timeout", "session": "r2058284", "root": "/var/tmp/ux5-recover-0d4cq4kq", "provider": 2058284, "size": [80, 24]}
+{"time": 1796026273.9229798, "session": "r2058284", "text": "@member0 @member1 Why test software?"}
+{"time": 1796026273.9247286, "session": "r2058284", "keys": ["Enter"]}
+{"time": 1796026293.929416, "session": "r2058284", "keys": ["F8"]}
+{"time": 1796026294.236555, "session": "r2058284", "capture": "accounting--budget"}
+{"time": 1796026294.238997, "session": "r2058284", "keys": ["Escape"]}
+{"time": 1796026294.2415469, "session": "r2058284", "keys": ["F1"]}
+{"time": 1796026294.5503664, "session": "r2058284", "capture": "accounting--help"}
+{"time": 1796026310.9683127, "start": "happy", "session": "r2074718", "root": "/var/tmp/ux5-recover-rmuqcy3o", "provider": 2074718, "size": [80, 24]}
+{"time": 1796026310.9748812, "session": "r2074718", "text": "@member0 hello"}
+{"time": 1796026310.9792142, "session": "r2074718", "keys": ["Enter"]}
+{"time": 1796026315.0215874, "session": "same-room", "capture": "same-room--locked"}
+{"time": 1796026315.0337052, "session": "r2074718", "capture": "same-room--original"}
+{"time": 1796026317.116227, "start": "happy", "session": "r2080024", "root": "/var/tmp/ux5-recover-80a5n5aw", "provider": 2080024, "size": [80, 24]}
+{"time": 1796026319.194679, "session": "r2080024", "capture": "cancelled-stable--advice"}
+{"time": 1796026319.2032242, "session": "r2080024", "keys": ["F6", "Up", "Up"]}
+{"time": 1796026319.5314813, "session": "r2080024", "capture": "cancelled-stable--selected"}
+{"time": 1796026319.5437925, "session": "r2080024", "keys": ["t"]}
+{"time": 1796026319.8584044, "session": "r2080024", "capture": "cancelled-stable--refused"}
+{"time": 1796026323.2721329, "start": "fail-once-500", "session": "r2084353", "root": "/var/tmp/ux5-recover-9i1_2866", "provider": 2084353, "size": [80, 24]}
+{"time": 1796026326.2968578, "window": "48234508", "xterm_pid": 2085754}
+{"time": 1796026326.5658705, "window": "48234508", "xdotool_type": "@member0 @member1 Why test software?"}
+{"time": 1796026326.589826, "window": "48234508", "xdotool_keys": ["Return"]}
+{"time": 1796026334.109772, "session": "r2084353", "capture": "terminal--failed"}
+{"time": 1796026334.2086587, "session": "r2084353", "keys": ["F6", "Up", "Up"]}
+{"time": 1796026334.6508815, "session": "r2084353", "capture": "terminal--selected"}
+{"time": 1796026334.6542802, "session": "r2084353", "keys": ["t"]}
+{"time": 1796026334.9148548, "session": "r2084353", "capture": "terminal--retrying"}
+{"time": 1796026339.9388907, "session": "r2084353", "capture": "terminal--retried"}
+{"time": 1796026350.0224638, "start": "happy", "session": "r2107428", "root": "/var/tmp/ux5-recover-tanqds0b", "provider": 2107428, "size": [140, 42]}
+{"time": 1796026350.0278316, "session": "r2107428", "keys": ["C-c"]}
+{"time": 1796026371.224638, "launcher": "scripts/offline-room.sh --run --scenario human-steps", "session": "human"}
+{"time": 1796026374.2272031, "session": "human", "text": "@all $debug DNS resolution fails"}
+{"time": 1796026374.2296815, "session": "human", "keys": ["Enter"]}
+{"time": 1796026383.3864727, "start": "happy", "session": "r2117254", "root": "/var/tmp/ux5-recover-flv39yyv", "provider": 2117254, "size": [140, 42]}
+{"time": 1796026383.3896847, "session": "r2117254", "keys": ["C-c"]}
+{"time": 1796026384.2358966, "session": "human", "capture": "human--waiting"}
+{"time": 1796026384.238599, "session": "human", "keys": ["F1"]}
+{"time": 1796026384.5457904, "session": "human", "capture": "human--help"}
+{"time": 1796026384.5484734, "session": "human", "keys": ["Escape"]}
+{"time": 1796026384.5519235, "session": "human", "text": "/answer O1 resolver returned no address"}
+{"time": 1796026384.5548513, "session": "human", "keys": ["Enter"]}
+{"time": 1796026387.4370522, "session": "r2117254", "text": "@member0 before full disk"}
+{"time": 1796026387.4408145, "session": "r2117254", "keys": ["Enter"]}
+{"time": 1796026391.4524965, "session": "r2117254", "capture": "disk--before"}
+{"time": 1796026391.470122, "full_disk": "[Errno 28] No space left on device"}
+{"time": 1796026391.4732628, "df": "Filesystem      Size  Used Avail Use% Mounted on\ntmpfs            32M   32M     0 100% /var/tmp/ux5-recover-flv39yyv/data\n"}
+{"time": 1796026391.4782057, "session": "r2117254", "text": "@member0 after full disk"}
+{"time": 1796026391.4818597, "session": "r2117254", "keys": ["Enter"]}
+{"time": 1796026394.5631742, "session": "human", "capture": "human--answered"}
+{"time": 1796026394.5654113, "session": "human", "keys": ["C-c"]}
+{"time": 1796026395.5767665, "session": "r2117254", "capture": "disk--full"}
+{"time": 1796026395.580927, "session": "r2117254", "keys": ["F1"]}
+{"time": 1796026395.8868716, "session": "r2117254", "capture": "disk--help"}
+{"time": 1796026395.8890054, "session": "r2117254", "keys": ["Escape"]}
+{"time": 1796026395.8935597, "disk": "filler removed"}
+{"time": 1796026395.895984, "session": "r2117254", "keys": ["Enter"]}
+{"time": 1796026400.9714224, "session": "r2117254", "capture": "disk--freed"}
+{"time": 1796026400.9745402, "session": "r2117254", "keys": ["C-c"]}
+{"time": 1796026405.031108, "session": "r2117254", "capture": "disk--restart"}

@@ -1,0 +1,42 @@
+ SQUAD   /   01a22b80-5cfc-7442-9144-4e14f8305014
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0
+idle W1 L0           │perplexity · complete
+28 tok · $0.000      │  SOURCE_perplexity/sonar-pro-search
+member1 · 1          │  Sources
+idle W0 L1           │  • https://example.com/fixture-source
+28 tok · $0.000
+member2 · 2          │DEBATE
+idle W0 L0           │  Complete
+28 tok · $0.000      │  The contest has finished.
+member3 · 3          │  Save the result: /save
+idle W0 L0           │  Compare designs @judge
+28 tok · $0.000      │  Round 1 · @member1
+member4 · 4          │  CURRENT_TURN_fixture/member1
+idle W0 L0           │  Round 1 · @member0
+28 tok · $0.000      │  CURRENT_TURN_fixture/member0
+member5 · 5          │  /save · /export debate · F7 details
+idle W0 L0
+28 tok · $0.000      │▾ Accepted verdict · @judge · fixture/judge
+perplexity · sonar-p │Follow-up to accepted verdict
+idle W0 L0           │Debate · Compare designs @judge
+28 tok · $0.000      │Ask a follow-up with @judge
+                     │[Follow up] · quotes this verdict to @judge only
+
+                     │╭────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+                     ││VERDICT                                                                                                             │
+                     ││Tie on score · judge picked @member0                                                                                │
+                     ││Weighted score                                                                                                      │
+                     ││member0 5.00 : 5.00 member1                                                                                         │
+                     ││Round tally 7 : 7 · Judge fixture/judge                                                                             │
+                     ││Decision                                                                                                            │
+                     ││Tie breaker                                                                                                         │
+                     ││Takeaway · What to steal from the loser                                                                             │
+                     ││F7 Expand scores & reasons · Follow up with @judge                                                                  │
+                     │╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+debate · Complete · Tie on score · judge picked @member0
+/save · /export debate · F7 details · Esc dismiss
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

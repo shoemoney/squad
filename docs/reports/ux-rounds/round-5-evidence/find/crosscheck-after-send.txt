@@ -1,0 +1,42 @@
+ SQUAD   /   01a22b82-8a93-76c7-b6f2-1ec060bae1f9
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0          │- item · "stakeholders" case 1 · acceptance none
+idle W0 L0           │- item · gap: Missing handling
+n/a tok · n/a        │  Proposed fix: Add a concrete control
+member1 · 1          │- item · "stakeholders" case 2 · acceptance none
+idle W0 L0           │- item · gap: Missing handling
+n/a tok · n/a        │  Proposed fix: Add a concrete control
+member2 · 2          │- item · "decision_rights" case 0 · acceptance none
+idle W0 L0           │- item · gap: Missing handling
+n/a tok · n/a        │  Proposed fix: Add a concrete control
+member3 · 3          │- item · "decision_rights" case 1 · acceptance none
+idle W0 L0           │- item · gap: Missing handling
+n/a tok · n/a        │  Proposed fix: Add a concrete control
+member4 · 4          │- item · "decision_rights" case 2 · acceptance none
+idle W0 L0           │- item · gap: Missing handling
+n/a tok · n/a        │  Proposed fix: Add a concrete control
+member5 · 5          │- item · "phases" case 0 · acceptance none
+idle W0 L0           │- item · gap: Missing handling
+n/a tok · n/a        │  Proposed fix: Add a concrete control
+perplexity · sonar-p │- item · "phases" case 1 · acceptance none
+idle W0 L0           │- item · gap: Missing handling
+n/a tok · n/a        │  Proposed fix: Add a concrete control
+                     │Missing inventories: —
+                     │
+                     │
+                     │Failed reviewers: —
+                     │
+                     │Failed auditors: —
+                     │
+                     │Cap omissions: 1
+                     │
+                     │Clean audit: true
+                     │
+                     │Bounded stop: false. COMPLETE means script execution finished. This is not proof of completeness.
+                     │/save · /export crosscheck
+
+crosscheck · Complete · Coverage: 200 cases
+/save · /export crosscheck · Esc dismiss
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

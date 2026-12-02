@@ -1,0 +1,42 @@
+[2m SQUAD   /   01a22b80-5cfc-7442-9144-4e14f8305014
+[0m~$0.00 [38;5;221m▱▱▱▱▱▱▱▱[39m $200.00 · pending $0.25 · remaining $199.74 · 2 unknown
+[1m[38;5;173mmember0 · 0         [0m [1m[38;5;221mmember0 vs member1 · Round 1 of 1
+[38;5;173mthink [0;2mW0 L0[0m          [38;5;149m│[39m  Sources
+[2m28 tok · $0.000     [0m [38;5;149m│[39m  • https://example.com/fixture-source
+[1m[38;5;141mmember1 · 1         [0m [38;5;149m [39m
+[1m[38;5;141mthink [0;2mW0 L0[0m          [38;5;173m│[1m[38;5;221m▾ Debate 1 · member0 vs member1 · Round 1 of 1[0m
+[2m28 tok · $0.000     [0m [38;5;173m│[2m[39mCompare designs @judge[0m
+[1m[38;5;36mmember2 · 2         [0m [38;5;173m│[39m@member0 solution: SOURCE_fixture/member0
+[2midle W0 L0[0m           [38;5;173m│[39m@member1 solution: SOURCE_fixture/member1
+[2m28 tok · $0.000     [0m [38;5;173m│[39mInstruction: Compare designs @judge
+[1m[38;5;69mmember3 · 3         [0m [38;5;173m│[1m                                        ___  ____  _____ _   _ ___ _   _  ____[0m
+[2midle W0 L0[0m           [38;5;173m│[1m                                       / _ \|  _ \| ____| \ | |_ _| \ | |/ ___|[0m
+[2m28 tok · $0.000     [0m [38;5;173m│[1m                                      | | | | |_) |  _| |  \| || ||  \| | |  _[0m
+[1m[38;5;189mmember4 · 4         [0m [38;5;173m│[1m                                      | |_| |  __/| |___| |\  || || |\  | |_| |[0m
+[2midle W0 L0[0m           [38;5;173m│[1m                                       \___/|_|   |_____|_| \_|___|_| \_|\____|[0m
+[2m28 tok · $0.000     [0m [38;5;173m│▌[39m  [38;5;173m@member0 · waiting[39m
+[1m[38;5;205mmember5 · 5         [0m [38;5;173m│[39m
+[2midle W0 L0[0m           [38;5;173m│[38;5;141m▌[39m  [38;5;141m@member1 · waiting[39m
+[2m28 tok · $0.000     [0m [38;5;173m│[39m
+[1m[38;5;149mperplexity · sonar-p[0m [38;5;173m│[1m[38;5;141m                            _____ ___ _   _    _    _       ____   ___  _   _ _   _ ____[0m
+[2midle W0 L0[0m           [38;5;173m│[1m[38;5;141m                           |  ___|_ _| \ | |  / \  | |     |  _ \ / _ \| | | | \ | |  _ \[0m
+[2m28 tok · $0.000     [0m [38;5;173m│[1m[38;5;141m                           | |_   | ||  \| | / _ \ | |     | |_) | | | | | | |  \| | | | |[0m
+                     [38;5;173m│[1m[38;5;141m                           |  _|  | || |\  |/ ___ \| |___  |  _ <| |_| | |_| | |\  | |_| |[0m
+                     [38;5;173m│[1m[38;5;141m                           |_|   |___|_| \_/_/   \_\_____| |_| \_\\___/ \___/|_| \_|____/[0m
+                     [38;5;173m│▌[39m  [38;5;173m@member0 · waiting[39m
+                     [38;5;173m│[39m
+                     [38;5;173m│[38;5;141m▌[39m  [38;5;141m@member1 · waiting[39m
+                     [38;5;173m│[39m
+                     [38;5;173m│[39mRound score: unscored
+                     [38;5;173m [39m
+                     [38;5;173m│[1m[38;5;221m▾ Debate in progress · @judge · fixture/judge[0m
+                     [38;5;173m│[39mDebate · Compare designs @judge
+                     [38;5;173m│[39mDebate in progress; judging has not started
+                     [38;5;173m [39m
+Next: Wait for accounting to settle, or press Esc to dismiss this notice. Cost unknown: pending is a held reserve, unknown counts calls
+without a final cost. Open F8 for budget details before another run.
+
+[38;5;221m
+[1m─ Input · To squad · quotes 0 [0;2m──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+[0m> [2m@all your question…  ·  F1 help[0m
+[2mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

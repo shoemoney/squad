@@ -1,0 +1,24 @@
+[2m SQUAD   /   01a22b83-f3fd-70a4-979d-77ccd2d1037c
+[0m$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+[1mmember0 · 0     [0m │  narrow 80-column layout
+[2midle W0 L0[0m       │  [2m│ [0mQuoted evidence line 0.2.
+[1mmember1 · 1     [0m │  [1mPoint 3.[0m Soak marker SOAK-0-3: the fixture answers at
+[2midle W0 L0[0m       │  length so the transcript has real wrapping, paging and
+[1mmember10 · 10   [0m │  search work to do. Latency budgets are only honest when
+[2midle W0 L0[0m       │  each message carries enough words to fill several screen
+[1mmember11 · 11   [0m │  rows, with [1minline code[0m, a list and a quote.
+[2midle W0 L0[0m       │  • first item 0.3
+[1mmember2 · 2     [0m │  • second item with a longer clause that wraps across the
+[2midle W0 L0[0m       │  narrow 80-column layout
+[1mmember3 · 3     [0m │  [2m│ [0mQuoted evidence line 0.3.
+[2midle W0 L0[0m       │  [2m```text[0m
+[1mmember4 · 4     [0m │  [2msoak block[0m
+[2midle W0 L0[0m       │  [2m  indented line[0m
++5 more · scroll
+F5 opens the Crosscheck grid · run $crosscheck first
+
+
+Esc close
+[1;7m─ Input · To squad · quotes 0 [0;2m──────────────────────────────────────────────────
+[0m> [2m@all your question…  ·  F1 help[0m
+[2mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

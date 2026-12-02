@@ -1,0 +1,42 @@
+idle W0 L0 /a
+member2 · 2                          31                  67
+idle W0 L0
+idle W0 L0 /a
+member3 · 3
+idle W0 L0
+idle W0 L0 /a
+member4 · 4
+idle W0 L0
+idle W0 L0 /a
+member5 · 5
+idle W0 L0
+idle W0 L0 /a
+perplexity · sonar-p
+idle W0 L0
+idle W0 L0 /a
+
+
+think W0 L0
+
+
+
+
+
+
+
+
+
+Waiting for acknowledgement…
+
+
+
+                            0       ─  ─     ─   ─  ─       ─    ─       ─    ─        ─       ─  ─ ─    ─        ─       ─      ─     ─────
+       y u     s          F  h
+INthread 'tokio-rt-worker' (2058744) panicked at crates/squad-cli/examples/../../squad-agents/tests/support/offline/bass_ackwards_prd.rs:48:
+58:
+   called `Option::unwrap()` on a `None` value
+                                              note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+  thread 'tokio-rt-worker' (2058746) panicked at crates/squad-cli/examples/../../squad-agents/tests/support/offline/bass_ackwards_prd.rs:48:
+58:
+   called `Option::unwrap()` on a `None` value
+
