@@ -2,7 +2,7 @@
 # Fixture: /data/cache/targets/recordings/release/examples/mock_openrouter
 # Prepared recipe: supplied release binary via REC_BINARY, loopback fixture example via CARGO_TARGET_DIR.
 # Render with record-all.sh; camera/cut annotations are in camera-plan-r4.json. No real credentials.
-Output "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-4/media/themes.mp4"
+Output "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-4b/media/themes.mp4"
 Set Shell "bash"
 Set FontFamily "DejaVu Sans Mono"
 Set FontSize 26
@@ -32,20 +32,22 @@ Type "/theme"
 Enter
 Sleep 200ms
 Sleep 200ms
-Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-4/themes/steps/mocha.png"
+Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-4b/themes/steps/mocha.png"
 Sleep 2s
 Down@30ms 3
 Sleep 200ms
 Sleep 200ms
-Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-4/themes/marks/everforest.png"
+Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-4b/themes/marks/everforest.png"
 Sleep 2s
 Down@30ms 12
 Sleep 200ms
 Sleep 200ms
-Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-4/themes/steps/light.png"
+Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-4b/themes/steps/light.png"
 Sleep 2s
 Enter
 Sleep 200ms
 Sleep 200ms
-Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-4/themes/steps/kept-theme.png"
+Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-4b/themes/steps/kept-theme.png"
 Sleep 3500ms
+
+# round-4b edit: run edit-round.sh 4 4b after capture; spotlight plan camera-plan-r4b.json.
