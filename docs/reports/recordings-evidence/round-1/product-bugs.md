@@ -6,7 +6,7 @@ The room header exposes the raw session UUID rather than a useful room title. Se
 
 ## Missing proven-model ordering
 
-The first-run proven-model-first feature is absent in this base. The recording shows the picker as shipped and its caption calls this out.
+The first-run proven-model-first feature is absent in this base. The recording shows the picker as shipped and its caption calls this out. [Picker frame](first-run/frames/picker.png).
 
 The original large, sparse terminal recording was rejected for README readability. It is replaced, not retained as a current demonstration.
 

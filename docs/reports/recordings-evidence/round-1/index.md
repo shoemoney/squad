@@ -10,6 +10,7 @@ Release build at `b99d6bdd`, recorded 2026-12-02. Loopback offline fixtures thro
 | [first-run](../../../media/v0.8.0/first-run.gif) | 900,917 | 12.70 s | 1320 × 804 | 12.70 s | 127 / 10 | [contact](first-run/contact.png), [measure](first-run/measure.json), [scan](first-run/credential-scan.json) |
 | [guided-start](../../../media/v0.8.0/guided-start.gif) | 971,108 | 12.30 s | 1320 × 804 | 12.30 s | 123 / 10 | [contact](guided-start/contact.png), [measure](guided-start/measure.json), [scan](guided-start/credential-scan.json) |
 | [hero](../../../media/v0.8.0/hero.gif) | 853,697 | 13.20 s | 1320 × 804 | 13.20 s | 132 / 10 | [contact](hero/contact.png), [measure](hero/measure.json), [scan](hero/credential-scan.json) |
+| [mcp](../../../media/v0.8.0/mcp.gif) | 501,317 | 12.90 s | 1320 × 804 | 12.90 s | 129 / 10 | [contact](mcp/contact.png), [measure](mcp/measure.json), [scan](mcp/credential-scan.json) |
 | [themes](../../../media/v0.8.0/themes.gif) | 582,735 | 12.10 s | 1320 × 804 | 12.10 s | 121 / 10 | [contact](themes/contact.png), [measure](themes/measure.json), [scan](themes/credential-scan.json) |
 
 All listed contact sheets and moment strips were opened with the image viewer before committing. [Product issues](product-bugs.md). [Captions](../../../media/v0.8.0/captions.md). [README swaps](../../../media/v0.8.0/README-swap.md).

@@ -3,7 +3,8 @@
 Run: /usr/bin/python3 docs/media/v0.8.0/evidence.py CLIP
 Requires ffmpeg, ffprobe, gifsicle, Pillow. Images must be visually reviewed separately.
 """
-import json, math, re, shlex, subprocess, sys, tempfile
+import json, math, subprocess, sys, tempfile
+from fractions import Fraction
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont, ImageChops, ImageStat
 name=sys.argv[1]
@@ -25,7 +26,7 @@ if height == 760:
  staged.replace(mp4)
 probe=json.loads(run('ffprobe','-v','error','-show_streams','-show_format','-of','json',str(mp4)))
 s=next(s for s in probe['streams'] if s['codec_type']=='video')
-fps=eval(s['r_frame_rate'],{'__builtins__':{}}); duration=float(probe['format']['duration'])
+fps=float(Fraction(s['r_frame_rate'])); duration=float(probe['format']['duration'])
 with tempfile.TemporaryDirectory(prefix='squad-evidence-') as tmp:
  tmp=Path(tmp)
  run('ffmpeg','-v','error','-i',str(mp4),'-vf','fps=10,split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=bayer:bayer_scale=3','-y',str(tmp/'raw.gif'))

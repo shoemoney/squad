@@ -1,0 +1,41 @@
+#!/usr/bin/python3
+"""A shell MCP stdio client; prints the actual call, progress and structured result.
+Use only after sourcing fixture-shell.sh. All responses come from the loopback fixture.
+"""
+import argparse, json, os, subprocess, textwrap
+p=argparse.ArgumentParser(); p.add_argument('--rounds',type=int,default=2); a=p.parse_args()
+child=subprocess.Popen(['squad','--env-file','/dev/null','--data-dir',os.environ['REC_ROOT']+'/mcp','mcp'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True,bufsize=1)
+def send(msg): child.stdin.write(json.dumps(msg)+'\n'); child.stdin.flush()
+def call(i,method,params):
+ send({'jsonrpc':'2.0','id':i,'method':method,'params':params})
+ for line in child.stdout:
+  msg=json.loads(line)
+  if msg.get('method')=='notifications/progress':
+   value=msg['params'].get('message','')
+   # Show round/reply events; omit repetitive per-model deadline boilerplate.
+   if value.startswith('each model'): continue
+   value=value.split('. Cancel with')[0]
+   print(textwrap.fill('progress: '+value,94,subsequent_indent='  '),flush=True)
+  if msg.get('id')==i:
+   if 'error' in msg: raise RuntimeError(msg['error'])
+   return msg['result']
+call(1,'initialize',{'protocolVersion':'2024-11-05','capabilities':{},'clientInfo':{'name':'shell-client','version':'1.0'}})
+send({'jsonrpc':'2.0','method':'notifications/initialized'})
+args={'subject':'A job queue with no authentication or queue limit','members':['claude','gemini','openai'],'rounds':a.rounds}
+request={'name':'squad_negative_nancy','arguments':args,'_meta':{'progressToken':'recording'}}
+print('MCP stdio -> squad_negative_nancy',flush=True)
+print(json.dumps(args,indent=2),flush=True)
+result=call(2,'tools/call',request)
+value=result.get('structuredContent',{})
+if result.get('isError') or not value:
+ print(json.dumps(result,indent=2),flush=True); raise SystemExit(1)
+# Present the actual result in a fresh terminal viewport after streaming progress.
+print('\033[3J\033[2J\033[H',end='',flush=True)
+print(f'squad_negative_nancy | rounds: {a.rounds} | MCP stdio',flush=True)
+print('RESULT '+str(value.get('status')),flush=True)
+print('Findings: '+str(len(value.get('findings',[]))),flush=True)
+for line in textwrap.wrap('Plan: '+str(value.get('revised_plan','')),94): print(line,flush=True)
+print('Saved: '+os.path.basename(value.get('report_path','')),flush=True)
+child.stdin.close()
+try: child.wait(timeout=3)
+except subprocess.TimeoutExpired: child.terminate(); child.wait()
