@@ -1197,10 +1197,26 @@ fn rank(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         }
     }
     let judgments = doc.find("All judgments").map_or(0, |s| bullets(&s.body));
+    let cycles = doc
+        .find("CYCLES")
+        .map(|section| {
+            section
+                .body
+                .lines()
+                .filter(|line| line.contains('→'))
+                .collect::<Vec<_>>()
+                .join("\n")
+        })
+        .unwrap_or_default();
+    let audit = doc
+        .find("All judgments")
+        .map(|section| sec_md(section, 0))
+        .unwrap_or_default();
     let appendix = format!(
-        "{} are listed in the full export, with the win matrix and fitted strengths.\n\n{}",
+        "{} are listed below. Candidate mappings, split pairs and fitted strengths are in the full export.\n\n{}\n\n{}",
         plural(judgments, "pairwise judgment", "pairwise judgments"),
-        doc.span(0, doc.secs.len())
+        cycles,
+        audit
     );
     Some(Parts {
         summary: format!(
