@@ -1,0 +1,42 @@
+[2m SQUAD   /   01a234e3-df9f-715e-bdf5-0e4bf8ef1814
+$0.00 [38;2;255;210;63m▱▱▱▱▱▱▱▱[39m $150.00 · pending $0.00 · remaining $149.99
+[1m[38;2;224;130;90mclaude · PAID       [0;2m ╭[1m[38;2;255;210;63m Start here [0;2m──────────────────────────────────────────────────────────────╮
+ready                │ Paid: claude, fable, openai · every reply is charged to your OpenRouter  │
+[1m[38;2;167;139;250mfable · PAID        [0;2m │ credits                                                                  │
+ready                │ Ask everyone: @all <question>                                            │
+[1m[38;2;25;195;154mopenai · PAID       [0;2m │ Ask one: @claude …                                                       │
+ready                │ Run a contest: type $ to see 19 modes                                    │
+                     │ Ctrl+P commands · F1 help · Ctrl+C quit                                  │
+                     │ TIP: @all what's the most underrated Unix command?                       │
+                     ╰──────────────────────────────────────────────────────────────────────────╯
+
+
+
+
+                              [0;1m[38;2;255;210;63m┏ Preflight ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓[0;2m
+                              [0;1m[38;2;255;210;63m┃[0m [2mMembers    [0;1m[38;2;255;210;63mclaude vs fable vs openai[0m                                                             [1m[38;2;255;210;63m┃[0;2m
+                              [0;1m[38;2;255;210;63m┃[0m [2mMode       [0mtournament                                                                            [1m[38;2;255;210;63m┃[0;2m
+                              [0;1m[38;2;255;210;63m┃[0m [2mCost       [0m13 calls · estimate $0.2016 · reserve $0.3025 · remaining $149.9995                   [1m[38;2;255;210;63m┃[0;2m
+                              [0;1m[38;2;255;210;63m┃[0m [2mSearch     [0mSearch fees: Sonar Pro Search per request; unbounded fees refused.                    [1m[38;2;255;210;63m┃[0;2m
+                              [0;1m[38;2;255;210;63m┃[0m [2mBreakdown  [0mjury peers · 3 voters · 5 answer calls · 6 voting calls ·                             [1m[38;2;255;210;63m┃[0;2m
+                              [0;1m[38;2;255;210;63m┃[0m [2m           [0mup to 2 fallback/tie judge calls                                                      [1m[38;2;255;210;63m┃[0;2m
+                              [0;1m[38;2;255;210;63m┃[0m [2mContext    [0mExpected cost is a forecast. Reservations grow before bounded calls; the tournament   [1m[38;2;255;210;63m┃[0;2m
+                              [0;1m[38;2;255;210;63m┃[0m [2m           [0mcan stop at the daily cap. Room history is frozen when you submit the brief.          [1m[38;2;255;210;63m┃[0;2m
+                              [0;1m[38;2;255;210;63m┃[0m [38;2;255;210;63m▶ [N Cancel] · [Y Confirm] · Enter/Esc cancel; Y approves                                       [39m [1m[38;2;255;210;63m┃[0;2m
+                              [0;1m[38;2;255;210;63m┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛[0;2m
+
+
+
+
+
+
+
+
+
+
+
+
+
+[1m[38;2;255;210;63m─ Input · To squad [0;2m─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

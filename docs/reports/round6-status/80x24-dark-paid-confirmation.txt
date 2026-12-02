@@ -1,0 +1,24 @@
+ SQUAD   /   01a234e3-5dfa-7764-b3d1-6e1a811a3369
+$0.00 ▱▱▱▱▱▱▱▱ $150.00 · pending $0.00 · remaining $149.99
+claude · PAID    │▸ TOURNAMENT · PREFLIGHT
+ready
+fable · PAID     ┏ Preflight ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+ready            ┃ Members    claude vs fable vs openai                        ┃
+openai · PAID    ┃ Mode       tournament                                       ┃
+ready            ┃ Cost       13 calls · estimate $0.2016 · reserve $0.3025 ·  ┃
+                 ┃            remaining $149.9995                              ┃
+                 ┃ Search     Search fees: Sonar Pro Search per request;       ┃
+                 ┃            unbounded fees refused.                          ┃
+                 ┃ Breakdown  jury peers · 3 voters · 5 answer calls ·         ┃
+                 ┃            6 voting calls ·                                 ┃
+                 ┃            up to 2 fallback/tie judge calls                 ┃
+                 ┃ Context    Expected cost is a forecast. Reservations grow   ┃
+                 ┃            before bounded calls; the tournament can stop    ┃
+                 ┃            at the daily cap. Room history is frozen when    ┃
+                 ┃ ▶ [N Cancel] · [Y Confirm] · Enter/Esc cancel; Y approves   ┃
+                 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
