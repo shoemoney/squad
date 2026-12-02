@@ -1141,8 +1141,18 @@ fn participant_models(app: &App) -> Vec<crate::widgets::participants::Participan
                 version,
                 model,
                 slot,
-                presence: presence
-                    .map_or(squad_protocol::PresenceStatus::Idle, |p| p.status.clone()),
+                presence: presence.map_or(squad_protocol::PresenceStatus::Idle, |p| {
+                    if matches!(
+                        p.status,
+                        squad_protocol::PresenceStatus::Thinking
+                            | squad_protocol::PresenceStatus::Streaming
+                    ) && p.work_id.is_some_and(|id| !app.session.work_in_flight(id))
+                    {
+                        squad_protocol::PresenceStatus::Idle
+                    } else {
+                        p.status.clone()
+                    }
+                }),
                 queue_depth: presence.map_or(0, |p| p.queue_depth),
                 contest: app.session.probe_participant_status(nick),
                 tokens: latest

@@ -1536,3 +1536,57 @@ fn tenth_and_later_menu_rows_use_aligned_letter_keys_only() {
         }
     }
 }
+
+#[path = "support/visible_hints.rs"]
+mod visible_hints;
+#[test]
+fn visible_result_menu_hints_execute_in_every_terminal_state_and_mode() {
+    for kind in [
+        ContestKind::Tournament,
+        ContestKind::Debate,
+        ContestKind::BlowItUp,
+        ContestKind::NegativeNancy,
+        ContestKind::Forge,
+        ContestKind::BassAckwardsPrd,
+    ] {
+        for status in [
+            LifecycleStatus::Complete,
+            LifecycleStatus::Failed,
+            LifecycleStatus::Stopped,
+            LifecycleStatus::Cancelled,
+            LifecycleStatus::Unjudged,
+            LifecycleStatus::CompleteWithOpenItems,
+        ] {
+            let make = || {
+                let mut a = app();
+                let mut r = plan(kind, status);
+                r.findings = Some("Queue drops work".into());
+                saved_followups::attach(&mut a, &mut r);
+                a.now_what.result = Some(r);
+                a.rebuild_now_what();
+                a
+            };
+            let a = make();
+            let menu = a.now_what.menu.as_ref().unwrap();
+            let mut hints = menu
+                .options
+                .iter()
+                .enumerate()
+                .filter(|(i, _)| !menu.unavailable.contains_key(i))
+                .map(|(_, o)| {
+                    (
+                        format!("[{}]", o.key),
+                        KeyCode::Char(o.key),
+                        KeyModifiers::NONE,
+                    )
+                })
+                .collect::<Vec<_>>();
+            hints.extend([
+                ("↓".into(), KeyCode::Down, KeyModifiers::NONE),
+                ("Enter".into(), KeyCode::Enter, KeyModifiers::NONE),
+                ("Esc".into(), KeyCode::Esc, KeyModifiers::NONE),
+            ]);
+            visible_hints::assert_visible_keys_work(make, &hints);
+        }
+    }
+}

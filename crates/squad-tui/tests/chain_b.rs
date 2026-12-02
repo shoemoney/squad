@@ -79,7 +79,9 @@ fn capture(a: &mut App, name: &str) -> String {
     let mut t = Terminal::new(TestBackend::new(80, 24)).unwrap();
     t.draw(|f| squad_tui::ui::render(a, f, Duration::ZERO))
         .unwrap();
-    let b = t.backend().buffer();
+    capture_buffer(t.backend().buffer(), name)
+}
+fn capture_buffer(b: &ratatui::buffer::Buffer, name: &str) -> String {
     let text = (0..24)
         .map(|y| (0..80).map(|x| b[(x, y)].symbol()).collect::<String>())
         .collect::<Vec<_>>()
@@ -161,7 +163,7 @@ fn run08_round_two_answer_replay_retires_old_judge_clock() {
         .unwrap();
     let mut snapshot = a.session.snapshot.clone();
     for e in &mut snapshot.events {
-        e.base.created_at = e.base.created_at + shift;
+        e.base.created_at += shift;
     }
     a.session = Session::default();
     a.session.restore(snapshot);
@@ -265,6 +267,12 @@ fn presence_only_footer_names_the_member_and_stops_after_settlement() {
         9,
     );
     assert!(a.session.provider_wait_hint(at(10)).is_none());
+    a.session.snapshot.context.roster = vec!["ernie".parse().unwrap()];
+    let screen = capture(&mut a, "settled-presence");
+    assert!(
+        !screen.contains("streaming") && !screen.contains("replying"),
+        "{screen}"
+    );
 }
 #[test]
 fn work_cards_never_regress_to_running_within_a_settled_attempt() {
@@ -343,4 +351,254 @@ fn visible_retry_hint_works_for_every_provider_failure_live_and_resumed() {
             follow_retry_hint(&mut a);
         }
     }
+}
+
+#[path = "support/visible_hints.rs"]
+mod visible_hints;
+#[test]
+fn room_footer_hints_work_in_idle_running_and_failed_states() {
+    for phase in 0..3 {
+        let make = || {
+            let mut a = app();
+            if phase > 0 {
+                let mut w = work(
+                    WorkId::new(),
+                    None,
+                    Target::Member("ernie".parse().unwrap()),
+                    if phase == 1 {
+                        WorkStatus::Running
+                    } else {
+                        WorkStatus::Failed
+                    },
+                );
+                if phase == 2 {
+                    w.error=Some(serde_json::from_value(serde_json::json!({"code":"PROVIDER_ERROR","text":"Fixture failure","retryable":true,"workId":w.work_id})).unwrap());
+                }
+                commit(&mut a.session, EnvelopePayload::WorkState(w), 0);
+            }
+            a
+        };
+        visible_hints::assert_visible_keys_work(
+            make,
+            &[
+                ("Ctrl+F".into(), KeyCode::Char('f'), KeyModifiers::CONTROL),
+                ("F6".into(), KeyCode::F(6), KeyModifiers::NONE),
+                ("F1".into(), KeyCode::F(1), KeyModifiers::NONE),
+                ("Ctrl+C".into(), KeyCode::Char('c'), KeyModifiers::CONTROL),
+                ("Ctrl+P".into(), KeyCode::Char('p'), KeyModifiers::CONTROL),
+            ],
+        );
+    }
+}
+#[test]
+fn limits_notice_alone_never_keeps_a_live_timer() {
+    let mut a = app();
+    commit(
+        &mut a.session,
+        EnvelopePayload::SystemNotice(SystemNotice {
+            code: "PROVIDER_LIMITS".parse().unwrap(),
+            text: "each model has up to 2 min".parse().unwrap(),
+            work_id: Some(WorkId::new()),
+            debate_id: None,
+            case_id: None,
+            contest_id: None,
+        }),
+        0,
+    );
+    assert!(a.session.provider_wait_hint(at(98)).is_none());
+}
+
+#[test]
+fn settled_debate_and_grill_cards_retire_waiting_and_streaming_rows() {
+    use squad_tui::widgets::debate::{DebateView, TurnView};
+    let mut a = app();
+    let id = ContestId::new();
+    let s = DebateState {
+        debate_id: id,
+        state: DebateStatus::Stopped,
+        debaters: ["ernie".parse().unwrap(), "super".parse().unwrap()],
+        round: 1,
+        total_rounds: 1,
+        judge_model: "fixture/judge".into(),
+        judge_requested: false,
+        state_version: 2,
+        terminal_reason: None,
+        case_id: None,
+        case_ids: vec![],
+    };
+    commit(&mut a.session, EnvelopePayload::DebateState(s.clone()), 0);
+    let mut view = DebateView::from(&s);
+    view.banner_mode = squad_core::banner::BannerMode::Off;
+    view.rounds[0].turns.push(TurnView {
+        nick: "ernie".parse().unwrap(),
+        text: "Partial queue design".into(),
+        status: "streaming".into(),
+        attempt: 1,
+        is_final: false,
+    });
+    let mut buffer = ratatui::buffer::Buffer::empty(ratatui::layout::Rect::new(0, 0, 80, 24));
+    squad_tui::widgets::debate::render(
+        &view,
+        buffer.area,
+        &mut buffer,
+        &squad_tui::fx::Palette::new(squad_tui::fx::ColorTier::NoColor),
+    );
+    let screen = capture_buffer(&buffer, "settled-debate");
+    assert!(
+        screen.contains("did not speak") && screen.contains("incomplete"),
+        "{screen}"
+    );
+    assert!(!screen.contains("waiting") && !screen.contains("streaming"));
+    let mut a = app();
+    let id = ContestId::new();
+    commit(
+        &mut a.session,
+        EnvelopePayload::GrillState(GrillState {
+            contest_id: id,
+            state: GrillStatus::Failed,
+            state_version: 2,
+            round: 1,
+            total_rounds: 1,
+            leader: "ernie".parse().unwrap(),
+            griller_order: vec!["super".parse().unwrap()],
+            turn: 0,
+            plan_version: 1,
+            questions_asked: 1,
+            passed: 0,
+            terminal_reason: None,
+        }),
+        0,
+    );
+    use squad_tui::widgets::grill::{Exchange, Turn, TurnContent};
+    a.session.grills.get_mut(&id).unwrap().turns.push(Turn {
+        round: 1,
+        griller: "super".into(),
+        angle: "reliability".into(),
+        status: "awaiting answer".into(),
+        content: TurnContent::Questions(vec![Exchange {
+            question: "What if the queue fails?".into(),
+            ..Default::default()
+        }]),
+    });
+    let view = &a.session.grills[&id];
+    let mut buffer = ratatui::buffer::Buffer::empty(ratatui::layout::Rect::new(0, 0, 80, 24));
+    squad_tui::widgets::grill::render(
+        view,
+        buffer.area,
+        &mut buffer,
+        &squad_tui::fx::Palette::new(squad_tui::fx::ColorTier::NoColor),
+    );
+    let screen = capture_buffer(&buffer, "settled-grill");
+    assert!(screen.contains("ended without an answer"), "{screen}");
+    assert!(!screen.contains("awaiting answer"));
+}
+#[test]
+fn replay_and_terminal_tournament_entries_stop_waiting() {
+    let mut a = app();
+    let id = ContestId::new();
+    commit(
+        &mut a.session,
+        EnvelopePayload::TournamentSetup(TournamentSetup {
+            entry_tokens: None,
+            jury: TournamentJury::Judge,
+            contest_id: id,
+            prompt_message_id: MessageId::new(),
+            prompt: "Choose a reliable queue".into(),
+            entrants: vec!["ernie".parse().unwrap(), "super".parse().unwrap()],
+            judge_model: "fixture/judge".into(),
+            total_rounds: 1,
+        }),
+        0,
+    );
+    commit(
+        &mut a.session,
+        state(id, TournamentStatus::Answering, 1, 0),
+        0,
+    );
+    commit(
+        &mut a.session,
+        state(id, TournamentStatus::Answering, 2, 1),
+        1,
+    );
+    let rounds = &a.session.tournaments[&id].rounds;
+    assert!(
+        rounds[0]
+            .entries
+            .iter()
+            .all(|e| e.status == "did not finish")
+    );
+    assert!(rounds[1].entries.iter().all(|e| e.status == "waiting"));
+    commit(
+        &mut a.session,
+        state(id, TournamentStatus::Stopped, 3, 1),
+        2,
+    );
+    assert!(
+        a.session.tournaments[&id]
+            .rounds
+            .iter()
+            .flat_map(|r| &r.entries)
+            .all(|e| e.status == "did not finish")
+    );
+    let screen = capture(&mut a, "settled-entries");
+    assert!(!screen.contains("waiting"));
+}
+
+#[test]
+fn terminal_peer_vote_details_never_wait_for_missing_ballots() {
+    let mut a = app();
+    let id = ContestId::new();
+    commit(
+        &mut a.session,
+        EnvelopePayload::TournamentSetup(TournamentSetup {
+            entry_tokens: None,
+            jury: TournamentJury::Peers,
+            contest_id: id,
+            prompt_message_id: MessageId::new(),
+            prompt: "Choose a reliable queue".into(),
+            entrants: vec!["ernie".parse().unwrap(), "super".parse().unwrap()],
+            judge_model: "peers".into(),
+            total_rounds: 1,
+        }),
+        0,
+    );
+    commit(
+        &mut a.session,
+        state(id, TournamentStatus::Answering, 1, 0),
+        0,
+    );
+    commit(
+        &mut a.session,
+        EnvelopePayload::CaseOpened(CaseOpened {
+            case_id: CaseId::new(),
+            judge_invocation_id: EventId::new(),
+            work_id: None,
+            judge_model: "fixture/judge".parse().unwrap(),
+            material: CaseMaterial::Tournament {
+                material: TournamentCaseMaterial {
+                    prompt: "Choose a queue".into(),
+                    round: 2,
+                    entries: vec![],
+                },
+            },
+            debate_id: None,
+            contest_id: Some(id),
+        }),
+        1,
+    );
+    commit(
+        &mut a.session,
+        state(id, TournamentStatus::Stopped, 2, 0),
+        2,
+    );
+    a.composed.toggle_verdict();
+    let screen = capture(&mut a, "settled-votes");
+    assert!(
+        !screen.contains("awaiting ballot") && !screen.contains("awaiting tie"),
+        "{screen}"
+    );
+    assert!(
+        screen.contains("voting ended") || screen.contains("ballot unavailable"),
+        "{screen}"
+    );
 }

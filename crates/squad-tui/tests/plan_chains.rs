@@ -714,7 +714,17 @@ async fn resume_settled_patch_reopens_same_menu_default_and_reminds_user() {
             let dir = tempfile::tempdir().unwrap();
             let mut live = app();
             live.configure_guidance(dir.path(), None);
-            let prior = result(&dir.path().join("plan.md"));
+            let mut prior = result(&dir.path().join("plan.md"));
+            prior.findings = Some("Queue drops work".into());
+            prior.chain.as_mut().unwrap().findings.push(ChainFinding {
+                id: "F1".into(),
+                source: dir.path().join("plan.md"),
+                detail: "Queue drops work".into(),
+                fixed: false,
+                handling: "Needs a durable retry".into(),
+            });
+            saved_followups::attach(&mut live, &mut prior);
+            let source_events = live.session.snapshot.events.clone();
             let room = FakeRoom::default();
             let message = MessageId::new();
             let trigger = room.commit(
@@ -774,7 +784,12 @@ async fn resume_settled_patch_reopens_same_menu_default_and_reminds_user() {
             live.now_what.lineage = Some((prior, Action::Patch));
             live.now_what.pending_reply = Some((message, trigger));
             live.persist_plan_chains().unwrap();
-            let snapshot = room.state().await;
+            let mut snapshot = room.state().await;
+            snapshot.context.roster = live.session.snapshot.context.roster.clone();
+            snapshot.events.splice(0..0, source_events);
+            for (i, e) in snapshot.events.iter_mut().enumerate() {
+                e.commit.seq = Cursor::new(i as i64 + 1).unwrap();
+            }
             let mut resumed = app();
             resumed.configure_guidance(dir.path(), None);
             resumed.session.restore(snapshot.clone());
@@ -828,7 +843,26 @@ async fn resume_settled_patch_reopens_same_menu_default_and_reminds_user() {
                     "save job must reach event loop after restore"
                 );
             } else {
-                assert!(resumed.now_what.lineage.is_none());
+                let mut again = app();
+                again.configure_guidance(dir.path(), None);
+                assert_eq!(
+                    again.now_what.result.as_ref().unwrap().action,
+                    Some(Action::Patch)
+                );
+                let menu = resumed.now_what.menu.as_ref().unwrap();
+                assert!(
+                    !menu.unavailable.contains_key(&menu.selected),
+                    "restored Retry must be usable: {:?}",
+                    menu.unavailable
+                );
+                key(&mut resumed, 'r');
+                assert!(
+                    resumed.pending.is_some() || resumed.now_what.confirmation.is_some(),
+                    "Retry must reach admission"
+                );
+                assert!(
+                    resumed.now_what.lineage.is_some() || resumed.now_what.confirmation.is_some()
+                );
                 let mut again = app();
                 again.configure_guidance(dir.path(), None);
                 assert_eq!(

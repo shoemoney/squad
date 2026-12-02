@@ -198,7 +198,7 @@ pub fn render(view: &CaseView, area: Rect, buf: &mut Buffer, palette: &Palette) 
             CaseEntry::Followup { event, text } => {
                 c.line("Follow-up", accent);
                 out.followups.push(c.line(text, body));
-                if !view.entries.iter().any(|e| matches!(e, CaseEntry::Ruling(r) if r.judge_invocation_id == event.judge_invocation_id)) { c.line(if view.settled { "Follow-up ended without a ruling" } else { "@judge · awaiting follow-up ruling" }, body); }
+                if !view.entries.iter().any(|e| matches!(e, CaseEntry::Ruling(r) if r.judge_invocation_id == event.judge_invocation_id)) { c.line(if view.settled || view.failure.is_some() { "Follow-up ended without a ruling" } else { "@judge · awaiting follow-up ruling" }, body); }
             }
         }
     }

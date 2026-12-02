@@ -916,11 +916,8 @@ impl Session {
     }
     pub fn can_stop(&self, message: MessageId) -> bool {
         self.transcript.cards.get(&message).is_some_and(|c| {
-            c.work_id.is_some_and(|id| {
-                self.work_states.get(&id).is_some_and(|(_, w)| {
-                    matches!(w.status, WorkStatus::Queued | WorkStatus::Running)
-                })
-            }) && !self.transcript.superseded.contains_key(&message)
+            c.work_id.is_some_and(|id| self.work_in_flight(id))
+                && !self.transcript.superseded.contains_key(&message)
         })
     }
     /// The failed card's diagnostic. A retryable reply always shows the retry
