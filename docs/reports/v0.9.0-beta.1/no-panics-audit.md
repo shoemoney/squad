@@ -1,10 +1,10 @@
 # Non-screen panic hardening
 
-Scope: squad-protocol, squad-store, squad-agents, squad-core, and non-screen squad-cli code. The audit started at `feac70b5`; integration `011a8eb0` was merged before the workspace gate. Screen code and the wizard were left to their owners.
+Scope: squad-protocol, squad-store, squad-agents, squad-core, and non-screen squad-cli code. The audit started at `feac70b5`; integration `011a8eb0` and then `aa4b02e0` were merged before the workspace gates. Screen code and the wizard were left to their owners.
 
 ## Status
 
-This is a hardening patch, **not a completed exhaustive no-panic certification**. The machine inventory contains 1,720 original library candidates: 511 cases with recorded invariants, 191 rewritten expressions, and 1,018 pending individual classifications. Rewritten expression counts are not independent vulnerability counts. Binary-only code, byte/string slicing and arithmetic require additional source-level classification beyond these four Clippy diagnostics. See [the inventory](no-panics-inventory.json) for original locations, expressions and the limits of the automated classification.
+This is a hardening patch, **not a completed exhaustive no-panic certification**. The machine inventory contains 1,720 original library candidates: 511 cases with recorded invariants, 191 rewritten expressions, and 1,018 pending individual classifications. Rewritten expression counts are not independent vulnerability counts. Binary/example-only code, byte/string slicing and arithmetic require additional source-level classification beyond these four Clippy diagnostics. See [the inventory](no-panics-inventory.json) for original locations, expressions and the limits of the automated classification.
 
 ## Implemented
 

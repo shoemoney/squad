@@ -1456,6 +1456,13 @@ impl App {
                 )
         }
     }
+    pub fn scrollable_details(&self) -> bool {
+        self.transient.as_deref().is_some_and(|text| {
+            text.starts_with("Status details\n")
+                || text.starts_with("Saved material\n")
+                || text.starts_with("Full error\n")
+        })
+    }
     pub fn read_only_surface(&self) -> bool {
         self.session_picker.is_some()
             || self.readiness_admission.pending.is_some()
@@ -1895,26 +1902,22 @@ impl App {
                 self.escape(now);
                 return;
             }
-            if bindings::matches(key, Action::Detail)
-                && self.transient.as_deref().is_some_and(|s| {
-                    s.starts_with("Status details\n") || s.starts_with("Saved material\n")
-                })
-            {
+            if bindings::matches(key, Action::Detail) && self.scrollable_details() {
                 self.transient = None;
                 self.dirty = true;
                 return;
             }
-            if self.transient.as_deref().is_some_and(|s| {
-                s.starts_with("Status details\n") || s.starts_with("Saved material\n")
-            }) && matches!(
-                key.code,
-                KeyCode::Up
-                    | KeyCode::Down
-                    | KeyCode::PageUp
-                    | KeyCode::PageDown
-                    | KeyCode::Home
-                    | KeyCode::End
-            ) {
+            if self.scrollable_details()
+                && matches!(
+                    key.code,
+                    KeyCode::Up
+                        | KeyCode::Down
+                        | KeyCode::PageUp
+                        | KeyCode::PageDown
+                        | KeyCode::Home
+                        | KeyCode::End
+                )
+            {
                 self.status_scroll = match key.code {
                     KeyCode::Home => 0,
                     KeyCode::End => u16::MAX,
@@ -2314,7 +2317,11 @@ impl App {
             && let Some(action) = self.input_events.translate(event)
         {
             if action == EditorAction::Submit {
-                if self.input.text().trim().is_empty() && self.open_followup_details() {
+                if self.input.text().trim().is_empty()
+                    && ((self.session.execution_in_flight()
+                        && self.session.snapshot.context.pending_human.is_none())
+                        || self.open_followup_details())
+                {
                     return;
                 }
                 self.submit();

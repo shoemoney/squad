@@ -2,6 +2,7 @@
 use crate::now_what::Action;
 pub const ACTIONS: &[Action] = &[
     Action::Read,
+    Action::ErrorDetails,
     Action::BlowUp,
     Action::Nancy,
     Action::Grill,
@@ -23,6 +24,7 @@ pub const ACTIONS: &[Action] = &[
 pub fn action_label(action: Action) -> &'static str {
     match action {
         Action::Read => "Read the result",
+        Action::ErrorDetails => "Read the full error and recovery instructions",
         Action::BlowUp => "Attack the plan",
         Action::Nancy => "Run Negative Nancy",
         Action::Grill => "Cross-examine the plan",

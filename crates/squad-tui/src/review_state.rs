@@ -9,10 +9,16 @@ use std::{
 };
 
 pub fn surface(app: &App) -> &'static str {
-    if app.help.is_some() {
+    if app.quit_confirmation {
+        "quit-confirmation"
+    } else if app.help.is_some() {
         "help"
     } else if app.palette.is_some() {
         "palette"
+    } else if app.theme_picker.is_some() {
+        "theme"
+    } else if app.participant_details {
+        "models"
     } else if app.stop_confirmation.is_some() {
         "cancellation"
     } else if app.guided.screen.is_some() {
@@ -29,7 +35,7 @@ pub fn surface(app: &App) -> &'static str {
 }
 
 pub fn snapshot(app: &App) -> Value {
-    let (id, mode) = if app.viewport_size.width < crate::layout::MIN_WIDTH
+    let (mut id, mode) = if app.viewport_size.width < crate::layout::MIN_WIDTH
         || app.viewport_size.height < crate::layout::MIN_HEIGHT
     {
         ("terminal.small", None)
@@ -48,12 +54,18 @@ pub fn snapshot(app: &App) -> Value {
             Some(Screen::Input(_, mode)) => ("wizard.input", Some(mode.as_str())),
             Some(Screen::Participants(_, mode, _)) => ("wizard.participants", Some(mode.as_str())),
             Some(Screen::Offer) => ("wizard.expert_offer", None),
-            None if app.now_what.reading => ("reader.result", None),
+            None if app.now_what.reading => ("reader.ready", None),
+            None if app.now_what.confirmation.is_some() => ("decision.admission", None),
+            None if !app.session.snapshot.preflights.is_empty() => ("cost.confirmation", None),
             None if app.now_what.menu.is_some() => ("decision.ready", None),
             None if app.session.active_contest() => ("contest.running", None),
+            None if app.session.last_error.is_some() => ("failure.ready", None),
             None => ("room.ready", None),
         }
     };
+    if app.quit_confirmation {
+        id = "quit.confirmation";
+    }
     let help = help_snapshot(app.help.as_ref());
     let action = app
         .now_what
@@ -69,13 +81,15 @@ pub fn snapshot(app: &App) -> Value {
         "palette_filter_length":app.palette.as_ref().map(|palette| palette.query.chars().count()),
         "theme_selected":app.theme_picker.as_ref().map(|picker| picker.menu.selected),
         "reader_scroll":app.now_what.read_scroll, "status_scroll":app.status_scroll,
-        "quit":app.quit})
+        "quit":app.quit,"error":app.session.last_error.is_some(),
+        "saving":app.now_what.saving,"save_failed":app.now_what.retry_save.is_some(),
+        "outcome":app.now_what.result.as_ref().map(|r|r.status.label())})
 }
 
 fn help_snapshot(help: Option<&crate::widgets::help::HelpState>) -> Option<Value> {
     help.map(|h| {
         json!({
-            "topic": crate::help::topic(h.display_context()).id, "index": h.index_open,
+            "topic": crate::help::topic(h.display_context()).id, "origin": crate::help::topic(h.opened_from()).id, "index": h.index_open,
             "filtering": h.filtering, "globals": h.globals,
             "selected": h.selected, "scroll": h.scroll,
             "filter_length": h.filter.chars().count()
@@ -92,6 +106,12 @@ static CHANNEL: OnceLock<Option<Mutex<Channel>>> = OnceLock::new();
 
 pub fn observe(app: &App, input_origin: Option<&'static str>) {
     record(snapshot(app), input_origin);
+    if cfg!(feature = "review-state")
+        && std::env::var_os("SQUAD_REVIEW_FAULT").as_deref()
+            == Some(std::ffi::OsStr::new("after-init"))
+    {
+        panic!("synthetic review fault after terminal initialization");
+    }
 }
 
 /// Setup uses the same structural, opt-in channel as the room. Never copies key text.
@@ -100,14 +120,22 @@ pub fn observe_setup(
     help: Option<&crate::widgets::help::HelpState>,
     selected: usize,
     input_length: usize,
+    problem: bool,
     checked: &[bool],
 ) {
     if cfg!(feature = "review-state") {
         record(
-            json!({"schema":1,"id":id,"selected":selected,"input_length":input_length,"checked":checked,"help":help_snapshot(help)}),
+            json!({"schema":1,"id":id,"selected":selected,"input_length":input_length,"checked":checked,"help":help_snapshot(help),"problem":problem,"help_open":help.is_some(),"surface":"setup"}),
             None,
         );
     }
+}
+
+pub fn setup(id: &'static str, selected: usize, problem: bool, help: bool) {
+    record(
+        json!({"schema":1,"id":id,"selected":selected,"problem":problem,"help_open":help,"surface":"setup"}),
+        None,
+    );
 }
 
 fn record(state: Value, input_origin: Option<&'static str>) {
@@ -138,7 +166,7 @@ fn record(state: Value, input_origin: Option<&'static str>) {
         return;
     }
     channel.previous = state.clone();
-    let record = json!({"elapsed_ns":channel.clock.elapsed().as_nanos(),
+    let record = json!({"process_id":std::process::id(),"elapsed_ns":channel.clock.elapsed().as_nanos(),
         "state":state,"input_origin":input_origin});
     let _ = writeln!(channel.file, "{record}");
 }

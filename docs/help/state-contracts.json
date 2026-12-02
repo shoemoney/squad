@@ -840,6 +840,12 @@
     "sites": 1
   },
   {
+    "key": "menu-action/ErrorDetails",
+    "state": "menu-action/ErrorDetails",
+    "cause": "",
+    "sites": 1
+  },
+  {
     "key": "menu-action/Forge",
     "state": "menu-action/Forge",
     "cause": "",

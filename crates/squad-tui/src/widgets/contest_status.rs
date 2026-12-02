@@ -229,6 +229,9 @@ pub fn terminal_lines(state: &ContestState) -> Option<Vec<String>> {
         "insufficient_comparisons" => {
             "Too few valid comparisons were returned to rank the items.".into()
         }
+        "ranked" => "The accepted comparisons have been used to rank the items.".into(),
+        "reported" => "The report is ready to review.".into(),
+        "fusion_won" | "fusion won" => "The combined plan was selected.".into(),
         "" | "stopped" | "cancelled" | "completed" | "complete" => fallback.into(),
         other
             if (other.contains('_') && !other.chars().any(char::is_whitespace))
@@ -287,14 +290,7 @@ pub fn terminal_report_details(payload: &EnvelopePayload, details: bool) -> Opti
             if report.reason == "insufficient_comparisons" {
                 report.reason = "Too few valid comparisons were returned to rank the items.".into();
             }
-            let full = squad_core::export::rank::report_text(&report, details);
-            if details {
-                full
-            } else if let Some((_, order)) = full.split_once("## ORDER") {
-                format!("Result: {}\n\n## ORDER{}", report.reason, order)
-            } else {
-                full
-            }
+            squad_core::export::rank::report_text(&report, details)
         }),
         "forge.report" => report!(forge::ForgeReport, |r: &forge::ForgeReport| {
             if details {

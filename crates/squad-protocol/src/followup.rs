@@ -446,7 +446,29 @@ pub fn room_title(name: Option<&str>, prompt: Option<&str>) -> String {
     let prompt = prompt.filter(|s| !matches!(s.trim(), "(no prompt)" | "(prompt unavailable)"));
     let name = name.filter(|s| !s.trim().is_empty());
     let text = name.or(prompt).unwrap_or("");
-    let words = text
+    // Fence delimiters and optional language tags belong to submitted material,
+    // not a derived room title. Explicit user room names remain untouched.
+    let display = if name.is_some() {
+        text.to_owned()
+    } else {
+        text.lines()
+            .filter_map(|line| {
+                let line = line.trim();
+                for marker in ["```", "~~~"] {
+                    if let Some(after) = line.strip_prefix(marker) {
+                        if let Some(content) = after.strip_suffix(marker) {
+                            return Some(content.trim());
+                        }
+                        // An opening delimiter may carry an optional info string.
+                        return None;
+                    }
+                }
+                Some(line)
+            })
+            .collect::<Vec<_>>()
+            .join(" ")
+    };
+    let words = display
         .split_whitespace()
         .filter(|s| name.is_some() || !s.starts_with(['@', '$']));
     let title = words

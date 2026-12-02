@@ -431,21 +431,36 @@ fn survey(doc: &Doc, meta: &ResultMeta) -> Option<Parts> {
             let id = l.trim_start_matches("- ").split(':').next()?;
             claims.iter().find(|(c, _)| c == id).map(|(_, t)| t.clone())
         });
-    let members = if meta.members.is_empty() {
-        doc.prefixed("Source @").count()
+    let participation = if meta.members.is_empty() {
+        format!(
+            "{} retained",
+            plural(
+                doc.prefixed("Source @").count(),
+                "source answer",
+                "source answers"
+            )
+        )
     } else {
-        meta.members.len()
+        format!(
+            "{} on the survey roster",
+            plural(meta.members.len(), "member", "members")
+        )
     };
     let mut summary = format!(
-        "{} answered and voted. Claim map: {} consensus · {} contested · {} · {}.",
-        plural(members, "member", "members"),
+        "{participation}. {}. Claim map: {} consensus · {} contested · {} · {}.",
+        status.trim_end_matches('.'),
         count("Consensus"),
         count("Contested"),
         plural(count("Lone insights"), "lone insight", "lone insights"),
         plural(count("Lone dissents"), "lone dissent", "lone dissents"),
     );
     if let Some(top) = top {
-        let _ = write!(summary, " Strongest consensus: “{top}”.");
+        let punctuation = if top.trim_end().ends_with(['.', '!', '?', '。', '！', '？']) {
+            ""
+        } else {
+            "."
+        };
+        let _ = write!(summary, " Strongest consensus: “{top}”{punctuation}");
     }
     let mut appendix = String::from("### Claims and their IDs\n\n");
     for (id, text) in &claims {

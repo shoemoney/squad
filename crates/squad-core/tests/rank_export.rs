@@ -132,3 +132,15 @@ fn full_export_maps_raw_judgments_and_honors_visibility() {
     snapshot.events = vec![event(serde_json::to_value(hidden).unwrap())];
     assert!(render(&snapshot, id).is_err());
 }
+
+#[test]
+fn readable_rank_outcome_preserves_existing_prose_and_explains_the_success_token() {
+    let mut report = report();
+    report.reason = "ranked".into();
+    assert!(
+        report_text(&report, false)
+            .contains("Result: ranked by the accepted pairwise comparisons.")
+    );
+    report.reason = "Too few valid comparisons were returned to rank the items.".into();
+    assert!(report_text(&report, false).contains("Too few valid comparisons"));
+}

@@ -496,6 +496,8 @@ async fn enter_only_chaos_chain_is_the_v090_release_bar() {
         .unwrap();
     let root = tempfile::tempdir().unwrap();
     let mut env = environment(&server.base_url);
+    // The deterministic chaos contract rotates across four concrete members.
+    env.push(("SQUAD_MODEL_MEMBER3", "fixture/member3"));
     env.iter_mut()
         .find(|(key, _)| *key == "SQUAD_DAILY_MAX_USD")
         .unwrap()

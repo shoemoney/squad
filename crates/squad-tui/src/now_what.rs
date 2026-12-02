@@ -12,11 +12,14 @@ use std::{
     path::PathBuf,
 };
 
+const ERROR_DETAILS_KEY: char = 'e';
+
 #[derive(
     Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, serde::Serialize, serde::Deserialize,
 )]
 pub enum Action {
     Read,
+    ErrorDetails,
     BlowUp,
     Nancy,
     Grill,
@@ -39,7 +42,7 @@ impl Action {
     pub fn icon(self) -> &'static str {
         match self {
             Self::FreshChain | Self::ChainFolder => "▤",
-            Self::Read => "▤",
+            Self::Read | Self::ErrorDetails => "▤",
             Self::BlowUp => "💣",
             Self::Nancy => "!",
             Self::Grill => "♨",
@@ -155,6 +158,24 @@ fn chain_next(result: &ResultPlan, open_findings: bool) -> (usize, Action) {
     (current, next)
 }
 
+fn review_first_result(result: &ResultPlan) -> bool {
+    result.action.is_none()
+        && matches!(
+            result.kind,
+            ContestKind::Forecast
+                | ContestKind::Negotiate
+                | ContestKind::Decide
+                | ContestKind::Rank
+                | ContestKind::Survey
+                | ContestKind::Probe
+                | ContestKind::Crosscheck
+                | ContestKind::Readback
+                | ContestKind::Tune
+                | ContestKind::Debugging
+                | ContestKind::Trace
+        )
+}
+
 /// Both startup and result menus use the persisted guidance preference.
 pub fn expert_mode(app: &App) -> bool {
     !app.guided_menus_enabled()
@@ -177,6 +198,7 @@ fn row(
                 Action::ChainFolder => "Open the file's folder path",
                 Action::Read if label == "Read the PRD" => "Read the PRD",
                 Action::Read => "Read the result",
+                Action::ErrorDetails => "Read full error",
                 Action::BlowUp => "low it up",
                 Action::Nancy => "ancy",
                 Action::Patch => "atch",
@@ -211,7 +233,7 @@ fn row(
         price: price.or_else(|| {
             matches!(
                 action,
-                Action::Read | Action::Save | Action::Leave | Action::Back
+                Action::Read | Action::ErrorDetails | Action::Save | Action::Leave | Action::Back
             )
             .then(|| "free".into())
         }),
@@ -1051,6 +1073,8 @@ impl App {
             ));
         } else if result.findings.is_some() {
             title.push("Findings remain. Review before using the plan.".into());
+        } else if good && review_first_result(result) {
+            title.push("Result ready. Read the saved report.".into());
         } else if good {
             title.push("Result ready · no unresolved findings recorded.".into());
         }
@@ -1085,7 +1109,24 @@ impl App {
         title.push("Now what?".into());
         if let Some(error) = &result.error {
             let first = error.lines().next().unwrap_or(error);
-            let summary = crate::widgets::menu::compact_text(first, 120);
+            let mut summary = String::new();
+            for word in first.split_whitespace() {
+                let candidate = if summary.is_empty() {
+                    word.to_owned()
+                } else {
+                    format!("{summary} {word}")
+                };
+                if crate::text::display_width(&candidate) > 100 {
+                    break;
+                }
+                summary = candidate;
+            }
+            if summary.is_empty() {
+                summary = crate::widgets::menu::compact_text(first, 100);
+            }
+            if summary != first {
+                summary.push_str(&format!("… Read full error: {ERROR_DETAILS_KEY}."));
+            }
             title.push(
                 summary
                     .replace(
@@ -1276,6 +1317,8 @@ impl App {
             repair
         } else if !good {
             retry
+        } else if review_first_result(result) {
+            Action::Read
         } else {
             next
         };
@@ -1293,6 +1336,18 @@ impl App {
                     "Open the saved report",
                     None,
                     Action::Read,
+                ),
+            );
+        }
+        if result.error.is_some() {
+            options.insert(
+                options.len() - 1,
+                row(
+                    ERROR_DETAILS_KEY,
+                    "Read full error",
+                    "Open scrollable error details; Esc returns to these choices.",
+                    None,
+                    Action::ErrorDetails,
                 ),
             );
         }
@@ -1331,6 +1386,11 @@ impl App {
         );
         if !good {
             menu.trail = Some("Suggested path: Recover → Review result → Write the PRD".into());
+        } else if review_first_result(result) {
+            menu.trail = Some(format!(
+                "[{}] → Read the result",
+                squad_protocol::human::label(&result.kind)
+            ));
         }
         menu.selected = selected;
         for (index, option) in menu.options.iter().enumerate() {
@@ -1344,7 +1404,12 @@ impl App {
             }
             if matches!(
                 option.action,
-                Action::Leave | Action::Models | Action::CheckKey | Action::Save | Action::Read
+                Action::Leave
+                    | Action::Models
+                    | Action::CheckKey
+                    | Action::Save
+                    | Action::Read
+                    | Action::ErrorDetails
             ) {
                 continue;
             }
@@ -1524,6 +1589,21 @@ impl App {
         }
         // Palette actions can start a follow-up while the saved report is open.
         self.now_what.reading = false;
+        if action == Action::ErrorDetails {
+            if let Some(error) = self
+                .now_what
+                .result
+                .as_ref()
+                .and_then(|result| result.error.as_deref())
+            {
+                self.transient = Some(format!(
+                    "Full error\n\n{error}\n\nEsc: back to this result · ↑/↓: scroll"
+                ));
+                self.status_scroll = 0;
+                self.dirty = true;
+            }
+            return;
+        }
         if action == Action::Read {
             self.now_what.reading = true;
             self.now_what.read_scroll = 0;

@@ -1,90 +1,179 @@
-# Review kit v2 — development checkpoint
+# Offline review kit — executable v3 journeys
 
-This branch is **not a completed replacement for the review kit**. The following
-status is deliberately explicit: a fresh reviewer must not treat primitives or
-manifest entries as verified journeys. Application behavior is unchanged except
-for compile-time opt-in structural telemetry.
+Run the candidate itself, without provider accounts or user configuration:
 
-## 1. Structural state driver and recorder
+```sh
+CARGO_TARGET_DIR="$HOME/squad-targets/kit3" CARGO_BUILD_JOBS=4 cargo build --release -p squad-cli --features review-state --bin squad --example mock_openrouter
+scripts/review-kit/v2/run-all.sh "$HOME/squad-targets/kit3/release/squad" /tmp/squad-review-new
+```
 
-Use: build with `--features squad-tui/review-state`; set `SQUAD_REVIEW_STATE` to a private JSONL file, or run `python3 scripts/review-kit/v2/drive.py --binary PATH --provider PATH --output NEW_DIR`.
-Works: room guided stages, decision readiness, selection/action, help topic/index/filter length; state waits avoid screen prose; journal timestamps/writes are locked, and `Segments.attach` creates a new cast segment after each respawn.
-Partial: startup/setup stages, detailed contest phases, and actual consumer routing are absent (`input_origin` means the surface before dispatch, NOT proof that it consumed the key); respawn callers must explicitly attach, and real respawn continuity remains unverified. The native binary smoke runner reached `wizard.start` by state ID and exited cleanly, with an allowed-loopback-only interposer log.
+The output directory must be new. The fixture executable must be beside the
+binary at `examples/mock_openrouter`. On wick `uv` supplies pinned pyte/Pillow;
+else install those packages for Python 3 first. tmux, Menlo and macOS are required
+for this runner. It does not build during review. Serialize the build with other
+workers and remove only your dedicated Cargo target directory when finished.
 
-Default builds compile telemetry out entirely. Feature-enabled builds do not open
-a channel unless the environment variable is present. JSON excludes prompt,
-notice, editor, search text and actual key input; mode IDs come from the guided
-inventory. IDs/schema are version 1. Existing log files are appended; reviewers
-must create a private output directory. Logging failure currently disables the
-channel; state waits then time out. This needs a visible diagnostic before using
-it as a production review gate. Enabled telemetry performs synchronous writes;
-use a regular file, never a blocking FIFO. Help filter *length* is included, not
-its contents. Do not compare PID-relative elapsed clocks across app restarts;
-the driver's journal/segments share the run origin.
+Open `<out>/index.md` from the top. It lists application defects first, followed
+by every journey's status, state trail, and text/ANSI/PNG frames, then one key
+matrix. `results.json`, `summary.json`, `key-matrix.json` and `manifest.json`
+provide machine-readable results and the binary hash/source revision. Exit 0
+means every execution/assertion passed. Any missing journey, unmet state wait,
+failed application assertion or deadline failure makes the command nonzero.
+No journey is silently skipped. The runner has a 24-minute launch budget; an
+in-flight case has bounded waits. Allow about 25 minutes, excluding compilation.
 
-Self-test: `python3 -m unittest discover -s scripts/review-kit/v2 -v` tests concurrent journal ordering, structural waits/timeouts and repeated attachment. Rust feature tests check the real snapshot excludes private material.
+## Executable recovery and setup journeys
 
-## 2. Help contract checker
+Every entry in `scenarios.json` maps to a callable in `journeys.py:SCENARIOS`.
 
-Use: import `help_contract(send, snapshot, controls, reopen)` and `table` from `scripts/review-kit/v2/core.py`; supply controls from the actual visible footer and a callback that reopens that exact origin.
-Works: `visible_controls(footer)` inventories printed help-footer keys; records before/after snapshots per control, detects inert controls and failed origin restoration, and produces a pasteable Markdown result table.
-Partial: the footer parser is a utility, not a complete live app adapter yet; the utility cannot claim help compliance without those callbacks and a real run. Close controls need separate expectations rather than the current generic changed-plus-restored assertion.
+| Journey | Failure injected | Success assertion |
+|---|---|---|
+| no-judge | Two debating members; judge is one of them; no fallbacks | Recoverable failure decision, with captures |
+| one-member | One-member room asked to debate | Structural failure state |
+| malformed | Fixture emits invalid output | Failure captured; healthy provider retry completes after explicit cost approval |
+| setup-all-fail | All scan probes fail | Failed picker captured; retry/change-key recovery reaches saved ready room |
+| paid-scan | Paid fixture key/catalog | Paid consent shown, explicit `a`, roster saved and ready room reached |
+| save-repair | Result directory temporarily read-only | Failed save captured; `/save <chosen path>` produces a nonempty file |
+| credential-repair | Local gate rejects the original fixture credential | Repair instructions captured; rotate synthetic credential, restart/resume same endpoint, resubmit; gate proves 401 then 200 and result completes |
+| cost-confirmation | Threshold below real synthetic quote | Structural cost confirmation; `y` approval; completed result |
+| post-init-panic | Feature-gated panic after terminal initialization | Nonzero exit and exact stty/alternate-screen/cursor restoration |
+| chaos-chain | Native rotating failures across five chain steps | Distinct failed targets in durable work events; Enter-only dispatch; PRD saved, reader reached and left |
+| setup-no-key | Empty private settings and empty submission | Missing-key recovery state, then saved ready room |
+| setup-bad-key | Rejected synthetic credential, then replacement | Rejection state followed by saved ready room |
+| setup-good-key | Healthy synthetic credential | Picker to saved ready room |
+| transcript-65536 | Exact-size canonical fixture events | Real Squad resume renders markers; cursor/body acknowledgement samples recorded |
 
-Self-test: the inert-key fake must produce FAIL; this tests the checker, not Squad.
+All journeys run at **80×24 and 120×36**. Cost confirmation uses `y` deliberately:
+Enter cancels a preflight. The chaos journey uses only synthetic providers; its follow-up choices are
+pressed with Enter only after the initial brief. The credential gate never logs
+headers or payloads. The retained fixture settings/exports contain only synthetic
+tokens in each run's private folder; no user HOME, `.env`, or account is read.
 
-## 3. Broader fixture matrix
+A completed failure assertion is a passing *test*, not a successful model answer.
+`app-defect` means a correctly reached state violated a specific success assertion;
+`kit-error` means evidence could not be established. Do not score the app down
+merely because a kit-error exists. Read captures and error details. Key-matrix
+“pass” means the case ran; only its explicit help open/close assertions are a UX
+conformance check. Other key behavior remains recorded evidence for the reviewer.
 
-Use: inspect `scripts/review-kit/v2/scenarios.json` for ten named required scenarios and prerequisites.
-Works: a machine-readable inventory names no judge, one-member, malformed, setup failure, paid scan, save repair, credential repair, cost confirmation, post-init panic and chaos chain.
-Partial: these entries explicitly have `implemented: false`; executable scenario journeys, fault injection and success assertions are NOT implemented. The matrix self-test only prevents accidentally claiming execution.
+## Key matrix
 
-The existing kit/provider is reused by the smoke runner. No fixture is allowed to
-fall back to a real provider. The new matrix is a planning artifact, not delivery
-of the requested first-class scenario runner.
+Fresh owned app/fixture instances isolate each key. Fourteen state kinds × five
+keys × two sizes produce **140 cases**: root, submenu, input, participants,
+running, result, reader, failure, help, palette, theme, setup key, setup consent,
+and setup picker. Keys are q, Esc, Ctrl+C, ?, F1. Each case saves before/after
+structural snapshots and text/ANSI/PNG frames. A bounded one-second observation
+window records graceful shutdown receipts before the after-state, so a slow exit
+is not incorrectly labelled as a no-op. F1 must open help (or close it
+when already open); the other documented help-close keys must close it.
 
-## 4. Native macOS capture
+## Lifecycle
 
-Use: `python3 scripts/review-kit/v2/mac_capture.py` checks Screen Recording permission; the driver `--native` opens Terminal.app and calls native `screencapture -l`.
-Works: permission preflight fails loudly, captures never substitute a rasterizer, and the code path can request Terminal cell geometry; `metadata()` queries terminal version/font/colors and display metadata.
-Partial: wick denied capture permission. AppleScript launch, native window geometry agreement, actual PNG/PTY synchronization, scale extraction and unattended capture have not been verified; metadata is wired into the native driver, but permission denial prevented exercising it.
+Five independent cases per size cover normal q, idle Ctrl+C, working Ctrl+C,
+SIGTERM and a controlled post-initialization panic. A holding shell records
+`stty -g` before/after the app; assertions also require the app's raw output to
+leave the alternate screen and show the cursor. The wrapper does not inject
+restoration escapes. Working Ctrl+C first cancels in place, then idle quit is
+used to finish restoration verification. Signal delivery targets only the app
+child of that run's owned shell. Existing services are never signalled.
 
-Grant **Screen & System Audio Recording / Screen Recording** to the application
-hosting the runner in System Settings → Privacy & Security, then restart it.
-Terminal automation may also require Automation permission for controlling
-Terminal.app. The preflight does not request or grant these permissions itself.
-See `validation/native-permission.log`. No fallback PNG was generated.
+## Real exact-size session and latency
 
-Self-test: mocked permission denial asserts that `screencapture` is never invoked.
+`transcript.squad_session` creates a valid session through the real headless CLI,
+then replaces canonical fixture user/assistant event bodies and corresponding
+history projections while the store is closed. The two visible source bodies
+sum to **65,536 UTF-8 bytes**, with 1,024 unique fixed-size `SCROLL-00000` records.
+UI chrome, author labels, system notices and duplicate context projections are
+not counted as transcript body bytes. SQLite integrity and the canonical byte
+sum are asserted. The app resumes this actual session; no separate fixture-only
+schema is used for the executable journey.
 
-## 5. Exact transcript and acknowledgement latency
+`latency.json` contains 20 cursor acknowledgements for typing and 10 transcript
+body acknowledgements for paging. The callback excludes header/status rows;
+rotating status prose cannot acknowledge a scroll. These are tmux dispatch to
+observed-state timings, not optical scanout or physical keyboard latency.
+The old standalone `persist` helper is retained for compatibility/self-tests;
+the review runner does not use it.
 
-Use: `python3 scripts/review-kit/v2/transcript.py NEW.sqlite`; use `acknowledge(send, body_or_cursor_snapshot, key)` to measure only a relevant change.
-Works: a persisted BLOB is exactly 65,536 UTF-8 bytes, with 1,024 unique scroll markers; acknowledgement ignores unrelated text when the callback excludes it.
-Partial: this is a fixture database, NOT a Squad session database. Import through Squad's actual event schema and a real body/cursor adapter remain unimplemented; no application latency number is claimed.
+## State channel and recorder
 
-Self-test: reopens SQLite, verifies exact bytes and all markers; acknowledgement tests cover both change and timeout. No model calls occur.
+The CLI feature `review-state` enables the TUI feature and setup instrumentation.
+Without that feature, instrumentation is compiled out. Only structural IDs,
+selection, action IDs, boolean errors/outcomes and help metadata are emitted.
+No prompt, notice, editor contents, credential or raw typed text enters telemetry.
+Setup stages are `setup.key`, `setup.consent`, `setup.picker`, `setup.quit`.
+Room IDs include guided stages, `decision.ready`, `decision.admission`,
+`cost.confirmation`, `contest.running`, `failure.ready`, `reader.ready` and
+`quit.confirmation`. Help metadata uses its displayed topic and opening origin.
+`input_origin` identifies the surface before dispatch; it is not a claim that
+that surface consumed every global key. This runner does not depend on that field.
 
-## 6. macOS egress audit
+The fault switch `SQUAD_REVIEW_FAULT=after-init` is a development-only test hook
+inside feature-gated telemetry, used only by the owned lifecycle fixture.
+Do not set it for ordinary sessions. The process ID disambiguates per-process
+telemetry clocks after restart. The driver journal and cast segments share one
+run monotonic origin. Journal timestamp assignment and writes use one lock.
+Every respawn attaches a fresh numbered cast segment; the credential journey
+exercises this path. No English screen string is used as a readiness predicate.
 
-Use: `egress.py:validate(records, allowed_destinations)` fails without a collector handshake or on any non-allowed destination; `egress_connect.c` is a macOS connect-interposer prototype.
-Works: validation is fail closed and never reads payloads or authorization; the prototype logs connect destinations and blocks unmatched endpoints before calling connect.
-Partial: the prototype can be loaded with the driver’s `--egress-library PATH`, but is not comprehensive for connectx/direct syscalls/child processes. It does NOT establish an auditable log of every connection. Do not claim isolation from this branch.
+## Native PNG default and labelled fallback
 
-Self-test: Python tests accept an exact loopback socket, reject external addresses
-and reject a missing collector. The dylib and canary compile with Clang `-Wall -Wextra -Werror`. Native canaries
-proved an allowed loopback connect succeeds and an external TEST-NET destination
-is denied with EPERM before connecting; see `validation/egress-canary.json`. Hardened/SIP executables may strip DYLD variables; a real audit must
-prove injection with a handshake and a denied external canary first.
+`run-all.sh` defaults to `SQUAD_REVIEW_CAPTURE=auto`. On this wick host native
+Screen Recording and Terminal Automation now pass, so the default is **native
+Terminal.app screenshots**. Preflight verifies both permissions and 80×24 cell
+geometry. Every app window is identified by its newly created tab's TTY, not by
+whichever window happens to be frontmost. The driver waits for that TTY to appear
+as a client of the private tmux socket before taking screenshots. Each case
+verifies Terminal and pane rows/columns agree. Owned tabs use Menlo 12, because
+the previous 22-point default could not fit 120×36 on the virtual display.
 
-## Gates and remaining work
+`native-metadata.json` records the owned window ID/TTY, geometry, font, terminal
+version, default colors, display metadata and scale. Capture-start, text-captured
+and PNG completion events share the PTY recorder's monotonic origin; those events
+bound asynchronous redraws rather than pretending the captures are atomic.
+Every owned window is closed after its case, including errors. The final
+`window-cleanup.json` asserts none of the run's owned window IDs remain open.
+The kit never quits Terminal.app or closes unowned windows.
 
-See `validation/` for actual logs. `cargo fmt --all --check` passed. Clippy
-with `-D warnings` passed for squad-tui with both feature configurations. The
-feature-enabled affected-crate suite passed 1,022 tests. Ten Python utility
-tests passed. The CLI and mock provider built and the native state/egress smoke
-run passed. The full workspace gate has NOT been run.
-The app change is limited to telemetry in squad-tui; no usability fixes are part
-of this branch. Remaining work is material, especially items 2, 3 and 6. The next
-review must not use this checkpoint to claim completion of the requested tooling.
+If native preflight is unavailable, auto mode explicitly announces and records
+the **RASTERISED PTY** fallback in the manifest/index. Raster PNGs carry a visible
+“NOT A NATIVE SCREENSHOT” header. Native font fallback, font weight, DIM, Retina
+rendering and flicker cannot be certified from those images. A capture failure
+after native selection fails the case; it does not silently switch renderers.
+Use `SQUAD_REVIEW_CAPTURE=native` to require native success, or
+`SQUAD_REVIEW_CAPTURE=rasterised` to explicitly request the fallback.
 
-unverified
+The owner granted these two permissions on wick:
+
+1. **Screen Recording / Screen & System Audio Recording** for the **t3 runner
+   binary and Terminal.app**, in System Settings → Privacy & Security.
+2. **Automation: t3 → Terminal.app** (allow the Apple Events prompt).
+
+The observed headless host binary is
+`/Users/shoemoney/.t3/runtime/versions/0.1.14-nightly.20261201.5564/t3`.
+A t3 update may change that versioned binary path and require a renewed grant.
+Granting Screen Recording alone was insufficient: Automation initially waited
+for approval. Native helpers now bound AppleScript calls to 15 seconds and fail
+with the exact error. Do not edit the TCC database or restart shared services.
+If the owner must restart a host after changing permissions, they should do that
+outside an active review run.
+
+Check `python3 scripts/review-kit/v2/mac_capture.py`, then verify a real app
+capture with the old driver's strict `--native` path. The executable suite does
+its own native preflight. Screen Recording preflight by itself does not establish
+Automation access or prove the screenshot shows the correct app window.
+
+## Self-tests and evidence
+
+```sh
+uv run --with pyte==0.8.2 --with pillow==12.3.0 python -m unittest discover -s scripts/review-kit/v2 -v
+```
+
+Tests cover structural waits, serialized timestamps, recorder segmentation,
+negative help assertions, exact persistence, body/cursor acknowledgement timeout,
+permission failure, explicit raster geometry, missing-fixture failure reporting,
+and executable coverage of every declared scenario. Actual app behavior is
+verified by run-all, not by fake callbacks. See [the v3 report](../v3/report.md)
+and [small sample index](../v3/sample-index.md) for the measured run and gates.
+Full evidence is deliberately kept outside Git. The old v2 validation directory
+is historical and must not be mistaken for the v3 run.

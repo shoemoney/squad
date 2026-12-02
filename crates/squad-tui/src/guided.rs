@@ -558,7 +558,7 @@ pub(crate) fn input_hint(mode: &str) -> &'static str {
         "$trace" => "Question, then a line --, then source text.",
         "$crosscheck" => "Goal, then a line --, then the plan to audit.",
         "$rank" => "Ranking criterion, then a line --, then one item per line.",
-        "$tune" => "PROMPT <prompt>, then a line --, then the task to test.",
+        "$tune" => "Your prompt, then a line --, then the task to test.",
         "$negotiate" => "Your goal, then a line --, then the counterpart's position.",
         "$blow_it_up" => "Paste the plan inside triple backticks, or file:<path>.",
         "$readback" => "Paste the spec to clarify, or file:<path>.",

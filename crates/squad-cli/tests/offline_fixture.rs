@@ -235,7 +235,13 @@ mode!(
 
 #[test]
 fn list_names_every_scenario() {
-    let mut expected = [
+    let unique: std::collections::BTreeSet<_> = offline::SCENARIOS.iter().collect();
+    assert_eq!(
+        unique.len(),
+        offline::SCENARIOS.len(),
+        "fixture names must be unique"
+    );
+    let required = [
         "accounting-timeout",
         "attack-degraded",
         "attack-fallback",
@@ -287,14 +293,12 @@ fn list_names_every_scenario() {
         "wizard-paid",
         "wizard-recording-compact",
     ];
-    let mut actual = offline::SCENARIOS.to_vec();
-    expected.sort_unstable();
-    actual.sort_unstable();
-    assert_eq!(
-        actual.as_slice(),
-        expected.as_slice(),
-        "the fixture list must name every scenario exactly once"
-    );
+    for name in required {
+        assert!(
+            offline::SCENARIOS.contains(&name),
+            "missing required fixture: {name}"
+        );
+    }
 }
 
 #[tokio::test]

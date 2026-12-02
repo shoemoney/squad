@@ -1,5 +1,9 @@
 # Offline review kit
 
+**Current wick runner:** [executable v3 journeys](v2/README.md) — one command,
+all recovery/setup cases, both sizes, key/lifecycle matrices and a real 64 KiB
+session. The Linux/X11 instructions below describe the original backend.
+
 Run from the repository root on dev3. No build or model call is made during review.
 The release binary and Rust fixture provider were built once from commit
 `672cb9a45abe1770c0e637f1328fff47fa797a8a` with six Cargo jobs.
@@ -94,8 +98,7 @@ file and capture timestamps within the cast. The 11 sample runs and additional
 140×42 Dracula happy run passed. Self image/folder comparisons reported zero
 changed pixels. Shellcheck, Bash syntax and Python compilation passed.
 
-## V2 development checkpoint
+## Executable v3 journeys
 
-See [v2 status and commands](v2/README.md). This is incomplete tooling, not a
-replacement for the existing driver. Its native capture permission and egress
-coverage limits are explicit; do not use planned scenarios as execution proof.
+See [current commands and assertions](v2/README.md), [v3 report](v3/report.md),
+and [small sample index](v3/sample-index.md). Bulky evidence stays outside Git.

@@ -225,6 +225,8 @@ async fn confirm_quit_setup(
     );
     menu.hint = "↑/↓ choose · Enter selects · Esc / n continue · q Quit setup".into();
     loop {
+        #[cfg(feature = "review-state")]
+        squad_tui::review_state::setup("setup.quit", menu.selected, false, false);
         let theme = setup_theme(guard.capabilities().background);
         terminal
             .draw(|f| menu.render(f.area(), f.buffer_mut(), &theme, false))
@@ -440,6 +442,7 @@ async fn run_inner(
                 key_help.as_ref(),
                 0,
                 key.chars().count(),
+                tone == Tone::Problem,
                 &[],
             );
             terminal
@@ -557,6 +560,7 @@ async fn run_inner(
                                 checking_help.as_ref(),
                                 0,
                                 key.chars().count(),
+                                false,
                                 &[],
                             );
                             terminal
@@ -666,6 +670,7 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                     scan_help.as_ref(),
                     0,
                     0,
+                    false,
                     &[],
                 );
                 terminal
@@ -833,7 +838,7 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
             }
             let theme = setup_theme(guard.capabilities().background);
             screen.set_background(guard.capabilities().background);
-            squad_tui::review_state::observe_setup("setup.scan", scan_help.as_ref(), 0, 0, &[]);
+            squad_tui::review_state::observe_setup("setup.scan", scan_help.as_ref(), 0, 0, false, &[]);
             terminal
                 .draw(|f| {
                     if let Some(help) = &scan_help {
@@ -965,10 +970,11 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                 (None, judge) => judge,
             };
             squad_tui::review_state::observe_setup(
-                "setup.roster",
+                "setup.picker",
                 picker_help.as_ref(),
                 picker.selected,
                 0,
+                picker.ready_count() == 0,
                 &picker.checked,
             );
             terminal

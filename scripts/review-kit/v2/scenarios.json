@@ -1,52 +1,62 @@
 {
   "no-judge": {
-    "implemented": false,
+    "implemented": true,
     "requires": "roster without judge",
-    "wait": "decision.ready"
+    "wait": "scenario-specific structural assertions",
+    "entrypoint": "journeys.py:SCENARIOS[no-judge]"
   },
   "one-member": {
-    "implemented": false,
+    "implemented": true,
     "requires": "roster with one member",
-    "wait": "decision.ready"
+    "wait": "scenario-specific structural assertions",
+    "entrypoint": "journeys.py:SCENARIOS[one-member]"
   },
   "malformed": {
-    "implemented": false,
+    "implemented": true,
     "requires": "mock malformed",
-    "wait": "decision.ready"
+    "wait": "scenario-specific structural assertions",
+    "entrypoint": "journeys.py:SCENARIOS[malformed]"
   },
   "setup-all-fail": {
-    "implemented": false,
+    "implemented": true,
     "requires": "setup scan HTTP 503",
-    "wait": "decision.ready"
+    "wait": "scenario-specific structural assertions",
+    "entrypoint": "journeys.py:SCENARIOS[setup-all-fail]"
   },
   "paid-scan": {
-    "implemented": false,
+    "implemented": true,
     "requires": "paid catalog and explicit approval",
-    "wait": "decision.ready"
+    "wait": "scenario-specific structural assertions",
+    "entrypoint": "journeys.py:SCENARIOS[paid-scan]"
   },
   "save-repair": {
-    "implemented": false,
+    "implemented": true,
     "requires": "deny save then choose writable path",
-    "wait": "decision.ready"
+    "wait": "scenario-specific structural assertions",
+    "entrypoint": "journeys.py:SCENARIOS[save-repair]"
   },
   "credential-repair": {
-    "implemented": false,
+    "implemented": true,
     "requires": "401 then replacement fixture credential",
-    "wait": "decision.ready"
+    "wait": "scenario-specific structural assertions",
+    "entrypoint": "journeys.py:SCENARIOS[credential-repair]"
   },
   "cost-confirmation": {
-    "implemented": false,
+    "implemented": true,
     "requires": "confirmation threshold below fixture quote",
-    "wait": "decision.ready"
+    "wait": "scenario-specific structural assertions",
+    "entrypoint": "journeys.py:SCENARIOS[cost-confirmation]"
   },
   "post-init-panic": {
-    "implemented": false,
+    "implemented": true,
     "requires": "fixture-only external fault injection",
-    "wait": "decision.ready"
+    "wait": "scenario-specific structural assertions",
+    "entrypoint": "journeys.py:SCENARIOS[post-init-panic]"
   },
   "chaos-chain": {
-    "implemented": false,
+    "implemented": true,
     "requires": "per-step rotating member failure",
-    "wait": "decision.ready"
+    "wait": "scenario-specific structural assertions",
+    "entrypoint": "journeys.py:SCENARIOS[chaos-chain]"
   }
 }

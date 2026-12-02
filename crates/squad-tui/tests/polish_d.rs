@@ -153,6 +153,24 @@ fn human_titles_and_saved_followups_keep_raw_material_private() {
         ),
         "Design a reliable job queue for"
     );
+    for fence in ["```", "```markdown", "~~~text"] {
+        let material = format!(
+            "@all $blow_it_up\n{fence}\nA reliable queue for overnight imports\n{}",
+            if fence.starts_with('`') { "```" } else { "~~~" }
+        );
+        assert_eq!(
+            room_title(None, Some(&material)),
+            "A reliable queue for overnight imports"
+        );
+        assert!(
+            material.contains(fence),
+            "title projection must preserve submitted material"
+        );
+    }
+    for inline in ["```retry queue```", "~~~retry queue~~~"] {
+        assert_eq!(room_title(None, Some(inline)), "retry queue");
+    }
+    assert_eq!(room_title(Some("``` My room"), None), "``` My room");
     for mode in [
         FollowupMode::BlowItUp,
         FollowupMode::NegativeNancy,
@@ -204,7 +222,8 @@ fn human_titles_and_saved_followups_keep_raw_material_private() {
         assert!(!text.contains("Saved evidence") && !text.contains("sourceVectorIds"));
         assert!(text.contains("Design a reliable job queue for"));
         assert!(text.contains("Patch the holes: fixing 1 surviving"));
-        assert!(text.contains("1 finding · Enter or F7 to view"));
+        assert!(text.contains("1 finding · F7 to view"));
+        assert!(!text.contains("Enter or F7 to view"));
         let snapshot = a.session.snapshot.clone();
         a.session.restore(snapshot);
         assert_eq!(a.session.followup_cards.len(), 1);
@@ -253,6 +272,15 @@ fn human_titles_and_saved_followups_keep_raw_material_private() {
         assert!(!text.contains(a.session_id.as_ref().unwrap()));
         a.handle(
             Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+            Duration::ZERO,
+        );
+        assert!(
+            a.transient.is_none(),
+            "Enter must keep waiting while the patch runs"
+        );
+        assert!(a.pending.is_none());
+        a.handle(
+            Event::Key(KeyEvent::new(KeyCode::F(7), KeyModifiers::NONE)),
             Duration::ZERO,
         );
         assert!(a.transient.as_ref().unwrap().contains("raised by alice"));

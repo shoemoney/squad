@@ -291,3 +291,66 @@ unimplemented. Detection, linear renderer and headless alternatives work and
 are tested; this is not claimed as a complete interactive plain interface.
 [Repaired-batch CI](https://github.com/shoemoney/squad/actions/runs/46960232882)
 runs separately on `c73fe3dc` and does not yet cover this accessibility union.
+
+## Text-safety integration
+
+Source c73d0b06 merged4524d89d, with the isolated repair cherry-picked9f4a0e38
+and parent reconciliation011a8eb0. The historical wrapping oracle remains
+unchanged. The independent safety oracle retains generated domains, saved
+regression seeds, row counts, buffer comparisons, styles and resize sequences.
+Cross-span escapes/CRLF are sanitized with style provenance; editor metadata
+matches displayed ellipses; grouped/expert menus share grapheme-safe columns.
+Bare-CR pasted sections remain separated through guided admission. Help refuses
+credential prefixes even with invisible separators, without rewriting ordinary
+Unicode search strings.
+
+Parent validation:226 distinct passes, zero failures, four existing ignored
+manual benchmarks; strict TUI all-target Clippy exits0. NO_COLOR waits for both
+committed work completion and the consumed idle footer; the coloured control
+also asserts successful exit and terminal restoration. Initial failures and
+final logs are retained in validation/text-safety-integration.json and its
+compressed logs. README references resolve, remain below8MB and the recording
+prefix scan finds no matches. This is focused verification, not the final gate.
+
+## Completed Modes B follow-up
+
+Source d3dc39c0 merged b7fbfada after owner readiness confirmation. All94 focused checks pass:24 core,45 TUI,21 saved-artifact goldens and4 Python. Recognized Census missing-work codes use readable labels; other report text remains literal for search. Survey distinguishes roster size from accepted participation. Integration idle Ctrl+C hints and expanded provenance assertions remain. Snapshot diffs were read; no existing assertion was weakened. An initial target-name mistake ran no TUI tests and is excluded. Worker full-gate completion is not claimed.
+
+## Second checkpoint CI
+
+[CI46960232882](https://github.com/shoemoney/squad/actions/runs/46960232882) is
+successful on all seven jobs at c73fe3dc. Linux Nextest:3055 passed,0 failed,
+16 default skipped; macOS:3053 passed,0 failed,14 skipped. Setup, containers,
+formatting, strict Clippy, documentation and ShellCheck are green. It precedes
+accessibility, text, review-kit and newer shared repairs. Complete logs/metadata
+are retained in validation/batch1-ci.*; it is not the final release-union CI.
+
+## Review-kit v3 and shared handoffs
+
+Merged ca6ac50c through bb60f892. Parent repairs require a nonzero post-init
+fault receipt, make fixture/Run construction exception-safe, retain all required
+fixture names plus uniqueness, and unify setup telemetry without losing help
+metadata or problem flags. The synthetic fault remains confined to review builds.
+All18 Python checks pass; a real raster panic journey exits101 and passes every
+terminal-restoration assertion. The worker178 native journeys and scoped gate
+remain documented receipts, not parent-reproduced native/full-workspace results.
+
+Latest parent checks:139 TUI tests,49 tests in the PTY harness, strict CLI/TUI
+all-target Clippy, three fixture-example tests, inventory and privacy checks.
+Additional unchanged TUI targets previously passed66 checks. Initial failures
+remain logged, including a stale cancellation hint assertion and two shared
+UI regressions. No test, seed or deadline was weakened. Full help audit now
+matches738 source sites to688 approved contracts.
+
+Shared fixes use Read-first defaults and truthful trails for eleven analytical
+and investigation modes. Titles omit fence syntax while retaining inline code
+content and raw submitted material. Empty Enter waits during provider work;
+F7 remains the advertised saved-material action while work runs. Census shows
+its human plan pause and exact continuation syntax. Rank cards reuse readable
+reports; the regression now includes accepted comparisons, a fitted tally and
+all ordered items. Long errors have a word-boundary preview and an explicit
+scrollable full-error action, preserving recovery/exit controls, help and return
+selection. Tune's delimiter hint and human-review cancellation wording match
+actual dispatch. Larger shared reader/evidence, human-choice controls, typed
+partial Nancy/Probe exports, Crosscheck typed selection, pasted-plan Grill and
+interactive plain-controller handoffs remain outstanding.

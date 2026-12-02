@@ -2374,8 +2374,10 @@ fn result_help_names_the_live_options_prices_default_and_unavailable_cause() {
     let answer = reader.notice.as_deref().unwrap();
     assert!(answer.contains("v: Read the result · free · Unavailable: No readable result"));
     assert!(
-        answer.contains("> Enter / q: Back to the room · free") && answer.contains("Ctrl+C exits")
+        answer.contains("> Enter / q: Back to the room · free")
+            && answer.contains("Ctrl+C cancels work; idle Ctrl+C quits")
     );
+    assert!(!answer.contains("Ctrl+C exits"));
     press(&mut a, KeyCode::Esc);
     assert!(a.now_what.menu.is_some() && a.pending.is_none());
     assert_eq!(a.now_what.menu.as_ref().unwrap().selected, 1);

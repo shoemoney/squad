@@ -2532,7 +2532,7 @@ async fn help_coverage_live_setup_topics_and_origin_roundtrip() {
     );
     pty.send(b"a");
     pty.wait_for("model roster", |_| {
-        review_latest(&channel)["id"] == "setup.roster"
+        review_latest(&channel)["id"] == "setup.picker"
     });
     pty.send(b"\x1b[B");
     pty.wait_for("roster selection", |_| {
@@ -2595,7 +2595,7 @@ async fn help_coverage_live_results_and_reader_roundtrip() {
         if scenario == "happy" {
             pty.send(b"v");
             pty.wait_for("result reader", |_| {
-                review_latest(&channel)["id"] == "reader.result"
+                review_latest(&channel)["id"] == "reader.ready"
             });
             live_help_contract(
                 &mut pty,

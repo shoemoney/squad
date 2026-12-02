@@ -99,6 +99,105 @@ fn menu_keys_preselection_and_escape_exit() {
     );
 }
 #[test]
+fn review_results_default_to_read_with_their_own_trail_and_failure_recovery() {
+    for kind in [
+        ContestKind::Forecast,
+        ContestKind::Negotiate,
+        ContestKind::Decide,
+        ContestKind::Rank,
+        ContestKind::Survey,
+        ContestKind::Probe,
+        ContestKind::Crosscheck,
+        ContestKind::Readback,
+        ContestKind::Tune,
+        ContestKind::Debugging,
+        ContestKind::Trace,
+    ] {
+        for status in [LifecycleStatus::Complete, LifecycleStatus::Failed] {
+            let mut app = app();
+            let mut result = plan(kind, status);
+            if status == LifecycleStatus::Failed {
+                result.error = Some(format!(
+                    "{}Retry failed jobs and retain all accepted results.",
+                    "The provider could not finish this request. ".repeat(100)
+                ));
+            }
+            saved_followups::attach(&mut app, &mut result);
+            app.now_what.result = Some(result);
+            app.rebuild_now_what();
+            let menu = app.now_what.menu.as_ref().unwrap();
+            let selected = &menu.options[menu.selected];
+            if status == LifecycleStatus::Complete {
+                assert_eq!(selected.action, Action::Read, "{kind:?}");
+                assert!(
+                    menu.trail
+                        .as_deref()
+                        .unwrap()
+                        .contains(&squad_protocol::human::label(&kind))
+                );
+                assert!(!menu.trail.as_deref().unwrap().contains("Tournament"));
+                assert!(!menu.title.join(" ").contains("no unresolved findings"));
+                app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+                assert!(app.now_what.reading);
+                assert!(
+                    app.pending.is_none(),
+                    "reading must not start provider work"
+                );
+            } else {
+                assert_ne!(
+                    selected.action,
+                    Action::Read,
+                    "failure must lead with recovery"
+                );
+                assert_eq!(selected.key, 'r');
+                let full_error = app.now_what.result.as_ref().unwrap().error.clone().unwrap();
+                for expert in [false, true] {
+                    let area = Rect::new(0, 0, 80, 24);
+                    let mut buffer = Buffer::empty(area);
+                    menu.render(
+                        area,
+                        &mut buffer,
+                        &squad_tui::theme::Theme::new(ColorTier::NoColor),
+                        expert,
+                    );
+                    let frame = buffer
+                        .content
+                        .chunks(80)
+                        .map(|row| row.iter().map(|cell| cell.symbol()).collect::<String>())
+                        .collect::<Vec<_>>()
+                        .join("\n");
+                    assert!(frame.contains("[r]"), "recovery disappeared: {frame}");
+                    assert!(
+                        frame.contains("[e]") || frame.contains("Read full error: e."),
+                        "error details disappeared: {frame}"
+                    );
+                    assert!(
+                        frame.contains("[q]") || frame.contains("Esc"),
+                        "exit disappeared: {frame}"
+                    );
+                }
+                app.handle(key(KeyCode::Char('e')), std::time::Duration::ZERO);
+                assert!(app.transient.as_deref().unwrap().contains(&full_error));
+                assert!(app.pending.is_none());
+                app.handle(key(KeyCode::F(1)), std::time::Duration::ZERO);
+                assert_eq!(
+                    app.help.as_ref().unwrap().display_context(),
+                    squad_tui::help::HelpContext::StatusDetails
+                );
+                app.handle(key(KeyCode::Esc), std::time::Duration::ZERO);
+                assert!(app.transient.as_deref().unwrap().contains(&full_error));
+                app.handle(key(KeyCode::Down), std::time::Duration::ZERO);
+                assert!(app.status_scroll > 0);
+                app.handle(key(KeyCode::Esc), std::time::Duration::ZERO);
+                assert!(app.transient.is_none());
+                let menu = app.now_what.menu.as_ref().unwrap();
+                assert_eq!(menu.options[menu.selected].key, 'e');
+            }
+        }
+    }
+}
+
+#[test]
 fn help_coverage_commands_and_palette_leave_the_menu_without_losing_result() {
     for code in [
         KeyCode::Char('$'),

@@ -16,6 +16,10 @@ All notable changes to Squad will be documented in this file, following
 ### Fixed
 
 - Reject damaged replay positions, overflowing ledger balances, incomplete Tune/Rank references and out-of-range saved deadlines; validate dispatch without blocking watchdog recovery and retain room state after a poisoned worker lock.
+- Lead analytical results with Read and their own mode trail, preserve recovery instructions, show Census plan pauses explicitly, and keep empty Enter waiting during provider work.
+- Derive plain room titles from fenced material and use readable Rank explanations in terminal cards.
+- Preserve carriage-return paste sections and block credential-like help input with invisible separators.
+- Require nonzero panic receipts in the review kit, close resources after constructor failures, and unify setup telemetry without copying private text.
 
 - Keep plain/quiet JSON behavior consistent, retain typed partial results in exit codes, and report plan destination errors as storage failures with the completed PRD retained.
 
@@ -25,7 +29,9 @@ All notable changes to Squad will be documented in this file, following
 
 - Show option and criterion names in Decide reports and render Negotiate report sections as prose while retaining audit evidence. Preserve retained Decide report headings and fallback labels. Close stopped negotiation tables as unfinished with matching outcome counts.
 - Add state-aware offline journeys and readable fixture prose for the seven Modes A review modes.
-- Keep Rank comparison identifiers and failure codes out of its compact report, name Nancy findings in revision dispositions, explain Blow it up export status, and keep Census estimator internals behind details.
+- Describe Survey rosters separately from accepted participation, keep degraded status in saved summaries, and avoid doubled punctuation in consensus quotes.
+
+- Keep Rank comparison identifiers and failure codes out of its compact report, use human finding numbers in Nancy revision dispositions, explain Blow it up export status, and keep Census estimator internals behind details with plain labels for recognized missing work while preserving other report text for literal search.
 - Save Grill’s final plan as a document when its empty evidence heading is omitted by the document parser, including runs where every questioner passes.
 - Enforce terminal colour/ASCII and reduced-motion preferences, add a linear renderer and plain startup guard, and expose fixture-tested headless planning, file/stdin input, versioned JSON and cancellation/exit contracts.
 

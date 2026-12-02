@@ -382,14 +382,12 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
         if prompt.contains("Tournament prompt and anonymized answers") && model == "fixture/judge" {
             return provider_error(429);
         }
-        if all_text.contains("Rewrite the current best plan against every unresolved finding.") {
-            let mut failed = contracts.chaos_failed_models.lock().unwrap();
-            let first = failed
-                .entry("patch".into())
-                .or_insert_with(|| model.to_owned());
-            if first == model {
-                return streaming("An incomplete patch", "length");
-            }
+        // Stable per-stage targets: don't let arrival order choose the failure.
+        // Tournament ranking retains member3 so Patch starts with that champion.
+        if all_text.contains("Rewrite the current best plan against every unresolved finding.")
+            && model == "fixture/member3"
+        {
+            return streaming("An incomplete patch", "length");
         }
         if all_text.contains("Negative Nancy: give ONLY concrete reasons")
             && model == "fixture/member0"
@@ -400,9 +398,11 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
             );
         }
         if prompt.contains("Rewrite the WHOLE") {
+            // Keep revision failover coverage in addition to member0's fixed
+            // critique failure: the incoming champion can be a replacement.
             let mut failed = contracts.chaos_failed_models.lock().unwrap();
             let first = failed
-                .entry("nancy".into())
+                .entry("nancy-revision".into())
                 .or_insert_with(|| model.to_owned());
             if first == model {
                 return streaming("Invalid rewrite", "stop");
@@ -414,7 +414,7 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
         if (name == "bass_ackwards_prd_response" || all_text.contains("isolated backward PRD"))
             && (v["response_format"].to_string().contains("nodeId")
                 || prompt.contains("\"nodeId\""))
-            && matches!(model, "fixture/member0" | "fixture/member1")
+            && model == "fixture/member1"
         {
             return ResponseTemplate::new(400).set_body_json(
                 json!({"error":{"message":"context too small for this fixture tree","code":400}}),
@@ -585,7 +585,25 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
         mode
     };
     match mode {
-        "debate" => debate::Answers.respond(&req),
+        "debate" => {
+            let reply = debate::Answers.respond(&req);
+            let ordinary_answer =
+                reply.body.contains("SOURCE_") || reply.body.contains("CURRENT_TURN_");
+            if scenario == "chaos-chain"
+                && v["model"] == "perplexity/sonar-pro-search"
+                && ordinary_answer
+            {
+                return provider_error(503);
+            }
+            if scenario == "chaos-chain" && v["model"] == "fixture/member3" && ordinary_answer {
+                streaming(
+                    "CHAOS_PREFERRED_PLAN: use bounded queues, authenticated requests and measurable recovery checks.",
+                    "stop",
+                )
+            } else {
+                reply
+            }
+        }
         "negotiate" => contracts.negotiate.respond(&req),
         "census" => census::Answers.respond(&req),
         "crosscheck" => crosscheck::Answers.respond(&req),
