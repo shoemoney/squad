@@ -2429,15 +2429,15 @@ squad --env-file /path/to/squad.env --data-dir /path/to/squad-room mcp
 
 Local clients use stdio. Remote clients use Streamable HTTP through an HTTPS proxy, with a private bearer token file or an external OAuth provider.
 
-**Common entry points**
+**Common entry points** (the complete reference, with every tool and its full description, is in the fold below)
 
 | Tool | What it does |
 |:--|:--|
-| `squad_roster` | Configured roster to use when selecting entrants. |
-| `squad_ask` | Asks selected members, or everyone, one question. No judging and no elimination; returns a durable `runId`, and the result tool returns each member's reply or failure. |
-| `squad_tournament_start` | Starts or prepares a tournament, with an optional `jury: "peers"`; returns `runId`, `contestId`, status and cost estimates. |
-| `squad_contest_status` | Current status, phase, work and usage. |
-| `squad_contest_result` | Champion, winning plan, rankings, placements and Markdown. |
+| `squad_roster` | See the roster. |
+| `squad_ask` | Ask one question. |
+| `squad_tournament` | Run a tournament. |
+| `squad_contest_status` | Check a run. |
+| `squad_contest_result` | Read the result. |
 
 <details>
 <summary><b>📖 Complete MCP tool reference (all 13 tools)</b></summary>
