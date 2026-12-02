@@ -87,7 +87,7 @@ pub(crate) fn try_next(
         if tried.contains(&model) {
             continue;
         }
-        let recent: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM attempts WHERE model=? AND outcome='failed' AND started_at>?)", params![model, (group.accepted_at - chrono::Duration::minutes(5)).to_rfc3339()], |r| r.get(0))?;
+        let recent = recently_failed(tx, &model, group.accepted_at)?;
         if recent {
             continue;
         }
@@ -268,4 +268,41 @@ pub(crate) fn try_next(
         return Ok(true);
     }
     Ok(false)
+}
+
+fn recently_failed(db: &rusqlite::Connection, model: &str, now: DateTime) -> Result<bool> {
+    Ok(db.query_row("SELECT EXISTS(SELECT 1 FROM attempts WHERE model=? AND outcome='failed' AND COALESCE(ended_at,started_at)>?)",params![model,(now-chrono::Duration::minutes(5)).to_rfc3339()],|r|r.get(0))?)
+}
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn recent_failure_is_timed_from_the_end_of_a_long_call() {
+        let db = rusqlite::Connection::open_in_memory().unwrap();
+        db.execute_batch(
+            "CREATE TABLE attempts(model TEXT,outcome TEXT,started_at TEXT,ended_at TEXT)",
+        )
+        .unwrap();
+        let now = chrono::Utc::now();
+        db.execute(
+            "INSERT INTO attempts VALUES ('fixture/model','failed',?,?)",
+            rusqlite::params![
+                (now - chrono::Duration::minutes(10)).to_rfc3339(),
+                (now - chrono::Duration::seconds(5)).to_rfc3339()
+            ],
+        )
+        .unwrap();
+        assert!(super::recently_failed(&db, "fixture/model", now).unwrap());
+        db.execute(
+            "UPDATE attempts SET ended_at=?",
+            [(now - chrono::Duration::minutes(6)).to_rfc3339()],
+        )
+        .unwrap();
+        assert!(!super::recently_failed(&db, "fixture/model", now).unwrap());
+        db.execute(
+            "UPDATE attempts SET ended_at=NULL,started_at=?",
+            [(now - chrono::Duration::seconds(5)).to_rfc3339()],
+        )
+        .unwrap();
+        assert!(super::recently_failed(&db, "fixture/model", now).unwrap());
+    }
 }
