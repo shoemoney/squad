@@ -1,0 +1,81 @@
+{
+  "capture": {
+    "binary": "7be64de8fe1b126cb19af6eba3430346e3d891f5018746af7186054713a61ab2",
+    "fixture_sha256": "dc61ef91b6917174a2eb5dec93eb8cc9298062802dd0a56deb4caa5534873032",
+    "tape": "30e11654bcee86ac59e7008f5a3260a1fc2f8809b6f5300d1af811da9d47fd34",
+    "mp4": "75d0b655fbf6d64c1f561758338662ae01fb8c5c5c88b1687d1099c3bd3be567"
+  },
+  "plan": {
+    "payoff": "result",
+    "shots": [
+      {
+        "moment": "progress",
+        "source": "progress",
+        "panels": [
+          {
+            "anchor": "progress",
+            "box": [
+              30,
+              65,
+              740,
+              38
+            ]
+          },
+          {
+            "anchor": "progress",
+            "box": [
+              30,
+              403,
+              740,
+              35
+            ]
+          }
+        ]
+      },
+      {
+        "moment": "result",
+        "source": "result",
+        "panels": [
+          {
+            "anchor": "result",
+            "box": [
+              30,
+              192,
+              740,
+              94
+            ]
+          }
+        ]
+      },
+      {
+        "moment": "report",
+        "source": "report",
+        "panels": [
+          {
+            "anchor": "report",
+            "box": [
+              30,
+              101,
+              740,
+              94
+            ]
+          },
+          {
+            "anchor": "report",
+            "box": [
+              30,
+              222,
+              740,
+              32
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "scripts": {
+    "spotlight-camera-r6.py": "647714cce73048ad4e24c5669d3e22ea582c667a6fa52804d6e9e798395f1ef0",
+    "evidence.py": "222d756919831e3ef905d148e6b35b3039d53966563893495d3d2432db9a4324",
+    "scan.py": "e686daf7532433564707e07f4edfe78eabe81f41c3fb4b107fae242ece74985d"
+  }
+}

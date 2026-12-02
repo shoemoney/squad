@@ -28,7 +28,15 @@
     "themes/mocha-420.png": "b48df094b82e8ab99bbf7c7d32d86919d8a14bde85fa4b0065908b277e1f44ca",
     "themes/gif-light-420.png": "f39bc3bff610b4d72836671707d72e78f494915bba53542ae99bd1c502cca121",
     "themes/everforest-420.png": "c1ca5377d7497128818097eb9b4865e94fae27ec0e399f45fb6f7267ca17d955",
-    "themes/light-420.png": "fb8bf1147f52e7f1204242f251503f73c9882e29720d873b07eeeac5387b0491"
+    "themes/light-420.png": "fb8bf1147f52e7f1204242f251503f73c9882e29720d873b07eeeac5387b0491",
+    "mcp/contact.png": "43628965cec63cf704c2c276a824c57fe3cb3ceb2e33d70df3aa5fdbc3e73552",
+    "mcp/strip-report.png": "71994e4824d222e9b00c3858d0dbbb182e5473d27602ccb57a6cd69ec106a4f3",
+    "mcp/strip-progress.png": "e5e99be1af8e80c94146aea81cd7117c797244aabab6d767a239832ca15edaad",
+    "mcp/strip-result.png": "687e1b0a7046911c35bb0bcbd1410cec7e515e4a5067844ef0732a559ab82f48",
+    "mcp/progress-420.png": "7516144321af907833c5b3cf1e2da49dbaa3dd179555248f64c55a95088fcc04",
+    "mcp/gif-report-420.png": "c61dc447f9ff439aca07ed92c1ab2939568af612d6028d8f960eb666cd8d464e",
+    "mcp/result-420.png": "e8ed2e71656b4c0df3310fa42a1012d57fdadcc027c729228aa10204a2529097",
+    "mcp/report-420.png": "7a4f2cf30edba80b12556d86b27dcaa517dc37c13978517ab75a41384fed40fb"
   },
   "method": "Opened each contact sheet, every-frame strip and 420 px render using image viewer; hashes identify inspected pixels."
 }
