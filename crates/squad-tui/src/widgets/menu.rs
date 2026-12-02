@@ -81,7 +81,13 @@ impl<A: Clone> Menu<A> {
             KeyCode::Down | KeyCode::Char('j') => {
                 self.selected = (self.selected + 1) % self.options.len()
             }
-            KeyCode::Enter => return Choice::Selected(self.options[self.selected].action.clone()),
+            KeyCode::Enter => {
+                return if self.unavailable.contains_key(&self.selected) {
+                    Choice::Pending
+                } else {
+                    Choice::Selected(self.options[self.selected].action.clone())
+                };
+            }
             KeyCode::Esc => return Choice::Selected(self.options[self.exit].action.clone()),
             KeyCode::Char(c) => {
                 let index = c
@@ -96,7 +102,11 @@ impl<A: Clone> Menu<A> {
                     });
                 if let Some(i) = index {
                     self.selected = i;
-                    return Choice::Selected(self.options[i].action.clone());
+                    return if self.unavailable.contains_key(&i) {
+                        Choice::Pending
+                    } else {
+                        Choice::Selected(self.options[i].action.clone())
+                    };
                 }
                 return Choice::Prompt;
             }

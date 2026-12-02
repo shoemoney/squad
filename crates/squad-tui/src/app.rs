@@ -581,7 +581,7 @@ impl App {
         }
     }
     pub fn acknowledge(&mut self, result: RequestResult) {
-        let budget_recovery = matches!(&result, RequestResult::Rejected { error, .. } if error.recovery.as_ref().is_some_and(|r|r.details["budget"]==true));
+        let budget_recovery = matches!(&result, RequestResult::Rejected { error, .. } if error.recovery.as_ref().is_some_and(|r|r.details["budget"]==true || r.details["savedFollowup"]==true));
         let followup_error = if let RequestResult::Rejected { error, .. } = &result {
             Some(error.text.to_string())
         } else {

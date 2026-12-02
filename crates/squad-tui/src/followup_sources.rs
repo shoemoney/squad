@@ -185,22 +185,6 @@ impl App {
                 .find(|e| e.base.id == id)
                 .map(|e| e.content.clone())
         })?;
-        let bytes = content.material(source.mode, source.summary).len() as u64;
-        if let Some(model) = self
-            .session
-            .snapshot
-            .models
-            .iter()
-            .filter(|m| matches!(&m.nick,Actor::Member(n) if source.participants.contains(n)))
-            .filter(|m| m.context_length > 0)
-            .min_by_key(|m| m.context_length)
-            && bytes > model.context_length
-        {
-            return Err(format!(
-                "Plan estimate {bytes} tokens (conservative) exceeds {}'s {}-token context. Use a summary, run without that model or choose models.",
-                model.nick, model.context_length
-            ));
-        }
         Ok((source, content))
     }
 }
@@ -212,7 +196,17 @@ pub fn source(
     if action == Action::Rematch
         && let Some(repeat) = &result.repeat
     {
-        return Ok(repeat.clone());
+        let mut repeat = repeat.clone();
+        // Only the executor roster changes. The admitted material stays exact.
+        repeat.participants = context.roster.clone();
+        if repeat
+            .leader
+            .as_ref()
+            .is_none_or(|n| !repeat.participants.contains(n))
+        {
+            repeat.leader = repeat.participants.first().cloned();
+        }
+        return Ok(repeat);
     }
     let refs = result
         .chain
@@ -282,11 +276,7 @@ pub fn source(
     let participants = if matches!(action, Action::Ask | Action::Patch) {
         vec![leader.clone().ok_or("Choose a room member, or leave.")?]
     } else if action == Action::Rematch {
-        result
-            .members
-            .iter()
-            .filter_map(|n| n.parse().ok())
-            .collect()
+        context.roster.clone()
     } else {
         context.roster.clone()
     };

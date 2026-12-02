@@ -16,6 +16,7 @@ pub(crate) fn try_next(
                 | ErrorCode::RATE_LIMITED
                 | ErrorCode::PROVIDER_ERROR
                 | ErrorCode::PROVIDER_NETWORK_ERROR
+                | ErrorCode::CONTEXT_TOO_LARGE
                 | ErrorCode::MODE_INVALID_OUTPUT
                 | ErrorCode::JUDGE_INVALID_MODE_OUTPUT
                 | ErrorCode::JUDGE_INVALID_VERDICT
@@ -38,15 +39,10 @@ pub(crate) fn try_next(
             work.kind,
             WorkKind::Judge | WorkKind::JudgeRound | WorkKind::JudgeTournament
         )
-        && !(single
-            && matches!(
-                work.kind.new_mode_kind(),
-                Some(
-                    ContestKind::BlowItUp
-                        | ContestKind::NegativeNancy
-                        | ContestKind::BassAckwardsPrd
-                )
-            ))
+        && !single
+        // PRD needs independent usable trees and completion criteria on its first
+        // attempt too. Replace failed seats before the barrier counts quorum.
+        && !matches!(work.kind, WorkKind::BassAckwardsPrdDone | WorkKind::BassAckwardsPrdTree)
     {
         return Ok(false);
     }
@@ -85,13 +81,14 @@ pub(crate) fn try_next(
     let mut members = query
         .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?
         .collect::<rusqlite::Result<Vec<_>>>()?;
-    members.sort_by_key(|(nick, _)| ranks.get(nick).copied().unwrap_or(u32::MAX));
+    let mut ranked = Vec::new();
+    for (nick, model) in members.drain(..) {
+        ranked.push((recently_failed(tx, &model, group.accepted_at)?, nick, model));
+    }
+    ranked.sort_by_key(|(recent, nick, _)| (*recent, ranks.get(nick).copied().unwrap_or(u32::MAX)));
+    let members = ranked.into_iter().map(|(_, nick, model)| (nick, model));
     for (nick, model) in members {
         if tried.contains(&model) {
-            continue;
-        }
-        let recent = recently_failed(tx, &model, group.accepted_at)?;
-        if recent {
             continue;
         }
         // A replacement uses an already previewed attempt slot. Free rooms may

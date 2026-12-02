@@ -474,13 +474,37 @@ impl App {
                 .lineage
                 .as_ref()
                 .and_then(|(p, _)| p.chain.clone()),
-            repeat: self.now_what.pending_request.as_ref().and_then(|r| {
-                if let Request::FollowupStart { source, .. } = r {
-                    Some(source.clone())
-                } else {
-                    None
-                }
-            }),
+            // Read the committed admission, including a fitting recovery variant.
+            // A volatile pending request may name the original rejected variant.
+            repeat: self
+                .session
+                .snapshot
+                .events
+                .iter()
+                .rev()
+                .find_map(|event| {
+                    let EnvelopePayload::UserMessage(message) = &event.content else {
+                        return None;
+                    };
+                    if message.contest_id != Some(lifecycle.id) {
+                        return None;
+                    }
+                    message
+                        .input
+                        .text
+                        .as_str()
+                        .strip_prefix(SAVED_FOLLOWUP_PREFIX)
+                        .and_then(|raw| serde_json::from_str(raw).ok())
+                })
+                .or_else(|| {
+                    self.now_what.pending_request.as_ref().and_then(|r| {
+                        if let Request::FollowupStart { source, .. } = r {
+                            Some(source.clone())
+                        } else {
+                            None
+                        }
+                    })
+                }),
             id: lifecycle.id,
             kind: lifecycle.kind,
             question,
@@ -1132,6 +1156,18 @@ impl App {
                 .ok()
                 .and_then(|s| s.leader)
                 .map(|n| format!("Retry with {}", display_member(n.as_str())))
+        } else if !good {
+            Some(format!(
+                "Retry with {}",
+                self.session
+                    .snapshot
+                    .context
+                    .roster
+                    .iter()
+                    .map(|n| display_member(n.as_str()))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ))
         } else {
             None
         };
@@ -1147,7 +1183,7 @@ impl App {
                 "Rematch"
             },
             if retry_label.is_some() {
-                "Run the saved patch with the next available member"
+                "Run the admitted material with the current room members"
             } else {
                 "Same prompt, same models, run it again"
             },

@@ -98,7 +98,12 @@ pub fn steps(
         repair_extra: Some(2048),
         kind: WorkKind::NegativeNancyRevision,
         target: setup.author.to_string(),
-        alternatives: vec![],
+        alternatives: setup
+            .participants
+            .iter()
+            .filter(|n| *n != &setup.author)
+            .map(ToString::to_string)
+            .collect(),
         template: template(pack, "negative_nancy.revision")?,
         schema: schema_bytes(output_schema(&WorkKind::NegativeNancyRevision).unwrap()),
         data: revision_data,
