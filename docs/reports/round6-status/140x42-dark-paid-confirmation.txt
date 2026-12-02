@@ -1,14 +1,14 @@
- SQUAD   /   01a234e3-df9f-715e-bdf5-0e4bf8ef1814
+ SQUAD   /   01a234f9-b801-72cd-b3d4-ddcb9e282c6a
 $0.00 ▱▱▱▱▱▱▱▱ $150.00 · pending $0.00 · remaining $149.99
-claude · PAID        ╭ Start here ──────────────────────────────────────────────────────────────╮
-ready                │ Paid: claude, fable, openai · every reply is charged to your OpenRouter  │
-fable · PAID         │ credits                                                                  │
-ready                │ Ask everyone: @all <question>                                            │
-openai · PAID        │ Ask one: @claude …                                                       │
-ready                │ Run a contest: type $ to see 19 modes                                    │
-                     │ Ctrl+P commands · F1 help · Ctrl+C quit                                  │
-                     │ TIP: @all what's the most underrated Unix command?                       │
-                     ╰──────────────────────────────────────────────────────────────────────────╯
+claude · PAID        │▸ TOURNAMENT · PREFLIGHT
+ready
+fable · PAID
+ready
+openai · PAID
+ready
+
+
+
 
 
 

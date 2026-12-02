@@ -35,8 +35,8 @@ ready
 
 
 
-ANSWERING: ultra: this attempt 0:00 / 10 min · ▶ Wait · /stop cancels
-Next: Wait for accounting to settle, or press Esc to dismiss this notice. Cost unknown: pending is a held reserve, unknow… · +1 notices · F7
+ANSWERING: super: this attempt 0:00 / 10 min · ▶ Wait · /stop cancels
+Cost unknown · Esc dismiss · F7: reserves and pending calls · +1 notices · F7
 ─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 > @all your question…  ·  F1 help
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
