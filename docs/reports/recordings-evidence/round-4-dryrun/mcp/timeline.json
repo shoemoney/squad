@@ -1,0 +1,54 @@
+{
+  "source_width": 1320,
+  "source_height": 840,
+  "fps": 10,
+  "raw_frame_count": 194,
+  "output_frame_count": 145,
+  "anchors": {
+    "progress": {
+      "raw_frame": 10,
+      "tape_line": 32,
+      "match_error": 0.15566378066378067,
+      "key_moment": true,
+      "output_frame": 10
+    },
+    "wait-start": {
+      "raw_frame": 24,
+      "tape_line": 35,
+      "match_error": 0.18064574314574314,
+      "key_moment": false,
+      "output_frame": 24
+    },
+    "wait-end": {
+      "raw_frame": 79,
+      "tape_line": 38,
+      "match_error": 0.18082611832611833,
+      "key_moment": false,
+      "output_frame": 30
+    },
+    "result": {
+      "raw_frame": 79,
+      "tape_line": 41,
+      "match_error": 0.6056096681096681,
+      "key_moment": true,
+      "output_frame": 30
+    },
+    "report": {
+      "raw_frame": 138,
+      "tape_line": 48,
+      "match_error": 0.5342712842712842,
+      "key_moment": true,
+      "output_frame": 89
+    }
+  },
+  "cuts": [
+    {
+      "start_frame": 29,
+      "end_frame": 78,
+      "removed_seconds": 4.9
+    }
+  ],
+  "zooms": [],
+  "badges": [],
+  "camera": "0.4 s cosine ease in/out; no retiming; caption composed after zoom"
+}
