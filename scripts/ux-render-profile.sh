@@ -16,8 +16,7 @@ curl -fsSL https://raw.githubusercontent.com/brendangregg/FlameGraph/master/stac
 curl -fsSL https://raw.githubusercontent.com/brendangregg/FlameGraph/master/flamegraph.pl -o "$profile_tmp/flamegraph.pl"
 sudo -n sysctl -q -w kernel.perf_event_paranoid=1
 mkfifo "$profile_tmp/control"
-RENDER_MESSAGES=400 RENDER_FRAMES=4000 RENDER_PERF_CONTROL="$profile_tmp/control" 
-export RENDER_MESSAGES RENDER_FRAMES RENDER_PERF_CONTROL
+export RENDER_MESSAGES=400 RENDER_FRAMES=4000 RENDER_PERF_CONTROL="$profile_tmp/control"
 # cpu_core explicitly selects P-core events on this hybrid Intel host.
 perf record --delay=-1 --control="fifo:$profile_tmp/control" -e cpu_core/cycles/u -F 499 \
     --call-graph dwarf,16384 -o "$profile_tmp/perf.data" -- "$binary" > "$prefix.log" 2>&1
