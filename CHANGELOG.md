@@ -10,6 +10,7 @@ All notable changes to Squad will be documented in this file, following
 
 - Replace failed single-member steps across modes, including Nancy rewrites, and recover PRD trees before giving up on the first attempt.
 - Retry the durably admitted material with the current room roster. Check recovery alternatives against member, context and budget rules before selecting a default.
+- Preserve dimming for eliminated debugging rows when rendering saved reports.
 
 ## [0.8.0] - 2026-12-02
 
