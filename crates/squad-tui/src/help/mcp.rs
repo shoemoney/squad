@@ -272,6 +272,122 @@ pub const REPAIRS: &[(&str, &str)] = &[
         "Unknown or expired task",
         "Use a task identifier returned in this session. Submit a new review if the result expired; polling its old identifier cannot restore it.",
     ),
+    (
+        "Cannot create private HTTP token file",
+        "Check the token directory permissions and use an unused writable file path. Keep existing token files unchanged, or pass --token-file with a valid private file.",
+    ),
+    (
+        "Cannot create token directory",
+        "Choose a writable private directory or repair its permissions. You can pass --token-file with an existing private token file instead of generating one.",
+    ),
+    (
+        "Cannot obtain secure randomness for HTTP token",
+        "Restore read access to /dev/urandom and retry. You can instead supply an existing securely generated private --token-file. Do not use a predictable token.",
+    ),
+    (
+        "Cannot save HTTP token",
+        "Check free disk space and private directory permissions. Remove only the incomplete token file from this failed attempt, then retry with a new private file path.",
+    ),
+    (
+        "HTTP requires bearer or OAuth authentication",
+        "add squad mcp --http <address> --token-file <file> (a private file, chmod 600).",
+    ),
+    (
+        "HTTP token generation requires valid configuration; pass --token-file or run squad setup",
+        "Run squad setup to repair configuration, then restart squad mcp. Alternatively, pass --token-file with an existing valid private token file.",
+    ),
+    (
+        "Invalid MCP listener URL",
+        "pass a valid address to squad mcp --http, for example 127.0.0.1:8790.",
+    ),
+    (
+        "MCP HTTP server failed: {}",
+        "restart squad mcp --http <address>; squad doctor checks the setup it needs.",
+    ),
+    (
+        "MCP OAuth discovery must advertise an HTTPS JWKS URL",
+        "Use an issuer whose discovery document gives an HTTPS signing-key address. Correct the provider configuration or --oauth-issuer, then reconnect.",
+    ),
+    (
+        "MCP service task failed",
+        "restart your MCP client; squad doctor checks the setup.",
+    ),
+    (
+        "MCP shutdown timed out",
+        "restart the MCP client and server; accepted work is recovered on the next open.",
+    ),
+    (
+        "OAuth requires an audience",
+        "Set --oauth-audience to the audience expected in access tokens for this MCP server, then restart.",
+    ),
+    (
+        "OAuth requires the allowed owner subject",
+        "Set --oauth-subject to the authorized owner account subject, then restart. Tokens from another subject are not accepted.",
+    ),
+    (
+        "could not bind MCP HTTP listener: {}",
+        "pick a free loopback address, for example squad mcp --http 127.0.0.1:8790 --token-file <file>.",
+    ),
+    (
+        "could not create MCP OAuth discovery client",
+        "check system TLS certificates and the --oauth-issuer URL, then restart squad mcp.",
+    ),
+    (
+        "could not fetch MCP OAuth provider metadata",
+        "check the issuer URL, connectivity and its discovery metadata/signing keys, then restart squad mcp.",
+    ),
+    (
+        "could not fetch MCP OAuth signing keys",
+        "Check connectivity to the HTTPS signing-key address advertised by the issuer. Correct provider discovery configuration and retry.",
+    ),
+    (
+        "could not fetch MCP OIDC provider metadata",
+        "check the issuer URL and connectivity to its discovery metadata, then restart squad mcp.",
+    ),
+    (
+        "could not inspect MCP bearer token file",
+        "check the --token-file path exists and you can read it, then chmod 600 it.",
+    ),
+    (
+        "could not open MCP bearer token file",
+        "check the --token-file path exists and you can read it, then chmod 600 it.",
+    ),
+    (
+        "could not read MCP HTTP listener address: {}",
+        "pick a free loopback address, for example squad mcp --http 127.0.0.1:8790 --token-file <file>.",
+    ),
+    (
+        "could not read MCP bearer token file",
+        "check the --token-file path exists and you can read it, then chmod 600 it.",
+    ),
+    (
+        "could not set the MCP HTTP listener port",
+        "pick a free loopback address, for example squad mcp --http 127.0.0.1:8790 --token-file <file>.",
+    ),
+    (
+        "invalid MCP OAuth provider metadata",
+        "Correct the issuer discovery document to provide valid issuer and signing-key metadata, or choose the correct --oauth-issuer. Then reconnect.",
+    ),
+    (
+        "invalid MCP OAuth signing key document",
+        "The issuer returned an unreadable signing-key document. Restore a valid JSON signing-key set at its advertised address, then reconnect.",
+    ),
+    (
+        "invalid MCP resource metadata URL",
+        "pass a valid https address to squad mcp --public-url.",
+    ),
+    (
+        "missing MCP public URL hostname",
+        "set --public-url to an HTTPS /mcp URL with a hostname.",
+    ),
+    (
+        "Model ping check failed. Run squad doctor or squad setup in a terminal.",
+        "Run squad doctor or squad setup in a terminal to inspect failed members, then choose a working roster. Keep the current session if work was already accepted.",
+    ),
+    (
+        "Contest worker stopped unexpectedly",
+        "Reconnect, inspect the retained session and cost, and stop any still-running work before resubmitting. Keep the original material; do not assume the request was unsent.",
+    ),
 ];
 /// Match the literal parts of a format template in order.
 pub fn repair(cause: &str) -> Option<&'static str> {

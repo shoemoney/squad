@@ -27,6 +27,7 @@ const ARMED_STOP: help::HelpTopic = help::HelpTopic {
 #[derive(Clone, Debug)]
 pub struct HelpState {
     pub context: HelpContext,
+    examples_enabled: bool,
     history: Vec<HelpState>,
     origin: HelpContext,
     routed_context: Option<HelpContext>,
@@ -45,6 +46,7 @@ impl HelpState {
     pub fn new(context: HelpContext) -> Self {
         Self {
             context,
+            examples_enabled: true,
             history: Vec::new(),
             origin: context,
             routed_context: None,
@@ -60,9 +62,59 @@ impl HelpState {
             vars: Default::default(),
         }
     }
+    /// Setup has no room prompt to receive a starter example.
+    pub fn read_only(context: HelpContext) -> Self {
+        let mut state = Self::new(context);
+        state.examples_enabled = false;
+        state
+    }
+    /// Update asynchronous results without replacing a topic the user browsed to.
+    pub fn set_origin_notice(&mut self, notice: String) {
+        if self.display_context() == self.origin {
+            self.notice = Some(notice.clone());
+        }
+        for page in &mut self.history {
+            if page.display_context() == self.origin {
+                page.notice = Some(notice.clone());
+            }
+        }
+        if let Some(page) = &mut self.return_page
+            && page.display_context() == self.origin
+        {
+            page.notice = Some(notice);
+        }
+    }
+    fn prompt_available(app: &crate::app::App) -> bool {
+        !(app.awaiting_ack
+            || !app.session.snapshot.preflights.is_empty()
+            || app.guided.screen.is_some()
+            || app.now_what.menu.is_some()
+            || app.session_picker.is_some()
+            || app.theme_picker.is_some()
+            || app.readiness_admission.pending.is_some()
+            || app.export_path.is_some()
+            || app.transient.is_some()
+            || app.debug_open
+            || app.search_open
+            || app.action_menu
+            || app.session.pick.is_some()
+            || app.stop_confirmation.is_some()
+            || help::pending_human(app).is_some()
+            || crate::recovery::decision(app).is_some())
+    }
+    pub(crate) fn sync_prompt(app: &mut crate::app::App) {
+        let available = Self::prompt_available(app);
+        if let Some(reader) = &mut app.help {
+            reader.examples_enabled = available;
+        }
+    }
     pub fn from_app(app: &crate::app::App, context: HelpContext) -> Self {
         let routed = help::surface_context(app, context);
-        let mut help = Self::new(context);
+        let mut help = if Self::prompt_available(app) {
+            Self::new(context)
+        } else {
+            Self::read_only(context)
+        };
         help.routed_context = (routed != context).then_some(routed);
         help.origin = routed;
         help.vars = app.session.snapshot.context.vars.clone();
@@ -102,6 +154,83 @@ impl HelpState {
                 estimate.remaining_usd
             ));
         }
+        if routed == HelpContext::ReadinessGate && app.readiness_admission.pending.is_some() {
+            let admission = &app.readiness_admission;
+            let mut lines = vec!["Choose how to continue this contest. Opening help does not send it. Close help to use the options; Ctrl+C exits.".to_owned()];
+            for name in &admission.members {
+                let cause = app
+                    .session
+                    .snapshot
+                    .models
+                    .iter()
+                    .find(|model| model.nick.to_string() == *name)
+                    .and_then(|model| admission.checks.get(model.resolved_slug.as_str()))
+                    .map_or(
+                        "No current readiness detail; cancel and recheck this model.",
+                        |check| check.reason.as_str(),
+                    );
+                lines.push(format!("@{name}: {}", crate::markdown::sanitize(cause)));
+            }
+            lines.extend(crate::readiness_admission::CHOICES.iter().enumerate().map(
+                |(index, (key, label))| {
+                    format!(
+                        "{} {}{key}: {label}",
+                        if index == admission.selected {
+                            ">"
+                        } else {
+                            " "
+                        },
+                        if index == admission.selected {
+                            "Enter / "
+                        } else {
+                            ""
+                        }
+                    )
+                },
+            ));
+            help.notice = Some(lines.join("\n"));
+        }
+        if matches!(
+            routed,
+            HelpContext::FollowupConfirm | HelpContext::ResultMenu
+        ) && let Some(menu) = &app.now_what.menu
+        {
+            let mut lines = vec![if let Some(action) = app.now_what.confirmation {
+                format!(
+                    "Approve the next step: {}. Enter chooses the highlighted option; q/Esc goes back; Ctrl+C exits.",
+                    help::menus::action_label(action)
+                )
+            } else {
+                "Choose your next step. Enter chooses the highlighted option; Esc leaves the result; Ctrl+C exits.".into()
+            }];
+            lines.extend(menu.title.clone());
+            lines.extend(menu.options.iter().enumerate().map(|(index, option)| {
+                let unavailable = menu
+                    .unavailable
+                    .get(&index)
+                    .map_or_else(String::new, |cause| {
+                        format!(" · Unavailable: {}", crate::markdown::sanitize(cause))
+                    });
+                format!(
+                    "{} {}{}: {}{}{}",
+                    if index == menu.selected { ">" } else { " " },
+                    if index == menu.selected {
+                        "Enter / "
+                    } else {
+                        ""
+                    },
+                    option.key,
+                    option.label,
+                    option
+                        .price
+                        .as_ref()
+                        .map_or_else(String::new, |price| format!(" · {price}")),
+                    unavailable
+                )
+            }));
+            help.notice = Some(lines.join("\n"));
+        }
+
         if routed == HelpContext::AdmissionWaiting {
             help.notice = None;
         }
@@ -193,7 +322,12 @@ impl HelpState {
             });
         }
         let limits = app.session.provider_limit_details();
-        if !limits.is_empty() && routed != HelpContext::AdmissionWaiting {
+        if !limits.is_empty()
+            && !matches!(
+                routed,
+                HelpContext::AdmissionWaiting | HelpContext::ReadinessGate
+            )
+        {
             help.notice = Some(match help.notice.take() {
                 Some(text) => format!(
                     "{text}\nCall limits\n{limits}\nF7 opens call details; Esc closes help."
@@ -287,6 +421,9 @@ impl HelpState {
         self.routed_context.unwrap_or(self.context)
     }
     pub fn example(&self) -> Option<&'static str> {
+        if !self.examples_enabled {
+            return None;
+        }
         help::topic(self.display_context())
             .commands
             .iter()
@@ -631,7 +768,19 @@ pub fn render_themed(state: &HelpState, area: Rect, buf: &mut Buffer, theme: &Th
     )));
     if state.globals {
         lines.clear();
-        lines.push(Line::styled("Global keys", theme.chrome()));
+        lines.push(Line::styled(
+            if state.examples_enabled {
+                "Global keys"
+            } else {
+                "Room key reference"
+            },
+            theme.chrome(),
+        ));
+        if !state.examples_enabled {
+            lines.push(Line::raw(
+                "Finish setup or close the current view before using room-only keys.",
+            ));
+        }
         for b in bindings::BINDINGS.iter().filter(|b| {
             matches!(
                 b.action,

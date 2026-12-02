@@ -19,7 +19,7 @@ pub static Composer: HelpTopic = HelpTopic {
 pub static Transcript: HelpTopic = HelpTopic {
     id: "transcript",
     title: "Transcript",
-    summary: "Focus a reply to select, copy, retry, regenerate or stop its work. Page through history and use End to return live.",
+    summary: "F6 moves focus to the transcript. With no current message it starts at the latest one; Up/Down chooses another. Select, copy, retry, regenerate or stop the focused reply. End returns live.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Focus),
         super::super::bindings::hint(super::super::bindings::Action::Select),
@@ -183,7 +183,7 @@ pub static GuidedMenus: HelpTopic = HelpTopic {
     ],
     tips: &[
         "Now what? groups Keep going and Finish. Its displayed w choice writes or revises the PRD, with the original question, current plan and fixed, surviving or accepted findings in fresh context. The private session chain manifest survives quit and resume; new startup plans create separate chains.",
-        "$, @, /, Ctrl+P or F1 leave any menu for the normal prompt. Ctrl+G persists the preference. After three completed contests, the expert offer appears once; every answer dismisses it permanently.",
+        "$, @, / and Ctrl+P leave a menu for the normal prompt. F1 opens help and keeps the current step. Ctrl+G persists the preference. After three completed contests, the expert offer appears once; every answer dismisses it permanently.",
     ],
     see_also: &[HelpContext::Composer, HelpContext::Palette],
 };

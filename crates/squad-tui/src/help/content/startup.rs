@@ -55,7 +55,7 @@ pub static RoomLocked: HelpTopic = HelpTopic {
 pub static WizardKey: HelpTopic = HelpTopic {
     id: "setup-key",
     title: "OpenRouter key",
-    summary: "One OpenRouter key runs free and paid models. Creating a key is free. Paste it privately; Enter validates. When the entry is empty, o opens the key page. Esc quits without saving.",
+    summary: "One OpenRouter key runs free and paid models. Creating a key is free. Paste your key privately; Enter validates. When the entry is empty, o opens the key page. Esc quits without saving.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Quit),
         super::super::bindings::hint(super::super::bindings::Action::Help),
@@ -183,4 +183,24 @@ pub static CreditsLink: HelpTopic = HelpTopic {
         "After adding credits in your browser, return to the recovery options and retry. You can choose different models instead of adding credits.",
     ],
     see_also: &[HelpContext::Startup, HelpContext::ModelPicker],
+};
+
+#[allow(non_upper_case_globals)]
+pub static ReadinessGate: HelpTopic = HelpTopic {
+    id: "contest-readiness",
+    title: "Models are not ready for this contest",
+    summary: "Some chosen models did not pass the contest checks. s swaps them for ready models and is the initial default; r runs anyway; c, q or Esc cancels. Arrows change the choice and Enter chooses it. Running anyway can stall or end early. Normal budget checks still apply. Ctrl+C exits.",
+    keys: &[
+        ("Up", "Previous choice"),
+        ("Down", "Next choice"),
+        ("Enter", "Choose the highlighted option"),
+        ("Esc", "Cancel this contest request"),
+        ("F1", "Help"),
+        ("Ctrl+C", "Exit Squad"),
+    ],
+    commands: &[],
+    tips: &[
+        "If there are too few ready replacements, Swap opens model selection. Cancel keeps the request from being sent. Recheck or replace the affected models before starting again. Opening help never chooses Run anyway.",
+    ],
+    see_also: &[HelpContext::ModelPicker, HelpContext::ModelCheck],
 };

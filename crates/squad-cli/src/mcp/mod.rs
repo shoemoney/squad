@@ -46,7 +46,7 @@ fn result(value: Result<Value, BackendError>) -> CallToolResult {
             if let Ok(report) = serde_json::from_str::<squad_core::ping::PingReport>(&error.message)
             {
                 return CallToolResult::structured_error(
-                    json!({"code":error.code,"message":"Model ping check failed. Run squad doctor or squad setup in a terminal.","models":report.models,"freeModelsNotice":report.notice,"recovery":recovery}),
+                    json!({"code":error.code,"message":"Model ping check failed. Run squad doctor or squad setup in a terminal.","fix":squad_tui::help::mcp::repair("Model ping check failed. Run squad doctor or squad setup in a terminal."),"models":report.models,"freeModelsNotice":report.notice,"recovery":recovery}),
                 );
             }
             let message = squad_tui::markdown::sanitize(&crate::explain::human(
@@ -137,7 +137,7 @@ impl SquadMcp {
                 CallToolResult::structured_error(value)
             }
             Err(_) => CallToolResult::structured_error(
-                json!({"message":"Contest worker stopped unexpectedly","options":backend::modes::options(name,&recovery_args,None)}),
+                json!({"message":"Contest worker stopped unexpectedly","fix":squad_tui::help::mcp::repair("Contest worker stopped unexpectedly"),"options":backend::modes::options(name,&recovery_args,None)}),
             ),
         };
         self.backend.redact_result(response)

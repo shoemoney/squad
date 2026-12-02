@@ -131,5 +131,32 @@ pub static ResultMenu: HelpTopic = HelpTopic {
     tips: &[
         "If a choice is refused, keep the material and follow its repair text before retrying. Esc closes help and returns to this step with your selection and material kept.",
     ],
-    see_also: &[HelpContext::GuidedMenus, HelpContext::Commands],
+    see_also: &[
+        HelpContext::FollowupConfirm,
+        HelpContext::ResultReader,
+        HelpContext::GuidedMenus,
+        HelpContext::Commands,
+    ],
+};
+
+#[allow(non_upper_case_globals)]
+pub static FollowupConfirm: HelpTopic = HelpTopic {
+    id: "followup-approval",
+    title: "Approve the follow-up",
+    summary: "Decide whether to send the offered follow-up through normal budget admission. Enter chooses the highlighted option; y continues to admission and may start accepted work. q or Esc returns to your result. Arrows change the choice. The selection stays in place while help is open. Ctrl+C exits Squad.",
+    keys: &[
+        ("Up", "Previous choice"),
+        ("Down", "Next choice"),
+        ("Enter", "Choose the highlighted option"),
+        ("y", "Continue to admission"),
+        ("q", "Back to the result"),
+        ("Esc", "Back to the result"),
+        ("F1", "Help"),
+        ("Ctrl+C", "Exit Squad"),
+    ],
+    commands: &[],
+    tips: &[
+        "Review the source and worst-case cost above. Normal budget admission still applies. To change the material or participants, return to the result first; help never approves the follow-up.",
+    ],
+    see_also: &[HelpContext::ResultMenu, HelpContext::Confirm],
 };

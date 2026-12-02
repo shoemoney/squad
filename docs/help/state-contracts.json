@@ -390,6 +390,18 @@
     "sites": 1
   },
   {
+    "key": "mcp/http/1bd2597bce322e7d",
+    "state": "mcp/http/394",
+    "cause": "Cannot create private HTTP token file",
+    "sites": 1
+  },
+  {
+    "key": "mcp/http/2e549c5c51c308b4",
+    "state": "mcp/http/73",
+    "cause": "could not read MCP HTTP listener address: {}",
+    "sites": 1
+  },
+  {
     "key": "mcp/http/347f5da0c02c7ff3",
     "state": "mcp/http/171",
     "cause": "Non-loopback HTTP requires an HTTPS --public-url and --allow-remote; use loopback, configure a TLS proxy, or stop the server",
@@ -402,9 +414,27 @@
     "sites": 1
   },
   {
+    "key": "mcp/http/553b1cb3f05f3586",
+    "state": "mcp/http/80",
+    "cause": "could not set the MCP HTTP listener port",
+    "sites": 1
+  },
+  {
+    "key": "mcp/http/55e0f0ef73010833",
+    "state": "mcp/http/378",
+    "cause": "Cannot create token directory",
+    "sites": 1
+  },
+  {
     "key": "mcp/http/650996c05558bcd2",
     "state": "mcp/http/165",
     "cause": "MCP public URL must be an HTTPS /mcp URL (HTTP is allowed for loopback bearer mode)",
+    "sites": 1
+  },
+  {
+    "key": "mcp/http/70c8864dd02953b7",
+    "state": "mcp/http/338",
+    "cause": "could not read MCP bearer token file",
     "sites": 1
   },
   {
@@ -420,6 +450,54 @@
     "sites": 1
   },
   {
+    "key": "mcp/http/8f2611a1ef657f84",
+    "state": "mcp/http/383",
+    "cause": "Cannot obtain secure randomness for HTTP token",
+    "sites": 1
+  },
+  {
+    "key": "mcp/http/953da5b543dc619e",
+    "state": "mcp/http/118",
+    "cause": "invalid MCP resource metadata URL",
+    "sites": 1
+  },
+  {
+    "key": "mcp/http/9a43a117c52b4945",
+    "state": "mcp/http/101",
+    "cause": "MCP HTTP server failed: {}",
+    "sites": 1
+  },
+  {
+    "key": "mcp/http/a04f3cfa6a9654db",
+    "state": "mcp/http/331",
+    "cause": "could not inspect MCP bearer token file",
+    "sites": 1
+  },
+  {
+    "key": "mcp/http/b76350a14ee07f1d",
+    "state": "mcp/http/212",
+    "cause": "missing MCP public URL hostname",
+    "sites": 1
+  },
+  {
+    "key": "mcp/http/c98d80b39d443139",
+    "state": "mcp/http/328",
+    "cause": "could not open MCP bearer token file",
+    "sites": 1
+  },
+  {
+    "key": "mcp/http/d7fa3c327ce9fd37",
+    "state": "mcp/http/397",
+    "cause": "Cannot save HTTP token",
+    "sites": 1
+  },
+  {
+    "key": "mcp/http/e66b4f59f156091b",
+    "state": "mcp/http/70",
+    "cause": "could not bind MCP HTTP listener: {}",
+    "sites": 1
+  },
+  {
     "key": "mcp/http/f6516ab2320f9ab8",
     "state": "mcp/http/333",
     "cause": "MCP bearer token file must be a private regular file (chmod 600)",
@@ -429,6 +507,60 @@
     "key": "mcp/mod/37073e67b3f0a968",
     "state": "mcp/mod/477",
     "cause": "MCP protocol startup failed",
+    "sites": 1
+  },
+  {
+    "key": "mcp/mod/820b919267287553",
+    "state": "mcp/mod/491",
+    "cause": "MCP shutdown timed out",
+    "sites": 1
+  },
+  {
+    "key": "mcp/mod/9d92a3227acf27b0",
+    "state": "mcp/mod/139/json",
+    "cause": "Contest worker stopped unexpectedly",
+    "sites": 1
+  },
+  {
+    "key": "mcp/mod/ab509deeed742901",
+    "state": "mcp/mod/440",
+    "cause": "OAuth requires an audience",
+    "sites": 1
+  },
+  {
+    "key": "mcp/mod/ca34bc95abc7b376",
+    "state": "mcp/mod/482",
+    "cause": "MCP service task failed",
+    "sites": 1
+  },
+  {
+    "key": "mcp/mod/ddbe25410ca3c4ee",
+    "state": "mcp/mod/439",
+    "cause": "HTTP requires bearer or OAuth authentication",
+    "sites": 1
+  },
+  {
+    "key": "mcp/mod/ec319df9903cfea3",
+    "state": "mcp/mod/431",
+    "cause": "Invalid MCP listener URL",
+    "sites": 1
+  },
+  {
+    "key": "mcp/mod/f1c7401df391f948",
+    "state": "mcp/mod/443",
+    "cause": "OAuth requires the allowed owner subject",
+    "sites": 1
+  },
+  {
+    "key": "mcp/mod/f7f3343e0d98b5d9",
+    "state": "mcp/mod/446",
+    "cause": "HTTP token generation requires valid configuration; pass --token-file or run squad setup",
+    "sites": 1
+  },
+  {
+    "key": "mcp/mod/f8b0bd5f68a7e803",
+    "state": "mcp/mod/48/json",
+    "cause": "Model ping check failed. Run squad doctor or squad setup in a terminal.",
     "sites": 1
   },
   {
@@ -594,9 +726,39 @@
     "sites": 1
   },
   {
+    "key": "mcp/oauth/045115fa008fa331",
+    "state": "mcp/oauth/227",
+    "cause": "could not fetch MCP OIDC provider metadata",
+    "sites": 1
+  },
+  {
+    "key": "mcp/oauth/54ecf3afaaf488a4",
+    "state": "mcp/oauth/233",
+    "cause": "invalid MCP OAuth provider metadata",
+    "sites": 1
+  },
+  {
+    "key": "mcp/oauth/6180f6586a045b94",
+    "state": "mcp/oauth/241",
+    "cause": "could not fetch MCP OAuth signing keys",
+    "sites": 1
+  },
+  {
     "key": "mcp/oauth/6770957429b8eb1e",
     "state": "mcp/oauth/247",
     "cause": "MCP OAuth provider has no supported RS256 or ES256 signing keys",
+    "sites": 1
+  },
+  {
+    "key": "mcp/oauth/84b1f5afddbf8646",
+    "state": "mcp/oauth/69",
+    "cause": "could not create MCP OAuth discovery client",
+    "sites": 1
+  },
+  {
+    "key": "mcp/oauth/91415d9ad863282f",
+    "state": "mcp/oauth/244",
+    "cause": "invalid MCP OAuth signing key document",
     "sites": 1
   },
   {
@@ -612,9 +774,21 @@
     "sites": 1
   },
   {
+    "key": "mcp/oauth/c8bcaa2cc21f4300",
+    "state": "mcp/oauth/83",
+    "cause": "MCP OAuth discovery must advertise an HTTPS JWKS URL",
+    "sites": 1
+  },
+  {
     "key": "mcp/oauth/e387c8591c0b4750",
     "state": "mcp/oauth/78",
     "cause": "MCP OAuth discovery issuer did not match configured issuer",
+    "sites": 1
+  },
+  {
+    "key": "mcp/oauth/ea6313da69d99d96",
+    "state": "mcp/oauth/213",
+    "cause": "could not fetch MCP OAuth provider metadata",
     "sites": 1
   },
   {
@@ -633,6 +807,114 @@
     "key": "mcp/tasks/ee01637eb1cf159f",
     "state": "mcp/tasks/115",
     "cause": "Unknown or expired task",
+    "sites": 1
+  },
+  {
+    "key": "menu-action/Ask",
+    "state": "menu-action/Ask",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "menu-action/Back",
+    "state": "menu-action/Back",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "menu-action/BlowUp",
+    "state": "menu-action/BlowUp",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "menu-action/ChainFolder",
+    "state": "menu-action/ChainFolder",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "menu-action/CheckKey",
+    "state": "menu-action/CheckKey",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "menu-action/Forge",
+    "state": "menu-action/Forge",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "menu-action/FreshChain",
+    "state": "menu-action/FreshChain",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "menu-action/Grill",
+    "state": "menu-action/Grill",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "menu-action/Leave",
+    "state": "menu-action/Leave",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "menu-action/Models",
+    "state": "menu-action/Models",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "menu-action/Nancy",
+    "state": "menu-action/Nancy",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "menu-action/Patch",
+    "state": "menu-action/Patch",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "menu-action/Prd",
+    "state": "menu-action/Prd",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "menu-action/Read",
+    "state": "menu-action/Read",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "menu-action/Rematch",
+    "state": "menu-action/Rematch",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "menu-action/Save",
+    "state": "menu-action/Save",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "menu-action/UseSummary",
+    "state": "menu-action/UseSummary",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "menu-action/WithoutSmallest",
+    "state": "menu-action/WithoutSmallest",
+    "cause": "",
     "sites": 1
   },
   {
@@ -2874,6 +3156,12 @@
     "sites": 1
   },
   {
+    "key": "surface/FollowupConfirm",
+    "state": "surface/FollowupConfirm",
+    "cause": "",
+    "sites": 1
+  },
+  {
     "key": "surface/Forecast",
     "state": "surface/Forecast",
     "cause": "",
@@ -3026,6 +3314,12 @@
   {
     "key": "surface/Readback",
     "state": "surface/Readback",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/ReadinessGate",
+    "state": "surface/ReadinessGate",
     "cause": "",
     "sites": 1
   },

@@ -878,6 +878,12 @@ impl Drop for Cleanup {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn help_review_file_limit_tracks_the_file_policy() {
+        let cause = format!("Expected a regular UTF-8 file of at most {MAX_FILE} bytes.");
+        let repair = squad_tui::help::mcp::repair(&cause).expect("file limit needs specific help");
+        assert!(repair.contains(&MAX_FILE.to_string()));
+    }
     use super::*;
     fn args(value: Value) -> ModeArgs {
         serde_json::from_value(value).unwrap()

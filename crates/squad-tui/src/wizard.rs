@@ -67,38 +67,23 @@ pub fn hint_line(theme: &Theme, pairs: &[(&str, &str)]) -> Line<'static> {
     Line::from(spans)
 }
 
-/// Keep one footer row. Retry, expert and bulk selection hints yield first;
-/// help and the direct exit are retained at supported terminal widths.
+/// Wrap labelled controls without hiding a choice, its default or the exit.
 fn hint_lines(theme: &Theme, pairs: &[(&str, &str)], width: usize) -> Vec<Line<'static>> {
-    let mut kept = pairs.to_vec();
-    let priority = |key: &str| match key {
-        "?" | "F1" | "q" | "Ctrl+C" => 100,
-        "Esc" => 90,
-        "Enter" => 80,
-        "Space" => 70,
-        "↑/↓" => 60,
-        "f" => 30,
-        "e" => 20,
-        "r" => 10,
-        _ => 40,
-    };
-    while hint_line(theme, &kept).width() > width {
-        let Some(index) = kept
-            .iter()
-            .enumerate()
-            .filter(|(_, (key, _))| priority(key) < 100)
-            .min_by_key(|(_, (key, _))| priority(key))
-            .map(|(i, _)| i)
-        else {
-            break;
-        };
-        kept.remove(index);
+    let mut lines = Vec::new();
+    let mut row = Vec::new();
+    for &pair in pairs {
+        row.push(pair);
+        if row.len() > 1 && hint_line(theme, &row).width() > width {
+            row.pop();
+            lines.push(hint_line(theme, &row));
+            row.clear();
+            row.push(pair);
+        }
     }
-    if kept.is_empty() {
-        vec![]
-    } else {
-        vec![hint_line(theme, &kept)]
+    if !row.is_empty() {
+        lines.push(hint_line(theme, &row));
     }
+    lines
 }
 
 /// The frame every first-run screen shares: the overlay surface with its title, the key
@@ -338,7 +323,8 @@ fn help_explanation(result: &PingResult) -> String {
 
 impl Picker {
     pub fn help(&self) -> crate::widgets::help::HelpState {
-        let mut help = crate::widgets::help::HelpState::new(crate::help::HelpContext::ModelPicker);
+        let mut help =
+            crate::widgets::help::HelpState::read_only(crate::help::HelpContext::ModelPicker);
         let mut lines = vec![format!(
             "Choose models: {} ready; {} selected.",
             self.ready_count(),

@@ -139,6 +139,15 @@ impl Tasks {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn help_task_limit_tracks_the_admission_limit() {
+        let cause = format!("Session already has {MAX_RUNNING} running tasks");
+        assert!(
+            squad_tui::help::mcp::REPAIRS
+                .iter()
+                .any(|(message, _)| *message == cause)
+        );
+    }
     use super::*;
     async fn completed(tasks: &Tasks) -> String {
         let task = tasks

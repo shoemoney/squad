@@ -59,3 +59,15 @@ See [gate-failures.txt](gate-failures.txt) for the original failure excerpts, [s
 ## Cleanup
 
 The dedicated target folder is removed after the final checks. Its removal is verified before handback. No service is stopped for cleanup.
+
+## Second pass: integration and focused evidence
+
+Integration was fetched and merged through `origin/integration/v0.8.0-rc1` at `991a3a27`; merge commit `bc749ce9`. A second fetch/merge immediately before the requested gate reported already up to date. The sole conflict was the same iterator-based Clippy repair applied independently to the PRD tally test.
+
+The last fully passing focused checkpoint is `9b67393d`: 66 help, 28 dead-end, 35 result-menu and 22 palette tests. The 15 palette-safety tests passed in the preceding focused sweep. Both physical PTY help tests passed after integration: key/picker return at 80×24 and 140×42, and delayed key rejection retaining help until close. No model service was stopped; the provider traffic used loopback fixtures and synthetic credentials.
+
+Ten refreshed 80×24 frames were captured with the existing Ratatui harness and read individually in `pass2-captures/`. Answers, wrapped lines, exit/index/search controls and scroll indicators are visible. `pass2-pty/` contains real terminal text captures; these are not Linux X11 screenshots.
+
+The final audited inventory has 668 source sites and 634 semantic contracts. Its one known generic F1 route is the explicitly excluded theme picker. Commit `762f0a63` adds its dedicated searchable topic and makes the mandatory audit test fail on the existing owner implementation (`Commands != ThemePicker`); returning from help must also retain its picker. This guard is neither ignored nor waived. The required owner changes and exact footer text are in `needs-widget-change.md`.
+
+Final gate and cleanup receipts will be appended below.

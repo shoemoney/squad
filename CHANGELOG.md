@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Added and changed
 
+- Explain live result options, follow-up approval costs and failed model-readiness checks. Keep all setup controls visible and keep help from choosing pending work or changing a browsed topic when checks finish.
+
 - Keep help open when key validation, catalog loading or model checks finish. Show the exact selected claim, eligible participants and startup recovery choices.
 - Check the code-derived help inventory against reviewed contracts, attach cause-specific setup/MCP repairs, and give every unscoped refusal a visible safe default and exit.
 

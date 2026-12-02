@@ -68,6 +68,8 @@ def arguments(expression):
 
 def message_literals(expression):
     expression = expression.strip()
+    if any(head in expression for head in ("BackendError::", "ErrorData::", "rejection(")):
+        return []
     if "explain::human(" in expression or "explain::human\n" in expression:
         return []
     if expression.startswith(('BackendError::', 'ErrorData::', 'rejection(', 'crate::explain::', 'explain::', 'crate::explain\n', 'format!(\"{error}')):
@@ -83,7 +85,7 @@ def discover():
     registry = read("crates/squad-tui/src/help/mod.rs")
     contexts = re.findall(r"^(\w+) => (\w+),", registry, re.M)
     additions = {"GuidedStart", "GuidedBuild", "GuidedBreak", "GuidedMaterial", "GuidedParticipants", "GuidedOffer", "ResultMenu"}
-    no_hooks = {"WizardKey", "ModelPicker", "MissingKey", "TooSmall", "RoomLocked", "AdmissionWaiting", "KeyCheck", "ModelScan", "CatalogWait", "CreditsLink", "ResultReader", "ThemePicker"}
+    no_hooks = {"WizardKey", "ModelPicker", "MissingKey", "TooSmall", "RoomLocked", "AdmissionWaiting", "KeyCheck", "ModelScan", "CatalogWait", "CreditsLink", "ResultReader", "ThemePicker", "FollowupConfirm", "ReadinessGate"}
     for context, area in contexts:
         topic = re.search(r"pub static " + context + r": HelpTopic = HelpTopic \{(.*?)\n\};", read(f"crates/squad-tui/src/help/content/{area}.rs"), re.S).group(1)
         identity = re.search(r'id: "(.*?)"', topic).group(1)
@@ -132,6 +134,11 @@ def discover():
                 "Participant selection: actual phase, eligible names and feedback" if category == "pick-surface" else "Model picker: focused model cause, readiness reason and repair",
                 "F1 opens picker help; r rescan; Esc back; q exit", "Esc closes help; picker selection retained")
 
+    for variant in enum(read("crates/squad-tui/src/now_what.rs"), "Action"):
+        add(f"menu-action/{variant}", "crates/squad-tui/src/now_what.rs: Action",
+            "generic result menu", "Result menu/approval help projects actual options, prices and unavailable reasons",
+            "Actual menu key, label and preselected Enter option", "q/Esc leaves or goes back; Ctrl+C exits")
+
     # Setup error construction sites also remain visible even without an F1 hook.
     for path in ["crates/squad-cli/src/wizard.rs", "crates/squad-tui/src/wizard.rs"]:
         text = read(path)
@@ -171,7 +178,7 @@ def discover():
     # Static MCP error messages. Keep each source site, even if text repeats.
     for source in sorted((ROOT / "crates/squad-cli/src/mcp").rglob("*.rs")):
         text = source.read_text()
-        pattern = r"(?:BackendError::new|ErrorData::[a-z_]+|return Err|rejection)\("
+        pattern = r"(?:BackendError::new|ErrorData::[a-z_]+|return Err|rejection|\.map_err|\.ok_or|\.ok_or_else)\("
         for offset, expression in call_sites(text, pattern):
             head = text[offset:text.index("(", offset)]
             args = arguments(expression)
@@ -182,6 +189,16 @@ def discover():
                 line = text[:offset].count("\n") + 1
                 add(f"mcp/{source.stem}/{line}", f"{source.relative_to(ROOT)}:{line}: {message}",
                     "none (headless CLI)", "none (headless CLI); docs/help/mcp.md repair guide", "No TUI footer; JSON/text response", "Client cancellation or process exit; no F1 surface")
+
+    # A few errors are already structured JSON responses, rather than ErrorData.
+    for source in sorted((ROOT / "crates/squad-cli/src/mcp").rglob("*.rs")):
+        text = source.read_text().split("#[cfg(test)]", 1)[0]
+        for offset, expression in call_sites(text, r"CallToolResult::structured_error\("):
+            for message in re.findall(r'"message"\s*:\s*"((?:[^"\\]|\\.)*)"', expression):
+                line = text[:offset].count("\n") + 1
+                add(f"mcp/{source.stem}/{line}/json", f"{source.relative_to(ROOT)}:{line}: {message}",
+                    "none (headless CLI)", "structured response with cause repair and recovery options",
+                    "No TUI footer; JSON/text response", "Client cancellation or process exit")
 
     rows = list(dict.fromkeys(rows))
     return rows

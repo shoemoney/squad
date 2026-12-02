@@ -131,6 +131,7 @@ fn search_ignores_streaming_text_and_typing_stays_out_of_the_draft() {
 fn ctrl_y_copies_focused_and_selected_messages_with_unconfirmed_feedback() {
     let mut app = app();
     let (a, b) = (record(1, "first\x1b[31m body"), record(2, "second body"));
+    let ids = (a.event_id, b.event_id);
     app.session.snapshot.context.records = vec![b, a];
     app.handle(
         key(KeyCode::Char('y'), KeyModifiers::CONTROL),
@@ -149,6 +150,9 @@ fn ctrl_y_copies_focused_and_selected_messages_with_unconfirmed_feedback() {
     assert!(request.sequence.ends_with('\x07'));
     assert!(app.notice.as_deref().unwrap().contains("not confirmed"));
     assert!(app.take_copy().is_none());
+    assert_eq!(app.msg_focus, Some(ids.1));
+    app.handle(key(KeyCode::Up, KeyModifiers::NONE), Duration::ZERO);
+    assert_eq!(app.msg_focus, Some(ids.0));
     app.handle(key(KeyCode::Char(' '), KeyModifiers::NONE), Duration::ZERO);
     app.handle(key(KeyCode::Down, KeyModifiers::NONE), Duration::ZERO);
     app.handle(key(KeyCode::Char(' '), KeyModifiers::NONE), Duration::ZERO);
@@ -156,6 +160,7 @@ fn ctrl_y_copies_focused_and_selected_messages_with_unconfirmed_feedback() {
         key(KeyCode::Char('y'), KeyModifiers::CONTROL),
         Duration::ZERO,
     );
+    assert_eq!(app.msg_selected, vec![ids.0, ids.1]);
     let both = app.take_copy().unwrap().sequence;
     assert!(both.len() > request.sequence.len(), "two messages copied");
 }

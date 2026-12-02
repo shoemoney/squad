@@ -1,9 +1,14 @@
 ---
 source: crates/squad-tui/tests/context_recovery.rs
+assertion_line: 55
 expression: text
 ---
 
  Request cannot start as configured
+
+ The material exceeds a selected model’s context. Choose a computed smaller
+ plan when offered, shorten the material, or use /models to choose
+ larger-context models.
 
  mistralai/extremely-long-model-name-with-a-version-and-suffix cannot fit its
  peer ballot. Context 131072 tokens; bound 167664; over by 36592. Bound uses
@@ -17,11 +22,7 @@ expression: text
 
 
 
-
-
-
-
  > 1. Shorter plans for all five entrants (5888 tokens, about 2944 words)
    2. Choose different models
    Esc. Cancel; keep the draft
- ↑/↓ select · Enter choose · PgUp/PgDn details · Esc cancel · Ctrl+C exit
+ ↑/↓ move · Enter choose · PgUp/PgDn read · F1 help · Esc cancel · Ctrl+C exit

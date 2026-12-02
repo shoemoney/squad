@@ -1,6 +1,12 @@
 # Help audit result
 
-The sections below preserve the first-pass baseline. The second-pass source inventory currently contains **668 states/source sites** and **634 reviewed semantic contracts**. It adds live detail/setup/MCP repairs, validation/catalog/scan waiting help, visible refusal defaults and exact return navigation. The source scanner checks the reviewed contract list during `help_coverage`; new discovered states cannot be silently regenerated into coverage. A theme-picker F1 gap remains in excluded owner code, so this is **not yet zero gaps**. See the current [handoff status](needs-widget-change.md). Integration was refreshed through `991a3a27` (merge `bc749ce9`). Merged focused tests pass: 66 help, 28 dead-end, 35 result-menu, 22 palette tests and both physical help PTY tests. Ten refreshed 80×24 frames in `pass2-captures/` were inspected. The final workspace gate remains pending. The last known generic F1 route is now a mandatory failing audit contract (`Commands != ThemePicker`), so passing reference/registry tests cannot hide it.
+The second-pass source inventory contains **717 states/source sites** and **683 reviewed semantic contracts**. The first-pass missing-specific-help count fell from **569 to 185**; the expanded inventory now has **one known generic F1 route**, the excluded theme picker. This is not zero gaps. Source discovery rejects unreviewed states, and the mandatory runtime audit fails on that remaining route.
+
+Corrections include actual menu choices/costs/defaults, separate follow-up confirmation and readiness answers, complete narrow setup controls, safe example insertion, preserved asynchronous results and exact return navigation. The original nineteen mode starters still run through offline fixtures. Prices remain historical observations from `docs/costs.md`, with unmeasured totals identified.
+
+The requested workspace gate at `762f0a63` passed format and Clippy: **2,894 tests passed, 10 failed, 14 ignored**. Nine failures were subsequently repaired and passed focused checks. The theme handoff remains enforced, without a waiver. See [verification](verification.md), the [gate receipt](pass2-gate.json), and [exact owner changes](needs-widget-change.md).
+
+Ten refreshed 80×24 help frames plus readiness help were inspected in `pass2-captures/`. Physical PTY text evidence is in `pass2-pty/`; these are not native Linux X11 screenshots. Further integration/check receipts are appended to the verification report.
 
 ## First-pass baseline
 
@@ -8,7 +14,7 @@ The sections below preserve the first-pass baseline. The second-pass source inve
 
 The source-derived table contains **644 states/source sites**, not that many mutually exclusive screens. Repeated failures in different source locations remain separate rows. It includes 62 registered help surfaces, 204 phases across all nineteen modes, four selection phases, 70 protocol refusals, 25 recovery states, 37 detail statuses, 41 setup error sites, 84 terminal assignments, 43 terminal-reason helper calls and 74 MCP error sites.
 
-Using a conservative metric that counts generic phase/outcome help and unrouted reference topics as missing specific help, **569 sites were missing specific help before; 185 still need a route or more specific help after**. The remaining categories are: {'surface': 5, 'detail': 37, 'setup': 41, 'terminal': 28, 'mcp': 74}. This is not a claim of zero gaps. Dynamic terminal reasons are open strings, so their possible runtime values cannot be exhaustively enumerated from protocol enums.
+Using a conservative metric that counts generic phase/outcome help and unrouted reference topics as missing specific help, **569 sites were missing specific help before; the first pass left 185 needing a route or more specific help**. The remaining categories are: {'surface': 5, 'detail': 37, 'setup': 41, 'terminal': 28, 'mcp': 74}. This is not a claim of zero gaps. Dynamic terminal reasons are open strings, so their possible runtime values cannot be exhaustively enumerated from protocol enums.
 
 The implementation covers all 204 declared mode phases with exhaustive matches, all four selection phases, all 70 protocol refusal codes and the literal terminal reasons found at the audited assignments/helper calls. Existing outcome and error payload routing still matters: HTTP authentication/rate limits, cancelled work, missing judges and running work retain their contextual recovery. The audit distinguishes registered content from actual widget F1 hooks.
 
@@ -34,9 +40,7 @@ Ten 80×24 text framebuffer captures are in `captures/`. They use the existing R
 
 ## Remaining owner work
 
-[needs-widget-change.md](needs-widget-change.md) gives exact text and positions for nine handoffs: guided/event-loop restoration, result restoration, theme picker, setup key, model picker, setup failures, too-small fallback, reason-specific details and headless MCP repairs. Only help, its renderer, the three named test suites, the changelog and audit/help docs were edited.
-
-The test suite cannot yet claim that every possible widget state has a specific F1 route: several originating widgets do not call the help system or discard their state first. Those failures are recorded, not hidden by a passing registry test. Likewise, registered-key tests and real binding dispatch tests are not a proof that every prose key mention works in every possible combination of overlays. The full release bar remains open until the listed owner changes and native-terminal verification land.
+Eight original handoffs are implemented; [needs-widget-change.md](needs-widget-change.md) records the remaining theme-picker route, dispatch and rendering changes. The room header/expert strip, theme picker, result reader implementation and saved-file writers remain owned by their assigned workers. Help adapters preserve reader scroll without modifying the reader widget.
 
 ## Second-pass accuracy corrections
 
@@ -52,3 +56,10 @@ The test suite cannot yet claim that every possible widget state has a specific 
 - Keep the original nineteen-mode cost observations, bounds, aliases and parser examples under executable checks; no new provider prices or unmeasured free/paid totals were invented.
 
 Coverage history: the first-pass audit recorded 569 missing specific answers before and 185 afterward. The expanded second-pass inventory has one known remaining generic route, the explicitly excluded theme picker. Dynamic runtime causes remain open strings; they are handled by preserving the cause and offering repair/exit rather than pretending their possible text is a closed enum.
+
+- Result continuation: distinguish admission from direct approval; name the live selected option, estimate and unavailable reasons. Do not teach `n` as a follow-up confirmation key.
+- Readiness guard: explain the affected members and causes, preserve its selected option across F1, render help above it, and reject modified shortcut keys.
+- Starter examples: insert only when a room prompt can receive them. Setup and pending choices keep their drafts and remain in place.
+- Narrow setup: wrap every complete key/label pair instead of dropping default/exit controls.
+- MCP: include error mapping, missing-value and structured-error constructors, transport/token/configuration causes, and checked task/file limits.
+- Recovery: preserve the export path editor's controls and pin a complete exit/help footer above long diagnostics.

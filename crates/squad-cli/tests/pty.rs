@@ -1814,6 +1814,11 @@ async fn foreground_browser_opener_does_not_block_wizard_quit() {
     .await
     .unwrap();
     pty.send(b"q");
+    pty.wait_for("help closes to the unchanged key step", |screen| {
+        screen.contains("Opening key page. Or copy:") && !screen.contains("What can I do here?")
+    });
+    assert!(!pty.cooked(), "closing help must retain the setup terminal");
+    pty.send(b"q");
     assert_eq!(pty.wait_exit().exit_code(), 0);
     assert!(
         pty.contents()

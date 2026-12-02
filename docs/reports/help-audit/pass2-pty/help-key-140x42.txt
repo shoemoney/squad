@@ -2,8 +2,8 @@
 ┃ Squad needs one Op┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                   ┃
 ┃ Creating a key is ┃ OpenRouter key                                                                                   ┃                   ┃
 ┃                   ┃ What can I do here?                                                                              ┃                   ┃
-┃ Get one here: http┃ One OpenRouter key runs free and paid models. Creating a key is free. Paste it privately; Enter  ┃                   ┃
-┃                   ┃ validates. When the entry is empty, o opens the key page. Esc quits without saving.              ┃                   ┃
+┃ Get one here: http┃ One OpenRouter key runs free and paid models. Creating a key is free. Paste your key privately;  ┃                   ┃
+┃                   ┃ Enter validates. When the entry is empty, o opens the key page. Esc quits without saving.        ┃                   ┃
 ┃ ╭ Key: paste it he┃ Local keys                                                                                       ┃                   ┃
 ┃ │ ••••••••▏       ┃ Ctrl+C: Exit                                                                                     ┃                   ┃
 ┃ ╰─────────────────┃ F1: Help                                                                                         ┃                   ┃

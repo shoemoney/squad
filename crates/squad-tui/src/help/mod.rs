@@ -12,6 +12,7 @@ pub mod bindings;
 pub mod costs;
 pub mod details;
 pub mod mcp;
+pub mod menus;
 pub mod recovery;
 pub mod setup;
 pub mod states;
@@ -39,6 +40,7 @@ GuidedMaterial => guided,
 GuidedParticipants => guided,
 GuidedOffer => guided,
 ResultMenu => guided,
+FollowupConfirm => guided,
 ResultReader => room,
 ThemePicker => room,
 Palette => palette,
@@ -50,6 +52,7 @@ CatalogWait => startup,
 CreditsLink => startup,
 WizardKey => startup,
 ModelPicker => startup,
+ReadinessGate => startup,
 ScanConsent => startup,
 RoomLocked => startup,
 Case => panels,
@@ -531,6 +534,7 @@ pub fn reference(
             })
             .collect::<Vec<_>>()
             .join("\n"),
+        HelpContext::ResultMenu | HelpContext::FollowupConfirm => menus::reference(),
         _ => [costs::reference(ctx), details::reference(ctx)]
             .into_iter()
             .filter(|s| !s.is_empty())
@@ -750,6 +754,12 @@ pub fn pending_human(app: &crate::app::App) -> Option<&squad_protocol::parser::P
 /// All help entry points that have an App use this same routing seam.
 pub fn surface_context(app: &crate::app::App, fallback: HelpContext) -> HelpContext {
     use crate::guided::{Door, Screen};
+    if fallback == HelpContext::TooSmall {
+        return fallback;
+    }
+    if app.readiness_admission.pending.is_some() {
+        return HelpContext::ReadinessGate;
+    }
     if app.theme_picker.is_some() {
         return HelpContext::ThemePicker;
     }
@@ -763,6 +773,9 @@ pub fn surface_context(app: &crate::app::App, fallback: HelpContext) -> HelpCont
     }
     if fallback != HelpContext::GuidedMenus {
         return fallback;
+    }
+    if app.now_what.confirmation.is_some() && app.now_what.menu.is_some() {
+        return HelpContext::FollowupConfirm;
     }
     if app.now_what.reading && app.now_what.menu.is_some() {
         return HelpContext::ResultReader;

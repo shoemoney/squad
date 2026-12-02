@@ -257,7 +257,7 @@ async fn catalog_with_help<T>(
         })?;
         tokio::select! {
             result=&mut load, if completed.is_none() => {
-                if let Some(help) = &mut help { help.notice = Some(format!("{operation}\n{}\nClose help to continue to the next step.", summary(&result))); }
+                if let Some(help) = &mut help { help.set_origin_notice(format!("{operation}\n{}\nClose help to continue to the next step.", summary(&result))); }
                 completed = Some(result);
             },
             input=next_event(guard, pending) => {
@@ -271,7 +271,7 @@ async fn catalog_with_help<T>(
                     }
                 } else if setup_quit(&input) { return Ok(None); }
                 else if matches!(&input, Event::Key(key) if key.kind != KeyEventKind::Release && matches!(key.code, KeyCode::F(1) | KeyCode::Char('?'))) {
-                    let mut page = squad_tui::widgets::help::HelpState::new(squad_tui::help::HelpContext::CatalogWait);
+                    let mut page = squad_tui::widgets::help::HelpState::read_only(squad_tui::help::HelpContext::CatalogWait);
                     page.notice = Some(format!("{operation}\nWaiting for the read-only catalog request. No paid scan has been approved by opening help."));
                     help = Some(page);
                 }
@@ -427,7 +427,7 @@ async fn run_inner(
                     continue;
                 }
                 if matches!(event.code, KeyCode::F(1) | KeyCode::Char('?')) {
-                    let mut help = squad_tui::widgets::help::HelpState::new(
+                    let mut help = squad_tui::widgets::help::HelpState::read_only(
                         squad_tui::help::HelpContext::WizardKey,
                     );
                     if tone == Tone::Problem {
@@ -510,7 +510,7 @@ async fn run_inner(
                             tokio::select! {
                                 result=&mut validation, if completed.is_none() => {
                                     if let Some(help) = &mut checking_help {
-                                        help.notice = Some(match &result {
+                                        help.set_origin_notice(match &result {
                                             Ok(_) => "The key was accepted. Close help to continue to model checks. Nothing is saved yet.".into(),
                                             Err(cause) => format!("{}\n{}\nClose help to return to key entry.", crate::explain::scrub(cause), squad_tui::help::setup::repair(cause).unwrap_or("Check the provider and retry, or exit setup.")),
                                         });
@@ -523,7 +523,7 @@ async fn run_inner(
                                     match input {
                                         Event::Key(event) if event.kind != KeyEventKind::Release => {
                                             if let Some(help) = &mut checking_help { if help.key(&event) { checking_help = None; } }
-                                            else if matches!(event.code, KeyCode::F(1) | KeyCode::Char('?')) { checking_help = Some(squad_tui::widgets::help::HelpState::new(squad_tui::help::HelpContext::KeyCheck)); }
+                                            else if matches!(event.code, KeyCode::F(1) | KeyCode::Char('?')) { checking_help = Some(squad_tui::widgets::help::HelpState::read_only(squad_tui::help::HelpContext::KeyCheck)); }
                                             else if event.code == KeyCode::Esc { break None; }
                                         },
                                         Event::Paste(text) => if let Some(help) = &mut checking_help { help.paste(&text); },
@@ -619,7 +619,7 @@ async fn run_inner(
                 {
                     match event.code {
                         KeyCode::Char('?') | KeyCode::F(1) => {
-                            let mut help = squad_tui::widgets::help::HelpState::new(
+                            let mut help = squad_tui::widgets::help::HelpState::read_only(
                                 squad_tui::help::HelpContext::ScanConsent,
                             );
                             help.notice = Some(format!(
@@ -745,7 +745,7 @@ async fn run_inner(
                 result=&mut check, if completed_scan.is_none()=>{
                     let result = result.map_err(|e|e.to_string())?;
                     if let Some(help) = &mut scan_help {
-                        help.notice = Some("Model checks finished. Close help to inspect the results and choose models. Nothing is saved yet.".into());
+                        help.set_origin_notice("Model checks finished. Close help to inspect the results and choose models. Nothing is saved yet.".into());
                         completed_scan = Some(result);
                     } else { break result; }
                 },

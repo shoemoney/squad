@@ -187,6 +187,9 @@ impl App {
         {
             return crate::help::HelpContext::TooSmall;
         }
+        if self.readiness_admission.pending.is_some() {
+            return crate::help::HelpContext::ReadinessGate;
+        }
         if self
             .transient
             .as_ref()
@@ -1622,6 +1625,7 @@ impl App {
                 self.dirty = true;
                 return;
             }
+            crate::widgets::help::HelpState::sync_prompt(self);
             if let Some(help) = &self.help
                 && !help.filtering
                 && !help.index_open

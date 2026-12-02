@@ -21,14 +21,6 @@ use std::time::Duration;
 
 pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     render_with_waits(app, frame, now, &squad_core::waiting_notices());
-    if app.readiness_admission.pending.is_some() {
-        crate::readiness_admission::render(
-            &app.readiness_admission,
-            &app.theme,
-            frame.area(),
-            frame.buffer_mut(),
-        );
-    }
     crate::markdown::sanitize_buffer(frame.buffer_mut());
 }
 
@@ -991,6 +983,16 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             frame.buffer_mut(),
         );
     }
+    crate::recovery::render(app, frame);
+    if app.readiness_admission.pending.is_some() {
+        crate::readiness_admission::render(
+            &app.readiness_admission,
+            &app.theme,
+            frame.area(),
+            frame.buffer_mut(),
+        );
+    }
+    crate::widgets::help::HelpState::sync_prompt(app);
     if let Some(help) = &app.help {
         if let Some(rect) = crate::widgets::help::modal_rect(area) {
             theme.dim_outside(frame.buffer_mut(), area, rect);
@@ -1005,7 +1007,6 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         );
         crate::widgets::palette::render_themed(palette, area, frame.buffer_mut(), &theme);
     }
-    crate::recovery::render(app, frame);
     if let Some(picker) = &app.theme_picker {
         picker.render(area, frame.buffer_mut(), &theme);
     }

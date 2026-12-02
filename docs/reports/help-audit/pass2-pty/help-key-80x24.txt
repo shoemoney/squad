@@ -3,8 +3,8 @@
 ┃ OpenRouter key                                                               ┃
 ┃ What can I do here?                                                          ┃
 ┃ One OpenRouter key runs free and paid models. Creating a key is free. Paste  ┃
-┃ it privately; Enter validates. When the entry is empty, o opens the key      ┃
-┃ page. Esc quits without saving.                                              ┃
+┃ your key privately; Enter validates. When the entry is empty, o opens the    ┃
+┃ key page. Esc quits without saving.                                          ┃
 ┃ Local keys                                                                   ┃
 ┃ Ctrl+C: Exit                                                                 ┃
 ┃ F1: Help                                                                     ┃

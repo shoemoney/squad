@@ -24,6 +24,16 @@ pub fn ensure_decision(app: &mut App) {
 
 pub fn decision(app: &App) -> Option<&RecoveryDecision> {
     let error = app.session.error_payload.as_ref()?;
+    // The destination editor already owns this failure and offers retry, a new
+    // filename and Cancel. A fallback notice must not intercept those keys.
+    if app.export_path.is_some()
+        && error
+            .recovery
+            .as_ref()
+            .is_some_and(|r| r.details["displayOnly"] == true)
+    {
+        return None;
+    }
     if error.work_id.is_some()
         || (error.contest_id.is_some()
             && error

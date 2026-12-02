@@ -1235,7 +1235,7 @@ impl App {
                 menu.unavailable.insert(index, reason.clone());
             }
         }
-        menu.hint="↑/↓ choose · Enter select · q/Esc: back to the room · Ctrl+C: exit Squad\nCtrl+P palette · $ modes / @ model / F1 help: normal prompt; result kept".into();
+        menu.hint="↑/↓ choose · Enter select · q/Esc: back to the room · Ctrl+C: exit Squad\nCtrl+P palette · $ / @: normal prompt; result kept · F1 help and back".into();
         self.guided.screen = None;
         self.now_what.menu = Some(menu);
         self.dirty = true;
@@ -1517,8 +1517,7 @@ impl App {
                 1,
             ));
             self.now_what.menu.as_mut().unwrap().hint =
-                "Enter: continue to admission · q/Esc: back to the result · Ctrl+C: exit Squad"
-                    .into();
+                "Enter choose · y admission · q/Esc result · F1 help · Ctrl+C exit".into();
             self.now_what.menu.as_mut().unwrap().options[0].compact_label =
                 Some("Continue to admission".into());
             self.dirty = true;

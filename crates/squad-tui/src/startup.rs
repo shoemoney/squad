@@ -103,7 +103,8 @@ pub struct StartupScreen {
 }
 impl StartupScreen {
     pub fn help(&self) -> crate::widgets::help::HelpState {
-        let mut help = crate::widgets::help::HelpState::new(crate::help::HelpContext::ModelScan);
+        let mut help =
+            crate::widgets::help::HelpState::read_only(crate::help::HelpContext::ModelScan);
         let mut lines = vec![if self.setup {
             "Setup scan: wait for the results, or Ctrl+C to quit. Esc/q outside help also quits setup.".to_owned()
         } else {
@@ -563,7 +564,7 @@ pub async fn wait<T>(
             result = &mut opening, if screen.notice.is_none() && completed.is_none() => {
                 while let Ok(update) = progress.try_recv() { screen.update(update); }
                 if let Some(help) = &mut help {
-                    help.notice = Some("Startup checks finished. Close help to return to the room or its recovery options.".into());
+                    help.set_origin_notice("Startup checks finished. Close help to return to the room or its recovery options.".into());
                     completed = Some(result);
                 } else {
                     terminal.draw(|frame| screen.render(frame.area(),frame.buffer_mut(),started.elapsed()))?;
@@ -953,7 +954,7 @@ pub fn render_scan_help_themed(theme: &Theme, area: Rect, buffer: &mut ratatui::
 }
 
 pub fn recovery_help(report: &squad_core::ping::PingReport) -> crate::widgets::help::HelpState {
-    let mut help = crate::widgets::help::HelpState::new(crate::help::HelpContext::Startup);
+    let mut help = crate::widgets::help::HelpState::read_only(crate::help::HelpContext::Startup);
     let mut lines = vec![
         format!(
             "Model checks need attention: {} answered; {} failed.",
@@ -1082,7 +1083,7 @@ pub async fn recover(
                     }
                     KeyCode::Char('?') | KeyCode::F(1) => {
                         help = Some(if credits_link {
-                            crate::widgets::help::HelpState::new(
+                            crate::widgets::help::HelpState::read_only(
                                 crate::help::HelpContext::CreditsLink,
                             )
                         } else {

@@ -1925,6 +1925,9 @@ fn checked_in_audit_covers_the_runtime_help_inventory() {
                 if context == HelpContext::ThemePicker {
                     let mut a = app();
                     a.open_themes();
+                    press(&mut a, KeyCode::Down);
+                    let selected = a.theme_picker.as_ref().unwrap().menu.selected;
+                    let preview = a.theme.name().to_owned();
                     press(&mut a, KeyCode::F(1));
                     assert_eq!(
                         a.help
@@ -1934,7 +1937,25 @@ fn checked_in_audit_covers_the_runtime_help_inventory() {
                         context,
                         "Theme picker F1 must open its own answer; excluded owner hook still opens generic Commands help"
                     );
+                    let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+                    terminal
+                        .draw(|frame| squad_tui::ui::render(&mut a, frame, Duration::ZERO))
+                        .unwrap();
+                    assert!(
+                        text(&terminal).contains("What can I do here?"),
+                        "theme preview must not paint over help"
+                    );
                     press(&mut a, KeyCode::Esc);
+                    assert_eq!(
+                        a.theme.name(),
+                        preview,
+                        "help must retain the previewed theme"
+                    );
+                    assert_eq!(
+                        a.theme_picker.as_ref().map(|picker| picker.menu.selected),
+                        Some(selected),
+                        "help must retain the selected theme"
+                    );
                     assert!(
                         a.theme_picker.is_some(),
                         "theme picker must retain its preview and selection across help"
@@ -1992,6 +2013,17 @@ fn checked_in_audit_covers_the_runtime_help_inventory() {
                 assert!(line.contains("Ctrl+C") && line.contains("help"), "{key}");
             }
             "ping-failure" | "readiness" => audited_picker_cause(parts[0], parts[1]),
+            "menu-action" => {
+                let action = *help::menus::ACTIONS
+                    .iter()
+                    .find(|action| format!("{action:?}") == parts[1])
+                    .expect("audited menu action needs a plain name");
+                let label = help::menus::action_label(action);
+                assert!(!label.contains('_') && !label.starts_with('$'));
+                assert!(
+                    help::reference(HelpContext::ResultMenu, &Default::default()).contains(label)
+                );
+            }
             "detail" => assert!(
                 help::details::all().iter().any(|detail| detail.id == state),
                 "missing specific detail: {key}"
@@ -2165,6 +2197,287 @@ fn retained_result_reader_f1_explains_reading_and_preserves_its_scroll() {
     assert!(a.now_what.reading && a.now_what.menu.is_some());
     assert_eq!(a.now_what.read_scroll, 37);
     assert!(a.pending.is_none());
+}
+
+#[test]
+fn setup_help_does_not_advertise_prompt_insertion_and_keeps_browsed_answers() {
+    let mut reader = HelpState::read_only(HelpContext::KeyCheck);
+    reader.notice = Some("The key check is running".into());
+    reader.filter = "tournament".into();
+    reader.filtering = true;
+    reader.index_open = true;
+    reader.key(&KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+    assert_eq!(reader.context, HelpContext::Tournament);
+    assert!(reader.example().is_none());
+    reader.set_origin_notice("The key was rejected. Close help to edit it.".into());
+    assert!(
+        reader.notice.is_none(),
+        "completion must not replace the browsed topic"
+    );
+    let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+    terminal
+        .draw(|frame| squad_tui::widgets::help::render(&reader, frame.area(), frame.buffer_mut()))
+        .unwrap();
+    assert!(!text(&terminal).contains("Enter insert example"));
+    reader.key(&KeyEvent::new(KeyCode::Backspace, KeyModifiers::NONE));
+    assert_eq!(reader.context, HelpContext::KeyCheck);
+    assert_eq!(
+        reader.notice.as_deref(),
+        Some("The key was rejected. Close help to edit it.")
+    );
+    assert!(
+        HelpState::new(HelpContext::Tournament).example().is_some(),
+        "room prompt insertion must remain available"
+    );
+}
+
+#[test]
+fn examples_wait_for_an_available_room_prompt_instead_of_changing_a_hidden_draft() {
+    use squad_tui::guided::Screen;
+    let mut a = app();
+    a.session.snapshot.context.roster = ["alpha", "beta", "gamma"]
+        .map(|name| name.parse().unwrap())
+        .to_vec();
+    a.guided.screen = Some(Screen::Start);
+    press(&mut a, KeyCode::F(1));
+    a.help.as_mut().unwrap().paste("tournament");
+    press(&mut a, KeyCode::Enter);
+    assert_eq!(a.help.as_ref().unwrap().context, HelpContext::Tournament);
+    assert!(a.help.as_ref().unwrap().example().is_none());
+    let draft = a.input.text().to_owned();
+    press(&mut a, KeyCode::Enter);
+    assert!(a.help.is_some() && a.pending.is_none());
+    assert_eq!(a.input.text(), draft);
+    assert_eq!(a.guided.screen, Some(Screen::Start));
+    a.guided.screen = None;
+    let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+    terminal
+        .draw(|frame| squad_tui::ui::render(&mut a, frame, Duration::ZERO))
+        .unwrap();
+    assert!(a.help.as_ref().unwrap().example().is_some());
+    press(&mut a, KeyCode::Enter);
+    assert!(a.help.is_none() && a.pending.is_none());
+    assert!(a.input.text().contains("$tournament") && a.preview.is_ok());
+}
+
+#[test]
+fn followup_approval_help_projects_the_actual_menu_instead_of_core_preview_keys() {
+    use squad_tui::{
+        now_what::Action,
+        widgets::menu::{Menu, OptionRow},
+    };
+    let mut a = app();
+    let mut menu = Menu::new(
+        vec![
+            "Using the saved plan".into(),
+            "Follow-up worst case: fixture $0.25".into(),
+        ],
+        vec![
+            OptionRow {
+                key: 'y',
+                label: "Continue to admission".into(),
+                compact_label: None,
+                description: String::new(),
+                price: Some("fixture $0.25".into()),
+                action: Action::Nancy,
+            },
+            OptionRow {
+                key: 'q',
+                label: "Back to my result".into(),
+                compact_label: None,
+                description: String::new(),
+                price: None,
+                action: Action::Back,
+            },
+        ],
+        1,
+    );
+    menu.selected = 1;
+    a.now_what.menu = Some(menu);
+    a.now_what.confirmation = Some(Action::Nancy);
+    press(&mut a, KeyCode::F(1));
+    let reader = a.help.as_ref().unwrap();
+    assert_eq!(reader.display_context(), HelpContext::FollowupConfirm);
+    let notice = reader.notice.as_deref().unwrap();
+    assert!(notice.contains("Using the saved plan") && notice.contains("fixture $0.25"));
+    assert!(notice.contains("Run Negative Nancy"));
+    assert!(notice.contains("> Enter / q: Back to my result"));
+    assert!(
+        !help::topic(HelpContext::FollowupConfirm)
+            .keys
+            .iter()
+            .any(|(key, _)| *key == "n")
+    );
+    press(&mut a, KeyCode::Esc);
+    assert_eq!(a.now_what.confirmation, Some(Action::Nancy));
+    assert_eq!(a.now_what.menu.as_ref().unwrap().selected, 1);
+    assert!(a.pending.is_none());
+}
+
+#[test]
+fn result_help_names_the_live_options_prices_default_and_unavailable_cause() {
+    use squad_tui::{
+        now_what::Action,
+        widgets::menu::{Menu, OptionRow},
+    };
+    let mut a = app();
+    let mut menu = Menu::new(
+        vec!["The review ended without a readable report".into()],
+        vec![
+            OptionRow {
+                key: 'v',
+                label: "Read the result".into(),
+                compact_label: None,
+                description: String::new(),
+                price: Some("free".into()),
+                action: Action::Read,
+            },
+            OptionRow {
+                key: 'q',
+                label: "Back to the room".into(),
+                compact_label: None,
+                description: String::new(),
+                price: Some("free".into()),
+                action: Action::Leave,
+            },
+        ],
+        1,
+    );
+    menu.selected = 1;
+    menu.unavailable.insert(
+        0,
+        "No readable result was retained. Start a new task or leave.".into(),
+    );
+    a.now_what.menu = Some(menu);
+    press(&mut a, KeyCode::F(1));
+    let reader = a.help.as_ref().unwrap();
+    assert_eq!(reader.display_context(), HelpContext::ResultMenu);
+    let answer = reader.notice.as_deref().unwrap();
+    assert!(answer.contains("v: Read the result · free · Unavailable: No readable result"));
+    assert!(
+        answer.contains("> Enter / q: Back to the room · free") && answer.contains("Ctrl+C exits")
+    );
+    press(&mut a, KeyCode::Esc);
+    assert!(a.now_what.menu.is_some() && a.pending.is_none());
+    assert_eq!(a.now_what.menu.as_ref().unwrap().selected, 1);
+}
+
+fn readiness_app() -> App {
+    use squad_core::ping::readiness::{Check, Readiness};
+    use squad_protocol::*;
+    let mut a = app();
+    a.session.snapshot.context.roster = ["bad", "alpha", "beta", "replacement"]
+        .map(|name| name.parse().unwrap())
+        .to_vec();
+    a.session.snapshot.models = ["bad", "alpha", "beta", "replacement"].map(|name| serde_json::from_value(serde_json::json!({"nick":name,"requestedSlug":format!("fixture/{name}"),"resolvedSlug":format!("fixture/{name}"),"contextLength":1000,"pricing":{"prompt":"0","completion":"0"},"resolvedAt":"2026-12-01T00:00:00Z"})).unwrap()).to_vec();
+    for name in ["bad", "alpha", "beta", "replacement"] {
+        a.readiness_admission.checks.insert(
+            format!("fixture/{name}"),
+            Check {
+                status: if name == "bad" {
+                    Readiness::NotReady
+                } else {
+                    Readiness::Ready
+                },
+                reason: if name == "bad" {
+                    "The ballot response was unusable.".into()
+                } else {
+                    "The contest check passed.".into()
+                },
+                catalog_version: "fixture".into(),
+                checked_at: 0,
+            },
+        );
+    }
+    a.queue(Request::FollowupStart {
+        request_id: EventId::new(),
+        source: SavedFollowup {
+            mode: FollowupMode::NegativeNancy,
+            question: EventId::new(),
+            plan: None,
+            final_entries: vec![],
+            findings: vec![],
+            participants: ["bad", "alpha", "beta"]
+                .map(|name| name.parse().unwrap())
+                .to_vec(),
+            leader: None,
+            summary: false,
+        },
+    });
+    assert!(a.readiness_admission.pending.is_some() && a.pending.is_none());
+    a
+}
+
+#[test]
+fn readiness_guard_help_is_visible_and_cannot_swap_or_run_the_pending_contest() {
+    for selected in 0..squad_tui::readiness_admission::CHOICES.len() {
+        let mut a = readiness_app();
+        let original =
+            serde_json::to_value(a.readiness_admission.pending.as_ref().unwrap()).unwrap();
+        for _ in 0..selected {
+            press(&mut a, KeyCode::Down);
+        }
+        assert_eq!(a.readiness_admission.selected, selected);
+        for modifiers in [KeyModifiers::CONTROL, KeyModifiers::ALT] {
+            a.handle(
+                Event::Key(KeyEvent::new(KeyCode::Char('r'), modifiers)),
+                Duration::ZERO,
+            );
+            assert!(
+                a.pending.is_none() && a.readiness_admission.pending.is_some(),
+                "an unlisted modified key must not choose Run anyway"
+            );
+        }
+        press(&mut a, KeyCode::F(1));
+        let reader = a.help.as_ref().unwrap();
+        assert_eq!(reader.display_context(), HelpContext::ReadinessGate);
+        let answer = reader.notice.as_deref().unwrap();
+        assert!(answer.contains("@bad: The ballot response was unusable."));
+        let (key, label) = squad_tui::readiness_admission::CHOICES[selected];
+        assert!(answer.contains(&format!("> Enter / {key}: {label}")));
+        let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+        terminal
+            .draw(|frame| squad_tui::ui::render(&mut a, frame, Duration::ZERO))
+            .unwrap();
+        assert!(
+            text(&terminal).contains("What can I do here?") && text(&terminal).contains("Help ·"),
+            "the safeguard must not paint over help"
+        );
+        if selected == 0
+            && let Some(directory) = std::env::var_os("SQUAD_HELP_CAPTURE_DIR")
+        {
+            let directory = std::path::PathBuf::from(directory);
+            std::fs::create_dir_all(&directory).unwrap();
+            let buffer = terminal.backend().buffer();
+            let rows = (0..24)
+                .map(|y| (0..80).map(|x| buffer[(x, y)].symbol()).collect::<String>())
+                .collect::<Vec<_>>();
+            std::fs::write(
+                directory.join("80x24-contest-readiness.txt"),
+                rows.join("\n") + "\n",
+            )
+            .unwrap();
+        }
+        press(&mut a, KeyCode::Char('r'));
+        assert!(a.help.is_some() && a.pending.is_none());
+        assert_eq!(
+            serde_json::to_value(a.readiness_admission.pending.as_ref().unwrap()).unwrap(),
+            original
+        );
+        press(&mut a, KeyCode::Esc);
+        assert!(a.help.is_none() && a.readiness_admission.pending.is_some());
+        assert_eq!(a.readiness_admission.selected, selected);
+        press(&mut a, KeyCode::Char('c'));
+        assert!(a.readiness_admission.pending.is_none() && a.pending.is_none());
+    }
+    for &(key, _) in squad_tui::readiness_admission::CHOICES {
+        let mut a = readiness_app();
+        press(&mut a, KeyCode::Char(key.chars().next().unwrap()));
+        assert!(
+            a.readiness_admission.pending.is_none(),
+            "advertised shortcut {key} must act"
+        );
+    }
 }
 
 #[test]

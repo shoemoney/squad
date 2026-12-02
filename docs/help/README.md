@@ -4,7 +4,7 @@ Press F1 on a screen to open its answer. In the room, `?` also opens help when y
 
 The first entry in the unfiltered index is **What can I do here?** It points to the screen where you opened help. Tab opens the index. Up/Down chooses a topic; Enter opens it. `/` searches topic text, commands, keys, repairs and cost notes. Paste also searches. Backspace edits a search; in the reader it returns to the previous topic with its query, answer and scroll position. Esc closes help.
 
-On a mode page, Enter inserts the starter example into the prompt. It does not send the example. Review the material, recipients and cost preview before sending it. Existing draft recovery continues to use the editor history.
+On a mode page, Enter inserts the starter example when the room prompt is available. Finish setup or close a pending choice first; help never replaces a hidden draft behind a dialog. It does not send the example. Review the material, recipients and cost preview before sending it. Existing draft recovery continues to use the editor history.
 
 Each mode explains its purpose, a nearby alternative, what happens next and historical paid costs from [the cost study](../costs.md). Those observations are not current price quotes. The study has no Negative Nancy total and no measured free-model totals. A free participant roster does not make a paid judge or rewriter free.
 
