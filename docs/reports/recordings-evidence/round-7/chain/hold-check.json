@@ -1,0 +1,103 @@
+{
+  "method": "OCR every original raster panel. At most 35 words (alphanumeric tokens, including scores and shortcut letters). Stable reading time = max(2.5, words/3), with at most one second extra; 0.4-second eases excluded. Named payoff begins at full card size before 60%; clip never exceeds its round-six length plus 1.5 seconds.",
+  "checks": [
+    {
+      "clip": "chain",
+      "moment": "findings",
+      "words": 5,
+      "required_seconds": 2.5,
+      "maximum_seconds": 3.5,
+      "stable_seconds": 2.5,
+      "opaque": true,
+      "pass_": true,
+      "ocr_words_match_timeline": true
+    },
+    {
+      "clip": "chain",
+      "moment": "the-fix",
+      "words": 11,
+      "required_seconds": 3.667,
+      "maximum_seconds": 4.667,
+      "stable_seconds": 3.7,
+      "opaque": true,
+      "pass_": true,
+      "ocr_words_match_timeline": true
+    },
+    {
+      "clip": "chain",
+      "moment": "risk-closed",
+      "words": 9,
+      "required_seconds": 3.0,
+      "maximum_seconds": 4.0,
+      "stable_seconds": 3.0,
+      "opaque": true,
+      "pass_": true,
+      "ocr_words_match_timeline": true
+    },
+    {
+      "clip": "chain",
+      "moment": "prd-title",
+      "words": 10,
+      "required_seconds": 3.333,
+      "maximum_seconds": 4.333,
+      "stable_seconds": 3.4,
+      "opaque": true,
+      "pass_": true,
+      "ocr_words_match_timeline": true
+    },
+    {
+      "clip": "chain",
+      "moment": "prd-content",
+      "words": 15,
+      "required_seconds": 5.0,
+      "maximum_seconds": 6.0,
+      "stable_seconds": 5.4,
+      "opaque": true,
+      "pass_": true,
+      "ocr_words_match_timeline": true
+    }
+  ],
+  "payoffs": [
+    {
+      "clip": "chain",
+      "payoff": {
+        "name": "prd-title",
+        "description": "prd-title",
+        "begins": 12.0
+      },
+      "duration": 21.6,
+      "deadline_seconds": 12.96,
+      "round_5_limit": 23.1,
+      "pass_": true
+    }
+  ],
+  "key_strip_samples": [
+    {
+      "clip": "chain",
+      "moment": "findings",
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "chain",
+      "moment": "the-fix",
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "chain",
+      "moment": "risk-closed",
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "chain",
+      "moment": "prd-title",
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "chain",
+      "moment": "prd-content",
+      "whole_strip_in_full_size_hold": true
+    }
+  ],
+  "failures": [],
+  "pass": true
+}
