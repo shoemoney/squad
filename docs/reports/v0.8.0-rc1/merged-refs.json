@@ -154,5 +154,13 @@
       "Verify chain files before read-only pricing as well as admission",
       "Unit harness completes read-only quotes without admitting work; successful-save fixture writes a real temporary file; stale confirmation key still cannot queue work"
     ]
+  },
+  {
+    "branch": "fix/v0.8.0-chain-b",
+    "fetched_head": "ea8ac0c0fc1a541e5eb1cc9ba599ae677fc40b14",
+    "merge_commit": "f81b94abc7babb422787d5cf44c38750efd76ed9",
+    "included": true,
+    "phase": "Final captures, gate report and F6 navigation behavior",
+    "conflicts": []
   }
 ]

@@ -29,6 +29,7 @@ The event-loop integration is `f536350c` on `integration/v0.8.0-rc1`. The final 
 | polish-E evidence/locator update | `8a5713a5` | `32456424` | Keep full canonical-path checks and every width/prefix/suffix check at the display helper | 135/0/0 across 9 focused suites |
 | chain-B | `78441820` | `a8928f63` | No Git conflicts; focused testing found a path-presentation collision with polish-E, corrected below | 140 passed after correction |
 | chain-A, early push | `5f285989` | `2b6ab966` | CHANGELOG retains both chain entries | 80 passed |
+| chain-B final update | `ea8ac0c0` | `f81b94ab` | No conflicts; tournament snapshots matched; F6 leaves selection for explicit navigation | 135/0/0 across 8 focused suites |
 | chain-A quote/failover/recovery | `8ce583bc` | `49d6e2a3` | CHANGELOG retains all chain entries; exact fixture inventory includes both additions (41 total) | Core/store/TUI (122, 0, 0); final quote/picker focus (89, 0, 0) |
 | chain-B hint update | `fb0536a3` | `22c485d8` | No conflicts; resume reminder survives menu rebuilds | 118 passed |
 
