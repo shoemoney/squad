@@ -33,7 +33,7 @@ Fixtures are offline; no provider calls or service changes.
 seeds, grapheme-boundary checks for both truncation ends, source-range checks,
 style boundaries inside clusters, and Markdown/editor/path/summary widths.
 
-`text_surfaces.rs`: four tests, including 16 Unicode property cases and a table
+`text_surfaces.rs`: four tests, configured for 16 Unicode property cases and a table
 of CJK, emoji with ZWJ and skin tones, flags, combining marks, RTL and bidi
 controls, zero-width characters, tabs/CRLF, ANSI/OSC/C1/control attacks, prompt
 and key-hint spoof attempts, empty strings, and 65,536-byte unbroken lines.
@@ -52,9 +52,10 @@ other text surfaces.
 Assertions reject unsafe buffer symbols and symbols that overrun the terminal
 edge. Room checks protect the fixed composer chrome and footer; generated
 line counters remain allowed. Truncation checks require visible ellipses when
-there is at least one available cell. Width zero returns empty output.
-Width policy is the locked unicode-width implementation, not every terminal's
-font-dependent rendering of emoji.
+there is at least one available cell. The clipping helpers return empty output for a zero-cell budget.
+Width policy uses the locked unicode-width implementation per extended grapheme,
+matching Ratatui's buffer writer rather than whole-string ligature compression.
+It cannot enforce every terminal's font-dependent rendering of emoji.
 
 The resize test uses an attacking contest and a streaming reply through fifty
 seeded random sizes, including all listed sizes. It then compares the restored
@@ -62,14 +63,13 @@ seeded random sizes, including all listed sizes. It then compares the restored
 this equality check so frame-history-dependent animation is not mistaken for
 layout corruption.
 
-Final targeted release run: all ten tests passed. No screen-level defect was
-established by the new render fixtures; the full gate found the PTY failure below.
+The original ten tests passed in release and in the full workspace gate. Later physical-column and property extensions found the two menu failures below.
 
 ## Render performance
 
 Existing `render_path` benchmark, release build, `RENDER_ENFORCE=1`.
 The comparison uses Rust 1.99.1 for both source versions, 400 messages,
-2,088,000 source bytes, and 1,000 frames per scenario. Five paired runs alternate
+2,088,000 source bytes, and 1,000 frames per scenario. Ten paired runs alternate
 baseline/current order; values below are medians across runs. The baseline was
 rebuilt from the integration commit in an archived source directory, and the
 current package was explicitly cleaned before rebuilding to avoid shared-target
@@ -77,28 +77,34 @@ mtime reuse. Both executables were retained for paired runs.
 
 | Viewport | Scenario | Before mean µs | After mean µs | Before p95 µs | After p95 µs |
 |---|---|---:|---:|---:|---:|
-| 80×24 | unchanged | 30.203 | 30.075 | 30.542 | 30.792 |
-| 80×24 | line | 30.706 | 31.195 | 31.584 | 32.000 |
-| 80×24 | page | 31.726 | 31.712 | 32.708 | 32.708 |
-| 80×24 | stream | 32.848 | 32.879 | 38.333 | 38.459 |
-| 80×24 | theme | 19.379 | 19.457 | 19.791 | 19.875 |
-| 140×42 | unchanged | 64.858 | 64.622 | 66.667 | 66.041 |
-| 140×42 | line | 65.197 | 65.145 | 66.750 | 67.083 |
-| 140×42 | page | 68.942 | 66.381 | 67.959 | 67.958 |
-| 140×42 | stream | 54.377 | 57.801 | 62.459 | 63.250 |
-| 140×42 | theme | 40.149 | 40.295 | 40.958 | 41.083 |
+| 80×24 | unchanged | 29.715 | 29.809 | 30.709 | 30.770 |
+| 80×24 | line | 30.342 | 30.417 | 31.625 | 31.687 |
+| 80×24 | page | 31.293 | 31.294 | 32.499 | 32.709 |
+| 80×24 | stream | 32.478 | 32.364 | 38.187 | 38.084 |
+| 80×24 | theme | 19.187 | 19.142 | 19.812 | 19.750 |
+| 140×42 | unchanged | 62.466 | 64.355 | 64.396 | 66.646 |
+| 140×42 | line | 62.870 | 64.793 | 65.188 | 67.396 |
+| 140×42 | page | 64.070 | 65.744 | 66.272 | 68.354 |
+| 140×42 | stream | 52.498 | 53.852 | 59.625 | 61.583 |
+| 140×42 | theme | 38.800 | 39.939 | 39.958 | 41.208 |
 
-No observed p95 regression beyond timing noise: the largest median increase
-is 1.32%, with overlapping before/after ranges in all scenarios. Mean samples
-include scheduler outliers; the full ranges are in `text_safety_perf.json`. Allocations, reallocations and
-bytes per frame are identical in every paired scenario. Unchanged frames use
-4 allocations plus 6/8 reallocations at 80/140 columns. Parsing remains zero
-for unchanged/scroll/theme scenarios and exactly 1,000 passes for streaming.
-Every enforced budget passed (8,000 µs p95 and unchanged-frame allocation cap).
+No p95 regression distinguishable from the observed run noise: the largest
+median increase is 3.49%, with overlapping ranges in every scenario and paired
+changes of both signs. Small changes cannot be excluded on this shared host.
+All allocation/reallocation/byte counters match, all parse-count assertions pass,
+and every enforced 8,000 µs p95 / unchanged-frame allocation budget passes.
+`text_safety_perf.json` retains ranges; `text_safety_perf_samples.jsonl` retains
+all 200 scenario samples from ten balanced before/after pairs. Both executables
+use Rust 1.99.1; baseline is `c82c3b4a`, final helper code is `b8fda6e2`.
 
 ## Gate and handoff
 
-Pending final workspace gate. Existing tests have not been weakened or edited.
+The exact workspace gate completed at `9bb17f83`: formatting and workspace
+Clippy passed; tests failed in three targets: CLI `pty`, TUI `palette`, and TUI
+`ux_r4_speed`. All ten original new tests passed in that full run. Existing tests
+and snapshots have not been weakened or edited. The subsequent contextual-width
+and residual-cell fixes were verified separately with targeted checks; the full
+workspace test suite was not repeated after those final fixes.
 The earlier targeted `ux_r4_speed` run found two legacy-reference conflicts:
 `wrapping_buffers_equal_original_after_resize_theme_and_edit` expects a blank
 clipped wide character at width one, while safe layout now shows an ellipsis;
@@ -121,3 +127,82 @@ for the documented terminal/idle state before its quit assertion. Keep the
 NO_COLOR and terminal-restoration assertions; do not extend the timeout or drop
 the exit check to hide the mismatch. No key, menu, help, theme or screen-layout
 code was edited here.
+
+
+Additional fixed helper defects found by physical-column checks:
+- `لا` and several other script-specific ligatures have whole-string widths that
+  differ from the sum of graphemes Ratatui writes. Prefix/middle/summary clipping
+  and path wrapping now use shared `text::display_width`, with an ASCII fast
+  path and saturating Unicode accumulation. Word wrapping and cached code-row
+  measurements use the same policy, including saturating tab bounds.
+- The final buffer defence previously retained newlines/tabs because the
+  general Markdown sanitizer permits them. Unsafe residual cells now become a
+  single replacement glyph, so neither controls nor multi-column remnants can
+  overwrite adjacent cells. Complete strings remain sanitized before layout.
+
+`text_cell_columns.rs` adds five passing tests against the actual buffer writer,
+including Arabic, Hebrew, Buginese, Lisu, Tifinagh, Old Turkic, emoji, halfwidth
+Katakana sound marks, a protected adjacent column, residual control cells,
+cached code resizing, and oversized Indic-cluster cursor metadata. The first
+three failed before the fixes: `لا` occupied two cells at budget one; `ꓹꓼ` did
+the same in a path component; the cell sanitizer retained a raw newline.
+
+Menu handoff (outside helper territory): `text_menu_handoff.rs` is an active
+failing regression, with no ignore or weakened assertion. Screen: 80×24 grouped
+menu, icon `•`, label `"لا"` repeated 32 times, price `$1.00`, compact mode.
+Actual: the line ends in ` · $`; the rest of the price disappears with no
+ellipsis. Capture: `text_safety_menu_failure.txt`. Suggested fix: use shared
+`text::display_width` for private `compact_text`/`icon_row` fit decisions and
+padding, retaining grapheme clipping. Keep the full price, wrap it, or disclose
+its omission. Do not edit the test to accept the silent clipping.
+
+Palette handoff: `palette_draws_only_its_own_rectangle_and_snapshot` in
+`crates/squad-tui/tests/palette.rs:821` expects `1 of 174`, while the current
+inventory renders `1 of 175`. The snapshot diff contains only this count change.
+Confirm the intended inventory and reconcile the snapshot without weakening the
+rectangle-preservation assertions. This is unrelated to the text-helper edits.
+
+
+Final check summary at `b8fda6e2`:
+- Formatting and `cargo clippy --workspace --all-targets -- -D warnings` pass.
+- `text_safety`: 6 passed; `text_cell_columns`: 5 passed.
+- `text_surfaces`: 3 passed, 1 failed in expert menu rendering.
+- `text_menu_handoff`: 1 failed in grouped menu rendering.
+- All 16 existing Markdown regressions pass on the final helper code. The
+  render-path allocation/cache regression passed during targeted verification;
+  final release benchmarks rechecked allocation and parse-count budgets.
+- The full workspace gate above predates the final contextual-width and buffer
+  hardening. It was run once as requested; there is no clean full-workspace verdict.
+
+The final cell-width policy also includes Ratatui's extra cells for halfwidth
+Katakana dakuten/handakuten. The buffer writer demonstrated `ｶﾞ` taking three
+cells at a two-cell budget before this fix. Source clipping, wrapping and cursor
+metadata now share that policy. An oversized eight-base Indic conjunct also
+keeps the ellipsis's actual one-cell width in its cursor metadata.
+
+Additional expert-menu handoff: the saved case in
+`text_surfaces.proptest-regressions` leaves U+3F5B0 (two cells) at column 99 of a
+100×30 expert menu. This is the failure in
+`arbitrary_content_on_major_room_surfaces`; no assertion was removed or relaxed.
+Capture: `text_safety_expert_failure.json`, including the escaped input, rendered
+rows, location and measured width. Suggested fix: route expert menu rows through
+safe grapheme layout and use the shared written-cell measurements, so a two-cell
+glyph wraps or becomes an ellipsis before a one-cell remainder. The expert menu
+currently renders directly through Paragraph wrapping; that code was not edited.
+
+Composer chrome checks allow intentional recipient/line-counter changes by
+comparing the full caption to a clean session with the same user draft. The fixed
+title and footer remain separately protected. Cases include a valid `@alpha`
+draft and a forged input-title string, alongside the hostile-content corpus.
+
+Remaining failures are preserved for the menu/key/test-inventory owners.
+No menus, key handling, help, theme or screen layout implementation was edited.
+
+
+Final result: fourteen new tests pass and two menu regressions remain failing.
+The latter are the grouped-price check and the expert-menu property check, with
+reproduction data preserved. No test was ignored or weakened to obtain a pass.
+
+Build cleanup: `/Users/shoemoney/squad-targets/text` was removed and its absence
+verified. The temporary baseline source archive and benchmark executables were
+also removed. Benchmark samples and captures are retained in this directory.

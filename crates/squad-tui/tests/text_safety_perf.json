@@ -2,30 +2,31 @@
   {
     "viewport": "80x24",
     "scenario": "unchanged",
-    "before_mean_us": 30.203,
+    "pairs": 10,
+    "before_mean_us": 29.715,
     "before_mean_us_range": [
-      29.883,
-      31.02
+      28.056,
+      29.941
     ],
-    "before_p95_us": 30.542,
+    "before_p95_us": 30.709,
     "before_p95_us_range": [
-      30.375,
-      36.042
+      28.791,
+      30.958
     ],
     "before_allocs": [
       "4.0",
       "6.0",
       "1088.0"
     ],
-    "after_mean_us": 30.075,
+    "after_mean_us": 29.809,
     "after_mean_us_range": [
-      29.975,
-      36.364
+      28.147,
+      29.92
     ],
-    "after_p95_us": 30.792,
+    "after_p95_us": 30.77,
     "after_p95_us_range": [
-      30.542,
-      91.5
+      28.834,
+      30.958
     ],
     "after_allocs": [
       "4.0",
@@ -36,30 +37,31 @@
   {
     "viewport": "80x24",
     "scenario": "line",
-    "before_mean_us": 30.706,
+    "pairs": 10,
+    "before_mean_us": 30.342,
     "before_mean_us_range": [
-      30.663,
-      46.416
+      28.854,
+      30.579
     ],
-    "before_p95_us": 31.584,
+    "before_p95_us": 31.625,
     "before_p95_us_range": [
-      31.459,
-      95.417
+      29.625,
+      31.833
     ],
     "before_allocs": [
       "4.3",
       "7.5",
       "1353.4"
     ],
-    "after_mean_us": 31.195,
+    "after_mean_us": 30.417,
     "after_mean_us_range": [
-      30.792,
-      33.131
+      28.682,
+      30.715
     ],
-    "after_p95_us": 32.0,
+    "after_p95_us": 31.687,
     "after_p95_us_range": [
-      31.667,
-      33.25
+      29.542,
+      32.125
     ],
     "after_allocs": [
       "4.3",
@@ -70,30 +72,31 @@
   {
     "viewport": "80x24",
     "scenario": "page",
-    "before_mean_us": 31.726,
+    "pairs": 10,
+    "before_mean_us": 31.293,
     "before_mean_us_range": [
-      31.401,
-      34.545
+      29.618,
+      32.692
     ],
-    "before_p95_us": 32.708,
+    "before_p95_us": 32.499,
     "before_p95_us_range": [
-      32.208,
-      38.375
+      30.916,
+      36.417
     ],
     "before_allocs": [
       "4.3",
       "7.3",
       "1325.6"
     ],
-    "after_mean_us": 31.712,
+    "after_mean_us": 31.294,
     "after_mean_us_range": [
-      31.532,
-      32.192
+      30.467,
+      32.047
     ],
-    "after_p95_us": 32.708,
+    "after_p95_us": 32.709,
     "after_p95_us_range": [
-      32.375,
-      33.917
+      32.333,
+      36.625
     ],
     "after_allocs": [
       "4.3",
@@ -104,30 +107,31 @@
   {
     "viewport": "80x24",
     "scenario": "stream",
-    "before_mean_us": 32.848,
+    "pairs": 10,
+    "before_mean_us": 32.478,
     "before_mean_us_range": [
-      32.773,
-      33.088
+      30.844,
+      33.156
     ],
-    "before_p95_us": 38.333,
+    "before_p95_us": 38.187,
     "before_p95_us_range": [
-      38.25,
-      38.708
+      35.916,
+      39.334
     ],
     "before_allocs": [
       "37.0",
       "13.8",
       "37318.6"
     ],
-    "after_mean_us": 32.879,
+    "after_mean_us": 32.364,
     "after_mean_us_range": [
-      32.804,
-      33.868
+      30.632,
+      32.548
     ],
-    "after_p95_us": 38.459,
+    "after_p95_us": 38.084,
     "after_p95_us_range": [
-      38.125,
-      40.333
+      36.0,
+      38.375
     ],
     "after_allocs": [
       "37.0",
@@ -138,30 +142,31 @@
   {
     "viewport": "80x24",
     "scenario": "theme",
-    "before_mean_us": 19.379,
+    "pairs": 10,
+    "before_mean_us": 19.187,
     "before_mean_us_range": [
-      19.299,
-      19.982
+      18.196,
+      19.749
     ],
-    "before_p95_us": 19.791,
+    "before_p95_us": 19.812,
     "before_p95_us_range": [
-      19.75,
-      21.208
+      18.708,
+      20.875
     ],
     "before_allocs": [
       "5.0",
       "6.0",
       "800.0"
     ],
-    "after_mean_us": 19.457,
+    "after_mean_us": 19.142,
     "after_mean_us_range": [
-      19.43,
-      19.964
+      18.171,
+      19.262
     ],
-    "after_p95_us": 19.875,
+    "after_p95_us": 19.75,
     "after_p95_us_range": [
-      19.75,
-      21.0
+      18.625,
+      19.875
     ],
     "after_allocs": [
       "5.0",
@@ -172,30 +177,31 @@
   {
     "viewport": "140x42",
     "scenario": "unchanged",
-    "before_mean_us": 64.858,
+    "pairs": 10,
+    "before_mean_us": 62.466,
     "before_mean_us_range": [
-      64.514,
-      75.18
+      60.48,
+      64.694
     ],
-    "before_p95_us": 66.667,
+    "before_p95_us": 64.396,
     "before_p95_us_range": [
-      65.792,
-      69.125
+      60.833,
+      66.833
     ],
     "before_allocs": [
       "4.0",
       "8.0",
       "1600.0"
     ],
-    "after_mean_us": 64.622,
+    "after_mean_us": 64.355,
     "after_mean_us_range": [
-      64.548,
-      66.525
+      60.809,
+      65.215
     ],
-    "after_p95_us": 66.041,
+    "after_p95_us": 66.646,
     "after_p95_us_range": [
-      65.708,
-      74.541
+      62.375,
+      68.542
     ],
     "after_allocs": [
       "4.0",
@@ -206,30 +212,31 @@
   {
     "viewport": "140x42",
     "scenario": "line",
-    "before_mean_us": 65.197,
+    "pairs": 10,
+    "before_mean_us": 62.87,
     "before_mean_us_range": [
-      64.968,
-      65.632
+      60.657,
+      65.285
     ],
-    "before_p95_us": 66.75,
+    "before_p95_us": 65.188,
     "before_p95_us_range": [
-      66.583,
-      68.541
+      61.416,
+      67.75
     ],
     "before_allocs": [
       "4.6",
       "9.5",
       "1951.8"
     ],
-    "after_mean_us": 65.145,
+    "after_mean_us": 64.793,
     "after_mean_us_range": [
-      65.103,
-      65.811
+      61.0,
+      65.533
     ],
-    "after_p95_us": 67.083,
+    "after_p95_us": 67.396,
     "after_p95_us_range": [
-      66.583,
-      67.667
+      62.834,
+      68.584
     ],
     "after_allocs": [
       "4.6",
@@ -240,30 +247,31 @@
   {
     "viewport": "140x42",
     "scenario": "page",
-    "before_mean_us": 68.942,
+    "pairs": 10,
+    "before_mean_us": 64.07,
     "before_mean_us_range": [
-      65.988,
-      101.605
+      62.018,
+      66.776
     ],
-    "before_p95_us": 67.959,
+    "before_p95_us": 66.272,
     "before_p95_us_range": [
-      67.459,
-      69.291
+      63.542,
+      70.5
     ],
     "before_allocs": [
       "4.6",
       "9.5",
       "1961.9"
     ],
-    "after_mean_us": 66.381,
+    "after_mean_us": 65.744,
     "after_mean_us_range": [
-      66.198,
-      66.556
+      62.109,
+      66.401
     ],
-    "after_p95_us": 67.958,
+    "after_p95_us": 68.354,
     "after_p95_us_range": [
-      67.666,
-      68.333
+      63.791,
+      69.125
     ],
     "after_allocs": [
       "4.6",
@@ -274,30 +282,31 @@
   {
     "viewport": "140x42",
     "scenario": "stream",
-    "before_mean_us": 54.377,
+    "pairs": 10,
+    "before_mean_us": 52.498,
     "before_mean_us_range": [
-      54.247,
-      55.644
+      50.95,
+      54.492
     ],
-    "before_p95_us": 62.459,
+    "before_p95_us": 59.625,
     "before_p95_us_range": [
-      61.042,
-      63.75
+      57.084,
+      63.042
     ],
     "before_allocs": [
       "37.0",
       "15.8",
       "37858.8"
     ],
-    "after_mean_us": 57.801,
+    "after_mean_us": 53.852,
     "after_mean_us_range": [
-      54.319,
-      64.937
+      50.908,
+      54.119
     ],
-    "after_p95_us": 63.25,
+    "after_p95_us": 61.583,
     "after_p95_us_range": [
-      61.208,
-      65.292
+      57.584,
+      62.416
     ],
     "after_allocs": [
       "37.0",
@@ -308,30 +317,31 @@
   {
     "viewport": "140x42",
     "scenario": "theme",
-    "before_mean_us": 40.149,
+    "pairs": 10,
+    "before_mean_us": 38.8,
     "before_mean_us_range": [
-      40.126,
-      40.352
+      37.644,
+      40.679
     ],
-    "before_p95_us": 40.958,
+    "before_p95_us": 39.958,
     "before_p95_us_range": [
-      40.875,
-      41.041
+      37.792,
+      42.375
     ],
     "before_allocs": [
       "5.0",
       "8.0",
       "1312.0"
     ],
-    "after_mean_us": 40.295,
+    "after_mean_us": 39.939,
     "after_mean_us_range": [
-      40.141,
-      42.126
+      37.795,
+      40.085
     ],
-    "after_p95_us": 41.083,
+    "after_p95_us": 41.208,
     "after_p95_us_range": [
-      40.917,
-      41.292
+      38.625,
+      41.375
     ],
     "after_allocs": [
       "5.0",
