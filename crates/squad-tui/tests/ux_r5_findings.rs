@@ -148,12 +148,73 @@ fn finding_6_provider_wait_has_elapsed_bounds_and_stop_then_retires() {
         let hint = a.session.provider_wait_hint(at);
         if seq == 1 {
             let text = hint.unwrap();
-            for phrase in ["Working 0:00", "waiting for provider", "/stop cancels"] {
+            for phrase in ["this attempt 0:00", "member0", "/stop cancels"] {
                 assert!(text.contains(phrase), "{text}");
             }
             assert!(frame(&mut a).contains("/stop"));
         } else {
             assert!(hint.is_none());
+        }
+    }
+}
+#[test]
+fn attempt_clock_resets_and_accounting_does_not_keep_execution_alive() {
+    let mut a = app();
+    let work = WorkId::new();
+    let origin = std::time::SystemTime::now();
+    for (seq, attempt, status, seconds) in [
+        (1, 1, WorkStatus::Running, 0),
+        (2, 2, WorkStatus::Running, 120),
+        (3, 2, WorkStatus::Completed, 121),
+    ] {
+        let time: DateTime = (origin + Duration::from_secs(seconds)).into();
+        a.session.reduce(
+            FeedItem::Committed(CommittedEnvelope {
+                commit: CommitFields {
+                    seq: Cursor::new(seq).unwrap(),
+                    accepted_at: time,
+                    commit_index: 0,
+                    commit_size: 1,
+                },
+                base: EnvelopeBase {
+                    version: 1,
+                    id: EventId::new(),
+                    room_id: MainRoom::Main,
+                    correlation_id: EventId::new(),
+                    causation_id: None,
+                    sender: Actor::System,
+                    recipients: vec![Recipient::Me],
+                    created_at: time,
+                },
+                content: EnvelopePayload::WorkState(WorkStateEvent {
+                    work_id: work,
+                    trigger_event_id: EventId::new(),
+                    target: Target::Member("member0".parse().unwrap()),
+                    context_id: ContextId("main".into()),
+                    attempt,
+                    status,
+                    error: None,
+                    debate_id: None,
+                    case_id: None,
+                    contest_id: None,
+                }),
+            }),
+            FeedOrigin::Live,
+            Duration::ZERO,
+            &mut FxQueue::new(),
+        );
+        a.session.snapshot.daily_spend.unknown_calls = 1;
+        if seq < 3 {
+            assert!(
+                a.session
+                    .provider_wait_hint(time)
+                    .unwrap()
+                    .contains("this attempt 0:00")
+            );
+        } else {
+            assert!(a.session.provider_wait_hint(time).is_none());
+            assert!(!a.session.execution_in_flight());
+            assert!(a.accounting_visible());
         }
     }
 }

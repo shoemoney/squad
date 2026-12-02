@@ -1029,6 +1029,7 @@ impl Session {
         {
             match notice.code.as_str() {
                 "PROVIDER_LIMITS" => {
+                    self.work_started.insert(work, base.created_at);
                     self.provider_limits.insert(work, notice.text.to_string());
                     self.provider_retry.remove(&work);
                 }
@@ -1042,9 +1043,13 @@ impl Session {
             && let EnvelopePayload::WorkState(w) = content
         {
             if matches!(w.status, WorkStatus::Queued | WorkStatus::Running) {
-                self.work_started
-                    .entry(w.work_id)
-                    .or_insert(base.created_at);
+                if self
+                    .work_states
+                    .get(&w.work_id)
+                    .is_none_or(|(_, old)| old.attempt != w.attempt || old.status != w.status)
+                {
+                    self.work_started.insert(w.work_id, base.created_at);
+                }
             } else {
                 self.work_started.remove(&w.work_id);
                 self.provider_limits.remove(&w.work_id);
@@ -3350,58 +3355,64 @@ impl RoomPort for FakeRoom {
 }
 
 impl Session {
+    /// Billing can settle after execution ends; it must never imply running work.
+    pub fn work_in_flight(&self, id: WorkId) -> bool {
+        if let Some((_, work)) = self.work_states.get(&id) {
+            if !matches!(work.status, WorkStatus::Queued | WorkStatus::Running) {
+                return false;
+            }
+            if let Some(contest) = work.contest_id.or(work.debate_id)
+                && self
+                    .contest_lifecycle(contest)
+                    .is_some_and(|s| s.status.is_terminal())
+            {
+                return false;
+            }
+        }
+        self.work_started.contains_key(&id)
+    }
+    pub fn execution_in_flight(&self) -> bool {
+        self.work_started.keys().any(|id| self.work_in_flight(*id))
+    }
     pub fn provider_wait_hint(&self, now: DateTime) -> Option<String> {
-        // Only active starts are retained, so a frame never scans historical work.
-        let since = self
+        let (work, since) = self
             .work_started
-            .values()
-            .chain(
-                self.snapshot
-                    .participants
-                    .iter()
-                    .filter(|presence| {
-                        matches!(
-                            presence.status,
-                            PresenceStatus::Thinking | PresenceStatus::Streaming
-                        )
-                    })
-                    .filter_map(|presence| {
-                        presence
-                            .work_id
-                            .map(|id| self.work_started.get(&id).unwrap_or(&presence.observed_at))
-                    }),
-            )
-            .min()?;
+            .iter()
+            .filter(|(id, _)| self.work_in_flight(**id))
+            .min_by_key(|(_, since)| *since)?;
         let elapsed = now.signed_duration_since(*since).num_seconds().max(0);
-        let active = |id: &&WorkId| self.work_started.contains_key(id);
-        let limits = self
+        let who = self
+            .work_states
+            .get(work)
+            .map(|(_, w)| w.target.to_string())
+            .unwrap_or_else(|| "model".into());
+        let limit = self
             .provider_limits
-            .iter()
-            .filter(|(id, _)| active(id))
-            .map(|(_, text)| text.lines().next().unwrap_or("waiting for provider"))
-            .min_by_key(|text| {
-                !(text.contains(": no response for ") || text.contains(": silent for "))
-            })
-            .unwrap_or("waiting for provider");
-        let line = if limits.contains(": no response for ") || limits.contains(": silent for ") {
-            format!("{limits} · /stop cancels")
+            .get(work)
+            .and_then(|s| s.lines().next())
+            .and_then(|s| s.strip_prefix("each model has up to "))
+            .map(|s| format!(" / {s}"))
+            .unwrap_or_default();
+        let phase = self
+            .work_states
+            .get(work)
+            .and_then(|(_, w)| w.contest_id.or(w.debate_id))
+            .and_then(|id| self.contests.get(&id))
+            .and_then(|v| v.state.as_ref())
+            .and_then(|state| serde_json::to_value(state).ok())
+            .and_then(|value| value["state"]["state"].as_str().map(str::to_owned))
+            .map(|phase| format!("{phase}: "))
+            .unwrap_or_default();
+        let retry = if self.provider_retry.contains_key(work) {
+            "Retrying the model"
         } else {
-            format!(
-                "Working {}:{:02} · {limits} · ▶ Wait · /stop cancels",
-                elapsed / 60,
-                elapsed % 60
-            )
+            &who
         };
-        let retry = self
-            .provider_retry
-            .iter()
-            .filter(|(id, _)| active(id))
-            .map(|(_, text)| text.as_str())
-            .next();
-        Some(match retry {
-            Some(_) => "Retrying the model · ▶ Wait · /stop cancels · F7 details".into(),
-            None => line,
-        })
+        Some(format!(
+            "{phase}{retry}: this attempt {}:{:02}{limit} · ▶ Wait · /stop cancels",
+            elapsed / 60,
+            elapsed % 60
+        ))
     }
 }
 

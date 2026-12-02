@@ -100,6 +100,7 @@ pub struct App {
     pub awaiting_ack: bool,
     pub pending_updates: Vec<VariableUpdate>,
     pub notice: Option<String>,
+    pub status_notices: Vec<String>,
     accounting_dismissed: Option<(String, u32)>,
     pub stop_confirmation: Option<Duration>,
     stop_was_contest: bool,
@@ -165,7 +166,7 @@ impl App {
                     p.status,
                     squad_protocol::PresenceStatus::Thinking
                         | squad_protocol::PresenceStatus::Streaming
-                )
+                ) && p.work_id.is_none_or(|id| self.session.work_in_flight(id))
             })
             .count() as u32
     }
@@ -342,6 +343,7 @@ impl App {
             awaiting_ack: false,
             pending_updates: vec![],
             notice: None,
+            status_notices: Vec::new(),
             accounting_dismissed: None,
             stop_confirmation: None,
             stop_was_contest: false,
@@ -1057,13 +1059,7 @@ impl App {
                 .any(|c| c.state.as_ref().is_some_and(crate::session::contest_active))
     }
     fn reply_running(&self) -> bool {
-        self.session.snapshot.participants.iter().any(|p| {
-            p.queue_depth > 0
-                || matches!(
-                    p.status,
-                    PresenceStatus::Thinking | PresenceStatus::Streaming
-                )
-        })
+        self.session.execution_in_flight()
     }
     pub fn escape_action(&self, now: Duration) -> EscapeAction {
         use EscapeAction::*;
@@ -1167,7 +1163,7 @@ impl App {
                 self.stop_was_contest = self.contest_running();
                 if self.stop_was_contest {
                     self.notice =
-                        Some("Press Esc again within 2 s to stop the active contest.".into());
+                        Some("▶ [Enter: keep running] · Esc again within 2 s: stop contest · Ctrl+C: exit".into());
                 }
             }
             Outcome => {
@@ -1305,7 +1301,9 @@ impl App {
             bindings::matches(key, Action::Participants)
                 || matches!(key.code, KeyCode::Up | KeyCode::Down)
         } else if !self.session.snapshot.preflights.is_empty() {
-            bindings::matches(key, Action::Confirm) || bindings::matches(key, Action::Cancel)
+            bindings::matches(key, Action::Confirm)
+                || bindings::matches(key, Action::Cancel)
+                || key.code == KeyCode::Enter
         } else {
             !key.modifiers
                 .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT)
@@ -1588,6 +1586,10 @@ impl App {
             }
             if key.code != KeyCode::Esc && self.stop_confirmation.take().is_some() {
                 self.notice = None;
+                if key.code == KeyCode::Enter {
+                    self.dirty = true;
+                    return;
+                }
             }
             // Settle animation without consuming the key. Input always proceeds.
             self.fx.settle();
@@ -1597,6 +1599,16 @@ impl App {
             }
             if key.kind == KeyEventKind::Press && bindings::matches(key, Action::Escape) {
                 self.escape(now);
+                return;
+            }
+            if bindings::matches(key, Action::Detail)
+                && self
+                    .transient
+                    .as_deref()
+                    .is_some_and(|s| s.starts_with("Status details\n"))
+            {
+                self.transient = None;
+                self.dirty = true;
                 return;
             }
             // Visible read-only surfaces own all keys, including otherwise-global actions.
@@ -1826,6 +1838,15 @@ impl App {
                         crate::help::bindings::Action::Detail,
                     ) =>
                     {
+                        if !self.status_notices.is_empty() {
+                            self.transient = Some(format!(
+                                "Status details\n{}\n{}\nEsc: close · Ctrl+C: exit",
+                                self.status_notices.join("\n\n"),
+                                self.session.contest_call_details()
+                            ));
+                            self.dirty = true;
+                            return;
+                        }
                         if !crate::widgets::contest_status::any_details(&self.session) {
                             self.notice = Some(format!(
                                 "{} expands scores and reports · no expandable evidence is available yet",
@@ -1889,11 +1910,12 @@ impl App {
                         return;
                     }
                     _ if (bindings::matches(key, Action::Confirm)
-                        || bindings::matches(key, Action::Cancel))
+                        || bindings::matches(key, Action::Cancel)
+                        || key.code == KeyCode::Enter)
                         && !self.session.snapshot.preflights.is_empty()
                         && !self.awaiting_ack =>
                     {
-                        if bindings::matches(key, Action::Cancel) {
+                        if !bindings::matches(key, Action::Confirm) {
                             self.submitted_draft = None;
                             self.submitted_recipients.clear();
                         }

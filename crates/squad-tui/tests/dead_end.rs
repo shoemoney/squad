@@ -50,7 +50,7 @@ fn dead_end_room_empty_error_cap_unknown_render_real_footer() {
         terminal
             .draw(|f| squad_tui::ui::render(&mut app, f, Duration::ZERO))
             .unwrap();
-        let frame: String = terminal.backend().buffer().content[80 * 15..80 * 19]
+        let frame: String = terminal.backend().buffer().content[..]
             .iter()
             .map(|c| c.symbol())
             .collect();

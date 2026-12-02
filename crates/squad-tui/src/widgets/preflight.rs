@@ -333,7 +333,7 @@ impl PreflightView {
             } else if !self.confirmation_required() {
                 "Core auto-confirmed"
             } else {
-                "Y Confirm · N Cancel"
+                "▶ [N Cancel] · [Y Confirm] · Enter/Esc cancel; Y approves"
             }
             .to_owned(),
         );

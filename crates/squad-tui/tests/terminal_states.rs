@@ -498,7 +498,7 @@ fn a_debate_with_no_judge_outside_it_says_so_in_plain_words() {
     assert!(squad_core::orchestrator::judge::NO_ELIGIBLE_JUDGE.starts_with(&lines[1]));
     assert_eq!(
         lines[2],
-        "Draft kept for editing.\n▶ Enter: send the edited draft as chat.\nModels: type /models, press Enter, then r to retry.\nCredits: open openrouter.ai/credits.\nEsc: dismiss · Ctrl+C: quit"
+        "Draft kept for editing.\n\n▶ Enter: send the edited draft as chat.\n\nModels: type /models, press Enter, then r to retry.\n\nCredits: open openrouter.ai/credits.\n\nEsc: dismiss · Ctrl+C: quit"
     );
     assert!(!lines.join(" ").contains("MODEL UNAVAILABLE") && !lines[2].contains("Run it again"));
     // Another reason on the same kind of card is unchanged.
@@ -830,9 +830,9 @@ async fn outcome_bar_survives_scroll_and_notice_at_80x24() {
             .map(|c| c.symbol())
             .collect::<String>()
     };
-    assert!(row(15).contains("rank · Complete"));
-    assert!(row(16).contains("/save · /export rank"));
-    assert!(row(17).contains("Saved report"));
+    assert!(row(18).contains("rank · Complete"));
+    assert!(row(19).contains("/save · /export rank"));
+    assert!(row(20).contains("Saved report"));
     assert!(row(23).contains("F1 help"));
 }
 
@@ -857,11 +857,11 @@ async fn outcome_bar_has_one_bold_headline_and_an_action_row_at_normal_weight() 
             .filter(|x| buffer[(*x, y)].symbol() != " ")
             .all(|x| buffer[(x, y)].modifier.contains(Modifier::BOLD))
     };
-    let accent = buffer[(1, 15)].fg;
-    assert!(bold(15), "the headline row is the one bold element");
-    assert!(!bold(16), "its action row is not bold too");
+    let accent = buffer[(1, 18)].fg;
+    assert!(bold(18), "the headline row is the one bold element");
+    assert!(!bold(19), "its action row is not bold too");
     assert_eq!(
-        buffer[(1, 16)].fg,
+        buffer[(1, 19)].fg,
         accent,
         "one accent colour across both rows"
     );
@@ -1402,7 +1402,18 @@ async fn footer_uses_the_running_attempts_published_limits_and_retry_status() {
         let mut a = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
         a.session.restore(room.state().await);
         let hint = a.session.provider_wait_hint(chrono_now()).unwrap();
-        assert!(hint.contains(limits.lines().next().unwrap()), "{hint}");
+        assert!(
+            hint.contains("this attempt")
+                && hint.contains(
+                    limits
+                        .lines()
+                        .next()
+                        .unwrap()
+                        .strip_prefix("each model has up to ")
+                        .unwrap()
+                ),
+            "{hint}"
+        );
         assert!(!hint.contains("silence") && !hint.contains('≤'));
         assert!(a.session.provider_limit_details().contains(&limits));
         let help = squad_tui::widgets::help::HelpState::from_app(
@@ -1422,7 +1433,7 @@ async fn footer_uses_the_running_attempts_published_limits_and_retry_status() {
         assert_eq!(hint.lines().count(), 1);
         assert!(hint.chars().count() <= 80, "{hint}");
         assert!(!hint.contains("contest calls"));
-        assert!(hint.contains("Working 0:00") && hint.contains("/stop cancels"));
+        assert!(hint.contains("this attempt 0:00") && hint.contains("/stop cancels"));
         a.composed.toggle_verdict();
         let detail_id = "ffffffff-ffff-7fff-bfff-ffffffffffff".parse().unwrap();
         for _ in 0..2 {

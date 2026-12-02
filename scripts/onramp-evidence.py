@@ -680,7 +680,7 @@ def contest_wording(c, size, theme):
     c.provider.mode = 'contest-forfeit'
     c.send(literal='@ernie @super @ultra $tournament Compare designs @peers')
     c.send('Enter')
-    c.wait(lambda t: 'Working ' in t and 'each model has up to' in t, timeout=30)
+    c.wait(lambda t: 'this attempt' in t, timeout=30)
     c.shot('23-contest-working', stable=False)
     c.wait(lambda t: 'is out of this round' in flat(t), timeout=30, stable=True)
     text = c.pane()
