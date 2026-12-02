@@ -1,0 +1,178 @@
+{
+  "commit": "ff3eead99a27e8c15ed932451835b23d2714613e",
+  "method": "Reviewed only round-7 under recordings-evidence. Opened all eight contact.png sheets, each clip's named key strip (hero entry-b, guided-start setup-choices, chain risk-closed, themes light and kept-theme, expert expert, first-run scan-picker, failure paste, mcp progress), and additional 420px payoff images. Opened full source steps for chain patched-plan, MCP progress and first-run key-screen. Read the published captions and tapes, index, per-clip measure/timeline/credential-scan JSON and build-source provenance. For each clip, resized one full published key frame in memory with Pillow Lanczos to exactly 880 and 420 pixels wide: hero elimination, guided-start first-result, chain camera-risk-closed, themes light, expert expert, first-run key-screen, failure paste, MCP progress. These review-only resizes were displayed as JPEG quality 85 without writing files; existing phone PNGs were also inspected. At both widths I could read hero peer scores/ELIMINATED and its separate champion/action phone card; guided-start champion, durable queue and both bullets; chain attributed fencing fix and phone Definition of done; themes gruvbox-light and separate saved notice; expert shortcut letters and separate guided Patch the holes card; failure prior-key explanation and separate rejection; MCP tool name, rounds and separate findings/saved filename. Themes transcript and picker controls are readable paused at 880, small and laborious at 420; they are context rather than the palette payoff. Dim background question/ballot prose in hero and expert is not comfortably readable on a phone. First-run key URL/storage prose is readable paused at 880 but too small and brief at 420; its enlarged final question and both model bylines/bullets remain readable at 420. Extracted ten consecutive frames at 10fps from every published MP4 in memory with ffmpeg to inspect a cut/zoom transition: hero 15.6–16.5, guided-start 3.1–4.0, chain 3.1–4.0, themes 10.6–11.5, expert 1.8–2.7, first-run 1.3–2.2, failure 7.5–8.4, MCP 5.3–6.2 seconds. The themes derived montage did not display, so its kept-theme PNG strip was used instead. Sampled transitions/strips showed opaque complete cards without half-drawn text; cuts are labeled. Pacing uses wall-clock shot/hold times and decoded GIF frame delays, not stored-frame counts. Independently summed all GIF delays: hero 20.2s/173 frames, guided-start 19.4s/154, chain 21.6s/200, themes 13.3s/131, expert 12.9s/121, first-run 13.4s/114, failure 10.6s/87, MCP 17.1s/135. Verified byte equality of all 24 published GIF/MP4/tape files against round-7 media copies. Every sampled clip identifies offline fixture and Squad v0.8.0; captions disclose synthetic responses, editorial comparisons and cuts. No secret was visible, and supplied credential scans report zero matches; scans were read, not rerun. Scores judge each stated feature story in README context. A 10 means nothing material left within the assessed evidence, not a guarantee about unviewed frames. Themes has no material finding. Every sub-10 score is identified in a finding. No complete criterion was unjudgeable; narrower limits are listed separately. The app was not run and no recording or source was changed.",
+  "clips": {
+    "hero": {
+      "story": 9,
+      "legible": 9,
+      "pacing": 10,
+      "polish": 10,
+      "honest": 10,
+      "want": 9
+    },
+    "guided-start": {
+      "story": 10,
+      "legible": 10,
+      "pacing": 10,
+      "polish": 9,
+      "honest": 10,
+      "want": 10
+    },
+    "chain": {
+      "story": 10,
+      "legible": 10,
+      "pacing": 10,
+      "polish": 9,
+      "honest": 10,
+      "want": 10
+    },
+    "themes": {
+      "story": 10,
+      "legible": 10,
+      "pacing": 10,
+      "polish": 10,
+      "honest": 10,
+      "want": 10
+    },
+    "expert": {
+      "story": 8,
+      "legible": 9,
+      "pacing": 8,
+      "polish": 10,
+      "honest": 10,
+      "want": 8
+    },
+    "first-run": {
+      "story": 10,
+      "legible": 8,
+      "pacing": 7,
+      "polish": 9,
+      "honest": 10,
+      "want": 9
+    },
+    "failure": {
+      "story": 10,
+      "legible": 10,
+      "pacing": 10,
+      "polish": 10,
+      "honest": 10,
+      "want": 8
+    },
+    "mcp": {
+      "story": 9,
+      "legible": 10,
+      "pacing": 9,
+      "polish": 8,
+      "honest": 10,
+      "want": 9
+    }
+  },
+  "overall_per_criterion": {
+    "story": 10.0,
+    "legible": 10.0,
+    "pacing": 10.0,
+    "polish": 9.5,
+    "honest": 10.0,
+    "want": 9.0
+  },
+  "findings": [
+    {
+      "clip": "hero",
+      "evidence": "docs/reports/recordings-evidence/round-7/hero/contact.png at 0–11 s; hero/frames/camera-entry-a.png; hero/frames/elimination.png at 11.8 s, resized to 880 and 420 px",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Story 9, legible 9, want 9: the clip opens inside a tournament with no foreground question. The crash-survival question remains small background text, then dimmed beneath the cards. The contrasting answers and scores read well, but the criterion they are competing on does not.",
+      "why": "A first-time reader must reconstruct why one queue is better from the answers rather than first receiving the problem. At 420 px I could read the scores and ELIMINATED, but could not comfortably read the dim question or ballot explanation.",
+      "change": "Re-record with a short, enlarged view of the actual submitted crash-survival question before the two entries. Keep the existing bylines, elimination and champion payoff; label any added cut."
+    },
+    {
+      "clip": "guided-start",
+      "evidence": "docs/reports/recordings-evidence/round-7/guided-start/strip-setup-choices.png at 0.8–1.7 s; guided-start/contact.png at 1–3 s",
+      "kind": "recording",
+      "severity": "cosmetic",
+      "what": "Polish 9: the setup comparison ends its second line at \"tournament · free:\" with a dangling colon and no description. This is a whole-word excerpt, but reads like an unfinished UI label.",
+      "why": "The very first card looks less deliberate than the later complete question, score and champion cards.",
+      "change": "Recompose the real setup excerpts to include the complete short tournament description, or end the excerpt before the colon using a clean source boundary. Keep the separate-step comparison disclosure in the caption."
+    },
+    {
+      "clip": "chain",
+      "evidence": "docs/reports/recordings-evidence/round-7/chain/steps/patched-plan.png, Risks addressed; chain/frames/camera-risk-closed.png and chain/strip-risk-closed.png at 8.6–9.5 s",
+      "kind": "product",
+      "severity": "cosmetic",
+      "what": "Polish 9: the report repeats \"Stale worker can commit twice\" as both the risk title and the immediately following description. The repeated line remains visible in the dim background above the attribution card.",
+      "why": "The otherwise convincing attack-to-patch trace looks mechanically repetitive. The foreground fix is readable and the saved PRD payoff is intact.",
+      "change": "Product change: when the risk description duplicates the title, render it once in the patch report. Then re-record the risk-closed segment; do not erase report text in the recording editor."
+    },
+    {
+      "clip": "expert",
+      "evidence": "docs/reports/recordings-evidence/round-7/expert/strip-expert.png at 2.8–3.7 s; expert/frames/expert.png at 2.8 s; expert/timeline.json, expert shot 2.0–6.2 s; expert/contact.png at 0–1 s",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Story 8, pacing 8, want 8: 4.2 seconds are spent on [b] [n] [p] [g] [f] [r] [a] [w] [v] [q], without action names in the foreground. The following b/finding card supplies one meaning, but most of the central shot conveys no understandable action to a stranger.",
+      "why": "The benefit of Expert mode is hard to infer after one viewing. Ten mnemonic letters do not require the same reading hold as ten meaningful words; the middle feels stalled despite clean rendering.",
+      "change": "Re-record a shorter Expert strip hold and move promptly to b plus its named action and result. Keep Ctrl+G visible for both mode changes. If labels are desired persistently, that would require a separate product change; this review only requires a clearer recording."
+    },
+    {
+      "clip": "expert",
+      "evidence": "docs/reports/recordings-evidence/round-7/expert/frames/guided.png at 0 s; expert/contact.png at 0–1 s; expert/timeline.json, guided shot 0–2.0 s",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Legible 9: the initial seven-row Guided menu gets only two seconds at its normal text scale. The enlarged shortcut letters and finding read at 880 and 420 px, but the reader cannot absorb the initial action-to-key mapping on a phone before it disappears.",
+      "why": "The opening menu is the only supplied legend for the otherwise unexplained central keys.",
+      "change": "Enlarge the relevant Guided [b] Blow it up row before toggling, retaining enough surrounding menu to establish the mode. Spend the time recovered from the shortcut-strip hold on this mapping."
+    },
+    {
+      "clip": "first-run",
+      "evidence": "docs/reports/recordings-evidence/round-7/first-run/frames/key-screen.png at 0 s, resized to 880 and 420 px; first-run/contact.png at 0–2 s; first-run/timeline.json, key-screen 0–1.5 s",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Legible 8, pacing 7, want 9: the key setup is readable when paused at 880 px, including the OpenRouter URL, but the full panel disappears after 1.5 seconds. At 420 px the URL and storage explanation are too small for comfortable one-pass reading. This is substantially denser than the enlarged free-scan and answer cards.",
+      "why": "The first thing a new user sees is a hurried credential prerequisite. The caption calls this a readable setup, yet the clip does not give enough time to read what is required and where to get it. The later @all question and both attributed contrasting answers are readable even at phone width.",
+      "change": "Re-record with a tight real-raster key prerequisite and URL excerpt, held long enough to read at 420 px. Preserve the empty masked-key field context. Reduce the final eight-second answer hold if necessary to keep the overall clip compact."
+    },
+    {
+      "clip": "first-run",
+      "evidence": "docs/reports/recordings-evidence/round-7/first-run/frames/key-screen.png at 0 s compared with first-run/steps/key-screen.png",
+      "kind": "recording",
+      "severity": "cosmetic",
+      "what": "Polish 9: the published opening cuts the outer setup panel off at the bottom. The original has a closing border and Open key page / Check key controls, both outside the published viewport.",
+      "why": "It looks like a partial screenshot and removes useful setup affordances, even though no text glyph in the retained area is sliced.",
+      "change": "Use a deliberate bounded inset of the prerequisite, URL and key field, or frame the complete setup panel including its controls. Avoid an outer panel border that simply runs out of the image."
+    },
+    {
+      "clip": "failure",
+      "evidence": "docs/reports/recordings-evidence/round-7/failure/frames/repair.png at 8.5 s; failure/contact.png at 8–10 s; failure/timeline.json, repair 7.7–10.6 s",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Want 8: the successful repair ends at one FREE ready picker row. It completes the stated key-repair story, but never shows a model actually answering after recovery.",
+      "why": "The clip demonstrates error handling well, but its final reward is an administrative status rather than Squad doing useful work.",
+      "change": "For a stronger standalone README clip, re-record a brief post-repair question and an attributed answer after the working roster, with a labeled cut. If retained solely as a support illustration, the existing ending is sufficient for that narrower purpose."
+    },
+    {
+      "clip": "mcp",
+      "evidence": "docs/reports/recordings-evidence/round-7/mcp/strip-progress.png at 0.8–1.7 s; mcp/frames/progress.png at 0.8 s compared with mcp/steps/progress.png",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Story 9, polish 8, want 9: the foreground request excerpt reads crash-safe job queue\", with a closing quote and comma but no opening quote or subject field. The source contains a complete \"subject\": \"Design a crash-safe job queue\" line. The crop loses the exact task and looks like malformed request syntax.",
+      "why": "A developer evaluating MCP should see a coherent tool request. The real tool name, rounds=2, findings and saved file are readable at both widths, but the broken-looking request weakens the integration demonstration.",
+      "change": "Recompose or re-record a complete subject key/value line from the actual request. If needed, shorten the fixture subject in a new declared recording and retain complete JSON syntax; do not splice a fragment that leaves dangling punctuation."
+    },
+    {
+      "clip": "mcp",
+      "evidence": "docs/reports/recordings-evidence/round-7/mcp/contact.png at 0–5 s; mcp/strip-progress.png at 0.8–1.7 s; mcp/timeline.json, progress shot 0–5.5 s",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Pacing 9: the 5.5-second opening stays on Attack 1 of 2; the enlarged progress line does not visibly advance before cutting to completed findings. The strip confirms a stable label rather than progress through the two rounds.",
+      "why": "A large fraction of the clip promises progress while showing a static first stage. The result and report then repeat the saved filename across two further holds.",
+      "change": "Re-record or select source intervals that show a second distinct progress notification before the labeled completion cut. Alternatively shorten the opening once the complete request is readable, and spend that time on the actual findings."
+    }
+  ],
+  "best_clip": "chain",
+  "weakest_clip": "expert",
+  "not_assessed": [
+    "Continuous real-time playback, GIF loop-boundary perception and all unsampled transition frames; strip and MP4-frame inspection supports only sampled motion/polish conclusions.",
+    "Physical-phone rendering, browser scaling/compression behavior, download latency and accessibility settings; 420px raster inspection is a proxy.",
+    "Live-provider response quality, real latency/cost, tournament fairness and historical proven-model ordering; all clips explicitly use offline fixtures.",
+    "Independent rebuild or execution of the recorded binary, and an independent comprehensive secret scan; provenance and supplied scans were inspected, published/evidence file equality was checked."
+  ]
+}
