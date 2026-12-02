@@ -5,6 +5,11 @@ Baseline source: `b99d6bdd`, `perf/v0.8.0-event-loop`, from
 no services stopped. Release build, eight build jobs, dedicated
 `$HOME/squad-targets/perf-event-loop`. No live providers or credential files.
 
+**The long-history resize target remains unmet.** Scheduling and terminal output
+guards pass, but the unchanged 10,000-card rendering benchmark still exceeds
+33 ms. Overall performance certification remains **unverified** pending the
+other worker's transcript/Markdown reflow changes.
+
 ## Initial baseline (first run, committed before production changes)
 
 | Measure | Before |
@@ -138,6 +143,10 @@ disk reclamation follow in subsequent commits.
 - UI maintenance deadlines wake the reducer without unconditionally drawing.
   Storage polls only paint an actual error/change. Provider clocks retain their
   one-second cadence. Animation deadlines remain absolute across other wakes.
+- Unchanged five-second worker presence heartbeats update the session's latest
+  observation time without invalidating the frame. Status, queue, work and error
+  changes still paint; visible diagnostics keep their feed counters current.
+  The regression test checks both fresh timestamps and a queue-change repaint.
 - Welcome tips keep their eight-second rotation while visible, and stop arming
   timers behind an existing transcript, a draft, a guided screen, completion,
   search or an undersized terminal. No authored tip or rendering is changed.
@@ -158,3 +167,38 @@ disk reclamation follow in subsequent commits.
 
 Compiler: rustc 1.100.1, Darwin 27.2.0 arm64. Baseline executable SHA-256:
 `9fb4cf3c21e0b8ccfe6d937d58b1e82a3dd94235a362a814d3daad5355852534`.
+
+## Remaining long-history failure
+
+Ran the existing `composed_streams` optimized benchmark unchanged, seven seconds
+per viewport, 10,000 historical cards, twelve streams and full effects, with its
+normal enforcement enabled. Both runs exited 101; `long-history-after.log`
+retains the failures. No threshold or assertion was relaxed.
+
+| After-only heavy benchmark | 140×42 | 80×24 |
+|---|---:|---:|
+| Resize handler/backend size call, ms | 0.074 | 0.291 |
+| Inclusive resize frame, ms | **526.255** | **514.529** |
+| Key p99 during fixed-rate drive, ms | 471.991 | 478.195 |
+| Ordinary draw p99, ms | 4.153 | 2.582 |
+| Process CPU, % of one core | 17.412 | 13.272 |
+
+This benchmark calls the renderer from its own fixed 60 Hz driver and cannot
+measure production-loop scheduling improvements. Its inclusive resize still
+calls the synchronous full-history transcript reflow identified by the earlier
+speed report. Making that work asynchronous, approximating heights, dropping
+history or painting stale wrapping would change behavior; changing the text/
+Markdown widgets belongs to the other worker. This branch does not claim to
+meet the overall 33 ms resize target. The small-room release guard is a separate
+regression check, not a replacement for this failing heavy scenario.
+
+Implementation/measurement source: `040a926615d54552d696b5a25fe12225ec8f9f22`.
+After executable SHA-256:
+`2f38e31e172abc78ce3c0d83ad99d2440a39bb518afd04e09b7891cd8c0790c0`.
+
+The first after attempt (`after-maintenance-only.log`) is retained separately and
+is **not** the final comparison. It still drew 24 unchanged frames/60 seconds.
+A temporary file trace showed two staggered batches of idle presence heartbeats
+every five seconds, with zero active effects and no input pending. The initial
+FakeRoom test did not emit those heartbeats. A stronger production-loop test now
+does. The trace code was removed before the final release build.

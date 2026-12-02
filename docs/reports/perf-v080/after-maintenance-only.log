@@ -1,0 +1,16 @@
+run=1 date=2026-12-02T06:37:25Z host=hueb.shoemoney.ai
+cargo_rustc_processes=       0
+ 0:37  up 13 days, 12:37, 1 user, load averages: 2.58 3.13 2.90
+command=/tmp/squad-perf-python/bin/python scripts/perf-event-loop.py /Users/shoemoney/squad-targets/perf-event-loop/release/squad /Users/shoemoney/squad-targets/perf-event-loop/release/examples/mock_openrouter 
+{"phase": "idle", "seconds": 60.009072500048205, "cpu_percent": 0.4665961134456378, "frames": 24, "fps": 0.39993952581054676, "bytes": 768, "bytes_per_second": 12.798064825937496}
+{"phase": "typing", "size": "80x24", "p50_ms": 5.546208587475121, "p99_ms": 6.6752079874277115, "max_ms": 6.906499853357673}
+{"phase": "typing", "size": "140x42", "p50_ms": 5.508042057044804, "p99_ms": 10.312582831829786, "max_ms": 16.151207964867353}
+{"phase": "resize", "ms": [22.22008304670453, 7.701250026002526]}
+{"phase": "streaming", "size": "80x24", "p50_ms": 5.571666988544166, "p99_ms": 6.638166960328817, "max_ms": 7.640582975000143}
+{"phase": "streaming", "size": "140x42", "p50_ms": 3.715396043844521, "p99_ms": 10.881083086133003, "max_ms": 18.716000020503998}
+{"phase": "resize-streaming", "ms": [27.20004110597074, 7.363332901149988]}
+Traceback (most recent call last):
+  File "/Users/shoemoney/.t3/worktrees/Squad/perf-v0.8.0-event-loop-b4045c63d0c94936/scripts/perf-event-loop.py", line 253, in <module>
+    time.sleep(idle_seconds)
+    ~~~~~~~~~~^^^^^^^^^^^^^^
+KeyboardInterrupt

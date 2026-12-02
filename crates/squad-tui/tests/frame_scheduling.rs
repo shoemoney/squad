@@ -48,6 +48,14 @@ fn quiet() -> App {
     app
 }
 async fn drive(app: &mut App, output: Output, rx: &mut mpsc::Receiver<io::Result<Event>>) {
+    drive_room(app, output, rx, Arc::new(FakeRoom::new())).await;
+}
+async fn drive_room(
+    app: &mut App,
+    output: Output,
+    rx: &mut mpsc::Receiver<io::Result<Event>>,
+    room: Arc<FakeRoom>,
+) {
     let mut terminal = Terminal::with_options(
         squad_tui::terminal::FrameBackend::new(output),
         TerminalOptions {
@@ -57,17 +65,79 @@ async fn drive(app: &mut App, output: Output, rx: &mut mpsc::Receiver<io::Result
     .unwrap();
     tokio::time::timeout(
         Duration::from_secs(15),
-        event_loop::run_with_clipboard(
-            app,
-            Arc::new(FakeRoom::new()),
-            &mut terminal,
-            rx,
-            &mut Vec::new(),
-        ),
+        event_loop::run_with_clipboard(app, room, &mut terminal, rx, &mut Vec::new()),
     )
     .await
     .expect("loop did not stop")
     .unwrap();
+}
+
+#[tokio::test]
+async fn presence_heartbeats_update_state_without_painting_but_queue_changes_paint() {
+    use squad_protocol::*;
+    fn presence(sequence: u64, depth: u32) -> FeedItem {
+        let at = DateTime::from(std::time::SystemTime::UNIX_EPOCH + Duration::from_secs(sequence));
+        FeedItem::Presence(ProducerEnvelope {
+            base: EnvelopeBase {
+                version: 1,
+                id: EventId::new(),
+                room_id: MainRoom::Main,
+                correlation_id: EventId::new(),
+                causation_id: None,
+                sender: Actor::Member(Nick::new("claude").unwrap()),
+                recipients: vec![Recipient::Me],
+                created_at: at,
+            },
+            content: EnvelopePayload::Presence(Presence {
+                nick: Nick::new("claude").unwrap(),
+                status: PresenceStatus::Idle,
+                work_id: None,
+                queue_depth: depth,
+                error_code: None,
+                observed_at: at,
+            }),
+        })
+    }
+    let mut app = quiet();
+    let room = Arc::new(FakeRoom::new());
+    let producer_room = room.clone();
+    let output = Output::default();
+    let observed = output.clone();
+    let (tx, mut rx) = mpsc::channel(16);
+    let producer = tokio::spawn(async move {
+        painted(&observed, 1).await;
+        producer_room.emit(presence(0, 0));
+        painted(&observed, 2).await;
+        let bytes = observed.bytes.load(Ordering::SeqCst);
+        for sequence in 1..=5 {
+            producer_room.emit(presence(sequence, 0));
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        assert_eq!(observed.flushes.load(Ordering::SeqCst), 2);
+        assert_eq!(observed.bytes.load(Ordering::SeqCst), bytes);
+        producer_room.emit(presence(6, 1));
+        painted(&observed, 3).await;
+        producer_room.emit(presence(7, 1));
+        tokio::time::sleep(Duration::from_millis(30)).await;
+        assert_eq!(observed.flushes.load(Ordering::SeqCst), 3);
+        drop(tx);
+    });
+    drive_room(&mut app, output, &mut rx, room).await;
+    producer.await.unwrap();
+    assert_eq!(app.draws, 3);
+    assert_eq!(app.feed_items, 8);
+    let last = app
+        .session
+        .snapshot
+        .participants
+        .iter()
+        .find(|p| p.nick.as_str() == "claude")
+        .unwrap();
+    assert_eq!(
+        last.observed_at,
+        DateTime::from(std::time::SystemTime::UNIX_EPOCH + Duration::from_secs(7))
+    );
+    assert_eq!(last.queue_depth, 1);
 }
 
 #[tokio::test]

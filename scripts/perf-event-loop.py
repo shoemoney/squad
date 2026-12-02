@@ -211,6 +211,8 @@ with tempfile.TemporaryDirectory(prefix="squad-event-loop-") as temporary:
         print(json.dumps({"phase": "idle", "seconds": elapsed, "cpu_percent": used / elapsed * 100,
                           "frames": frames, "fps": frames / elapsed, "bytes": len(data),
                           "bytes_per_second": len(data) / elapsed}), flush=True)
+        if os.environ.get("PERF_DIAGNOSTIC"):
+            raise SystemExit(0)
         for streaming in (False, True):
             for width, height in ((80, 24), (140, 42)):
                 tmux("resize-window", "-t", "room", "-x", str(width), "-y", str(height))

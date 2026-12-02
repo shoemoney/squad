@@ -461,6 +461,17 @@ where
 }
 fn reduce(app: &mut App, delivery: FeedDelivery) {
     let now = app.now();
+    // Workers refresh presence every five seconds, including while idle.
+    // Keep the fresh timestamp in the reducer, but it is not displayed: only
+    // a changed status/queue/work/error (or visible diagnostics) needs paint.
+    let heartbeat = !app.debug_open
+        && app.fx.debug_tag().is_none()
+        && matches!(&delivery.item, squad_protocol::FeedItem::Presence(event)
+            if matches!(&event.content, squad_protocol::EnvelopePayload::Presence(next)
+                if app.session.snapshot.participants.iter().any(|old|
+                    old.nick == next.nick && old.status == next.status
+                    && old.work_id == next.work_id && old.queue_depth == next.queue_depth
+                    && old.error_code == next.error_code)));
     let old_pick = app.session.pick.as_ref().map(|p| p.request.contest_id);
     let was_active = app.session.active_contest();
     // Successful completion is the result reveal's trigger, not a cancellation.
@@ -476,7 +487,8 @@ fn reduce(app: &mut App, delivery: FeedDelivery) {
             if state.state == squad_protocol::DebateStatus::Completed));
     app.dirty |= app
         .session
-        .reduce(delivery.item, delivery.origin, now, app.fx.queue_mut());
+        .reduce(delivery.item, delivery.origin, now, app.fx.queue_mut())
+        && !heartbeat;
     if let Some(id) = old_pick
         && app
             .session
