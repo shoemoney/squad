@@ -1072,14 +1072,6 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             frame.buffer_mut(),
         );
     }
-    crate::widgets::help::HelpState::sync_prompt(app);
-    if let Some(help) = &app.help {
-        if let Some(rect) = crate::widgets::help::modal_rect(area) {
-            clear_overlay_rows(rect, area, frame.buffer_mut());
-            theme.dim_outside(frame.buffer_mut(), area, rect);
-        }
-        crate::widgets::help::render_themed(help, area, frame.buffer_mut(), &theme);
-    }
     if let Some(palette) = &app.palette {
         clear_overlay_rows(
             crate::widgets::palette::modal_rect(area),
@@ -1105,6 +1097,14 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
                 .min(area.height),
         );
         picker.render(preview, frame.buffer_mut(), &theme);
+    }
+    crate::widgets::help::HelpState::sync_prompt(app);
+    if let Some(help) = &app.help {
+        if let Some(rect) = crate::widgets::help::modal_rect(area) {
+            clear_overlay_rows(rect, area, frame.buffer_mut());
+            theme.dim_outside(frame.buffer_mut(), area, rect);
+        }
+        crate::widgets::help::render_themed(help, area, frame.buffer_mut(), &theme);
     }
     theme.palette.finish_buffer(frame.buffer_mut());
 }
