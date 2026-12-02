@@ -22,29 +22,29 @@
       },
       "Enter"
     ],
-    "commit": "1fdc22c312499ef066fb757c3dda060a9dccb156",
+    "commit": "e41fc9a888c093421d5430e5c3347a568aba3664",
     "launch": {
       "argv": [
         "env",
         "-i",
         "PATH=/usr/local/bin:/usr/bin:/bin",
-        "HOME=/tmp/round6-r2-evidence-8owek1fu/case-1/home",
-        "XDG_CONFIG_HOME=/tmp/round6-r2-evidence-8owek1fu/case-1/home/config",
-        "XDG_DATA_HOME=/tmp/round6-r2-evidence-8owek1fu/case-1/home/data",
+        "HOME=/tmp/round6-r2-evidence-25qo86j_/case-1/home",
+        "XDG_CONFIG_HOME=/tmp/round6-r2-evidence-25qo86j_/case-1/home/config",
+        "XDG_DATA_HOME=/tmp/round6-r2-evidence-25qo86j_/case-1/home/data",
         "TERM=xterm-256color",
         "LANG=C.UTF-8",
         "COLORTERM=truecolor",
         "SQUAD_THEME=dark",
-        "OPENROUTER_BASE_URL=http://127.0.0.1:41581/api/v1/",
-        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:41581/test-catalog/models",
-        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:41581/test-catalog/catalog.json",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:35973/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:35973/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:35973/test-catalog/catalog.json",
         "/data/cache/targets/round6/debug/squad",
         "--env-file",
-        "/tmp/round6-r2-evidence-8owek1fu/case-1/settings.conf",
+        "/tmp/round6-r2-evidence-25qo86j_/case-1/settings.conf",
         "--data-dir",
-        "/tmp/round6-r2-evidence-8owek1fu/case-1/data"
+        "/tmp/round6-r2-evidence-25qo86j_/case-1/data"
       ],
-      "working_directory": "/tmp/round6-r2-evidence-8owek1fu/case-1/home",
+      "working_directory": "/tmp/round6-r2-evidence-25qo86j_/case-1/home",
       "fixture": "free"
     }
   },
@@ -72,29 +72,29 @@
       "Enter",
       "F7"
     ],
-    "commit": "1fdc22c312499ef066fb757c3dda060a9dccb156",
+    "commit": "e41fc9a888c093421d5430e5c3347a568aba3664",
     "launch": {
       "argv": [
         "env",
         "-i",
         "PATH=/usr/local/bin:/usr/bin:/bin",
-        "HOME=/tmp/round6-r2-evidence-8owek1fu/case-1/home",
-        "XDG_CONFIG_HOME=/tmp/round6-r2-evidence-8owek1fu/case-1/home/config",
-        "XDG_DATA_HOME=/tmp/round6-r2-evidence-8owek1fu/case-1/home/data",
+        "HOME=/tmp/round6-r2-evidence-25qo86j_/case-1/home",
+        "XDG_CONFIG_HOME=/tmp/round6-r2-evidence-25qo86j_/case-1/home/config",
+        "XDG_DATA_HOME=/tmp/round6-r2-evidence-25qo86j_/case-1/home/data",
         "TERM=xterm-256color",
         "LANG=C.UTF-8",
         "COLORTERM=truecolor",
         "SQUAD_THEME=dark",
-        "OPENROUTER_BASE_URL=http://127.0.0.1:41581/api/v1/",
-        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:41581/test-catalog/models",
-        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:41581/test-catalog/catalog.json",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:35973/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:35973/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:35973/test-catalog/catalog.json",
         "/data/cache/targets/round6/debug/squad",
         "--env-file",
-        "/tmp/round6-r2-evidence-8owek1fu/case-1/settings.conf",
+        "/tmp/round6-r2-evidence-25qo86j_/case-1/settings.conf",
         "--data-dir",
-        "/tmp/round6-r2-evidence-8owek1fu/case-1/data"
+        "/tmp/round6-r2-evidence-25qo86j_/case-1/data"
       ],
-      "working_directory": "/tmp/round6-r2-evidence-8owek1fu/case-1/home",
+      "working_directory": "/tmp/round6-r2-evidence-25qo86j_/case-1/home",
       "fixture": "free"
     }
   },
@@ -123,29 +123,29 @@
       "F7",
       "End"
     ],
-    "commit": "1fdc22c312499ef066fb757c3dda060a9dccb156",
+    "commit": "e41fc9a888c093421d5430e5c3347a568aba3664",
     "launch": {
       "argv": [
         "env",
         "-i",
         "PATH=/usr/local/bin:/usr/bin:/bin",
-        "HOME=/tmp/round6-r2-evidence-8owek1fu/case-1/home",
-        "XDG_CONFIG_HOME=/tmp/round6-r2-evidence-8owek1fu/case-1/home/config",
-        "XDG_DATA_HOME=/tmp/round6-r2-evidence-8owek1fu/case-1/home/data",
+        "HOME=/tmp/round6-r2-evidence-25qo86j_/case-1/home",
+        "XDG_CONFIG_HOME=/tmp/round6-r2-evidence-25qo86j_/case-1/home/config",
+        "XDG_DATA_HOME=/tmp/round6-r2-evidence-25qo86j_/case-1/home/data",
         "TERM=xterm-256color",
         "LANG=C.UTF-8",
         "COLORTERM=truecolor",
         "SQUAD_THEME=dark",
-        "OPENROUTER_BASE_URL=http://127.0.0.1:41581/api/v1/",
-        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:41581/test-catalog/models",
-        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:41581/test-catalog/catalog.json",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:35973/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:35973/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:35973/test-catalog/catalog.json",
         "/data/cache/targets/round6/debug/squad",
         "--env-file",
-        "/tmp/round6-r2-evidence-8owek1fu/case-1/settings.conf",
+        "/tmp/round6-r2-evidence-25qo86j_/case-1/settings.conf",
         "--data-dir",
-        "/tmp/round6-r2-evidence-8owek1fu/case-1/data"
+        "/tmp/round6-r2-evidence-25qo86j_/case-1/data"
       ],
-      "working_directory": "/tmp/round6-r2-evidence-8owek1fu/case-1/home",
+      "working_directory": "/tmp/round6-r2-evidence-25qo86j_/case-1/home",
       "fixture": "free"
     }
   },
@@ -172,29 +172,29 @@
       },
       "Enter"
     ],
-    "commit": "1fdc22c312499ef066fb757c3dda060a9dccb156",
+    "commit": "e41fc9a888c093421d5430e5c3347a568aba3664",
     "launch": {
       "argv": [
         "env",
         "-i",
         "PATH=/usr/local/bin:/usr/bin:/bin",
-        "HOME=/tmp/round6-r2-evidence-8owek1fu/case-2/home",
-        "XDG_CONFIG_HOME=/tmp/round6-r2-evidence-8owek1fu/case-2/home/config",
-        "XDG_DATA_HOME=/tmp/round6-r2-evidence-8owek1fu/case-2/home/data",
+        "HOME=/tmp/round6-r2-evidence-25qo86j_/case-2/home",
+        "XDG_CONFIG_HOME=/tmp/round6-r2-evidence-25qo86j_/case-2/home/config",
+        "XDG_DATA_HOME=/tmp/round6-r2-evidence-25qo86j_/case-2/home/data",
         "TERM=xterm-256color",
         "LANG=C.UTF-8",
         "COLORTERM=truecolor",
         "SQUAD_THEME=dark",
-        "OPENROUTER_BASE_URL=http://127.0.0.1:41581/api/v1/",
-        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:41581/test-catalog/models",
-        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:41581/test-catalog/catalog.json",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:35973/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:35973/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:35973/test-catalog/catalog.json",
         "/data/cache/targets/round6/debug/squad",
         "--env-file",
-        "/tmp/round6-r2-evidence-8owek1fu/case-2/settings.conf",
+        "/tmp/round6-r2-evidence-25qo86j_/case-2/settings.conf",
         "--data-dir",
-        "/tmp/round6-r2-evidence-8owek1fu/case-2/data"
+        "/tmp/round6-r2-evidence-25qo86j_/case-2/data"
       ],
-      "working_directory": "/tmp/round6-r2-evidence-8owek1fu/case-2/home",
+      "working_directory": "/tmp/round6-r2-evidence-25qo86j_/case-2/home",
       "fixture": "free"
     }
   },
@@ -221,29 +221,29 @@
       },
       "Enter"
     ],
-    "commit": "1fdc22c312499ef066fb757c3dda060a9dccb156",
+    "commit": "e41fc9a888c093421d5430e5c3347a568aba3664",
     "launch": {
       "argv": [
         "env",
         "-i",
         "PATH=/usr/local/bin:/usr/bin:/bin",
-        "HOME=/tmp/round6-r2-evidence-8owek1fu/case-3/home",
-        "XDG_CONFIG_HOME=/tmp/round6-r2-evidence-8owek1fu/case-3/home/config",
-        "XDG_DATA_HOME=/tmp/round6-r2-evidence-8owek1fu/case-3/home/data",
+        "HOME=/tmp/round6-r2-evidence-25qo86j_/case-3/home",
+        "XDG_CONFIG_HOME=/tmp/round6-r2-evidence-25qo86j_/case-3/home/config",
+        "XDG_DATA_HOME=/tmp/round6-r2-evidence-25qo86j_/case-3/home/data",
         "TERM=xterm-256color",
         "LANG=C.UTF-8",
         "COLORTERM=truecolor",
         "SQUAD_THEME=dark",
-        "OPENROUTER_BASE_URL=http://127.0.0.1:41581/api/v1/",
-        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:41581/test-catalog/models",
-        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:41581/test-catalog/catalog.json",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:35973/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:35973/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:35973/test-catalog/catalog.json",
         "/data/cache/targets/round6/debug/squad",
         "--env-file",
-        "/tmp/round6-r2-evidence-8owek1fu/case-3/settings.conf",
+        "/tmp/round6-r2-evidence-25qo86j_/case-3/settings.conf",
         "--data-dir",
-        "/tmp/round6-r2-evidence-8owek1fu/case-3/data"
+        "/tmp/round6-r2-evidence-25qo86j_/case-3/data"
       ],
-      "working_directory": "/tmp/round6-r2-evidence-8owek1fu/case-3/home",
+      "working_directory": "/tmp/round6-r2-evidence-25qo86j_/case-3/home",
       "fixture": "free"
     }
   },
@@ -270,29 +270,29 @@
       },
       "Enter"
     ],
-    "commit": "1fdc22c312499ef066fb757c3dda060a9dccb156",
+    "commit": "e41fc9a888c093421d5430e5c3347a568aba3664",
     "launch": {
       "argv": [
         "env",
         "-i",
         "PATH=/usr/local/bin:/usr/bin:/bin",
-        "HOME=/tmp/round6-r2-evidence-8owek1fu/case-4/home",
-        "XDG_CONFIG_HOME=/tmp/round6-r2-evidence-8owek1fu/case-4/home/config",
-        "XDG_DATA_HOME=/tmp/round6-r2-evidence-8owek1fu/case-4/home/data",
+        "HOME=/tmp/round6-r2-evidence-25qo86j_/case-4/home",
+        "XDG_CONFIG_HOME=/tmp/round6-r2-evidence-25qo86j_/case-4/home/config",
+        "XDG_DATA_HOME=/tmp/round6-r2-evidence-25qo86j_/case-4/home/data",
         "TERM=xterm-256color",
         "LANG=C.UTF-8",
         "COLORTERM=truecolor",
         "SQUAD_THEME=dark",
-        "OPENROUTER_BASE_URL=http://127.0.0.1:41581/api/v1/",
-        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:41581/test-catalog/models",
-        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:41581/test-catalog/catalog.json",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:35973/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:35973/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:35973/test-catalog/catalog.json",
         "/data/cache/targets/round6/debug/squad",
         "--env-file",
-        "/tmp/round6-r2-evidence-8owek1fu/case-4/settings.conf",
+        "/tmp/round6-r2-evidence-25qo86j_/case-4/settings.conf",
         "--data-dir",
-        "/tmp/round6-r2-evidence-8owek1fu/case-4/data"
+        "/tmp/round6-r2-evidence-25qo86j_/case-4/data"
       ],
-      "working_directory": "/tmp/round6-r2-evidence-8owek1fu/case-4/home",
+      "working_directory": "/tmp/round6-r2-evidence-25qo86j_/case-4/home",
       "fixture": "free"
     }
   },
@@ -315,30 +315,30 @@
       "Enter",
       "Escape"
     ],
-    "commit": "1fdc22c312499ef066fb757c3dda060a9dccb156",
+    "commit": "e41fc9a888c093421d5430e5c3347a568aba3664",
     "launch": {
       "argv": [
         "env",
         "-i",
         "PATH=/usr/local/bin:/usr/bin:/bin",
-        "HOME=/tmp/round6-r2-evidence-8owek1fu/case-5/home",
-        "XDG_CONFIG_HOME=/tmp/round6-r2-evidence-8owek1fu/case-5/home/config",
-        "XDG_DATA_HOME=/tmp/round6-r2-evidence-8owek1fu/case-5/home/data",
+        "HOME=/tmp/round6-r2-evidence-25qo86j_/case-5/home",
+        "XDG_CONFIG_HOME=/tmp/round6-r2-evidence-25qo86j_/case-5/home/config",
+        "XDG_DATA_HOME=/tmp/round6-r2-evidence-25qo86j_/case-5/home/data",
         "TERM=xterm-256color",
         "LANG=C.UTF-8",
         "COLORTERM=truecolor",
         "SQUAD_THEME=mono",
-        "OPENROUTER_BASE_URL=http://127.0.0.1:41581/api/v1/",
-        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:41581/test-catalog/models",
-        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:41581/test-catalog/catalog.json",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:35973/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:35973/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:35973/test-catalog/catalog.json",
         "NO_COLOR=1",
         "/data/cache/targets/round6/debug/squad",
         "--env-file",
-        "/tmp/round6-r2-evidence-8owek1fu/case-5/settings.conf",
+        "/tmp/round6-r2-evidence-25qo86j_/case-5/settings.conf",
         "--data-dir",
-        "/tmp/round6-r2-evidence-8owek1fu/case-5/data"
+        "/tmp/round6-r2-evidence-25qo86j_/case-5/data"
       ],
-      "working_directory": "/tmp/round6-r2-evidence-8owek1fu/case-5/home",
+      "working_directory": "/tmp/round6-r2-evidence-25qo86j_/case-5/home",
       "fixture": "free"
     }
   },
@@ -365,29 +365,29 @@
       },
       "Enter"
     ],
-    "commit": "1fdc22c312499ef066fb757c3dda060a9dccb156",
+    "commit": "e41fc9a888c093421d5430e5c3347a568aba3664",
     "launch": {
       "argv": [
         "env",
         "-i",
         "PATH=/usr/local/bin:/usr/bin:/bin",
-        "HOME=/tmp/round6-r2-evidence-8owek1fu/case-6/home",
-        "XDG_CONFIG_HOME=/tmp/round6-r2-evidence-8owek1fu/case-6/home/config",
-        "XDG_DATA_HOME=/tmp/round6-r2-evidence-8owek1fu/case-6/home/data",
+        "HOME=/tmp/round6-r2-evidence-25qo86j_/case-6/home",
+        "XDG_CONFIG_HOME=/tmp/round6-r2-evidence-25qo86j_/case-6/home/config",
+        "XDG_DATA_HOME=/tmp/round6-r2-evidence-25qo86j_/case-6/home/data",
         "TERM=xterm-256color",
         "LANG=C.UTF-8",
         "COLORTERM=truecolor",
         "SQUAD_THEME=dark",
-        "OPENROUTER_BASE_URL=http://127.0.0.1:41581/api/v1/",
-        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:41581/test-catalog/models",
-        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:41581/test-catalog/catalog.json",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:35973/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:35973/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:35973/test-catalog/catalog.json",
         "/data/cache/targets/round6/debug/squad",
         "--env-file",
-        "/tmp/round6-r2-evidence-8owek1fu/case-6/settings.conf",
+        "/tmp/round6-r2-evidence-25qo86j_/case-6/settings.conf",
         "--data-dir",
-        "/tmp/round6-r2-evidence-8owek1fu/case-6/data"
+        "/tmp/round6-r2-evidence-25qo86j_/case-6/data"
       ],
-      "working_directory": "/tmp/round6-r2-evidence-8owek1fu/case-6/home",
+      "working_directory": "/tmp/round6-r2-evidence-25qo86j_/case-6/home",
       "fixture": "free"
     }
   },
@@ -415,29 +415,29 @@
       "Enter",
       "F7"
     ],
-    "commit": "1fdc22c312499ef066fb757c3dda060a9dccb156",
+    "commit": "e41fc9a888c093421d5430e5c3347a568aba3664",
     "launch": {
       "argv": [
         "env",
         "-i",
         "PATH=/usr/local/bin:/usr/bin:/bin",
-        "HOME=/tmp/round6-r2-evidence-8owek1fu/case-6/home",
-        "XDG_CONFIG_HOME=/tmp/round6-r2-evidence-8owek1fu/case-6/home/config",
-        "XDG_DATA_HOME=/tmp/round6-r2-evidence-8owek1fu/case-6/home/data",
+        "HOME=/tmp/round6-r2-evidence-25qo86j_/case-6/home",
+        "XDG_CONFIG_HOME=/tmp/round6-r2-evidence-25qo86j_/case-6/home/config",
+        "XDG_DATA_HOME=/tmp/round6-r2-evidence-25qo86j_/case-6/home/data",
         "TERM=xterm-256color",
         "LANG=C.UTF-8",
         "COLORTERM=truecolor",
         "SQUAD_THEME=dark",
-        "OPENROUTER_BASE_URL=http://127.0.0.1:41581/api/v1/",
-        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:41581/test-catalog/models",
-        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:41581/test-catalog/catalog.json",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:35973/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:35973/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:35973/test-catalog/catalog.json",
         "/data/cache/targets/round6/debug/squad",
         "--env-file",
-        "/tmp/round6-r2-evidence-8owek1fu/case-6/settings.conf",
+        "/tmp/round6-r2-evidence-25qo86j_/case-6/settings.conf",
         "--data-dir",
-        "/tmp/round6-r2-evidence-8owek1fu/case-6/data"
+        "/tmp/round6-r2-evidence-25qo86j_/case-6/data"
       ],
-      "working_directory": "/tmp/round6-r2-evidence-8owek1fu/case-6/home",
+      "working_directory": "/tmp/round6-r2-evidence-25qo86j_/case-6/home",
       "fixture": "free"
     }
   },
@@ -466,29 +466,29 @@
       "F7",
       "End"
     ],
-    "commit": "1fdc22c312499ef066fb757c3dda060a9dccb156",
+    "commit": "e41fc9a888c093421d5430e5c3347a568aba3664",
     "launch": {
       "argv": [
         "env",
         "-i",
         "PATH=/usr/local/bin:/usr/bin:/bin",
-        "HOME=/tmp/round6-r2-evidence-8owek1fu/case-6/home",
-        "XDG_CONFIG_HOME=/tmp/round6-r2-evidence-8owek1fu/case-6/home/config",
-        "XDG_DATA_HOME=/tmp/round6-r2-evidence-8owek1fu/case-6/home/data",
+        "HOME=/tmp/round6-r2-evidence-25qo86j_/case-6/home",
+        "XDG_CONFIG_HOME=/tmp/round6-r2-evidence-25qo86j_/case-6/home/config",
+        "XDG_DATA_HOME=/tmp/round6-r2-evidence-25qo86j_/case-6/home/data",
         "TERM=xterm-256color",
         "LANG=C.UTF-8",
         "COLORTERM=truecolor",
         "SQUAD_THEME=dark",
-        "OPENROUTER_BASE_URL=http://127.0.0.1:41581/api/v1/",
-        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:41581/test-catalog/models",
-        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:41581/test-catalog/catalog.json",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:35973/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:35973/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:35973/test-catalog/catalog.json",
         "/data/cache/targets/round6/debug/squad",
         "--env-file",
-        "/tmp/round6-r2-evidence-8owek1fu/case-6/settings.conf",
+        "/tmp/round6-r2-evidence-25qo86j_/case-6/settings.conf",
         "--data-dir",
-        "/tmp/round6-r2-evidence-8owek1fu/case-6/data"
+        "/tmp/round6-r2-evidence-25qo86j_/case-6/data"
       ],
-      "working_directory": "/tmp/round6-r2-evidence-8owek1fu/case-6/home",
+      "working_directory": "/tmp/round6-r2-evidence-25qo86j_/case-6/home",
       "fixture": "free"
     }
   },
@@ -515,29 +515,29 @@
       },
       "Enter"
     ],
-    "commit": "1fdc22c312499ef066fb757c3dda060a9dccb156",
+    "commit": "e41fc9a888c093421d5430e5c3347a568aba3664",
     "launch": {
       "argv": [
         "env",
         "-i",
         "PATH=/usr/local/bin:/usr/bin:/bin",
-        "HOME=/tmp/round6-r2-evidence-8owek1fu/case-7/home",
-        "XDG_CONFIG_HOME=/tmp/round6-r2-evidence-8owek1fu/case-7/home/config",
-        "XDG_DATA_HOME=/tmp/round6-r2-evidence-8owek1fu/case-7/home/data",
+        "HOME=/tmp/round6-r2-evidence-25qo86j_/case-7/home",
+        "XDG_CONFIG_HOME=/tmp/round6-r2-evidence-25qo86j_/case-7/home/config",
+        "XDG_DATA_HOME=/tmp/round6-r2-evidence-25qo86j_/case-7/home/data",
         "TERM=xterm-256color",
         "LANG=C.UTF-8",
         "COLORTERM=truecolor",
         "SQUAD_THEME=dark",
-        "OPENROUTER_BASE_URL=http://127.0.0.1:41581/api/v1/",
-        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:41581/test-catalog/models",
-        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:41581/test-catalog/catalog.json",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:35973/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:35973/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:35973/test-catalog/catalog.json",
         "/data/cache/targets/round6/debug/squad",
         "--env-file",
-        "/tmp/round6-r2-evidence-8owek1fu/case-7/settings.conf",
+        "/tmp/round6-r2-evidence-25qo86j_/case-7/settings.conf",
         "--data-dir",
-        "/tmp/round6-r2-evidence-8owek1fu/case-7/data"
+        "/tmp/round6-r2-evidence-25qo86j_/case-7/data"
       ],
-      "working_directory": "/tmp/round6-r2-evidence-8owek1fu/case-7/home",
+      "working_directory": "/tmp/round6-r2-evidence-25qo86j_/case-7/home",
       "fixture": "free"
     }
   },
@@ -564,29 +564,29 @@
       },
       "Enter"
     ],
-    "commit": "1fdc22c312499ef066fb757c3dda060a9dccb156",
+    "commit": "e41fc9a888c093421d5430e5c3347a568aba3664",
     "launch": {
       "argv": [
         "env",
         "-i",
         "PATH=/usr/local/bin:/usr/bin:/bin",
-        "HOME=/tmp/round6-r2-evidence-8owek1fu/case-8/home",
-        "XDG_CONFIG_HOME=/tmp/round6-r2-evidence-8owek1fu/case-8/home/config",
-        "XDG_DATA_HOME=/tmp/round6-r2-evidence-8owek1fu/case-8/home/data",
+        "HOME=/tmp/round6-r2-evidence-25qo86j_/case-8/home",
+        "XDG_CONFIG_HOME=/tmp/round6-r2-evidence-25qo86j_/case-8/home/config",
+        "XDG_DATA_HOME=/tmp/round6-r2-evidence-25qo86j_/case-8/home/data",
         "TERM=xterm-256color",
         "LANG=C.UTF-8",
         "COLORTERM=truecolor",
         "SQUAD_THEME=dark",
-        "OPENROUTER_BASE_URL=http://127.0.0.1:41581/api/v1/",
-        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:41581/test-catalog/models",
-        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:41581/test-catalog/catalog.json",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:35973/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:35973/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:35973/test-catalog/catalog.json",
         "/data/cache/targets/round6/debug/squad",
         "--env-file",
-        "/tmp/round6-r2-evidence-8owek1fu/case-8/settings.conf",
+        "/tmp/round6-r2-evidence-25qo86j_/case-8/settings.conf",
         "--data-dir",
-        "/tmp/round6-r2-evidence-8owek1fu/case-8/data"
+        "/tmp/round6-r2-evidence-25qo86j_/case-8/data"
       ],
-      "working_directory": "/tmp/round6-r2-evidence-8owek1fu/case-8/home",
+      "working_directory": "/tmp/round6-r2-evidence-25qo86j_/case-8/home",
       "fixture": "free"
     }
   },
@@ -613,29 +613,29 @@
       },
       "Enter"
     ],
-    "commit": "1fdc22c312499ef066fb757c3dda060a9dccb156",
+    "commit": "e41fc9a888c093421d5430e5c3347a568aba3664",
     "launch": {
       "argv": [
         "env",
         "-i",
         "PATH=/usr/local/bin:/usr/bin:/bin",
-        "HOME=/tmp/round6-r2-evidence-8owek1fu/case-9/home",
-        "XDG_CONFIG_HOME=/tmp/round6-r2-evidence-8owek1fu/case-9/home/config",
-        "XDG_DATA_HOME=/tmp/round6-r2-evidence-8owek1fu/case-9/home/data",
+        "HOME=/tmp/round6-r2-evidence-25qo86j_/case-9/home",
+        "XDG_CONFIG_HOME=/tmp/round6-r2-evidence-25qo86j_/case-9/home/config",
+        "XDG_DATA_HOME=/tmp/round6-r2-evidence-25qo86j_/case-9/home/data",
         "TERM=xterm-256color",
         "LANG=C.UTF-8",
         "COLORTERM=truecolor",
         "SQUAD_THEME=dark",
-        "OPENROUTER_BASE_URL=http://127.0.0.1:41581/api/v1/",
-        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:41581/test-catalog/models",
-        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:41581/test-catalog/catalog.json",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:35973/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:35973/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:35973/test-catalog/catalog.json",
         "/data/cache/targets/round6/debug/squad",
         "--env-file",
-        "/tmp/round6-r2-evidence-8owek1fu/case-9/settings.conf",
+        "/tmp/round6-r2-evidence-25qo86j_/case-9/settings.conf",
         "--data-dir",
-        "/tmp/round6-r2-evidence-8owek1fu/case-9/data"
+        "/tmp/round6-r2-evidence-25qo86j_/case-9/data"
       ],
-      "working_directory": "/tmp/round6-r2-evidence-8owek1fu/case-9/home",
+      "working_directory": "/tmp/round6-r2-evidence-25qo86j_/case-9/home",
       "fixture": "free"
     }
   },
@@ -658,30 +658,30 @@
       "Enter",
       "Escape"
     ],
-    "commit": "1fdc22c312499ef066fb757c3dda060a9dccb156",
+    "commit": "e41fc9a888c093421d5430e5c3347a568aba3664",
     "launch": {
       "argv": [
         "env",
         "-i",
         "PATH=/usr/local/bin:/usr/bin:/bin",
-        "HOME=/tmp/round6-r2-evidence-8owek1fu/case-10/home",
-        "XDG_CONFIG_HOME=/tmp/round6-r2-evidence-8owek1fu/case-10/home/config",
-        "XDG_DATA_HOME=/tmp/round6-r2-evidence-8owek1fu/case-10/home/data",
+        "HOME=/tmp/round6-r2-evidence-25qo86j_/case-10/home",
+        "XDG_CONFIG_HOME=/tmp/round6-r2-evidence-25qo86j_/case-10/home/config",
+        "XDG_DATA_HOME=/tmp/round6-r2-evidence-25qo86j_/case-10/home/data",
         "TERM=xterm-256color",
         "LANG=C.UTF-8",
         "COLORTERM=truecolor",
         "SQUAD_THEME=mono",
-        "OPENROUTER_BASE_URL=http://127.0.0.1:41581/api/v1/",
-        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:41581/test-catalog/models",
-        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:41581/test-catalog/catalog.json",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:35973/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:35973/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:35973/test-catalog/catalog.json",
         "NO_COLOR=1",
         "/data/cache/targets/round6/debug/squad",
         "--env-file",
-        "/tmp/round6-r2-evidence-8owek1fu/case-10/settings.conf",
+        "/tmp/round6-r2-evidence-25qo86j_/case-10/settings.conf",
         "--data-dir",
-        "/tmp/round6-r2-evidence-8owek1fu/case-10/data"
+        "/tmp/round6-r2-evidence-25qo86j_/case-10/data"
       ],
-      "working_directory": "/tmp/round6-r2-evidence-8owek1fu/case-10/home",
+      "working_directory": "/tmp/round6-r2-evidence-25qo86j_/case-10/home",
       "fixture": "free"
     }
   }

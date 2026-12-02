@@ -1,42 +1,42 @@
-[2m[38;2;145;149;157m SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, nano, gemma_26b
-[39mFree models: no charge
-[1m[38;2;224;130;90mernie · FREE        [0;2m [0;1m[38;2;255;210;63m┏ ↑/↓ PgUp/PgDn Home/End scroll · F7/Esc/q close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-[0;2mready                [0;1m[38;2;255;210;63m┃[0m   Status details                                                                                                    [1m[38;2;255;210;63m┃
-[2m[38;2;167;139;250msuper · FREE        [0;2m [0;1m[38;2;255;210;63m┃[0m   Next: Wait for accounting to settle, or press Esc to dismiss this notice. Cost unknown: pending is a held         [1m[38;2;255;210;63m┃
-[0;2mready                [0;1m[38;2;255;210;63m┃[0m   reserve, unknown counts calls without a final cost. Use /help participants for the budget terms before another    [1m[38;2;255;210;63m┃
-[2m[38;2;25;195;154multra · FREE        [0;2m [0;1m[38;2;255;210;63m┃[0m   run.                                                                                                              [1m[38;2;255;210;63m┃
-[0;2mready                [0;1m[38;2;255;210;63m┃[0m   ernie · recorded call limits: Each attempt: up to 600 s total; first visible output within 600 s. Before any      [1m[38;2;255;210;63m┃
-[2m[38;2;91;155;255mlightning · FREE    [0;2m [0;1m[38;2;255;210;63m┃[0m   response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model          [1m[38;2;255;210;63m┃
-[0;2mready                [0;1m[38;2;255;210;63m┃[0m   cooldown can add up to 180 s per attempt.                                                                         [1m[38;2;255;210;63m┃
-[2m[38;2;230;233;239mgemma · FREE        [0;2m [0;1m[38;2;255;210;63m┃[0m   super · recorded call limits: Each attempt: up to 600 s total; first visible output within 600 s. Before any      [1m[38;2;255;210;63m┃
-[0;2mready                [0;1m[38;2;255;210;63m┃[0m   response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model          [1m[38;2;255;210;63m┃
-[2m[38;2;255;79;163mparticle · FREE     [0;2m [0;1m[38;2;255;210;63m┃[0m   cooldown can add up to 180 s per attempt.                                                                         [1m[38;2;255;210;63m┃
-[0;2mready                [0;1m[38;2;255;210;63m┃[0m   ultra · recorded call limits: Each attempt: up to 600 s total; first visible output within 600 s. Before any      [1m[38;2;255;210;63m┃
-[2m[38;2;172;214;76mflint · FREE        [0;2m [0;1m[38;2;255;210;63m┃[0m   response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model          [1m[38;2;255;210;63m┃
-[0;2mready                [0;1m[38;2;255;210;63m┃[0m   cooldown can add up to 180 s per attempt.                                                                         [1m[38;2;255;210;63m┃
-[2m[38;2;0;191;222mnano · FREE         [0;2m [0;1m[38;2;255;210;63m┃[0m   judge · recorded call limits: Each attempt: up to 120 s total; first visible output within 120 s. Before any      [1m[38;2;255;210;63m┃
-[0;2mready                [0;1m[38;2;255;210;63m┃[0m   response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.                [1m[38;2;255;210;63m┃
-[2m[38;2;215;161;12mgemma_26b · FREE    [0;2m [0;1m[38;2;255;210;63m┃[0m   Esc: close · Ctrl+C: exit                                                                                         [1m[38;2;255;210;63m┃
-[0;2mready                [0;1m[38;2;255;210;63m┃[0m                                                                                                                     [1m[38;2;255;210;63m┃
-[0;2m                     [0;1m[38;2;255;210;63m┃[0m                                                                                                                     [1m[38;2;255;210;63m┃
-[0;2m                     [0;1m[38;2;255;210;63m┃[0m                                                                                                                     [1m[38;2;255;210;63m┃
-[0;2m                     [0;1m[38;2;255;210;63m┃[0m                                                                                                                     [1m[38;2;255;210;63m┃
-[0;2m                     [0;1m[38;2;255;210;63m┃[0m                                                                                                                     [1m[38;2;255;210;63m┃
-[0;2m                     [0;1m[38;2;255;210;63m┃[0m                                                                                                                     [1m[38;2;255;210;63m┃
-[0;2m                     [0;1m[38;2;255;210;63m┃[0m                                                                                                                     [1m[38;2;255;210;63m┃
-[0;2m                     [0;1m[38;2;255;210;63m┃[0m                                                                                                                     [1m[38;2;255;210;63m┃
-[0;2m                     [0;1m[38;2;255;210;63m┃[0m                                                                                                                     [1m[38;2;255;210;63m┃
-[0;2m                     [0;1m[38;2;255;210;63m┃[0m                                                                                                                     [1m[38;2;255;210;63m┃
-[0;2m                     [0;1m[38;2;255;210;63m┃[0m                                                                                                                     [1m[38;2;255;210;63m┃
-[0;2m                     [0;1m[38;2;255;210;63m┃[0m                                                                                                                     [1m[38;2;255;210;63m┃
-[0;2m                     [0;1m[38;2;255;210;63m┃[0m                                                                                                                     [1m[38;2;255;210;63m┃
-[0;2m                     [0;1m[38;2;255;210;63m┃[0m                                                                                                                     [1m[38;2;255;210;63m┃
-[0;2m                     [0;1m[38;2;255;210;63m┃[0m                                                                                                                     [1m[38;2;255;210;63m┃
-[0;2m                     [0;1m[38;2;255;210;63m┃[0m                                                                                                                     [1m[38;2;255;210;63m┃
-[0;2m                     [0;1m[38;2;255;210;63m┃[0m                                                                                                                     [1m[38;2;255;210;63m┃
-[0;2m                     [0;1m[38;2;255;210;63m┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-[0;2mVoting: 0/3 in · this vote 0:01 / 2 min · /stop cancels
+[38;2;145;149;157m SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, nano, gemma_26b
+Free models: no charge
+ernie · FREE         [1m[38;2;255;210;63m┏ ↑/↓ PgUp/PgDn Home/End scroll · F7/Esc/q close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+[0m[38;2;145;149;157mready                [1m[38;2;255;210;63m┃[0m   Status details                                                                                                    [1m[38;2;255;210;63m┃
+[0m[38;2;145;149;157msuper · FREE         [1m[38;2;255;210;63m┃[0m   Next: Wait for accounting to settle, or press Esc to dismiss this notice. Cost unknown: pending is a held         [1m[38;2;255;210;63m┃
+[0m[38;2;145;149;157mready                [1m[38;2;255;210;63m┃[0m   reserve, unknown counts calls without a final cost. Use /help participants for the budget terms before another    [1m[38;2;255;210;63m┃
+[0m[38;2;145;149;157multra · FREE         [1m[38;2;255;210;63m┃[0m   run.                                                                                                              [1m[38;2;255;210;63m┃
+[0m[38;2;145;149;157mready                [1m[38;2;255;210;63m┃[0m   ernie · recorded call limits: Each attempt: up to 600 s total; first visible output within 600 s. Before any      [1m[38;2;255;210;63m┃
+[0m[38;2;145;149;157mlightning · FREE     [1m[38;2;255;210;63m┃[0m   response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model          [1m[38;2;255;210;63m┃
+[0m[38;2;145;149;157mready                [1m[38;2;255;210;63m┃[0m   cooldown can add up to 180 s per attempt.                                                                         [1m[38;2;255;210;63m┃
+[0m[38;2;145;149;157mgemma · FREE         [1m[38;2;255;210;63m┃[0m   super · recorded call limits: Each attempt: up to 600 s total; first visible output within 600 s. Before any      [1m[38;2;255;210;63m┃
+[0m[38;2;145;149;157mready                [1m[38;2;255;210;63m┃[0m   response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model          [1m[38;2;255;210;63m┃
+[0m[38;2;145;149;157mparticle · FREE      [1m[38;2;255;210;63m┃[0m   cooldown can add up to 180 s per attempt.                                                                         [1m[38;2;255;210;63m┃
+[0m[38;2;145;149;157mready                [1m[38;2;255;210;63m┃[0m   ultra · recorded call limits: Each attempt: up to 600 s total; first visible output within 600 s. Before any      [1m[38;2;255;210;63m┃
+[0m[38;2;145;149;157mflint · FREE         [1m[38;2;255;210;63m┃[0m   response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model          [1m[38;2;255;210;63m┃
+[0m[38;2;145;149;157mready                [1m[38;2;255;210;63m┃[0m   cooldown can add up to 180 s per attempt.                                                                         [1m[38;2;255;210;63m┃
+[0m[38;2;145;149;157mnano · FREE          [1m[38;2;255;210;63m┃[0m   judge · recorded call limits: Each attempt: up to 120 s total; first visible output within 120 s. Before any      [1m[38;2;255;210;63m┃
+[0m[38;2;145;149;157mready                [1m[38;2;255;210;63m┃[0m   response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.                [1m[38;2;255;210;63m┃
+[0m[38;2;145;149;157mgemma_26b · FREE     [1m[38;2;255;210;63m┃[0m   Esc: close · Ctrl+C: exit                                                                                         [1m[38;2;255;210;63m┃
+[0m[38;2;145;149;157mready                [1m[38;2;255;210;63m┃[0m                                                                                                                     [1m[38;2;255;210;63m┃
+[0m[38;2;145;149;157m                     [1m[38;2;255;210;63m┃[0m                                                                                                                     [1m[38;2;255;210;63m┃
+[0m[38;2;145;149;157m                     [1m[38;2;255;210;63m┃[0m                                                                                                                     [1m[38;2;255;210;63m┃
+[0m[38;2;145;149;157m                     [1m[38;2;255;210;63m┃[0m                                                                                                                     [1m[38;2;255;210;63m┃
+[0m[38;2;145;149;157m                     [1m[38;2;255;210;63m┃[0m                                                                                                                     [1m[38;2;255;210;63m┃
+[0m[38;2;145;149;157m                     [1m[38;2;255;210;63m┃[0m                                                                                                                     [1m[38;2;255;210;63m┃
+[0m[38;2;145;149;157m                     [1m[38;2;255;210;63m┃[0m                                                                                                                     [1m[38;2;255;210;63m┃
+[0m[38;2;145;149;157m                     [1m[38;2;255;210;63m┃[0m                                                                                                                     [1m[38;2;255;210;63m┃
+[0m[38;2;145;149;157m                     [1m[38;2;255;210;63m┃[0m                                                                                                                     [1m[38;2;255;210;63m┃
+[0m[38;2;145;149;157m                     [1m[38;2;255;210;63m┃[0m                                                                                                                     [1m[38;2;255;210;63m┃
+[0m[38;2;145;149;157m                     [1m[38;2;255;210;63m┃[0m                                                                                                                     [1m[38;2;255;210;63m┃
+[0m[38;2;145;149;157m                     [1m[38;2;255;210;63m┃[0m                                                                                                                     [1m[38;2;255;210;63m┃
+[0m[38;2;145;149;157m                     [1m[38;2;255;210;63m┃[0m                                                                                                                     [1m[38;2;255;210;63m┃
+[0m[38;2;145;149;157m                     [1m[38;2;255;210;63m┃[0m                                                                                                                     [1m[38;2;255;210;63m┃
+[0m[38;2;145;149;157m                     [1m[38;2;255;210;63m┃[0m                                                                                                                     [1m[38;2;255;210;63m┃
+[0m[38;2;145;149;157m                     [1m[38;2;255;210;63m┃[0m                                                                                                                     [1m[38;2;255;210;63m┃
+[0m[38;2;145;149;157m                     [1m[38;2;255;210;63m┃[0m                                                                                                                     [1m[38;2;255;210;63m┃
+[0m[38;2;145;149;157m                     [1m[38;2;255;210;63m┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+[0m[38;2;145;149;157mVoting: 0/3 in · this vote 0:00 / 2 min · /stop cancels
 Cost unknown · Esc dismiss · F7: reserves and pending calls · F7 details · Esc close
-[1m[38;2;255;210;63m─ Input · To squad [0;2m─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 > @all your question…  ·  F1 help
-[38;2;145;149;157mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

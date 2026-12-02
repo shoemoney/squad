@@ -10,8 +10,8 @@ with tempfile.TemporaryDirectory(prefix='round6-r2-evidence-') as temp:
   for size in ('80x24','140x42'):
    c.bootstrap(size,'dark');c.send('Escape');c.provider.mode='slow-votes'
    c.send(literal='@ernie @super @ultra $tournament Compare designs @peers');c.send('Enter')
-   c.wait(lambda t:'Voting:' in t,timeout=80);c.shot('voting',stable=False)
-   c.send('F7');c.shot('details-top',stable=False);c.send('End');c.shot('details-end',stable=False)
+   c.wait(lambda t:'Voting:' in t and '/ 2 min' in t,timeout=80);c.shot('voting',stable=False)
+   c.send('F7');c.wait(lambda t:'PgUp/PgDn Home/End' in t,stable=True);c.shot('details-top');c.send('End');c.wait(lambda t:'Esc: close' in t,stable=True);c.shot('details-end')
    for cause in ('401','504','drop'):
     c.bootstrap(size,'dark');c.send('Escape');c.provider.mode='cause-'+cause
     c.send(literal='@ernie @super @ultra $tournament Compare designs @peers');c.send('Enter')

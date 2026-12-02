@@ -35,7 +35,7 @@ ready                ┃                                                        
                      ┃                                                                                                                     ┃
                      ┃                                                                                                                     ┃
                      ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-Voting: 1/3 in · this vote 0:01 / 2 min · /stop cancels
+Voting: 0/3 in · this vote 0:01 / 2 min · /stop cancels
 Cost unknown · Esc dismiss · F7: reserves and pending calls · F7 details · Esc close
 ─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 > @all your question…  ·  F1 help
