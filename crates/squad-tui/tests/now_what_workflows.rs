@@ -160,13 +160,18 @@ async fn accept_menu_request(app: &mut App, room: &RoomHandle, request: Request)
     );
     app.acknowledge(result);
 }
-async fn select(app: &mut App, room: &RoomHandle, letter: char) {
+async fn select(app: &mut App, room: &RoomHandle, letter: char) -> EventId {
     key(app, letter);
     if app.now_what.confirmation.is_some() {
         key(app, 'y');
     }
     let request = app.pending.take().expect("menu action queues request");
+    let Request::FollowupStart { request_id, .. } = &request else {
+        panic!("saved-reference follow-up");
+    };
+    let request_id = *request_id;
     accept_menu_request(app, room, request).await;
+    request_id
 }
 #[tokio::test]
 async fn offline_each_menu_option_chains_saves_and_uses_fresh_provider_context() {
@@ -230,7 +235,9 @@ async fn offline_each_menu_option_chains_saves_and_uses_fresh_provider_context()
             .path
             .ends_with("marketplace-plan-patched.md")
     );
+    let mut grilled = None;
     for (letter, suffix) in [
+        ('g', "grilled"),
         ('f', "forged"),
         ('w', "prd"),
         ('a', "chat"),
@@ -239,7 +246,7 @@ async fn offline_each_menu_option_chains_saves_and_uses_fresh_provider_context()
     ] {
         app.now_what.result = Some(initial.clone());
         app.rebuild_now_what();
-        select(&mut app, &room, letter).await;
+        let request_id = select(&mut app, &room, letter).await;
         settle(&mut app, &room).await;
         save(&mut app, &room, root.path()).await;
         let result = app.now_what.result.as_ref().unwrap();
@@ -263,9 +270,39 @@ async fn offline_each_menu_option_chains_saves_and_uses_fresh_provider_context()
                 .unwrap()
                 .to_string_lossy()
                 .ends_with(suffix),
-            "{result:?}"
+            "{letter}: expected {suffix}; kind={:?}, action={:?}, path={:?}",
+            result.kind,
+            result.action,
+            result.saved.as_ref().map(|saved| &saved.path)
         );
+        if letter == 'g' {
+            assert_eq!(
+                result.id.to_string(),
+                request_id.to_string(),
+                "Grill retains its admission identity for resume"
+            );
+            grilled = Some(result.clone());
+        }
+        if letter == 'w' {
+            let request_id = select(&mut app, &room, 'g').await;
+            settle(&mut app, &room).await;
+            save(&mut app, &room, root.path()).await;
+            let grilled_prd = app.now_what.result.as_ref().unwrap();
+            assert_eq!(grilled_prd.action, Some(Action::Grill));
+            assert_eq!(grilled_prd.id.to_string(), request_id.to_string());
+        }
     }
+    // Keep the original filename checks intact. This extra PRD follows the
+    // one-per-action pass, where collision numbering is expected.
+    app.now_what.result = grilled;
+    app.rebuild_now_what();
+    select(&mut app, &room, 'w').await;
+    settle(&mut app, &room).await;
+    save(&mut app, &room, root.path()).await;
+    assert_eq!(
+        app.now_what.result.as_ref().unwrap().action,
+        Some(Action::Prd)
+    );
     for request in &server.chat_bodies()[before..] {
         assert!(
             !request["messages"]
@@ -1013,4 +1050,120 @@ async fn cancelled_rematch_keeps_original_final_entries_for_forge() {
         "cancel starts no provider work"
     );
     room.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn standalone_scripted_results_can_rematch_and_write_prd_from_canonical_setup() {
+    for (kind, command, marker) in [
+        (
+            ContestKind::Forge,
+            "@all $forge STANDALONE_FORGE_GOAL build an offline marketplace -- NATIVE_CONSTRAINT no cloud",
+            "STANDALONE_FORGE_GOAL",
+        ),
+        (
+            ContestKind::Forecast,
+            "@all $forecast STANDALONE_FORECAST_GOAL Will the project launch by 2027-12-31?",
+            "STANDALONE_FORECAST_GOAL",
+        ),
+        (
+            ContestKind::Decide,
+            "@all $decide STANDALONE_DECIDE_GOAL Choose a database",
+            "STANDALONE_DECIDE_GOAL",
+        ),
+        (
+            ContestKind::Rank,
+            "@all $rank STANDALONE_RANK_GOAL prioritize user impact\n--\nRepair data loss\nImprove search\nRefresh icons",
+            "STANDALONE_RANK_GOAL",
+        ),
+        (
+            ContestKind::Readback,
+            "@all $readback STANDALONE_READBACK_GOAL The service stores records and returns an error on failure.",
+            "STANDALONE_READBACK_GOAL",
+        ),
+        (
+            ContestKind::Negotiate,
+            "@all $negotiate STANDALONE_NEGOTIATE_GOAL Reliable delivery -- Supplier needs cash",
+            "STANDALONE_NEGOTIATE_GOAL",
+        ),
+    ] {
+        let root = tempfile::tempdir().unwrap();
+        let server = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+        let room = open(root.path(), &server).await;
+        let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+        send(
+            &mut app,
+            &room,
+            "@all EARLIER_PRIVATE_NATIVE_TURN do not copy this conversation",
+        )
+        .await;
+        settle(&mut app, &room).await;
+        send(&mut app, &room, command).await;
+        settle(&mut app, &room).await;
+        save(&mut app, &room, root.path()).await;
+        let result = app.now_what.result.as_ref().unwrap();
+        assert_eq!(result.kind, kind);
+        let (source, original) = app.followup_preview(result, Action::Prd).unwrap();
+        let question = app
+            .session
+            .snapshot
+            .events
+            .iter()
+            .find(|e| e.base.id == source.question)
+            .unwrap();
+        assert!(
+            stored_script_setup(&question.content).is_some(),
+            "{kind:?}: use the canonical script admission"
+        );
+        assert!(
+            original.question.contains(marker),
+            "{kind:?}: original goal"
+        );
+        assert!(
+            !original.plan.is_empty(),
+            "{kind:?}: include the actual saved result"
+        );
+        if kind == ContestKind::Forge {
+            assert!(original.question.contains("NATIVE_CONSTRAINT no cloud"));
+        }
+        if kind == ContestKind::Rank {
+            for item in ["Repair data loss", "Improve search", "Refresh icons"] {
+                assert!(original.question.contains(item));
+            }
+        }
+        // Native scripts need no ordinary UserMessage; their rematch restores
+        // owned task fields from setup, with the original cohort and no paste.
+        select(&mut app, &room, 'r').await;
+        settle(&mut app, &room).await;
+        save(&mut app, &room, root.path()).await;
+        let (source, after) = app
+            .followup_preview(app.now_what.result.as_ref().unwrap(), Action::Prd)
+            .unwrap();
+        assert_eq!(
+            after.question, original.question,
+            "{kind:?}: retain original fields across rematch"
+        );
+        assert_eq!(source.participants.len(), 4);
+        let before = server.chat_bodies().len();
+        select(&mut app, &room, 'w').await;
+        settle(&mut app, &room).await;
+        save(&mut app, &room, root.path()).await;
+        let bodies = server.chat_bodies();
+        assert!(bodies.len() > before);
+        let request = bodies[before]["messages"].to_string();
+        assert!(
+            request.contains(marker),
+            "{kind:?}: goal reaches PRD provider"
+        );
+        assert!(!request.contains("EARLIER_PRIVATE_NATIVE_TURN"));
+        assert!(
+            app.now_what
+                .menu
+                .as_ref()
+                .unwrap()
+                .options
+                .iter()
+                .any(|o| o.action == Action::Prd)
+        );
+        room.shutdown().await.unwrap();
+    }
 }

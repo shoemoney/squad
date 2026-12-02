@@ -617,6 +617,15 @@ def guided_matrix(c, size, theme):
     c.shot('24-expert-prd-result')
     c.send('C-g'); c.wait(lambda t: 'Revise the PRD' in t and 'Finish' in t, stable=True)
     c.shot('24-guided-prd-result')
+    c.send('g'); c.wait(lambda t: 'Using:' in t and 'Continue to admission' in t, stable=True)
+    c.send('y'); c.wait(lambda t: 'Now what?' in t and '-grilled.md' in t, timeout=90, stable=True)
+    c.shot('26-guided-grill-result')
+    c.send('C-g'); c.wait(lambda t: '[w]rite PRD' in t and 'Saved ·' in t, stable=True)
+    c.shot('26-expert-grill-result')
+    c.send('C-g'); c.wait(lambda t: 'Now what?' in t and '-grilled.md' in t, stable=True)
+    c.send('w'); c.wait(lambda t: 'Using:' in t and 'Continue to admission' in t, stable=True)
+    c.shot('26-grill-prd-confirmation')
+    c.send('Escape'); c.wait(lambda t: 'Now what?' in t and '-grilled.md' in t, stable=True)
     c.send('q'); c.wait(lambda t: 'Switch to expert mode?' in t, stable=True)
     c.send('n'); c.wait(lambda t: 'What are you here to do?' in t, stable=True)
 def large_plan_matrix(c, size, theme):
@@ -645,6 +654,25 @@ def large_plan_matrix(c, size, theme):
         c.send('q')
     finally:
         c.provider.fixture('wizard-paid')
+
+def standalone_forge_matrix(c, size, theme):
+    """A native script has a saved setup, not necessarily a UserMessage root."""
+    c.bootstrap(size, theme)
+    c.wait(lambda t: 'What are you here to do?' in t)
+    c.send('Escape'); c.wait(lambda t: 'What are you here to do?' not in t, stable=True)
+    c.send(literal='@all $forge Design a bounded offline marketplace -- Keep all data local')
+    c.send('Enter')
+    c.wait(lambda t: 'Now what?' in t and 'Saved to' in t and 'forge' in t.lower(), timeout=90, stable=True)
+    c.shot('26-standalone-forge-result')
+    state = c.state
+    c.stop_window()
+    c.launch(size, theme, state=state, flags=['-r'])
+    c.wait(lambda t: 'Now what?' in t and 'Saved to' in t and 'forge' in t.lower(), timeout=90, stable=True)
+    c.send('w'); c.wait(lambda t: 'Using:' in t and 'Continue to admission' in t, stable=True)
+    c.shot('26-standalone-forge-prd-confirmation')
+    c.send('y'); c.wait(lambda t: 'PRD saved:' in t, timeout=90, stable=True)
+    c.shot('26-standalone-forge-prd')
+    c.send('q')
 
 def contest_wording(c, size, theme):
     state = c.bootstrap(size, theme)
@@ -734,7 +762,10 @@ def matrix(c, size, theme, full):
             done = completed_debate(screen)
             done = done and ('Free models' in screen or 'free' in screen.lower())
             c.shot('15-frame-05-default-debate', done, '' if done else 'Default debate stopped without a successful verdict; see the captured screen. No setting changed or workaround applied.')
-            if done: now_what_captures(c)
+            if done:
+                c.wait(lambda t: 'Now what?' in t and 'Saved to' in t, timeout=90, stable=True)
+                c.shot('26-debate-now-what')
+                now_what_captures(c)
         except TimeoutError:
             c.shot('15-frame-05-default-debate', False, 'No verdict within 55 seconds; terminal screen preserved.')
     except TimeoutError:
@@ -1038,6 +1069,7 @@ def main():
                     for theme in ('dark', 'light', 'mono'):
                         guided_matrix(c, size, theme)
                         large_plan_matrix(c, size, theme)
+                        standalone_forge_matrix(c, size, theme)
             if not args.quick and not args.guided_only and not args.contest_only and not args.large_only and not args.themes: measurements(c, args.repeats)
         finally:
             c.flush()

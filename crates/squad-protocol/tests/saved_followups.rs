@@ -109,3 +109,43 @@ fn reports_include_fixed_surviving_and_accepted_rationales_without_other_history
             .contains("unavailable")
     );
 }
+
+#[test]
+fn scripted_question_uses_only_explicit_task_fields() {
+    let setup = ContestSetup {
+        contest_id: ContestId::new(),
+        kind: ContestKind::Forecast,
+        script_version: "forecast-v1".parse().unwrap(),
+        participants: vec!["member0".parse().unwrap(), "member1".parse().unwrap()],
+        source_event_ids: vec![],
+        settings: serde_json::json!({
+            "question":"Will the offline marketplace ship?",
+            "background":"The human supplied this deadline.",
+            "models":{"member0":"PRIVATE_MODEL_BINDING"},
+            "prompts":{"system":"PRIVATE_FROZEN_PROMPT"},
+            "redactionTokens":["PRIVATE_PERSONA"],
+        }),
+    };
+    let payload = EnvelopePayload::ForecastSetup(setup);
+    let question = stored_question(&payload).unwrap();
+    assert_eq!(
+        question,
+        "Will the offline marketplace ship?\n\nBackground:\nThe human supplied this deadline."
+    );
+    assert!(!question.contains("PRIVATE_"));
+    assert!(stored_script_setup(&payload).is_some());
+}
+
+#[test]
+fn detailed_typed_report_remains_available_when_it_has_no_markdown_body() {
+    let data = serde_json::json!({"probabilityPct":55,"resolutionCriteria":"A working release","openRisks":["capacity"]});
+    let mut payload = report(data.clone());
+    if let EnvelopePayload::ContestArtifact(artifact) = &mut payload {
+        artifact.kind = Some(ContestKind::Forecast);
+        artifact.artifact_kind = "forecast.report".parse().unwrap();
+    }
+    assert_eq!(
+        serde_json::from_str::<serde_json::Value>(&stored_plan(&payload).unwrap()).unwrap(),
+        data
+    );
+}

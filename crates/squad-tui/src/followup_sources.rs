@@ -16,12 +16,14 @@ pub struct ChainReferences {
 fn belongs(e: &EnvelopePayload, id: ContestId) -> bool {
     match e {
         EnvelopePayload::UserMessage(m) => {
-            m.contest_id == Some(id) || m.debate_id.is_some_and(|d| d.to_string() == id.to_string())
+            m.contest_id == Some(id)
+                || m.debate_id.is_some_and(|d| d.to_string() == id.to_string())
+                || m.case_id.is_some_and(|c| c.to_string() == id.to_string())
         }
         EnvelopePayload::BassAckwardsPrdSetup(s) => s.contest_id == id,
         EnvelopePayload::TournamentSetup(s) => s.contest_id == id,
         EnvelopePayload::DebateSetup(s) => s.debate_id.to_string() == id.to_string(),
-        _ => false,
+        payload => stored_script_setup(payload).is_some_and(|setup| setup.contest_id == id),
     }
 }
 impl App {

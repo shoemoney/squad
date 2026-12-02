@@ -153,6 +153,11 @@ pub fn stored_plan(payload: &EnvelopePayload) -> Option<String> {
                 .or_else(|| data.get("finalPlan"))
                 .and_then(|v| v.as_str())
                 .map(str::to_owned)
+                .or_else(|| {
+                    data.as_object()
+                        .filter(|map| !map.is_empty())
+                        .and_then(|_| serde_json::to_string_pretty(data).ok())
+                })
         }
         EnvelopePayload::ContestReport(r) => {
             let data = &r.data;
@@ -170,6 +175,71 @@ pub fn stored_plan(payload: &EnvelopePayload) -> Option<String> {
         EnvelopePayload::ProbeReport(r) => Some(serde_json::to_string(r).ok()?),
         _ => None,
     }
+}
+/// Canonical scripted admissions can be persisted without a UserMessage.
+pub fn stored_script_setup(payload: &EnvelopePayload) -> Option<&ContestSetup> {
+    match payload {
+        EnvelopePayload::ForgeSetup(s)
+        | EnvelopePayload::ForecastSetup(s)
+        | EnvelopePayload::DecideSetup(s)
+        | EnvelopePayload::RankSetup(s)
+        | EnvelopePayload::ReadbackSetup(s)
+        | EnvelopePayload::NegotiateSetup(s)
+        | EnvelopePayload::BassAckwardsPrdSetup(s) => Some(s),
+        _ => None,
+    }
+}
+fn script_question(setup: &ContestSetup) -> Option<String> {
+    let fields: &[(&str, &str)] = match setup.kind {
+        ContestKind::Forge => &[("brief", ""), ("constraints", "Constraints")],
+        ContestKind::Forecast => &[("question", ""), ("background", "Background")],
+        ContestKind::Decide => &[("decision", ""), ("options", "Options")],
+        ContestKind::Rank => &[("criterion", ""), ("items", "Items")],
+        ContestKind::Readback => &[("spec", "")],
+        ContestKind::Negotiate => &[("ourSide", ""), ("counterpart", "Counterpart")],
+        _ => return None,
+    };
+    let mut question = setup.settings.get(fields[0].0)?.as_str()?.to_owned();
+    if question.trim().is_empty() {
+        return None;
+    }
+    // Only explicit task fields cross into fresh context. Frozen prompts, model
+    // bindings, personas and redaction metadata are intentionally excluded.
+    for (key, label) in &fields[1..] {
+        let Some(value) = setup.settings.get(*key) else {
+            continue;
+        };
+        let text = if let Some(text) = value.as_str() {
+            text.to_owned()
+        } else if let Some(items) = value.as_array() {
+            items
+                .iter()
+                .filter_map(|item| {
+                    let text = item
+                        .as_str()
+                        .or_else(|| item.get("text").and_then(|v| v.as_str()))
+                        .or_else(|| item.get("name").and_then(|v| v.as_str()))?;
+                    Some(
+                        match item
+                            .get("description")
+                            .and_then(|v| v.as_str())
+                            .filter(|s| !s.is_empty())
+                        {
+                            Some(description) => format!("{text}: {description}"),
+                            None => text.to_owned(),
+                        },
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join("\n")
+        } else {
+            continue;
+        };
+        if !text.trim().is_empty() {
+            question.push_str(&format!("\n\n{label}:\n{text}"));
+        }
+    }
+    Some(question)
 }
 pub fn stored_question(payload: &EnvelopePayload) -> Option<String> {
     match payload {
@@ -195,7 +265,7 @@ pub fn stored_question(payload: &EnvelopePayload) -> Option<String> {
         }
         EnvelopePayload::TournamentSetup(s) => Some(s.prompt.clone()),
         EnvelopePayload::DebateSetup(s) => Some(s.topic_text.clone()),
-        _ => None,
+        payload => stored_script_setup(payload).and_then(script_question),
     }
 }
 pub fn stored_findings(payload: &EnvelopePayload) -> Option<String> {

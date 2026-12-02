@@ -149,7 +149,7 @@ fn empty_room_teaches_live_roster_and_clear_and_resume() {
     let s = screen(&mut a);
     assert!(s.contains("Ask one: @alice"));
     assert!(s.contains("@all your question"));
-    assert!(s.contains("type $ to see 18 modes"));
+    assert!(s.contains("type $ to see 19 modes"));
     feed(
         &mut a,
         EnvelopePayload::RoomCleared(RoomCleared {

@@ -47,7 +47,7 @@ impl Palette {
         let mut entries = Vec::new();
         for (i, binding) in BINDINGS.iter().enumerate() {
             if binding.context.is_some_and(|c| c != context)
-                || matches!(binding.action, Action::Palette | Action::MenuChoice)
+                || matches!(binding.action, Action::Palette)
             {
                 continue;
             }

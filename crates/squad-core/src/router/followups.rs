@@ -158,7 +158,7 @@ pub fn resolve(
             input,
             parsed: None,
             grill: Some(GrillSetup {
-                contest_id: ContestId::new(),
+                contest_id: id.to_string().parse().expect("same UUID"),
                 leader: leader.clone(),
                 grillers: source
                     .participants
@@ -179,31 +179,117 @@ pub fn resolve(
         });
     }
     if source.mode == FollowupMode::RepeatOriginal {
-        if let Some(EnvelopePayload::BassAckwardsPrdSetup(setup)) = payloads.get(&source.question) {
+        if let Some(setup) = payloads.get(&source.question).and_then(stored_script_setup) {
+            let stub = if setup.kind == ContestKind::Rank {
+                "saved-goal\n--\none\ntwo\nthree"
+            } else {
+                "saved-goal"
+            };
             let mut parsed = parse(
-                &format!("{selectors} $bass_ackwards_prd saved-goal"),
+                &format!("{selectors} ${} {stub}", setup.kind.as_str()),
                 &Default::default(),
                 &ctx,
             )
             .map_err(|e| StoreError::DomainOwned(e.code, e.message))?;
-            if let ParsedInput::BassAckwardsPrd {
-                end_result, today, ..
-            } = &mut parsed
-            {
-                *end_result = setup
+            let missing = || {
+                StoreError::Domain(
+                    ErrorCode::INVALID_REFERENCE,
+                    "The original task fields are unavailable. Choose another saved result or leave",
+                )
+            };
+            let required = |key: &str| {
+                setup
                     .settings
-                    .get("endResult")
+                    .get(key)
                     .and_then(|v| v.as_str())
-                    .ok_or(StoreError::Domain(
-                        ErrorCode::INVALID_REFERENCE,
-                        "The original PRD goal is unavailable",
-                    ))?
-                    .to_owned();
-                *today = setup
+                    .map(str::to_owned)
+                    .ok_or_else(missing)
+            };
+            let optional = |key: &str| {
+                setup
                     .settings
-                    .get("today")
+                    .get(key)
                     .and_then(|v| v.as_str())
-                    .map(str::to_owned);
+                    .filter(|s| !s.trim().is_empty())
+                    .map(str::to_owned)
+            };
+            let rounds = || {
+                setup
+                    .settings
+                    .get("rounds")
+                    .and_then(|v| v.as_u64())
+                    .and_then(|n| u8::try_from(n).ok())
+                    .ok_or_else(missing)
+            };
+            let list = |key: &str, field: &str| -> Result<Vec<String>> {
+                setup
+                    .settings
+                    .get(key)
+                    .and_then(|v| v.as_array())
+                    .ok_or_else(missing)?
+                    .iter()
+                    .map(|v| {
+                        v.as_str()
+                            .or_else(|| v.get(field).and_then(|v| v.as_str()))
+                            .map(str::to_owned)
+                            .ok_or_else(missing)
+                    })
+                    .collect()
+            };
+            match &mut parsed {
+                ParsedInput::BassAckwardsPrd {
+                    end_result, today, ..
+                } => {
+                    *end_result = required("endResult")?;
+                    *today = optional("today");
+                }
+                ParsedInput::Forge {
+                    brief, constraints, ..
+                } => {
+                    *brief = required("brief")?;
+                    *constraints = optional("constraints");
+                }
+                ParsedInput::Forecast {
+                    question,
+                    background,
+                    ..
+                } => {
+                    *question = required("question")?;
+                    *background = optional("background");
+                }
+                ParsedInput::Decide {
+                    decision, options, ..
+                } => {
+                    *decision = required("decision")?;
+                    *options = list("options", "name")?;
+                }
+                ParsedInput::Rank {
+                    criterion, items, ..
+                } => {
+                    *criterion = required("criterion")?;
+                    *items = list("items", "text")?;
+                }
+                ParsedInput::Readback {
+                    source,
+                    rounds: count,
+                    ..
+                } => {
+                    *source = parser::PlanSource::Pasted {
+                        text: required("spec")?,
+                    };
+                    *count = rounds()?;
+                }
+                ParsedInput::Negotiate {
+                    our_side,
+                    counterpart,
+                    rounds: count,
+                    ..
+                } => {
+                    *our_side = required("ourSide")?;
+                    *counterpart = optional("counterpart");
+                    *count = rounds()?;
+                }
+                _ => return Err(missing()),
             }
             return Ok(Resolved {
                 input,
