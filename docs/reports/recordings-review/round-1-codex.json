@@ -1,0 +1,295 @@
+{
+  "commit": "300c675d15d1ed3f98594ec205116f72c9e92bb7",
+  "method": "Reviewed checkout 300c675d15d1ed3f98594ec205116f72c9e92bb7 without running Squad, recording, or building. Read captions.md, all eight .tape files, round-1 index.md, build.json, each measure.json and credential-scan.json, chain edits.json, and product-bugs.md; prior bug claims were leads rather than automatic findings. Opened all eight contact.png sheets. Opened consecutive-frame strips: hero elimination and champion-next-step; chain patch-start, nancy-start, prd-start and saved-prd; expert follow-up-strip and guided-restored; guided-start contest-started; first-run free-scan; failure cause-and-options; mcp progress; themes dracula. Opened full-size chain patch-start and MCP result frames. Used ImageMagick convert -resize 880x and -resize 420x on one full-size key frame per clip: chain saved-prd, expert follow-up-strip, failure cause-and-options, first-run picker, guided-start participants, hero champion-next-step, mcp result, themes kept-theme. Opened every scaled image and attempted to read key lines and controls without enlarging it; findings distinguish reading with attention from comfortable single-view reading. Decoded a corresponding frame from each actual optimized GIF with Pillow and opened each at 880 px to check that lossless screenshots were representative; additionally decoded and opened themes GIF at 6.3 s to confirm the partial redraw. Temporary inspection derivatives were kept outside the repository. Used contacts for overall chronology, strips for 100 ms transitions, and measured duration/frame counts plus tape timing for pacing. Independently checked all GIF counts/durations with Pillow, all MP4 counts/durations with ffprobe, and every available credential-scan SHA256 against its file; all matched. Honest=10 means nothing material left within this evidence: the permanent offline fixture / Squad v0.8.0 strip, captions and tapes agree, the chain cuts are labelled, no secret was visible in inspected images, and supplied scans report zero matches. This is not independent proof of the build or provider runtime. Each finding states the affected criteria, observable deficiency, reader impact and concrete change; no runtime bug is inferred solely from a capture artifact. Overall scores are per-criterion medians across all eight clips. Hero is best because it visibly progresses through voting and elimination to a champion; MCP is weakest because prompt/typing consumes so much of the clip and findings are reduced to a count.",
+  "clips": {
+    "chain": {
+      "story": 7,
+      "legible": 7,
+      "pacing": 6,
+      "polish": 7,
+      "honest": 10,
+      "want": 5
+    },
+    "expert": {
+      "story": 8,
+      "legible": 6,
+      "pacing": 7,
+      "polish": 6,
+      "honest": 10,
+      "want": 6
+    },
+    "failure": {
+      "story": 10,
+      "legible": 8,
+      "pacing": 7,
+      "polish": 8,
+      "honest": 10,
+      "want": 7
+    },
+    "first-run": {
+      "story": 8,
+      "legible": 7,
+      "pacing": 6,
+      "polish": 8,
+      "honest": 10,
+      "want": 7
+    },
+    "guided-start": {
+      "story": 9,
+      "legible": 7,
+      "pacing": 7,
+      "polish": 8,
+      "honest": 10,
+      "want": 6
+    },
+    "hero": {
+      "story": 10,
+      "legible": 7,
+      "pacing": 8,
+      "polish": 8,
+      "honest": 10,
+      "want": 8
+    },
+    "mcp": {
+      "story": 9,
+      "legible": 7,
+      "pacing": 5,
+      "polish": 6,
+      "honest": 10,
+      "want": 6
+    },
+    "themes": {
+      "story": 10,
+      "legible": 8,
+      "pacing": 10,
+      "polish": 6,
+      "honest": 10,
+      "want": 7
+    }
+  },
+  "overall_per_criterion": {
+    "story": 9.0,
+    "legible": 7.0,
+    "pacing": 7.0,
+    "polish": 7.5,
+    "honest": 10.0,
+    "want": 6.5
+  },
+  "findings": [
+    {
+      "clip": "hero",
+      "evidence": "docs/reports/recordings-evidence/round-1/hero/frames/champion-next-step.png at 11.8 s; strip-champion-next-step.png at 11.8–12.7 s; scaled to 880 and 420 px",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Legible: at 880 px I can read the champion, saved filename and Blow it up recommendation. At 420 px I can decipher the champion sentence, but the nine-option menu, shortcut hints and fixture/version strip require close inspection; they do not read comfortably in one pass.",
+      "why": "A phone reader has to locate and read the next-step payoff among many equally small lines.",
+      "change": "Re-record with fewer terminal columns and a larger font; compose the final view around champion plus the recommended action. Keep fixture/version text readable at 420 px and provide a full-size link."
+    },
+    {
+      "clip": "hero",
+      "evidence": "docs/reports/recordings-evidence/round-1/hero/strip-elimination.png at 6.7–7.6 s; contact.png at 4–10 s; strip-champion-next-step.png at 11.8–12.7 s",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Pacing and want: much of the middle is ballot counters/waiting; all three first-round scores are 8.0/10 and the elimination is a judge tie-break. The final dense menu has only the last few seconds of a 13.2 s clip.",
+      "why": "The tournament completes clearly, but readers see counting rather than why one idea wins, and have little time to absorb the next action.",
+      "change": "Use an explicitly synthetic fixture with short substantive proposals, unequal defensible scores and a concise reason for elimination. Hold champion plus its recommended next step for at least three readable seconds; label any removed wait with its measured duration."
+    },
+    {
+      "clip": "hero",
+      "evidence": "docs/reports/recordings-evidence/round-1/hero/frames/champion-next-step.png at 11.8 s",
+      "kind": "product",
+      "severity": "cosmetic",
+      "what": "Polish: guided result descriptions are ellipsized at the right edge, including Patch the holes and/or Write the PRD. The labels remain readable at 880 px, but the explanatory sentences cannot be read in full even at source size.",
+      "why": "The end frame looks crowded and cuts off the explanation of what a reader can do next.",
+      "change": "Product change: shorten these menu descriptions or wrap them deliberately within each option, with a selected-option detail area; then re-record at the same width."
+    },
+    {
+      "clip": "chain",
+      "evidence": "docs/reports/recordings-evidence/round-1/chain/frames/champion.png at 0.0 s",
+      "kind": "product",
+      "severity": "cosmetic",
+      "what": "Polish: guided result descriptions are ellipsized at the right edge, including Patch the holes and/or Write the PRD. The labels remain readable at 880 px, but the explanatory sentences cannot be read in full even at source size.",
+      "why": "The end frame looks crowded and cuts off the explanation of what a reader can do next.",
+      "change": "Product change: shorten these menu descriptions or wrap them deliberately within each option, with a selected-option detail area; then re-record at the same width."
+    },
+    {
+      "clip": "expert",
+      "evidence": "docs/reports/recordings-evidence/round-1/expert/frames/guided-restored.png at 11.3 s",
+      "kind": "product",
+      "severity": "cosmetic",
+      "what": "Polish: guided result descriptions are ellipsized at the right edge, including Patch the holes and/or Write the PRD. The labels remain readable at 880 px, but the explanatory sentences cannot be read in full even at source size.",
+      "why": "The end frame looks crowded and cuts off the explanation of what a reader can do next.",
+      "change": "Product change: shorten these menu descriptions or wrap them deliberately within each option, with a selected-option detail area; then re-record at the same width."
+    },
+    {
+      "clip": "chain",
+      "evidence": "docs/reports/recordings-evidence/round-1/chain/frames/saved-prd.png at 13.3 s; strip-saved-prd.png at 13.3–14.2 s; scaled to 880 and 420 px",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Legible: PRD saved, the filename, and 1 finding remains / 2 fixed are readable at 880 px. At 420 px I can decipher PRD saved and the short counter, but the filename, breadcrumb and long option explanations are too fine for effortless single-view reading.",
+      "why": "The saved artifact and remaining-risk warning are the payoff; both compete with a large menu.",
+      "change": "Re-record a narrower, larger-type result view with a prominent saved-PRD line and remaining-finding warning. Preserve the labelled cuts and test the new final frame at 420 px."
+    },
+    {
+      "clip": "chain",
+      "evidence": "docs/reports/recordings-evidence/round-1/chain/contact.png at 3–5 s and 13–15 s; frames/patch-start.png at 5.5 s; frames/saved-prd.png at 13.3 s",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Story and want: the visible champion answer is SOURCE_fixture/member1; admission calls it a one-word plan. The clip cycles through outcome menus and finishes with a filename, without showing the retained finding, the actual fix or any PRD content.",
+      "why": "It proves workflow traversal and saving, but does not let a stranger see the improvement or useful build spec that makes the chain worth trying.",
+      "change": "Re-record using a labelled offline fixture containing a plausible short job-queue plan and concrete critique. Open the retained finding, show the patch that addresses it, and finish by opening a short section of the saved PRD while retaining its unresolved-risk warning."
+    },
+    {
+      "clip": "chain",
+      "evidence": "docs/reports/recordings-evidence/round-1/chain/strip-patch-start.png at 5.5–6.4 s; strip-nancy-start.png at 8.9–9.8 s; strip-prd-start.png at 12.7–13.6 s; edits.json",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Pacing: three admission-to-result jumps and repeated long menus compress four follow-ups into 16 s. The patch and PRD confirmations are visible for well under a second immediately before their cuts. All three cuts ARE visibly labelled (1.9 s, 6.1 s, 6.0 s); missing labels are not the problem.",
+      "why": "A once-through reader can miss which action was confirmed and what changed, even though the edit is disclosed honestly.",
+      "change": "Split this into an attack-to-patch clip and a PRD clip, or allow roughly two seconds to read each confirmation and outcome. Add brief stage labels and retain measured time-cut labels."
+    },
+    {
+      "clip": "expert",
+      "evidence": "docs/reports/recordings-evidence/round-1/expert/frames/follow-up-strip.png at 7.6 s; strip-follow-up-strip.png at 7.6–8.5 s; scaled to 880 and 420 px",
+      "kind": "product",
+      "severity": "hurts",
+      "what": "Legible and polish: compact actions run together as [b]low it up [n]ancy ... and [q]Back to the room wraps to a second line. At 880 px the words can be read but are difficult to scan; at 420 px I can identify the champion line but cannot comfortably scan the compact action strip. Most of this result frame is empty.",
+      "why": "The expert-mode payoff looks less clear than the guided menu it replaces, and the advertised compactness is weakened.",
+      "change": "Product change: use distinct spaced action groups and a responsive compact layout with an intentional separate Back action. Re-record at this width after the layout is fixed; do not hide the wrap by widening the capture and shrinking all text further."
+    },
+    {
+      "clip": "expert",
+      "evidence": "docs/reports/recordings-evidence/round-1/expert/contact.png at 1–4 s and 8–12 s; frames/expert.png at 2.4 s; strip-guided-restored.png at 11.3–12.2 s; expert.tape Ctrl+G steps",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Story, pacing and want: the keystrokes that enable expert mode and restore guidance are invisible; the small status line is the main explanation. The recording spends its middle on a fixture tournament and switches between two result layouts without a prominent cue.",
+      "why": "A stranger can read this as another tournament recording rather than learning the one shortcut and the benefit of toggling modes.",
+      "change": "Re-record with a visible Ctrl+G / Expert mode cue for each toggle. Focus on the same task in guided versus expert layouts, hold each long enough to compare, and retain a concise champion outcome."
+    },
+    {
+      "clip": "guided-start",
+      "evidence": "docs/reports/recordings-evidence/round-1/guided-start/frames/participants.png at 8.1 s; scaled to 880 and 420 px",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Legible and polish: at 880 px I can read Who takes part, the three numbered models and the entered 1 2 3. At 420 px the numbers are identifiable but the participation instructions and cost-admission sentence require close reading. The question and participant panels devote most of the terminal to blank space.",
+      "why": "The crucial numbered-selection affordance is small despite the generous image area.",
+      "change": "Re-record at fewer columns with larger type and fewer rows, keeping the entered participant numbers and the instructions together. Check that the participation sentence can be read at 420 px."
+    },
+    {
+      "clip": "guided-start",
+      "evidence": "docs/reports/recordings-evidence/round-1/guided-start/contact.png at 2–4 s and 10–12 s; strip-contest-started.png at 10.6–11.5 s; guided-start.tape Down/Up steps",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Story, pacing and want: selection moves from tournament to forge and back before proceeding. The ending drifts from the promised contest-start moment into rapidly changing fixture judgements containing SOURCE_fixture/member labels, then loops without a final summary.",
+      "why": "The extra branch and unfinished judging compete with the simple story of starting a tournament; no substantive answer demonstrates the benefit.",
+      "change": "Re-record a direct Build a plan → Tournament → question → numbered participants path. Hold a clean Contest started view with participants visible and a brief explanatory label; use meaningful short fixture answers if results enter the shot. The current caption honestly promises only a start, not a winner."
+    },
+    {
+      "clip": "first-run",
+      "evidence": "docs/reports/recordings-evidence/round-1/first-run/frames/picker.png at 5.8 s; contact.png at 5–12 s; scaled to 880 and 420 px",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Legible: at 880 px I can read FREE answered, unchecked PAID not checked, the free judge and the controls. At 420 px FREE/PAID and checkmarks survive, but individual model descriptions, response times, judge detail and footer are too dense to absorb once.",
+      "why": "The useful promise is working free models without paid selection; the screen asks a phone reader to scan a full catalog to establish it.",
+      "change": "Re-record a tighter picker at larger type, showing a few free answered rows, the unchecked paid section and free judge. Keep the full catalog as an optional full-size still."
+    },
+    {
+      "clip": "first-run",
+      "evidence": "docs/reports/recordings-evidence/round-1/first-run/contact.png at 5–12 s; frames/picker.png at 5.8 s; first-run.tape final Down/Down/Up/Up/Space/Space sequence",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Story, pacing and want: more than half the 12.7 s clip remains in the picker; navigation moves down and back, then deselects and reselects the same row. It ends before Enter saves and opens the room.",
+      "why": "The repeat movement adds little and leaves setup feeling unfinished. The caption accurately describes selection, but the stranger never sees ready-to-use Squad.",
+      "change": "Replace the backtracking with one deliberate roster choice, press Enter Save and open, and end on the ready room with a short Setup complete cue. Retain the masked key and offline-fixture label."
+    },
+    {
+      "clip": "first-run",
+      "evidence": "docs/reports/recordings-evidence/round-1/first-run/frames/picker.png at 5.8 s",
+      "kind": "product",
+      "severity": "cosmetic",
+      "what": "Polish: the picker footer wraps the last ? Help entry onto its own line at this terminal width.",
+      "why": "The final setup screen has an awkward orphan control even though there is room to arrange the actions deliberately.",
+      "change": "Product change: lay out primary and secondary picker controls in intentional rows, then re-record the final screen at the same width."
+    },
+    {
+      "clip": "failure",
+      "evidence": "docs/reports/recordings-evidence/round-1/failure/frames/repair.png at 10.5 s",
+      "kind": "product",
+      "severity": "cosmetic",
+      "what": "Polish: the picker footer wraps the last ? Help entry onto its own line at this terminal width.",
+      "why": "The final setup screen has an awkward orphan control even though there is room to arrange the actions deliberately.",
+      "change": "Product change: lay out primary and secondary picker controls in intentional rows, then re-record the final screen at the same width."
+    },
+    {
+      "clip": "failure",
+      "evidence": "docs/reports/recordings-evidence/round-1/failure/frames/cause-and-options.png at 5.6 s; strip-cause-and-options.png at 5.6–6.5 s; scaled to 880 and 420 px",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Legible: the full rejection sentence, Check key and Esc Quit are clear at 880 px. At 420 px I can still read the red Key rejected sentence with attention, but the key URL, storage note and small bottom controls do not scan easily.",
+      "why": "The recovery choices are far from the error and become harder to discover on a phone.",
+      "change": "Re-record with fewer rows and larger text so the error, replacement-key field and Check key / Quit controls share a compact view. Preserve the entire cause sentence and masked key."
+    },
+    {
+      "clip": "failure",
+      "evidence": "docs/reports/recordings-evidence/round-1/failure/contact.png at 0–4 s, 5–8 s and 11–12 s; failure.tape TypingSpeed 200ms",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Pacing and want: the first roughly four seconds show a largely empty key screen with slowly accumulating password dots, followed by another slow masked entry. The repair is clear, but secret typing consumes attention without showing useful product behavior.",
+      "why": "A README reader waits a third of the clip before the named failure appears; setup friction dominates the demonstration.",
+      "change": "Start with the synthetic key already pasted, show its rejection, then paste the replacement promptly. Hold the rejection and successful answered-model picker instead of animating each masked character; label any actual elapsed-time cut."
+    },
+    {
+      "clip": "mcp",
+      "evidence": "docs/reports/recordings-evidence/round-1/mcp/frames/result.png at 11.6 s; scaled to 880 and 420 px",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Legible and polish: at 880 px RESULT COMPLETE, Findings: 2 and the revised-plan sentence are readable. At 420 px I can decipher the completion/count, but the long plan sentence, tool identifier and UUID filename are very small. The final result occupies only the top quarter of a mostly empty terminal.",
+      "why": "The substantive result gets very little visual space and the machine filename draws as much attention as the plan.",
+      "change": "Re-record with fewer terminal rows/columns and larger type. Show completion, two concise finding summaries and the revised plan in a compact result view, with the actual filename secondary and the fixture/version label retained."
+    },
+    {
+      "clip": "mcp",
+      "evidence": "docs/reports/recordings-evidence/round-1/mcp/contact.png at 0–6 s and 9–12 s; strip-progress.png at 6.3–7.2 s; mcp.tape TypingSpeed 130ms",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Pacing: nearly half the 12.9 s clip is an empty prompt or character-by-character typing of python3 mcp-contest.py --rounds 2. Progress then fills and scrolls the terminal over only a few seconds before the result screen replaces it.",
+      "why": "Readers spend more time watching a wrapper command being typed than understanding MCP progress or the finished analysis.",
+      "change": "Start with the command pasted and ready, execute promptly, keep a concise truthful progress display, and spend the recovered seconds on the result. If shortening a model wait, display its measured time cut."
+    },
+    {
+      "clip": "mcp",
+      "evidence": "docs/reports/recordings-evidence/round-1/mcp/frames/progress.png at 6.3 s; frames/result.png at 11.6 s; contact.png at 9–12 s",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Story and want: the result says Findings: 2 but never displays either finding; only the revised-plan sentence is shown. It finishes at a bare shell prompt beneath a UUID report filename, with no visible command for reading that report.",
+      "why": "The call reaches COMPLETE, but a stranger cannot judge the quality of the attacks or see how to inspect the saved work.",
+      "change": "Update the demonstration client to print two short actual returned findings and a concrete command to open the returned report; record that output and end on one useful report excerpt. This is a demonstration-client change, not evidence that the MCP server lacks those fields."
+    },
+    {
+      "clip": "themes",
+      "evidence": "docs/reports/recordings-evidence/round-1/themes/frames/kept-theme.png at 8.3 s; scaled to 880 and 420 px; contact.png at 10–12 s",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Legible and want: theme names and Enter keep are readable at 880 px; at 420 px I can decipher github-dark but the confirmation/control footer is tiny. Most previews show only a narrow theme-name list on an empty background; only dark variants are previewed.",
+      "why": "Color changes are visible and the selection story completes, but readers cannot see how the themes treat the actual conversation, scores and panels they will use.",
+      "change": "Re-record fewer, more distinct themes including a light option, with representative contest content visible in the preview if supported. Use larger type at phone width and finish on readable Theme github-dark saved confirmation. If background content cannot be previewed, add that capability as a separate product improvement."
+    },
+    {
+      "clip": "themes",
+      "evidence": "docs/reports/recordings-evidence/round-1/themes/strip-dracula.png frame 63 at 6.3 s versus frames 62/64 at 6.2/6.4 s; themes.gif decoded frame 60 at approximately 6.3 s",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Polish: a partial redraw is present in both MP4 evidence and the actual GIF. The upper part has the new everforest background while the lower list still has the prior background, producing a horizontal color seam for one 100 ms frame.",
+      "why": "The theme showcase briefly presents a half-painted screen, precisely where visual polish is the subject.",
+      "change": "Re-record with terminal redraw and capture synchronized so each sampled frame is fully painted. Check every theme transition frame before export. The evidence does not establish whether the underlying cause is app rendering, terminal painting or capture timing; investigate that before assigning a product fix."
+    }
+  ],
+  "best_clip": "hero",
+  "weakest_clip": "mcp",
+  "not_assessed": [
+    "Continuous real-time playback, browser GIF scheduling/loop transitions, physical-phone viewing and network/loading performance. Pacing is assessed from sampled chronology, consecutive encoded frames and measured timing, not claimed as a watched real-time playthrough.",
+    "Every encoded frame outside the named strips; absence of flicker, tearing, secret text or half-drawn frames across the entire recording is not certified. No independent all-frame OCR or credential audit was run; supplied scan results and available file hashes were checked.",
+    "Independent source-to-binary provenance, live provider quality, model identities/performance, actual billed prices, persisted file contents or correctness of the saved PRD. All model answers and failures shown are expressly synthetic.",
+    "Runtime causality of partial redraws, unshown ledger/UUID bugs, or absent proven-model ordering. These are not scored as newly established product defects merely because product-bugs.md lists them."
+  ]
+}
