@@ -11,6 +11,10 @@ from ocr_tools import word_boxes
 probe=len(sys.argv)==3 and sys.argv[1]=='--probe'
 root=Path(sys.argv[2]).parent if probe else Path(sys.argv[1]);out=root/'checks';out.mkdir(exist_ok=True)
 clips=['hero','guided-start','chain','themes','expert','first-run','failure','mcp']
+single_clip=sys.argv[3] if len(sys.argv)==4 and sys.argv[2]=='--clip' else None
+if single_clip:
+ if single_clip not in clips:raise SystemExit('Unknown clip: '+single_clip)
+ clips=[single_clip]
 checks=[]; failures=[]
 def ocr(path): return word_boxes(path)
 def check(path,kind,source_cell=26*.6021):
@@ -48,7 +52,7 @@ for name in clips:
   if not any(p.exists() for p in paths):failures.append(name+': zoom key frame missing: '+moment)
 # Include auxiliary phone derivatives too; no 420 px render is exempt.
 seen={row['image'] for row in checks}
-for p in sorted(root.rglob('*-420.png')):
+for p in sorted((root/single_clip if single_clip else root).rglob('*-420.png')):
  if str(p.relative_to(root)) not in seen:check(p,'auxiliary 420 px render')
 # A visual review can veto an OCR-margin pass when the app itself truncates text.
 layout=root/'checks/layout-findings.json'
@@ -57,6 +61,6 @@ if layout.exists():
 preflight=root/'checks/narrow-preflight.json'
 if preflight.exists() and json.loads(preflight.read_text())['room_blocked']:failures.append('Application rejects both 63- and 66-column rooms (requires 80).')
 result={'pass':not failures,'method':'Original and contrast-normalized Tesseract word-box check with a two-character-cell right margin (source-window bottom: two pixels to exclude cut glyphs); every full-size key frame and every 420 px render. No zoom is exempt. App-level truncation is separately vetoed by visual findings.','no_silent_speed_changes':True,'checks':checks,'failures':failures,'visual_review_required':True}
-(out/'crop-check.json').write_text(json.dumps(result,indent=2)+'\n')
+((root/single_clip if single_clip else out)/'crop-check.json').write_text(json.dumps(result,indent=2)+'\n')
 print(f'Crop check: {len(checks)} images, {len(failures)} failures; '+('PASS' if result['pass'] else 'FAIL'))
 raise SystemExit(0 if result['pass'] else 1)
