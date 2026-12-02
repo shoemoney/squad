@@ -196,9 +196,10 @@ async fn local_day_rollover_shared_totals_and_raised_limit_use_the_configured_me
     };
     assert_eq!(error.code, ErrorCode::DAILY_MAX_REACHED);
     assert!(
-        error.text.as_str().starts_with(
-            "Daily max of $20.00 reached. Raise SQUAD_DAILY_MAX_USD or wait until tomorrow. (Spent $"
-        ),
+        error
+            .text
+            .as_str()
+            .starts_with("This step may cost up to $"),
         "{}",
         error.text.as_str()
     );

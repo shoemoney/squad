@@ -138,9 +138,14 @@ pub fn failed(
         if matches!(failure.provider_status, Some(400 | 404 | 413 | 422)) || failure.code == ErrorCode::CONTEXT_TOO_LARGE {
             failure.retryable = false;
             failure.retry_action = None;
+            if super::failover::try_next(tx, group, id, &work, &failure)? { return Ok(group.accepted(id)); }
             terminal(tx, group, id, &work, failure)?;
             super::tournaments::publish_forfeit(tx, group, id, &work)?;
             super::picks::refresh(tx,group,id)?;
+            return Ok(group.accepted(id));
+        }
+        if (failure.provider_status == Some(429) || failure.code == ErrorCode::PROVIDER_TIMEOUT)
+            && super::failover::try_next(tx, group, id, &work, &failure)? {
             return Ok(group.accepted(id));
         }
         let repair_used: bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM judge_repairs WHERE work_id=?1 UNION ALL SELECT 1 FROM mode_repairs WHERE work_id=?1)",[work_id.to_string()],|r|r.get(0))?;
@@ -211,6 +216,9 @@ pub fn failed(
         }
         if work.contest_id.is_some() && matches!(decision, crate::orchestrator::types::AttemptDecision::Retry { repair: false, .. }) {
             tx.execute("UPDATE work SET status='queued',lease_fence=lease_fence+1,lease_owner=NULL,lease_until=NULL,execution_deadline=CASE WHEN kind LIKE 'probe.%' OR kind LIKE 'grill.%' THEN NULL ELSE execution_deadline END WHERE work_id=?",[work_id.to_string()])?;
+            return Ok(group.accepted(id));
+        }
+        if super::failover::try_next(tx, group, id, &work, &failure)? {
             return Ok(group.accepted(id));
         }
         let stops_contest = failure.code == ErrorCode::DAILY_MAX_REACHED;

@@ -184,30 +184,13 @@ pub fn price(
             } else { e })?;
             // An executor call reserves the same reasoning allowance as its request
             // (visible tokens stay V1), and only when the model reasons.
-            let reasoning = if !reasoning_model
-                && matches!(step.kind, WorkKind::Reply | WorkKind::JudgeTournament)
-            {
-                0
-            } else if step.kind.is_executor() {
-                if reasoning_model {
-                    reasoning_budget(constants::effective_effort(&step.kind, binding.effort))
-                } else {
-                    0
-                }
-            } else if step.kind == WorkKind::JudgeTournament {
-                if reasoning_model {
-                    reasoning_budget(constants::DEFAULT_FINAL_JUDGE_REASONING_EFFORT)
-                } else {
-                    0
-                }
-            } else if target == "judge" || step.kind == WorkKind::BlowItUpRule {
-                reasoning_budget(binding.effort)
-                    .max(reasoning_budget(constants::NEW_MODE_JUDGE_REASONING_EFFORT))
+            let reasoning = if reasoning_model {
+                reasoning_budget(constants::effective_effort(&step.kind, binding.effort))
             } else {
-                reasoning_budget(binding.effort)
+                0
             };
             let own_input = step.template + MESSAGE_FRAME + step.schema + step.data;
-            let visible = if matches!(step.kind, WorkKind::Reply | WorkKind::JudgeTournament) {
+            let visible = if output_limit.is_some() {
                 let limit = output_limit.unwrap_or(u32::MAX);
                 let remaining = limit.checked_sub(reasoning).filter(|n| *n > 0)
                     .ok_or_else(||StoreError::DomainOwned(ErrorCode::MODEL_PARAMETER_UNSUPPORTED,format!("{target} ({}) allows {limit} completion tokens, but {:?} reserves {reasoning} reasoning tokens and needs visible output. Choose a model with a larger output limit, or cancel.",binding.model,step.kind)))?;
@@ -218,7 +201,7 @@ pub fn price(
             let output = u64::from(visible) + u64::from(reasoning);
             let repair_input =
                 if let Some(extra) = step.repair_extra.filter(|_| !step.kind.is_executor()) {
-                    own_input + artifact(step.visible) + extra
+                    own_input + artifact(visible) + extra
                 } else {
                     own_input
                 };
@@ -245,10 +228,17 @@ pub fn price(
         out.estimated_usd += f64::from(step.calls) * first;
         let share = squad_store::accounting::reservation_micros(worst)
             .map_err(|_| invalid("Invalid step reservation"))?;
-        let kind = kind_key(&step.kind);
+        let kind = if matches!(
+            step.kind,
+            WorkKind::BlowItUpAttack | WorkKind::BlowItUpChallenge
+        ) {
+            format!("{}:{}", kind_key(&step.kind), step.target)
+        } else {
+            kind_key(&step.kind)
+        };
         let entry = out.shares.entry(kind.clone()).or_insert(0);
         *entry = (*entry).max(share);
-        let bound = out.input_bounds.entry(kind.clone()).or_insert(0);
+        let bound = out.input_bounds.entry(kind_key(&step.kind)).or_insert(0);
         *bound = (*bound).max(input);
         *attempts_by_kind.entry(kind).or_insert(0) +=
             i64::from(step.calls) * i64::from(step.attempts);

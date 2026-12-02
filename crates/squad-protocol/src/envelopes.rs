@@ -473,6 +473,7 @@ pub struct RecoveryOption {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum RecoveryAction {
+    RaiseLimit,
     Submit,
     Edit,
     Models,

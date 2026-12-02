@@ -581,6 +581,7 @@ impl App {
         }
     }
     pub fn acknowledge(&mut self, result: RequestResult) {
+        let budget_recovery = matches!(&result, RequestResult::Rejected { error, .. } if error.recovery.as_ref().is_some_and(|r|r.details["budget"]==true));
         let followup_error = if let RequestResult::Rejected { error, .. } = &result {
             Some(error.text.to_string())
         } else {
@@ -597,6 +598,16 @@ impl App {
         }
         match result {
             RequestResult::Rejected { error, .. } => {
+                if self.now_what.quote_pending {
+                    self.now_what.quote_pending = false;
+                    if let Some(menu) = &mut self.now_what.menu {
+                        for line in &mut menu.title {
+                            if line.starts_with("Calculating likely") {
+                                *line = "Quote unavailable. Review the refusal, choose different models, or go back.".into();
+                            }
+                        }
+                    }
+                }
                 let message = actions::notice_message(error.text.as_str());
                 if let Some(path) = &self.export_path {
                     self.export_alternative = None;
@@ -638,6 +649,23 @@ impl App {
                 self.dirty = true;
                 return;
             }
+            RequestResult::Internal(InternalResult::FollowupQuote { estimate }) => {
+                self.now_what.quote_pending = false;
+                if let Some(menu) = self.now_what.menu.as_mut() {
+                    if let Some(line) = menu
+                        .title
+                        .iter_mut()
+                        .find(|line| line.starts_with("Calculating likely"))
+                    {
+                        *line = format!(
+                            "Likely ${:.2}; at most ${:.2}. Remaining today: ${:.2}.",
+                            estimate.estimated_usd,
+                            (estimate.reserved_usd * 100.0).ceil() / 100.0,
+                            estimate.remaining_usd
+                        );
+                    }
+                }
+            }
             RequestResult::Internal(InternalResult::Text { text }) => {
                 if self.export_inflight {
                     self.export_path = None;
@@ -664,7 +692,12 @@ impl App {
             self.now_what
                 .unavailable_actions
                 .insert(action, message.clone());
-            self.show_followup_recovery(action, message);
+            if budget_recovery {
+                self.now_what.blocked_action = Some(action);
+                self.now_what.menu = None;
+            } else {
+                self.show_followup_recovery(action, message);
+            }
             let _ = self.persist_plan_chains();
         }
         self.export_inflight = false;
