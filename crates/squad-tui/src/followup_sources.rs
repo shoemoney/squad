@@ -70,15 +70,18 @@ impl App {
             .find(|e| e.base.id == refs.question)
             .and_then(|e| match &e.content {
                 EnvelopePayload::TournamentSetup(s) => Some(s.contest_id),
-                EnvelopePayload::UserMessage(m) => m.contest_id,
+                EnvelopePayload::UserMessage(m) => m.contest_id.or_else(|| {
+                    m.debate_id
+                        .map(|id| id.to_string().parse().expect("same UUID"))
+                }),
+                EnvelopePayload::DebateSetup(s) => {
+                    Some(s.debate_id.to_string().parse().expect("same UUID"))
+                }
                 _ => None,
             });
-        if (refs.final_entries.is_empty() || result.kind == ContestKind::Tournament)
-            && let Some(root) = if result.kind == ContestKind::Tournament {
-                Some(result.id)
-            } else {
-                root
-            }
+        let competition = matches!(result.kind, ContestKind::Tournament | ContestKind::Debate);
+        if (refs.final_entries.is_empty() || competition)
+            && let Some(root) = if competition { Some(result.id) } else { root }
         {
             let mut latest = BTreeMap::new();
             for e in events {
@@ -87,6 +90,12 @@ impl App {
                     && matches!(entry.outcome, DebateTurnOutcome::Completed { .. })
                 {
                     latest.insert(entry.entrant.clone(), e.base.id);
+                }
+                if let EnvelopePayload::DebateTurn(turn) = &e.content
+                    && turn.debate_id.to_string() == root.to_string()
+                    && matches!(turn.outcome, DebateTurnOutcome::Completed { .. })
+                {
+                    latest.insert(turn.speaker.clone(), e.base.id);
                 }
             }
             if !latest.is_empty() {

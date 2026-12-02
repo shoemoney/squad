@@ -311,6 +311,41 @@ async fn offline_debate_rematch_collects_fresh_answers_from_the_same_models() {
     save(&mut app, &room, root.path()).await;
     assert!(server.chat_bodies().len() > before);
     assert!(app.now_what.result.as_ref().unwrap().champion.is_some());
+    let result = app.now_what.result.as_ref().unwrap();
+    let mut latest = std::collections::BTreeMap::new();
+    for event in &app.session.snapshot.events {
+        if let EnvelopePayload::DebateTurn(turn) = &event.content
+            && turn.debate_id.to_string() == result.id.to_string()
+            && matches!(turn.outcome, DebateTurnOutcome::Completed { .. })
+        {
+            latest.insert(turn.speaker.clone(), event.base.id);
+        }
+    }
+    let (source, content) = app.followup_preview(result, Action::Forge).unwrap();
+    assert_eq!(latest.len(), result.members.len());
+    assert!(
+        latest.len() >= 2,
+        "Forge receives the competing debaters, not only the winner"
+    );
+    assert_eq!(
+        source.final_entries,
+        latest.into_values().collect::<Vec<_>>()
+    );
+    assert_eq!(content.final_entries.len(), result.members.len());
+    let before_forge = server.chat_bodies().len();
+    select(&mut app, &room, 'f').await;
+    settle(&mut app, &room).await;
+    let bodies = server.chat_bodies();
+    assert!(bodies.len() > before_forge);
+    let request = bodies[before_forge]["messages"].to_string();
+    assert!(request.contains("Design an offline marketplace"));
+    for final_entry in content.final_entries {
+        let escaped = serde_json::to_string(&final_entry).unwrap();
+        assert!(
+            request.contains(&escaped[1..escaped.len() - 1]),
+            "every final entry reaches the provider"
+        );
+    }
     room.shutdown().await.unwrap();
 }
 
