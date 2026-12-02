@@ -26,6 +26,28 @@ pub(super) fn respond(v: &Value, scenario: &str) -> Option<ResponseTemplate> {
 mod tests {
     use super::*;
     #[test]
+    fn chaos_answer_targets_cover_ordinary_and_round_prompts() {
+        for prompt in [
+            "Design a bounded queue",
+            "Design a bounded queue; round metadata only",
+        ] {
+            let contracts = Contracts::default();
+            for model in ["fixture/member3", "perplexity/sonar-pro-search"] {
+                let request = json!({"model":model,"messages":[{"role":"user","content":prompt}]});
+                let reply = answer(
+                    &serde_json::to_vec(&request).unwrap(),
+                    &contracts,
+                    "chaos-chain",
+                );
+                if model == "fixture/member3" {
+                    assert!(reply.body.contains("CHAOS_PREFERRED_PLAN"));
+                } else {
+                    assert_eq!(reply.status, 503);
+                }
+            }
+        }
+    }
+    #[test]
     fn chaos_preference_survives_blind_label_permutation() {
         for preferred in ["A", "B"] {
             let entries = json!([
