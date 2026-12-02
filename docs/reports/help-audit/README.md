@@ -12,7 +12,8 @@ The implementation covers all 204 declared mode phases with exhaustive matches, 
 
 - Confirmation: teach the preselected Cancel; Enter, Esc, n and q cancel. Literal y approves; approval does not override the cap.
 - Doctor: remove the false claim that plain `squad doctor` performs a reachability probe. Explain offline checks, read-only `--online` checks and `/ping` separately.
-- Ping: identify the 15-minute cache as the configurable default.
+- Ping: identify the 15-minute cache as the configurable default. Replace the unsupported one-minute retry claim with the provider retry time.
+- Setup key: explain that o opens the key page only when the entry is empty; during entry it is text.
 - Error keys: remove t and transcript arrows from the error composer's local-key list. Explain focusing a failed ordinary reply before retrying it.
 - Mode pages: replace the repeated generic lifecycle sentence with the purpose, a neighboring alternative and what happens next for every mode.
 - User-facing labels: replace concatenated BlowItUp/BassAckwardsPrd titles and raw phase spellings with readable words. Command examples retain their required parser spelling.

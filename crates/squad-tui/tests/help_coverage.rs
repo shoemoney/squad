@@ -1417,7 +1417,19 @@ fn help_coverage_guided_screens_leave_for_normal_help() {
         assert_ne!(specific, HelpContext::GuidedMenus);
         press(&mut app, KeyCode::F(1));
         assert!(app.guided.screen.is_none());
-        assert_eq!(app.help.as_ref().unwrap().context, specific);
+        assert_eq!(app.help.as_ref().unwrap().context, HelpContext::GuidedMenus);
+        assert_eq!(app.help.as_ref().unwrap().display_context(), specific);
+        let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+        terminal
+            .draw(|f| {
+                squad_tui::widgets::help::render(
+                    app.help.as_ref().unwrap(),
+                    f.area(),
+                    f.buffer_mut(),
+                )
+            })
+            .unwrap();
+        assert!(text(&terminal).contains(help::topic(specific).title));
         assert!(app.pending.is_none());
     }
 }

@@ -109,7 +109,7 @@ pub fn next_action(state: DeadEnd) -> NextAction {
             "Press f to check free models, a to approve paid checks, Esc to go back, or q to exit."
         }
         DeadEnd::WizardKey => {
-            "Paste your OpenRouter key and press Enter, open its page with o, or quit with Esc."
+            "Paste your OpenRouter key and press Enter. When the entry is empty, o opens its page. Esc quits."
         }
         DeadEnd::ModelPicker => {
             "Select 1–12 models with Space; f selects all working free models. Enter saves, Esc goes back, q exits."
@@ -247,6 +247,7 @@ pub fn recovery_message(app: &crate::app::App, dead_end: DeadEnd) -> String {
         && !matches!(
             dead_end,
             DeadEnd::Credentials
+                | DeadEnd::Provider
                 | DeadEnd::RateLimit
                 | DeadEnd::OfflineMember
                 | DeadEnd::CancelledReply

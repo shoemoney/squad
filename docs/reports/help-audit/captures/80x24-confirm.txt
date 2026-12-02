@@ -2,9 +2,9 @@
 ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ Plan confirmation                                                            ┃
 ┃ What can I do here?                                                          ┃
-┃ Cancel is preselected. Enter, Esc, n or q cancels and keeps your draft.      ┃
-┃ Press y to approve after reviewing participants, work, expected cost and the ┃
-┃ upper bound. Approval does not override the daily cap.                       ┃
+┃ Cancel is preselected. Enter or Esc cancels and keeps your draft. Press y to ┃
+┃ approve or n (or q) to cancel. Review participants, work and estimated cost, ┃
+┃ plus the upper bound. Approval does not override the daily cap.              ┃
 ┃ Local keys                                                                   ┃
 ┃ y: Confirm plan                                                              ┃
 ┃ n: Cancel plan                                                               ┃

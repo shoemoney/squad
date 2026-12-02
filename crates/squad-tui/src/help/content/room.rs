@@ -68,7 +68,7 @@ pub static Typeahead: HelpTopic = HelpTopic {
 pub static Confirm: HelpTopic = HelpTopic {
     id: "confirm",
     title: "Plan confirmation",
-    summary: "Cancel is preselected. Enter, Esc, n or q cancels and keeps your draft. Press y to approve after reviewing participants, work, expected cost and the upper bound. Approval does not override the daily cap.",
+    summary: "Cancel is preselected. Enter or Esc cancels and keeps your draft. Press y to approve or n (or q) to cancel. Review participants, work and estimated cost, plus the upper bound. Approval does not override the daily cap.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Confirm),
         super::super::bindings::hint(super::super::bindings::Action::Cancel),

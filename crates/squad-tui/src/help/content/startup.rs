@@ -3,7 +3,7 @@ use super::super::{HelpContext, HelpTopic};
 pub static Startup: HelpTopic = HelpTopic {
     id: "startup",
     title: "Startup checklist",
-    summary: "Squad asks every model for a short reply (/ping) before the room opens. Retry with r, continue without failed members with c when allowed, or quit with q. Rate limits are temporary: a busy model usually answers again in a minute. A model OpenRouter no longer has needs a replacement from squad setup. Free models are limited and unreliable; FREE marks them and PAID marks models that cost money. Ctrl+C exits.",
+    summary: "Squad asks every model for a short reply (/ping) before the room opens. Retry with r, continue without failed members with c when allowed, or quit with q. Rate limits can be temporary: follow the provider retry time before trying again. A model OpenRouter no longer has needs a replacement from squad setup. Free models are limited and unreliable; FREE marks them and PAID marks models that cost money. Ctrl+C exits.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Quit),
         super::super::bindings::hint(super::super::bindings::Action::Help),
@@ -55,7 +55,7 @@ pub static RoomLocked: HelpTopic = HelpTopic {
 pub static WizardKey: HelpTopic = HelpTopic {
     id: "setup-key",
     title: "OpenRouter key",
-    summary: "One OpenRouter key runs free and paid models. Creating a key is free. Paste it privately; Enter validates, o opens the key page, Esc quits without saving.",
+    summary: "One OpenRouter key runs free and paid models. Creating a key is free. Paste it privately; Enter validates. When the entry is empty, o opens the key page. Esc quits without saving.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Quit),
         super::super::bindings::hint(super::super::bindings::Action::Help),

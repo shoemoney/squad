@@ -29,6 +29,7 @@ pub struct HelpState {
     pub context: HelpContext,
     history: Vec<HelpState>,
     origin: HelpContext,
+    routed_context: Option<HelpContext>,
     return_page: Option<Box<HelpState>>,
     pub filter: String,
     pub filtering: bool,
@@ -46,6 +47,7 @@ impl HelpState {
             context,
             history: Vec::new(),
             origin: context,
+            routed_context: None,
             return_page: None,
             filter: String::new(),
             filtering: false,
@@ -59,8 +61,10 @@ impl HelpState {
         }
     }
     pub fn from_app(app: &crate::app::App, context: HelpContext) -> Self {
-        let context = help::surface_context(app, context);
+        let routed = help::surface_context(app, context);
         let mut help = Self::new(context);
+        help.routed_context = (routed != context).then_some(routed);
+        help.origin = routed;
         help.vars = app.session.snapshot.context.vars.clone();
         help.notice = app
             .notice
@@ -197,8 +201,13 @@ impl HelpState {
         ));
         lines.join("\n")
     }
+    /// Keep the originating surface context stable for callers while rendering
+    /// the precise step captured before the event loop dismisses its menu.
+    pub fn display_context(&self) -> HelpContext {
+        self.routed_context.unwrap_or(self.context)
+    }
     pub fn example(&self) -> Option<&'static str> {
-        help::topic(self.context)
+        help::topic(self.display_context())
             .commands
             .iter()
             .find(|(c, _)| c.contains('$'))
@@ -382,6 +391,7 @@ impl HelpState {
                         self.mode = None;
                     }
                     self.context = ctx;
+                    self.routed_context = None;
                 }
                 self.scroll = 0;
                 self.filtering = false;
@@ -460,7 +470,7 @@ pub fn render_themed(state: &HelpState, area: Rect, buf: &mut Buffer, theme: &Th
     {
         &ARMED_STOP
     } else {
-        help::topic(state.context)
+        help::topic(state.display_context())
     };
     let mut lines = vec![
         Line::styled(t.title, theme.chrome()),
