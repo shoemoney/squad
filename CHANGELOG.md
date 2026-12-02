@@ -13,6 +13,7 @@ Squad started as a room where models debate. In 0.8.0 it helps you finish a plan
 - Carry typed patch validation metadata and server-issued finding IDs; reject quoted or ambiguous embedded JSON answers.
 - Disclose participant fallback judges, exclude their own findings from the ruling, preserve those as “Unruled, kept”, and price fallback reasoning at judge effort.
 - Share attempt limits between leases, executor retries and watchdog settlement, preserving admitted tournament and census retries.
+- Confine MCP file reviews to safe project roots, refuse credential and binary files, redact the provider key before prompting, and require fresh spending approval for suggested follow-ups. Label failed and partial reviews with their terminal reason. Isolate HTTP tasks by session and bound retained task results by count and age.
 
 - Recommend cause-specific recovery for missing judges, rejected keys and context refusals; mark unchanged Retry unavailable with its reason. Offer Save recovery only after a save fails, align letter keys above nine rows, and reserve accounting-only wait instructions for idle providers.
 - Repair unusable attack replies once, fall back from an unusable judge, retain unruled findings for Patch, and end attack steps with no work left in flight. Resume clocks exclude time spent offline.
