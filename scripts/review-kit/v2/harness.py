@@ -4,6 +4,7 @@ from pathlib import Path
 import pyte
 from PIL import Image, ImageDraw, ImageFont
 from core import Journal, Segments
+import mac_capture
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[2]
 
@@ -78,7 +79,8 @@ def raster(ansi,path,w,h):
     im.save(path)
 
 class Run:
-    def __init__(self,binary,out,size,scenario="happy",setup=False,extra=None,members=4):
+    def __init__(self,binary,out,size,scenario="happy",setup=False,extra=None,members=4,capture_backend="rasterised"):
+        self.capture_backend=capture_backend; self.window=None
         self.binary=Path(binary).resolve(); self.out=Path(out); self.out.mkdir(parents=True,exist_ok=False)
         self.state_dir=self.out/"private"; self.state_dir.mkdir(mode=0o700)
         self.results=self.state_dir/"results"; self.results.mkdir()
@@ -105,6 +107,18 @@ class Run:
         self.tm('respawn-pane','-k','-t','review','-c',str(self.results),str(wrapper))
         self.segments.attach('review',HERE.parent/'record.py',sys.executable)
         self.wait(lambda s:bool(s) and state_path.exists() and state_path.stat().st_size>mark,15)
+        if self.capture_backend=='native' and self.window is None:
+            import shutil
+            self.window=mac_capture.launch(shlex.join([shutil.which('tmux'),'-L',self.socket,'attach','-t','review']),self.w,self.h)
+            info=mac_capture.metadata(self.window)
+            deadline=time.monotonic()+8
+            while info['tty'] not in self.tm('list-clients','-F','#{client_tty}').splitlines() or self.tm('display-message','-p','-t','review','#{pane_width}x#{pane_height}').strip()!=f'{self.w}x{self.h}':
+                if time.monotonic()>deadline: raise RuntimeError('Owned native Terminal did not attach')
+                time.sleep(.03)
+            geometry=self.tm('display-message','-p','-t','review','#{pane_width}x#{pane_height}').strip()
+            info['window_id']=self.window; info['backend']='native Terminal.app';info['pane_geometry']=geometry
+            (self.out/'native-metadata.json').write_text(json.dumps(info,indent=2))
+            if info['geometry']!=f'{self.w}x{self.h}' or geometry!=info['geometry']: raise RuntimeError('Native geometry mismatch: expected '+f'{self.w}x{self.h}'+'; Terminal '+info['geometry']+'; pane '+geometry)
     def state(self):
         path=self.out/'states.jsonl'
         if not path.exists(): return {}
@@ -130,10 +144,13 @@ class Run:
         return self.shot(label)
     def shot(self,label):
         time.sleep(.035); self.n+=1; stem=f'{self.n:03d}-{label}'
+        self.journal.emit('capture-start',frame=stem,backend=self.capture_backend)
         text=self.tm('capture-pane','-p','-t','review'); ansi=self.tm('capture-pane','-p','-e','-t','review')
         (self.out/(stem+'.txt')).write_text(text); (self.out/(stem+'.ansi')).write_text(ansi)
-        raster(ansi,self.out/(stem+'.png'),self.w,self.h)
-        self.journal.emit('capture',frame=stem,state=self.state(),backend='rasterised')
+        self.journal.emit('text-captured',frame=stem,text_sha256=hashlib.sha256(text.encode()).hexdigest())
+        if self.capture_backend=='native': mac_capture.capture(self.window,self.out/(stem+'.png'))
+        else: raster(ansi,self.out/(stem+'.png'),self.w,self.h)
+        self.journal.emit('capture',frame=stem,state=self.state(),backend=self.capture_backend,window=self.window)
         return self.state()
     def command(self,text):
         self.tm('send-keys','-t','review','C-u'); self.send(text=text,label='draft'); return self.send('Enter',label='submit')
@@ -161,11 +178,14 @@ class Run:
         # Recorder drains asynchronously after the application exits.
         time.sleep(.15)
         output=''.join(json.loads(l)[2] for p in sorted(self.out.glob('segment-*.cast')) for l in p.read_text().splitlines()[1:])
-        result={'stty_equal':before==after,'alternate_screen_left':'\x1b[?1049l' in output,'cursor_shown':'\x1b[?25h' in output}
+        result={'stty_equal':before==after,'alternate_screen_entered':'\x1b[?1049h' in output,'cursor_hidden':'\x1b[?25l' in output,'alternate_screen_left':'\x1b[?1049l' in output,'cursor_shown':'\x1b[?25h' in output}
         (self.out/'restoration.json').write_text(json.dumps(result,indent=2))
         assert all(result.values()),result
         return result
     def close(self):
         with contextlib.suppress(Exception): self.tm('kill-server')
-        self.fixture.close(); self.journal.close()
+        try:
+            if self.window is not None: mac_capture.close(self.window)
+        finally:
+            self.fixture.close(); self.journal.close()
         self.results.chmod(0o700)

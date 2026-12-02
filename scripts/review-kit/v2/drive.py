@@ -31,10 +31,15 @@ def run(args):
         (out/"start.txt").write_text(tm("capture-pane","-p","-t","review"))
         if args.native:
             window=launch(shlex.join(["tmux","-L",socket,"attach","-t","review"]),args.columns,args.rows)
-            time.sleep(.2)
+            info=metadata(window)
+            deadline=time.monotonic()+8
+            while info['tty'] not in tm('list-clients','-F','#{client_tty}').splitlines():
+                if time.monotonic()>deadline: raise RuntimeError('Owned Terminal tab did not attach to private tmux')
+                time.sleep(.05)
             observed=tm("display-message","-p","-t","review","#{pane_width}x#{pane_height}").strip()
             if observed!=geometry: raise RuntimeError("Native terminal changed geometry: "+observed)
-            (out/"native-metadata.json").write_text(json.dumps(metadata(),indent=2))
+            if info["geometry"]!=geometry: raise RuntimeError("Native window geometry mismatch: "+info["geometry"])
+            (out/"native-metadata.json").write_text(json.dumps(info,indent=2))
             capture(window,out/"start.png")
             journal.emit("native-capture",window=window,geometry=geometry)
         journal.emit("dispatch",control="interrupt")

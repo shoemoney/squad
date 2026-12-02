@@ -2,6 +2,7 @@
 import contextlib, hashlib, json, os, signal, sqlite3, subprocess as sp, sys, time, traceback
 from pathlib import Path
 from harness import Run
+import mac_capture
 from core import acknowledge
 from transcript import squad_session
 
@@ -117,7 +118,7 @@ def chaos(r):
             if result:=matching(rows[1:],(*used,nick)): return result
         return None
     distinct=matching(list(groups.values()))
-    require(len(groups)>=5 and distinct is not None,'Chaos fixture did not establish distinct failing models across five chain steps')
+    if len(groups)<5 or distinct is None: raise RuntimeError('Chaos fixture did not establish distinct failing models across five chain steps')
     dispatch=[json.loads(line) for line in (r.out/'events.jsonl').read_text().splitlines() if json.loads(line)['kind']=='dispatch']
     require(all(row.get('key') in (None,'Enter') for row in dispatch),'Chaos chain used a shortcut other than Enter')
     (r.out/'chaos-proof.json').write_text(json.dumps(dict(failing_targets_by_step=[sorted(v) for v in groups.values()],distinct_assignment=distinct,enter_only=True),indent=2))
@@ -218,13 +219,31 @@ class Suite:
     def __init__(self,binary,out):
         self.binary=binary; self.out=Path(out); self.out.mkdir(parents=True,exist_ok=False)
         self.rows=[]; self.keys=[]; self.started=time.monotonic()
-        manifest=dict(binary_sha256=hashlib.sha256(Path(binary).read_bytes()).hexdigest(),source_commit=sp.check_output(['git','rev-parse','HEAD'],cwd=Path(__file__).resolve().parents[3],text=True).strip(),capture_backend='rasterised real PTY',font='Menlo 14; 9x19 cells; labelled image header',native_capture='unavailable: Screen Recording denied on wick',started_utc=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()))
+        requested=os.environ.get('SQUAD_REVIEW_CAPTURE','auto')
+        if requested not in ('auto','native','rasterised'): raise ValueError('SQUAD_REVIEW_CAPTURE must be auto, native or rasterised')
+        self.capture_backend='rasterised'; self.capture_reason='explicit rasterised selection'
+        if requested!='rasterised':
+            window=None
+            try:
+                mac_capture.permission(); window=mac_capture.launch('/usr/bin/true',80,24)
+                info=mac_capture.metadata(window)
+                if info['geometry']!='80x24': raise RuntimeError('Native preflight geometry mismatch')
+                mac_capture.capture(window,self.out/'native-preflight.png')
+                self.capture_backend='native'; self.capture_reason='Screen Recording and Automation preflight succeeded'
+                info['window_id']=window
+                (self.out/'native-preflight.json').write_text(json.dumps(info,indent=2))
+            except Exception as error:
+                if requested=='native': raise
+                self.capture_reason='Native preflight unavailable; explicitly labelled raster fallback: '+str(error)
+            finally:
+                if window is not None: mac_capture.close(window)
+        manifest=dict(binary_sha256=hashlib.sha256(Path(binary).read_bytes()).hexdigest(),source_commit=sp.check_output(['git','rev-parse','HEAD'],cwd=Path(__file__).resolve().parents[3],text=True).strip(),capture_backend=self.capture_backend,capture_reason=self.capture_reason,font='recorded per native window; Menlo 14 for labelled raster fallback',started_utc=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()))
         (self.out/'manifest.json').write_text(json.dumps(manifest,indent=2))
     def execute(self,name,size,scenario,fn,extra=None,setup=False,members=4):
         folder=self.out/(f'{size[0]}x{size[1]}')/name; r=None; row=dict(journey=name,size=list(size),path=str(folder.relative_to(self.out)))
         try:
             if time.monotonic()-self.started>24*60: raise RuntimeError('Suite exceeded 24-minute execution budget')
-            r=Run(self.binary,folder,size,scenario,setup,extra,members)
+            r=Run(self.binary,folder,size,scenario,setup,extra,members,capture_backend=self.capture_backend)
             if name=='one-member':
                 r.env={k:v for k,v in r.env.items() if not k.startswith('SQUAD_MODEL_')}; r.env['SQUAD_MODEL_MEMBER0']='fixture/member0'
             result=fn(r)
@@ -234,9 +253,14 @@ class Suite:
         except Exception as error: row.update(result='kit-error',error=str(error)); folder.mkdir(parents=True,exist_ok=True); (folder/'traceback.txt').write_text(traceback.format_exc())
         finally:
             if r:
-                with contextlib.suppress(Exception): r.shot('final')
+                try: r.shot('final')
+                except Exception as error:
+                    if row.get('result')=='pass': row.update(result='kit-error',error='Final capture failed: '+str(error))
+                    else: row['capture_error']=str(error)
                 try: r.close()
-                except Exception as error: row.update(result='kit-error',error='Cleanup failed: '+str(error))
+                except Exception as error:
+                    if row.get('result')=='pass': row.update(result='kit-error',error='Cleanup failed: '+str(error))
+                    else: row['cleanup_error']=str(error)
             if name.startswith('key-') and not any(k.get('case_path')==row['path'] for k in self.keys):
                 result_file=folder/'key-result.json'
                 if result_file.exists(): self.keys.append(dict(size=list(size),case_path=row['path'],**json.loads(result_file.read_text())))
@@ -246,7 +270,7 @@ class Suite:
         (self.out/'results.json').write_text(json.dumps(self.rows,indent=2))
         (self.out/'summary.json').write_text(json.dumps(dict(elapsed_seconds=time.monotonic()-self.started,journeys=len(self.rows),passed=sum(r['result']=='pass' for r in self.rows),app_defects=sum(r['result']=='app-defect' for r in self.rows),kit_errors=sum(r['result']=='kit-error' for r in self.rows)),indent=2))
         (self.out/'key-matrix.json').write_text(json.dumps(self.keys,indent=2))
-        lines=['# Offline review kit run','', '**Capture backend: RASTERISED real PTY; no native screenshots.**','', '## App defects for fixers','']
+        lines=['# Offline review kit run','', f'**Capture backend: {self.capture_backend}. {self.capture_reason}**','', '## App defects for fixers','']
         lines += [f"- {r['journey']} ({r['size']}): {r['error']}" for r in self.rows if r['result']=='app-defect'] or ['None established by completed assertions.']
         lines+=['','## Journeys in execution order','','| Journey | Size | Result | Evidence |','|---|---|---|---|']
         for r in self.rows:
@@ -264,6 +288,16 @@ class Suite:
             for kind in KINDS:
                 for key in KEYS:
                     self.execute('key-'+kind+'-'+key.replace('?','question'),size,'wizard-paid' if kind.startswith('setup-') else 'slow' if kind=='running' else 'auth-401' if kind=='failure' else 'happy',lambda r,k=kind,key=key:matrix_case(r,k,key),setup=kind.startswith('setup-'))
+        if self.capture_backend=='native':
+            import re
+            raw=sp.check_output(['osascript','-e','tell application "Terminal" to get id of every window'],text=True,timeout=15)
+            live=set(map(int,re.findall(r'\d+',raw)))
+            owned=set()
+            for path in [self.out/'native-preflight.json',*self.out.glob('*/*/native-metadata.json')]:
+                if path.exists() and (window:=json.loads(path.read_text()).get('window_id')) is not None: owned.add(window)
+            remaining=sorted(owned & live)
+            (self.out/'window-cleanup.json').write_text(json.dumps(dict(owned_windows=len(owned),remaining_owned_window_ids=remaining,closed=not remaining),indent=2))
+            if remaining: self.rows.append(dict(journey='native-window-cleanup',size=[],path='.',result='kit-error',error='Owned windows still open: '+str(remaining)))
         self.index(); return int(any(r['result']!='pass' for r in self.rows))
 
 if __name__=='__main__':

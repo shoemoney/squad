@@ -114,26 +114,52 @@ run monotonic origin. Journal timestamp assignment and writes use one lock.
 Every respawn attaches a fresh numbered cast segment; the credential journey
 exercises this path. No English screen string is used as a readiness predicate.
 
-## PNG backend and permission on wick
+## Native PNG default and labelled fallback
 
-**Every PNG from run-all is explicitly labelled RASTERISED PTY, NOT A NATIVE
-SCREENSHOT.** It renders the actual captured SGR cells with pyte/Pillow/Menlo.
-Native font fallback, bold weight, DIM, Retina rendering and flicker are not
-certified. Missing glyphs in this renderer must not be filed as app defects.
-Native capture remains unavailable on wick because Screen Recording is denied.
-The native helper never silently falls back; this suite explicitly selects the
-labelled raster backend requested for this host.
+`run-all.sh` defaults to `SQUAD_REVIEW_CAPTURE=auto`. On this wick host native
+Screen Recording and Terminal Automation now pass, so the default is **native
+Terminal.app screenshots**. Preflight verifies both permissions and 80×24 cell
+geometry. Every app window is identified by its newly created tab's TTY, not by
+whichever window happens to be frontmost. The driver waits for that TTY to appear
+as a client of the private tmux socket before taking screenshots. Each case
+verifies Terminal and pane rows/columns agree. Owned tabs use Menlo 12, because
+the previous 22-point default could not fit 120×36 on the virtual display.
 
-The observed host is the headless **`t3` runner**:
-`/Users/shoemoney/.t3/runtime/versions/0.1.14-nightly.20261201.5564/t3`
-(parent of the Codex process). Grant **Screen Recording / Screen & System Audio
-Recording** to that `t3` host in **System Settings → Privacy & Security**, then
-restart the T3 server/runner. Granting only Terminal.app does not authorize this
-headless process. If the owner instead launches the review command directly in
-Terminal.app, grant that host application. AppleScript native-window control
-also needs **Automation: t3 → Terminal.app**. Do not edit the TCC database.
-Verify the actual permission with `python3 scripts/review-kit/v2/mac_capture.py`;
-it fails loudly when denied. The versioned host path may change after an update.
+`native-metadata.json` records the owned window ID/TTY, geometry, font, terminal
+version, default colors, display metadata and scale. Capture-start, text-captured
+and PNG completion events share the PTY recorder's monotonic origin; those events
+bound asynchronous redraws rather than pretending the captures are atomic.
+Every owned window is closed after its case, including errors. The final
+`window-cleanup.json` asserts none of the run's owned window IDs remain open.
+The kit never quits Terminal.app or closes unowned windows.
+
+If native preflight is unavailable, auto mode explicitly announces and records
+the **RASTERISED PTY** fallback in the manifest/index. Raster PNGs carry a visible
+“NOT A NATIVE SCREENSHOT” header. Native font fallback, font weight, DIM, Retina
+rendering and flicker cannot be certified from those images. A capture failure
+after native selection fails the case; it does not silently switch renderers.
+Use `SQUAD_REVIEW_CAPTURE=native` to require native success, or
+`SQUAD_REVIEW_CAPTURE=rasterised` to explicitly request the fallback.
+
+The owner granted these two permissions on wick:
+
+1. **Screen Recording / Screen & System Audio Recording** for the **t3 runner
+   binary and Terminal.app**, in System Settings → Privacy & Security.
+2. **Automation: t3 → Terminal.app** (allow the Apple Events prompt).
+
+The observed headless host binary is
+`/Users/shoemoney/.t3/runtime/versions/0.1.14-nightly.20261201.5564/t3`.
+A t3 update may change that versioned binary path and require a renewed grant.
+Granting Screen Recording alone was insufficient: Automation initially waited
+for approval. Native helpers now bound AppleScript calls to 15 seconds and fail
+with the exact error. Do not edit the TCC database or restart shared services.
+If the owner must restart a host after changing permissions, they should do that
+outside an active review run.
+
+Check `python3 scripts/review-kit/v2/mac_capture.py`, then verify a real app
+capture with the old driver's strict `--native` path. The executable suite does
+its own native preflight. Screen Recording preflight by itself does not establish
+Automation access or prove the screenshot shows the correct app window.
 
 ## Self-tests and evidence
 
