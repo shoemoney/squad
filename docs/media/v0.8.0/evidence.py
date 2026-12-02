@@ -14,8 +14,13 @@ def run(*args): return subprocess.run(args,check=True,stdout=subprocess.PIPE,std
 # A permanent caption strip is part of both published formats, outside the terminal.
 height=int(run('ffprobe','-v','error','-select_streams','v:0','-show_entries','stream=height','-of','csv=p=0',str(mp4)).strip())
 if height == 760:
+ if name == 'chain': run('/usr/bin/python3',str(media/'edit-chain.py'))
  staged=mp4.with_suffix('.captioned.mp4')
  vf="pad=iw:ih+44:0:44:color=0x11111b,drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf:text='offline fixture · Squad v0.8.0':fontcolor=0xcdd6f4:fontsize=22:x=20:y=9"
+ if name == 'chain':
+  for cut in json.loads((out/'edits.json').read_text())['cuts']:
+   at=cut['edited_start']; label=cut['label']
+   vf+=f",drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf:text='{label}':fontcolor=0xf9e2af:fontsize=22:x=900:y=9:enable='between(t,{at},{at+2})'"
  run('ffmpeg','-v','error','-i',str(mp4),'-vf',vf,'-r','10','-c:v','libx264','-crf','18','-pix_fmt','yuv420p','-y',str(staged))
  staged.replace(mp4)
 probe=json.loads(run('ffprobe','-v','error','-show_streams','-show_format','-of','json',str(mp4)))

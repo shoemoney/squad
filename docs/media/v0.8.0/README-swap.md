@@ -6,7 +6,7 @@ Leave README.md to the restyling branch. Paths below are relative to the reposit
 |---|---|
 | `docs/media/v0.8.0/hero.gif` | `docs/media/squad-demo.gif`; also replace `docs/media/tournament-peers.gif` where the same peer-vote story is needed |
 | `docs/media/v0.8.0/guided-start.gif` | New guided-start section near the hero; there is no older dedicated guided-start image |
-| `docs/media/v0.8.0/chain.gif` | `docs/media/blow_it_up.gif` and the build-spec chain section; do not claim the older standalone live clip is current |
+| `docs/media/v0.8.0/chain.gif` | `docs/media/blow_it_up.gif` and `docs/media/bass_ackwards_prd.gif` in the build-spec chain section; do not claim the older standalone live clip is current |
 | `docs/media/v0.8.0/themes.gif` | Theme gallery's older terminal demonstration (`docs/media/light-theme.gif`); retain static theme swatches if useful |
 | `docs/media/v0.8.0/expert.gif` | New expert-mode section; no older dedicated Ctrl+G clip |
 | `docs/media/v0.8.0/first-run.gif` | New setup section beside `docs/media/doctor-pass.png`; the still only proves the older doctor command |

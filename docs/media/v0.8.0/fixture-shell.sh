@@ -3,7 +3,7 @@
 REC_REPO=$PWD
 REC_TARGET=${CARGO_TARGET_DIR:-/data/cache/targets/recordings}
 REC_ROOT=$(mktemp -d)
-export HOME=$REC_ROOT/home XDG_CONFIG_HOME=$REC_ROOT/config XDG_DATA_HOME=$REC_ROOT/share
+export HOME=$REC_ROOT/home XDG_CONFIG_HOME=$REC_ROOT/home/.config XDG_DATA_HOME=$REC_ROOT/home/.local/share
 mkdir -p "$HOME" "$REC_ROOT/work" "$REC_ROOT/bin"
 unset OPENROUTER_API_KEY OPENROUTER_BASE_URL SQUAD_ENV_FILE NO_COLOR
 while read -r name; do unset "$name"; done < <(compgen -v | rg '^SQUAD_MODEL_')
@@ -30,6 +30,13 @@ export PATH=$REC_ROOT/bin:$PATH PS1='$ '
 export REC_REPO REC_ROOT
 trap 'kill "$REC_PID" "$REC_PROXY_PID" 2>/dev/null; rm -rf "$REC_ROOT"' EXIT
 cd "$REC_ROOT/work"
-squad() { "$REC_TARGET/release/squad" --env-file /dev/null --data-dir "$REC_ROOT/data" "$@"; }
-if [[ ${2:-} == wizard ]]; then unset OPENROUTER_API_KEY; fi
+REC_ENV_FILE=/dev/null
+squad() { "$REC_TARGET/release/squad" --env-file "$REC_ENV_FILE" --data-dir "$REC_ROOT/data" "$@"; }
+if [[ ${2:-} == wizard ]]; then
+    REC_ENV_FILE=$HOME/.config/squad/.env
+    mkdir -p "$(dirname "$REC_ENV_FILE")"
+    touch "$REC_ENV_FILE"
+    unset OPENROUTER_API_KEY SQUAD_JUDGE_MODEL
+    while read -r name; do unset "$name"; done < <(compgen -v | rg '^SQUAD_MODEL_')
+fi
 clear

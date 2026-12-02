@@ -1,0 +1,16 @@
+{
+  "source_commit": "b99d6bdd",
+  "version": "0.8.0",
+  "profile": "release",
+  "command": "CARGO_TARGET_DIR=/data/cache/targets/recordings CARGO_BUILD_JOBS=8 cargo build --release -p squad-cli --bin squad --example mock_openrouter",
+  "successful_builds": 1,
+  "squad_sha256": "68d0b4f664eadc3c498c922a4d7df6058637c86eab512e692a81f5af2cb6f431",
+  "mock_openrouter_sha256": "2bb152bbe271fadc768c1a019201aaa3866a35285665cba1a1a5bdef483f37a7",
+  "vhs": "0.12.1",
+  "paid_calls": 0,
+  "real_key_loaded": false,
+  "theme_choice": "Compared Catppuccin Mocha and Dracula in real app previews; chose Catppuccin Mocha for general clips.",
+  "readability": "Start menu descriptions visually checked on a key frame scaled to 880 pixels wide.",
+  "source_terminal": {"width": 1320, "height": 760, "font": "DejaVu Sans Mono", "font_size": 22, "letter_spacing": 0},
+  "published_frame": {"width": 1320, "height": 804, "caption_height": 44}
+}
