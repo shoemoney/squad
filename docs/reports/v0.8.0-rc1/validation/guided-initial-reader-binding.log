@@ -1,0 +1,36 @@
+80x24-dark-01-no-key REACHED 
+80x24-dark-06-free-picker REACHED 
+80x24-dark-21-guided-start REACHED 
+80x24-dark-21-guided-build REACHED 
+80x24-dark-21-guided-input REACHED 
+80x24-dark-21-guided-participants REACHED 
+80x24-dark-21-guided-break REACHED 
+80x24-dark-21-guided-expert REACHED 
+80x24-dark-21-guided-offer REACHED 
+80x24-dark-23-guided-tournament-result REACHED 
+80x24-dark-23-expert-tournament-result REACHED 
+80x24-dark-23-expert-tournament-result-full-list REACHED 
+80x24-dark-23-guided-attack-result REACHED 
+80x24-dark-23-expert-attack-result REACHED 
+80x24-dark-23-expert-nancy-result REACHED 
+80x24-dark-23-expert-nancy-result-full-list REACHED 
+80x24-dark-23-guided-nancy-result REACHED 
+Traceback (most recent call last):
+  File "/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/scripts/onramp-evidence.py", line 1197, in <module>
+    if __name__ == '__main__': main()
+                               ~~~~^^
+  File "/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/scripts/onramp-evidence.py", line 1166, in main
+    guided_matrix(c, size, theme)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/scripts/onramp-evidence.py", line 648, in guided_matrix
+    c.send('v'); c.wait(lambda t: 'v/Esc: result menu' in t, stable=True)
+                 ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/scripts/onramp-evidence.py", line 231, in wait
+    raise TimeoutError('Expected screen did not appear; current pane: '+self.pane()[:240])
+TimeoutError: Expected screen did not appear; current pane: ~/design-an-offline-sh-1-nancy.md
+  Negative nancy: Design an offline shoe marketplace
+  Result
+  1 failure reason remains. Review the findings before using the revised plan.
+  Full result
+  Revised plan
+  Require authenticated requests, st

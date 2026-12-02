@@ -1,0 +1,13 @@
+{
+  "seconds": 3399.874,
+  "tests_run": 2920,
+  "passed": 2920,
+  "failed": 0,
+  "skipped": 16,
+  "exit": 0,
+  "source_commit": "0d52c7dfdaa498e599e29ab705d91474dbfed729",
+  "job_id": 143529849826,
+  "log": "ci-release-linux.log",
+  "execution": "GitHub CI serial Linux job",
+  "ci_url": "https://github.com/shoemoney/squad/actions/runs/46900894006"
+}

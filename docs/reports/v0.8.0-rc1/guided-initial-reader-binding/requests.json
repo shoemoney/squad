@@ -1,0 +1,2122 @@
+[
+  {
+    "start": 45040.607132318,
+    "path": "/api/v1/key",
+    "ping": false,
+    "model": "",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45040.607155593,
+    "status": 200
+  },
+  {
+    "start": 45040.609151063,
+    "path": "/test-catalog/catalog.json",
+    "ping": false,
+    "model": "",
+    "mode": "free",
+    "has_authorization": false,
+    "end": 45040.6111043,
+    "status": 200
+  },
+  {
+    "start": 45040.609264342,
+    "path": "/test-catalog/models",
+    "ping": false,
+    "model": "",
+    "mode": "free",
+    "has_authorization": false,
+    "end": 45040.611214423,
+    "status": 200
+  },
+  {
+    "start": 45040.765066903,
+    "path": "/api/v1/models",
+    "ping": false,
+    "model": "",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45040.767656885,
+    "status": 200
+  },
+  {
+    "start": 45040.78044985,
+    "path": "/api/v1/chat/completions",
+    "ping": true,
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45041.132360653,
+    "status": 200
+  },
+  {
+    "start": 45040.780538522,
+    "path": "/api/v1/chat/completions",
+    "ping": true,
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45041.132172128,
+    "status": 200
+  },
+  {
+    "start": 45040.780591835,
+    "path": "/api/v1/chat/completions",
+    "ping": true,
+    "model": "nvidia/nemotron-3.5-lightning:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45041.133511555,
+    "status": 200
+  },
+  {
+    "start": 45040.780657753,
+    "path": "/api/v1/chat/completions",
+    "ping": true,
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45041.132413927,
+    "status": 200
+  },
+  {
+    "start": 45040.780708922,
+    "path": "/api/v1/chat/completions",
+    "ping": true,
+    "model": "particle-ai/particle-1:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45041.132113484,
+    "status": 200
+  },
+  {
+    "start": 45040.780779249,
+    "path": "/api/v1/chat/completions",
+    "ping": true,
+    "model": "recursive/flint-v1.0:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45041.133451669,
+    "status": 200
+  },
+  {
+    "start": 45040.780925843,
+    "path": "/api/v1/chat/completions",
+    "ping": true,
+    "model": "google/gemma-4-31b-it:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45041.13348311,
+    "status": 200
+  },
+  {
+    "start": 45040.780984537,
+    "path": "/api/v1/chat/completions",
+    "ping": true,
+    "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45041.133537375,
+    "status": 200
+  },
+  {
+    "start": 45040.781082557,
+    "path": "/api/v1/chat/completions",
+    "ping": true,
+    "model": "google/gemma-4-26b-a4b-it:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45041.133417953,
+    "status": 200
+  },
+  {
+    "start": 45040.78116689,
+    "path": "/api/v1/chat/completions",
+    "ping": true,
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45041.133286278,
+    "status": 200
+  },
+  {
+    "start": 45041.144124794,
+    "path": "/api/v1/chat/completions",
+    "ping": true,
+    "model": "particle-ai/particle-1:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45041.497795119,
+    "status": 200
+  },
+  {
+    "start": 45041.144230328,
+    "path": "/api/v1/chat/completions",
+    "ping": true,
+    "model": "recursive/flint-v1.0:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45041.496905894,
+    "status": 200
+  },
+  {
+    "start": 45041.144329801,
+    "path": "/api/v1/chat/completions",
+    "ping": true,
+    "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45041.497174355,
+    "status": 200
+  },
+  {
+    "start": 45041.144403865,
+    "path": "/api/v1/chat/completions",
+    "ping": true,
+    "model": "google/gemma-4-26b-a4b-it:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45041.497233931,
+    "status": 200
+  },
+  {
+    "start": 45041.144479622,
+    "path": "/api/v1/chat/completions",
+    "ping": true,
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45041.497526979,
+    "status": 200
+  },
+  {
+    "start": 45041.144544498,
+    "path": "/api/v1/chat/completions",
+    "ping": true,
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45041.49776987,
+    "status": 200
+  },
+  {
+    "start": 45041.144606848,
+    "path": "/api/v1/chat/completions",
+    "ping": true,
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45041.497261294,
+    "status": 200
+  },
+  {
+    "start": 45041.144666664,
+    "path": "/api/v1/chat/completions",
+    "ping": true,
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45041.497111974,
+    "status": 200
+  },
+  {
+    "start": 45041.144711622,
+    "path": "/api/v1/chat/completions",
+    "ping": true,
+    "model": "nvidia/nemotron-3.5-lightning:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45041.497206087,
+    "status": 200
+  },
+  {
+    "start": 45041.144751459,
+    "path": "/api/v1/chat/completions",
+    "ping": true,
+    "model": "google/gemma-4-31b-it:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45041.497291592,
+    "status": 200
+  },
+  {
+    "start": 45041.51124602,
+    "path": "/api/v1/models",
+    "ping": false,
+    "model": "",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45041.513707082,
+    "status": 200
+  },
+  {
+    "start": 45042.341127425,
+    "path": "/api/v1/models",
+    "ping": false,
+    "model": "",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45042.343427134,
+    "status": 200
+  },
+  {
+    "start": 45046.924512083,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45046.926639989,
+    "status": 200
+  },
+  {
+    "start": 45046.926977173,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45046.928603316,
+    "status": 200
+  },
+  {
+    "start": 45046.929182018,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "recursive/flint-v1.0:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45046.931198308,
+    "status": 200
+  },
+  {
+    "start": 45046.931575509,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3.5-lightning:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45046.933261969,
+    "status": 200
+  },
+  {
+    "start": 45046.933960704,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "particle-ai/particle-1:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45046.935599832,
+    "status": 200
+  },
+  {
+    "start": 45046.936366168,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "google/gemma-4-31b-it:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45046.937956372,
+    "status": 200
+  },
+  {
+    "start": 45046.939108706,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45046.940702246,
+    "status": 200
+  },
+  {
+    "start": 45047.054084594,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45047.056492152,
+    "status": 200
+  },
+  {
+    "start": 45047.138702808,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45047.141148771,
+    "status": 200
+  },
+  {
+    "start": 45047.140469003,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "recursive/flint-v1.0:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45047.14315457,
+    "status": 200
+  },
+  {
+    "start": 45047.142984741,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45047.145221918,
+    "status": 200
+  },
+  {
+    "start": 45047.145583429,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45047.147597655,
+    "status": 200
+  },
+  {
+    "start": 45047.148180395,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3.5-lightning:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45047.150210962,
+    "status": 200
+  },
+  {
+    "start": 45047.150584937,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "particle-ai/particle-1:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45047.153292838,
+    "status": 200
+  },
+  {
+    "start": 45047.153203164,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "google/gemma-4-31b-it:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45047.155440342,
+    "status": 200
+  },
+  {
+    "start": 45047.338104046,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "recursive/flint-v1.0:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45047.340563845,
+    "status": 200
+  },
+  {
+    "start": 45047.340108032,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45047.343080064,
+    "status": 200
+  },
+  {
+    "start": 45047.342798138,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45047.34535709,
+    "status": 200
+  },
+  {
+    "start": 45047.345116263,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3.5-lightning:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45047.347462392,
+    "status": 200
+  },
+  {
+    "start": 45047.348118103,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "particle-ai/particle-1:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45047.350508147,
+    "status": 200
+  },
+  {
+    "start": 45047.350284434,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45047.352653738,
+    "status": 200
+  },
+  {
+    "start": 45047.352986022,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "google/gemma-4-31b-it:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45047.355185006,
+    "status": 200
+  },
+  {
+    "start": 45047.481715578,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45047.485545193,
+    "status": 200
+  },
+  {
+    "start": 45047.826518138,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45047.828773371,
+    "status": 200
+  },
+  {
+    "start": 45047.82901549,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "google/gemma-4-31b-it:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45047.831006741,
+    "status": 200
+  },
+  {
+    "start": 45047.832889262,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "recursive/flint-v1.0:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45047.834568007,
+    "status": 200
+  },
+  {
+    "start": 45047.835622762,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3.5-lightning:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45047.837278863,
+    "status": 200
+  },
+  {
+    "start": 45047.838207313,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45047.839799631,
+    "status": 200
+  },
+  {
+    "start": 45047.840588631,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "particle-ai/particle-1:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45047.842193132,
+    "status": 200
+  },
+  {
+    "start": 45047.84310493,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45047.844741353,
+    "status": 200
+  },
+  {
+    "start": 45047.963847028,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45047.966366423,
+    "status": 200
+  },
+  {
+    "start": 45048.049539475,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "recursive/flint-v1.0:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45048.052304416,
+    "status": 200
+  },
+  {
+    "start": 45048.051946833,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3.5-lightning:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45048.054208408,
+    "status": 200
+  },
+  {
+    "start": 45048.055530492,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "google/gemma-4-31b-it:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45048.057755546,
+    "status": 200
+  },
+  {
+    "start": 45048.058310793,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "particle-ai/particle-1:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45048.06079534,
+    "status": 200
+  },
+  {
+    "start": 45048.060675768,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45048.062928296,
+    "status": 200
+  },
+  {
+    "start": 45048.06350296,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45048.065535982,
+    "status": 200
+  },
+  {
+    "start": 45048.065810124,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45048.067991183,
+    "status": 200
+  },
+  {
+    "start": 45048.253323421,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "google/gemma-4-31b-it:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45048.256213695,
+    "status": 200
+  },
+  {
+    "start": 45048.255766749,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3.5-lightning:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45048.258680148,
+    "status": 200
+  },
+  {
+    "start": 45048.258416948,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "particle-ai/particle-1:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45048.260611954,
+    "status": 200
+  },
+  {
+    "start": 45048.261015616,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45048.263056964,
+    "status": 200
+  },
+  {
+    "start": 45048.26378189,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45048.265810273,
+    "status": 200
+  },
+  {
+    "start": 45048.266738513,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45048.269538853,
+    "status": 200
+  },
+  {
+    "start": 45048.269214013,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "recursive/flint-v1.0:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45048.271721104,
+    "status": 200
+  },
+  {
+    "start": 45048.403591009,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45048.407367622,
+    "status": 200
+  },
+  {
+    "start": 45048.764240717,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45048.766384053,
+    "status": 200
+  },
+  {
+    "start": 45048.766663465,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3.5-lightning:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45048.768489145,
+    "status": 200
+  },
+  {
+    "start": 45048.769404129,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "particle-ai/particle-1:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45048.77144701,
+    "status": 200
+  },
+  {
+    "start": 45048.772043978,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "google/gemma-4-31b-it:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45048.773719226,
+    "status": 200
+  },
+  {
+    "start": 45048.77456702,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "recursive/flint-v1.0:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45048.776553231,
+    "status": 200
+  },
+  {
+    "start": 45048.777136943,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45048.778874301,
+    "status": 200
+  },
+  {
+    "start": 45048.779536716,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45048.781315264,
+    "status": 200
+  },
+  {
+    "start": 45048.898332911,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45048.900883447,
+    "status": 200
+  },
+  {
+    "start": 45048.983846471,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "google/gemma-4-31b-it:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45048.986461292,
+    "status": 200
+  },
+  {
+    "start": 45048.986350707,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "recursive/flint-v1.0:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45048.98913197,
+    "status": 200
+  },
+  {
+    "start": 45048.988867748,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45048.991314001,
+    "status": 200
+  },
+  {
+    "start": 45048.991562643,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45048.994258841,
+    "status": 200
+  },
+  {
+    "start": 45048.994160731,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "particle-ai/particle-1:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45048.996707349,
+    "status": 200
+  },
+  {
+    "start": 45048.996853232,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3.5-lightning:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45048.999401292,
+    "status": 200
+  },
+  {
+    "start": 45048.999586772,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45049.001975524,
+    "status": 200
+  },
+  {
+    "start": 45049.186879722,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "recursive/flint-v1.0:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45049.190402322,
+    "status": 200
+  },
+  {
+    "start": 45049.190260948,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45049.193169327,
+    "status": 200
+  },
+  {
+    "start": 45049.192885938,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "particle-ai/particle-1:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45049.19520281,
+    "status": 200
+  },
+  {
+    "start": 45049.195554572,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45049.19794633,
+    "status": 200
+  },
+  {
+    "start": 45049.198238326,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45049.20063839,
+    "status": 200
+  },
+  {
+    "start": 45049.201111607,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "google/gemma-4-31b-it:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45049.204218251,
+    "status": 200
+  },
+  {
+    "start": 45049.204077037,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3.5-lightning:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45049.206537939,
+    "status": 200
+  },
+  {
+    "start": 45049.345323133,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45049.350297127,
+    "status": 200
+  },
+  {
+    "start": 45050.520582885,
+    "path": "/api/v1/key",
+    "ping": false,
+    "model": "",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45050.520602553,
+    "status": 200
+  },
+  {
+    "start": 45050.522821676,
+    "path": "/test-catalog/catalog.json",
+    "ping": false,
+    "model": "",
+    "mode": "free",
+    "has_authorization": false,
+    "end": 45050.525395326,
+    "status": 200
+  },
+  {
+    "start": 45050.523037655,
+    "path": "/test-catalog/models",
+    "ping": false,
+    "model": "",
+    "mode": "free",
+    "has_authorization": false,
+    "end": 45050.525569704,
+    "status": 200
+  },
+  {
+    "start": 45050.682880018,
+    "path": "/api/v1/models",
+    "ping": false,
+    "model": "",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45050.685910885,
+    "status": 200
+  },
+  {
+    "start": 45050.698377217,
+    "path": "/api/v1/chat/completions",
+    "ping": true,
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45051.051654139,
+    "status": 200
+  },
+  {
+    "start": 45050.698467322,
+    "path": "/api/v1/chat/completions",
+    "ping": true,
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45051.051622598,
+    "status": 200
+  },
+  {
+    "start": 45050.698559921,
+    "path": "/api/v1/chat/completions",
+    "ping": true,
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45051.051537112,
+    "status": 200
+  },
+  {
+    "start": 45050.698623184,
+    "path": "/api/v1/chat/completions",
+    "ping": true,
+    "model": "nvidia/nemotron-3.5-lightning:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45051.051498187,
+    "status": 200
+  },
+  {
+    "start": 45050.698683,
+    "path": "/api/v1/chat/completions",
+    "ping": true,
+    "model": "google/gemma-4-31b-it:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45051.051700048,
+    "status": 200
+  },
+  {
+    "start": 45050.698759488,
+    "path": "/api/v1/chat/completions",
+    "ping": true,
+    "model": "particle-ai/particle-1:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45051.051453009,
+    "status": 200
+  },
+  {
+    "start": 45050.698803414,
+    "path": "/api/v1/chat/completions",
+    "ping": true,
+    "model": "recursive/flint-v1.0:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45051.051397953,
+    "status": 200
+  },
+  {
+    "start": 45050.698859663,
+    "path": "/api/v1/chat/completions",
+    "ping": true,
+    "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45051.051565137,
+    "status": 200
+  },
+  {
+    "start": 45050.698895502,
+    "path": "/api/v1/chat/completions",
+    "ping": true,
+    "model": "google/gemma-4-26b-a4b-it:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45051.051588061,
+    "status": 200
+  },
+  {
+    "start": 45050.698931001,
+    "path": "/api/v1/chat/completions",
+    "ping": true,
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45051.051124693,
+    "status": 200
+  },
+  {
+    "start": 45051.062209245,
+    "path": "/api/v1/chat/completions",
+    "ping": true,
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45051.412983174,
+    "status": 200
+  },
+  {
+    "start": 45051.064157764,
+    "path": "/api/v1/chat/completions",
+    "ping": true,
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45051.415165566,
+    "status": 200
+  },
+  {
+    "start": 45051.064247848,
+    "path": "/api/v1/chat/completions",
+    "ping": true,
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45051.417266229,
+    "status": 200
+  },
+  {
+    "start": 45051.064288567,
+    "path": "/api/v1/chat/completions",
+    "ping": true,
+    "model": "google/gemma-4-31b-it:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45051.416931741,
+    "status": 200
+  },
+  {
+    "start": 45051.064384473,
+    "path": "/api/v1/chat/completions",
+    "ping": true,
+    "model": "nvidia/nemotron-3.5-lightning:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45051.417334441,
+    "status": 200
+  },
+  {
+    "start": 45051.064451884,
+    "path": "/api/v1/chat/completions",
+    "ping": true,
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45051.417178188,
+    "status": 200
+  },
+  {
+    "start": 45051.064507131,
+    "path": "/api/v1/chat/completions",
+    "ping": true,
+    "model": "particle-ai/particle-1:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45051.417081601,
+    "status": 200
+  },
+  {
+    "start": 45051.064572037,
+    "path": "/api/v1/chat/completions",
+    "ping": true,
+    "model": "recursive/flint-v1.0:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45051.417218216,
+    "status": 200
+  },
+  {
+    "start": 45051.06463549,
+    "path": "/api/v1/chat/completions",
+    "ping": true,
+    "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45051.417395991,
+    "status": 200
+  },
+  {
+    "start": 45051.064700386,
+    "path": "/api/v1/chat/completions",
+    "ping": true,
+    "model": "google/gemma-4-26b-a4b-it:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45051.417048246,
+    "status": 200
+  },
+  {
+    "start": 45051.428273542,
+    "path": "/api/v1/models",
+    "ping": false,
+    "model": "",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45051.430650952,
+    "status": 200
+  },
+  {
+    "start": 45051.528225028,
+    "path": "/api/v1/models",
+    "ping": false,
+    "model": "",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45051.530679176,
+    "status": 200
+  },
+  {
+    "start": 45052.617201687,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45052.619372457,
+    "status": 200
+  },
+  {
+    "start": 45052.619480737,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "recursive/flint-v1.0:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45052.621494832,
+    "status": 200
+  },
+  {
+    "start": 45052.621808149,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "google/gemma-4-31b-it:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45052.62385055,
+    "status": 200
+  },
+  {
+    "start": 45052.6244385,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3.5-lightning:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45052.626311892,
+    "status": 200
+  },
+  {
+    "start": 45052.626789298,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45052.628821648,
+    "status": 200
+  },
+  {
+    "start": 45052.629331748,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "particle-ai/particle-1:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45052.631124734,
+    "status": 200
+  },
+  {
+    "start": 45052.63201461,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45052.63412437,
+    "status": 200
+  },
+  {
+    "start": 45052.855676369,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45052.857742645,
+    "status": 200
+  },
+  {
+    "start": 45052.933550075,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45052.9360179,
+    "status": 200
+  },
+  {
+    "start": 45052.935801741,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "recursive/flint-v1.0:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45052.937857668,
+    "status": 200
+  },
+  {
+    "start": 45052.938423855,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "google/gemma-4-31b-it:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45052.940860761,
+    "status": 200
+  },
+  {
+    "start": 45052.940759354,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "particle-ai/particle-1:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45052.942860308,
+    "status": 200
+  },
+  {
+    "start": 45052.943139058,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45052.944986771,
+    "status": 200
+  },
+  {
+    "start": 45052.946054501,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3.5-lightning:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45052.948233256,
+    "status": 200
+  },
+  {
+    "start": 45053.148929284,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45053.151105113,
+    "status": 200
+  },
+  {
+    "start": 45053.225813843,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45053.228193998,
+    "status": 200
+  },
+  {
+    "start": 45053.228710339,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "particle-ai/particle-1:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45053.23087675,
+    "status": 200
+  },
+  {
+    "start": 45053.231179126,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "recursive/flint-v1.0:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45053.2332182,
+    "status": 200
+  },
+  {
+    "start": 45053.233494777,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45053.235527268,
+    "status": 200
+  },
+  {
+    "start": 45053.236474244,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "google/gemma-4-31b-it:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45053.238650373,
+    "status": 200
+  },
+  {
+    "start": 45053.411348714,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45053.413514924,
+    "status": 200
+  },
+  {
+    "start": 45053.4784432,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "recursive/flint-v1.0:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45053.481324036,
+    "status": 200
+  },
+  {
+    "start": 45053.481175728,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "particle-ai/particle-1:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45053.483593677,
+    "status": 200
+  },
+  {
+    "start": 45053.483329555,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45053.485654212,
+    "status": 200
+  },
+  {
+    "start": 45053.485457701,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "google/gemma-4-31b-it:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45053.487653759,
+    "status": 200
+  },
+  {
+    "start": 45053.629795141,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45053.63174425,
+    "status": 200
+  },
+  {
+    "start": 45053.688188385,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "recursive/flint-v1.0:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45053.690858652,
+    "status": 200
+  },
+  {
+    "start": 45053.691207409,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45053.693282322,
+    "status": 200
+  },
+  {
+    "start": 45053.692869622,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "particle-ai/particle-1:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45053.694894598,
+    "status": 200
+  },
+  {
+    "start": 45053.807916337,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45053.810074491,
+    "status": 200
+  },
+  {
+    "start": 45053.860289127,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "particle-ai/particle-1:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45053.86261137,
+    "status": 200
+  },
+  {
+    "start": 45053.8630188,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45053.865244416,
+    "status": 200
+  },
+  {
+    "start": 45053.951499904,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45053.953463933,
+    "status": 200
+  },
+  {
+    "start": 45056.356181639,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45056.358597914,
+    "status": 200
+  },
+  {
+    "start": 45056.358388348,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3.5-lightning:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45056.360561762,
+    "status": 200
+  },
+  {
+    "start": 45056.361399777,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45056.363781616,
+    "status": 200
+  },
+  {
+    "start": 45056.364056509,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "google/gemma-4-31b-it:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45056.366242788,
+    "status": 200
+  },
+  {
+    "start": 45056.366607916,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "recursive/flint-v1.0:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45056.368601712,
+    "status": 200
+  },
+  {
+    "start": 45056.369112622,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "particle-ai/particle-1:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45056.371230519,
+    "status": 200
+  },
+  {
+    "start": 45056.371894456,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45056.374058843,
+    "status": 200
+  },
+  {
+    "start": 45056.691846421,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "recursive/flint-v1.0:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45056.694961902,
+    "status": 200
+  },
+  {
+    "start": 45056.69431623,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45056.697399719,
+    "status": 200
+  },
+  {
+    "start": 45056.697160736,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3.5-lightning:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45056.70012828,
+    "status": 200
+  },
+  {
+    "start": 45056.699912371,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "google/gemma-4-31b-it:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45056.702972104,
+    "status": 200
+  },
+  {
+    "start": 45056.705107344,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "particle-ai/particle-1:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45056.70791598,
+    "status": 200
+  },
+  {
+    "start": 45056.709406841,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45056.712120673,
+    "status": 200
+  },
+  {
+    "start": 45056.720915065,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45056.723679075,
+    "status": 200
+  },
+  {
+    "start": 45057.044700213,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45057.048954552,
+    "status": 200
+  },
+  {
+    "start": 45058.692324968,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45058.694640198,
+    "status": 200
+  },
+  {
+    "start": 45058.69499196,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45058.696040302,
+    "status": 200
+  },
+  {
+    "start": 45058.697752011,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3.5-lightning:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45058.699575768,
+    "status": 200
+  },
+  {
+    "start": 45058.70204737,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "particle-ai/particle-1:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45058.70384713,
+    "status": 200
+  },
+  {
+    "start": 45058.704922084,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45058.706680193,
+    "status": 200
+  },
+  {
+    "start": 45058.707769876,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "recursive/flint-v1.0:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45058.709537403,
+    "status": 200
+  },
+  {
+    "start": 45058.711188154,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "google/gemma-4-31b-it:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45058.712983846,
+    "status": 200
+  },
+  {
+    "start": 45058.892544603,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3.5-lightning:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45058.894661929,
+    "status": 200
+  },
+  {
+    "start": 45058.895944355,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45058.897721251,
+    "status": 200
+  },
+  {
+    "start": 45058.898802487,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45058.90096486,
+    "status": 200
+  },
+  {
+    "start": 45058.901962765,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "particle-ai/particle-1:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45058.90411102,
+    "status": 200
+  },
+  {
+    "start": 45058.90479681,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "recursive/flint-v1.0:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45058.906742152,
+    "status": 200
+  },
+  {
+    "start": 45058.907953701,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45058.909854537,
+    "status": 200
+  },
+  {
+    "start": 45058.911930562,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "google/gemma-4-31b-it:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45058.913747806,
+    "status": 200
+  },
+  {
+    "start": 45059.098666462,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45059.10081087,
+    "status": 200
+  },
+  {
+    "start": 45059.101685817,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3.5-lightning:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45059.10355927,
+    "status": 200
+  },
+  {
+    "start": 45059.104613664,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45059.107033306,
+    "status": 200
+  },
+  {
+    "start": 45059.107763862,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "particle-ai/particle-1:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45059.109645531,
+    "status": 200
+  },
+  {
+    "start": 45059.110850587,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "recursive/flint-v1.0:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45059.112705243,
+    "status": 200
+  },
+  {
+    "start": 45059.118821864,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45059.120605823,
+    "status": 200
+  },
+  {
+    "start": 45059.122100591,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "google/gemma-4-31b-it:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45059.123882847,
+    "status": 200
+  },
+  {
+    "start": 45059.248304179,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45059.250385465,
+    "status": 200
+  },
+  {
+    "start": 45059.352936761,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3.5-lightning:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45059.355181333,
+    "status": 200
+  },
+  {
+    "start": 45059.355508127,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45059.357388553,
+    "status": 200
+  },
+  {
+    "start": 45059.358440222,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45059.360282504,
+    "status": 200
+  },
+  {
+    "start": 45059.36137342,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "particle-ai/particle-1:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45059.363245099,
+    "status": 200
+  },
+  {
+    "start": 45059.367169689,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "recursive/flint-v1.0:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45059.368982444,
+    "status": 200
+  },
+  {
+    "start": 45059.370395373,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "google/gemma-4-31b-it:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45059.372202728,
+    "status": 200
+  },
+  {
+    "start": 45059.381748587,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45059.3839061,
+    "status": 200
+  },
+  {
+    "start": 45059.570596532,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "recursive/flint-v1.0:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45059.573088153,
+    "status": 200
+  },
+  {
+    "start": 45059.573564267,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3.5-lightning:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45059.575849598,
+    "status": 200
+  },
+  {
+    "start": 45059.578061998,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "google/gemma-4-31b-it:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45059.579911474,
+    "status": 200
+  },
+  {
+    "start": 45059.582247944,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45059.584397763,
+    "status": 200
+  },
+  {
+    "start": 45059.586233673,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45059.58813544,
+    "status": 200
+  },
+  {
+    "start": 45059.589348462,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "particle-ai/particle-1:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45059.59117312,
+    "status": 200
+  },
+  {
+    "start": 45059.592265348,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45059.59409743,
+    "status": 200
+  },
+  {
+    "start": 45059.801181676,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "recursive/flint-v1.0:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45059.803583282,
+    "status": 200
+  },
+  {
+    "start": 45059.804033856,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3.5-lightning:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45059.806166621,
+    "status": 200
+  },
+  {
+    "start": 45059.806898601,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45059.808900853,
+    "status": 200
+  },
+  {
+    "start": 45059.809946991,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "google/gemma-4-31b-it:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45059.811761049,
+    "status": 200
+  },
+  {
+    "start": 45059.813020822,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45059.815177924,
+    "status": 200
+  },
+  {
+    "start": 45059.816133667,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "particle-ai/particle-1:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45059.818454117,
+    "status": 200
+  },
+  {
+    "start": 45059.819566574,
+    "path": "/api/v1/chat/completions",
+    "ping": false,
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "mode": "free",
+    "has_authorization": true,
+    "end": 45059.82154488,
+    "status": 200
+  }
+]

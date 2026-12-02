@@ -16,8 +16,8 @@
   "event_loop_deadline_met": true,
   "final_gate_authorized": true,
   "completion_signal": "All required workers complete: final chain-C b6b2dba2 and chain-D17ef93ae included; optional G31c237d7 fetched once after local gate, merged and focused-green before CI",
-  "current_gate_head": "fba392fe",
-  "current_gate_purpose": "Final release CI after passing local Cargo gate9b8015b5 and optional G focus",
+  "current_gate_head": "0d52c7dfdaa498e599e29ab705d91474dbfed729",
+  "current_gate_purpose": "Complete: local gate, optional G focus, semantic correction, green replacement CI, final captures and cleanup",
   "capture_policy": "Run final scenario walk and regenerated captures once after chain-c/chain-d release gate and CI",
   "chain_c_done": "b6b2dba2",
   "chain_d_done": "17ef93ae",
@@ -29,5 +29,8 @@
     "merge": "319e5519",
     "focus": "539 passed/0 failed/1 manual benchmark ignored; strict workspace Clippy pass"
   },
-  "current_ci_run": 46891139608
+  "current_ci_run": 46900894006,
+  "release_checks_complete": true,
+  "scenarios": 16,
+  "guided_frames": 179
 }

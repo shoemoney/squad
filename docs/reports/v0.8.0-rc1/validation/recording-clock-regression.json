@@ -1,0 +1,10 @@
+{
+  "results": {
+    "authentic_recording": "passed",
+    "capture_after_eof": "rejected",
+    "wrong_clock_origin": "rejected",
+    "missing_final_png": "rejected"
+  },
+  "recording": "/data/review-kit/runs/v080-rc1-0d52c7df-r2-large-74k-80x24",
+  "contract": "Frame timestamps must be within actual native pipe lifetime, with identical monotonic origin; no synthetic terminal output"
+}

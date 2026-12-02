@@ -8,6 +8,7 @@ import sys
 import time
 
 path, origin, width, height, ready = sys.argv[1:]
+started = time.monotonic()-float(origin)
 decoder = codecs.getincrementaldecoder('utf-8')('replace')
 with open(path, 'w') as cast:
     cast.write(json.dumps({'version': 2, 'width': int(width), 'height': int(height),
@@ -23,3 +24,13 @@ with open(path, 'w') as cast:
         if text:
             cast.write(json.dumps([time.monotonic()-float(origin), 'o', text])+'\n')
             cast.flush()
+
+# A quiet terminal can remain visible long after its last output byte. Record
+# the pipe's actual EOF, without inventing terminal bytes or extending the cast.
+path = Path(path)
+path.with_suffix('.clock.json').write_text(json.dumps({
+    'origin_seconds': float(origin),
+    'started_t': started,
+    'ended_t': time.monotonic()-float(origin),
+    'end': 'native tmux pipe EOF',
+}, indent=2)+'\n')

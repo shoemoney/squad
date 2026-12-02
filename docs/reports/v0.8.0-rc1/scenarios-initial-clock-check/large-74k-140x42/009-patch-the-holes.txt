@@ -1,0 +1,42 @@
+Using: Member2's final plan, 4524 words, 1 surviving finding, 0 fixed
+Follow-up worst case: priced when you start
+Normal budget admission still applies.
+
+> 1. [y] Continue to admission · priced when you start
+  2. [q] Back to my result · free
+
+Enter: continue to admission · q/Esc: back to the result · Ctrl+C: exit Squad
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

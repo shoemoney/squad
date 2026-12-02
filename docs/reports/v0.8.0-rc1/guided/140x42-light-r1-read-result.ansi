@@ -1,0 +1,42 @@
+~/design-an-offline-sh-1-nancy.md
+  [1mNegative nancy: Design an offline shoe marketplace[0m
+  [1mResult[0m
+  1 failure reason remains. Review the findings before using the revised plan.
+  [1mFull result[0m
+  [1mRevised plan[0m
+  Require authenticated requests, staged rollout, capacity checks and a named operator before release.
+  [1mRisks addressed[0m
+  • [1mUnauthenticated requests expose records:[0m The supplied plan does not bound demand or prove its release checks under load. Raised by
+  ernie, flint, gemma, lightning, particle, super, ultra. The full revision now requires an explicit release check.
+  [1mRisks still open[0m
+  • [1mCapacity can still fail under bursts:[0m The supplied plan does not bound demand or prove its release checks under load. Raised by ernie,
+  flint, gemma, lightning, particle, super, ultra. Unresolved; verify before release.
+  [1mHow this was produced[0m
+  • [1mMembers:[0m ernie, flint, gemma, lightning, particle, super, ultra
+  • [1mCost:[0m $0.0000
+  • [1mDate:[0m 2026-12-02
+  • [1mSession:[0m not recorded
+  [1mAppendix: evidence and provenance[0m
+  <details>
+  <summary>Evidence and provenance</summary>
+
+  • [1mContest ID:[0m [38;2;122;122;0m01a23765-2ccd-77d8-b40d-d69022eb5049[39m
+  • [1mComplete transcript and evidence:[0m in the original room, run [38;2;122;122;0m/export negative_nancy 01a23765-2ccd-77d8-b40d-d69022eb5049[39m.
+  [1mTarget snapshot[0m
+  Negative Nancy: using the saved plan and original question
+  Saved plan · Enter or F7 to view
+  Original question: Design an offline shoe marketplace
+  Saved plan:
+  Reply from ernie.
+  Scope:
+  </details>
+
+
+
+
+
+
+
+
+
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

@@ -1,0 +1,38 @@
+{
+  "application_source": "0d52c7dfdaa498e599e29ab705d91474dbfed729",
+  "ci_all_seven_green": true,
+  "linux_nextest": {
+    "seconds": 3399.874,
+    "tests_run": 2920,
+    "passed": 2920,
+    "failed": 0,
+    "skipped": 16,
+    "exit": 0,
+    "source_commit": "0d52c7dfdaa498e599e29ab705d91474dbfed729",
+    "job_id": 143529849826,
+    "log": "ci-release-linux.log"
+  },
+  "macos_nextest": {
+    "seconds": 2203.952,
+    "tests_run": 2918,
+    "passed": 2918,
+    "failed": 0,
+    "skipped": 14,
+    "exit": 0,
+    "source_commit": "0d52c7dfdaa498e599e29ab705d91474dbfed729",
+    "job_id": 143529850218,
+    "log": "ci-release-macos.log"
+  },
+  "same_rust_sources": true,
+  "all_release_doc_links_exist": true,
+  "no_release_em_dash_or_attribution": true,
+  "version": "squad 0.8.0",
+  "guided_all179reached": true,
+  "scenarios_all16pass": true,
+  "clean_target_absent": true,
+  "outstanding_product_copy_observations": [
+    "Repeated Unavailable prefix on hovered rejected-key Retry",
+    "Compact expert initial frame has stale Patch hint; full list correct"
+  ],
+  "outstanding_performance": "10k-card33ms resize worker goal unmet"
+}

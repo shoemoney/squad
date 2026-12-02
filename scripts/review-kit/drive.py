@@ -53,6 +53,8 @@ class Capture:
                    'scenario':args.scenario, 'size':args.size, 'theme':args.theme,
                    'binary':str(args.binary), 'binary_sha256':hashlib.sha256(args.binary.read_bytes()).hexdigest(),
                    'source_commit':args.source_commit or json.loads((HERE/'pin.json').read_text())['commit'],
+                   'driver_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+                   'recorder_sha256':hashlib.sha256((HERE/'record.py').read_bytes()).hexdigest(),
                    'provider_sha256':hashlib.sha256(args.provider.read_bytes()).hexdigest(), 'network':'private network namespace; loopback only',
                    'capture':'tmux capture-pane + ImageMagick import of owned xterm, as onramp-evidence.py',
                    'settle':'identical text+SGR pane for 0.4s; cap 15s; animation/timers may prevent settling',
@@ -271,6 +273,13 @@ class Capture:
         self.provider.close()
         (self.state/'results').chmod(0o700)
         self.log.close()
+        clock = self.out/'session.clock.json'
+        deadline = time.monotonic()+5
+        while (self.out/'recorder-ready').exists() and not clock.exists():
+            if time.monotonic() > deadline:
+                raise RuntimeError('Recorder did not acknowledge native pipe EOF')
+            time.sleep(.02)
+
 
 
 def main():

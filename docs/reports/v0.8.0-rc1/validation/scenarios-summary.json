@@ -1,0 +1,90 @@
+{
+  "application_source": "0d52c7dfdaa498e599e29ab705d91474dbfed729",
+  "result": "all16passed",
+  "scenarios": [
+    {
+      "scenario": "auth-401-140x42",
+      "journey_exit": 0,
+      "recording_exit": 0
+    },
+    {
+      "scenario": "auth-401-80x24",
+      "journey_exit": 0,
+      "recording_exit": 0
+    },
+    {
+      "scenario": "cancelled-contest-140x42",
+      "journey_exit": 0,
+      "recording_exit": 0
+    },
+    {
+      "scenario": "cancelled-contest-80x24",
+      "journey_exit": 0,
+      "recording_exit": 0
+    },
+    {
+      "scenario": "context-refused-140x42",
+      "journey_exit": 0,
+      "recording_exit": 0
+    },
+    {
+      "scenario": "context-refused-80x24",
+      "journey_exit": 0,
+      "recording_exit": 0
+    },
+    {
+      "scenario": "disconnect-resume-140x42",
+      "journey_exit": 0,
+      "recording_exit": 0
+    },
+    {
+      "scenario": "disconnect-resume-80x24",
+      "journey_exit": 0,
+      "recording_exit": 0
+    },
+    {
+      "scenario": "large-74k-140x42",
+      "journey_exit": 0,
+      "recording_exit": 0
+    },
+    {
+      "scenario": "large-74k-80x24",
+      "journey_exit": 0,
+      "recording_exit": 0
+    },
+    {
+      "scenario": "rate-429-140x42",
+      "journey_exit": 0,
+      "recording_exit": 0
+    },
+    {
+      "scenario": "rate-429-80x24",
+      "journey_exit": 0,
+      "recording_exit": 0
+    },
+    {
+      "scenario": "save-failed-140x42",
+      "journey_exit": 0,
+      "recording_exit": 0
+    },
+    {
+      "scenario": "save-failed-80x24",
+      "journey_exit": 0,
+      "recording_exit": 0
+    },
+    {
+      "scenario": "timeout-504-140x42",
+      "journey_exit": 0,
+      "recording_exit": 0
+    },
+    {
+      "scenario": "timeout-504-80x24",
+      "journey_exit": 0,
+      "recording_exit": 0
+    }
+  ],
+  "visual_inspection": "../scenarios/visual-inspection.json",
+  "driver_and_recorder_hashes_match_current_files": true,
+  "interrupted_launcher": "scenarios-r2-interruption.json",
+  "resumed_remaining_six_exit": 0
+}

@@ -1,0 +1,42 @@
+ SQUAD / Design a synthetic bounded offline queue
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.17 · remaining $199.82
+member0 · 0          │▾ TOURNAMENT · ANSWERING
+thinking             │Design a synthetic bounded offline queue
+member1 · 1          │Judge fixture/judge · round 1 · survivors member0, member1, member2, perplexity
+thinking             │@member0
+member2 · 2          │@member1
+thinking             │@member2
+perplexity · 3       │@perplexity
+ready                │▾ ROUND 1 · 4 REMAIN
+                     │@member0 · forfeit
+                     │member0 is out of this round: the connection to its provider failed; its last 1 retry did not get through. The
+                     │tournament continues with 3 other entries.
+                     │@member1 · forfeit
+                     │member1 is out of this round: the connection to its provider failed; its last 1 retry did not get through. The
+                     │tournament continues with 1 other entry.
+                     │@member2 · forfeit
+                     │member2 is out of this round: the connection to its provider failed; its last 1 retry did not get through. The
+                     │tournament continues with 2 other entries.
+                     │@perplexity · forfeit
+                     │perplexity is out of this round: the connection to its provider failed; its last 1 retry did not get through. The
+                     │tournament continues with 0 other entries.
+                     │▾ ROUND 1 · 4 REMAIN
+                     │ROUND REPLAY · replay 1
+                     │@member0 · waiting
+                     │
+                     │@member1 · waiting
+                     │
+                     │@member2 · waiting
+                     │
+                     │@perplexity · forfeit
+                     │perplexity is out of this round: the connection to its provider failed; its last 1 retry did not get through. The
+                     │tournament continues with 3 other entries.
+
+                     │▾ Judging failed · @judge · Judge: judge
+                     │Tournament · round 1 · Design a synthetic bounded offline queue
+                     │Judging failed: No decision from this call: its provider could not complete the request. F7 opens call details.
+
+member1: this attempt 0:00 / 10 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

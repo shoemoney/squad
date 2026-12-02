@@ -1,0 +1,27 @@
+{
+  "source_commit": "0d52c7dfdaa498e599e29ab705d91474dbfed729",
+  "binary_sha256": "f1bc802593085d50158da1010e44abeb1a454bdbd6d5766aa88d61d86ada3ff4",
+  "frames": 179,
+  "all_reached": true,
+  "matrix": {
+    "80x24 dark": 39,
+    "80x24 light": 29,
+    "80x24 mono": 29,
+    "140x42 dark": 34,
+    "140x42 light": 24,
+    "140x42 mono": 24
+  },
+  "runtime": {
+    "seconds": 330.25089106100495,
+    "built": false,
+    "build_seconds": null
+  },
+  "cleanup": {
+    "private_tmux_gone": true,
+    "fixture_exit": -15,
+    "xterm_reaped": true
+  },
+  "driver_sha256": "7995c6aec6be5d427685a48584ea2b8b92c1662176b1bb6a216d6533781e0c29",
+  "reader_binding": "Enter/q back to room selected; Esc menu; old v/Esc predicate corrected without changing product",
+  "completion": "Index/report/runtime and cleanup written after final matrix; all179statusesREACHED"
+}

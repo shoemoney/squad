@@ -1,0 +1,2 @@
+Captures: /data/review-kit/runs/v080-rc1-0d52c7df-r2-context-refused-80x24
+Next: open final PNG/text and events.jsonl; replay session.cast with asciinema play; rerun with --attach, or stop.

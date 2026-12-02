@@ -1,0 +1,182 @@
+{
+  "source_commit": "0d52c7dfdaa498e599e29ab705d91474dbfed729",
+  "screens": [
+    {
+      "scenario": "large-74k",
+      "size": "80x24",
+      "headline": "PRD saved: design-a-synthetic-b-1-prd.md",
+      "visible_cause": "PRD saved:",
+      "preselected": "Read the PRD",
+      "selected_row": "> 9. [v] \u25a4  Read the PRD \u00b7 free",
+      "exit": "q/Esc back to room; Ctrl+C exit",
+      "text": "large-74k-80x24/018-final.txt",
+      "png": "large-74k-80x24/018-final.png"
+    },
+    {
+      "scenario": "auth-401",
+      "size": "80x24",
+      "headline": "The key was rejected. Check and correct it before retrying.",
+      "visible_cause": "The key was rejected",
+      "preselected": "Check the OpenRouter key",
+      "selected_row": "> 7. [c] \u2699  Check the OpenRouter key",
+      "exit": "q/Esc back to room; Ctrl+C exit",
+      "text": "auth-401-80x24/008-final.txt",
+      "png": "auth-401-80x24/008-final.png"
+    },
+    {
+      "scenario": "rate-429",
+      "size": "80x24",
+      "headline": "Rate limited (429)",
+      "visible_cause": "Rate limited (429)",
+      "preselected": "Retry",
+      "selected_row": "> 6. [r] \u21bb  Retry \u00b7 priced when you start",
+      "exit": "q/Esc back to room; Ctrl+C exit",
+      "text": "rate-429-80x24/006-final.txt",
+      "png": "rate-429-80x24/006-final.png"
+    },
+    {
+      "scenario": "timeout-504",
+      "size": "80x24",
+      "headline": "The model timed out (504)",
+      "visible_cause": "The model timed out (504)",
+      "preselected": "Retry",
+      "selected_row": "> 6. [r] \u21bb  Retry \u00b7 priced when you start",
+      "exit": "q/Esc back to room; Ctrl+C exit",
+      "text": "timeout-504-80x24/006-final.txt",
+      "png": "timeout-504-80x24/006-final.png"
+    },
+    {
+      "scenario": "context-refused",
+      "size": "80x24",
+      "headline": "Request cannot start as configured",
+      "visible_cause": "Request cannot start as configured",
+      "preselected": "Choose different models",
+      "selected_row": "> 1. Choose different models",
+      "exit": "Esc cancel; Ctrl+C exit",
+      "text": "context-refused-80x24/006-final.txt",
+      "png": "context-refused-80x24/006-final.png"
+    },
+    {
+      "scenario": "save-failed",
+      "size": "80x24",
+      "headline": "\ud83c\udfc6 Congratulations! Perplexity is your champion.",
+      "visible_cause": "Permission denied saving",
+      "preselected": "Save what exists",
+      "selected_row": "> 8. [s] \u2193  Save what exists \u00b7 free",
+      "exit": "q/Esc back to room; Ctrl+C exit",
+      "text": "save-failed-80x24/006-final.txt",
+      "png": "save-failed-80x24/006-final.png"
+    },
+    {
+      "scenario": "disconnect-resume",
+      "size": "80x24",
+      "headline": "The connection dropped",
+      "visible_cause": "The connection dropped",
+      "preselected": "Retry",
+      "selected_row": "> 6. [r] \u21bb  Retry \u00b7 priced when you start",
+      "exit": "q/Esc back to room; Ctrl+C exit",
+      "text": "disconnect-resume-80x24/007-final.txt",
+      "png": "disconnect-resume-80x24/007-final.png"
+    },
+    {
+      "scenario": "cancelled-contest",
+      "size": "80x24",
+      "headline": "tournament \u00b7 Stopped",
+      "visible_cause": "Stopped",
+      "preselected": "Retry",
+      "selected_row": "> 6. [r] \u21bb  Retry \u00b7 priced when you start",
+      "exit": "q/Esc back to room; Ctrl+C exit",
+      "text": "cancelled-contest-80x24/008-final.txt",
+      "png": "cancelled-contest-80x24/008-final.png"
+    },
+    {
+      "scenario": "large-74k",
+      "size": "140x42",
+      "headline": "PRD saved: design-a-synthetic-b-1-prd.md",
+      "visible_cause": "PRD saved:",
+      "preselected": "Read the PRD",
+      "selected_row": "> 9. [v] \u25a4  Read the PRD \u00b7 free",
+      "exit": "q/Esc back to room; Ctrl+C exit",
+      "text": "large-74k-140x42/018-final.txt",
+      "png": "large-74k-140x42/018-final.png"
+    },
+    {
+      "scenario": "auth-401",
+      "size": "140x42",
+      "headline": "The key was rejected. Check and correct it before retrying.",
+      "visible_cause": "The key was rejected",
+      "preselected": "Check the OpenRouter key",
+      "selected_row": "> 7. [c] \u2699  Check the OpenRouter key",
+      "exit": "q/Esc back to room; Ctrl+C exit",
+      "text": "auth-401-140x42/008-final.txt",
+      "png": "auth-401-140x42/008-final.png"
+    },
+    {
+      "scenario": "rate-429",
+      "size": "140x42",
+      "headline": "Rate limited (429)",
+      "visible_cause": "Rate limited (429)",
+      "preselected": "Retry",
+      "selected_row": "> 6. [r] \u21bb  Retry \u00b7 priced when you start",
+      "exit": "q/Esc back to room; Ctrl+C exit",
+      "text": "rate-429-140x42/006-final.txt",
+      "png": "rate-429-140x42/006-final.png"
+    },
+    {
+      "scenario": "timeout-504",
+      "size": "140x42",
+      "headline": "The model timed out (504)",
+      "visible_cause": "The model timed out (504)",
+      "preselected": "Retry",
+      "selected_row": "> 6. [r] \u21bb  Retry \u00b7 priced when you start",
+      "exit": "q/Esc back to room; Ctrl+C exit",
+      "text": "timeout-504-140x42/006-final.txt",
+      "png": "timeout-504-140x42/006-final.png"
+    },
+    {
+      "scenario": "context-refused",
+      "size": "140x42",
+      "headline": "Request cannot start as configured",
+      "visible_cause": "Request cannot start as configured",
+      "preselected": "Choose different models",
+      "selected_row": "> 1. Choose different models",
+      "exit": "Esc cancel; Ctrl+C exit",
+      "text": "context-refused-140x42/006-final.txt",
+      "png": "context-refused-140x42/006-final.png"
+    },
+    {
+      "scenario": "save-failed",
+      "size": "140x42",
+      "headline": "\ud83c\udfc6 Congratulations! Member1 is your champion.",
+      "visible_cause": "Permission denied saving",
+      "preselected": "Save what exists",
+      "selected_row": "> 8. [s] \u2193  Save what exists \u00b7 free",
+      "exit": "q/Esc back to room; Ctrl+C exit",
+      "text": "save-failed-140x42/006-final.txt",
+      "png": "save-failed-140x42/006-final.png"
+    },
+    {
+      "scenario": "disconnect-resume",
+      "size": "140x42",
+      "headline": "The connection dropped",
+      "visible_cause": "The connection dropped",
+      "preselected": "Retry",
+      "selected_row": "> 6. [r] \u21bb  Retry \u00b7 priced when you start",
+      "exit": "q/Esc back to room; Ctrl+C exit",
+      "text": "disconnect-resume-140x42/007-final.txt",
+      "png": "disconnect-resume-140x42/007-final.png"
+    },
+    {
+      "scenario": "cancelled-contest",
+      "size": "140x42",
+      "headline": "tournament \u00b7 Stopped",
+      "visible_cause": "Stopped",
+      "preselected": "Retry",
+      "selected_row": "> 6. [r] \u21bb  Retry \u00b7 priced when you start",
+      "exit": "q/Esc back to room; Ctrl+C exit",
+      "text": "cancelled-contest-140x42/008-final.txt",
+      "png": "cancelled-contest-140x42/008-final.png"
+    }
+  ],
+  "result": "passed"
+}

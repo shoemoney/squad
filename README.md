@@ -536,9 +536,9 @@ squad
 
 `squad doctor` runs the offline checks; add `--online` to also test OpenRouter reachability and your key. Every failing check prints a `Fix:` line, and the last line names the single next step. `squad` opens the room, as a new session (`squad -r` resumes the newest one, `squad -r <id>` a specific one, `squad sessions` lists them).
 
-<p align="center"><img src="docs/media/doctor-pass.png" alt="Terminal screenshot after installing: squad --version prints squad 0.7.0, and the check lines of squad doctor report Configuration PASS, Credential presence present, a writable data directory, a local model catalog and Overall PASS." width="760"></p>
+<p align="center"><img src="docs/media/doctor-pass.png" alt="Offline v0.8.0 release candidate: squad --version prints squad 0.8.0; filtered doctor check lines show Configuration PASS, a synthetic credential placeholder present, a writable private data directory and Overall PASS." width="760"></p>
 
-<p align="center"><sub><i>What you should see (the screenshot keeps only the check lines; the full output is longer): <code>Overall: PASS</code>. Without a key, <code>doctor</code> prints <code>Configuration: FAIL - OPENROUTER_API_KEY is required</code> and exits 1 (starting <code>squad</code> itself exits 3); the <code>your-key-here</code> placeholder from <code>.env.example</code> is rejected the same way, offline, and <code>doctor</code> never says you are ready; see <a href="#-troubleshooting">Troubleshooting</a>.</i></sub></p>
+<p align="center"><sub><i>The v0.8.0 offline fixture uses an isolated home and a synthetic credential placeholder. The screenshot keeps only the check lines; the full output is longer. What you should see: <code>Overall: PASS</code>. Without a key, <code>doctor</code> prints <code>Configuration: FAIL - OPENROUTER_API_KEY is required</code> and exits 1 (starting <code>squad</code> itself exits 3); the <code>your-key-here</code> placeholder from <code>.env.example</code> is rejected the same way, offline, and <code>doctor</code> never says you are ready; see <a href="#-troubleshooting">Troubleshooting</a>.</i></sub></p>
 
 ### 4️⃣ Say hello to the squad
 
@@ -681,13 +681,13 @@ Finish
   [q] Back to the room · Ctrl+C exits Squad
 ```
 
-<p><img src="docs/reports/onramp-evidence/80x24-dark-21-guided-start.png" alt="Guided startup at 80 by 24: Build a plan is selected, with Break something, Just chat, Enter, Esc and exit controls visible." width="560"></p>
+<p><img src="docs/reports/v0.8.0-rc1/guided/80x24-dark-21-guided-start.png" alt="Guided startup at 80 by 24: Build a plan is selected, with Break something, Just chat, Enter, Esc and exit controls visible." width="560"></p>
 
-<p><img src="docs/reports/onramp-evidence/80x24-dark-21-guided-break.png" alt="The Break door at 80 by 24, including Negative Nancy, free price previews, back and command controls." width="560"></p>
+<p><img src="docs/reports/v0.8.0-rc1/guided/80x24-dark-21-guided-break.png" alt="The Break door at 80 by 24, including Negative Nancy, free price previews, back and command controls." width="560"></p>
 
-<p><img src="docs/reports/onramp-evidence/80x24-dark-23-guided-tournament-result.png" alt="Now what after a tournament: the champion and saved file, preselected Blow It Up, Negative Nancy and the leave option." width="560"></p>
+<p><img src="docs/reports/v0.8.0-rc1/guided/80x24-dark-23-guided-tournament-result.png" alt="Now what after a tournament: the champion and saved file, preselected Blow It Up, Negative Nancy and the leave option." width="560"></p>
 
-The same setting controls expanded menus and compact expert result lines, such as `>[b]low it up [n]ancy [p]atch [g]rill [f]orge [r]ematch [a]sk [w]rite PRD [v]Read the result [q]Back to the room`. Patch uses the current best plan and unresolved findings, preserving fixed and accepted dispositions in the chain ledger.
+The same setting controls expanded menus and compact expert result lines. The compact line keeps the action keys on one row; press `? more` to see the complete labelled list and descriptions. Patch uses the current best plan and unresolved findings, preserving fixed and accepted dispositions in the chain ledger.
 
 ## 🆓 Start free
 
@@ -709,11 +709,11 @@ ticks every free one that answered, `r` retries the check and `Esc` goes back. `
 
 “Proven” means the model passed ballot, attack, ruling and revision checks recorded in the catalog. “Ready” means your recent ballot check passed; shaky models may fumble contests but are fine for chat, and expert mode can select not-ready models.
 
-<p align="center"><img src="docs/reports/onramp-evidence/80x24-dark-01-no-key.png" alt="First screen of guided setup, 1 of 3: a masked field for the OpenRouter key, with Enter to check it, o to open the key page and Esc to quit." width="560"></p>
+<p align="center"><img src="docs/reports/v0.8.0-rc1/guided/80x24-dark-01-no-key.png" alt="First screen of guided setup, 1 of 3: a masked field for the OpenRouter key, with Enter to check it, o to open the key page and Esc to quit." width="560"></p>
 
-<p align="center"><img src="docs/reports/onramp-evidence/80x24-dark-06-free-picker.png" alt="Third screen, Choose models: nine FREE models with a tick and an ok status each, paid models below marked needs credits, the highlighted model's full name and note, and Selected 9 of 12." width="560"></p>
+<p align="center"><img src="docs/reports/v0.8.0-rc1/guided/80x24-dark-06-free-picker.png" alt="Third screen, Choose models: seven FREE models ticked and ready, paid models below marked needs credits, the highlighted model ID and ballot note, and the 12-model limit." width="560"></p>
 
-<p align="center"><sub><i>The key screen and the picker at 80x24 on the offline fixture, with synthetic answers. The same screens at 140x42 and in the light and mono themes are in <a href="docs/reports/onramp-evidence/index.md">the first-run evidence</a>.</i></sub></p>
+<p align="center"><sub><i>The key screen and the picker at 80x24 on the offline fixture, with synthetic answers. The same screens at 140x42 and in the light and mono themes are in <a href="docs/reports/v0.8.0-rc1/guided/index.md">the first-run evidence</a>.</i></sub></p>
 
 One model can chat; tournaments need three entrants, and debates need two speakers
 plus a separate judge. With one ticked model, setup explains these limits and lets
@@ -722,8 +722,6 @@ is not debating, so with two ticked models and another model that answered, the 
 before you save: `ernie will judge debates; it is not in the room (FREE)`. If no other model answered,
 a debate stops and says so in plain words: `A debate needs a judge that is not debating. Add a
 third model with /models.`
-
-<p align="center"><img src="docs/reports/onramp-evidence/80x24-dark-16-two-models-judge-outside.png" alt="The picker with two models ticked and the line: ernie will judge debates; it is not in the room." width="560"></p>
 
 Two things reach the network before the room opens, and both have an off switch:
 

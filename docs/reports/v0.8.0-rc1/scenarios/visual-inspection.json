@@ -1,0 +1,110 @@
+{
+  "application_source": "0d52c7dfdaa498e599e29ab705d91474dbfed729",
+  "binary_sha256": "f1bc802593085d50158da1010e44abeb1a454bdbd6d5766aa88d61d86ada3ff4",
+  "final_screens": [
+    {
+      "file": "scenarios/large-74k-80x24/018-final.png",
+      "sha256": "ffded57d27ef81073c5ba8fd703c3e1130411ec6c4dc4f31057be72eee341807",
+      "result": "cause, selected option, labelled alternatives and exit visually confirmed"
+    },
+    {
+      "file": "scenarios/auth-401-80x24/008-final.png",
+      "sha256": "46574be114f5f1ecc1eca83620196b6c251a585b54bddd9a44e1a5637612a838",
+      "result": "cause, selected option, labelled alternatives and exit visually confirmed"
+    },
+    {
+      "file": "scenarios/rate-429-80x24/006-final.png",
+      "sha256": "606da3f87d7fdda3b14110f1f218bc021deca6fb1e5ed8b4477cfc4be10760db",
+      "result": "cause, selected option, labelled alternatives and exit visually confirmed"
+    },
+    {
+      "file": "scenarios/timeout-504-80x24/006-final.png",
+      "sha256": "21a13d56d2bd2d12df4fab7a032916cb19bc50892d991a542b13f27f24903ce8",
+      "result": "cause, selected option, labelled alternatives and exit visually confirmed"
+    },
+    {
+      "file": "scenarios/context-refused-80x24/006-final.png",
+      "sha256": "e7054cd0cc2452e6dc8f037788edc30e98bcb1c9e732ba72a402dabee8a35513",
+      "result": "cause, selected option, labelled alternatives and exit visually confirmed"
+    },
+    {
+      "file": "scenarios/save-failed-80x24/006-final.png",
+      "sha256": "b1fe2b64aae676125831d9f875b31413f24212b48ad79fcd8a391ad9a500b8e8",
+      "result": "cause, selected option, labelled alternatives and exit visually confirmed"
+    },
+    {
+      "file": "scenarios/disconnect-resume-80x24/007-final.png",
+      "sha256": "87ac2f5ed052494739a2f09db328278bc3dd3b11a3c16f9f69fd2298af3ca0e6",
+      "result": "cause, selected option, labelled alternatives and exit visually confirmed"
+    },
+    {
+      "file": "scenarios/cancelled-contest-80x24/008-final.png",
+      "sha256": "8822fab7befaa55d4160afd688b031b83768f49c2ea71fee52920111d6ac0b02",
+      "result": "cause, selected option, labelled alternatives and exit visually confirmed"
+    },
+    {
+      "file": "scenarios/large-74k-140x42/018-final.png",
+      "sha256": "7e207c425391511cbfdaba79ccaba817a06d1043c02a8c94f2b5796bd14bd205",
+      "result": "cause, selected option, labelled alternatives and exit visually confirmed"
+    },
+    {
+      "file": "scenarios/auth-401-140x42/008-final.png",
+      "sha256": "90fbbfd4ed254cc8ceba3fa4ed69d697251f799a839312ec9a11a9cc48798cd7",
+      "result": "cause, selected option, labelled alternatives and exit visually confirmed"
+    },
+    {
+      "file": "scenarios/rate-429-140x42/006-final.png",
+      "sha256": "af13486e541716e35a0a69c9f2a7cdd2c029074699904db7d3f25dfcc21b1e12",
+      "result": "cause, selected option, labelled alternatives and exit visually confirmed"
+    },
+    {
+      "file": "scenarios/timeout-504-140x42/006-final.png",
+      "sha256": "71f595315ba1358ad87039c92ecd884a5fcdd59506c25fb1ca554560ad337ee8",
+      "result": "cause, selected option, labelled alternatives and exit visually confirmed"
+    },
+    {
+      "file": "scenarios/context-refused-140x42/006-final.png",
+      "sha256": "3e2dc791c475631fc129c2276ba109438bf2fbb7c02bbac1cb9c5fa34299ef78",
+      "result": "cause, selected option, labelled alternatives and exit visually confirmed"
+    },
+    {
+      "file": "scenarios/save-failed-140x42/006-final.png",
+      "sha256": "7f079f7ffb7d7a2a0c79e53951da385a1c3541c7c5280cc16eb7845223675234",
+      "result": "cause, selected option, labelled alternatives and exit visually confirmed"
+    },
+    {
+      "file": "scenarios/disconnect-resume-140x42/007-final.png",
+      "sha256": "5f02fbec4435f50f68de7ed3afb8c67e9d7578bbad339783de73c5b73db91ef5",
+      "result": "cause, selected option, labelled alternatives and exit visually confirmed"
+    },
+    {
+      "file": "scenarios/cancelled-contest-140x42/008-final.png",
+      "sha256": "b44d96275746affdb29d1df9f5205cbb086d75e6027b97280b9829e93a914978",
+      "result": "cause, selected option, labelled alternatives and exit visually confirmed"
+    }
+  ],
+  "additional_screens": [
+    {
+      "file": "scenarios/auth-401-80x24/006-retry-unavailable.png",
+      "sha256": "ffba417dd8f075a478dfbc2fccda0e44b5dd067d9c9d8db560675d944f76076e",
+      "result": "Retry visibly unavailable with rejected-key reason; final screen restores Check key"
+    },
+    {
+      "file": "scenarios/large-74k-80x24/008-blow-it-up-result.png",
+      "sha256": "317ea2479fe83414e00ac5c619af063a30edbd5cea1905d04daaa505c9e6e598",
+      "result": "One finding remains and Patch the holes is preselected"
+    },
+    {
+      "file": "scenarios/auth-401-140x42/006-retry-unavailable.png",
+      "sha256": "f2284e55e8591c8a175ba9d1258bfeab2b6913f1eeb43f355b911d7c6a5fa26a",
+      "result": "Retry visibly unavailable with rejected-key reason; final screen restores Check key"
+    },
+    {
+      "file": "scenarios/large-74k-140x42/008-blow-it-up-result.png",
+      "sha256": "d164550e89c9c5d66214f4c32caeeb1dc6dcb629e5a327da8938ec94b79b4cc1",
+      "result": "One finding remains and Patch the holes is preselected"
+    }
+  ],
+  "observed_minor_copy": "Unavailable prefix repeats in hovered rejected-key Retry detail; cause and disabled action remain clear",
+  "result": "all 16 final and 4 intermediate/detail screens inspected"
+}

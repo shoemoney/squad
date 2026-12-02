@@ -1,0 +1,82 @@
+{
+  "status": "success",
+  "run_id": 46900894006,
+  "source_commit": "0d52c7dfdaa498e599e29ab705d91474dbfed729",
+  "ci_url": "https://github.com/shoemoney/squad/actions/runs/46900894006",
+  "jobs": [
+    {
+      "name": "rust (ubuntu-latest)",
+      "databaseId": 143529849826,
+      "conclusion": "success"
+    },
+    {
+      "name": "shellcheck",
+      "databaseId": 143529850200,
+      "conclusion": "success"
+    },
+    {
+      "name": "rust (macos-latest)",
+      "databaseId": 143529850218,
+      "conclusion": "success"
+    },
+    {
+      "name": "setup (macos-latest)",
+      "databaseId": 143529850355,
+      "conclusion": "success"
+    },
+    {
+      "name": "setup-containers (debian:stable-slim)",
+      "databaseId": 143529850442,
+      "conclusion": "success"
+    },
+    {
+      "name": "setup (ubuntu-latest)",
+      "databaseId": 143529850555,
+      "conclusion": "success"
+    },
+    {
+      "name": "setup-containers (fedora:latest)",
+      "databaseId": 143529850564,
+      "conclusion": "success"
+    }
+  ],
+  "nextest": {
+    "linux": {
+      "seconds": 3399.874,
+      "tests_run": 2920,
+      "passed": 2920,
+      "failed": 0,
+      "skipped": 16,
+      "exit": 0,
+      "source_commit": "0d52c7dfdaa498e599e29ab705d91474dbfed729",
+      "job_id": 143529849826,
+      "log": "ci-release-linux.log"
+    },
+    "macos": {
+      "seconds": 2203.952,
+      "tests_run": 2918,
+      "passed": 2918,
+      "failed": 0,
+      "skipped": 14,
+      "exit": 0,
+      "source_commit": "0d52c7dfdaa498e599e29ab705d91474dbfed729",
+      "job_id": 143529850218,
+      "log": "ci-release-macos.log"
+    }
+  },
+  "local_full_gate": {
+    "passed": 2916,
+    "failed": 0,
+    "ignored": 16,
+    "summaries": 394,
+    "distinct_tests_passed": 2914,
+    "subprocess_extra_passes": 2,
+    "subprocess_targets": [
+      "Running tests/wal_connection_lifecycle.rs (/data/cache/targets/v080-rc1/debug/deps/wal_connection_lifecycle-40919fa47f9df4a3)",
+      "Running tests/event_loop_shell.rs (/data/cache/targets/v080-rc1/debug/deps/event_loop_shell-44e9cc7d8a0fc14c)"
+    ],
+    "exit": 0,
+    "source_commit": "9b8015b5ede62067980d1390614f1c1c2ddccf8a"
+  },
+  "rust_sources_match_ci": true
+}

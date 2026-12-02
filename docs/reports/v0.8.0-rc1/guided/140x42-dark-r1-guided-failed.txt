@@ -1,0 +1,42 @@
+tournament · Failed
+0 findings remain · 0 fixed
+Saved to design-a-bounded-off-partial-1.md
+The judge could not return a usable decision.
+Now what?
+Suggested path: Recover → Review result → Write the PRD
+
+Keep going
+  1. [b] 💣 Blow it up · free
+  2. [n] !  Negative Nancy · free
+  3. [p] ✎  Patch the holes · free
+  4. [g] ♨  Grill the plan · free
+  5. [f] ⚒  Forge it · free
+> 6. [r] ↻  Retry · free
+  7. [m] ⚙  Change models
+  8. [a] ?  Ask the champion · free
+
+Finish
+  9. [w] ▤  Write the PRD (build spec) · free
+     [v] ▤  Read the result · free
+     [q] →  Back to the room · free
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    Same prompt, same models, run it again
+↑/↓ choose · Enter select · q/Esc: back to the room · Ctrl+C: exit Squad
+Ctrl+P palette · $ modes / @ model / F1 help: normal prompt; result kept

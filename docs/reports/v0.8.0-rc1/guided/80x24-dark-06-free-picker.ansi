@@ -1,0 +1,24 @@
+[1m[38;2;255;210;63m┏ Choose models · 0 proven ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃[0m [1m[38;2;80;220;140mFREE[0m[38;2;145;149;157m  no cost; limited and not always reliable[39m                               [1m[38;2;255;210;63m┃
+┃[0m [7m> [x] ernie          FREE ✓ ready            general chat and reasoning     [0m [1m[38;2;255;210;63m┃
+┃[0m   [x] [1m[38;2;167;139;250msuper          [38;2;80;220;140mFREE[0m [1m[38;2;80;220;140m✓ ready            [0m[38;2;145;149;157mreads images and video[39m          [1m[38;2;255;210;63m┃
+┃[0m   [x] [1m[38;2;25;195;154multra          [38;2;80;220;140mFREE[0m [1m[38;2;80;220;140m✓ ready            [0m[38;2;145;149;157mlarge open model[39m                [1m[38;2;255;210;63m┃
+┃[0m   [x] [1m[38;2;91;155;255mlightning      [38;2;80;220;140mFREE[0m [1m[38;2;80;220;140m✓ ready            [0m[38;2;145;149;157mopen model for chat[39m             [1m[38;2;255;210;63m┃
+┃[0m   [x] [1m[38;2;230;233;239mgemma          [38;2;80;220;140mFREE[0m [1m[38;2;80;220;140m✓ ready            [0m[38;2;145;149;157mGoogle open model for chat[39m      [1m[38;2;255;210;63m┃
+┃[0m   [x] [1m[38;2;255;79;163mparticle       [38;2;80;220;140mFREE[0m [1m[38;2;80;220;140m✓ ready            [0m[38;2;145;149;157mgeneral chat; lightly tested[39m    [1m[38;2;255;210;63m┃
+┃[0m   [x] [1m[38;2;172;214;76mflint          [38;2;80;220;140mFREE[0m [1m[38;2;80;220;140m✓ ready            [0m[38;2;145;149;157mbuilt for coding[39m                [1m[38;2;255;210;63m┃
+┃[0m   [ ] [1m[38;2;0;191;222mnano           [38;2;80;220;140mFREE[0m [1m[38;2;80;220;140m✓ ready            [0m[38;2;145;149;157msmall open model[39m                [1m[38;2;255;210;63m┃
+┃[0m   [ ] [1m[38;2;215;161;12mgemma_26b      [38;2;80;220;140mFREE[0m [1m[38;2;80;220;140m✓ ready            [0m[38;2;145;149;157mopen model for chat[39m             [1m[38;2;255;210;63m┃
+┃[0m [1m[38;2;255;150;50mPAID[0m[38;2;145;149;157m  need credits on your OpenRouter account[39m                                [1m[38;2;255;210;63m┃
+┃[0m   [ ] [1m[38;2;224;130;90mclaude         [38;2;255;150;50mPAID[0m [38;2;145;149;157m○ needs credits    about $0.002 per reply[39m          [1m[38;2;255;210;63m┃
+┃[0m   [ ] [1m[38;2;167;139;250mfable          [38;2;255;150;50mPAID[0m [38;2;145;149;157m○ needs credits    about $0.002 per reply[39m          [1m[38;2;255;210;63m┃
+┃[0m   [ ] [1m[38;2;25;195;154mopenai         [38;2;255;150;50mPAID[0m [38;2;145;149;157m○ needs credits    about $0.002 per reply[39m          [1m[38;2;255;210;63m┃
+┃[0m [1m[38;2;224;130;90mernie[0m[38;2;145;149;157m  OpenRouter ID: baidu/ernie-5.5-flash-preview:free[39m                     [1m[38;2;255;210;63m┃
+┃[0m Strict ballot JSON and labels passed                                         [1m[38;2;255;210;63m┃
+┃[0m [1m[38;2;255;210;63m7 ticked. You can tick up to 12. 4 more models below ↓[0m                       [1m[38;2;255;210;63m┃
+┃[0m [38;2;145;149;157mnano will judge debates; it is not in the room (FREE)[39m                        [1m[38;2;255;210;63m┃
+┃[0m [38;2;145;149;157mUsing free models. Have fun, but they are limited and not reliable.[39m          [1m[38;2;255;210;63m┃
+┃[0m [38;2;145;149;157mPrices per reply: 500 input + 500 output tokens (about 375 words each).[39m      [1m[38;2;255;210;63m┃
+┃[0m                                                                              [1m[38;2;255;210;63m┃
+┃[0m [1m[38;2;255;210;63mSpace[0m Tick[38;2;145;149;157m · [1m[38;2;255;210;63mEnter[0m Save and open[38;2;145;149;157m · [1m[38;2;255;210;63mr[0m Retry scan[38;2;145;149;157m · [1m[38;2;255;210;63mEsc[0m Back[38;2;145;149;157m · [1m[38;2;255;210;63mq[0m Quit[38;2;145;149;157m · [1m[38;2;255;210;63m?[0m Help [1m[38;2;255;210;63m┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

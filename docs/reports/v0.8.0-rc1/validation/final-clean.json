@@ -1,0 +1,17 @@
+{
+  "exit": 0,
+  "target": "/data/cache/targets/v080-rc1",
+  "removed_files": 16269,
+  "removed_gib": 173.1,
+  "target_absent": true,
+  "retained": {
+    "binary": {
+      "path": "/data/review-kit/bin/squad-0.8.0-rc1-0d52c7df",
+      "sha256": "f1bc802593085d50158da1010e44abeb1a454bdbd6d5766aa88d61d86ada3ff4"
+    },
+    "provider": {
+      "path": "/data/review-kit/bin/mock_openrouter-0.8.0-rc1-0d52c7df",
+      "sha256": "565a09a96df97f1e80a350a433b14409de3608ec5ec9a9708847156f630d5763"
+    }
+  }
+}

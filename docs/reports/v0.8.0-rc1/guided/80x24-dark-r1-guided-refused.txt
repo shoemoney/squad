@@ -1,0 +1,24 @@
+ SQUAD / New room · FREE: Ernie, Super, Ultra, Lightning, Gemma, Particle, Flint
+Free models: no charge
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ Who takes part in tournament? · free                                         │
+│ > Enter: everyone (all) · or type model numbers below                        │
+│ Available: [1] Ernie · [2] Super · [3] Ultra · [4] Lightning · [5] Gemma ·   │
+│ [6] Particle · [7] Flint                                                     │
+│ Enter starts via normal cost approval · Esc back · Ctrl+C exits              │
+│ $ / @ / Ctrl+P / F1: normal prompt · Ctrl+G: expert/guided                   │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+Tournament needs at least 3 entrants; 1 selected. Add … · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> 2
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

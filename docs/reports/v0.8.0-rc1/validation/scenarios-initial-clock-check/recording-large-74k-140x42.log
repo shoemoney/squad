@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/scripts/review-kit/check-output.py", line 21, in <module>
+    assert ct[0] <= e['capture_t'] <= ct[-1]+1, (root,e['frame'],'outside cast')
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: (PosixPath('/data/review-kit/runs/v080-rc1-0d52c7df-large-74k-140x42'), '017-write-prd-result', 'outside cast')

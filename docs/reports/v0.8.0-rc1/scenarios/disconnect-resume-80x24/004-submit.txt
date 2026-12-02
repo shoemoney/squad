@@ -1,0 +1,24 @@
+ SQUAD / Design a synthetic bounded offline queue
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.17 · remaining $199.82
+member0 · 0      │▾ ROUND 1 · 4 REMAIN
+thinking         │ROUND REPLAY · replay 1
+member1 · 1      │@member0 · waiting
+thinking         │
+member2 · 2      │@member1 · waiting
+ready            │
+perplexity · 3   │@member2 · forfeit
+thinking         │member2 is out of this round: the connection to its provider
+                 │failed; its last 1 retry did not get through. The tournament
+                 │continues with 3 other entries.
+                 │@perplexity · waiting
+
+                 │▾ Judging failed · @judge · Judge: judge
+                 │Tournament · round 1 · Design a synthetic bounded offline
+                 │queue
+                 │Judging failed: No decision from this call: its provider could
+                 │not complete the request. F7 opens call details.
+
+member0: this attempt 0:00 / 10 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

@@ -1,0 +1,5 @@
+{
+  "launcher_exit": 143,
+  "observed": "SIGTERM interrupted launcher during rate-429 140x42; first ten scenarios and recording checks passed",
+  "action": "Retain partial recording; resume remaining six individually using same CI-matching binaries and frozen scripts"
+}

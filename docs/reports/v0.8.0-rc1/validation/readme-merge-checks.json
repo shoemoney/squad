@@ -12,5 +12,11 @@
     "no_em_dash": true,
     "no_conflict_markers": true
   },
-  "pending": "Refresh RC guided images and doctor image after final union captures."
+  "fresh_media": {
+    "guided": "../guided/index.md",
+    "doctor": "../../../media/doctor-pass.png",
+    "source_commit": "0d52c7dfdaa498e599e29ab705d91474dbfed729",
+    "five_current_guided_images": true,
+    "old_two_model_image_removed": true
+  }
 }

@@ -1,5 +1,5 @@
 {
-  "checked_head": "fba392fe2d9757b2ce195cdc2d35fa8136e2a7e9",
+  "checked_head": "0d52c7dfdaa498e599e29ab705d91474dbfed729",
   "workspace_version": "0.8.0",
   "members_inherit": true,
   "lockfile_packages": {
@@ -15,5 +15,8 @@
   "release_section": "0.8.0 / 2026-12-02 / lead first",
   "readme": "nineteen modes, Ctrl+G, three start choices, five direct review tools, Nancy/Grill rounds default 3, fail-over/cost/PRD/theme/help changes",
   "no_em_dash": true,
-  "ancestry": "20 included pins verified as ancestors; optional unverified polish-D round-two refresh excluded"
+  "ancestry": "20 included pins verified as ancestors; optional unverified polish-D round-two refresh excluded",
+  "binary_version": "squad 0.8.0",
+  "binary_sha256": "f1bc802593085d50158da1010e44abeb1a454bdbd6d5766aa88d61d86ada3ff4",
+  "ci_url": "https://github.com/shoemoney/squad/actions/runs/46900894006"
 }

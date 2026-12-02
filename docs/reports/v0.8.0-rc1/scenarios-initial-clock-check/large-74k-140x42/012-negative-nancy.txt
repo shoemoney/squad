@@ -1,0 +1,42 @@
+Using: the patched plan, 14 words
+Likely $2.04; at most $4.65. Remaining today: $200.00.
+Normal budget admission still applies.
+
+> 1. [y] Continue to admission · at most $4.65
+  2. [q] Back to my result · free
+
+Enter: continue to admission · q/Esc: back to the result · Ctrl+C: exit Squad
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

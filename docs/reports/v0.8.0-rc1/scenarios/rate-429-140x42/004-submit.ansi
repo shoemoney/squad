@@ -1,0 +1,42 @@
+[38;2;145;149;157m SQUAD / Design a synthetic bounded offline queue
+[39m~$0.00 [38;2;255;210;63m▱▱▱▱▱▱▱▱[39m $200.00 · pending $0.49 · remaining $199.50 · 4 unknown
+[1m[38;2;224;130;90mmember0 · 0         [0m │[1mme · complete
+[38;2;224;130;90mthinking            [0m │  Design a synthetic bounded offline queue
+[1m[38;2;167;139;250mmember1 · 1         [0m
+[1m[38;2;167;139;250mthinking            [0m [38;2;224;130;90m│[1m[38;2;255;210;63m▾ TOURNAMENT · ANSWERING[0m
+[1m[38;2;25;195;154mmember2 · 2         [0m [38;2;224;130;90m│[39mDesign a synthetic bounded offline queue
+[1m[38;2;25;195;154mthinking            [0m [38;2;224;130;90m│[39mJudge fixture/judge · round 1 · survivors member0, member1, member2, perplexity
+[1m[38;2;172;214;76mperplexity · 3      [0m [38;2;224;130;90m│@member0[39m
+[1m[38;2;172;214;76mthinking            [0m [38;2;224;130;90m│[38;2;167;139;250m@member1[39m
+                     [38;2;224;130;90m│[38;2;25;195;154m@member2[39m
+                     [38;2;224;130;90m│[38;2;172;214;76m@perplexity[39m
+                     [38;2;224;130;90m│[1m[38;2;255;210;63m▾ ROUND 1 · 4 REMAIN[0m
+                     [38;2;224;130;90m│@member0 · waiting[39m
+                     [38;2;224;130;90m│[39m
+                     [38;2;224;130;90m│[38;2;167;139;250m@member1 · waiting[39m
+                     [38;2;224;130;90m│[39m
+                     [38;2;224;130;90m│[38;2;25;195;154m@member2 · waiting[39m
+                     [38;2;224;130;90m│[39m
+                     [38;2;224;130;90m│[38;2;172;214;76m@perplexity · waiting[39m
+                     [38;2;224;130;90m [39m
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+member1: this attempt 0:00 / 10 min · ▶ Wait · /stop cancels
+4 models are rate limited. Next retry in 1 s. Esc twice to cancel. · F7 details
+[1m[38;2;255;210;63m─ Input · To squad [0;2m─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+[0m> [2m@all your question…  ·  F1 help[0m
+[38;2;145;149;157mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

@@ -1,0 +1,42 @@
+ SQUAD / Design a synthetic bounded offline queue
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $1.80 · remaining $198.19
+member0 · 0          │  bounded work, and records a measurable outcome. A synthetic component validates input, queues bounded work, and
+ready                │  records a measurable outcome. A synthetic component validates input, queues bounded work, and records a measurable
+member1 · 1          │  outcome. A synthetic component validates input, queues bounded work, and records a measurable outcome. A synthetic
+thinking             │  component validates input, queues bounded work, and records a measurable outcome. A synthetic component validates
+member2 · 2          │  input, queues bounded work, and records a measurable outcome. A synthetic component validates input, queues
+ready                │  bounded work, and records a measurable outcome. A synthetic component validates input, queues bounded work, and
+perplexity · 3       │  records a measurable outcome. A synthetic component validates input, queues bounded work, and records a measurable
+ready                │  outcome. A synthetic component validates input, queues bounded work, and records a measurable outcome. A synthetic
+                     │  component validates input, queues bounded work, and records a measurable outcome. A synthetic component validates
+                     │  input, queues bounded work, and records a measurable outcome. A synthetic component validates input, queues
+                     │  bounded work, and records a measurable outcome. A synthetic component validates input, queues bounded work, and
+                     │  records a measurable outcome. A synthetic component validates input, queues bounded work, and records a measurable
+                     │  outcome. A synthetic component validates input, queues bounded work, and records a measurable outcome. A synthetic
+                     │  component validates input, queues bounded work, and records a measurable outcome. A synthetic component validates
+                     │  input, queues bounded work, and records a measurable outcome. A synthetic component validates input, queues
+                     │  bounded work, and records a measurable outcome. A synthetic component validates input, queues bounded work, and
+                     │  records a measurable outcome. A synthetic component validates input, queues bounded work, and records a measurable
+                     │  outcome. A synthetic component validates input, queues bounded work, and records a measurable outcome. A synthetic
+                     │  component validates input, queues bounded work, and records a measurable outcome. A synthetic component validates
+                     │  input, queues bounded work, and records a measurable outcome. A synthetic component validates input, queues
+                     │  bounded work, and records a measurable outcome. A synthetic component validates input, queues bounded work, and
+                     │  records a measurable outcome. A synthetic component validates input, queues bou
+                     │  Final placements
+                     │  1. @perplexity
+                     │  2. @member2
+                     │  3. @member0
+                     │  4. @member1
+                     │  /save · /export tournament · F7 details
+
+                     │me · complete
+                     │  Blow it up: using the saved plan and original question
+                     │  Saved plan · Enter or F7 to view
+
+                     │BLOW IT UP
+                     │attacking
+
+member1: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

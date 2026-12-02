@@ -645,7 +645,7 @@ def guided_matrix(c, size, theme):
     capture_expert_result(c, '23-expert-nancy-result')
     c.send('C-g'); c.wait(lambda t: 'Now what?' in t and '-nancy.md' in t, stable=True)
     c.shot('23-guided-nancy-result')
-    c.send('v'); c.wait(lambda t: 'v/Esc: result menu' in t, stable=True)
+    c.send('v'); c.wait(lambda t: 'Enter/q: back to room (selected)' in t and 'Esc: menu' in t, stable=True)
     c.shot('r1-read-result'); c.send('Escape')
     c.wait(lambda t: 'Now what?' in t, stable=True)
     c.send('p')

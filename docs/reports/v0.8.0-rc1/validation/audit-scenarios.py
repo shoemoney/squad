@@ -64,7 +64,7 @@ for size in ['80x24','140x42']:
 (args.captures/'audit.json').write_text(json.dumps({'source_commit':candidate['source_commit'],'screens':rows,'result':'passed'},indent=2)+'\n')
 lines=['| Scenario | Size | Headline / cause shown | Preselected | Exit shown |','|---|---|---|---|---|']
 for row in rows:
-    label=row['visible_cause'] if row['scenario']=='save-failed' else row['headline']
+    label=(row['headline']+'; '+row['visible_cause']) if row['scenario']=='save-failed' else row['headline']
     lines.append(f"| [{row['scenario']}]({row['png']}) | {row['size']} | {label} | {row['preselected']} | {row['exit']} |")
 (args.captures/'table.md').write_text('\n'.join(lines)+'\n')
 print(f'{len(rows)} final decision screens: cause, preselection, exits, numbering, save gating and provenance passed')

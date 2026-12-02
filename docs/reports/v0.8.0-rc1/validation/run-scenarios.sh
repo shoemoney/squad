@@ -4,6 +4,7 @@ cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.."
 validation=docs/reports/v0.8.0-rc1/validation
 source_commit=$(git rev-parse HEAD)
 source_short=${source_commit:0:8}
+capture_revision=${REVIEW_CAPTURE_REVISION:-1}
 binary="/data/review-kit/bin/squad-0.8.0-rc1-$source_short"
 provider="/data/review-kit/bin/mock_openrouter-0.8.0-rc1-$source_short"
 mkdir -p /data/review-kit/bin
@@ -32,10 +33,10 @@ PY
 failed=0
 for size in 80x24 140x42; do
     for scenario in large-74k auth-401 rate-429 timeout-504 context-refused save-failed disconnect-resume cancelled-contest; do
-        output="/data/review-kit/runs/v080-rc1-$source_short-$scenario-$size"
+        output="/data/review-kit/runs/v080-rc1-$source_short-r$capture_revision-$scenario-$size"
         destination="docs/reports/v0.8.0-rc1/scenarios/$scenario-$size"
         status=0
-        scripts/review-kit/drive.sh "$scenario" --size "$size" --theme dark --binary "$binary" --provider "$provider" --source-commit "$source_commit" --output "$output" > "$validation/review-$scenario-$size.log" 2>&1 || status=$?
+        setsid --wait scripts/review-kit/drive.sh "$scenario" --size "$size" --theme dark --binary "$binary" --provider "$provider" --source-commit "$source_commit" --output "$output" > "$validation/review-$scenario-$size.log" 2>&1 || status=$?
         printf '%s\n' "$status" > "$validation/review-$scenario-$size.exit"
         mkdir -p "$destination"
         python3 - "$output" "$destination" <<'PY'
@@ -43,7 +44,7 @@ from pathlib import Path
 import shutil,sys
 source,destination=map(Path,sys.argv[1:])
 for path in source.iterdir():
-    if path.is_file() and (path.suffix in {'.png','.txt','.ansi','.cast'} or path.name in {'events.jsonl','requests.json','large-result-proof.json'}):
+    if path.is_file() and (path.suffix in {'.png','.txt','.ansi','.cast'} or path.name in {'events.jsonl','requests.json','large-result-proof.json','session.clock.json'}):
         shutil.copy2(path,destination/path.name)
 PY
         check_status=0

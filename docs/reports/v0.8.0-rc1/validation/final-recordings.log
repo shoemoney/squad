@@ -1,0 +1,16 @@
+auth-401-140x42: 8 frames, 38 cast output events, shared monotonic clock: PASS
+auth-401-80x24: 8 frames, 39 cast output events, shared monotonic clock: PASS
+cancelled-contest-140x42: 8 frames, 39 cast output events, shared monotonic clock: PASS
+cancelled-contest-80x24: 8 frames, 39 cast output events, shared monotonic clock: PASS
+context-refused-140x42: 6 frames, 32 cast output events, shared monotonic clock: PASS
+context-refused-80x24: 6 frames, 32 cast output events, shared monotonic clock: PASS
+disconnect-resume-140x42: 7 frames, 68 cast output events, shared monotonic clock: PASS
+disconnect-resume-80x24: 7 frames, 69 cast output events, shared monotonic clock: PASS
+large-74k-140x42: 18 frames, 141 cast output events, shared monotonic clock: PASS
+large-74k-80x24: 18 frames, 147 cast output events, shared monotonic clock: PASS
+rate-429-140x42: 6 frames, 94 cast output events, shared monotonic clock: PASS
+rate-429-80x24: 6 frames, 89 cast output events, shared monotonic clock: PASS
+save-failed-140x42: 6 frames, 37 cast output events, shared monotonic clock: PASS
+save-failed-80x24: 6 frames, 40 cast output events, shared monotonic clock: PASS
+timeout-504-140x42: 6 frames, 43 cast output events, shared monotonic clock: PASS
+timeout-504-80x24: 6 frames, 46 cast output events, shared monotonic clock: PASS

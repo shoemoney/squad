@@ -1,0 +1,26 @@
+$ squad --version
+squad 0.8.0
+
+$ squad doctor (offline; synthetic credential placeholder)
+Configuration: PASS - /dev/null; process environment overrides file values; parsing and references validated
+Credential presence: present
+Data directory: writable - /tmp/squad-rc-doctor-zgmrn6ic/data
+Data directory mode: 0700
+Overall: PASS
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -61,6 +61,7 @@ or authorization. `events.jsonl` states the binary hash, source pin, geometry,
 font, key dispatch, capture timestamp and settling measurements.
 
 `session.cast` is native asciinema v2, written directly from tmux's raw PTY output.
+`session.clock.json` records the recorder's actual pipe lifetime on the same clock; idle time after the last output byte remains part of that lifetime. The checker requires every capture before native pipe EOF, with matching origins and no arbitrary timing slack. Driver and recorder hashes are in the manifest.
 Play it with `asciinema play PATH/session.cast`. The cast event time and JSON `t`
 are seconds since the same Python `time.monotonic()` origin (CLOCK_MONOTONIC),
 recorded in the manifest. No replay-derived PNG is substituted for a screenshot.
@@ -90,6 +91,6 @@ review, use the displayed app choices; Ctrl+B then D returns and cleans up.
 Validate an existing recording without opening it:
 `python3 scripts/review-kit/check-output.py /data/review-kit/happy-v3`.
 It checks cast v2, shared clock origin, ordered timestamps, every PNG/text/ANSI
-file and capture timestamps within the cast. The 11 sample runs and additional
+file and capture timestamps within the actual recorder lifetime. The 11 sample runs and additional
 140×42 Dracula happy run passed. Self image/folder comparisons reported zero
 changed pixels. Shellcheck, Bash syntax and Python compilation passed.

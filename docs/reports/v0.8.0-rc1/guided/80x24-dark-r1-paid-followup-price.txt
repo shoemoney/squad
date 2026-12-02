@@ -1,0 +1,24 @@
+Using: Claude's final plan, 5 words
+Likely $0.28; at most $0.89. Remaining today: $200.00.
+Normal budget admission still applies.
+
+> 1. [y] Continue to admission · at most $0.89
+  2. [q] Back to my result · free
+
+Enter: continue to admission · q/Esc: back to the result · Ctrl+C: exit Squad
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
