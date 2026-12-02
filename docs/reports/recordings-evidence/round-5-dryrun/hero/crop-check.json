@@ -19,7 +19,7 @@
           ],
           "character_cell_px": 24.624,
           "required_right_margin_px": 50,
-          "recognized_words": 28,
+          "recognized_words": 27,
           "edge_boxes": [],
           "pass": true
         },
@@ -32,7 +32,7 @@
           ],
           "character_cell_px": 24.624,
           "required_right_margin_px": 50,
-          "recognized_words": 52,
+          "recognized_words": 55,
           "edge_boxes": [],
           "pass": true
         }
@@ -101,7 +101,7 @@
           ],
           "character_cell_px": 24.624,
           "required_right_margin_px": 50,
-          "recognized_words": 28,
+          "recognized_words": 27,
           "edge_boxes": [],
           "pass": true
         },
@@ -114,7 +114,7 @@
           ],
           "character_cell_px": 24.624,
           "required_right_margin_px": 50,
-          "recognized_words": 52,
+          "recognized_words": 55,
           "edge_boxes": [],
           "pass": true
         }
@@ -160,7 +160,7 @@
           ],
           "character_cell_px": 7.835,
           "required_right_margin_px": 16,
-          "recognized_words": 25,
+          "recognized_words": 24,
           "edge_boxes": [],
           "pass": true
         },
@@ -173,7 +173,7 @@
           ],
           "character_cell_px": 7.835,
           "required_right_margin_px": 16,
-          "recognized_words": 69,
+          "recognized_words": 65,
           "edge_boxes": [],
           "pass": true
         }
@@ -242,7 +242,7 @@
           ],
           "character_cell_px": 7.835,
           "required_right_margin_px": 16,
-          "recognized_words": 25,
+          "recognized_words": 24,
           "edge_boxes": [],
           "pass": true
         },
@@ -255,7 +255,7 @@
           ],
           "character_cell_px": 7.835,
           "required_right_margin_px": 16,
-          "recognized_words": 69,
+          "recognized_words": 65,
           "edge_boxes": [],
           "pass": true
         }
@@ -301,7 +301,7 @@
           ],
           "character_cell_px": 7.835,
           "required_right_margin_px": 16,
-          "recognized_words": 23,
+          "recognized_words": 24,
           "edge_boxes": [],
           "pass": true
         },

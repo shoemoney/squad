@@ -1,14 +1,14 @@
 {
   "clip": "hero",
-  "source_commit": "f3b6f295ad31ba06a94cb40113527f5756f32476",
+  "source_commit": "a270b867b4246b9d3f1498ce9f8912eb3c438b75",
   "version": "0.8.0",
   "fixture": true,
   "recorded": "2026-12-02",
   "gif": {
-    "bytes": 5794894,
+    "bytes": 5798474,
     "width": 1320,
     "height": 964,
-    "frame_count": 199,
+    "frame_count": 197,
     "duration": 20.3,
     "encoding": {
       "optimizer": "gifsicle -O3",
@@ -16,7 +16,7 @@
       "colors": 128,
       "sample_fps": 10
     },
-    "fps": 9.80295566502463,
+    "fps": 9.704433497536945,
     "payoff_derivative": {
       "moment": "champion-next-step",
       "tape_derived_seconds": 16.8,
@@ -25,7 +25,7 @@
     }
   },
   "mp4": {
-    "bytes": 2378207,
+    "bytes": 2378646,
     "width": 1320,
     "height": 964,
     "duration": 20.3,
