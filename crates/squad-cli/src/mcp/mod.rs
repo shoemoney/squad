@@ -70,10 +70,56 @@ fn result(value: Result<Value, BackendError>) -> CallToolResult {
 impl SquadMcp {
     pub fn new(backend: Arc<Backend>) -> Self {
         backend.disable_startup_pings();
+        let mut tool_router = Self::tool_router();
+        for route in tool_router.map.values_mut() {
+            if matches!(
+                route.attr.name.as_ref(),
+                "squad_roster" | "squad_contests_list"
+            ) {
+                Arc::make_mut(&mut route.attr.input_schema)
+                    .insert("additionalProperties".into(), json!(false));
+            }
+            if let Some(properties) = Arc::make_mut(&mut route.attr.input_schema)
+                .get_mut("properties")
+                .and_then(Value::as_object_mut)
+            {
+                for property in properties.values_mut().filter_map(Value::as_object_mut) {
+                    if property
+                        .get("format")
+                        .and_then(Value::as_str)
+                        .is_some_and(|f| matches!(f, "uint8" | "uint32"))
+                    {
+                        property.remove("format");
+                    }
+                }
+            }
+            let direct = matches!(
+                route.attr.name.as_ref(),
+                "squad_negative_nancy"
+                    | "squad_blow_it_up"
+                    | "squad_tournament"
+                    | "squad_grill"
+                    | "squad_forge"
+            );
+            if direct {
+                let schema = Arc::make_mut(&mut route.attr.input_schema);
+                schema.insert("oneOf".into(), json!([
+                    {"required":["subject"],"properties":{"subject":{"type":"string","minLength":1,"maxLength":1048576},"path":{"type":"null"}}},
+                    {"required":["path"],"properties":{"path":{"type":"string","minLength":1},"subject":{"type":"null"}}}
+                ]));
+                if !matches!(
+                    route.attr.name.as_ref(),
+                    "squad_negative_nancy" | "squad_grill"
+                ) {
+                    schema["properties"]["rounds"] = json!({"type":"null","description":"Omit: this mode determines its own steps."});
+                }
+            }
+            route.attr.output_schema = Some(Arc::new(types::output_schema(direct)));
+        }
         Self {
             backend,
             tasks: Arc::default(),
-            tool_router: Self::tool_router(),
+            tool_router,
         }
     }
 
@@ -113,7 +159,10 @@ impl SquadMcp {
         let backend = self.backend.clone();
         // A protocol cancellation may drop the request future. Keep cleanup alive until core has stopped the contest.
         let recovery_args = args.clone();
-        let response = match tokio::spawn(async move { backend.mode(name, args, ctx).await }).await
+        let workers = backend.mode_workers.clone();
+        let response = match workers
+            .spawn(async move { backend.mode(name, args, ctx).await })
+            .await
         {
             Ok(Ok(value)) => CallToolResult::structured(value),
             Ok(Err(error)) => {
@@ -137,7 +186,7 @@ impl SquadMcp {
                 CallToolResult::structured_error(value)
             }
             Err(_) => CallToolResult::structured_error(
-                json!({"message":"Contest worker stopped unexpectedly","fix":squad_tui::help::mcp::repair("Contest worker stopped unexpectedly"),"options":backend::modes::options(name,&recovery_args,None)}),
+                json!({"code":"INTERNAL_ERROR","message":"Contest worker stopped unexpectedly","fix":squad_tui::help::mcp::repair("Contest worker stopped unexpectedly"),"options":backend::modes::options(name,&recovery_args,None)}),
             ),
         };
         self.backend.redact_result(response)
@@ -227,7 +276,10 @@ impl SquadMcp {
         description = "Read Squad's configured roster, resolved models and current daily budget. Uses the same configured room as Squad.",
         annotations(read_only_hint = true, idempotent_hint = true)
     )]
-    async fn squad_roster(&self) -> CallToolResult {
+    async fn squad_roster(
+        &self,
+        Parameters(_args): Parameters<types::EmptyArgs>,
+    ) -> CallToolResult {
         self.result(self.backend.roster().await).await
     }
 
@@ -308,7 +360,10 @@ impl SquadMcp {
         description = "List durable question and tournament run IDs and compact progress from the configured room, including runs recovered after a server restart.",
         annotations(read_only_hint = true, idempotent_hint = true)
     )]
-    async fn squad_contests_list(&self) -> CallToolResult {
+    async fn squad_contests_list(
+        &self,
+        Parameters(_args): Parameters<types::EmptyArgs>,
+    ) -> CallToolResult {
         self.result(self.backend.list_runs().await).await
     }
 }
@@ -345,6 +400,7 @@ impl ServerHandler for SquadMcp {
         }
         if is_mode
             && context
+                .meta
                 .client_capabilities()
                 .is_some_and(|c| c.supports_tasks())
         {

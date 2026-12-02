@@ -1,5 +1,7 @@
 # Squad MCP server
 
+Start with the [pasteable Claude Code, Codex CLI, Cursor and generic client configurations](mcp-clients.md). The [conformance matrix](reports/mcp-conformance/README.md) records the offline client versions, fixes and verification limits; [fixture examples](mcp-fixture-examples.md) show real synthetic outputs.
+
 `squad mcp` gives a coding agent direct contest review tools, ordinary questions and a durable tournament workflow in one persistent Squad room. The server uses the room's existing roster, judge, OpenRouter credentials, and daily budget. Clients can initialize and discover tools before the room opens or makes provider requests.
 
 For the legacy ask/start workflow, MCP clients cannot approve pending estimates by default: `confirm: true` on start or confirmation returns a fixed error. A human must confirm pending estimates in the TUI (stop the MCP server first to release the room lock), or restart `squad mcp` with `--allow-self-confirm`. This flag lets the calling model approve its own paid runs without human intervention; enable it only if that risk is acceptable. Paid work with an estimated cost at or below `SQUAD_DEBATE_CONFIRM_USD` (default **$2**) starts automatically, without a confirmation prompt. Larger estimates require approval; declines remain available. `SQUAD_DAILY_MAX_USD` (default **$150 per day**) always applies, including with `--allow-self-confirm` and `send --yes`. The legacy start/ask interfaces have no per-run hard cap; the five review tools below require an explicit cap for paid work. Every start result includes `estimatedUsd` and `reservedUsd`, including automatic starts. The estimate is a forecast; the reservation is a conservative allowance for admission, not a separately configurable run limit.
@@ -93,13 +95,17 @@ that flag governs only the older start/confirm workflow below.
 | `squad_grill` | First member leads supplied plan; others cross-examine and leader rebuilds | 3 by default; 1–10 |
 | `squad_forge` | Supplied plan becomes the design brief for drafts, critiques and fusion | Engine-defined steps |
 
-Shared JSON input schema (all fields optional individually; exactly one material field
-is required semantically, and extra fields are rejected):
+Nancy JSON input schema (exactly one material field is required in the advertised
+schema and at runtime; extra fields are rejected):
 
 ```json
 {
   "type":"object",
   "additionalProperties":false,
+  "oneOf":[
+    {"required":["subject"],"properties":{"subject":{"type":"string","minLength":1,"maxLength":1048576},"path":{"type":"null"}}},
+    {"required":["path"],"properties":{"path":{"type":"string","minLength":1},"subject":{"type":"null"}}}
+  ],
   "properties":{
     "subject":{"type":["string","null"],"description":"Literal material; supply subject or path"},
     "path":{"type":["string","null"],"description":"UTF-8 file under working directory or --allow-path roots; previous report_path accepted"},
@@ -111,7 +117,7 @@ is required semantically, and extra fields are rejected):
 }
 ```
 
-Grill advertises the same input schema with `rounds.maximum` set to 10; Nancy advertises 5.
+Grill advertises the same input schema with `rounds.maximum` set to 10; Nancy advertises 5. The other three modes allow only null/omitted rounds. Input byte limits are also checked at runtime. Every tool advertises an output schema; direct tools describe both the success envelope and structured errors for strict SDKs.
 
 Omitting `max_usd` selects verified free members only. Explicit paid members, an unknown
 price or a paid required/fallback judge refuse before provider dispatch. The adapter
@@ -129,7 +135,7 @@ admission do not themselves make a paid reachability call. Run `squad doctor --o
 in a terminal for explicit model health checks. Legacy ask/start calls retain their
 existing threshold policy.
 
-Results include `status`, ranked `findings`, `placements`, `revised_plan` or
+Results include a short `summary`, `status`, ranked `findings`, `placements`, `revised_plan` or
 `champion_answer` in full, `cost` (known ledger charges, calls and unresolved calls),
 `worst_case_usd`, `warnings`, and an absolute `report_path`. Detailed mode-native evidence
 is included in `report` where applicable. Reports save under `squad-mcp-reports` in the
@@ -166,9 +172,12 @@ reason in the structured result and the saved report.
 
 The lockfile pins **rmcp 3.11.0**. Its installed source includes server `TaskManager`,
 `tasks/get`, `tasks/update` and `tasks/cancel`, so Squad advertises and supports the
-`io.modelcontextprotocol/tasks` extension. A client declaring that extension receives a
-task immediately for these five tools, polls `tasks/get`, and gets the completed tool
-result in the terminal task payload. Other clients use a blocking tool call.
+`io.modelcontextprotocol/tasks` extension. A client declaring that extension in the individual call
+`_meta["io.modelcontextprotocol/clientCapabilities"]` receives a task for these
+five tools, polls `tasks/get`, and gets the completed tool result in the terminal
+task payload. Initialization support alone does not opt ordinary calls into tasks.
+Other calls block until a result is ready. Blocking calls stop on transport loss,
+and shutdown waits for direct-contest cleanup before closing the room.
 Task handles/results live in memory and do not survive server restart; room execution
 and billing remain durable. Each HTTP session owns its tasks, even when two clients
 share a bearer token. Another session cannot read, update or cancel those handles.
@@ -257,7 +266,7 @@ The normal confirmation threshold applies. MCP approval requires
 to approve paid work. Question previews are approved through MCP, while their
 started replies appear in the ordinary room transcript. The review tools below add direct contest calls; modes with distinct human-input contracts retain their terminal interfaces.
 
-The start schema is identical for `squad_ask` and `squad_tournament_start`:
+The shared ask/start fields are shown below. `squad_tournament_start` additionally accepts `entry_tokens` (256–8192) and `jury` (`judge` or `peers`); `squad_ask` rejects those fields:
 
 ```json
 {
@@ -358,14 +367,17 @@ judge calls.
 
 ### Startup checks and available members
 
-MCP opens with the members whose startup checks succeeded. A failed member does
+MCP disables implicit startup pings; opening a room does not authorize paid health
+checks. When readiness results are available, a failed member does
 not block unrelated tools or requests that have enough available participants.
 A rate-limited ping remains disclosed and does not remove that model. Explicitly
 naming an unavailable member, needing an unavailable judge, or asking for a mode
 with too few available entrants still fails.
 
-Successful tool responses include `modelChecks` and `droppedMembers`, with model
+Legacy room/run responses can include `modelChecks` and `droppedMembers`, with model
 names and reasons. Omitted `participants` means the available roster for this
-open. Cost confirmation uses the calibrated forecast, not the worst-case bound;
-a tournament can stop at the enforced daily cap before finishing. See
+open. Legacy ask/start cost confirmation uses the calibrated forecast, not the
+worst-case bound; a legacy tournament can stop at the enforced daily cap before
+finishing. Direct review tools instead require their complete bound to fit
+`max_usd` before dispatch. See
 [cost confirmation](costs.md#what-confirmation-means-in-v070).

@@ -32,6 +32,7 @@ All notable changes to Squad will be documented in this file, following
 - Carry a guided shorter-tournament recovery choice through confirmation so Enter does not cancel it.
 - Exercise the Enter-only chaos chain with a priced, small-context roster through a saved complete PRD and reader exit.
 - Fold result and failure actions behind More actions, preview guided choices, disclose paid continuation on the selected row, and keep retry notices clear of replacement progress.
+- Validate MCP input/output contracts with official clients; retain structured refusals for strict SDKs, return concise summaries and public report locators, hide internal evidence IDs, opt into tasks per call, and stop direct contests on cancellation or transport loss before closing their room. Add an offline Rust matrix and opt-in Python/TypeScript/Inspector scripts with sourced client configuration examples.
 
 - Keep plain/quiet JSON behavior consistent, retain typed partial results in exit codes, and report plan destination errors as storage failures with the completed PRD retained.
 

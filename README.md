@@ -2432,13 +2432,18 @@ Apply the changes to `docs/plan.md` and the implementation, then review the upda
 To attack Squad's full saved result instead, use the exact `report_path` returned above:
 
 ```json
-{"name":"squad_negative_nancy","arguments":{"path":"/your/repo/.squad/mcp-reports/<contest-id>.md","rounds":3}}
+{"name":"squad_negative_nancy","arguments":{"path":"/your/repo/squad-mcp-reports/<report-id>.md","rounds":3}}
 ```
 
 The caller can also inspect prices with `squad_roster`, or finish without another call.
-Supply `_meta.progressToken` for step notifications. Task-capable clients receive a task
-and poll `tasks/get`; other clients keep the call open. Cancel with `tasks/cancel` or
-`notifications/cancelled`. See [MCP details and schemas](docs/mcp.md).
+Supply `_meta.progressToken` for step notifications. Task execution is enabled per call
+with the tasks extension in `_meta["io.modelcontextprotocol/clientCapabilities"]`;
+poll `tasks/get` and cancel with `tasks/cancel`. Ordinary calls remain open and stop
+on `notifications/cancelled` or transport loss. Results include a human summary,
+structured findings, ledger cost and the saved report path. See [pasteable client
+configurations](docs/mcp-clients.md), [fixture examples](docs/mcp-fixture-examples.md),
+the [conformance matrix](docs/reports/mcp-conformance/README.md), and
+[MCP details and schemas](docs/mcp.md).
 
 Squad ships the official stdio and Streamable HTTP transports. WebSocket is not an
 official MCP transport and its proposal is dormant. Squad will follow the specification
