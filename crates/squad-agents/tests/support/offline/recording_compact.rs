@@ -115,11 +115,11 @@ pub(super) fn respond(v: &Value) -> Option<ResponseTemplate> {
                 let Ok(mut outer) = serde_json::from_str::<Value>(data) else {
                     return line.to_owned();
                 };
-                if let Some(content) = outer["choices"][0]["delta"]["content"].as_str() {
-                    if let Ok(mut inner) = serde_json::from_str::<Value>(content) {
-                        wrap(&mut inner);
-                        outer["choices"][0]["delta"]["content"] = json!(inner.to_string());
-                    }
+                if let Some(content) = outer["choices"][0]["delta"]["content"].as_str()
+                    && let Ok(mut inner) = serde_json::from_str::<Value>(content)
+                {
+                    wrap(&mut inner);
+                    outer["choices"][0]["delta"]["content"] = json!(inner.to_string());
                 }
                 format!("data: {outer}")
             })

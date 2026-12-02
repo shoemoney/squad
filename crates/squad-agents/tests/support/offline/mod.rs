@@ -332,20 +332,19 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
                     .is_some_and(|t| t.contains("Save a job safely"))
             })
         })
+        && let Some(reply) = recording_compact::respond(&v)
     {
-        if let Some(reply) = recording_compact::respond(&v) {
-            return reply;
-        }
+        return reply;
     }
-    if scenario == "recording-compact" {
-        if let Some(reply) = recording_compact::respond(&v) {
-            return reply;
-        }
+    if scenario == "recording-compact"
+        && let Some(reply) = recording_compact::respond(&v)
+    {
+        return reply;
     }
-    if scenario == "recording-showcase" {
-        if let Some(reply) = recording_showcase::respond(&v) {
-            return reply;
-        }
+    if scenario == "recording-showcase"
+        && let Some(reply) = recording_showcase::respond(&v)
+    {
+        return reply;
     }
     let req = HttpRequest {
         body: body.to_vec(),
