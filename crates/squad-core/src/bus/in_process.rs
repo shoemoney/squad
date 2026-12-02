@@ -28,7 +28,41 @@ impl InProcessBus {
         std::thread::Builder::new()
             .name("squad-router".into())
             .spawn(move || {
-                while let Some(ingress) = receiver.blocking_recv() {
+                let timer = tokio::runtime::Builder::new_current_thread()
+                    .enable_time()
+                    .build()
+                    .expect("router timer");
+                loop {
+                    let ingress = match timer.block_on(async {
+                        tokio::time::timeout(std::time::Duration::from_secs(1), receiver.recv())
+                            .await
+                    }) {
+                        Ok(Some(ingress)) => ingress,
+                        Ok(None) => break,
+                        Err(_) => {
+                            match router.drive_contests() {
+                                Ok(outcomes) => {
+                                    let mut changed = false;
+                                    for outcome in outcomes {
+                                        for event in outcome.events {
+                                            changed = true;
+                                            super::diagnostics::commit(&event);
+                                            let _ = feed.send(FeedItem::Committed(event));
+                                        }
+                                    }
+                                    if changed {
+                                        for (_, sender) in
+                                            mailboxes.lock().expect("mailbox lock").iter()
+                                        {
+                                            let _ = sender.try_send(Wakeup);
+                                        }
+                                    }
+                                }
+                                Err(error) => tracing::error!(?error, "contest watchdog failed"),
+                            }
+                            continue;
+                        }
+                    };
                     let id = request_id(&ingress.request);
                     super::diagnostics::request(id, ingress.owner.as_ref());
                     let ephemeral = match &ingress.request {

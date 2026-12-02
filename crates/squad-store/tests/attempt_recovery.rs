@@ -180,3 +180,38 @@ fn completing_work_clears_a_stale_expiry_error_but_failing_keeps_it() {
             .unwrap();
     }
 }
+
+#[test]
+fn expired_current_owner_can_fail_but_cannot_publish_or_fail_replacement() {
+    let (store, id, owner) = round_fixture();
+    store
+        .call(move |db| {
+            let now = chrono::Utc::now();
+            let grant = squad_store::leases::claim(db, id, &owner, now, None)?.unwrap();
+            db.execute(
+                "UPDATE work SET execution_deadline=?,lease_until=? WHERE work_id=?",
+                rusqlite::params![
+                    (now - chrono::Duration::seconds(1)).to_rfc3339(),
+                    (now - chrono::Duration::seconds(1)).to_rfc3339(),
+                    id.to_string()
+                ],
+            )?;
+            assert!(
+                squad_store::work::check_fence(db, id, &owner, 1, grant.fence, grant.epoch, now)
+                    .is_err()
+            );
+            assert!(
+                squad_store::work::check_failure_fence(db, id, &owner, 1, grant.fence, grant.epoch)
+                    .is_ok()
+            );
+            squad_store::leases::recover(db, false, now)?;
+            let replacement = squad_store::leases::claim(db, id, &owner, now, None)?;
+            assert!(replacement.is_none()); // the expired judge deadline is still binding
+            assert!(
+                squad_store::work::check_failure_fence(db, id, &owner, 1, grant.fence, grant.epoch)
+                    .is_err()
+            );
+            Ok(())
+        })
+        .unwrap();
+}

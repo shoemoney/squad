@@ -1,0 +1,74 @@
+use squad_core::{orchestrator::watchdog, router::Router};
+use squad_protocol::*;
+use std::collections::BTreeMap;
+
+#[test]
+fn every_work_kind_settles_when_abandoned_exhausted_or_expired() {
+    // Enumerating the protocol schema makes newly added steps join this invariant.
+    let schema = validation::schema::<WorkKind>();
+    let names = schema["enum"].as_array().unwrap();
+    for name in names {
+        for state in ["expired", "abandoned", "exhausted"] {
+            let kind: WorkKind = serde_json::from_value(name.clone()).unwrap();
+            let store = squad_store::Store::open(":memory:").unwrap();
+            let mut router = Router::new(
+                store.clone(),
+                vec!["alice".parse().unwrap()],
+                BTreeMap::from([
+                    (
+                        "alice".into(),
+                        ExecutorBinding {
+                            model: "fixture/model".parse().unwrap(),
+                            effort: ReasoningEffort::Low,
+                        },
+                    ),
+                    (
+                        "judge".into(),
+                        ExecutorBinding {
+                            model: "fixture/model".parse().unwrap(),
+                            effort: ReasoningEffort::Low,
+                        },
+                    ),
+                ]),
+                1_000_000,
+            )
+            .unwrap();
+            let work_id = WorkId::new();
+            let now = chrono::Utc::now();
+            let kind_name = name.as_str().unwrap().to_owned();
+            let limit = u32::from(constants::attempt_limit(&kind));
+            store.call(move |db| {
+                let trigger = EventId::new();
+                db.execute("INSERT INTO events(id,kind,payload,sender,recipients,created_at,accepted_at,epoch,correlation_id,room_id,version,commit_start_seq,commit_index,commit_size) VALUES (?,'system.notice','{}','system','[\"me\"]',?2,?2,1,?1,'main',1,1,0,1)", rusqlite::params![trigger.to_string(),now.to_rfc3339()])?;
+                let seq = db.last_insert_rowid();
+                db.execute("UPDATE room_meta SET next_event_seq=?",[seq+1])?;
+                let contest = ContestId::new();
+                let step = StepId::new();
+                let case = CaseId::new();
+                db.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active) VALUES (?,'rank',1,1,'{}',0)", [contest.to_string()])?;
+                db.execute("INSERT INTO contest_steps(step_id,contest_id,ordinal,script_version,move,state_json,inputs_json) VALUES (?,?,1,'fixture','fanout','{}','[]')", rusqlite::params![step.to_string(),contest.to_string()])?;
+                let judge = kind.new_mode_judge() || kind.census_judge() || kind.is_crosscheck_judge() || matches!(kind, WorkKind::Judge|WorkKind::JudgeRound|WorkKind::JudgeTournament|WorkKind::SurveyExtract|WorkKind::SurveyReport|WorkKind::ProbeReport);
+                let target = if judge {Target::Judge}else{Target::Member("alice".parse().unwrap())};
+                let context = ContextId(if judge {format!("judge:{case}")}else if kind==WorkKind::DebateTurn {"alice".into()}else{format!("contest:{contest}:{step}:alice")});
+                if judge {db.execute("INSERT INTO cases(case_id,context_id,epoch,contest_id,judge_model,material_json,opened_event_seq,state_json) VALUES (?,?,1,?,'fixture/model','{}',?,'{}')",rusqlite::params![case.to_string(),context.0,contest.to_string(),seq])?;}
+                let round = if matches!(kind,WorkKind::JudgeRound|WorkKind::JudgeTournament|WorkKind::DebateTurn|WorkKind::GrillQuestion|WorkKind::GrillAnswer|WorkKind::GrillRebuild) {Some(1)}else{None};
+                let debate = matches!(kind,WorkKind::JudgeRound|WorkKind::DebateTurn).then_some(contest);
+                let reply_to = (kind==WorkKind::Reply).then(MessageId::new);
+                let visible = if kind==WorkKind::JudgeRound{Some(512)}else if kind==WorkKind::JudgeTournament{Some(4096)}else if kind==WorkKind::TuneExecute{Some(1024)}else{None};
+                let work = Work {work_id, message_id:MessageId::new(), in_reply_to_message_id:reply_to, kind, target:target.clone(), context_id:context.clone(), trigger_event_id:trigger, history_through:HistoryPosition::new(1).unwrap(), attempt:1, debate_id:debate, round, replay:None, case_id:judge.then_some(case), prompt_ref:None, max_output_tokens:visible, contest_id:Some(contest), step_id:Some(step)};
+                let meta = serde_json::json!({"work":work,"binding":{"model":"fixture/model","effort":"low"}});
+                db.execute("INSERT INTO work(work_id,kind,target,context_id,trigger_event_seq,trigger_event_id,message_id,history_through,attempt,status,epoch,lease_fence,runnable,scheduling_meta,execution_deadline,lease_until,lease_owner,contest_id,step_id,case_id,round,debate_id,max_output_tokens,replay,in_reply_to_message_id) VALUES (?,?,?,?,?,?,?,1,?,?,1,1,1,?,?,?,?,?,?,?,?,?,?,0,?)", rusqlite::params![work_id.to_string(), kind_name,target.to_string(),context.0,seq,trigger.to_string(),work.message_id.to_string(), if state=="exhausted"{limit}else{1}, if state=="exhausted"{"queued"}else{"running"}, meta.to_string(), if state=="expired"{Some((now-chrono::Duration::seconds(1)).to_rfc3339())}else{None}, (if state=="abandoned"{now-chrono::Duration::seconds(1)}else{now+chrono::Duration::minutes(1)}).to_rfc3339(),serde_json::to_string(&if judge{ExecutorKey::Case(case)}else{ExecutorKey::Member("alice".parse().unwrap())})?,contest.to_string(),step.to_string(),judge.then(||case.to_string()),round,debate.map(|id|id.to_string()),visible,reply_to.map(|id|id.to_string())])?;
+                Ok(())
+            }).unwrap_or_else(|e|panic!("{name}/{state}: {e}"));
+            let outcomes = watchdog::sweep(&mut router, now).unwrap();
+            assert_eq!(outcomes.len(), 1, "{name}: {state}");
+            let record = store
+                .call(move |db| squad_store::work::record(db, work_id))
+                .unwrap()
+                .unwrap();
+            assert_eq!(record.status, WorkStatus::Failed, "{name}: {state}");
+            assert!(!record.runnable);
+            assert!(watchdog::sweep(&mut router, now).unwrap().is_empty());
+        }
+    }
+}

@@ -1234,7 +1234,7 @@ pub(crate) fn bound_entry(
 }
 
 /// Publish an exhausted entrant immediately, without waiting for its siblings.
-pub(super) fn publish_forfeit(
+pub(crate) fn publish_forfeit(
     tx: &Transaction<'_>,
     group: &mut CommitGroup,
     id: EventId,

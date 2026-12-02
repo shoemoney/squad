@@ -76,7 +76,7 @@ pub fn account(
     )
 }
 
-fn terminal(
+pub(crate) fn terminal(
     tx: &rusqlite::Transaction<'_>,
     group: &mut CommitGroup,
     id: EventId,
@@ -126,7 +126,7 @@ pub fn failed(
     let id = EventId::new();
     let digest = squad_store::commit::digest(&(work_id, attempt, fence, epoch, &failure))?;
     store.commit(id, serde_json::to_string(&owner)?, digest, move |tx, group| {
-        let work = squad_store::work::check_fence(tx, work_id, &owner, attempt, fence, epoch, group.accepted_at)?;
+        let work = squad_store::work::check_failure_fence(tx, work_id, &owner, attempt, fence, epoch)?;
         if work.kind == WorkKind::Reply && work.round.is_some() && failure.code == ErrorCode::PROVIDER_TIMEOUT && failure.provider_message.is_none() {
             failure.text = Text::new(super::tournaments::entry_timeout_text(&work)).map_err(|_| StoreError::Unavailable)?;
         }
