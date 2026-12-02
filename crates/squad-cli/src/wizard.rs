@@ -2,7 +2,6 @@
 use crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
 use ratatui::{
     Terminal,
-    backend::CrosstermBackend,
     widgets::{Paragraph, Widget, Wrap},
 };
 use squad_core::ping::PingResult;
@@ -312,8 +311,10 @@ async fn run_inner(
     let path = destination(options)?;
     let mut guard = squad_tui::terminal::TerminalGuard::enter_startup()
         .map_err(|_| "Cannot start setup terminal.")?;
-    let mut terminal = Terminal::new(CrosstermBackend::new(io::stdout()))
-        .map_err(|_| "Cannot start setup screen.")?;
+    let mut terminal = Terminal::new(squad_tui::terminal::FrameBackend::new(
+        squad_tui::terminal::TerminalOutput::default(),
+    ))
+    .map_err(|_| "Cannot start setup screen.")?;
     let mut seed_env = environment.clone();
     seed_env.insert(
         "OPENROUTER_API_KEY".into(),
@@ -929,9 +930,8 @@ async fn run_inner(
                         for c in selected {env.insert(format!("SQUAD_MODEL_{}",c.nick.to_uppercase()),c.id.clone());}
                         env.insert("SQUAD_JUDGE_FALLBACKS".into(),fallback_names(&picker.candidates,&picker.checked,judge));
                         env.insert("SQUAD_JUDGE_MODEL".into(),judge.into());
-                        guard.restore().map_err(|_|"Cannot restore setup terminal.")?;
                         squad_tui::startup::announce_saved(&path);
-                        eprintln!("{}",squad_tui::startup::saved_line(&path));
+                        squad_tui::startup::handoff(guard, terminal);
                         return Ok(Some(SavedSetup{environment:env,path,resume:scan_session.as_ref().map(|s|s.id.clone())}));
                     }
                     _=>(),

@@ -100,6 +100,7 @@ pub struct NowWhat {
     pub overrides: Option<crate::followup_recovery::Overrides>,
     pub unavailable_actions: BTreeMap<Action, String>,
     pub menu: Option<Menu<Action>>,
+    pub resume_reminder: Option<(ContestId, String)>,
     pub result: Option<ResultPlan>,
     pub seen: BTreeSet<(ContestId, u64)>,
     pub saved: BTreeMap<ContestId, SavedResult>,
@@ -514,7 +515,7 @@ impl App {
             .join("\n\n");
         self.now_what.pending_reply = None;
         let id: ContestId = message.to_string().parse().expect("same UUID");
-        let status = if text.is_empty() {
+        let status = if !work.values().all(|s| *s == WorkStatus::Completed) {
             if work.values().all(|s| *s == WorkStatus::Cancelled) {
                 LifecycleStatus::Cancelled
             } else {
@@ -527,10 +528,16 @@ impl App {
         result.id = id;
         result.saved = None;
         result.action = Some(action);
+        if action == Action::Patch {
+            result.plan = Some(text.clone());
+        }
         result.status = status;
         result.can_save = !text.is_empty();
         self.now_what.result = Some(result);
         if text.is_empty() {
+            if let Err(error) = self.persist_plan_chains() {
+                self.notice = Some(error);
+            }
             self.rebuild_now_what();
             return None;
         }
@@ -548,7 +555,11 @@ impl App {
         }
         let job = SaveJob {
             request_id: EventId::new(),
-            source: save::SaveSource::Text(text),
+            source: save::SaveSource::Text(if action == Action::Patch {
+                crate::plan_chain::patch_document(&text, prior.chain.as_ref())
+            } else {
+                text
+            }),
             mode: "message".into(),
             kind: None,
             prompt: prior.question,
@@ -649,7 +660,7 @@ impl App {
                     result.saved = Some(saved);
                     result.error = None;
                     let new_plan = !attack_result && result.action != Some(Action::Ask);
-                    if result.plan.is_none() || new_plan {
+                    if result.plan.is_none() || (new_plan && result.action != Some(Action::Patch)) {
                         result.plan = result.saved.as_ref().map(|s| s.markdown.clone());
                     }
                     if new_plan {
@@ -675,6 +686,15 @@ impl App {
     /// Restore a persisted menu only after receiving the authoritative room snapshot.
     /// Explicitly opening a historical saved plan still uses rebuild_now_what.
     pub fn restore_now_what(&mut self) {
+        // A reply result uses its submitted message identity, not the prior contest.
+        // Keep save work queued for the normal event loop after restoring its menu.
+        if self.now_what.pending_reply.is_some()
+            && !self.session.active_contest()
+            && self.prepare_reply_result().is_some()
+        {
+            self.now_what.saving = false;
+            self.now_what.retry_save_requested = true;
+        }
         if self.now_what.lineage.is_none()
             && !self.session.active_contest()
             && self
@@ -683,6 +703,26 @@ impl App {
                 .as_ref()
                 .is_some_and(|result| self.result_matches_latest_user(result.id))
         {
+            let result = self.now_what.result.as_ref().expect("restored result");
+            self.now_what.resume_reminder = Some((
+                result.id,
+                format!(
+                    "Resumed: {} {}",
+                    result.action.map_or("Step", |a| match a {
+                        Action::Patch => "Patch",
+                        Action::Ask => "Champion reply",
+                        _ => "Step",
+                    }),
+                    if matches!(
+                        result.status,
+                        LifecycleStatus::Failed | LifecycleStatus::Cancelled
+                    ) {
+                        "failed; your saved plan is kept."
+                    } else {
+                        "finished; choose the next step."
+                    }
+                ),
+            ));
             self.rebuild_now_what();
         } else {
             self.now_what.menu = None;
@@ -830,7 +870,7 @@ impl App {
             }
         };
         let save_line = if self.now_what.saving {
-            "Saving result…".into()
+            "Saving result".into()
         } else if let Some(saved) = &result.saved {
             format!(
                 "Saved to {}",
@@ -849,6 +889,11 @@ impl App {
             headline
         };
         let mut title = vec![headline];
+        if let Some((id, reminder)) = &self.now_what.resume_reminder
+            && *id == result.id
+        {
+            title.insert(0, reminder.clone());
+        }
         if let Some(finished) =
             self.session
                 .contests
@@ -929,10 +974,7 @@ impl App {
         title.push("Now what?".into());
         if let Some(error) = &result.error {
             let first = error.lines().next().unwrap_or(error);
-            let mut summary = first.chars().take(120).collect::<String>();
-            if first.chars().count() > 120 {
-                summary.push('…');
-            }
+            let summary = first.chars().take(120).collect::<String>();
             title.push(
                 summary
                     .replace("bass_ackwards_prd", "build spec")

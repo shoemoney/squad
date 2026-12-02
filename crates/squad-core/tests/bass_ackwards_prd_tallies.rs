@@ -155,7 +155,7 @@ fn large_prd_revision_output_does_not_repeat_the_document() {
     let seed = doc.lines()[0].clone();
     doc.milestones[0].phases.clear();
     doc.milestones[1].phases.clear();
-    for (m, milestone) in doc.milestones.iter_mut().take(2).enumerate() {
+    for (m, milestone) in doc.milestones.iter_mut().enumerate().take(2) {
         for p in 0..4 {
             let mut phase = BassAckwardsPrdPhase {
                 key: None,

@@ -291,6 +291,7 @@ pub struct PickView {
 #[derive(Debug, Default)]
 pub struct Session {
     pub presentation_epoch: u64,
+    pub followup_cards: BTreeMap<MessageId, FollowupDisplay>,
     pub snapshot: RoomSnapshot,
     pub transcript: Transcript,
     failed_replies: BTreeMap<WorkId, MessageId>,
@@ -333,7 +334,11 @@ fn sent_inputs(events: &[CommittedEnvelope]) -> Vec<String> {
         .iter()
         .filter(|e| e.base.sender == Actor::Me)
         .filter_map(|e| match &e.content {
-            EnvelopePayload::UserMessage(m) => Some(m.input.text.as_str().to_owned()),
+            EnvelopePayload::UserMessage(m)
+                if saved_followup_source(m.input.text.as_str()).is_none() =>
+            {
+                Some(m.input.text.as_str().to_owned())
+            }
             _ => None,
         })
         .collect()
@@ -381,6 +386,7 @@ impl Session {
         self.census.clear();
         self.pick = None;
         self.transcript.clear();
+        self.followup_cards.clear();
         self.failed_replies.clear();
         self.work_states.clear();
         let active_work_times = std::mem::take(&mut self.work_started);
@@ -910,11 +916,8 @@ impl Session {
     }
     pub fn can_stop(&self, message: MessageId) -> bool {
         self.transcript.cards.get(&message).is_some_and(|c| {
-            c.work_id.is_some_and(|id| {
-                self.work_states.get(&id).is_some_and(|(_, w)| {
-                    matches!(w.status, WorkStatus::Queued | WorkStatus::Running)
-                })
-            }) && !self.transcript.superseded.contains_key(&message)
+            c.work_id.is_some_and(|id| self.work_in_flight(id))
+                && !self.transcript.superseded.contains_key(&message)
         })
     }
     /// The failed card's diagnostic. A retryable reply always shows the retry
@@ -936,11 +939,11 @@ impl Session {
         if !next.contains(RETRY_STEPS) {
             next.push_str(&format!(" To retry: {RETRY_STEPS}."));
         }
-        next
+        next.replace(RETRY_STEPS, &format!("From Input: {RETRY_STEPS}"))
     }
     pub fn retry_next_action(&self, work: WorkId) -> &'static str {
         if self.can_retry(work) {
-            "F6, then ↑/↓ to this reply, then t"
+            "From Input: F6, then ↑/↓ to this reply, then t"
         } else if self
             .work_states
             .get(&work)
@@ -1456,11 +1459,18 @@ impl Session {
                     target: m.input.message_id.to_string(),
                     duration: Duration::from_millis(600),
                 });
+                let display = followup_display(&m.input, &self.snapshot.events);
+                let visible = display
+                    .as_ref()
+                    .map_or_else(|| m.body.clone(), |d| d.message.clone());
+                if let Some(display) = display {
+                    self.followup_cards.insert(m.input.message_id, display);
+                }
                 self.transcript.complete(
                     m.input.message_id,
                     base.sender.clone(),
                     0,
-                    m.body.clone(),
+                    visible.clone(),
                 );
                 self.record(
                     base,
@@ -1468,7 +1478,7 @@ impl Session {
                     "user.message",
                     Some(m.input.message_id),
                     None,
-                    m.body.clone(),
+                    visible,
                 );
             }
             EnvelopePayload::MessageFinal(m) | EnvelopePayload::AgentReply(m) => {
@@ -1699,6 +1709,11 @@ impl Session {
                 }
             }
             EnvelopePayload::TournamentRanking(r) => {
+                if let Some(case) = self.cases.get_mut(&r.case_id) {
+                    case.tournament_ranking = Some(r.clone());
+                    case.failure = None;
+                    case.settled = true;
+                }
                 cue = self
                     .tournaments
                     .entry(r.contest_id)
@@ -2370,6 +2385,7 @@ impl Session {
                 self.dismiss_error();
                 self.presentation_epoch = self.presentation_epoch.wrapping_add(1);
                 self.transcript.clear();
+                self.followup_cards.clear();
                 self.failed_replies.clear();
                 self.work_states.clear();
                 self.work_started.clear();
@@ -3387,6 +3403,21 @@ impl Session {
                 return false;
             }
             if let Some(contest) = self.work_contest_id(work)
+                && let Some(ContestState::Tournament(state)) =
+                    self.contests.get(&contest).and_then(|v| v.state.as_ref())
+            {
+                if matches!(work.target, Target::Judge) && state.state != TournamentStatus::Judging
+                {
+                    return false;
+                }
+                if let Some(case) = work.case_id.and_then(|id| self.cases.get(&id))
+                    && let CaseMaterial::Tournament { material } = &case.opened.material
+                    && (material.round != state.round || case.settled)
+                {
+                    return false;
+                }
+            }
+            if let Some(contest) = self.work_contest_id(work)
                 && self
                     .contest_lifecycle(contest)
                     .is_some_and(|s| s.status.is_terminal())
@@ -3394,7 +3425,7 @@ impl Session {
                 return false;
             }
         }
-        self.work_started.contains_key(&id)
+        (self.work_states.contains_key(&id) && self.work_started.contains_key(&id))
             || (!self.work_states.contains_key(&id)
                 && self.snapshot.participants.iter().any(|p| {
                     p.work_id == Some(id)
@@ -3477,7 +3508,14 @@ impl Session {
             .work_states
             .get(work)
             .map(|(_, w)| w.target.to_string())
-            .unwrap_or_else(|| "model".into());
+            .or_else(|| {
+                self.snapshot
+                    .participants
+                    .iter()
+                    .find(|p| p.work_id == Some(*work))
+                    .map(|p| p.nick.to_string())
+            })
+            .unwrap_or_else(|| "Worker".into());
         let limit = self
             .provider_limits
             .get(work)
@@ -3510,14 +3548,16 @@ impl Session {
                 ));
             }
         }
-        let phase = "";
-        let retry = if self.provider_retry.contains_key(work) {
-            "Retrying the model"
+        let patching = self.work_states.get(work).is_some_and(|(_, w)| self.snapshot.events.iter().any(|e| e.base.id == w.trigger_event_id && matches!(&e.content, EnvelopePayload::UserMessage(m) if saved_followup_source(m.input.text.as_str()).is_some_and(|s| s.mode == FollowupMode::Patch))));
+        let actor = if self.provider_retry.contains_key(work) {
+            format!("Retrying {who}")
+        } else if patching {
+            format!("{who} is patching")
         } else {
-            &who
+            who
         };
         Some(format!(
-            "{phase}{retry}: this attempt {}:{:02}{limit} · ▶ Wait · /stop cancels",
+            "{actor}: this attempt {}:{:02}{limit} · ▶ Wait · /stop cancels",
             elapsed / 60,
             elapsed % 60
         ))
@@ -3528,7 +3568,7 @@ impl Session {
     pub fn provider_limit_details(&self) -> String {
         self.provider_limits
             .iter()
-            .filter(|(id, _)| self.work_started.contains_key(id))
+            .filter(|(id, _)| self.work_in_flight(**id))
             .map(|(id, text)| {
                 let who = self
                     .work_states

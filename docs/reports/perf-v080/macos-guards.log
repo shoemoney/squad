@@ -1,0 +1,168 @@
+warning: `package.homepage` is redundant with `package.repository`
+  --> crates/squad-cli/Cargo.toml:10:12
+   |
+ 7 | repository.workspace = true
+   | ----------
+...
+10 | homepage = "https://github.com/shoemoney/squad"
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `squad-cli` (manifest) generated 1 warning
+   Compiling tokio v1.54.1
+   Compiling ahash v0.8.13
+   Compiling rand_chacha v0.9.0
+   Compiling rand_chacha v0.3.1
+   Compiling rand v0.8.8
+   Compiling rand v0.9.5
+   Compiling referencing v0.46.10
+   Compiling num-bigint-dig v0.8.6
+   Compiling jsonschema v0.46.10
+   Compiling rsa v0.9.10
+   Compiling jsonwebtoken v10.4.0
+   Compiling tokio-util v0.7.20
+   Compiling tower v0.5.3
+   Compiling tokio-rustls v0.26.6
+   Compiling tokio-stream v0.1.19
+   Compiling deadpool v0.12.3
+   Compiling squad-test-support v0.8.0 (/Users/shoemoney/.t3/worktrees/Squad/perf-v0.8.0-event-loop-b4045c63d0c94936/crates/squad-test-support)
+   Compiling h2 v0.4.21
+   Compiling squad-protocol v0.8.0 (/Users/shoemoney/.t3/worktrees/Squad/perf-v0.8.0-event-loop-b4045c63d0c94936/crates/squad-protocol)
+   Compiling rmcp v3.11.0
+   Compiling tower-http v0.6.11
+   Compiling hyper v1.13.0
+   Compiling hyper-util v0.1.21
+   Compiling hyper-rustls v0.27.10
+   Compiling axum v0.8.9
+   Compiling wiremock v0.6.5
+   Compiling reqwest v0.12.28
+   Compiling squad-store v0.8.0 (/Users/shoemoney/.t3/worktrees/Squad/perf-v0.8.0-event-loop-b4045c63d0c94936/crates/squad-store)
+   Compiling squad-agents v0.8.0 (/Users/shoemoney/.t3/worktrees/Squad/perf-v0.8.0-event-loop-b4045c63d0c94936/crates/squad-agents)
+   Compiling squad-core v0.8.0 (/Users/shoemoney/.t3/worktrees/Squad/perf-v0.8.0-event-loop-b4045c63d0c94936/crates/squad-core)
+   Compiling squad-tui v0.8.0 (/Users/shoemoney/.t3/worktrees/Squad/perf-v0.8.0-event-loop-b4045c63d0c94936/crates/squad-tui)
+   Compiling squad-cli v0.8.0 (/Users/shoemoney/.t3/worktrees/Squad/perf-v0.8.0-event-loop-b4045c63d0c94936/crates/squad-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 46.18s
+     Running unittests src/lib.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-cli/b13a88ddc02821d0/out/squad_cli-b13a88ddc02821d0)
+
+running 62 tests
+test explain::tests::catalog_down_explains_cause_cache_retry_and_doctor ... ok
+test buslog::tests::a_planted_symlink_is_refused_and_its_target_untouched ... ok
+test explain::tests::existing_fix_lines_are_kept_not_doubled ... ok
+test explain::tests::retry_command_quotes_what_the_user_ran ... ok
+test mcp::backend::command_tests::tournament_jury_is_separate_from_question_text ... ok
+test buslog::tests::non_regular_files_are_refused_and_regular_ones_truncated_to_0600 ... ok
+test explain::tests::every_error_code_has_a_fix_line ... ok
+test explain::tests::no_fix_or_explanation_contains_debug_formatting ... ok
+test explain::tests::fixes_name_only_real_commands_and_flags ... ok
+test args::tests::clap_definition_is_consistent ... ok
+test mcp::backend::modes::tests::paths_confine_symlinks_traversal_allow_roots_and_reject_environment ... ok
+test args::tests::globals_work_before_and_after_subcommands ... ok
+test args::resume_tests::expert_and_guided_flags_are_global_and_exclusive ... ok
+test args::resume_tests::resume_never_consumes_commands_or_messages ... ok
+test mcp::backend::modes::tests::recovery_calls_separate_conflicting_material_and_reduce_context_rounds ... ok
+test mcp::http::tests::authority_requires_the_public_hostname_and_port ... ok
+test adapter::tests::crosscheck_waits_for_script_terminal_even_between_model_steps ... ok
+test mcp::http::tests::remote_bind_requires_explicit_opt_in_and_https ... ok
+test adapter::tests::relevance_follows_execution_identity_across_correlations ... ok
+test mcp::context_recovery_tests::structured_admission_refusal_preserves_numbers_and_options ... ok
+test args::resume_tests::resume_accepts_space_separated_ids_and_equals ... ok
+test adapter::tests::unscored_round_judging_does_not_fail_the_submission ... ok
+test adapter::tests::regeneration_waits_for_replacement_without_inheriting_old_failure ... ok
+test adapter::tests::completed_human_answer_waits_for_the_next_script_transition ... ok
+test args::resume_tests::resume_help_and_documentation_use_space_form ... ok
+test mcp::http::tests::authorization_requires_one_bearer_header ... ok
+test catalog::tests::picker_uses_discovered_inventory_without_resurrecting_retired_free_models ... ok
+test adapter::tests::addressed_executions_wait_for_every_terminal_result_and_keep_failure ... ok
+test args::tests::mcp_transports_require_complete_auth_configuration ... ok
+test mcp::ping_error_tests::failed_models_are_structured_in_mcp_errors ... ok
+test mcp::backend::modes::tests::named_pipe_is_refused_without_waiting_for_a_writer ... ok
+test args::tests::rejects_invalid_combinations ... ok
+test mcp::http::tests::bearer_file_rejects_public_permissions_and_symlinks ... ok
+test mcp::http::tests::bearer_token_requires_at_least_32_bytes ... ok
+test args::tests::parses_every_command ... ok
+test mcp::http::tests::generated_bearer_is_private_and_not_replaced ... ok
+test wizard::alias_judge_recheck::judge_selection_compares_resolved_alias_identities ... ok
+test wizard::recheck_tests::small_rosters_prefer_a_working_judge_outside_the_room ... ok
+test async_runtime::tests::default_pool_is_bounded_and_explicit_override_is_preserved ... ok
+test wizard::scan_price_tests::estimate_covers_identity_retry_ping_and_fixed_fees ... ok
+test sessions::tests::invalid_copy_is_rejected ... ok
+test wizard::scan_price_tests::unsupported_candidate_and_unrelated_expensive_model_do_not_erase_estimate ... ok
+test wizard::tests::catalog_load_quits_without_waiting_for_network ... ok
+test wizard::tests::replacement_scan_uses_accepted_credential_and_destination_settings ... ok
+test send::diagnostic_tests::low_spend_reservation_refusal_does_not_claim_cap_was_spent ... ok
+test sessions::tests::session_lease_unlocks_while_an_inherited_descriptor_is_still_open ... ok
+test wizard::tests::setup_quit_ignores_keyboard_release_events ... ok
+test wizard::tests::malformed_key_repair_preserves_budget_and_ping_policy_without_writing_a_key ... ok
+test mcp::http::oauth::tests::accepts_only_owner_access_tokens_for_this_resource_with_30_second_skew ... ok
+test sessions::tests::missing_migration_source_is_never_created_empty ... ok
+test sessions::tests::startup_discard_receipt_finishes_index_cleanup_after_folder_removal ... ok
+test sessions::tests::migration_notice_explains_older_binary_behavior ... ok
+test sessions::tests::migration_validates_and_syncs_before_publication ... ok
+test sessions::tests::interrupted_rename_reuses_migration_id ... ok
+test mcp::http::oauth::tests::unknown_kid_refreshes_early_without_blocking_known_keys_and_is_rate_limited ... ok
+test sessions::tests::review_live_startup_survives_discovery_before_room_lock ... ok
+test sessions::tests::interrupted_rename_cleans_empty_sidecars_but_preserves_data ... ok
+test sessions::tests::hard_startup_exit_is_pruned_after_the_room_lock_is_released ... ok
+test sessions::tests::rebuild_keeps_bad_stores_and_missing_metadata_visible ... ok
+test sessions::tests::normal_select_reuses_index_and_folder_changes_rebuild ... ok
+test wizard::tests::setup_after_session_migration_scans_in_the_session_it_will_open ... ok
+test wizard::scan_price_tests::stalled_price_catalog_can_quit_and_times_out_to_consent_fallback ... ok
+
+test result: ok. 62 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.11s
+
+     Running tests/mcp.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-cli/a1a570e20ae25cf8/out/mcp-a1a570e20ae25cf8)
+
+running 26 tests
+test help_coverage_stdio_discovers_tools_without_credentials_provider_io_or_banner ... ok
+test modes_no_key_refusal_has_next_calls_without_provider_io ... ok
+Squad MCP HTTP listening on 127.0.0.1:17660/mcp
+Squad MCP HTTP listening on 127.0.0.1:17659/mcp
+test modes_unpriced_aliases_are_refused_before_any_resolution_probe ... ok
+test dead_end_direct_mcp_tools_offer_recovery_without_provider_calls ... ok
+test modes_http_generates_private_token_once_and_reuses_it ... ok
+test streamable_http_requires_bearer_for_discovery_and_calls ... ok
+test modes_context_fit_refusal_keeps_exact_counts_and_options ... ok
+test modes_read_only_roster_does_not_spend_on_configured_startup_pings ... ok
+test stdio_ordinary_question_expiry_is_durable_and_validates_recipients ... ok
+test stdio_read_tools_preserve_expired_preflight_until_next_start ... ok
+test stdio_ordinary_question_confirms_reopens_and_returns_each_reply ... ok
+test stdio_preconfirmation_still_obeys_the_daily_cap ... ok
+test stdio_cancels_pending_tournament_without_provider_calls ... ok
+test stdio_requires_server_opt_in_for_self_confirmation ... ok
+test modes_tasks_extension_completes_and_cancels ... ok
+test modes_material_cannot_change_members_rounds_or_commands ... ok
+test stdio_tournament_confirms_runs_and_retries_once_per_request ... ok
+test modes_http_nancy_progress_and_chain ... ok
+test modes_stdio_nancy_progress_report_chain_and_refusals ... ok
+test modes_free_default_needs_no_paid_authorization ... ok
+test stdio_ordinary_question_confirmation_policy_and_scoped_cancellation ... ok
+test modes_cancelled_request_releases_unstarted_reservations ... ok
+test stdio_peer_jury_argument_estimate_and_vote_export ... ok
+test modes_other_fronts_use_existing_engines ... ok
+test modes_grill_preserves_native_ten_round_limit ... ok
+test offline_empty_directory_tournament_estimates_and_resumed_details ... ok
+
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.12s
+
+warning: `package.homepage` is redundant with `package.repository`
+  --> crates/squad-cli/Cargo.toml:10:12
+   |
+ 7 | repository.workspace = true
+   | ----------
+...
+10 | homepage = "https://github.com/shoemoney/squad"
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `squad-cli` (manifest) generated 1 warning
+   Compiling squad-core v0.8.0 (/Users/shoemoney/.t3/worktrees/Squad/perf-v0.8.0-event-loop-b4045c63d0c94936/crates/squad-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 19.36s
+     Running unittests src/lib.rs (/Users/shoemoney/squad-targets/perf-event-loop/debug/build/squad-core/08192c318e0f38eb/out/squad_core-08192c318e0f38eb)
+
+running 1 test
+test resolution::tests::refused_connection_is_proven_unsent_and_releases_hold ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 51 filtered out; finished in 0.15s
+

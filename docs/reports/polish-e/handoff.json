@@ -1,0 +1,8 @@
+{
+  "size": "80x24",
+  "provider": "loopback wizard-free fixture",
+  "alternate_screen_entries": 1,
+  "normal_screen_exits_during_handoff": 0,
+  "saved_notice_inside_app": true,
+  "captured_frames": 90
+}

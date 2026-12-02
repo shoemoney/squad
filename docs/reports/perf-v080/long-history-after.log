@@ -1,0 +1,20 @@
+140x42 startup_ms=521.528
+140x42: rss_elapsed_s=0 RSS KiB: 45472
+140x42: resize_count=1 resize_call_p95_ms=0.074 resize_frame_p95_ms=526.255 resize_frame_max_ms=526.255 visible_verdict_frames=60 historical=false
+140x42: key_p99_ms=471.991 frame_max_ms=526.255
+140x42: elapsed=7.007s frames=390 deltas=3372 draw_p95_ms=3.226 draw_p99_ms=4.153 key_p95_ms=139.991 cpu_one_core_pct=17.412 RSS KiB: 53104 gate=FAIL
+140x42: reducer_plus_draw_p95_ms=3.359 reducer_plus_draw_p99_ms=4.235 load_start= load_end=
+
+thread 'main' (14753120) panicked at crates/squad-tui/benches/composed_streams.rs:383:9:
+real widget/full effects gate failed
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+80x24 startup_ms=508.956
+80x24: rss_elapsed_s=0 RSS KiB: 43232
+80x24: resize_count=1 resize_call_p95_ms=0.291 resize_frame_p95_ms=514.529 resize_frame_max_ms=514.529 visible_verdict_frames=60 historical=false
+80x24: key_p99_ms=478.195 frame_max_ms=514.529
+80x24: elapsed=7.007s frames=390 deltas=3372 draw_p95_ms=1.882 draw_p99_ms=2.582 key_p95_ms=146.195 cpu_one_core_pct=13.272 RSS KiB: 47248 gate=FAIL
+80x24: reducer_plus_draw_p95_ms=2.054 reducer_plus_draw_p99_ms=2.756 load_start= load_end=
+
+thread 'main' (14753390) panicked at crates/squad-tui/benches/composed_streams.rs:383:9:
+real widget/full effects gate failed
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

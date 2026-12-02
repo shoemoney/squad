@@ -1090,7 +1090,8 @@ fn saving_menus_keep_options_visible_but_wait_until_followups_are_ready() {
         );
     }
     assert!(menu.compact().contains("[w]"));
-    assert!(menu.title.iter().any(|line| line == "Saving result…"));
+    assert!(menu.title.iter().any(|line| line == "Saving result"));
+    assert!(menu.title.iter().all(|line| !line.ends_with('…')));
     app.handle(key(KeyCode::Char('w')), std::time::Duration::ZERO);
     assert!(app.pending.is_none());
     assert!(app.now_what.confirmation.is_none());
@@ -1442,8 +1443,24 @@ fn deterministic_failures_select_repair_and_disable_unchanged_retry() {
             );
             let text: String = buffer.content.iter().map(|cell| cell.symbol()).collect();
             assert!(
-                text.to_lowercase().contains("unavailable:"),
+                text.to_lowercase().contains(cause),
                 "expert={expert}: {text}"
+            );
+            // Non-selected rows carry no descriptions; hover Retry to read its reason.
+            let mut hovered = menu.clone();
+            hovered.selected = retry;
+            let mut detail = Buffer::empty(area);
+            hovered.render(
+                area,
+                &mut detail,
+                &squad_tui::theme::Theme::with_mode(ColorTier::TrueColor, ThemeMode::Dark),
+                expert,
+            );
+            let detail: String = detail.content.iter().map(|cell| cell.symbol()).collect();
+            assert!(
+                detail.to_lowercase().contains("unavailable:")
+                    && detail.to_lowercase().contains(cause),
+                "expert={expert}: {detail}"
             );
             assert!(
                 text.contains("Ctrl+C: exit Squad"),
@@ -1522,6 +1539,60 @@ fn tenth_and_later_menu_rows_use_aligned_letter_keys_only() {
             assert!(tenth.contains("   [j]"));
             assert!(!tenth.contains("-."));
             assert_eq!(ninth.find("[i]"), tenth.find("[j]"));
+        }
+    }
+}
+
+#[path = "support/visible_hints.rs"]
+mod visible_hints;
+#[test]
+fn visible_result_menu_hints_execute_in_every_terminal_state_and_mode() {
+    for kind in [
+        ContestKind::Tournament,
+        ContestKind::Debate,
+        ContestKind::BlowItUp,
+        ContestKind::NegativeNancy,
+        ContestKind::Forge,
+        ContestKind::BassAckwardsPrd,
+    ] {
+        for status in [
+            LifecycleStatus::Complete,
+            LifecycleStatus::Failed,
+            LifecycleStatus::Stopped,
+            LifecycleStatus::Cancelled,
+            LifecycleStatus::Unjudged,
+            LifecycleStatus::CompleteWithOpenItems,
+        ] {
+            let make = || {
+                let mut a = app();
+                let mut r = plan(kind, status);
+                r.findings = Some("Queue drops work".into());
+                saved_followups::attach(&mut a, &mut r);
+                a.now_what.result = Some(r);
+                a.rebuild_now_what();
+                a
+            };
+            let a = make();
+            let menu = a.now_what.menu.as_ref().unwrap();
+            let mut hints = menu
+                .options
+                .iter()
+                .enumerate()
+                .filter(|(i, _)| !menu.unavailable.contains_key(i))
+                .map(|(_, o)| {
+                    (
+                        format!("[{}]", o.key),
+                        KeyCode::Char(o.key),
+                        KeyModifiers::NONE,
+                    )
+                })
+                .collect::<Vec<_>>();
+            hints.extend([
+                ("↓".into(), KeyCode::Down, KeyModifiers::NONE),
+                ("Enter".into(), KeyCode::Enter, KeyModifiers::NONE),
+                ("Esc".into(), KeyCode::Esc, KeyModifiers::NONE),
+            ]);
+            visible_hints::assert_visible_keys_work(make, &hints);
         }
     }
 }

@@ -481,7 +481,14 @@ pub fn render(view: &DebateView, area: Rect, buf: &mut Buffer, palette: &Palette
                         if c.area.width < 80 && turn.status == "complete" {
                             String::new()
                         } else {
-                            format!(" · {}", turn.status)
+                            format!(
+                                " · {}",
+                                if view.state.state.is_terminal() && !turn.is_final {
+                                    "incomplete"
+                                } else {
+                                    &turn.status
+                                }
+                            )
                         },
                         if turn.attempt > 1 {
                             format!(" · retry {}", turn.attempt)
@@ -503,13 +510,23 @@ pub fn render(view: &DebateView, area: Rect, buf: &mut Buffer, palette: &Palette
                 c.area.width += 2;
                 out.turn_bodies.push(c.markdown(
                     &turn.text,
-                    turn.is_final,
+                    turn.is_final || view.state.state.is_terminal(),
                     palette.tier == crate::fx::ColorTier::NoColor,
                 ));
             } else {
                 c.area.x += 2;
                 c.area.width = c.area.width.saturating_sub(2);
-                c.line(&format!("@{nick} · waiting"), style);
+                c.line(
+                    &format!(
+                        "@{nick} · {}",
+                        if view.state.state.is_terminal() || round.round < view.state.round {
+                            "did not speak"
+                        } else {
+                            "waiting"
+                        }
+                    ),
+                    style,
+                );
             }
             c.area = original;
             let rail = c.span(start, c.row);

@@ -68,6 +68,7 @@ pub struct App {
     pub storage_errors: Option<std::sync::Arc<std::sync::Mutex<Option<String>>>>,
     pub help: Option<crate::widgets::help::HelpState>,
     pub session_id: Option<String>,
+    pub session_name: Option<String>,
     pub composed: crate::composed::Composed,
     pub session: Session,
     pub input: InputState,
@@ -320,6 +321,7 @@ impl App {
             help: None,
             session: Session::default(),
             session_id: None,
+            session_name: None,
             composed: crate::composed::Composed::default(),
             input: InputState::new(),
             quotes: Quotes::default(),
@@ -882,6 +884,50 @@ impl App {
         ));
         self.dirty = true;
     }
+    pub fn room_title(&self) -> String {
+        let prompt = self
+            .session
+            .snapshot
+            .events
+            .iter()
+            .find_map(|e| match &e.content {
+                squad_protocol::EnvelopePayload::UserMessage(m)
+                    if squad_protocol::saved_followup_source(m.input.text.as_str()).is_none() =>
+                {
+                    Some(m.body.clone())
+                }
+                squad_protocol::EnvelopePayload::UserMessage(_) => None,
+                payload => squad_protocol::stored_question(payload),
+            });
+        squad_protocol::room_title(self.session_name.as_deref(), prompt.as_deref())
+    }
+    fn open_followup_details(&mut self) -> bool {
+        let focused = self
+            .msg_focus
+            .and_then(|id| self.session.snapshot.context.record(id))
+            .and_then(|r| r.message_id);
+        let display = if self.msg_focus.is_some() {
+            focused.and_then(|id| self.session.followup_cards.get(&id))
+        } else {
+            self.session.followup_cards.values().next_back()
+        };
+        let Some(display) = display else {
+            return false;
+        };
+        let session = self
+            .session_id
+            .as_ref()
+            .map(|id| format!("\n\nSession: {id}"))
+            .unwrap_or_default();
+        self.transient = Some(format!(
+            "Saved material\n{}\n\n{}{session}\n\nEsc: return to room · Ctrl+C: exit",
+            display.message,
+            display.rows.join("\n")
+        ));
+        self.status_scroll = 0;
+        self.dirty = true;
+        true
+    }
     pub fn open_search(&mut self) {
         self.search_open = true;
         self.refresh_search();
@@ -1226,7 +1272,7 @@ impl App {
             }
             self.help = Some(help);
         }
-        if self.tips_enabled && self.tip_epoch != now.as_secs() / 8 {
+        if self.tips_visible() && self.tip_epoch != now.as_secs() / 8 {
             self.tip_epoch = now.as_secs() / 8;
             self.dirty = true;
         }
@@ -1251,7 +1297,7 @@ impl App {
                 .provider_wait_hint(squad_protocol::DateTime::from(std::time::SystemTime::now()))
                 .map(|_| Duration::from_secs(self.now().as_secs() + 1)),
             self.session.transcript.batch_deadline,
-            self.tips_enabled
+            self.tips_visible()
                 .then(|| Duration::from_secs((self.tip_epoch + 1) * 8)),
             self.terminal_replies
                 .deadline()
@@ -1260,6 +1306,19 @@ impl App {
         .into_iter()
         .flatten()
         .min()
+    }
+    /// The rotating tip belongs to the empty transcript's welcome panel. Keep
+    /// its eight-second cadence only while that panel can actually show it.
+    fn tips_visible(&self) -> bool {
+        self.tips_enabled
+            && self.guided_menus_enabled()
+            && self.viewport_size.width >= crate::layout::MIN_WIDTH
+            && self.viewport_size.height >= crate::layout::MIN_HEIGHT
+            && self.composed.transcript.is_empty()
+            && self.guided.screen.is_none()
+            && self.input.text().is_empty()
+            && !self.completion_open
+            && !self.search_open
     }
     /// Select a source-backed claim marker in the latest Trace projection.
     pub fn select_trace_claim(&mut self, marker: &str) -> bool {
@@ -1616,29 +1675,25 @@ impl App {
                 return;
             }
             if bindings::matches(key, Action::Detail)
-                && self
-                    .transient
-                    .as_deref()
-                    .is_some_and(|s| s.starts_with("Status details\n"))
+                && self.transient.as_deref().is_some_and(|s| {
+                    s.starts_with("Status details\n") || s.starts_with("Saved material\n")
+                })
             {
                 self.transient = None;
                 self.dirty = true;
                 return;
             }
-            if self
-                .transient
-                .as_deref()
-                .is_some_and(|s| s.starts_with("Status details\n"))
-                && matches!(
-                    key.code,
-                    KeyCode::Up
-                        | KeyCode::Down
-                        | KeyCode::PageUp
-                        | KeyCode::PageDown
-                        | KeyCode::Home
-                        | KeyCode::End
-                )
-            {
+            if self.transient.as_deref().is_some_and(|s| {
+                s.starts_with("Status details\n") || s.starts_with("Saved material\n")
+            }) && matches!(
+                key.code,
+                KeyCode::Up
+                    | KeyCode::Down
+                    | KeyCode::PageUp
+                    | KeyCode::PageDown
+                    | KeyCode::Home
+                    | KeyCode::End
+            ) {
                 self.status_scroll = match key.code {
                     KeyCode::Home => 0,
                     KeyCode::End => u16::MAX,
@@ -1813,6 +1868,9 @@ impl App {
                     crate::help::bindings::ENTER
                         if !self.focus_input && !self.participant_details =>
                     {
+                        if self.open_followup_details() {
+                            return;
+                        }
                         self.activate_message_action();
                         return;
                     }
@@ -1877,10 +1935,18 @@ impl App {
                         crate::help::bindings::Action::Detail,
                     ) =>
                     {
+                        if self.open_followup_details() {
+                            return;
+                        }
                         if !self.status_notices.is_empty() {
                             self.status_scroll = 0;
+                            let identity = self
+                                .session_id
+                                .as_ref()
+                                .map(|id| format!("Session: {id}\n"))
+                                .unwrap_or_default();
                             self.transient = Some(format!(
-                                "Status details\n{}\n{}\nEsc: close · Ctrl+C: exit",
+                                "Status details\n{identity}{}\n{}\nEsc: close · Ctrl+C: exit",
                                 self.status_notices.join("\n\n"),
                                 self.session.contest_call_details()
                             ));
@@ -1888,6 +1954,14 @@ impl App {
                             return;
                         }
                         if !crate::widgets::contest_status::any_details(&self.session) {
+                            if let Some(id) = &self.session_id {
+                                self.transient = Some(format!(
+                                    "{}\nSession: {id}\nEsc: return to room · Ctrl+C: exit",
+                                    self.room_title()
+                                ));
+                                self.dirty = true;
+                                return;
+                            }
                             self.notice = Some(format!(
                                 "{} expands scores and reports · no expandable evidence is available yet",
                                 bindings::key(Action::Detail)
@@ -1934,6 +2008,12 @@ impl App {
                     ) =>
                     {
                         self.focus_input = !self.focus_input;
+                        if !self.focus_input
+                            && self.msg_focus.is_none()
+                            && !self.selectable_records().is_empty()
+                        {
+                            self.navigate_messages(-1);
+                        }
                         self.dirty = true;
                         return;
                     }
@@ -2019,6 +2099,9 @@ impl App {
             && let Some(action) = self.input_events.translate(event)
         {
             if action == EditorAction::Submit {
+                if self.input.text().trim().is_empty() && self.open_followup_details() {
+                    return;
+                }
                 self.submit();
             } else {
                 self.edit(action);
@@ -2144,7 +2227,10 @@ impl App {
     pub fn fx_context(&self, protected: Vec<ratatui::layout::Rect>) -> FxContext {
         FxContext {
             protected,
-            streams: self.session.transcript.streaming(),
+            // The transcript's streaming caret and comet tail are static
+            // between deltas (Bubble::apply's Streaming branch ignores time).
+            // Feed/batch changes already dirty the app; a held stream must not
+            // arm a continuous animation timer. Finite cue effects still do.
             pending_pick: self.session.pick.is_some(),
             ..FxContext::default()
         }

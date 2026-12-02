@@ -9,18 +9,18 @@ Now what?
 Suggested path: Recover → Review result → Write the PRD                         
                                                                                 
 Keep going                                                                      
-  1. [b] 💣  Blow it up · quote at start: Everyone attacks the plan; keep the ho…
-  2. [n] !  Negative Nancy · quote at start: Every model lists why it fails; re…
-  3. [p] ✎  Patch the holes · quote at start: No surviving findings yet. Run an…
-  4. [g] ♨  Grill the plan · quote at start: Cross-examine the current final pl…
-  5. [f] ⚒  Forge it · quote at start: Merge all final accepted entries         
-> 6. [r] ↻  Retry · quote at start: Same prompt, same models, run it again      
-  7. [m] ⚙  Change models: Open the model picker                                
-  8. [a] ?  Ask the champion · quote at start: One-on-one chat about the plan   
+  1. [b] 💣  Blow it up · quote at start                                         
+  2. [n] !  Negative Nancy · quote at start                                     
+  3. [p] ✎  Patch the holes · quote at start                                    
+  4. [g] ♨  Grill the plan · quote at start                                     
+  5. [f] ⚒  Forge it · quote at start                                           
+> 6. [r] ↻  Retry · quote at start                                              
+  7. [m] ⚙  Change models                                                       
+  8. [a] ?  Ask the champion · quote at start                                   
                                                                                 
 Finish                                                                          
-  9. [w] ▤  Write the PRD (build spec) · quote at start: Turn everything so far…
-     [v] ▤  Read the result · free: Open the saved report                       
+  9. [w] ▤  Write the PRD (build spec) · quote at start                         
+     [v] ▤  Read the result · free                                              
      [q] →  Back to the room · free                                             
                                                                                 
     Same prompt, same models, run it again                                      

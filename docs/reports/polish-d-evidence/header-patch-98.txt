@@ -1,0 +1,24 @@
+ SQUAD / Design a reliable job queue for                                                          
+Free · paid requests disabled · request limits apply                                              
+alice            │me · complete                                                                   
+ready            │  Patch the holes: fixing 1 surviving finding from Blow it up                   
+bob              │  1 finding · Enter or F7 to view                                               
+ready                                                                                             
+                                                                                                  
+                                                                                                  
+                                                                                                  
+                                                                                                  
+                                                                                                  
+                                                                                                  
+                                                                                                  
+                                                                                                  
+                                                                                                  
+                                                                                                  
+                                                                                                  
+                                                                                                  
+                                                                                                  
+                                                                                                  
+                                                                                                  
+─ Input · To squad ───────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help                                                                 
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands                        

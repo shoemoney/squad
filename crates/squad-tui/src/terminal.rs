@@ -1,16 +1,21 @@
 //! Terminal ownership and failure-safe restoration.
 use crate::fx::{Background, TerminalCaps};
 use crossterm::{
-    cursor::{Hide, Show},
+    cursor::{Hide, MoveTo, Show},
     event::{
         DisableBracketedPaste, DisableMouseCapture, EnableBracketedPaste, EnableMouseCapture,
         KeyboardEnhancementFlags, PopKeyboardEnhancementFlags, PushKeyboardEnhancementFlags,
     },
-    execute,
+    execute, queue,
     terminal::{
         self, BeginSynchronizedUpdate, EndSynchronizedUpdate, EnterAlternateScreen,
         LeaveAlternateScreen,
     },
+};
+use ratatui::{
+    backend::{Backend, ClearType, CrosstermBackend, WindowSize},
+    buffer::Cell,
+    layout::{Position, Size},
 };
 use std::{
     io::{self, IsTerminal, Write},
@@ -148,18 +153,138 @@ pub(crate) fn request_exit_signal(number: i32) {
 /// holding stdout's lock, the same lock restoration holds, so a delayed frame
 /// cannot hide the cursor again after the terminal has been restored.
 #[derive(Debug, Default)]
-pub struct TerminalOutput;
+pub struct TerminalOutput {
+    frame: Vec<u8>,
+}
 impl Write for TerminalOutput {
     fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
-        let stdout = io::stdout();
-        let mut output = stdout.lock();
-        if pending_exit_signal().is_some() {
-            return Ok(bytes.len());
-        }
-        output.write(bytes)
+        self.frame.extend_from_slice(bytes);
+        Ok(bytes.len())
     }
     fn flush(&mut self) -> io::Result<()> {
-        io::stdout().flush()
+        let stdout = io::stdout();
+        let mut output = stdout.lock();
+        self.flush_to(&mut output, pending_exit_signal().is_some())
+    }
+}
+impl TerminalOutput {
+    fn flush_to(&mut self, output: &mut impl Write, exiting: bool) -> io::Result<()> {
+        if exiting {
+            self.frame.clear();
+            return Ok(());
+        }
+        output.write_all(&self.frame)?;
+        self.frame.clear();
+        output.flush()
+    }
+}
+
+/// Crossterm's cursor/clear methods use `execute!`, which flushes the writer
+/// before Ratatui's final backend flush. Queue those commands instead so the
+/// complete frame, including resize clears and cursor placement, commits once.
+pub struct FrameBackend<W: Write> {
+    inner: CrosstermBackend<W>,
+}
+impl<W: Write> FrameBackend<W> {
+    pub fn new(writer: W) -> Self {
+        Self {
+            inner: CrosstermBackend::new(writer),
+        }
+    }
+}
+impl<W: Write> Backend for FrameBackend<W> {
+    type Error = io::Error;
+    fn draw<'a, I>(&mut self, content: I) -> io::Result<()>
+    where
+        I: Iterator<Item = (u16, u16, &'a Cell)>,
+    {
+        self.inner.draw(content)
+    }
+    fn hide_cursor(&mut self) -> io::Result<()> {
+        queue!(self.inner, Hide)
+    }
+    fn show_cursor(&mut self) -> io::Result<()> {
+        queue!(self.inner, Show)
+    }
+    fn get_cursor_position(&mut self) -> io::Result<Position> {
+        Backend::flush(&mut self.inner)?;
+        self.inner.get_cursor_position()
+    }
+    fn set_cursor_position<P: Into<Position>>(&mut self, position: P) -> io::Result<()> {
+        let Position { x, y } = position.into();
+        queue!(self.inner, MoveTo(x, y))
+    }
+    fn clear(&mut self) -> io::Result<()> {
+        self.clear_region(ClearType::All)
+    }
+    fn clear_region(&mut self, clear_type: ClearType) -> io::Result<()> {
+        use crossterm::terminal::{Clear, ClearType as Kind};
+        queue!(
+            self.inner,
+            Clear(match clear_type {
+                ClearType::All => Kind::All,
+                ClearType::AfterCursor => Kind::FromCursorDown,
+                ClearType::BeforeCursor => Kind::FromCursorUp,
+                ClearType::CurrentLine => Kind::CurrentLine,
+                ClearType::UntilNewLine => Kind::UntilNewLine,
+            })
+        )
+    }
+    fn append_lines(&mut self, n: u16) -> io::Result<()> {
+        self.inner.append_lines(n)
+    }
+    fn size(&self) -> io::Result<Size> {
+        self.inner.size()
+    }
+    fn window_size(&mut self) -> io::Result<WindowSize> {
+        self.inner.window_size()
+    }
+    fn flush(&mut self) -> io::Result<()> {
+        Backend::flush(&mut self.inner)
+    }
+}
+
+#[cfg(test)]
+mod frame_output_tests {
+    use super::*;
+    #[derive(Default)]
+    struct Sink {
+        bytes: Vec<u8>,
+        writes: usize,
+        flushes: usize,
+    }
+    impl Write for Sink {
+        fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+            self.bytes.extend_from_slice(bytes);
+            self.writes += 1;
+            Ok(bytes.len())
+        }
+        fn flush(&mut self) -> io::Result<()> {
+            self.flushes += 1;
+            Ok(())
+        }
+    }
+    #[test]
+    fn small_backend_writes_are_batched_into_one_frame_flush() {
+        let mut output = TerminalOutput::default();
+        let mut sink = Sink::default();
+        for byte in b"\x1b[1;1Hhello\x1b[?25h" {
+            output.write_all(&[*byte]).unwrap();
+        }
+        assert_eq!(sink.writes, 0);
+        output.flush_to(&mut sink, false).unwrap();
+        assert_eq!(sink.bytes, b"\x1b[1;1Hhello\x1b[?25h");
+        assert_eq!((sink.writes, sink.flushes), (1, 1));
+        assert!(output.frame.is_empty());
+    }
+    #[test]
+    fn an_involuntary_exit_discards_the_buffered_frame() {
+        let mut output = TerminalOutput::default();
+        let mut sink = Sink::default();
+        output.write_all(b"\x1b[?25l").unwrap();
+        output.flush_to(&mut sink, true).unwrap();
+        assert_eq!((sink.writes, sink.flushes), (0, 0));
+        assert!(output.frame.is_empty());
     }
 }
 
@@ -398,14 +523,20 @@ impl TerminalGuard {
                     let mut signals = signals;
                     let signal = signals.wait();
                     tokio::pin!(signal);
-                    let mut tick = tokio::time::interval(Duration::from_millis(30));
+                    // Signals wake immediately through their receiver. Only
+                    // the fallback hangup check needs this bounded timer.
+                    let mut tick = tokio::time::interval(Duration::from_millis(250));
                     let number = loop {
                         tokio::select! {
                             biased;
                             number = &mut signal => break number,
                             _ = tick.tick() => {
                                 if let Some(number) = pending_exit_signal() { break number; }
-                                if STATE.load(Ordering::SeqCst) >> 8 == session && input_disconnected() { break 1; }
+                                // A restored/replaced guard no longer needs an
+                                // independent watcher (model-picker reentry
+                                // must not accumulate polling threads).
+                                if STATE.load(Ordering::SeqCst) >> 8 != session { return; }
+                                if input_disconnected() { break 1; }
                             }
                         }
                     };

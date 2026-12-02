@@ -1,0 +1,40 @@
+   Compiling squad-cli v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.8.0-polish-d-8a1aa3c3e8b84986/crates/squad-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.73s
+     Running tests/pty.rs (/data/cache/targets/polish-d/debug/deps/pty-899b971d69f0c939)
+
+running 32 tests
+test stdin_eof_from_start_exits ... ok
+test default_roster_upgrade_notice_stays_visible_before_any_provider_call ... ok
+test missing_key_starts_masked_wizard_and_quit_restores_terminal_without_saving ... ok
+test foreground_browser_opener_does_not_block_wizard_quit ... ok
+test master_close_during_startup_exits ... ok
+test startup_draws_before_catalog_and_ctrl_c_cancels_and_restores ... ok
+test wizard_all_failed_picker_has_retry_back_and_quit ... ok
+test wizard_rejected_key_retries_and_quit_leaves_no_config ... ok
+test startup_signals_discard_empty_new_sessions ... ok
+test sigint_exits_130_after_restoring_the_terminal ... ok
+test too_small_terminal_shows_the_resize_message_and_recovers_on_resize ... ok
+test setup_command_with_a_valid_key_opens_the_picker_then_the_room ... ok
+test at_all_hello_streams_replies_and_ctrl_c_restores_the_terminal ... ok
+test wizard_paid_scan_needs_consent_and_defaults_to_free_seats ... ok
+test signal_mid_stream_restart_accounts_each_provider_call_once ... ok
+test a_terminal_reporting_a_white_background_gets_the_light_theme_unless_overridden ... ok
+test no_color_renders_without_colour_and_colour_is_the_default ... ok
+test guided_pty::guided_pty_back_escape_expert_and_saved_offer ... ok
+test startup_reports_each_seat_before_the_last_probe_finishes ... ok
+test guided_pty::guided_pty_each_door_starts_a_real_offline_contest ... ok
+test session_switch_then_models_keeps_destination_and_scan_ledger ... ok
+test hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recovers ... ok
+test master_close_idle_and_overlay_exit_without_a_signal ... ok
+test canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery ... ok
+test a_silent_terminal_neither_hangs_startup_nor_leaks_probe_bytes_into_the_composer ... ok
+test an_explicit_theme_or_no_color_never_asks_the_terminal_anything ... ok
+test signals_during_stream_leave_work_resumable ... ok
+test guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume ... ok
+test terminating_signals_after_master_close_are_bounded ... ok
+test guided_pty::guided_and_expert_pty_chain_from_start_to_result_and_back ... ok
+test startup_ping_recovery_cases_at_both_sizes ... ok
+test wizard_free_path_and_room_picker_work_at_both_sizes ... ok
+
+test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.73s
+

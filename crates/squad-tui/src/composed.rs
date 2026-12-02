@@ -62,6 +62,7 @@ pub struct Composed {
     card_revision: u64,
     pub started: bool,
     pub verdict_expanded: bool,
+    pub session_id: Option<String>,
     pub active_cues: Vec<crate::fx::TimedCue>,
     pub anchor: Option<widgets::transcript::TranscriptAnchor>,
     pub top: usize,
@@ -171,6 +172,11 @@ impl Composed {
         });
         self.outcome_bar.clear();
         self.signature = None;
+    }
+    /// Theme-switch-only invalidation: retained report rows contain concrete colours.
+    pub(crate) fn invalidate_theme(&mut self) {
+        self.terminal_cache.clear();
+        self.invalidate_artifacts();
     }
     pub fn invalidate_artifacts(&mut self) {
         self.signature = None;
@@ -377,6 +383,9 @@ impl Composed {
                 Actor::System => "system".into(),
             };
             let mut model = TranscriptMessage::new(card.id, author, &card.text);
+            if let Some(display) = session.followup_cards.get(&card.id) {
+                model.after_body.push(Line::raw(display.attachment.clone()));
+            }
             model.slot = session
                 .snapshot
                 .context
@@ -584,6 +593,11 @@ impl Composed {
                     continue;
                 }
                 let mut view = source.clone();
+                if let Some(owner) = view.opened.contest_id.or(view.opened.debate_id) {
+                    view.settled |= session
+                        .contest_lifecycle(owner)
+                        .is_some_and(|s| s.status.is_terminal());
+                }
                 if let Some(owner) = view.opened.contest_id.or(view.opened.debate_id)
                     && let CaseMaterial::Debate { setup, .. } = &mut view.opened.material
                     && let Some(topic) = debate_title(session, owner)
@@ -1215,7 +1229,12 @@ impl Composed {
                 if !expanded {
                     lines = lines
                         .into_iter()
-                        .map(|s| widgets::contest_status::compact_report(&s))
+                        .map(|s| {
+                            widgets::contest_status::compact_report_for_width(
+                                &s,
+                                usize::from(body_width),
+                            )
+                        })
                         .collect();
                 }
                 let action = widgets::contest_status::action_row(session, state);
@@ -1323,7 +1342,10 @@ impl Composed {
             }
         }
         if self.verdict_expanded {
-            let details = session.contest_call_details();
+            let mut details = session.contest_call_details();
+            if let Some(id) = &self.session_id {
+                details = format!("Session: {id}\n{details}");
+            }
             if !details.is_empty() {
                 models.push(TranscriptMessage::new(
                     identity("ffffffff-ffff-7fff-bfff-ffffffffffff"),
