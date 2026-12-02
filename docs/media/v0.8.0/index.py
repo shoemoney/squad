@@ -3,9 +3,9 @@
 import json, os
 from pathlib import Path
 p=Path('docs/reports/recordings-evidence/round-2')
-s='''# v0.8.0 recording evidence · round 1
+s='''# v0.8.0 recording evidence · round 2
 
-Release build at `b99d6bdd`, recorded 2026-12-02. Loopback offline fixtures throughout; no real credentials loaded. Each `contact.png` samples once per second with 660 px wide tiles. Strips contain every encoded MP4 frame for one second and are located by matching a named VHS Screenshot step to the video, never by a fixed timestamp. Full-size lossless key screenshots are in `frames/`. `measure.json` includes both formats and matching details; credential scans OCR every frame (identical pixel frames share a result).
+Release build at the integration merge and showcase fixture recorded in [build.json](build.json), recorded 2026-12-02. Loopback offline fixtures throughout; no real credentials loaded. Each `contact.png` samples once per second with 660 px wide tiles. Strips contain every encoded MP4 frame for one second and are located by matching a named VHS Screenshot step to the video, never by a fixed timestamp. Full-size lossless key screenshots are in `frames/`. `measure.json` includes both formats and matching details; credential scans OCR every frame (identical pixel frames share a result).
 
 | Clip | GIF bytes | GIF duration | Source dimensions | MP4 duration | MP4 frames / fps | Review evidence |
 |---|---:|---:|---|---:|---|---|

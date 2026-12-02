@@ -18,17 +18,17 @@ Set TypingSpeed 45ms
 Set Framerate 10
 Set WindowBar Colorful
 Hide
-Type `source docs/media/v0.8.0/fixture-shell.sh recording-showcase`
+Type `REC_PACE=1.7 source docs/media/v0.8.0/fixture-shell.sh recording-showcase`
 Enter
 Sleep 1s
 Type "squad"
 Enter
-Sleep 2s
+Wait+Screen@15s /Build a plan/
 Show
 # moment: start
 Sleep 200ms
 Screenshot docs/reports/recordings-evidence/round-2/guided-start/steps/start.png
-Sleep 1s
+Sleep 1500ms
 Enter
 Sleep 1s
 Enter
@@ -40,9 +40,9 @@ Type "1 2 3"
 # moment: participants
 Sleep 200ms
 Screenshot docs/reports/recordings-evidence/round-2/guided-start/steps/participants.png
-Sleep 1s
+Sleep 1500ms
 Enter
-Sleep 2200ms
+Sleep 2100ms
 # moment: contest-started
 Sleep 200ms
 Screenshot docs/reports/recordings-evidence/round-2/guided-start/steps/contest-started.png

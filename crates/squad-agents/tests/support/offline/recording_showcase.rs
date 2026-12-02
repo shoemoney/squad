@@ -65,7 +65,7 @@ pub(super) fn respond(v: &Value) -> Option<ResponseTemplate> {
         last,
         "Tournament prompt and anonymized answers, supplied as evidence:",
     ) {
-        let ranking = d["entries"]
+        let mut ranking = d["entries"]
             .as_array()?
             .iter()
             .map(|e| {
@@ -80,6 +80,7 @@ pub(super) fn respond(v: &Value) -> Option<ResponseTemplate> {
                 json!({"label":e["label"],"score":([9,8,6][i]),"critique":CRITIQUES[i]})
             })
             .collect::<Vec<_>>();
+        ranking.sort_by_key(|e| std::cmp::Reverse(e["score"].as_u64().unwrap_or(0)));
         return Some(structured_judge(json!({"ranking":ranking})));
     }
     if all.contains("Rewrite the current best plan against every unresolved finding.") {
