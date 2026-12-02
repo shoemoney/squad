@@ -562,7 +562,7 @@ fn mode_label(mode: &str) -> String {
 pub(crate) fn input_hint(mode: &str) -> &'static str {
     match mode {
         "$trace" => "Question, then a line --, then source text.",
-        "$crosscheck" => "Goal, then a line --, then the plan to audit.",
+        "$crosscheck" => "Plan to audit, then a line --, then your goal and constraints.",
         "$rank" => "Ranking criterion, then a line --, then one item per line.",
         "$tune" => "Your prompt, then a line --, then the task to test.",
         "$negotiate" => "Your goal, then a line --, then the counterpart's position.",
