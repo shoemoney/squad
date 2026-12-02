@@ -235,9 +235,12 @@ mode!(
 
 #[test]
 fn list_names_every_scenario() {
-    assert_eq!(offline::SCENARIOS.len(), 47);
+    assert_eq!(offline::SCENARIOS.len(), 50);
     for name in [
         "chaos-chain",
+        "wizard-recording-compact",
+        "recording-compact",
+        "recording-showcase",
         "nancy-all-format",
         "singleton-429",
         "patch-champion-429",

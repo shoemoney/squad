@@ -17,8 +17,15 @@ use squad_protocol::{
 pub fn ensure_decision(app: &mut App) {
     if let Some(error) = &mut app.session.error_payload
         && error.work_id.is_none()
-        && error.contest_id.is_none()
-        && error.recovery.is_none()
+        && (error.contest_id.is_none()
+            || error
+                .recovery
+                .as_ref()
+                .is_some_and(|r| r.details["preStart"] == true))
+        && error
+            .recovery
+            .as_ref()
+            .is_none_or(|recovery| recovery.options.is_empty())
     {
         error.recovery = Some(crate::help::recovery::fallback_decision());
     }
@@ -49,6 +56,7 @@ pub fn decision(app: &App) -> Option<&RecoveryDecision> {
 }
 
 pub fn key(app: &mut App, key: &KeyEvent) -> bool {
+    ensure_decision(app);
     let Some(recovery) = decision(app) else {
         return false;
     };
@@ -261,7 +269,11 @@ fn apply_option(app: &mut App, option: squad_protocol::RecoveryOption) -> bool {
     // Reuse the same recovery actions; only selection/painting is shared with menus.
     let origin = app.guided.admission_origin.take();
     let event_key = KeyEvent::new(
-        KeyCode::Char(option.key.chars().next().unwrap_or('q')),
+        match option.key.to_ascii_lowercase().as_str() {
+            "esc" | "escape" => KeyCode::Esc,
+            "enter" => KeyCode::Enter,
+            _ => KeyCode::Char(option.key.chars().next().unwrap_or('q')),
+        },
         KeyModifiers::NONE,
     );
     let handled = key(app, &event_key);
@@ -290,7 +302,7 @@ fn recovery_menu(recovery: &RecoveryDecision) -> crate::widgets::menu::Menu<usiz
         .options
         .iter()
         .position(|o| o.action == RecoveryAction::Cancel)
-        .unwrap_or(recovery.options.len() - 1);
+        .unwrap_or_else(|| recovery.options.len().saturating_sub(1));
     let mut menu = Menu::new(vec![], options, exit);
     menu.selected = recovery
         .options

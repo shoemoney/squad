@@ -1555,6 +1555,11 @@ impl App {
     /// Interrupt work before considering application exit. Stored results are durable;
     /// only a local draft or an unfinished export needs discard confirmation.
     pub fn interrupt(&mut self) {
+        if self.now_what.quote_pending && !self.contest_running() && !self.reply_running() {
+            // A read-only price request is not provider work to stop.
+            self.request_quit();
+            return;
+        }
         if !self.session.snapshot.preflights.is_empty() && !self.awaiting_ack {
             self.submitted_draft = None;
             self.queue(actions::preflight(

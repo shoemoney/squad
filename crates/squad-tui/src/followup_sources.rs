@@ -188,6 +188,19 @@ impl App {
         Ok((source, content))
     }
 }
+pub(crate) fn rematch_roster_changed(result: &ResultPlan, context: &parser::ParseContext) -> bool {
+    if let Some(repeat) = &result.repeat {
+        repeat
+            .participants
+            .iter()
+            .any(|nick| !context.roster.contains(nick))
+    } else {
+        result
+            .members
+            .iter()
+            .any(|old| !context.roster.iter().any(|nick| nick.as_str() == old))
+    }
+}
 pub fn source(
     result: &ResultPlan,
     action: Action,

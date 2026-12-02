@@ -1181,7 +1181,14 @@ impl App {
             } else {
                 "Rematch"
             },
-            if retry_label.is_some() {
+            if retry == Action::Rematch
+                && crate::followup_sources::rematch_roster_changed(
+                    result,
+                    &self.session.snapshot.context,
+                )
+            {
+                "A previous member is gone; using the current room"
+            } else if retry_label.is_some() {
                 "Run the admitted material with the current room members"
             } else {
                 "Same prompt, same models, run it again"
@@ -1424,7 +1431,7 @@ impl App {
                 })
                 .unwrap_or(menu.exit);
         }
-        menu.hint = "↑/↓ choose · Enter select · q/Esc: back to the room · Ctrl+C: exit Squad\nF7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept".into();
+        menu.hint = "↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit\nF7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept".into();
         self.guided.screen = None;
         self.now_what.menu = Some(menu);
         self.dirty = true;
@@ -1585,7 +1592,7 @@ impl App {
             return;
         }
         if action == Action::CheckKey {
-            self.transient = Some("Repair the OpenRouter key\nThe provider rejected the configured key. Your draft and result are kept.\n1. Run squad doctor in another terminal using the same --env-file and environment.\n2. Correct the configured OPENROUTER_API_KEY, then restart Squad with -r to resume.\n3. Check models before retrying.\nEsc: back to this result (selected) · Ctrl+C: exit Squad".into());
+            self.transient = Some("Repair the OpenRouter key\nThe provider rejected the configured key. Your draft and result are kept.\n1. Run squad doctor in another terminal using the same --env-file and environment.\n2. Correct the configured OPENROUTER_API_KEY, then restart Squad with -r to resume.\n3. Check models before retrying.\nEsc: back to this result (selected) · Ctrl+C: cancel work / quit if idle".into());
             self.dirty = true;
             return;
         }
@@ -1757,7 +1764,12 @@ impl App {
                                     } else {
                                         String::new()
                                     };
-                                    format!("Using: {subject}, {words} words{ledger}")
+                                    let roster_notice = if action == Action::Rematch
+                                        && crate::followup_sources::rematch_roster_changed(r, &self.session.snapshot.context)
+                                    {
+                                        "; a previous member is gone; using the current room"
+                                    } else { "" };
+                                    format!("Using: {subject}, {words} words{ledger}{roster_notice}")
                                 })
                         })
                         .unwrap_or_else(|| "Using: the same prompt and models".into()),
@@ -1789,7 +1801,7 @@ impl App {
                     "Wait for the price quote, or choose Back to keep your result.".into(),
                 );
                 menu.hint =
-                    "Calculating price · q/Esc: back to the result · Ctrl+C: exit Squad".into();
+                    "Calculating price · q/Esc: back to the result · Ctrl+C: cancel work / quit if idle".into();
             }
             self.dirty = true;
             return;

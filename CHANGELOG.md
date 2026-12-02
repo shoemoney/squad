@@ -12,6 +12,11 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Keep private key pastes out of setup help and reject credential-like help searches.
+- Prefer fresh fail-over models and disclose recently failed last resorts; report damaged Tune state without a panic.
+- Dismiss recovery with one Escape, provide safe empty-control fallbacks, and keep read-only price previews from sending Stop.
+- Bound finding deduplication on oversized prose and disclose rematches that switch to the current room roster.
+
 - Replace failed single-member steps across modes, including Nancy rewrites, and recover PRD trees before giving up on the first attempt.
 - Retry the durably admitted material with the current room roster. Check recovery alternatives against member, context and budget rules before selecting a default.
 - Preserve dimming for eliminated debugging rows when rendering saved reports.

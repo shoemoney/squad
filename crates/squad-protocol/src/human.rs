@@ -123,11 +123,17 @@ pub fn deduplicate_finding_descriptions(markdown: &str) -> String {
         if title.is_empty() || body.is_empty() {
             return None;
         }
+        // Preserve unusually large rows verbatim. Normalization is bounded even
+        // for adversarial single-line findings containing many sentence markers.
+        if title.len() > 8_192 || body.len() > 8_192 {
+            return None;
+        }
         let end = std::iter::once(body.len())
             .chain(
                 body.char_indices()
                     .filter(|(_, c)| matches!(c, '.' | '!' | '?' | '。' | '！' | '？'))
-                    .map(|(i, c)| i + c.len_utf8()),
+                    .map(|(i, c)| i + c.len_utf8())
+                    .take(32),
             )
             .find(|&end| {
                 distinct_finding_description(title, &body[..end]).is_none()
@@ -290,5 +296,10 @@ mod finding_markdown_tests {
         assert!(shown.contains("```md\n- **Raw record:** Raw record.\n```"));
         assert!(shown.contains("## Overview\n- **Repeated prose:** Repeated prose."));
         assert_eq!(deduplicate_finding_descriptions(&shown), shown);
+    }
+    #[test]
+    fn oversized_single_line_findings_keep_their_bytes_without_unbounded_sentence_scans() {
+        let source = format!("## Findings\n- Important: {}\n", "x. ".repeat(100_000));
+        assert_eq!(deduplicate_finding_descriptions(&source), source);
     }
 }

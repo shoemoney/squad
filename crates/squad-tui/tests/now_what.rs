@@ -1334,7 +1334,11 @@ fn every_result_kind_has_identical_visible_actions_in_both_forms_at_both_sizes()
                         visible, expected,
                         "{kind:?} {status:?} {width} expert={expert}\n{text}"
                     );
-                    assert_eq!(text.matches("Ctrl+C: exit Squad").count(), 1, "{text}");
+                    assert_eq!(
+                        text.matches("Ctrl+C: cancel work / idle quit").count(),
+                        1,
+                        "{text}"
+                    );
                     assert!(
                         !text.contains("Working") && !text.contains("/export"),
                         "{text}"
@@ -1570,7 +1574,7 @@ fn deterministic_failures_select_repair_and_disable_unchanged_retry() {
                 "expert={expert}: {detail}"
             );
             assert!(
-                text.contains("Ctrl+C: exit Squad"),
+                text.contains("Ctrl+C: cancel work / idle quit"),
                 "expert={expert}: {text}"
             );
         }
@@ -1844,9 +1848,23 @@ fn retry_keeps_exact_admitted_material_and_rebinds_to_the_current_roster_after_r
     let menu = app.now_what.menu.as_ref().unwrap();
     assert_eq!(menu.options[menu.selected].action, Action::Rematch);
     assert!(menu.options[menu.selected].label.contains("Newalpha"));
+    assert!(
+        menu.options[menu.selected]
+            .description
+            .contains("previous member is gone; using the current room")
+    );
     app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
     // Rematch retains the same Nancy mode, so it gets a real admission quote.
     assert!(app.now_what.confirmation.is_some() || app.pending.is_some());
+    assert!(
+        app.now_what
+            .menu
+            .as_ref()
+            .unwrap()
+            .title
+            .iter()
+            .any(|line| line.contains("a previous member is gone; using the current room"))
+    );
 }
 
 #[test]
@@ -2107,4 +2125,47 @@ fn capture_keyboard_dialog(app: &mut App, name: &str) {
     )
     .unwrap();
     std::fs::write(root.join(format!("{name}.txt")), text).unwrap();
+}
+
+#[test]
+fn interrupting_an_idle_cost_quote_never_stops_provider_work_or_defers_a_stop() {
+    for with_draft in [false, true] {
+        let mut app = app();
+        app.session.snapshot.models = catalog(model());
+        let mut result = plan(ContestKind::Tournament, LifecycleStatus::Complete);
+        saved_followups::attach(&mut app, &mut result);
+        app.now_what.result = Some(result);
+        app.rebuild_now_what();
+        app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+        assert!(matches!(
+            app.pending.take(),
+            Some(Request::FollowupQuote { .. })
+        ));
+        assert!(app.now_what.quote_pending);
+        // Exercise the in-flight acknowledgement state as well as a retained menu.
+        app.awaiting_ack = true;
+        if with_draft {
+            app.input
+                .apply(squad_tui::widgets::input::EditorAction::Insert(
+                    "Keep draft".into(),
+                ))
+                .unwrap();
+        }
+        app.interrupt();
+        assert!(app.pending.is_none(), "a quote cannot produce Stop");
+        assert_eq!(app.quit, !with_draft);
+        assert_eq!(app.quit_confirmation, with_draft);
+        app.acknowledge(RequestResult::Internal(InternalResult::FollowupQuote {
+            estimate: DebateEstimate {
+                estimated_usd: 0.0,
+                reserved_usd: 0.0,
+                remaining_usd: 0.0,
+                model_calls: 0,
+            },
+        }));
+        assert!(
+            app.pending.is_none(),
+            "late quote acknowledgement cannot produce Stop"
+        );
+    }
 }

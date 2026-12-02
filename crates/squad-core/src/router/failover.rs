@@ -86,8 +86,8 @@ pub(crate) fn try_next(
         ranked.push((recently_failed(tx, &model, group.accepted_at)?, nick, model));
     }
     ranked.sort_by_key(|(recent, nick, _)| (*recent, ranks.get(nick).copied().unwrap_or(u32::MAX)));
-    let members = ranked.into_iter().map(|(_, nick, model)| (nick, model));
-    for (nick, model) in members {
+    let mut eligible = Vec::new();
+    for (recent, nick, model) in ranked {
         if tried.contains(&model) {
             continue;
         }
@@ -126,6 +126,13 @@ pub(crate) fn try_next(
         let Some(fallback_budget) = fallback_budget else {
             continue;
         };
+        eligible.push((recent, nick, model, fallback_budget));
+    }
+    let fresh_available = eligible.iter().any(|(recent, ..)| !recent);
+    for (recent, nick, model, fallback_budget) in eligible {
+        if recent && fresh_available {
+            continue;
+        }
         let replacement_binding = ExecutorBinding {
             model: Text::new(model.clone()).map_err(|_| StoreError::Unavailable)?,
             ..binding.clone()
@@ -206,12 +213,23 @@ pub(crate) fn try_next(
                     .optional()?;
                 if let Some(raw) = raw {
                     let mut run: serde_json::Value = serde_json::from_str(&raw)?;
-                    if let Some(jobs) = run["jobs"].as_array_mut() {
-                        for job in jobs
-                            .iter_mut()
-                            .filter(|j| j["workId"] == work.work_id.to_string())
+                    let corrupt = || {
+                        StoreError::Domain(
+                            ErrorCode::INVALID_REFERENCE,
+                            "Saved Tune state is damaged. Keep the saved result, return to the room, and start a new Tune run.",
+                        )
+                    };
+                    let jobs = run
+                        .get_mut("jobs")
+                        .and_then(serde_json::Value::as_array_mut)
+                        .ok_or_else(corrupt)?;
+                    let old_id = work.work_id.to_string();
+                    for job in jobs {
+                        let object = job.as_object_mut().ok_or_else(corrupt)?;
+                        if object.get("workId").and_then(serde_json::Value::as_str)
+                            == Some(old_id.as_str())
                         {
-                            job["workId"] = serde_json::json!(replacement.work_id);
+                            object.insert("workId".into(), serde_json::json!(replacement.work_id));
                         }
                     }
                     tx.execute(
@@ -316,7 +334,7 @@ pub(crate) fn try_next(
                 EnvelopePayload::SystemNotice(SystemNotice {
                     code: Text::new("MODEL_FAILOVER").expect("code"),
                     text: Text::new(format!(
-                        "{} {}. {} is {} instead.",
+                        "{} {}. {} is {} instead.{}",
                         failed_nick.as_deref().unwrap_or(binding.model.as_str()),
                         if failure.provider_status == Some(429)
                             || failure.code == ErrorCode::RATE_LIMITED
@@ -326,7 +344,8 @@ pub(crate) fn try_next(
                             "could not answer"
                         },
                         nick,
-                        if patch { "patching" } else { "answering" }
+                        if patch { "patching" } else { "answering" },
+                        if recent { " Every other eligible model is unavailable; using a recently failed model only as a last resort." } else { "" }
                     ))
                     .map_err(|_| StoreError::Unavailable)?,
                     work_id: Some(work.work_id),

@@ -1,0 +1,50 @@
+{
+  "items": [
+    {
+      "number": "1",
+      "status": "fixed",
+      "evidence": "Secret-screen help rejects paste with a notice; every help filter blocks key-shaped pasted/typed input. All-topic buffer and both physical setup-screen tests pass."
+    },
+    {
+      "number": "2",
+      "status": "fixed",
+      "evidence": "Only fresh eligible models are considered when available. Recently failed models remain an explicitly disclosed last resort; three selection/eligibility fixtures pass."
+    },
+    {
+      "number": "3",
+      "status": "fixed",
+      "evidence": "Esc-labelled recovery controls dispatch an Escape event. Guided recovery is dismissed with one press."
+    },
+    {
+      "number": "4",
+      "status": "fixed",
+      "evidence": "Empty recovery controls get safe fallback choices; the exit-index calculation saturates at zero. Empty-control navigation regression passes."
+    },
+    {
+      "number": "5",
+      "status": "fixed",
+      "evidence": "Tune validates saved run and job object shapes with checked access and returns a readable INVALID_REFERENCE error. Six corrupt shapes pass without a panic."
+    },
+    {
+      "number": "6",
+      "status": "fixed",
+      "evidence": "Result/recovery hints say cancel work / idle quit. An in-flight read-only quote cannot queue Stop, including after its late acknowledgement; safe draft confirmation remains."
+    },
+    {
+      "number": "7",
+      "status": "fixed",
+      "evidence": "Finding deduplication examines at most 8192 bytes per title/body and 32 sentence candidates. Oversized findings remain byte-identical; a 100000-sentence single-line regression passes."
+    },
+    {
+      "number": "8",
+      "status": "fixed",
+      "evidence": "The selected Retry/Rematch explanation and confirmation preview disclose a missing past member and use of the current room. Exact admitted material remains unchanged in the strengthened regression."
+    }
+  ],
+  "focused_latest_distinct_passed": 191,
+  "failed": 0,
+  "format": "passed",
+  "strict_workspace_clippy": "passed",
+  "checkpoint_gate": "pending",
+  "checkpoint_ci": "pending"
+}

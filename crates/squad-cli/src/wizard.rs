@@ -304,7 +304,7 @@ async fn catalog_with_help<T>(
         }
         let theme = setup_theme(guard.capabilities().background);
         terminal.draw(|frame| {
-            let body = squad_tui::wizard::frame(&theme, frame.area(), frame.buffer_mut(), operation, &[("F1/?", "Help"), ("Esc/q", "Quit"), ("Ctrl+C", "Exit")]);
+            let body = squad_tui::wizard::frame(&theme, frame.area(), frame.buffer_mut(), operation, &[("F1/?", "Help"), ("Esc/q", "Back"), ("Ctrl+C", "Cancel lookup")]);
             Paragraph::new("Reading model information. No model reply is being generated. Keep waiting, or use the labelled exit controls.").wrap(Wrap { trim: false }).render(body, frame.buffer_mut());
             if let Some(help) = &help { squad_tui::widgets::help::render_themed(help, frame.area(), frame.buffer_mut(), &theme); }
         })?;
@@ -460,10 +460,10 @@ async fn run_inner(
             let input = next_event(&mut guard, &mut pending)
                 .await
                 .map_err(|_| "Cannot read setup input.")?;
-            if let Event::Paste(text) = &input
+            if matches!(&input, Event::Paste(_))
                 && let Some(help) = &mut key_help
             {
-                help.paste(text);
+                help.refuse_private_paste();
                 continue;
             }
             if let Event::Key(event) = &input {
@@ -587,7 +587,7 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                                             else if matches!(event.code, KeyCode::F(1) | KeyCode::Char('?')) { checking_help = Some(squad_tui::widgets::help::HelpState::read_only(squad_tui::help::HelpContext::KeyCheck)); }
                                             else if bindings::matches(&event, Action::Escape) { break None; }
                                         },
-                                        Event::Paste(text) => if let Some(help) = &mut checking_help { help.paste(&text); },
+                                        Event::Paste(_) => if let Some(help) = &mut checking_help { help.refuse_private_paste(); },
                                         _ => (),
                                     }
                                 },
@@ -596,6 +596,7 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                         };
                         match result {
                             None => {
+                                INTERRUPTED.store(false, std::sync::atomic::Ordering::SeqCst);
                                 status =
                                     "Key check cancelled. Enter retries · Esc opens Quit setup."
                                         .into();
@@ -905,9 +906,11 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
         )
         .await
         .map_err(|_| "Cannot read price-check input.")?;
-        let Some(prices) = prices else {
-            return Ok(None);
-        };
+        let prices = prices.flatten();
+        if prices.is_none() {
+            INTERRUPTED.store(false, std::sync::atomic::Ordering::SeqCst);
+            picker.message = "Reply-price lookup cancelled or unavailable. Choose models; normal cost approval still applies before paid work.".into();
+        }
         if let Some(prices) = prices {
             for c in &picker.candidates {
                 if c.free {

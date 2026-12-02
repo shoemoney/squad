@@ -81,12 +81,48 @@ The real setup-doctor check also passed: missing-key setup exits zero,
 and invalid data directories fail with both absent and synthetic keys.
 The final six-lane release gate and branch CI are pending.
 
+## Eight-item code/security review
+
+| Item | Status | Change and evidence |
+|---|---|---|
+| 1 | **fixed** | Secret-screen help rejects paste with a notice; every help filter blocks key-shaped pasted/typed input. All-topic buffer and both physical setup-screen tests pass. |
+| 2 | **fixed** | Only fresh eligible models are considered when available. Recently failed models remain an explicitly disclosed last resort; three selection/eligibility fixtures pass. |
+| 3 | **fixed** | Esc-labelled recovery controls dispatch an Escape event. Guided recovery is dismissed with one press. |
+| 4 | **fixed** | Empty recovery controls get safe fallback choices; the exit-index calculation saturates at zero. Empty-control navigation regression passes. |
+| 5 | **fixed** | Tune validates saved run and job object shapes with checked access and returns a readable INVALID_REFERENCE error. Six corrupt shapes pass without a panic. |
+| 6 | **fixed** | Result/recovery hints say cancel work / idle quit. An in-flight read-only quote cannot queue Stop, including after its late acknowledgement; safe draft confirmation remains. |
+| 7 | **fixed** | Finding deduplication examines at most 8192 bytes per title/body and 32 sentence candidates. Oversized findings remain byte-identical; a 100000-sentence single-line regression passes. |
+| 8 | **fixed** | The selected Retry/Rematch explanation and confirmation preview disclose a missing past member and use of the current room. Exact admitted material remains unchanged in the strengthened regression. |
+
+The latest focused affected targets pass **191 distinct tests, zero failures**.
+This includes 79 help, 14 context recovery, 28 dead-end, 15 palette safety,
+45 result-menu, four fail-over, two finding projection, three physical PTY,
+and one exact scenario inventory test. The single-seat test includes its
+292 internal transaction cases. Formatting and strict workspace/all-target
+Clippy pass. Initial failures and repaired reruns are retained separately.
+All snapshot changes were read; only the updated interrupt contract changed.
+
+The initial candidate sweep was interrupted for this review, rather than
+claimed complete. It found a stale 47-scenario assertion (now exactly 50 with
+all three recording scenarios required) and an opener-help phrase mismatch.
+The concrete key-help wording preserves the opener test unchanged. The dev3
+restart also interrupted an earlier run and removed `/tmp` logs; that run has
+no claimed completed result. Live validation now stays in the dedicated cache.
+
+## Round-eight release gate
+
+The round-eight review of the earlier source is provisionally **6.2/10** and
+explicitly incomplete. A built-app guided-help routing defect remains assigned
+to `fix/v0.9.0-r8-help`; the other pending lanes are
+`fix/v0.9.0-r8-layout`, `tools/review-kit-v3` and docs `docs/ux-round-8`.
+They are not merged in this checkpoint. A complete design-review score and
+owner confirmation are still required before calling this beta ready.
+
 ## Remaining work
 
-All six requested lanes and the additional README recordings are integrated.
-Finish the exact final workspace and shell gates, and explicit Linux/macOS
-branch CI. Remove `/data/cache/targets/rc09` after
-all checks finish. Native macOS review-kit capture remains limited by the
-checkpoint's recorded Screen Recording permission failure.
+Run the post-review checkpoint workspace/shell gate and one Linux/macOS CI pass.
+Then merge the round-eight lanes with focused checks, run the final gate and CI,
+and await the complete design review. Save evidence, update the wiki and remove
+`/data/cache/targets/rc09` only after all validation is finished.
 
 unverified

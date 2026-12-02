@@ -3132,3 +3132,34 @@ fn discard_confirmation_help_keeps_the_draft_and_safe_default() {
     assert!(!app.quit_confirmation && !app.quit);
     assert_eq!(app.input.text(), "Keep this draft");
 }
+
+#[test]
+fn credential_patterns_never_enter_any_help_filter_or_rendered_buffer() {
+    for &context in HelpContext::ALL {
+        for secret in ["sk-or-fixture-private-only", "SK-OR-fixture-private-only"] {
+            let mut state = HelpState::new(context);
+            state.paste(secret);
+            assert!(state.filter.is_empty());
+            let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+            terminal
+                .draw(|f| squad_tui::widgets::help::render(&state, f.area(), f.buffer_mut()))
+                .unwrap();
+            assert!(!text(&terminal).contains(secret));
+            state.paste("another-private-suffix");
+            assert!(state.filter.is_empty());
+        }
+    }
+    let mut state = HelpState::new(HelpContext::Composer);
+    state.paste("sk-");
+    state.paste("or-fixture-split-paste");
+    assert!(state.filter.is_empty());
+    state.key(&KeyEvent::new(KeyCode::Backspace, KeyModifiers::NONE));
+    state.paste("models");
+    assert_eq!(state.filter, "models");
+    let mut typed = HelpState::new(HelpContext::Composer);
+    typed.filtering = true;
+    for c in "sk-or-fixture-typed-only".chars() {
+        typed.key(&KeyEvent::new(KeyCode::Char(c), KeyModifiers::NONE));
+    }
+    assert!(typed.filter.is_empty());
+}

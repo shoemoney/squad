@@ -117,3 +117,184 @@ fn every_isolated_single_seat_preserves_material_and_replaces_each_failure_class
         }
     }
 }
+
+fn review_work(
+    tx: &rusqlite::Transaction<'_>,
+    group: &mut squad_store::commit::CommitGroup,
+    kind: WorkKind,
+) -> Result<(EventId, Work)> {
+    let id = EventId::new();
+    let event = super::super::envelope(
+        id,
+        Actor::System,
+        vec![Recipient::Me],
+        EnvelopePayload::SystemNotice(SystemNotice {
+            code: Text::new("FIXTURE").unwrap(),
+            text: Text::new("fixture").unwrap(),
+            work_id: None,
+            debate_id: None,
+            case_id: None,
+            contest_id: None,
+        }),
+    );
+    let trigger = event.base.id;
+    let seq = group.push(tx, event)?;
+    let contest = ContestId::new();
+    let step = StepId::new();
+    let case = CaseId::new();
+    let judge = kind.new_mode_judge()
+        || kind.census_judge()
+        || kind.is_crosscheck_judge()
+        || matches!(
+            kind,
+            WorkKind::SurveyExtract | WorkKind::SurveyReport | WorkKind::ProbeReport
+        );
+    let target = if judge {
+        Target::Judge
+    } else {
+        Target::Member("alice".parse().unwrap())
+    };
+    let context = ContextId(if judge {
+        format!("judge:{case}")
+    } else {
+        format!("contest:{contest}:{step}:alice")
+    });
+    tx.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active) VALUES (?,'rank',1,1,'{}',0)",[contest.to_string()])?;
+    tx.execute("INSERT INTO history(pos,context_id,event_seq,origin_event_id,projection_key,role,content,meta) VALUES (1,?,?,?,'fixture','user','EXACT_ADMITTED_PLAN_AND_FINDINGS','{}')",params![context.0,seq.get(),trigger.to_string()])?;
+    let composition = kind
+        .new_mode_composition()
+        .or_else(|| kind.grill_composition())
+        .or_else(|| kind.census_composition())
+        .or_else(|| kind.probe_composition());
+    let work = Work {
+        work_id: WorkId::new(),
+        message_id: MessageId::new(),
+        in_reply_to_message_id: None,
+        kind: kind.clone(),
+        target: target.clone(),
+        context_id: context.clone(),
+        trigger_event_id: trigger,
+        history_through: HistoryPosition::new(1).unwrap(),
+        attempt: 1,
+        debate_id: None,
+        round: kind.grill_composition().is_some().then_some(1),
+        replay: None,
+        case_id: judge.then_some(case),
+        prompt_ref: composition.map(|c| PromptRef {
+            template_id: Text::new(c).unwrap(),
+            pack_version: Text::new("1.0.0").unwrap(),
+            template_hash: Text::new("frozen").unwrap(),
+        }),
+        max_output_tokens: Some(if kind == WorkKind::TuneExecute {
+            1024
+        } else {
+            2048
+        }),
+        contest_id: Some(contest),
+        step_id: Some(step),
+    };
+    let assignment = ContestAssignment {
+        target: target.clone(),
+        context_id: context,
+        payload_refs: vec![],
+        work_id: Some(work.work_id),
+    };
+    squad_store::contest_steps::insert(
+        tx,
+        &ContestStep {
+            contest_id: contest,
+            step_id: step,
+            ordinal: 1,
+            script_version: Text::new("fixture").unwrap(),
+            move_name: ContestMove::Fanout,
+            inputs: vec![],
+            assignments: vec![assignment],
+        },
+        seq,
+    )?;
+    let binding = ExecutorBinding {
+        model: Text::new("fixture/failed").unwrap(),
+        effort: ReasoningEffort::Low,
+    };
+    if judge {
+        tx.execute("INSERT INTO cases(case_id,context_id,epoch,contest_id,judge_model,material_json,opened_event_seq,state_json) VALUES (?,?,1,?,'fixture/failed','{}',?,'{}')",params![case.to_string(),work.context_id.0,contest.to_string(),seq.get()])?;
+    }
+    squad_store::work::insert(tx, &work, &binding, None)?;
+    squad_store::contest_steps::attach_work(tx, step, &work)?;
+    Ok((id, work))
+}
+fn review_candidate(
+    tx: &rusqlite::Transaction<'_>,
+    nick: &str,
+    order: i64,
+    model: &str,
+) -> Result<()> {
+    tx.execute("INSERT INTO models VALUES (?,'member',?,?,?,1000000,'{\"prompt\":\"0\",\"completion\":\"0\"}',?)",params![nick,order,model,model,chrono::Utc::now().to_rfc3339()])?;
+    tx.execute("INSERT INTO catalog VALUES (?,1000000,65536,'{\"prompt\":\"0\",\"completion\":\"0\"}','[]',?)",params![model,chrono::Utc::now().to_rfc3339()])?;
+    Ok(())
+}
+#[test]
+fn recently_failed_models_are_skipped_when_a_fresh_eligible_model_exists_and_disclosed_otherwise() {
+    for fresh in [None, Some(true), Some(false)] {
+        let store = squad_store::Store::open(":memory:").unwrap();
+        store.call(move |db| {
+            let tx = db.transaction()?;
+            let mut group = squad_store::commit::CommitGroup::speculative(&tx)?;
+            let (id, work) = review_work(&tx, &mut group, WorkKind::RankExplain)?;
+            review_candidate(&tx,"bob",0,"fixture/recent")?;
+            if let Some(priced) = fresh {
+                review_candidate(&tx,"carol",1,"fixture/fresh")?;
+                if !priced { tx.execute("DELETE FROM catalog WHERE slug='fixture/fresh'",[])?; }
+            }
+            let now = chrono::Utc::now();
+            tx.execute("INSERT INTO attempts(work_id,attempt,epoch,target,context_id,model,day,started_at,ended_at,outcome,unresolved) VALUES (?,1,1,'member:bob','fixture','fixture/recent',?,?,?,'failed',0)",params![WorkId::new().to_string(),now.date_naive().to_string(),now.to_rfc3339(),now.to_rfc3339()])?;
+            let mut failure = super::super::error(ErrorCode::RATE_LIMITED,"fixture rate limit");
+            failure.work_id = Some(work.work_id);
+            assert!(try_next(&tx,&mut group,id,&work,&failure)?);
+            let model:String=tx.query_row("SELECT json_extract(scheduling_meta,'$.binding.model') FROM work WHERE work_id != ?",[work.work_id.to_string()],|r|r.get(0))?;
+            assert_eq!(model,if fresh==Some(true) {"fixture/fresh"} else {"fixture/recent"});
+            let notice:String=tx.query_row("SELECT payload FROM events WHERE json_extract(payload,'$.code')='MODEL_FAILOVER'",[],|r|r.get(0))?;
+            assert_eq!(notice.contains("last resort"),fresh!=Some(true));
+            Ok(())
+        }).unwrap();
+    }
+}
+#[test]
+fn corrupted_tune_saved_state_returns_a_recoverable_error_without_panicking() {
+    for raw in [
+        "null",
+        "[]",
+        "true",
+        "{}",
+        "{\"jobs\":[null]}",
+        "{\"jobs\":[4]}",
+    ] {
+        let store = squad_store::Store::open(":memory:").unwrap();
+        store
+            .call(move |db| {
+                let tx = db.transaction()?;
+                let mut group = squad_store::commit::CommitGroup::speculative(&tx)?;
+                let (id, work) = review_work(&tx, &mut group, WorkKind::TuneFreeze)?;
+                review_candidate(&tx, "bob", 0, "fixture/alternate")?;
+                tx.execute(
+                    "INSERT INTO tune_runs VALUES (?,?)",
+                    params![work.contest_id.unwrap().to_string(), raw],
+                )?;
+                let failure = super::super::error(ErrorCode::PROVIDER_TIMEOUT, "fixture timeout");
+                let error = try_next(&tx, &mut group, id, &work, &failure).unwrap_err();
+                assert!(matches!(
+                    error,
+                    StoreError::Domain(ErrorCode::INVALID_REFERENCE, _)
+                ));
+                assert!(error.to_string().contains("Saved Tune state is damaged"));
+                assert_eq!(
+                    squad_store::work::record(&tx, work.work_id)?
+                        .unwrap()
+                        .status,
+                    WorkStatus::Queued
+                );
+                Ok(())
+            })
+            .unwrap();
+    }
+}

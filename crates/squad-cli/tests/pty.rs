@@ -2068,10 +2068,13 @@ async fn help_setup_key_and_picker_restore_exact_input_and_selection() {
             screen.contains("What can I do here?") && screen.contains("OpenRouter key")
         });
         onramp_capture(&format!("help-key-{width}x{height}"), &pty);
-        pty.send(b"\x1b[200~models\x1b[201~");
-        pty.wait_for("help paste stays in search", |screen| {
-            screen.contains("filter: models")
+        let secret = "sk-or-fixture-private-paste-only";
+        pty.send(format!("\x1b[200~{secret}\x1b[201~").as_bytes());
+        pty.wait_for("key help refuses private paste", |screen| {
+            screen.contains("Paste blocked in help")
         });
+        assert!(!pty.contents().contains(secret));
+        assert!(!String::from_utf8_lossy(&pty.raw()).contains(secret));
         pty.send(b"\x1bOP");
         pty.wait_for("key entry restored", |screen| {
             !screen.contains("What can I do here?") && screen.contains("Creating a key is free")
@@ -2200,6 +2203,13 @@ async fn key_validation_finishes_inside_help_without_dismissing_the_answer() {
     pty.wait_for("validation help", |screen| {
         screen.contains("Checking your key") && screen.contains("What can I do here?")
     });
+    let secret = "sk-or-fixture-validation-paste-only";
+    pty.send(format!("\x1b[200~{secret}\x1b[201~").as_bytes());
+    pty.wait_for("key-check help refuses private paste", |screen| {
+        screen.contains("Paste blocked in help")
+    });
+    assert!(!pty.contents().contains(secret));
+    assert!(!String::from_utf8_lossy(&pty.raw()).contains(secret));
     pty.wait_for("specific completed failure stays in help", |screen| {
         screen.contains("Key rejected") && screen.contains("Close help to return to key entry")
     });

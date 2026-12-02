@@ -77,7 +77,7 @@ impl App {
         menu.selected = exit;
         menu.groups = vec![(0, "Ways forward".into())];
         menu.hint =
-            "↑/↓ choose · Enter select · q/Esc: back to the result · Ctrl+C: exit Squad\nCtrl+P palette · $ modes / @ model / F1 help: prompt"
+            "↑/↓ choose · Enter · q/Esc back · Ctrl+C: cancel work / idle quit\nCtrl+P palette · $ modes / @ model / F1 help: prompt"
                 .into();
         self.session.dismiss_error();
         self.now_what.menu = Some(menu);

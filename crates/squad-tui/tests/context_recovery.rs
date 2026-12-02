@@ -455,3 +455,51 @@ fn explicit_palette_insert_leaves_the_refusal_owner() {
     assert!(a.composer_active());
     assert!(a.pending.is_none());
 }
+
+#[test]
+fn guided_escape_recovery_is_dismissed_in_one_press() {
+    let mut app = app();
+    app.guided.admission_origin = Some((
+        squad_tui::guided::Door::Build,
+        "$tournament".into(),
+        "Keep material".into(),
+        "@all".into(),
+    ));
+    app.handle(
+        crossterm::event::Event::Key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    assert!(recovery::decision(&app).is_none());
+    assert_eq!(
+        app.guided.screen,
+        Some(squad_tui::guided::Screen::Modes(
+            squad_tui::guided::Door::Build
+        ))
+    );
+    assert!(!app.quit && app.pending.is_none());
+}
+#[test]
+fn empty_recovery_controls_get_a_safe_usable_exit_without_panicking() {
+    let mut app = app();
+    app.session
+        .error_payload
+        .as_mut()
+        .unwrap()
+        .recovery
+        .as_mut()
+        .unwrap()
+        .options
+        .clear();
+    app.guided.admission_origin = Some((
+        squad_tui::guided::Door::Build,
+        "$tournament".into(),
+        "Keep material".into(),
+        "@all".into(),
+    ));
+    app.handle(
+        crossterm::event::Event::Key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    assert!(recovery::decision(&app).is_none());
+    assert!(!app.quit && app.pending.is_none());
+}

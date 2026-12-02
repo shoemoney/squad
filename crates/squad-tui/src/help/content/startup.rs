@@ -55,7 +55,7 @@ pub static RoomLocked: HelpTopic = HelpTopic {
 pub static WizardKey: HelpTopic = HelpTopic {
     id: "setup-key",
     title: "OpenRouter key",
-    summary: "One OpenRouter key runs free and paid models. Creating a key is free. Paste it privately; Enter validates, o opens the key page, Esc opens Quit setup choices; Enter keeps editing. F1 opens help; ? is typed literally.",
+    summary: "One OpenRouter key runs free and paid models. Creating a key is free. Paste your key privately; Enter validates. When the field is empty, o opens the key page; Esc opens Quit setup choices; Enter keeps editing. F1 opens help; ? is typed literally.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Quit),
         super::super::bindings::hint(super::super::bindings::Action::Help),
@@ -111,7 +111,7 @@ pub static ScanConsent: HelpTopic = HelpTopic {
         ("f", "Scan free models"),
         ("a", "Approve paid checks"),
         ("Esc", "Back to key"),
-        ("q", "Quit"),
+        ("q", "Back to key"),
         ("?", "Help"),
     ],
     commands: &[],
@@ -130,7 +130,7 @@ pub static ModelScan: HelpTopic = HelpTopic {
     ],
     commands: &[],
     tips: &[
-        "A failed check is explained in the results. Choose a working model or retry after its reported problem is repaired. Esc closes help; during setup, Esc or q outside help exits without saving.",
+        "A failed check is explained in the results. Choose a working model or retry after its reported problem is repaired. Esc closes help; during setup, Esc or q outside help cancels the check and returns to the prior step without saving.",
     ],
     see_also: &[HelpContext::ModelPicker, HelpContext::Startup],
 };
@@ -138,7 +138,7 @@ pub static ModelScan: HelpTopic = HelpTopic {
 pub static KeyCheck: HelpTopic = HelpTopic {
     id: "key-check",
     title: "Checking your key",
-    summary: "Squad is checking the key with the configured provider. Keep waiting is the default. A successful check leads to scan choices; a failed check returns to key entry with its cause. Esc or Ctrl+C cancels setup without saving the key.",
+    summary: "Squad is checking the key with the configured provider. Keep waiting is the default. A successful check leads to scan choices; a failed check returns to key entry with its cause. Esc or Ctrl+C cancels the check and returns to key entry without saving.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Help),
         super::super::bindings::hint(super::super::bindings::Action::Quit),
@@ -154,7 +154,7 @@ pub static KeyCheck: HelpTopic = HelpTopic {
 pub static CatalogWait: HelpTopic = HelpTopic {
     id: "catalog-wait",
     title: "Reading model information",
-    summary: "Squad is reading model descriptions or prices. Keep waiting is the default. These requests do not generate model replies or approve a paid scan. The current operation and its result appear above. Esc or q outside help cancels setup; Ctrl+C also exits.",
+    summary: "Squad is reading model descriptions or prices. Keep waiting is the default. These requests do not generate model replies or approve a paid scan. The current operation and its result appear above. Esc, q or Ctrl+C outside help cancels the lookup. Setup returns to key entry or keeps the model picker; no settings are saved.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Help),
         super::super::bindings::hint(super::super::bindings::Action::Quit),
@@ -170,7 +170,7 @@ pub static CatalogWait: HelpTopic = HelpTopic {
 pub static CreditsLink: HelpTopic = HelpTopic {
     id: "account-credits",
     title: "Account credits",
-    summary: "A selected model needs account credits. This screen only shows the OpenRouter credits link; it does not make a payment or start another check. Enter or Esc returns to the recovery options. q or Ctrl+C exits.",
+    summary: "A selected model needs account credits. This screen only shows the OpenRouter credits link; it does not make a payment or start another check. Enter or Esc returns to the recovery options. q also returns to the recovery options; Ctrl+C exits when no work is running.",
     keys: &[
         ("Enter", "Back to recovery options"),
         ("Esc", "Back to recovery options"),

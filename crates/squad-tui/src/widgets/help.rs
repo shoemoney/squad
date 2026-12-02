@@ -33,6 +33,7 @@ pub struct HelpState {
     routed_context: Option<HelpContext>,
     return_page: Option<Box<HelpState>>,
     pub filter: String,
+    private_filter_blocked: bool,
     pub filtering: bool,
     pub globals: bool,
     pub index_open: bool,
@@ -52,6 +53,7 @@ impl HelpState {
             routed_context: None,
             return_page: None,
             filter: String::new(),
+            private_filter_blocked: false,
             filtering: false,
             globals: false,
             index_open: false,
@@ -648,6 +650,18 @@ impl HelpState {
     /// Literal bracketed paste belongs to this widget, never the room composer.
     /// Newlines become spaces and other control characters are dropped.
     pub fn paste(&mut self, text: &str) {
+        let candidate = format!("{}{}", self.filter, super::input::single_line(text));
+        if candidate
+            .as_bytes()
+            .windows(6)
+            .any(|part| part.eq_ignore_ascii_case(b"sk-or-"))
+        {
+            self.refuse_private_paste();
+            return;
+        }
+        if self.private_filter_blocked {
+            return;
+        }
         self.remember_reader();
         self.filtering = true;
         self.index_open = true;
@@ -658,6 +672,13 @@ impl HelpState {
         );
         self.selected = 0;
         self.scroll = 0;
+    }
+    /// Secret-field owners must not send paste into the help search box.
+    pub fn refuse_private_paste(&mut self) {
+        self.filter.clear();
+        self.private_filter_blocked = true;
+        self.filtering = true;
+        self.notice = Some("Paste blocked in help. Close help with F1 or Esc, then paste into the masked key field. Backspace clears this warning and starts a new help search.".into());
     }
     fn remember_reader(&mut self) {
         if !self.index_open && !self.filtering {
@@ -675,6 +696,14 @@ impl HelpState {
                 && (!self.filtering || key.code == KeyCode::F(1)))
         {
             return true;
+        }
+        if self.private_filter_blocked {
+            if key.code == KeyCode::Backspace {
+                self.private_filter_blocked = false;
+                self.notice = None;
+                self.filter.clear();
+            }
+            return false;
         }
         if !self.filtering && key.code == bindings::parse("g").unwrap().code {
             self.globals = !self.globals;
@@ -753,6 +782,16 @@ impl HelpState {
                 self.scroll = 0;
             }
             KeyCode::Char(c) if self.filtering => {
+                if c == '-'
+                    && self
+                        .filter
+                        .as_bytes()
+                        .last_chunk::<5>()
+                        .is_some_and(|part| part.eq_ignore_ascii_case(b"sk-or"))
+                {
+                    self.refuse_private_paste();
+                    return false;
+                }
                 self.filter.push(c);
                 self.selected = 0;
                 self.scroll = 0;
