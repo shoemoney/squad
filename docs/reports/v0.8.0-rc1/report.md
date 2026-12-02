@@ -32,7 +32,7 @@ The event-loop integration is `f536350c` on `integration/v0.8.0-rc1`. The final 
 
 Every passing merge was pushed. [Pinned merge parents](merged-refs.json) record what was included; later remote updates do not change those records. The [historical log](integration-history.md) retains intermediate decisions. No golden snapshot was hand-merged.
 
-The initial optional decision skipped polish-D and event-loop when neither had a published completed green gate. Later explicit steering included polish-D, polish-E, the README layout and two chain branches as they landed. Event-loop met its 2026-12-02 09:29 UTC cutoff: its worker reported a green full gate at 08:40 UTC. Both chain fixes must finish before the final gate; v0.9 help-everywhere is excluded. See [remaining merge conditions](remaining-merge-window.json).
+The initial optional decision skipped polish-D and event-loop when neither had a published completed green gate. Later explicit steering included polish-D, polish-E, the README layout and two chain branches as they landed. Event-loop met its 2026-12-02 09:29 UTC cutoff: its worker reported a green full gate at 08:40 UTC. Its final report at `12247da0` records the exact gate, 2,817 distinct passes/0 failures/14 ignored on macOS and disk reclamation; that documentation-only refresh is merged. The report conflict retains both integration artifact names and final results. Both chain fixes must finish before the final gate; v0.9 help-everywhere is excluded. See [remaining merge conditions](remaining-merge-window.json).
 
 ## Requested release fixes and proof
 

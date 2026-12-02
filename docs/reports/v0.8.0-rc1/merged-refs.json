@@ -116,5 +116,15 @@
       "startup.rs: retain live setup handoff using FrameBackend and default buffered TerminalOutput; adapt CLI wizard to same backend",
       "after.log add/add: retain render-path after.log and event-loop bytes as event-loop-after.log; update chart input"
     ]
+  },
+  {
+    "branch": "perf/v0.8.0-event-loop",
+    "fetched_head": "12247da018376ce6f4cb45dbabfe1aaf01c622aa",
+    "merge_commit": "15be71d334f9dec48e4f53008e6f05ab830ddfc1",
+    "included": true,
+    "phase": "Final gate/cleanup report; no Rust or script differences from verified focused integration",
+    "conflicts": [
+      "event-loop.md: retain integration artifact names and final gate/cleanup sections"
+    ]
   }
 ]
