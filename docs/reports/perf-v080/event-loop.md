@@ -79,13 +79,39 @@ ratatui-crossterm **0.1.2**. All five owner-supplied sources were opened.
   relevant. Production logging already uses the file layer; clipboard children
   capture stdout and discard stderr; the panic hook restores before diagnostics.
 
-## Profile status
+## Profile
 
 Installed Samply 0.13.1 and ran `samply setup` to sign its debugger entitlement.
 Attach did not complete; macOS reports developer mode disabled. `xctrace` is
-absent. A launch-mode attempt is being checked. No global developer-security
-setting has been changed. No top-cost shares will be invented if sampling cannot
-complete.
+absent. Launch-mode profiling of our locally built binary succeeded, without
+changing global developer-security settings. Raw capture and symbols are
+`baseline-profile.json.gz` and `baseline-profile.syms.json`; regenerate the text
+summary with `scripts/perf-profile-summary.py`.
+
+The final six seconds exercise repeated 80×24/140×42 resizes while fixture
+streams are active. There are 3,002 samples with nonzero thread CPU delta,
+599,588 µs total measured thread CPU. Shares below weight leaf samples by
+Samply's `threadCPUDelta`, excluding sleeping sample weight. They are statistical
+locations of CPU intervals, not wall-time savings or exclusive application-only
+shares. Samples attributed to blocking calls can include work immediately before
+sleep; they should not be interpreted as busy-wait CPU.
+
+| Leaf cost | CPU-delta-weighted share |
+|---|---:|
+| Terminal `write` | 28.65% |
+| `semaphore_wait_trap` | 10.77% |
+| `kevent` | 9.31% |
+| `__psynch_cvwait` | 6.16% |
+| Unicode grapheme iteration | 4.04% |
+| Ratatui Span rendering | 3.01% |
+| Markdown `wrap_lines_policy` | 1.55% |
+| Buffer diff iteration | 1.01% |
+
+The syscall lead holds for this resize-heavy capture: terminal output is the
+largest leaf cost. Grapheme/Markdown work remains in the other worker's scope.
+The event-loop patch therefore batches backend writes, suppresses unchanged
+maintenance frames and hidden-tip deadlines, and leaves rendering algorithms
+alone.
 
 ## Validation and cleanup
 

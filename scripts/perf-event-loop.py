@@ -68,7 +68,14 @@ def tmux(*args):
             os.setsid()
             fcntl.ioctl(0, termios.TIOCSCTTY, 0)
 
-        child = subprocess.Popen(shlex.split(args[-1]), stdin=slave, stdout=slave, stderr=slave, preexec_fn=session)
+        arguments = shlex.split(args[-1])
+        child_env = None
+        if os.environ.get("PERF_LAUNCH_PROFILE"):
+            position = arguments.index(binary)
+            child_env = dict(value.split("=", 1) for value in arguments[2:position])
+            arguments = ["samply", "record", "-s", "--unstable-presymbolicate", "-o",
+                         os.environ["PERF_LAUNCH_PROFILE"], "--", *arguments[position:]]
+        child = subprocess.Popen(arguments, env=child_env, stdin=slave, stdout=slave, stderr=slave, preexec_fn=session)
         os.close(slave)
         threading.Thread(target=read_terminal, daemon=True).start()
     elif args[0] == "capture-pane":
@@ -87,6 +94,10 @@ def tmux(*args):
             screen.resize(lines=height, columns=width)
         fcntl.ioctl(master, termios.TIOCSWINSZ, struct.pack("HHHH", height, width, 0, 0))
     elif args[0] == "display-message":
+        if os.environ.get("PERF_LAUNCH_PROFILE"):
+            rows = subprocess.check_output(["ps", "-Ao", "pid,ppid,comm"], text=True).splitlines()[1:]
+            return next(row.split(None, 2)[0] for row in rows
+                        if int(row.split(None, 2)[1]) == child.pid and row.split(None, 2)[2] == binary)
         return str(child.pid)
     elif args[0] == "pipe-pane":
         sink = open(shlex.split(args[-1])[-1], "wb")
@@ -231,7 +242,9 @@ with tempfile.TemporaryDirectory(prefix="squad-event-loop-") as temporary:
                 previous = output.stat().st_size
                 started = time.monotonic()
                 tmux("resize-window", "-t", "room", "-x", str(width), "-y", str(height))
-                wait(lambda: re.search(rb"\x1b\[\?25[hl]", output.read_bytes()[previous:]) is not None)
+                wait(lambda: re.search(rb"\x1b\[\?25[hl]", output.read_bytes()[previous:]) is not None
+                     and "SQUAD" in capture().splitlines()[0]
+                     and "Ctrl+C quit" in capture().splitlines()[-1])
                 resize.append((time.monotonic() - started) * 1000)
             print(json.dumps({"phase": "resize-streaming" if streaming else "resize", "ms": resize}), flush=True)
             if streaming:
@@ -260,6 +273,12 @@ with tempfile.TemporaryDirectory(prefix="squad-event-loop-") as temporary:
                 profiler.terminate()
                 code = profiler.wait()
             print("samply_exit=" + str(code), flush=True)
+        if os.environ.get("PERF_LAUNCH_PROFILE"):
+            for _ in range(100):
+                tmux("resize-window", "-t", "room", "-x", "80", "-y", "24")
+                time.sleep(.025)
+                tmux("resize-window", "-t", "room", "-x", "140", "-y", "42")
+                time.sleep(.025)
     finally:
         if child is not None:
             tmux("send-keys", "-t", "room", "C-c")
