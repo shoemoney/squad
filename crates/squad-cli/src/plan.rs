@@ -1,13 +1,23 @@
 //! Headless main chain. Uses the same durable follow-up requests as the TUI.
-use crate::{args::Plan, output::Output, room_api::{Progress, RoomApi, RoomError}};
+use crate::{
+    args::Plan,
+    output::Output,
+    room_api::{Progress, RoomApi, RoomError},
+};
+use serde_json::json;
 use squad_core::room::RoomHandle;
 use squad_protocol::*;
-use serde_json::json;
 
 fn failure(code: ErrorCode, message: &str) -> RoomError {
-    RoomError { code, message: message.into(), retryable: false }
+    RoomError {
+        code,
+        message: message.into(),
+        retryable: false,
+    }
 }
-fn io_error(_: std::io::Error) -> RoomError { failure(ErrorCode::NOT_READY, "Cannot write plan output") }
+fn io_error(_: std::io::Error) -> RoomError {
+    failure(ErrorCode::NOT_READY, "Cannot write plan output")
+}
 
 pub async fn run(room: &RoomHandle, args: &Plan, output: &mut Output<'_>) -> Result<u8, RoomError> {
     let result = tokio::select! {
@@ -15,7 +25,16 @@ pub async fn run(room: &RoomHandle, args: &Plan, output: &mut Output<'_>) -> Res
         signal = tokio::signal::ctrl_c() => signal.map(|()| 130).map_err(|_| failure(ErrorCode::NOT_READY, "Cannot install interrupt handler")),
     };
     let shutdown = RoomApi::shutdown(room).await;
-    match result { Ok(code) => { shutdown?; Ok(code) }, Err(error) => { let _ = shutdown; Err(error) } }
+    match result {
+        Ok(code) => {
+            shutdown?;
+            Ok(code)
+        }
+        Err(error) => {
+            let _ = shutdown;
+            Err(error)
+        }
+    }
 }
 async fn submit(room: &RoomHandle, request: Request) -> Result<EventId, RoomError> {
     let mut result = room.submit(request).await;
@@ -26,13 +45,28 @@ async fn submit(room: &RoomHandle, request: Request) -> Result<EventId, RoomErro
                 // Running the chain explicitly authorizes its plans, within the
                 // configured daily budget. Admission still enforces that budget.
                 let request = match preflight {
-                    PendingPreflight::Contest(p) => Request::ContestConfirm { request_id: EventId::new(), contest_id: p.contest_id, plan_id: p.plan_id },
-                    PendingPreflight::Debate(p) => Request::DebateConfirm { request_id: EventId::new(), debate_id: p.debate_id, plan_id: p.plan_id },
+                    PendingPreflight::Contest(p) => Request::ContestConfirm {
+                        request_id: EventId::new(),
+                        contest_id: p.contest_id,
+                        plan_id: p.plan_id,
+                    },
+                    PendingPreflight::Debate(p) => Request::DebateConfirm {
+                        request_id: EventId::new(),
+                        debate_id: p.debate_id,
+                        plan_id: p.plan_id,
+                    },
                 };
                 result = room.submit(request).await;
             }
-            RequestResult::Rejected { error, .. } => return Err(failure(error.code, error.text.as_str())),
-            _ => return Err(failure(ErrorCode::INVALID_ENVELOPE, "Unexpected plan response")),
+            RequestResult::Rejected { error, .. } => {
+                return Err(failure(error.code, error.text.as_str()));
+            }
+            _ => {
+                return Err(failure(
+                    ErrorCode::INVALID_ENVELOPE,
+                    "Unexpected plan response",
+                ));
+            }
         }
     }
 }
@@ -42,21 +76,57 @@ async fn wait(room: &RoomHandle, id: EventId) -> Result<crate::adapter::State, R
         let state = RoomApi::state(room).await;
         match RoomHandle::progress(&state, id) {
             Progress::Succeeded => return Ok(state),
-            Progress::Failed => return Err(failure(ErrorCode::PROVIDER_ERROR, "Planning step failed; saved events remain available with squad export room")),
-            Progress::AwaitingHuman => return Err(failure(ErrorCode::NOT_READY, "Planning needs human input; resume the saved session")),
-            Progress::Running => {},
+            Progress::Failed => {
+                return Err(failure(
+                    ErrorCode::PROVIDER_ERROR,
+                    "Planning step failed; saved events remain available with squad export room",
+                ));
+            }
+            Progress::AwaitingHuman => {
+                return Err(failure(
+                    ErrorCode::NOT_READY,
+                    "Planning needs human input; resume the saved session",
+                ));
+            }
+            Progress::Running => {}
         }
         tokio::select! { _ = feed.recv() => {}, _ = tokio::time::sleep(std::time::Duration::from_millis(100)) => {} }
     }
 }
-fn latest(state: &crate::adapter::State, kind: &str, artifact: Option<&str>) -> Result<EventId, RoomError> {
+fn latest(
+    state: &crate::adapter::State,
+    kind: &str,
+    artifact: Option<&str>,
+) -> Result<EventId, RoomError> {
     state.events.iter().rev().find(|e| serde_json::to_value(e).is_ok_and(|v| v["kind"] == kind) && artifact.is_none_or(|name| matches!(&e.content, EnvelopePayload::ContestArtifact(a) if a.artifact_kind.as_str() == name)))
         .map(|e| e.base.id).ok_or_else(|| failure(ErrorCode::NOT_READY, "Planning step produced no saved material"))
 }
-async fn follow(room: &RoomHandle, mode: FollowupMode, question: EventId, plan: EventId, findings: Vec<EventId>) -> Result<crate::adapter::State, RoomError> {
+async fn follow(
+    room: &RoomHandle,
+    mode: FollowupMode,
+    question: EventId,
+    plan: EventId,
+    findings: Vec<EventId>,
+) -> Result<crate::adapter::State, RoomError> {
     let state = RoomApi::state(room).await;
     let roster = RoomHandle::parse_context(&state).roster;
-    let id = submit(room, Request::FollowupStart { request_id: EventId::new(), source: SavedFollowup { mode, question, plan: Some(plan), findings, final_entries: vec![], participants: roster.clone(), leader: roster.first().cloned(), summary: false } }).await?;
+    let id = submit(
+        room,
+        Request::FollowupStart {
+            request_id: EventId::new(),
+            source: SavedFollowup {
+                mode,
+                question,
+                plan: Some(plan),
+                findings,
+                final_entries: vec![],
+                participants: roster.clone(),
+                leader: roster.first().cloned(),
+                summary: false,
+            },
+        },
+    )
+    .await?;
     wait(room, id).await
 }
 async fn execute(room: &RoomHandle, args: &Plan, output: &mut Output<'_>) -> Result<u8, RoomError> {
@@ -65,30 +135,93 @@ async fn execute(room: &RoomHandle, args: &Plan, output: &mut Output<'_>) -> Res
     let context = RoomHandle::parse_context(&state);
     let meta = parser::SubmissionMeta::default();
     let parsed = parse(&message, &meta, &context).map_err(|e| failure(e.code, &e.message))?;
-    let request = Request::from_parsed_with_context(EventId::new(), parsed, &meta, &context, true).map_err(|e| failure(e.code, &e.message))?;
-    writeln!(output.stderr, "Planning: tournament").map_err(io_error)?;
+    let request = Request::from_parsed_with_context(EventId::new(), parsed, &meta, &context, true)
+        .map_err(|e| failure(e.code, &e.message))?;
+    if !output.quiet {
+        writeln!(output.stderr, "Planning: tournament").map_err(io_error)?;
+    }
     let state = wait(room, submit(room, request).await?).await?;
     let question = latest(&state, "user.message", None)?;
-    let champion = state.events.iter().rev().find_map(|e| match &e.content { EnvelopePayload::TournamentChampion(c) => Some(&c.champion), _ => None }).ok_or_else(|| failure(ErrorCode::NOT_READY, "Tournament has no champion"))?;
-    let plan = state.events.iter().rev().find(|e| matches!(&e.base.sender, Actor::Member(n) if n == champion) && matches!(e.content, EnvelopePayload::TournamentEntry(_))).map(|e| e.base.id).ok_or_else(|| failure(ErrorCode::NOT_READY, "Champion has no plan"))?;
-    writeln!(output.stderr, "Planning: attack").map_err(io_error)?;
+    let champion = state
+        .events
+        .iter()
+        .rev()
+        .find_map(|e| match &e.content {
+            EnvelopePayload::TournamentChampion(c) => Some(&c.champion),
+            _ => None,
+        })
+        .ok_or_else(|| failure(ErrorCode::NOT_READY, "Tournament has no champion"))?;
+    let plan = state
+        .events
+        .iter()
+        .rev()
+        .find(|e| {
+            matches!(&e.base.sender, Actor::Member(n) if n == champion)
+                && matches!(e.content, EnvelopePayload::TournamentEntry(_))
+        })
+        .map(|e| e.base.id)
+        .ok_or_else(|| failure(ErrorCode::NOT_READY, "Champion has no plan"))?;
+    if !output.quiet {
+        writeln!(output.stderr, "Planning: attack").map_err(io_error)?;
+    }
     let state = follow(room, FollowupMode::BlowItUp, question, plan, vec![]).await?;
     let attack = latest(&state, "contest.artifact", Some("blow_it_up.report"))?;
-    writeln!(output.stderr, "Planning: patch").map_err(io_error)?;
+    if !output.quiet {
+        writeln!(output.stderr, "Planning: patch").map_err(io_error)?;
+    }
     let state = follow(room, FollowupMode::Patch, question, plan, vec![attack]).await?;
     let patch = latest(&state, "message.final", None)?;
-    writeln!(output.stderr, "Planning: negative Nancy").map_err(io_error)?;
-    let state = follow(room, FollowupMode::NegativeNancy, question, patch, vec![attack, patch]).await?;
+    if !output.quiet {
+        writeln!(output.stderr, "Planning: negative Nancy").map_err(io_error)?;
+    }
+    let state = follow(
+        room,
+        FollowupMode::NegativeNancy,
+        question,
+        patch,
+        vec![attack, patch],
+    )
+    .await?;
     let nancy = latest(&state, "negative_nancy.state", None)?;
     let report = latest(&state, "contest.artifact", Some("negative_nancy.report"))?;
-    writeln!(output.stderr, "Planning: PRD").map_err(io_error)?;
-    let state = follow(room, FollowupMode::Prd, question, nancy, vec![attack, patch, report]).await?;
+    if !output.quiet {
+        writeln!(output.stderr, "Planning: PRD").map_err(io_error)?;
+    }
+    let state = follow(
+        room,
+        FollowupMode::Prd,
+        question,
+        nancy,
+        vec![attack, patch, report],
+    )
+    .await?;
     let id = latest(&state, "contest.artifact", Some("bass_ackwards_prd.report"))?;
-    let body = state.events.iter().find_map(|e| match &e.content { EnvelopePayload::ContestArtifact(a) if e.base.id == id => a.body.as_ref(), _ => None }).ok_or_else(|| failure(ErrorCode::NOT_READY, "PRD report missing"))?;
-    let saved = body["path"].as_str().ok_or_else(|| failure(ErrorCode::NOT_READY, "PRD path missing"))?;
-    let markdown = body["markdown"].as_str().ok_or_else(|| failure(ErrorCode::NOT_READY, "PRD content missing"))?;
-    let path = if let Some(path) = &args.output { std::fs::write(path, markdown).map_err(io_error)?; path.to_string_lossy().into_owned() } else { saved.into() };
-    if output.json { output.record(json!({"type":"plan.saved","path":path,"markdown":markdown})).map_err(io_error)?; }
-    else { writeln!(output.stdout, "Saved PRD: {path}").map_err(io_error)?; }
+    let body = state
+        .events
+        .iter()
+        .find_map(|e| match &e.content {
+            EnvelopePayload::ContestArtifact(a) if e.base.id == id => a.body.as_ref(),
+            _ => None,
+        })
+        .ok_or_else(|| failure(ErrorCode::NOT_READY, "PRD report missing"))?;
+    let saved = body["path"]
+        .as_str()
+        .ok_or_else(|| failure(ErrorCode::NOT_READY, "PRD path missing"))?;
+    let markdown = body["markdown"]
+        .as_str()
+        .ok_or_else(|| failure(ErrorCode::NOT_READY, "PRD content missing"))?;
+    let path = if let Some(path) = &args.output {
+        crate::export::write_private(path, markdown.as_bytes()).map_err(io_error)?;
+        path.to_string_lossy().into_owned()
+    } else {
+        saved.into()
+    };
+    if output.json {
+        output
+            .record(json!({"type":"plan.saved","path":path,"markdown":markdown}))
+            .map_err(io_error)?;
+    } else {
+        writeln!(output.stdout, "Saved PRD: {path}").map_err(io_error)?;
+    }
     Ok(0)
 }

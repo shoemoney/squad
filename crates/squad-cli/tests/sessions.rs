@@ -48,7 +48,6 @@ async fn open(config: SquadConfig, mode: OpenMode) -> (RoomHandle, FakeOpenRoute
     (room, server)
 }
 fn send(no_wait: bool) -> squad_cli::args::Send {
-        file: None,
     squad_cli::args::Send {
         file: None,
         tournament_entry_tokens: None,
@@ -76,6 +75,7 @@ async fn transcript(root: &Path, dir: &Path) -> Vec<CommittedEnvelope> {
         &room,
         &send(false),
         &mut Output {
+            quiet: false,
             json: true,
             stdout: &mut Vec::new(),
             stderr: &mut Vec::new(),
@@ -304,6 +304,7 @@ async fn resume_dispatches_eligible_unfinished_work() {
         &room,
         &send(true),
         &mut Output {
+            quiet: false,
             json: true,
             stdout: &mut Vec::new(),
             stderr: &mut Vec::new(),

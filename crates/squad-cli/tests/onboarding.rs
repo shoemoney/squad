@@ -38,6 +38,12 @@ fn missing_key_launch_and_doctor_share_safe_setup() {
             String::from_utf8_lossy(&output.stderr)
         );
         assert!(!output.status.success());
+        if command.is_empty() {
+            assert_eq!(output.status.code(), Some(2));
+            assert!(text.contains("needs an interactive terminal"));
+            assert!(text.contains("squad run plan"));
+            continue;
+        }
         for label in ["OS config file", "Setup file"] {
             assert!(
                 text.contains(&format!("{label}: {}", os_config.display())),
@@ -141,6 +147,12 @@ fn resume_errors_offer_commands_or_create_session() {
     for args in [vec!["export", "room"], vec!["-r"]] {
         let output = invoke(root.path(), &args, true);
         let text = String::from_utf8_lossy(&output.stderr);
+        if args == vec!["-r"] {
+            assert_eq!(output.status.code(), Some(2));
+            assert!(text.contains("needs an interactive terminal"));
+            assert!(text.contains("squad send"));
+            continue;
+        }
         assert!(text.contains("No sessions yet"), "{text}");
         assert!(text.contains("run squad in an interactive terminal"));
         assert!(!text.contains("Recent sessions:"));

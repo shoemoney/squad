@@ -4,6 +4,7 @@ use squad_tui::markdown::sanitize;
 use std::io::{self, Write};
 
 pub struct Output<'a> {
+    pub quiet: bool,
     pub json: bool,
     pub stdout: &'a mut dyn Write,
     pub stderr: &'a mut dyn Write,
@@ -211,26 +212,32 @@ impl Output<'_> {
             let author = value["sender"].as_str().unwrap_or("system");
             let kind = value["kind"].as_str().unwrap_or("event");
             let payload = &value["payload"];
+            let progress =
+                kind.ends_with(".state") || kind == "contest.collecting" || kind == "presence";
+            if self.quiet && progress {
+                return Ok(());
+            }
+            let destination: &mut dyn Write = if progress { self.stderr } else { self.stdout };
             if let EnvelopePayload::ContestArtifact(artifact) = &event.content
                 && artifact.artifact_kind.as_str().ends_with(".report")
                 && matches!(artifact.audience, Some(ArtifactAudience::Human))
             {
                 return writeln!(
-                    self.stdout,
+                    destination,
                     "{}",
                     sanitize(&serde_json::to_string_pretty(&artifact.body)?)
                 );
             }
             if let EnvelopePayload::CensusReport(report) = &event.content {
                 return writeln!(
-                    self.stdout,
+                    destination,
                     "{}",
                     squad_core::export::census::report_text(report)
                 );
             }
             if let EnvelopePayload::CensusState(state) = &event.content {
                 return writeln!(
-                    self.stdout,
+                    destination,
                     "CENSUS · pass {} · plan {} · {}",
                     state.pass,
                     state.plan_version,
@@ -249,18 +256,18 @@ impl Output<'_> {
                     "score"
                 };
                 return writeln!(
-                    self.stdout,
+                    destination,
                     "Round {} {status}{late}: {}",
                     score.round,
                     terminal_json(serde_json::to_string_pretty(payload)?)
                 );
             }
             if let Some(text) = squad_core::export::survey::render(&event.content) {
-                return writeln!(self.stdout, "{text}");
+                return writeln!(destination, "{text}");
             }
             if kind == "message.final" {
                 writeln!(
-                    self.stdout,
+                    destination,
                     "{author}: {}",
                     sanitize(
                         payload["content"]
@@ -273,7 +280,7 @@ impl Output<'_> {
                 // Field labels retain the owning round/step and attribution even
                 // for late scores; committed values are never recomputed here.
                 writeln!(
-                    self.stdout,
+                    destination,
                     "{author} [{kind}] {}",
                     terminal_json(serde_json::to_string_pretty(payload)?)
                 )

@@ -226,7 +226,8 @@ fn sessions_lists_newest_first_with_resolvable_ids_and_json() {
         &[],
     );
     let value: serde_json::Value = serde_json::from_slice(&json.stdout).unwrap();
-    let list = value.as_array().unwrap();
+    assert_eq!(value["schemaVersion"], 1);
+    let list = value["sessions"].as_array().unwrap();
     assert_eq!(list.len(), 2);
     assert_eq!(list[0]["id"], ids[1].as_str());
     assert_eq!(list[0]["messages"], 1);
@@ -247,7 +248,10 @@ fn sessions_with_nothing_yet_is_friendly_and_creates_nothing() {
     assert!(text.contains("Fix: run squad"), "{text}");
     assert!(!data.exists(), "listing must not create a data directory");
     let json = squad(root.path(), &["sessions", "--json", flag[0], flag[1]], &[]);
-    assert_eq!(String::from_utf8_lossy(&json.stdout).trim(), "[]");
+    let record: serde_json::Value = serde_json::from_slice(&json.stdout).unwrap();
+    assert_eq!(record["schemaVersion"], 1);
+    assert_eq!(record["type"], "sessions");
+    assert_eq!(record["sessions"], serde_json::json!([]));
 }
 
 #[test]

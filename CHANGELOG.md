@@ -12,6 +12,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Enforce terminal colour/ASCII and reduced-motion preferences, add a linear renderer and plain startup guard, and expose fixture-tested headless planning, file/stdin input, versioned JSON and cancellation/exit contracts.
+
 - Keep private key pastes out of setup help and reject credential-like help searches.
 - Prefer fresh fail-over models and disclose recently failed last resorts; report damaged Tune state without a panic.
 - Dismiss recovery with one Escape, provide safe empty-control fallbacks, and keep read-only price previews from sending Stop.

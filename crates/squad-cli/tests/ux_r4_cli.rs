@@ -219,6 +219,7 @@ fn cwd_dotenv_failure_explains_override() {
 fn json_records_publish_schema_version() {
     let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
     let mut output = squad_cli::output::Output {
+        quiet: false,
         json: true,
         stdout: &mut stdout,
         stderr: &mut stderr,
@@ -357,6 +358,7 @@ async fn json_never_calls_confirmation_callback() {
     let mut stdout = Vec::new();
     let mut stderr = Vec::new();
     let mut output = squad_cli::output::Output {
+        quiet: false,
         json: true,
         stdout: &mut stdout,
         stderr: &mut stderr,

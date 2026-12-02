@@ -48,7 +48,6 @@ async fn open(config: SquadConfig, mode: OpenMode) -> (RoomHandle, FakeOpenRoute
     (room, server)
 }
 fn send(no_wait: bool) -> squad_cli::args::Send {
-        file: None,
     squad_cli::args::Send {
         file: None,
         tournament_entry_tokens: None,
@@ -73,6 +72,7 @@ async fn send_history_live_and_offline_export() {
             &room,
             &send(false),
             &mut Output {
+                quiet: false,
                 json: true,
                 stdout: &mut stdout,
                 stderr: &mut stderr,
@@ -122,6 +122,7 @@ async fn no_wait_does_not_dispatch_and_interactive_restart_resumes() {
             &room,
             &send(true),
             &mut Output {
+                quiet: false,
                 json: true,
                 stdout: &mut stdout,
                 stderr: &mut stderr
@@ -210,6 +211,7 @@ async fn commit_only_adapter_persists_without_waking_and_exports_offline() {
         &room,
         &send(true),
         &mut Output {
+            quiet: false,
             json: true,
             stdout: &mut stdout,
             stderr: &mut stderr,
@@ -380,6 +382,7 @@ async fn readback_answer_after_restart_waits_for_rewrite_and_fresh_round() {
                 &room,
                 &args,
                 &mut Output {
+                    quiet: false,
                     json: true,
                     stdout: &mut stdout,
                     stderr: &mut stderr,

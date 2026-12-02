@@ -8,7 +8,7 @@ use squad_protocol::{ContestId, ExportScope};
     name = "squad",
     version,
     about = "Start a new session and run the TUI",
-    after_help = "Examples:\n  squad                     Start a new interactive session\n  squad -r                  Resume the newest session\n  squad -r <session-id>     Resume a selected session\n  squad sessions            List sessions and their ids\n  squad send '@all hello'   Send to the newest session\n  squad doctor              Check setup without opening a room\n\nExit codes: 0 success; 1 operation failed; 2 usage; 3 configuration/credentials; 4 storage/session; 5 unavailable/provider; 130 interrupted",
+    after_help = "Examples:\n  squad                     Start a new interactive session\n  squad -r                  Resume the newest session\n  squad -r <session-id>     Resume a selected session\n  squad sessions            List sessions and their ids\n  squad send '@all hello'   Send to the newest session\n  squad doctor              Check setup without opening a room\n\nExit codes: 0 success; 1 operation failed; 2 usage; 3 configuration/credentials; 4 storage/session; 5 unavailable/provider; 6 budget refusal; 130 interrupted",
     propagate_version = true
 )]
 pub struct Cli {
@@ -177,8 +177,17 @@ impl Parser for Cli {
         match &mut cli.command {
             Some(Command::Send(args)) => args.json = cli.json,
             Some(Command::Sessions { json }) => *json = cli.json,
-            Some(Command::Run { command: RunCommand::Plan(args) }) => args.json = cli.json,
-            _ => {},
+            Some(Command::Run {
+                command: RunCommand::Plan(args),
+            }) => args.json = cli.json,
+            _ => {}
+        }
+        if matches!(&cli.command, Some(Command::Send(args)) if args.message.is_empty() && args.file.is_none())
+        {
+            return Err(clap::Error::raw(
+                clap::error::ErrorKind::MissingRequiredArgument,
+                "Supply a message, - for stdin, or --file <path>",
+            ));
         }
         Ok(cli)
     }
@@ -188,7 +197,14 @@ impl Parser for Cli {
 fn normalization_value_arg(arg: &str) -> bool {
     matches!(
         arg,
-        "--env-file" | "--data-dir" | "--bus-log" | "--quote" | "--theme" | "--from" | "--file" | "-o"
+        "--env-file"
+            | "--data-dir"
+            | "--bus-log"
+            | "--quote"
+            | "--theme"
+            | "--from"
+            | "--file"
+            | "-o"
     )
 }
 
@@ -210,6 +226,7 @@ fn has_positional(args: impl Iterator<Item = std::ffi::OsString>) -> bool {
 #[derive(Debug, Subcommand)]
 pub enum Command {
     /// Run a planning chain without opening the terminal UI
+    #[command(after_help = "Examples:\n  squad run plan 'Build a task service' -o service-prd.md")]
     Run {
         #[command(subcommand)]
         command: RunCommand,
@@ -462,6 +479,7 @@ impl Cli {
         let json = usage && std::env::args().any(|arg| arg == "--json");
         if json {
             let _ = crate::output::Output {
+                quiet: false,
                 json: true,
                 stdout: &mut std::io::stdout(),
                 stderr: &mut std::io::stderr(),
@@ -823,6 +841,9 @@ pub enum CatalogCommand {
 #[derive(Debug, Subcommand)]
 pub enum RunCommand {
     /// Tournament, attack, patch, Nancy, then save a PRD; no human picks are guessed
+    #[command(
+        after_help = "Examples:\n  squad run plan 'Build a task service' -o service-prd.md\n  squad run plan --file goal.txt --json"
+    )]
     Plan(Plan),
 }
 #[derive(Debug, clap::Args)]

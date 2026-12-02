@@ -242,6 +242,7 @@ async fn spawn_and_collect(command: &mut Command, seconds: u64) -> (Output, bool
     };
     (
         Output {
+            quiet: false,
             status,
             stdout: out.join().unwrap(),
             stderr: err.join().unwrap(),

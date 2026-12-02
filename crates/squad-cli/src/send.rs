@@ -125,7 +125,7 @@ async fn execute<R: RoomApi>(
             output
                 .error(Some(id), error.code, &error.message, false)
                 .map_err(io_error)?;
-            return Ok(1);
+            return Ok(crate::explain::exit_code(error.code));
         }
     };
     // Local commands retain their schemas and never invent durable receipts.
@@ -195,7 +195,7 @@ async fn execute<R: RoomApi>(
             output
                 .error(Some(id), error.code, &error.message, false)
                 .map_err(io_error)?;
-            return Ok(1);
+            return Ok(crate::explain::exit_code(error.code));
         }
     };
     // Capture a high watermark after subscribing, before creating this request.
@@ -397,7 +397,12 @@ async fn execute<R: RoomApi>(
         for event in events {
             if R::relevant(&state, request_id, &event) && seen.insert(event.base.id) {
                 reported_failure |= matches!(event.content, EnvelopePayload::Error(_));
-                produced_result |= matches!(event.content, EnvelopePayload::MessageFinal(_) | EnvelopePayload::AgentReply(_) | EnvelopePayload::ContestArtifact(_));
+                produced_result |= matches!(
+                    event.content,
+                    EnvelopePayload::MessageFinal(_)
+                        | EnvelopePayload::AgentReply(_)
+                        | EnvelopePayload::ContestArtifact(_)
+                );
                 let latest_round = match &event.content {
                     EnvelopePayload::DebateState(state) => {
                         let round = rounds.entry(state.debate_id).or_default();
@@ -469,7 +474,13 @@ async fn execute<R: RoomApi>(
                     )
                     .map_err(io_error)?;
             }
-            return Ok(if progress == Progress::Failed { if produced_result { 1 } else { 5 } } else if progress == Progress::AwaitingHuman { 1 } else { 0 });
+            return Ok(if progress == Progress::Failed {
+                if produced_result { 1 } else { 5 }
+            } else if progress == Progress::AwaitingHuman {
+                1
+            } else {
+                0
+            });
         }
         // Each evaluation re-reads and re-links the whole history, so wait for the
         // feed (a safety poll covers a missed wakeup) and coalesce bursts into one pass.

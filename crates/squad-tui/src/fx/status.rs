@@ -34,7 +34,11 @@ impl StatusStyle {
             } else if self.no_color {
                 "Thinking".into()
             } else {
-                format!("Thinking {}", ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"][(elapsed.as_millis() / 100 % 10) as usize])
+                format!(
+                    "Thinking {}",
+                    ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"]
+                        [(elapsed.as_millis() / 100 % 10) as usize]
+                )
             },
             self.level != Level::Off && !self.no_color,
         );
