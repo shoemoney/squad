@@ -397,3 +397,20 @@ assertion. The help test checks Super before moving to Ultra under the new
 proven order; exact return frame, input, no-rescan/no-spend/no-save and exit
 checks remain. Checked judge failure preserves Chain F's saved paid roster.
 No provider call was made by the integrator. Full merged gate/CI remain pending.
+
+## Second merged-batch checkpoint
+
+The exact immutable sweep on a92a6685 passed formatting and strict workspace
+Clippy, then finished all406 harness summaries with3138 raw passes, two failures
+and16 existing ignores; aggregate exit101. Both failures were obsolete fixtures
+in free_judge. The repaired target passes allthree tests. Actual shipped pairs
+remain exhaustive; a separate seven-member fixture preserves every one of the
+old21 pair verdicts, zero spend and distinct-judge assertions. The1/2/3/12-seat
+and ticked/unticked/offline judge domains remain; fixtures now first reject
+unproven candidates, then explicitly seed synthetic proof. No production guard,
+timeout or test domain was relaxed. Fresh strict workspace all-target Clippy
+passes. Setup, setup-doctor, Homebrew updater and ShellCheck each exit0.
+
+This checkpoint retains the failed aggregate receipt separately from the passing
+repairs. A new aggregate workspace exit0 is not claimed. Independent checkpoint
+CI will run the repaired head; the final all-lane gate and CI remain required.
