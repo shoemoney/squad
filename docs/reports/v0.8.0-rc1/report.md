@@ -1,6 +1,6 @@
 # v0.8.0 release candidate
 
-The candidate joins the guided, status, engine, MCP, TUI review, proven-models and eligible rendering work on `integration/v0.8.0-rc1`. Final Rust source is `c358779f3eaaf453e25e939df294ea8c4fde6914`, version 0.8.0 dated 2026-12-02. Validation is in progress. No main push, force push, tag or release publication was performed.
+The candidate joins the guided, status, engine, MCP, TUI review, proven-models and eligible rendering work on `integration/v0.8.0-rc1`. The corrected pre-polish Rust source is `2ad6324d99f11d88f4d4ae760d382fcdc21ca855`, version 0.8.0 dated 2026-12-02. Validation is in progress. No main push, force push, tag or release publication was performed.
 
 ## Integration
 
@@ -36,7 +36,7 @@ Manual inspection of the first sixteen native final screens found that HTTP 429 
 
 The first full gate recorded 2,808 passed, 2 failed and 15 ignored (exit 101). It found the fixture inventory test still expecting 30 scenarios after the attack branch added five. Its exact count is updated to 35, and all five new names are asserted explicitly. The guided menu golden files also required the requested blank numeric column above nine; their only changes replace `-.` with aligned spaces. The initial failed log is retained; it is not passing evidence.
 
-The final exact full gate passed on Rust source `c358779f` with exit 0: formatting, all-target workspace Clippy with warnings denied, and Cargo test summaries of **2,842 passed, 0 failed, 15 ignored** (388 summaries). This represents **2,840 distinct tests** plus two supervised child summaries, one each in WAL connection lifecycle and event-loop shell. The three setup scripts and shellcheck each exited 0. CI serial Nextest remains in progress.
+The corrected pre-polish exact full gate passed on Rust source `2ad6324d` with exit 0: formatting, all-target workspace Clippy with warnings denied, and Cargo test summaries of **2,842 passed, 0 failed, 15 ignored** (388 summaries). This represents **2,840 distinct tests** plus two supervised child summaries, one each in WAL connection lifecycle and event-loop shell. The three setup scripts and shellcheck each exited 0. Final serial Nextest is deferred until the remaining release merges land.
 
 The first serial Nextest process on the final union was interrupted with signal 143 after 249 passes and no reported failures. Its raw log is under `validation/interrupted-final-nextest/`; it is not a passing gate. The exact requested command was restarted in its own runner session, without changing Rust or retrying any failed assertion.
 
@@ -59,3 +59,10 @@ The large fixture audit also caught quota-forfeited answers in the first walk. T
 The final-union serial CI run found the Grill deadline test reporting zero timeout-labelled passes instead of one. Generic lease recovery could clear an expired started attempt before the owning Grill driver recorded its cause. Lease recovery now stores the timeout cause first for expired started Grill work. The existing regression deterministically runs generic recovery in the same transaction as backdating the deadline; its original exact timeout count, retries, late-answer rejection, final state and accounting assertions remain intact. The regression and all 16 Grill workflows plus five store attempt-recovery tests passed.
 
 The failed serial attempt was stopped for this correction after 1,078 passes; its summary counts two failures, including the test interrupted by the stop. The actual assertion failure and interrupted run remain under `validation/grill-race-before-fix/`. The pre-correction passing Cargo gate and script checks are retained under `validation/before-grill-recovery/`. Final verification is repeated on the correction before captures.
+
+
+## Remaining release merges
+
+New steering received at 07:59 UTC on 2026-12-02 replaces the earlier optional-skip decision: finish the current corrected Cargo gate and script checks, push that result, then merge polish-D immediately with focused checks. Event-loop, polish-E and the README flare branch follow in that order; v0.9 help-everywhere is excluded. Event-loop/polish-E have a 09:29 UTC cutoff. The final full gate, serial CI command, scenario walk and guided captures follow the resulting union once. Any snapshot conflict is resolved by regeneration and diff review, never by hand-merging golden files. Earlier optional decisions remain historical evidence of the previous merge condition.
+
+The corrected pre-polish full gate and all four script/shell checks completed with exit 0 on `2ad6324d`. Raw Cargo totals remain 2,842/0/15, representing 2,840 distinct tests. The strengthened Grill race test passed in that sweep.
