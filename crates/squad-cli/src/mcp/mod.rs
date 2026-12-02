@@ -72,6 +72,13 @@ impl SquadMcp {
         backend.disable_startup_pings();
         let mut tool_router = Self::tool_router();
         for route in tool_router.map.values_mut() {
+            if matches!(
+                route.attr.name.as_ref(),
+                "squad_roster" | "squad_contests_list"
+            ) {
+                Arc::make_mut(&mut route.attr.input_schema)
+                    .insert("additionalProperties".into(), json!(false));
+            }
             if let Some(properties) = Arc::make_mut(&mut route.attr.input_schema)
                 .get_mut("properties")
                 .and_then(Value::as_object_mut)
@@ -362,6 +369,18 @@ impl ServerHandler for SquadMcp {
         request: CallToolRequestParams,
         context: RequestContext<RoleServer>,
     ) -> Result<CallToolResponse, rmcp::ErrorData> {
+        if matches!(
+            request.name.as_ref(),
+            "squad_roster" | "squad_contests_list"
+        ) && request
+            .arguments
+            .as_ref()
+            .is_some_and(|args| !args.is_empty())
+        {
+            return Ok(CallToolResult::structured_error(json!({
+                "code":"INVALID_COMMAND", "message":"This tool takes no arguments.", "fix":"Call it with an empty arguments object."
+            })).into());
+        }
         let is_mode = matches!(
             request.name.as_ref(),
             "squad_negative_nancy"

@@ -513,10 +513,16 @@ impl Backend {
                 })
                 .await,
             )?;
+            if disconnected() {
+                return Err(BackendError::new(
+                    ErrorCode::NOT_READY,
+                    "Cancelled before dispatch; 0 provider calls started.",
+                ));
+            }
             return Err(BackendError::new(
                 ErrorCode::DAILY_MAX_REACHED,
                 format!(
-                    "Bounded cost {bound:.6} USD exceeds authorized max_usd {:.6} USD, or call was cancelled. 0 provider calls started.",
+                    "Bounded cost {bound:.6} USD exceeds authorized max_usd {:.6} USD. 0 provider calls started.",
                     args.max_usd.unwrap_or(0.)
                 ),
             ));
@@ -736,7 +742,9 @@ fn public_evidence(value: &mut Value, labels: &mut BTreeMap<String, String>) {
                     "vectorId" => label(child, labels),
                     "sourceVectorIds" => {
                         if let Some(ids) = child.as_array_mut() {
-                            for id in ids { label(id, labels); }
+                            for id in ids {
+                                label(id, labels);
+                            }
                         }
                     }
                     _ => public_evidence(child, labels),

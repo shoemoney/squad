@@ -2150,7 +2150,11 @@ async fn modes_max_usd_covers_all_rounds_and_repairs_before_dispatch() {
         let plan: String = db
             .query_row(
                 "SELECT plan_json FROM contests WHERE contest_id=?",
-                [Path::new(first["report_path"].as_str().unwrap()).file_stem().unwrap().to_str().unwrap()],
+                [Path::new(first["report_path"].as_str().unwrap())
+                    .file_stem()
+                    .unwrap()
+                    .to_str()
+                    .unwrap()],
                 |row| row.get(0),
             )
             .unwrap();
@@ -2498,6 +2502,28 @@ async fn conformance_stdio_every_direct_tool_schema_validity_and_refusals() {
     let mut session = StdioMcp::start(&mut offline_squad(root.path(), &provider)).await;
     let list = session.call("tools/list", json!({})).await;
     check_tools(&list);
+    for name in TOOLS
+        .into_iter()
+        .filter(|name| !DIRECT_TOOLS.contains(name))
+    {
+        let tool = list["tools"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|t| t["name"] == name)
+            .unwrap();
+        let invalid = tool["inputSchema"]["required"]
+            .as_array()
+            .map(|keys| {
+                keys.iter()
+                    .map(|key| (key.as_str().unwrap().to_owned(), json!(42)))
+                    .collect::<serde_json::Map<_, _>>()
+            })
+            .unwrap_or_else(|| serde_json::Map::from_iter([("unexpected".into(), json!(true))]));
+        let result = session.tool_response(name, json!(invalid)).await;
+        assert_eq!(result["isError"], true, "{name}: {result}");
+    }
+    assert!(provider.chat_bodies().is_empty());
     for name in DIRECT_TOOLS {
         let tool = list["tools"]
             .as_array()

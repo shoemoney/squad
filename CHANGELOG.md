@@ -15,7 +15,7 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
-- Publish MCP output schemas and direct-tool material constraints, return a concise contest summary, and keep private session cache paths out of review results.
+- Validate MCP input/output contracts with official clients; retain structured refusals for strict SDKs, return concise summaries and public report locators, hide internal evidence IDs, opt into tasks per call, and stop direct contests on cancellation or transport loss before closing their room. Add an offline Rust matrix and opt-in Python/TypeScript/Inspector scripts with sourced client configuration examples.
 
 - Keep plain/quiet JSON behavior consistent, retain typed partial results in exit codes, and report plan destination errors as storage failures with the completed PRD retained.
 
