@@ -1,0 +1,53 @@
+{
+  "reviewed": [
+    {
+      "file": "captures/80x24-dracula-theme-start.png",
+      "sha256": "2e9be060e0ae250dd4312e1622380bcc2c5c1c52179424393c93a2632095642a"
+    },
+    {
+      "file": "captures/80x24-dracula-theme-now-what.png",
+      "sha256": "f43d1fe94f90444f2127cbfd02dfe5f34741218ca2db2037c7f58b2fa10c872c"
+    },
+    {
+      "file": "captures/80x24-dracula-theme-expert-start.png",
+      "sha256": "66ea9616b8382521d8993c99538967fc36749fa939ef563203b0df042d3a28e3"
+    },
+    {
+      "file": "captures/80x24-dracula-theme-expert.png",
+      "sha256": "268899a82764cf7a9f8bd1db9ce3b3484f13a93cf8426a19148177b064dd1876"
+    },
+    {
+      "file": "captures/80x24-nord-theme-start.png",
+      "sha256": "8b000fb4498af68e4758b291981ca70dedd80437e0fb3237bd3f5ebeedceae81"
+    },
+    {
+      "file": "captures/80x24-nord-theme-now-what.png",
+      "sha256": "ca355c6f49227132854261b841b2a2b14e09be84d3a4386e2ac66c5f72189c0f"
+    },
+    {
+      "file": "captures/80x24-nord-theme-expert-start.png",
+      "sha256": "2e76ae29da78c882b8053e2debfddeea344630416a2414ff0a5825e6f1f7bfee"
+    },
+    {
+      "file": "captures/80x24-nord-theme-expert.png",
+      "sha256": "63219e8a677c88fa4144da171e2726317ad9d3e6d4b8d5aab8b1bb44f2118067"
+    },
+    {
+      "file": "captures/80x24-catppuccin-latte-theme-start.png",
+      "sha256": "41ee9e3dc85c00e16e84c9557f5fb262d08fceafcbb143a2a89150b502ec43b0"
+    },
+    {
+      "file": "captures/80x24-catppuccin-latte-theme-now-what.png",
+      "sha256": "87d825db94c99bfc693501566e037d89027fd4bfc5f5e0f4e69b6526195bf9fb"
+    },
+    {
+      "file": "captures/80x24-catppuccin-latte-theme-expert-start.png",
+      "sha256": "9db4f8e65397f785a9bb2561e866a2f38825ff37d3dfcc620f4c1fa87d3e7f0f"
+    },
+    {
+      "file": "captures/80x24-catppuccin-latte-theme-expert.png",
+      "sha256": "c26163b229d0790da01fa675639b28ee28640ac21ff6689e50948dc2d77c70e9"
+    }
+  ],
+  "finding": "All twelve menu forms retain readable choices, selection and exits; nine result actions visible. Descriptive tails ellipsize at the right edge."
+}
