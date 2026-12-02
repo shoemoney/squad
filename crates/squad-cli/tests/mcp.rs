@@ -1539,38 +1539,43 @@ async fn modes_http_nancy_progress_and_chain() {
     let token_path = root.path().join("token");
     std::fs::write(&token_path, token).unwrap();
     std::fs::set_permissions(&token_path, std::fs::Permissions::from_mode(0o600)).unwrap();
-    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-    let addr = listener.local_addr().unwrap();
-    drop(listener);
     let mut child = offline_squad(root.path(), &provider)
-        .args(["--http", &addr.to_string(), "--token-file"])
+        .args(["--http", "127.0.0.1:0", "--token-file"])
         .arg(token_path)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
-        .stderr(Stdio::inherit())
+        .stderr(Stdio::piped())
         .spawn()
         .unwrap();
     let client = reqwest::Client::builder().no_proxy().build().unwrap();
-    let endpoint = format!("http://{addr}/mcp");
-    let post = || {
-        client
-            .post(&endpoint)
-            .bearer_auth(token)
-            .header("Accept", "application/json, text/event-stream")
-    };
-    let response =
+    let mut lines = BufReader::new(child.stderr.take().unwrap()).lines();
+    let (endpoint, response) =
         squad_test_support::timeout(Duration::from_secs(10), "MCP HTTP startup", async {
-            loop {
-                match post()
-                    .json(&request(1, "initialize", initialize_params()))
-                    .send()
+            // Let the child own its port from bind onward; never probe and
+            // release a port that another parallel fixture can acquire.
+            let address = loop {
+                let line = lines
+                    .next_line()
                     .await
-                {
-                    Ok(r) => break r,
-                    Err(e) if e.is_connect() => sleep(Duration::from_millis(20)).await,
-                    Err(e) => panic!("{e}"),
+                    .unwrap()
+                    .expect("Server exited before listening");
+                if let Some(address) = line.strip_prefix("Squad MCP HTTP listening on ") {
+                    break address.to_owned();
                 }
-            }
+            };
+            let endpoint = format!("http://{address}");
+            let url = reqwest::Url::parse(&endpoint).unwrap();
+            assert_eq!(url.host_str(), Some("127.0.0.1"));
+            assert!(url.port().is_some_and(|port| port > 0));
+            let response = client
+                .post(&endpoint)
+                .bearer_auth(token)
+                .header("Accept", "application/json, text/event-stream")
+                .json(&request(1, "initialize", initialize_params()))
+                .send()
+                .await
+                .expect("initialize after the child's bound-port announcement");
+            (endpoint, response)
         })
         .await
         .unwrap();
@@ -1578,7 +1583,10 @@ async fn modes_http_nancy_progress_and_chain() {
     let init = rpc_result(http_message(response).await, 1);
     let version = check_initialize(&init);
     let post = || {
-        post()
+        client
+            .post(&endpoint)
+            .bearer_auth(token)
+            .header("Accept", "application/json, text/event-stream")
             .header("Mcp-Session-Id", session.clone())
             .header("MCP-Protocol-Version", version)
     };
@@ -1826,7 +1834,9 @@ async fn modes_material_cannot_change_members_rounds_or_commands() {
 async fn modes_context_fit_refusal_keeps_exact_counts_and_options() {
     let root = tempfile::tempdir().unwrap();
     let provider = FakeOpenRouter::start().await;
-    let catalog:Vec<_>=[MODEL,JUDGE].into_iter().map(|id|json!({"id":id,"context_length":1024,"top_provider":{"max_completion_tokens":512},"supported_parameters":["reasoning","response_format"],"pricing":{"prompt":"0.000001","completion":"0.000002"}})).collect();
+    // A non-reasoning model isolates context fit from the independent reasoning
+    // output-capacity guard, which has its own refusal test below.
+    let catalog:Vec<_>=[MODEL,JUDGE].into_iter().map(|id|json!({"id":id,"context_length":1024,"top_provider":{"max_completion_tokens":512},"supported_parameters":["response_format"],"pricing":{"prompt":"0.000001","completion":"0.000002"}})).collect();
     provider.catalog(json!({"data":catalog})).await;
     let mut session = StdioMcp::start(&mut configured_squad(root.path(), &provider)).await;
     let error = session
@@ -1850,6 +1860,43 @@ async fn modes_context_fit_refusal_keeps_exact_counts_and_options() {
         assert!(failure["requiredUpperBound"].as_u64().unwrap() > 1024);
         assert!(failure["overBy"].as_u64().unwrap() > 0);
     }
+    assert_eq!(error["options"].as_array().unwrap().len(), 3);
+    assert!(provider.captured_bodies().await.is_empty());
+    session.finish().await;
+}
+
+#[tokio::test]
+async fn modes_reasoning_output_refusal_names_the_limit_without_provider_calls() {
+    let root = tempfile::tempdir().unwrap();
+    let provider = FakeOpenRouter::start().await;
+    let catalog: Vec<_> = [MODEL, JUDGE]
+        .into_iter()
+        .map(|id| {
+            json!({
+                "id":id,"context_length":65536,"top_provider":{"max_completion_tokens":512},
+                "supported_parameters":["reasoning","response_format"],
+                "pricing":{"prompt":"0.000001","completion":"0.000002"}
+            })
+        })
+        .collect();
+    provider.catalog(json!({"data":catalog})).await;
+    let mut session = StdioMcp::start(&mut configured_squad(root.path(), &provider)).await;
+    let error = session
+        .tool_error(
+            "squad_negative_nancy",
+            json!({"subject":"Plan","max_usd":100}),
+        )
+        .await;
+    assert_eq!(error["code"], "MODEL_PARAMETER_UNSUPPORTED", "{error}");
+    let message = error["message"].as_str().unwrap();
+    assert!(
+        message.contains("512 completion tokens")
+            && message.contains("reasoning tokens")
+            && message.contains("needs visible output"),
+        "{message}"
+    );
+    assert_eq!(error["recovery"]["options"][0]["action"], "models");
+    assert_eq!(error["recovery"]["options"][0]["selected"], true);
     assert_eq!(error["options"].as_array().unwrap().len(), 3);
     assert!(provider.captured_bodies().await.is_empty());
     session.finish().await;
