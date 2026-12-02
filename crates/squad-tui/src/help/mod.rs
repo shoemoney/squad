@@ -39,6 +39,7 @@ GuidedMaterial => guided,
 GuidedParticipants => guided,
 GuidedOffer => guided,
 ResultMenu => guided,
+ResultReader => room,
 Palette => palette,
 Startup => startup,
 ModelCheck => startup,
@@ -758,6 +759,9 @@ pub fn surface_context(app: &crate::app::App, fallback: HelpContext) -> HelpCont
     }
     if fallback != HelpContext::GuidedMenus {
         return fallback;
+    }
+    if app.now_what.reading && app.now_what.menu.is_some() {
+        return HelpContext::ResultReader;
     }
     match app.guided.screen.as_ref() {
         Some(Screen::Start) => HelpContext::GuidedStart,

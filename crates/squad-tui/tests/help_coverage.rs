@@ -2115,6 +2115,41 @@ fn admission_wait_help_has_only_wait_controls_and_refreshes_when_the_request_set
 }
 
 #[test]
+fn retained_result_reader_f1_explains_reading_and_preserves_its_scroll() {
+    use squad_tui::{
+        now_what::Action,
+        widgets::menu::{Menu, OptionRow},
+    };
+    let mut a = app();
+    a.now_what.menu = Some(Menu::new(
+        vec!["Retained result".into()],
+        vec![OptionRow {
+            key: 'q',
+            label: "Back to room".into(),
+            compact_label: None,
+            description: String::new(),
+            price: None,
+            action: Action::Leave,
+        }],
+        0,
+    ));
+    a.now_what.reading = true;
+    a.now_what.read_scroll = 37;
+    press(&mut a, KeyCode::F(1));
+    assert_eq!(
+        a.help.as_ref().unwrap().display_context(),
+        HelpContext::ResultReader
+    );
+    let summary = help::topic(HelpContext::ResultReader).summary;
+    assert!(summary.contains("scroll") && summary.contains("same options"));
+    press(&mut a, KeyCode::Down);
+    press(&mut a, KeyCode::Esc);
+    assert!(a.now_what.reading && a.now_what.menu.is_some());
+    assert_eq!(a.now_what.read_scroll, 37);
+    assert!(a.pending.is_none());
+}
+
+#[test]
 fn detail_routing_uses_status_fields_not_words_in_user_text() {
     assert!(!help::details::contains(
         &serde_json::json!({"body":"failed", "nick":"error"}),

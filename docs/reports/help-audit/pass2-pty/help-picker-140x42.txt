@@ -3,7 +3,7 @@
 ┃   [x] ernie       ┃ Choose models                                                                                    ┃                   ┃
 ┃ > [x] super       ┃ What can I do here?                                                                              ┃                   ┃
 ┃   [x] ultra       ┃ Choose models: 9 ready; 7 selected.                                                              ┃                   ┃
-┃   [x] lightning   ┃ Highlighted member super: Answered                                                               ┃                   ┃
+┃   [x] lightning   ┃ Highlighted member super: Answered · ready: Strict ballot JSON and labels passed                 ┃                   ┃
 ┃   [x] gemma       ┃ /models opens the model picker. Arrows or j and k move; Space toggles; f selects working free    ┃                   ┃
 ┃   [x] particle    ┃ models. Enter saves 1–12 members. r retries, Esc goes back, q quits. Free models are listed      ┃                   ┃
 ┃   [x] flint       ┃ first and marked FREE: zero prompt and completion prices, but limited and unreliable. PAID       ┃                   ┃

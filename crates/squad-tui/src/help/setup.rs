@@ -61,10 +61,6 @@ pub const REPAIRS: &[(&str, &str)] = &[
         "Keep the existing private settings file unchanged. Choose a new writable file with squad setup --env-file <new-file>, or repair the directory permissions and retry.",
     ),
     (
-        "Cannot restore setup terminal.",
-        "Run stty sane to restore terminal input, then restart setup in a real terminal window. Close the terminal window if input cannot be restored.",
-    ),
-    (
         "Cannot save configuration.",
         "Keep the existing private settings file unchanged. Choose a new writable file with squad setup --env-file <new-file>, or repair the directory permissions and retry.",
     ),

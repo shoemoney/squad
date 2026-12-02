@@ -237,7 +237,7 @@ async fn catalog_until_quit<T>(
 async fn catalog_with_help<T>(
     load: impl std::future::Future<Output = T>,
     guard: &mut squad_tui::terminal::TerminalGuard,
-    terminal: &mut Terminal<CrosstermBackend<io::Stdout>>,
+    terminal: &mut squad_tui::startup::StartupTerminal,
     pending: &mut std::collections::VecDeque<Event>,
     operation: &str,
     summary: impl Fn(&T) -> String,

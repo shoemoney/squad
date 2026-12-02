@@ -83,7 +83,7 @@ def discover():
     registry = read("crates/squad-tui/src/help/mod.rs")
     contexts = re.findall(r"^(\w+) => (\w+),", registry, re.M)
     additions = {"GuidedStart", "GuidedBuild", "GuidedBreak", "GuidedMaterial", "GuidedParticipants", "GuidedOffer", "ResultMenu"}
-    no_hooks = {"WizardKey", "ModelPicker", "MissingKey", "TooSmall", "RoomLocked"}
+    no_hooks = {"WizardKey", "ModelPicker", "MissingKey", "TooSmall", "RoomLocked", "AdmissionWaiting", "KeyCheck", "ModelScan", "CatalogWait", "CreditsLink", "ResultReader"}
     for context, area in contexts:
         topic = re.search(r"pub static " + context + r": HelpTopic = HelpTopic \{(.*?)\n\};", read(f"crates/squad-tui/src/help/content/{area}.rs"), re.S).group(1)
         identity = re.search(r'id: "(.*?)"', topic).group(1)
@@ -257,6 +257,15 @@ def covered(row):
         after = after.removeprefix("none/generic; registered ")
         keys = "Context controls listed in topic; F1/? where interactive; fatal startup exits print repair"
         exit = "Esc closes help and restores originating state; Ctrl+C exits"
+        if state == "surface/MissingKey":
+            after = "Inline key/configuration repair plus CLI Fix; no interactive F1 loop"
+            keys = "Setup/doctor commands and exit on the failure screen"
+        elif state == "surface/RoomLocked":
+            after = "Inline owning-process/lock repair plus CLI Fix; no interactive F1 loop"
+            keys = "Doctor command and exit on the failure screen"
+        elif state == "surface/TooSmall":
+            after = "Inline resize and exit answer; full help reader after resizing"
+            keys = "Resize instruction and Ctrl+C exit, including a one-row terminal"
     return state, source, before, after, keys, exit
 
 

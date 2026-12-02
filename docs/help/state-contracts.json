@@ -2557,85 +2557,85 @@
   },
   {
     "key": "setup/wizard/102718789218e5e3",
-    "state": "setup/wizard/850/Cannot draw model picker.",
+    "state": "setup/wizard/851/Cannot draw model picker.",
     "cause": "Cannot draw model picker.",
     "sites": 1
   },
   {
     "key": "setup/wizard/24f6aa99a4fe4e0d",
-    "state": "setup/wizard/48/Key rejected; create or paste ",
+    "state": "setup/wizard/47/Key rejected; create or paste ",
     "cause": "Key rejected; create or paste another key.",
     "sites": 1
   },
   {
     "key": "setup/wizard/28a9fe5738a65fdc",
-    "state": "setup/wizard/173/Cannot create private configur",
+    "state": "setup/wizard/172/Cannot create private configur",
     "cause": "Cannot create private configuration.",
     "sites": 1
   },
   {
     "key": "setup/wizard/28b9a07a0bd854d2",
-    "state": "setup/wizard/177/Cannot replace configuration.",
+    "state": "setup/wizard/176/Cannot replace configuration.",
     "cause": "Cannot replace configuration.",
     "sites": 1
   },
   {
     "key": "setup/wizard/2ca9522a04820dd3",
-    "state": "setup/wizard/805/Cannot read price-check input.",
+    "state": "setup/wizard/806/Cannot read price-check input.",
     "cause": "Cannot read price-check input.",
     "sites": 1
   },
   {
     "key": "setup/wizard/2d2741b634dd8fe9",
-    "state": "setup/wizard/591/Cannot draw setup.",
+    "state": "setup/wizard/592/Cannot draw setup.",
     "cause": "Cannot draw setup.",
     "sites": 5
   },
   {
     "key": "setup/wizard/2f8a22d85bc1667c",
-    "state": "setup/wizard/677/No free models available; retr",
+    "state": "setup/wizard/678/No free models available; retr",
     "cause": "No free models available; retry catalog update.",
     "sites": 1
   },
   {
     "key": "setup/wizard/31f561458352388a",
-    "state": "setup/wizard/40/HTTP client unavailable.",
+    "state": "setup/wizard/39/HTTP client unavailable.",
     "cause": "HTTP client unavailable.",
     "sites": 1
   },
   {
     "key": "setup/wizard/3ac1dd63fe7606bb",
-    "state": "setup/wizard/176/Cannot save configuration.",
+    "state": "setup/wizard/175/Cannot save configuration.",
     "cause": "Cannot save configuration.",
     "sites": 1
   },
   {
     "key": "setup/wizard/411efa22fb31dde1",
-    "state": "setup/wizard/42/Invalid provider URL.",
+    "state": "setup/wizard/41/Invalid provider URL.",
     "cause": "Invalid provider URL.",
     "sites": 3
   },
   {
     "key": "setup/wizard/4bcff3e260eafabd",
-    "state": "setup/wizard/594/Cannot read setup input.",
+    "state": "setup/wizard/595/Cannot read setup input.",
     "cause": "Cannot read setup input.",
     "sites": 4
   },
   {
     "key": "setup/wizard/507cc8ba9f623ca3",
-    "state": "setup/wizard/161/Cannot create configuration di",
+    "state": "setup/wizard/160/Cannot create configuration di",
     "cause": "Cannot create configuration directory.",
     "sites": 1
   },
   {
     "key": "setup/wizard/62057428df999333",
-    "state": "setup/wizard/48/Provider error; try again.",
+    "state": "setup/wizard/47/Provider error; try again.",
     "cause": "Provider error; try again.",
     "sites": 1
   },
   {
     "key": "setup/wizard/6270414030b1e531",
-    "state": "setup/wizard/24/Paste a key without whitespace",
+    "state": "setup/wizard/23/Paste a key without whitespace",
     "cause": "Paste a key without whitespace.",
     "sites": 1
   },
@@ -2647,7 +2647,7 @@
   },
   {
     "key": "setup/wizard/66f732d739a6098e",
-    "state": "setup/wizard/853/Cannot read picker input.",
+    "state": "setup/wizard/854/Cannot read picker input.",
     "cause": "Cannot read picker input.",
     "sites": 1
   },
@@ -2659,67 +2659,61 @@
   },
   {
     "key": "setup/wizard/7d490bafb69a4ffa",
-    "state": "setup/wizard/650/Cannot draw catalog update.",
+    "state": "setup/wizard/651/Cannot draw catalog update.",
     "cause": "Cannot draw catalog update.",
     "sites": 1
   },
   {
     "key": "setup/wizard/89c24d0123c0d7a7",
-    "state": "setup/wizard/753/Cannot read scan input.",
+    "state": "setup/wizard/754/Cannot read scan input.",
     "cause": "Cannot read scan input.",
     "sites": 1
   },
   {
     "key": "setup/wizard/92876a36efaa30b8",
-    "state": "setup/wizard/46/Could not reach OpenRouter; ch",
+    "state": "setup/wizard/45/Could not reach OpenRouter; ch",
     "cause": "Could not reach OpenRouter; check connectivity and retry.",
     "sites": 1
   },
   {
     "key": "setup/wizard/98ba1d4847aa226e",
-    "state": "setup/wizard/128/Cannot read configuration file",
+    "state": "setup/wizard/127/Cannot read configuration file",
     "cause": "Cannot read configuration file.",
     "sites": 1
   },
   {
     "key": "setup/wizard/9d2e55957307db16",
-    "state": "setup/wizard/684/Invalid candidate nick.",
+    "state": "setup/wizard/685/Invalid candidate nick.",
     "cause": "Invalid candidate nick.",
     "sites": 1
   },
   {
     "key": "setup/wizard/9eb92872586628a1",
-    "state": "setup/wizard/159/Invalid configuration path.",
+    "state": "setup/wizard/158/Invalid configuration path.",
     "cause": "Invalid configuration path.",
     "sites": 1
   },
   {
-    "key": "setup/wizard/a09852e3efd06f8a",
-    "state": "setup/wizard/932/Cannot restore setup terminal.",
-    "cause": "Cannot restore setup terminal.",
-    "sites": 1
-  },
-  {
     "key": "setup/wizard/a3728929538d5b2f",
-    "state": "setup/wizard/34/Invalid key format.",
+    "state": "setup/wizard/33/Invalid key format.",
     "cause": "Invalid key format.",
     "sites": 1
   },
   {
     "key": "setup/wizard/bdc9f43a66eb0ec1",
-    "state": "setup/wizard/314/Cannot start setup terminal.",
+    "state": "setup/wizard/313/Cannot start setup terminal.",
     "cause": "Cannot start setup terminal.",
     "sites": 1
   },
   {
     "key": "setup/wizard/d1c75e76e4c830b9",
-    "state": "setup/wizard/48/Rate limited; wait and try aga",
+    "state": "setup/wizard/47/Rate limited; wait and try aga",
     "cause": "Rate limited; wait and try again.",
     "sites": 1
   },
   {
     "key": "setup/wizard/d1f583c202b3d906",
-    "state": "setup/wizard/316/Cannot start setup screen.",
+    "state": "setup/wizard/317/Cannot start setup screen.",
     "cause": "Cannot start setup screen.",
     "sites": 1
   },
@@ -2731,25 +2725,25 @@
   },
   {
     "key": "setup/wizard/f3297d1cfbd1d68f",
-    "state": "setup/wizard/123/Setup destination must be a re",
+    "state": "setup/wizard/122/Setup destination must be a re",
     "cause": "Setup destination must be a regular configuration file; choose --env-file with a writable file path.",
     "sites": 1
   },
   {
     "key": "setup/wizard/f621f36efdab5397",
-    "state": "setup/wizard/742/Cannot draw setup scan.",
+    "state": "setup/wizard/743/Cannot draw setup scan.",
     "cause": "Cannot draw setup scan.",
     "sites": 1
   },
   {
     "key": "setup/wizard/f772a9173fdd4558",
-    "state": "setup/wizard/62/Invalid key response; retry.",
+    "state": "setup/wizard/61/Invalid key response; retry.",
     "cause": "Invalid key response; retry.",
     "sites": 2
   },
   {
     "key": "setup/wizard/ff6b4ac4daedbdab",
-    "state": "setup/wizard/661/Cannot read catalog input.",
+    "state": "setup/wizard/662/Cannot read catalog input.",
     "cause": "Cannot read catalog input.",
     "sites": 1
   },
@@ -3044,6 +3038,12 @@
   {
     "key": "surface/ResultMenu",
     "state": "surface/ResultMenu",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/ResultReader",
+    "state": "surface/ResultReader",
     "cause": "",
     "sites": 1
   },

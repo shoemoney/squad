@@ -203,3 +203,24 @@ pub static AdmissionWaiting: HelpTopic = HelpTopic {
     ],
     see_also: &[HelpContext::Confirm, HelpContext::Sessions],
 };
+
+#[allow(non_upper_case_globals)]
+pub static ResultReader: HelpTopic = HelpTopic {
+    id: "read-result",
+    title: "Read the result",
+    summary: "You are reading the retained result inside its action menu. Up/Down or j and k scroll one line; PageUp/PageDown move farther. Esc or v returns to the same options. q leaves the result for the start menu or room. Ctrl+C exits Squad.",
+    keys: &[
+        ("Up", "Read earlier lines"),
+        ("Down", "Read later lines"),
+        ("PgUp", "Read the previous page"),
+        ("PgDn", "Read the next page"),
+        ("Esc", "Back to result options"),
+        ("F1", "Help"),
+        ("Ctrl+C", "Exit Squad"),
+    ],
+    commands: &[],
+    tips: &[
+        "If no readable result is retained, return with Esc and inspect its failure or save/export options. Reading and opening help never starts another contest.",
+    ],
+    see_also: &[HelpContext::ResultMenu, HelpContext::Reports],
+};
