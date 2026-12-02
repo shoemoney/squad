@@ -14,6 +14,13 @@ Squad started as a room where models debate. In 0.8.0 it helps you finish a plan
 
 ### Added and changed
 
+- Show committed tournament judging results, scope footer actors and clocks to current work, restore settled Patch recovery menus on resume, and keep retry hints executable. Retire waiting rows when debates, replays and votes end.
+- Quote saved follow-ups with the admission planner's likely and maximum costs; price Blow it up members individually, offer a computed affordable roster, and allow an explicit limit increase for today.
+- Fail over single-member chain steps to session-ranked room models after provider failures, retain failure events, skip recent failures, and keep paid replacements within the original quote and daily limit.
+- Keep model recovery scans in the picker when a configured model disappeared, including rooms started without ping or catalog updates; startup errors retain a non-zero exit status.
+
+- Ask once for a shorter complete tournament plan when an answer exceeds the encoded-byte allowance; record exhausted oversized answers as rejected entries instead of completed placeholder plans.
+
 - Keep result-menu rows to keys, labels and prices, with wrapped selected details; keep picker Help and Quit on one footer row. Theme previews, restore and keep clear the terminal diff buffer and recolour retained report rows in one draw.
 
 - Use human room titles, collapse saved follow-up material into readable evidence cards, and fit expert action strips on one row from 80 columns with `?` for the full list.
@@ -29,6 +36,8 @@ Squad started as a room where models debate. In 0.8.0 it helps you finish a plan
 - Prefer ready or proven models in setup, explain shaky models, fold not-ready models behind expert mode, and confirm risky contest rosters with swapping preselected. Show readiness in models and doctor.
 
 - Reduce transcript frame allocations by painting cached Markdown with borrowed spans, preparing headers once and sanitizing only clean streaming suffixes; preserve existing cells, wrapping and themes.
+- Keep quiet rooms free of redraws and terminal writes; batch input and resize events, wake visible timers at their own cadence, and buffer terminal output once per frame.
+
 - Recommend cause-specific recovery for missing judges, rejected keys and context refusals; mark unchanged Retry unavailable with its reason. Offer Save recovery only after a save fails, align letter keys above nine rows, and reserve accounting-only wait instructions for idle providers.
 - Repair unusable or malformed attack, rebuttal, ruling and patch answers once with explicit examples, then disclose forfeits and answer counts. Retry failed rulings with a fallback judge, retain unruled findings for Patch, and end attack steps with no work left in flight. Resume clocks exclude time spent offline.
 - Settle expired provider failures and abandoned work across contest steps; a watchdog releases stalled barriers instead of leaving the room waiting forever.

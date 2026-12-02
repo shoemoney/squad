@@ -581,6 +581,7 @@ impl App {
         }
     }
     pub fn acknowledge(&mut self, result: RequestResult) {
+        let budget_recovery = matches!(&result, RequestResult::Rejected { error, .. } if error.recovery.as_ref().is_some_and(|r|r.details["budget"]==true));
         let followup_error = if let RequestResult::Rejected { error, .. } = &result {
             Some(error.text.to_string())
         } else {
@@ -597,6 +598,17 @@ impl App {
         }
         match result {
             RequestResult::Rejected { error, .. } => {
+                if std::mem::take(&mut self.now_what.quote_pending)
+                    && let Some(action) = self.now_what.confirmation
+                {
+                    if budget_recovery {
+                        self.now_what.blocked_action = Some(action);
+                        self.now_what.confirmation = None;
+                        self.now_what.menu = None;
+                    } else {
+                        self.show_followup_recovery(action, error.text.to_string());
+                    }
+                }
                 let message = actions::notice_message(error.text.as_str());
                 if let Some(path) = &self.export_path {
                     self.export_alternative = None;
@@ -638,6 +650,35 @@ impl App {
                 self.dirty = true;
                 return;
             }
+            RequestResult::Internal(InternalResult::FollowupQuote { estimate }) => {
+                self.now_what.quote_pending = false;
+                if let Some(menu) = self.now_what.menu.as_mut() {
+                    if let Some(line) = menu
+                        .title
+                        .iter_mut()
+                        .find(|line| line.starts_with("Calculating likely"))
+                    {
+                        *line = format!(
+                            "Likely ${:.2}; at most ${:.2}. Remaining today: ${:.2}.",
+                            estimate.estimated_usd,
+                            (estimate.reserved_usd * 100.0).ceil() / 100.0,
+                            estimate.remaining_usd
+                        );
+                        menu.options[0].label = "Continue to admission".into();
+                        menu.options[0].compact_label = Some("Continue to admission".into());
+                        menu.options[0].price = Some(if estimate.reserved_usd == 0.0 {
+                            "free".into()
+                        } else {
+                            format!(
+                                "at most ${:.2}",
+                                (estimate.reserved_usd * 100.0).ceil() / 100.0
+                            )
+                        });
+                        menu.unavailable.remove(&0);
+                        menu.hint = "Enter: continue to admission · q/Esc: back to the result · Ctrl+C: exit Squad".into();
+                    }
+                }
+            }
             RequestResult::Internal(InternalResult::Text { text }) => {
                 if self.export_inflight {
                     self.export_path = None;
@@ -664,7 +705,12 @@ impl App {
             self.now_what
                 .unavailable_actions
                 .insert(action, message.clone());
-            self.show_followup_recovery(action, message);
+            if budget_recovery {
+                self.now_what.blocked_action = Some(action);
+                self.now_what.menu = None;
+            } else {
+                self.show_followup_recovery(action, message);
+            }
             let _ = self.persist_plan_chains();
         }
         self.export_inflight = false;
@@ -1266,7 +1312,7 @@ impl App {
             }
             self.help = Some(help);
         }
-        if self.tips_enabled && self.tip_epoch != now.as_secs() / 8 {
+        if self.tips_visible() && self.tip_epoch != now.as_secs() / 8 {
             self.tip_epoch = now.as_secs() / 8;
             self.dirty = true;
         }
@@ -1291,7 +1337,7 @@ impl App {
                 .provider_wait_hint(squad_protocol::DateTime::from(std::time::SystemTime::now()))
                 .map(|_| Duration::from_secs(self.now().as_secs() + 1)),
             self.session.transcript.batch_deadline,
-            self.tips_enabled
+            self.tips_visible()
                 .then(|| Duration::from_secs((self.tip_epoch + 1) * 8)),
             self.terminal_replies
                 .deadline()
@@ -1300,6 +1346,19 @@ impl App {
         .into_iter()
         .flatten()
         .min()
+    }
+    /// The rotating tip belongs to the empty transcript's welcome panel. Keep
+    /// its eight-second cadence only while that panel can actually show it.
+    fn tips_visible(&self) -> bool {
+        self.tips_enabled
+            && self.guided_menus_enabled()
+            && self.viewport_size.width >= crate::layout::MIN_WIDTH
+            && self.viewport_size.height >= crate::layout::MIN_HEIGHT
+            && self.composed.transcript.is_empty()
+            && self.guided.screen.is_none()
+            && self.input.text().is_empty()
+            && !self.completion_open
+            && !self.search_open
     }
     /// Select a source-backed claim marker in the latest Trace projection.
     pub fn select_trace_claim(&mut self, marker: &str) -> bool {
@@ -1991,6 +2050,12 @@ impl App {
                     ) =>
                     {
                         self.focus_input = !self.focus_input;
+                        if !self.focus_input
+                            && self.msg_focus.is_none()
+                            && !self.selectable_records().is_empty()
+                        {
+                            self.navigate_messages(-1);
+                        }
                         self.dirty = true;
                         return;
                     }
@@ -2204,7 +2269,10 @@ impl App {
     pub fn fx_context(&self, protected: Vec<ratatui::layout::Rect>) -> FxContext {
         FxContext {
             protected,
-            streams: self.session.transcript.streaming(),
+            // The transcript's streaming caret and comet tail are static
+            // between deltas (Bubble::apply's Streaming branch ignores time).
+            // Feed/batch changes already dirty the app; a held stream must not
+            // arm a continuous animation timer. Finite cue effects still do.
             pending_pick: self.session.pick.is_some(),
             ..FxContext::default()
         }

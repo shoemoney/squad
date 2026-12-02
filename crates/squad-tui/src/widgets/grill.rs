@@ -167,7 +167,15 @@ pub fn render(view: &GrillView, area: Rect, buf: &mut Buffer, palette: &Palette)
         let r = p.text(
             &format!(
                 "{} ▸ grills ▸ {} · {}",
-                turn.griller, view.leader, turn.status
+                turn.griller,
+                view.leader,
+                if matches!(view.state.as_str(), "COMPLETE" | "STOPPED" | "FAILED")
+                    && turn.status == "awaiting answer"
+                {
+                    "ended without an answer"
+                } else {
+                    &turn.status
+                }
             ),
             Style::default().fg(palette.member(&turn.griller, i)),
         );

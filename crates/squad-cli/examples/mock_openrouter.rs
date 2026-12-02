@@ -42,6 +42,8 @@ fn list_cli_names_every_scenario() {
         scenario_list().lines().collect::<Vec<_>>(),
         [
             "happy",
+            "patch-champion-429",
+            "patch-all-429",
             "attack-degraded",
             "attack-unusable",
             "attack-single",

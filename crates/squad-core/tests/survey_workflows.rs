@@ -567,11 +567,11 @@ async fn daily_max_refuses_survey_before_any_provider_call() {
     };
     let text = error.text.as_str();
     assert!(
-        text.starts_with("Daily max of $") && text.contains(" reached. Raise SQUAD_DAILY_MAX_USD or wait until tomorrow. (Spent $0.000000 today; this request needs up to $"),
+        text.starts_with("This step may cost up to $") && text.contains("is left of today's $"),
         "{text}"
     );
     assert!(
-        text.contains("today; this request needs up to $") && text.contains("reserved"),
+        text.contains("limit") && text.contains("SQUAD_DAILY_MAX_USD"),
         "{text}"
     );
     assert!(f.fake.captured_bodies().await.is_empty());

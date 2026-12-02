@@ -1,0 +1,53 @@
+window_ms=41610.522..47610.522 cpu_us=599588 nonzero_cpu_samples=3002
+SELF
+28.65% write
+10.77% semaphore_wait_trap
+9.31% kevent
+6.16% __psynch_cvwait
+4.04% <unicode_segmentation::grapheme::Graphemes as core::iter::traits::iterator::Iterator>::next
+3.01% <&ratatui_core::text::span::Span as ratatui_core::widgets::widget::Widget>::render
+1.55% squad_tui::markdown::wrap_lines_policy
+1.18% __fcntl
+1.13% _platform_memmove
+1.01% <ratatui_core::buffer::diff::BufferDiff as core::iter::traits::iterator::Iterator>::next
+1.00% pthread_mutex_lock
+0.92% libsystem_malloc.dylib:0x3acf8
+0.90% core::slice::memchr::memrchr_aligned
+0.86% semaphore_signal_trap
+0.81% fsync
+0.75% <ratatui_crossterm::CrosstermBackend<squad_tui::terminal::TerminalOutput> as ratatui_core::backend::Backend>::draw::<core::iter::adapters::inspect::Inspect<ratatui_core::buffer::diff::BufferDiff, <ratatui_core::terminal::Terminal<ratatui_crossterm::CrosstermBackend<squad_tui::terminal::TerminalOutput>>>::flush::{closure#0}>>
+0.71% <ratatui_core::buffer::cell::Cell>::set_symbol
+0.70% <std::hash::random::RandomState as core::hash::BuildHasher>::hash_one::<&ratatui_core::style::color::Color>
+0.69% <unicode_segmentation::grapheme::GraphemeCursor>::grapheme_category
+0.69% __open
+0.67% pwrite
+0.67% <ratatui_core::buffer::buffer::Buffer>::index_of
+0.66% <hashbrown::map::HashMap<ratatui_core::style::color::Color, ratatui_core::style::color::Color, std::hash::random::RandomState>>::rustc_entry
+0.65% <core::iter::adapters::flatten::FlatMap<alloc::vec::into_iter::IntoIter<ratatui_core::layout::rect::Rect>, alloc::vec::Vec<ratatui_core::layout::rect::Rect>, squad_tui::ui::subtract_graphics::{closure#0}> as core::iter::traits::iterator::Iterator>::next
+0.55% <core::fmt::Formatter>::pad_integral
+INCLUSIVE
+64.86% std::rt::lang_start::<std::process::ExitCode>::{closure#0}
+64.86% squad::main
+64.86% std::rt::lang_start_internal
+64.86% squad::run
+64.86% start
+64.86% main
+64.86% std::sys::backtrace::__rust_begin_short_backtrace::<fn() -> std::process::ExitCode, std::process::ExitCode>
+63.38% <tokio::runtime::runtime::Runtime>::block_on::<squad::run::{closure#33}>
+63.38% <tokio::runtime::park::CachedParkThread>::block_on::<core::pin::Pin<alloc::boxed::Box<squad::run::{closure#33}>>>
+63.38% tokio::runtime::context::runtime::enter_runtime::<<tokio::runtime::scheduler::multi_thread::MultiThread>::block_on<core::pin::Pin<alloc::boxed::Box<squad::run::{closure#33}>>>::{closure#0}, core::result::Result<u8, squad::CliFailure>>
+59.94% <core::pin::Pin<alloc::boxed::Box<squad::run::{closure#33}>> as core::future::future::Future>::poll
+59.94% <squad_cli::adapter::Runtime>::interactive_started::{closure#0}
+59.94% squad_tui::room_adapter::run_started_navigable::{closure#0}
+35.90% <ratatui_core::terminal::Terminal<ratatui_crossterm::CrosstermBackend<squad_tui::terminal::TerminalOutput>>>::apply_buffer_with_cursor
+35.14% _pthread_start
+35.14% <std::sys::thread::unix::Thread>::new::thread_start
+28.65% <alloc::io::buffered::bufwriter::BufWriter<std::io::stdio::StdoutRaw>>::flush_buf
+28.65% write
+25.39% <ratatui_crossterm::CrosstermBackend<squad_tui::terminal::TerminalOutput> as ratatui_core::backend::Backend>::draw::<core::iter::adapters::inspect::Inspect<ratatui_core::buffer::diff::BufferDiff, <ratatui_core::terminal::Terminal<ratatui_crossterm::CrosstermBackend<squad_tui::terminal::TerminalOutput>>>::flush::{closure#0}>>
+23.67% core::fmt::write
+23.34% squad_tui::ui::render
+23.29% squad_tui::ui::render_with_waits
+21.35% <squad_tui::terminal::TerminalOutput as core::io::write::Write>::write_all
+21.33% <crossterm::command::write_command_ansi::Adapter<&mut squad_tui::terminal::TerminalOutput> as core::fmt::Write>::write_str
+20.93% <squad_tui::terminal::TerminalOutput as core::io::write::Write>::write

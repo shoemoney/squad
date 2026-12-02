@@ -671,6 +671,18 @@ fn compact_report_hides_diagnostics_but_preserves_answer() {
         squad_tui::widgets::contest_status::compact_report(&path),
         path
     );
+    let saved = format!("Saved report: /tmp/sessions/{stable_id}/exports/queue-prd.md");
+    assert_eq!(
+        squad_tui::widgets::contest_status::compact_report(&saved),
+        saved
+    );
+    let display = squad_tui::widgets::contest_status::compact_report_for_width(&saved, 60);
+    assert!(
+        unicode_width::UnicodeWidthStr::width(display.as_str()) <= 60,
+        "{display}"
+    );
+    assert!(display.ends_with("queue-prd.md"), "{display}");
+    assert!(!display.contains(stable_id), "{display}");
     let census = squad_tui::widgets::contest_status::compact_report(
         "Findings\nChao1 provenance: raw counts\nDiscovery curve\nPass 1: one finding",
     );
@@ -1472,7 +1484,7 @@ async fn footer_uses_the_running_attempts_published_limits_and_retry_status() {
         );
         a.session.restore(room.state().await);
         let hint = a.session.provider_wait_hint(chrono_now()).unwrap();
-        assert!(hint.contains("Retrying the model") && hint.contains("/stop cancels"));
+        assert!(hint.contains("Retrying openai") && hint.contains("/stop cancels"));
         assert!(hint.chars().count() <= 80);
         assert!(!hint.contains(retry));
     }
@@ -1636,7 +1648,7 @@ fn presence_only_work_retains_scoped_clock_and_execution_activity() {
         session
             .provider_wait_hint(now)
             .unwrap()
-            .starts_with("model: this attempt 0:08")
+            .starts_with("openai: this attempt 0:08")
     );
     session.snapshot.participants[0].status = PresenceStatus::Idle;
     assert!(!session.execution_in_flight());

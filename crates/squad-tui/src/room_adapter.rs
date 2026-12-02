@@ -212,8 +212,8 @@ pub async fn run(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let mut guard = crate::terminal::TerminalGuard::enter()?;
     guard.detect_background();
-    let terminal = ratatui::Terminal::new(ratatui::backend::CrosstermBackend::new(
-        crate::terminal::TerminalOutput,
+    let terminal = ratatui::Terminal::new(crate::terminal::FrameBackend::new(
+        crate::terminal::TerminalOutput::default(),
     ))?;
     run_started(config, room, guard, terminal, None).await
 }
@@ -334,7 +334,9 @@ pub async fn run_started_navigable(
                 )));
                 break;
             }
-            match crossterm::event::poll(Duration::from_millis(30)) {
+            // Poll returns immediately for input; the timeout only bounds idle
+            // shutdown detection. Stay below the 500ms reader handoff budget.
+            match crossterm::event::poll(Duration::from_millis(250)) {
                 Ok(true) => {
                     if reader_stop.load(Ordering::Relaxed) {
                         break;

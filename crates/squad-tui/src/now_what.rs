@@ -100,12 +100,14 @@ pub struct NowWhat {
     pub overrides: Option<crate::followup_recovery::Overrides>,
     pub unavailable_actions: BTreeMap<Action, String>,
     pub menu: Option<Menu<Action>>,
+    pub resume_reminder: Option<(ContestId, String)>,
     pub result: Option<ResultPlan>,
     pub seen: BTreeSet<(ContestId, u64)>,
     pub saved: BTreeMap<ContestId, SavedResult>,
     pub lineage: Option<(ResultPlan, Action)>,
     pub pending_request: Option<Request>,
     pub confirmation: Option<Action>,
+    pub quote_pending: bool,
     pub saving: bool,
     pub reading: bool,
     pub read_scroll: u16,
@@ -212,6 +214,17 @@ fn price_for_targets(
     }
 }
 fn result_price_preview(app: &App, result: &ResultPlan, action: Action) -> String {
+    if matches!(
+        action,
+        Action::BlowUp | Action::Nancy | Action::Prd | Action::Forge
+    ) {
+        return if app.free_room() {
+            "free"
+        } else {
+            "quote at start"
+        }
+        .into();
+    }
     if let Ok((source, content)) = app.followup_preview(result, action) {
         price_for_targets(
             app,
@@ -514,7 +527,7 @@ impl App {
             .join("\n\n");
         self.now_what.pending_reply = None;
         let id: ContestId = message.to_string().parse().expect("same UUID");
-        let status = if text.is_empty() {
+        let status = if !work.values().all(|s| *s == WorkStatus::Completed) {
             if work.values().all(|s| *s == WorkStatus::Cancelled) {
                 LifecycleStatus::Cancelled
             } else {
@@ -534,6 +547,9 @@ impl App {
         result.can_save = !text.is_empty();
         self.now_what.result = Some(result);
         if text.is_empty() {
+            if let Err(error) = self.persist_plan_chains() {
+                self.notice = Some(error);
+            }
             self.rebuild_now_what();
             return None;
         }
@@ -682,6 +698,15 @@ impl App {
     /// Restore a persisted menu only after receiving the authoritative room snapshot.
     /// Explicitly opening a historical saved plan still uses rebuild_now_what.
     pub fn restore_now_what(&mut self) {
+        // A reply result uses its submitted message identity, not the prior contest.
+        // Keep save work queued for the normal event loop after restoring its menu.
+        if self.now_what.pending_reply.is_some()
+            && !self.session.active_contest()
+            && self.prepare_reply_result().is_some()
+        {
+            self.now_what.saving = false;
+            self.now_what.retry_save_requested = true;
+        }
         if self.now_what.lineage.is_none()
             && !self.session.active_contest()
             && self
@@ -690,6 +715,26 @@ impl App {
                 .as_ref()
                 .is_some_and(|result| self.result_matches_latest_user(result.id))
         {
+            let result = self.now_what.result.as_ref().expect("restored result");
+            self.now_what.resume_reminder = Some((
+                result.id,
+                format!(
+                    "Resumed: {} {}",
+                    result.action.map_or("Step", |a| match a {
+                        Action::Patch => "Patch",
+                        Action::Ask => "Champion reply",
+                        _ => "Step",
+                    }),
+                    if matches!(
+                        result.status,
+                        LifecycleStatus::Failed | LifecycleStatus::Cancelled
+                    ) {
+                        "failed; your saved plan is kept."
+                    } else {
+                        "finished; choose the next step."
+                    }
+                ),
+            ));
             self.rebuild_now_what();
         } else {
             self.now_what.menu = None;
@@ -856,6 +901,11 @@ impl App {
             headline
         };
         let mut title = vec![headline];
+        if let Some((id, reminder)) = &self.now_what.resume_reminder
+            && *id == result.id
+        {
+            title.insert(0, reminder.clone());
+        }
         if let Some(finished) =
             self.session
                 .contests
@@ -1283,6 +1333,12 @@ impl App {
             return;
         }
 
+        if matches!(action, Action::Back | Action::Leave) {
+            self.now_what.quote_pending = false;
+            if matches!(self.pending, Some(Request::FollowupQuote { .. })) {
+                self.pending = None;
+            }
+        }
         if action == Action::Back {
             self.now_what.blocked_action = None;
             self.now_what.overrides = None;
@@ -1384,6 +1440,11 @@ impl App {
                 return;
             }
         }
+        if self.now_what.quote_pending && self.now_what.confirmation == Some(action) {
+            self.notice = Some("Calculating likely and maximum cost. Choose Back to cancel, or wait for the quote.".into());
+            self.dirty = true;
+            return;
+        }
         if (!self.free_room() || action != Action::Rematch)
             && self.now_what.confirmation != Some(action)
         {
@@ -1392,6 +1453,18 @@ impl App {
                 |r| result_price_preview(self, r, action),
             );
             self.now_what.confirmation = Some(action);
+            if matches!(
+                action,
+                Action::BlowUp | Action::Nancy | Action::Prd | Action::Forge
+            ) && let Some(result) = &self.now_what.result
+                && let Ok((source, _)) = self.followup_preview(result, action)
+            {
+                self.pending = Some(Request::FollowupQuote {
+                    request_id: EventId::new(),
+                    source,
+                });
+                self.now_what.quote_pending = true;
+            }
             self.now_what.menu = Some(Menu::new(
                 vec![
                     self.now_what
@@ -1463,7 +1536,7 @@ impl App {
                                 })
                         })
                         .unwrap_or_else(|| "Using: the same prompt and models".into()),
-                    format!("Follow-up worst case: {estimate}"),
+                    if self.now_what.quote_pending { "Calculating likely and maximum cost…".into() } else { format!("Follow-up worst case: {estimate}") },
                     "Normal budget admission still applies.".into(),
                 ],
                 vec![
@@ -1483,6 +1556,17 @@ impl App {
                     .into();
             self.now_what.menu.as_mut().unwrap().options[0].compact_label =
                 Some("Continue to admission".into());
+            if self.now_what.quote_pending {
+                let menu = self.now_what.menu.as_mut().unwrap();
+                menu.options[0].label = "Calculating price".into();
+                menu.options[0].compact_label = Some("Calculating price".into());
+                menu.unavailable.insert(
+                    0,
+                    "Wait for the price quote, or choose Back to keep your result.".into(),
+                );
+                menu.hint =
+                    "Calculating price · q/Esc: back to the result · Ctrl+C: exit Squad".into();
+            }
             self.dirty = true;
             return;
         }

@@ -1,0 +1,29 @@
+warning: `package.homepage` is redundant with `package.repository`
+  --> crates/squad-cli/Cargo.toml:10:12
+   |
+ 7 | repository.workspace = true
+   | ----------
+...
+10 | homepage = "https://github.com/shoemoney/squad"
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `squad-cli` (manifest) generated 1 warning
+   Compiling squad-tui v0.8.0 (/Users/shoemoney/.t3/worktrees/Squad/perf-v0.8.0-event-loop-b4045c63d0c94936/crates/squad-tui)
+    Finished `release` profile [optimized] target(s) in 3.63s
+     Running tests/frame_scheduling.rs (/Users/shoemoney/squad-targets/perf-event-loop/release/build/squad-tui/eb4fc7ab41273418/out/frame_scheduling-eb4fc7ab41273418)
+
+running 9 tests
+test fixture_room_resize_finishes_within_33ms ... ignored, 33ms release-only resize budget; run with --release --ignored --nocapture
+test a_static_pick_does_not_arm_a_periodic_timer ... ok
+test hidden_tips_do_not_schedule_or_dirty_a_frame ... ok
+test held_stream_caret_is_identical_without_an_animation_timer ... ok
+test queued_backend_preserves_every_ansi_byte_and_flushes_once_through_resize ... ok
+test queued_resizes_paint_once ... ok
+test one_key_and_a_queued_input_burst_each_paint_once ... ok
+test presence_heartbeats_update_state_without_painting_but_queue_changes_paint ... ok
+test quiet_room_neither_draws_nor_writes_across_maintenance_and_tip_deadlines ... ok
+
+test result: ok. 8 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 10.01s
+

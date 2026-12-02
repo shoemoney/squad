@@ -2,6 +2,7 @@
 pub mod accounting;
 pub mod authorization;
 pub mod bounds;
+mod budget_recovery;
 pub mod cases;
 pub mod census;
 pub mod clear;
@@ -10,6 +11,7 @@ pub(crate) mod crosscheck;
 pub mod debates;
 pub mod ephemeral;
 pub mod executor;
+pub(crate) mod failover;
 mod followups;
 pub(crate) mod fresh;
 pub mod grill;
@@ -257,7 +259,38 @@ impl Router {
             );
         let human = owner.is_none();
         let original_id = request_id(&request);
-        let mut outcome = self.process_request(request, owner)?;
+        let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+        let baseline = self.engine_config.as_ref().map_or(self.daily_max, |c| {
+            squad_store::accounting::reported_micros(c.budget.daily_max_usd)
+                .unwrap_or(self.daily_max)
+        });
+        self.daily_max = self
+            .store
+            .call(move |db| squad_store::accounting::effective_daily_max(db, &day, baseline))?;
+        let followup = match &request {
+            Request::FollowupStart { source, .. } => Some(source.clone()),
+            _ => None,
+        };
+        let mut outcome = match self.process_request(request, owner) {
+            Ok(outcome) => outcome,
+            Err(error)
+                if followup.is_some()
+                    && error.domain_code() == Some(ErrorCode::DAILY_MAX_REACHED) =>
+            {
+                CommitOutcome {
+                    result: rejected(original_id, error),
+                    events: vec![],
+                    duplicate: false,
+                }
+            }
+            Err(error) => return Err(error),
+        };
+        if let Some(source) = followup
+            && let RequestResult::Rejected { error, .. } = &mut outcome.result
+            && error.code == ErrorCode::DAILY_MAX_REACHED
+        {
+            *error = self.followup_budget_recovery(original_id, source, error.clone())?;
+        }
         if human
             && !outcome.duplicate
             && let Some(scope) = &mut self.engine_scope
@@ -505,6 +538,80 @@ impl Router {
             return Ok(CommitOutcome {
                 result: RequestResult::Internal(InternalResult::Text { text }),
                 events: Vec::new(),
+                duplicate: false,
+            });
+        }
+        if let Request::RaiseDailyLimit {
+            request_id,
+            limit_micros,
+        } = &request
+        {
+            let id = *request_id;
+            let limit = *limit_micros;
+            if limit <= self.daily_max {
+                return Err(StoreError::Domain(
+                    ErrorCode::INVALID_COMMAND,
+                    "Choose a higher daily limit, or go back",
+                ));
+            }
+            let outcome = self.store.commit(id, "me".into(), squad_store::commit::digest(&request)?, move |tx, group| {
+                let day = group.accepted_at.with_timezone(&chrono::Local).format("%Y-%m-%d").to_string();
+                group.push(tx, envelope(id, Actor::System, vec![Recipient::Me], EnvelopePayload::SystemNotice(SystemNotice { code: Text::new(format!("DAILY_LIMIT_OVERRIDE:{day}:{limit}")).map_err(|_|StoreError::Unavailable)?, text: Text::new(format!("Today's limit is now ${:.2}. Choose the step again to continue, or go back.", limit as f64 / 1e6)).map_err(|_|StoreError::Unavailable)?, work_id:None, debate_id:None, case_id:None, contest_id:None })))?;
+                group.push(tx, envelope(id, Actor::System, vec![Recipient::Me], EnvelopePayload::BudgetState(squad_store::accounting::budget(tx, &day, limit)?)))?;
+                Ok(group.accepted(id))
+            })?;
+            self.daily_max = limit;
+            return Ok(outcome);
+        }
+        if let Request::FollowupQuote { request_id, source } = &request {
+            let request_id = *request_id;
+            let source = source.clone();
+            let roster = self.roster.clone();
+            let bindings = self.bindings.clone();
+            let config = self.engine_config.clone();
+            let max = self.daily_max;
+            let estimate = self.store.call(move |db| {
+                let tx = db.transaction()?;
+                let resolved = followups::resolve(&tx, request_id, source, &roster)?;
+                let parsed = resolved.parsed.ok_or(StoreError::Unavailable)?;
+                let kind = new_mode_parsed_kind(&parsed).ok_or(StoreError::Domain(
+                    ErrorCode::INVALID_COMMAND,
+                    "Quote available at admission for this action",
+                ))?;
+                let mut group = squad_store::commit::CommitGroup::speculative(&tx)?;
+                let result = new_mode_prepare(
+                    kind,
+                    &tx,
+                    &mut group,
+                    request_id,
+                    &resolved.input,
+                    &parsed,
+                    &NewModeAdmission {
+                        bindings: &bindings,
+                        config: config.as_ref(),
+                        daily_max: i64::MAX,
+                        confirmation_threshold: -1.0,
+                        preconfirmed: false,
+                    },
+                )?;
+                let RequestResult::PendingConfirmation {
+                    preflight: PendingPreflight::Contest(plan),
+                    ..
+                } = result
+                else {
+                    return Err(StoreError::Unavailable);
+                };
+                let mut estimate = plan.estimate;
+                let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+                let spend = squad_store::accounting::daily(&tx, &day)?;
+                estimate.remaining_usd =
+                    (max - spend.spent_micros - spend.reserved_micros).max(0) as f64 / 1e6;
+                tx.rollback()?;
+                Ok(estimate)
+            })?;
+            return Ok(CommitOutcome {
+                result: RequestResult::Internal(InternalResult::FollowupQuote { estimate }),
+                events: vec![],
                 duplicate: false,
             });
         }
@@ -1262,7 +1369,9 @@ pub fn request_id(request: &Request) -> EventId {
             .to_string()
             .parse()
             .expect("same UUID version"),
-        Request::FollowupStart { request_id, .. }
+        Request::RaiseDailyLimit { request_id, .. }
+        | Request::FollowupQuote { request_id, .. }
+        | Request::FollowupStart { request_id, .. }
         | Request::QuestionConfirm { request_id, .. }
         | Request::QuestionCancel { request_id, .. }
         | Request::Stop { request_id, .. }

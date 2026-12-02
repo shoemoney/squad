@@ -15,6 +15,14 @@ pub enum OpenMode {
 #[allow(clippy::large_enum_variant)]
 pub enum Request {
     /// Engine-loaded canonical result parts. Human command byte limits are unchanged.
+    RaiseDailyLimit {
+        request_id: EventId,
+        limit_micros: i64,
+    },
+    FollowupQuote {
+        request_id: EventId,
+        source: SavedFollowup,
+    },
     FollowupStart {
         request_id: EventId,
         source: SavedFollowup,
@@ -288,6 +296,9 @@ pub enum InternalRequest {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all_fields = "camelCase")]
 pub enum InternalResult {
+    FollowupQuote {
+        estimate: DebateEstimate,
+    },
     Claimed(ExecutionGrant),
     Started(ExecutionGrant),
     LeaseRenewed {

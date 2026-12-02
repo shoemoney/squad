@@ -1,0 +1,278 @@
+   Compiling mio v1.2.5
+   Compiling tokio v1.54.1
+   Compiling signal-hook-mio v0.2.5
+   Compiling crossterm v0.29.0
+   Compiling ratatui-crossterm v0.1.2
+   Compiling ratatui v0.30.2
+   Compiling tokio-util v0.7.20
+   Compiling tokio-rustls v0.26.6
+   Compiling tower v0.5.3
+   Compiling deadpool v0.12.3
+   Compiling squad-test-support v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-test-support)
+   Compiling tower-http v0.6.11
+   Compiling h2 v0.4.21
+   Compiling squad-protocol v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-protocol)
+   Compiling hyper v1.13.0
+   Compiling hyper-util v0.1.21
+   Compiling hyper-rustls v0.27.10
+   Compiling wiremock v0.6.5
+   Compiling reqwest v0.12.28
+   Compiling squad-store v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-store)
+   Compiling squad-agents v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-agents)
+   Compiling squad-core v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-core)
+   Compiling squad-tui v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 35.21s
+     Running tests/agents_accounting.rs (/data/cache/targets/v080-rc1/debug/deps/agents_accounting-efc27bf321e5b1f9)
+
+running 6 tests
+test missing_plan_reservation_rejects_dispatch_without_leaving_running_work ... ok
+test wrong_epoch_invalid_cost_and_missing_start_cannot_mutate_ledger ... ok
+test canonical_plan_reservation_splits_per_attempt_and_unknown_calls_survive_plan_release ... ok
+test cancelled_receipt_reconciles_after_clear_without_restarting_provider_work ... ok
+test local_day_rollover_shared_totals_and_raised_limit_use_the_configured_message ... ok
+test atomic_pending_to_actual_and_corrections_are_idempotent_after_cancel_and_clear ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.74s
+
+     Running tests/contest_reservations.rs (/data/cache/targets/v080-rc1/debug/deps/contest_reservations-201e1cd0228f4b70)
+
+running 8 tests
+test probe_reservations_cover_every_role_split ... ok
+test run08_prices_admit_blow_it_up_under_six_dollars_or_explain_remaining_budget ... ok
+test grill_no_longer_refused_for_context_with_the_full_roster ... ok
+test five_live_style_flagships_admit_with_search_off_and_worst_text_tiers ... ok
+test no_started_request_exceeds_its_frozen_bound_or_attempt_share ... ok
+test growing_the_plan_between_passes_requires_a_revised_preflight ... ok
+test default_roster_contests_reserve_from_step_bounds_not_context_windows ... ok
+test small_contests_fit_the_default_daily_cap ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.23s
+
+     Running tests/grill_workflows.rs (/data/cache/targets/v080-rc1/debug/deps/grill_workflows-2a43c398ae971a21)
+
+running 16 tests
+test confirmation_rechecks_daily_cap_after_restart ... ok
+test generation_identity_bound_readers_and_durable_deadline_are_enforced ... ok
+test daily_refusal_before_any_grill_attempt ... ok
+test leader_exhaustion_preserves_last_plan ... ok
+test real_floor_is_limited_to_selected_participants ... ok
+test invalid_pass_is_retried_and_skipped_without_survival ... ok
+test sequential_floor_and_export ... ok
+test preflight_plan_expires_after_ten_minutes ... ok
+test question_first_pick_reuses_ordinary_answers ... ok
+test confirmation_cancel_and_restart_without_duplicate_calls ... ok
+test cancellation_and_expiry_do_not_call_provider ... ok
+test voluntary_pass_finishes_early ... ok
+test quoted_plan_source_is_frozen_and_clear_removes_all_floor_records ... ok
+test expired_attempts_retry_then_record_timeout_without_late_acceptance ... ok
+test stop_fences_inflight_floor_and_releases_hold ... ok
+test restart_preserves_accepted_turns_and_frozen_prompts ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.20s
+
+     Running tests/probe_workflows.rs (/data/cache/targets/v080-rc1/debug/deps/probe_workflows-3c8c89ea484399ca)
+
+running 15 tests
+test blind_redaction_uses_unicode_boundaries_and_longest_phrases ... ok
+test report_prompt_demands_verbatim_measurements_outcomes_and_matrix ... ok
+test blind_tokens_cover_short_model_families_and_complete_providers ... ok
+test real_scoped_readers_reject_guessed_work_and_alternate_contexts ... ok
+test daily_max_refuses_before_dispatch ... ok
+test odd_roster_sits_out_last_member ... ok
+test distinguishing_tree_and_unexpected_branch_export_without_truth_declaration ... ok
+test one_shot_room_runs_every_probe_step_to_the_report ... ok
+test six_members_ten_calls_and_locked_visibility ... ok
+test ordinary_private_history_never_enters_any_probe_stage ... ok
+test member_failure_is_skipped_and_insufficient_evidence_terminates ... ok
+test preflight_confirmation_cancel_and_expiry_never_dispatch_early ... ok
+test report_repair_and_exhaustion_preserve_locked_matrix ... ok
+test stop_fences_late_results_and_clear_removes_probe_records ... ok
+test restart_at_assignment_artifact_and_both_barriers_keeps_accepted_calls ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.00s
+
+     Running tests/survey_workflows.rs (/data/cache/targets/v080-rc1/debug/deps/survey_workflows-afd4d2756d6843cf)
+
+running 16 tests
+2026-12-02T09:00:37.306972Z  INFO squad_core::router::recovery: Room recovery committed epoch=1 interrupted=0 eligible=0
+2026-12-02T09:00:37.313609Z  INFO squad_core::router::recovery: Room recovery committed epoch=1 interrupted=0 eligible=0
+2026-12-02T09:00:37.335477Z  INFO squad_core::router::recovery: Room recovery committed epoch=1 interrupted=0 eligible=0
+2026-12-02T09:00:37.339462Z  INFO squad_core::router::recovery: Room recovery committed epoch=1 interrupted=0 eligible=0
+2026-12-02T09:00:37.341103Z  INFO squad_core::router::recovery: Room recovery committed epoch=1 interrupted=0 eligible=0
+2026-12-02T09:00:37.347225Z  INFO squad_core::router::recovery: Room recovery committed epoch=1 interrupted=0 eligible=0
+2026-12-02T09:00:37.347929Z  INFO squad_core::router::recovery: Room recovery committed epoch=1 interrupted=0 eligible=0
+2026-12-02T09:00:37.351714Z  INFO squad_core::router::recovery: Room recovery committed epoch=1 interrupted=0 eligible=0
+2026-12-02T09:00:37.352341Z  INFO squad_core::router::recovery: Room recovery committed epoch=1 interrupted=0 eligible=0
+2026-12-02T09:00:37.352895Z  INFO squad_core::router::recovery: Room recovery committed epoch=1 interrupted=0 eligible=0
+2026-12-02T09:00:37.360325Z  INFO squad_core::router::recovery: Room recovery committed epoch=1 interrupted=0 eligible=0
+2026-12-02T09:00:37.362640Z  INFO wiremock::mock_server::hyper: Mock server shutting down
+test daily_max_refuses_survey_before_any_provider_call ... ok
+2026-12-02T09:00:37.376905Z  INFO squad_core::router::recovery: Room recovery committed epoch=1 interrupted=0 eligible=0
+2026-12-02T09:00:37.466160Z  INFO squad_core::router::recovery: Room recovery committed epoch=1 interrupted=0 eligible=0
+2026-12-02T09:00:37.840541Z  INFO wiremock::mock_server::hyper: Mock server shutting down
+test stop_fences_all_survey_work_and_clear_removes_mode_records ... ok
+2026-12-02T09:00:39.050589Z  INFO wiremock::mock_server::hyper: Mock server shutting down
+test parser_authorized_single_member_survey_uses_adjusted_counts ... ok
+2026-12-02T09:00:39.557802Z  INFO wiremock::mock_server::hyper: Mock server shutting down
+test empty_claims_skip_ballots_and_release_unused_reservations ... ok
+2026-12-02T09:00:39.789894Z ERROR squad_core::router: Contest engine failed to advance error=Storage operation failed: the database rejected inconsistent data. Keep your draft, reopen the session and retry; report this error if it repeats. [store: /tmp/.tmpSHNv2J/data/squad.db]
+2026-12-02T09:00:40.145795Z  INFO squad_core::router::recovery: Room recovery committed epoch=1 interrupted=0 eligible=0
+2026-12-02T09:00:40.420275Z  INFO squad_core::router::recovery: Room recovery committed epoch=1 interrupted=0 eligible=0
+2026-12-02T09:00:40.591263Z  INFO squad_core::router::recovery: Room recovery committed epoch=1 interrupted=0 eligible=0
+2026-12-02T09:00:40.667199Z  INFO wiremock::mock_server::hyper: Mock server shutting down
+test expired_preflight_releases_the_active_claim_on_restart_without_dispatch ... ok
+2026-12-02T09:00:40.871824Z  INFO squad_core::router::recovery: Room recovery committed epoch=1 interrupted=0 eligible=0
+2026-12-02T09:00:41.136270Z  INFO wiremock::mock_server::hyper: Mock server shutting down
+test question_first_survey_runs_real_engine_and_private_fanouts ... ok
+2026-12-02T09:00:41.254342Z  INFO wiremock::mock_server::hyper: Mock server shutting down
+test survey_preflight_survives_restart_and_confirmation_dispatches_once ... ok
+2026-12-02T09:00:41.316306Z  INFO squad_core::router::recovery: Room recovery committed epoch=1 interrupted=0 eligible=0
+2026-12-02T09:00:41.397728Z  INFO wiremock::mock_server::hyper: Mock server shutting down
+2026-12-02T09:00:41.401139Z  INFO wiremock::mock_server::hyper: Mock server shutting down
+2026-12-02T09:00:41.455508Z  INFO wiremock::mock_server::hyper: Mock server shutting down
+test failed_member_remains_missing_and_never_becomes_unsure_or_a_switch ... ok
+2026-12-02T09:00:41.845678Z  INFO squad_core::router::recovery: Room recovery committed epoch=1 interrupted=0 eligible=0
+2026-12-02T09:00:41.902541Z  INFO wiremock::mock_server::hyper: Mock server shutting down
+test real_step_readers_reject_guessed_foreign_and_prior_context_access ... ok
+2026-12-02T09:00:42.015389Z  INFO squad_core::router::recovery: Room recovery committed epoch=1 interrupted=0 eligible=0
+2026-12-02T09:00:42.077821Z  INFO wiremock::mock_server::hyper: Mock server shutting down
+2026-12-02T09:00:42.099777Z  INFO squad_core::router::recovery: Room recovery committed epoch=1 interrupted=0 eligible=6
+2026-12-02T09:00:42.181136Z  INFO wiremock::mock_server::hyper: Mock server shutting down
+test reuse_freezes_only_latest_question_without_replacement_answers_and_exports ... ok
+2026-12-02T09:00:42.346454Z  INFO squad_core::router::recovery: Room recovery committed epoch=1 interrupted=0 eligible=1
+2026-12-02T09:00:42.436246Z  INFO squad_core::router::recovery: Room recovery committed epoch=1 interrupted=0 eligible=0
+2026-12-02T09:00:42.451750Z  INFO squad_core::router::recovery: Room recovery committed epoch=1 interrupted=0 eligible=0
+2026-12-02T09:00:42.547762Z  INFO wiremock::mock_server::hyper: Mock server shutting down
+2026-12-02T09:00:42.698770Z  INFO squad_core::router::recovery: Room recovery committed epoch=1 interrupted=0 eligible=0
+2026-12-02T09:00:42.981442Z  INFO squad_core::router::recovery: Room recovery committed epoch=1 interrupted=0 eligible=0
+2026-12-02T09:00:43.013123Z  INFO wiremock::mock_server::hyper: Mock server shutting down
+test judge_repair_succeeds_and_exhaustion_fails_without_ballot_calls ... ok
+2026-12-02T09:00:43.131676Z ERROR squad_core::router: Contest engine failed to advance error=Storage operation failed: the database rejected inconsistent data. Keep your draft, reopen the session and retry; report this error if it repeats. [store: /tmp/.tmpmgqFVG/data/squad.db]
+2026-12-02T09:00:43.164498Z  INFO squad_core::router::recovery: Room recovery committed epoch=1 interrupted=0 eligible=0
+2026-12-02T09:00:43.185256Z  INFO squad_core::router::recovery: Room recovery committed epoch=1 interrupted=0 eligible=0
+2026-12-02T09:00:43.204236Z  INFO wiremock::mock_server::hyper: Mock server shutting down
+test restart_after_assignment_reuses_sources_and_completes_each_call_once ... ok
+2026-12-02T09:00:43.470087Z  INFO wiremock::mock_server::hyper: Mock server shutting down
+2026-12-02T09:00:43.566996Z  INFO squad_core::router::recovery: Room recovery committed epoch=1 interrupted=0 eligible=0
+2026-12-02T09:00:43.588670Z  INFO wiremock::mock_server::hyper: Mock server shutting down
+2026-12-02T09:00:43.673392Z  INFO wiremock::mock_server::hyper: Mock server shutting down
+2026-12-02T09:00:43.784395Z  INFO squad_core::router::recovery: Room recovery committed epoch=1 interrupted=0 eligible=0
+2026-12-02T09:00:43.928896Z  INFO squad_core::router::recovery: Room recovery committed epoch=1 interrupted=0 eligible=0
+2026-12-02T09:00:43.992002Z  INFO squad_core::router::recovery: Room recovery committed epoch=1 interrupted=0 eligible=0
+2026-12-02T09:00:44.451179Z  INFO squad_core::router::recovery: Room recovery committed epoch=1 interrupted=0 eligible=6
+2026-12-02T09:00:44.487812Z  INFO wiremock::mock_server::hyper: Mock server shutting down
+2026-12-02T09:00:44.772880Z  INFO wiremock::mock_server::hyper: Mock server shutting down
+test recovery_mid_ballot_keeps_accepted_ballots_and_selected_sources ... ok
+2026-12-02T09:00:44.824544Z  INFO squad_core::router::recovery: Room recovery committed epoch=1 interrupted=0 eligible=0
+2026-12-02T09:00:44.965317Z  INFO squad_core::router::recovery: Room recovery committed epoch=1 interrupted=0 eligible=0
+2026-12-02T09:00:44.981743Z  INFO wiremock::mock_server::hyper: Mock server shutting down
+2026-12-02T09:00:44.982656Z  INFO wiremock::mock_server::hyper: Mock server shutting down
+2026-12-02T09:00:45.335272Z  INFO squad_core::router::recovery: Room recovery committed epoch=1 interrupted=0 eligible=0
+2026-12-02T09:00:45.338997Z  INFO squad_core::router::recovery: Room recovery committed epoch=1 interrupted=0 eligible=0
+2026-12-02T09:00:45.671234Z  INFO wiremock::mock_server::hyper: Mock server shutting down
+test stop_fences_each_typed_survey_kind_and_clear_is_foreign_key_safe ... ok
+2026-12-02T09:00:46.138717Z ERROR squad_core::router: Contest engine failed to advance error=Storage operation failed: the database rejected inconsistent data. Keep your draft, reopen the session and retry; report this error if it repeats. [store: /tmp/.tmp7RvED5/data/squad.db]
+2026-12-02T09:00:46.189033Z  INFO squad_core::router::recovery: Room recovery committed epoch=1 interrupted=0 eligible=0
+2026-12-02T09:00:46.257075Z  INFO squad_core::router::recovery: Room recovery committed epoch=1 interrupted=0 eligible=0
+2026-12-02T09:00:46.260132Z  INFO wiremock::mock_server::hyper: Mock server shutting down
+test recovery_at_artifact_barrier_assignment_and_report_commit_boundaries ... ok
+2026-12-02T09:00:46.269821Z  INFO wiremock::mock_server::hyper: Mock server shutting down
+2026-12-02T09:00:46.419448Z  INFO squad_core::router::recovery: Room recovery committed epoch=1 interrupted=0 eligible=0
+2026-12-02T09:00:47.168017Z  INFO squad_core::router::recovery: Room recovery committed epoch=1 interrupted=0 eligible=0
+2026-12-02T09:00:47.180538Z  INFO wiremock::mock_server::hyper: Mock server shutting down
+2026-12-02T09:00:47.330639Z  INFO squad_core::router::recovery: Room recovery committed epoch=1 interrupted=0 eligible=0
+2026-12-02T09:00:48.100687Z  INFO squad_core::router::recovery: Room recovery committed epoch=1 interrupted=0 eligible=0
+2026-12-02T09:00:48.113490Z  INFO wiremock::mock_server::hyper: Mock server shutting down
+2026-12-02T09:00:48.264783Z  INFO squad_core::router::recovery: Room recovery committed epoch=1 interrupted=0 eligible=0
+2026-12-02T09:00:49.042404Z  INFO squad_core::router::recovery: Room recovery committed epoch=1 interrupted=0 eligible=0
+2026-12-02T09:00:49.055043Z  INFO wiremock::mock_server::hyper: Mock server shutting down
+test revote_wire_shapes_preserve_valid_whitespace_and_flag_invalid_cycles ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.54s
+
+     Running tests/tournament_scoped_stop.rs (/data/cache/targets/v080-rc1/debug/deps/tournament_scoped_stop-ed715210494dce54)
+
+running 4 tests
+test over_cap_tournament_is_refused_without_creating_a_contest ... ok
+test pending_tournament_confirmation_obeys_lower_cap_after_reopen ... ok
+test scoped_stop_releases_unrelated_work_without_cancelling_it ... ok
+test cap_refusal_can_retry_same_id_and_concurrent_duplicates_admit_once ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.59s
+
+     Running tests/daily_spend.rs (/data/cache/targets/v080-rc1/debug/deps/daily_spend-1ceb17a817259a50)
+
+running 9 tests
+test cost_conversion_rounds_once_and_reservations_round_up ... ok
+test unbounded_search_charges_cannot_be_admitted_as_one_search ... ok
+test text_prices_bound_reasoning_and_reachable_tiers_but_ignore_other_modalities ... ok
+test unexpected_search_receipt_is_charged_even_when_search_was_not_reserved ... ok
+test unknown_billed_failure_correction_and_clear_preserve_the_ledger ... ok
+test paid_fallback_keeps_known_and_unknown_charges_inside_the_original_quote ... ok
+test midnight_moves_only_unstarted_reservations_and_daily_admission_rolls_back ... ok
+test rolling_plan_topups_fail_atomically_and_preserve_unknown_shares_across_days_and_clear ... ok
+test rolling_rounds_at_forty_percent_of_daily_cap_stop_before_third_call ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.88s
+
+     Running tests/now_what.rs (/data/cache/targets/v080-rc1/debug/deps/now_what-a60668d9330e05bc)
+
+running 36 tests
+test menu_keys_preselection_and_escape_exit ... ok
+test reusable_input_step_has_visible_continue_and_back_controls ... ok
+test tenth_and_later_menu_rows_use_aligned_letter_keys_only ... ok
+test typing_a_command_cancels_deferred_return_and_its_waiting_notice ... ok
+test startup_shows_catalog_price_before_enter_and_keeps_normal_admission ... ok
+test expert_paid_confirmation_names_the_approval_and_keeps_its_price ... ok
+test free_rooms_label_followups_free_and_patch_requires_findings ... ok
+test followups_have_only_the_saved_material_and_original_question ... ok
+test expert_offer_waits_until_the_result_menu_is_dismissed ... ok
+test leaving_a_result_waits_for_presence_then_returns_with_the_draft_intact ... ok
+test nancy_is_live_in_both_result_menu_and_break_door ... ok
+test icons_and_expert_choices_preserve_unavailable_style_and_reason ... ok
+test selected_details_do_not_move_action_rows_and_icons_are_single_code_points ... ok
+test a_long_failed_plan_cannot_push_the_menu_and_exit_off_screen ... ok
+test failed_champion_reply_has_failure_wording_and_retries_the_same_action ... ok
+test failed_contest_with_saved_material_does_not_offer_save_recovery ... ok
+test shared_guidance_setting_controls_result_menus_and_leave_destination ... ok
+test cost_is_visible_before_a_paid_followup_and_confirmation_can_back_out ... ok
+test saving_menus_keep_options_visible_but_wait_until_followups_are_ready ... ok
+test background_save_keeps_the_start_menu_open_after_leaving_the_result ... ok
+test oversized_plan_keeps_choices_and_recovery_changes_input_before_retry ... ok
+test one_to_one_actions_use_only_their_recipient_for_context_and_price ... ok
+test failed_reply_and_revision_preselect_and_name_retry_in_both_forms ... ok
+test forging_a_new_plan_retires_findings_about_the_old_plan ... ok
+test read_result_is_local_scrollable_and_returns_without_losing_choices ... ok
+test restored_result_keeps_startup_choices_from_covering_its_keys ... ok
+test scripted_results_restore_without_a_user_event_but_late_updates_do_not_mask_new_work ... ok
+test failed_champion_save_retries_the_exact_job_without_a_contest_lifecycle ... ok
+test help_coverage_commands_and_palette_leave_the_menu_without_losing_result ... ok
+test a_restored_result_never_masks_newer_chat_and_current_reply_results_still_restore ... ok
+test deterministic_failures_select_repair_and_disable_unchanged_retry ... ok
+test nancy_patch_targets_revised_plan_and_remains_listed_without_findings ... ok
+test suggested_path_follows_findings_then_patch_nancy_and_build_spec ... ok
+test menu_snapshots_all_themes_sizes_and_end_states ... ok
+test every_result_kind_has_identical_visible_actions_in_both_forms_at_both_sizes ... ok
+test visible_result_menu_hints_execute_in_every_terminal_state_and_mode ... ok
+
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.28s
+
+     Running tests/now_what_workflows.rs (/data/cache/targets/v080-rc1/debug/deps/now_what_workflows-2dd7e5c3d0c40ea8)
+
+running 12 tests
+test failed_offline_contest_has_recovery_menu_and_no_impossible_save_option ... ok
+test dead_end_event_loop_automatically_opens_the_saved_contest_menu ... ok
+test cancelled_rematch_keeps_original_final_entries_for_forge ... ok
+test saved_budget_refusal_offers_a_computed_roster_raise_and_back ... ok
+test offline_debate_rematch_collects_fresh_answers_from_the_same_models ... ok
+test standalone_native_prd_can_be_revised_and_admitted_intent_survives_resume ... ok
+test rate_limited_champion_fails_over_and_guided_chain_saves_prd ... ok
+test every_patch_member_rate_limited_returns_to_failure_menu ... ok
+test full_and_short_plan_chains_write_prd_from_saved_context_after_resume ... ok
+test offline_each_menu_option_chains_saves_and_uses_fresh_provider_context ... ok
+test standalone_scripted_results_can_rematch_and_write_prd_from_canonical_setup ... ok
+test realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts has been running for over 60 seconds
+test realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 73.49s
+

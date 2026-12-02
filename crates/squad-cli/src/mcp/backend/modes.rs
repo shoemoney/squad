@@ -1011,7 +1011,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn named_pipe_is_refused_without_waiting_for_a_writer() {
-        let root = tempfile::tempdir().unwrap();
+        let root = tempfile::tempdir_in(std::env::temp_dir().canonicalize().unwrap()).unwrap();
         assert!(
             std::process::Command::new("mkfifo")
                 .arg(root.path().join("pipe"))
@@ -1034,7 +1034,9 @@ mod tests {
 
     #[test]
     fn paths_confine_symlinks_traversal_allow_roots_and_reject_environment() {
-        let root = tempfile::tempdir().unwrap();
+        // Production passes a canonical cwd; Darwin's temp directory can be
+        // reached through /var even though canonical paths begin /private/var.
+        let root = tempfile::tempdir_in(std::env::temp_dir().canonicalize().unwrap()).unwrap();
         let outside = tempfile::tempdir().unwrap();
         std::fs::write(root.path().join("plan.md"), "Plan").unwrap();
         std::fs::write(root.path().join(".env"), "not review material").unwrap();
