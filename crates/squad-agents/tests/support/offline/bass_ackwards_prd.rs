@@ -105,6 +105,13 @@ impl Respond for Answers {
             && schema.get("decisions").is_some()
             && d.get("comments").is_some();
         let mut content = output.to_string();
+        if scenario_no_consensus(&d)
+            && body["model"] == "fixture/judge"
+            && d.get("additions").is_some()
+            && schema.get("decisions").is_some()
+        {
+            content = "Not a usable finalization".into();
+        }
         if truncated {
             // Complete edits followed by a missing closing array/object: apply none.
             content.truncate(content.len() - 2);

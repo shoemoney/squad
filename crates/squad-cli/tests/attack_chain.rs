@@ -407,6 +407,11 @@ async fn format_failover_chain(scenario: &str) {
     let path = report["path"].as_str().unwrap();
     assert!(path.ends_with("-prd.md"), "{path}");
     assert!(!path.contains("rematch"));
+    let switches: i64 = f.db.query_row("SELECT COUNT(*) FROM events WHERE kind='system.notice' AND json_extract(payload,'$.code')='MODEL_FAILOVER'", [], |r| r.get(0)).unwrap();
+    assert_eq!(
+        switches, 3,
+        "Patch, Nancy revision and PRD finalization must each execute a replacement"
+    );
     let saved = std::fs::read_to_string(path).unwrap();
     assert!(
         saved.contains("not agreed by the squad"),

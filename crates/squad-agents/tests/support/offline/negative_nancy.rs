@@ -11,6 +11,12 @@ impl Respond for Answers {
             .next()
             .unwrap()
             .unwrap();
+        if prompt.contains("Rewrite the WHOLE")
+            && d.to_string().contains("NO_CONSENSUS")
+            && body["model"] == "fixture/member0"
+        {
+            return streaming("Not a usable revision", "stop");
+        }
         let output = if prompt.contains("Rewrite the WHOLE") {
             json!({"plan":"Require authenticated requests, staged rollout, capacity checks and a named operator before release.","dispositions":d["reasons"].as_array().unwrap().iter().map(|r|json!({"reasonId":r["reasonId"],"addressed":true,"why":"The full revision now requires an explicit release check."})).collect::<Vec<_>>()})
         } else {

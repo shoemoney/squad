@@ -167,6 +167,20 @@ pub(crate) fn try_next(
                 }
             }
         }
+        if work.kind.new_mode_kind() == Some(ContestKind::BassAckwardsPrd) {
+            let contest = work.contest_id.ok_or(StoreError::Unavailable)?;
+            let material: serde_json::Value = squad_store::bass_ackwards_prd::get(
+                tx,
+                contest,
+                &format!("work:{}", work.work_id),
+            )?;
+            squad_store::bass_ackwards_prd::put(
+                tx,
+                contest,
+                &format!("work:{}", replacement.work_id),
+                &material,
+            )?;
+        }
         let fallback_data = if work.kind == WorkKind::BlowItUpRule {
             let contest = work.contest_id.ok_or(StoreError::Unavailable)?;
             tx.execute("INSERT INTO contest_private_maps(contest_id,scope_key,map_json) VALUES (?,'blow_it_up.fallback',?) ON CONFLICT(contest_id,scope_key) DO UPDATE SET map_json=excluded.map_json",params![contest.to_string(),serde_json::json!({"member":nick,"binding":replacement_binding}).to_string()])?;
