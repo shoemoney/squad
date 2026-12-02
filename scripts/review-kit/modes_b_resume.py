@@ -7,7 +7,7 @@ from modes_b import Journey
 def main():
     parser=argparse.ArgumentParser()
     for flag in ['binary','provider','output','data']:parser.add_argument('--'+flag,required=True)
-    parser.add_argument('--size',default='80x24')
+    parser.add_argument('--size',default='80x24');parser.add_argument('--source-commit')
     args=parser.parse_args();args.mode='resume';args.fault='none';args.followup=False
     journey=Journey(args);journey.resume_data=Path(args.data).resolve()
     try:

@@ -1196,6 +1196,24 @@ fn rank(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
             let _ = writeln!(body, "{shown}");
         }
     }
+    let participation = doc
+        .secs
+        .iter()
+        .flat_map(|section| section.body.lines())
+        .filter_map(|line| {
+            if line.starts_with("Judgments returned: ") {
+                Some(line.to_owned())
+            } else {
+                line.strip_prefix("Skipped at rank.compare: ")
+                    .map(|members| format!("Members without usable comparisons: {members}"))
+            }
+        })
+        .collect::<Vec<_>>();
+    if !participation.is_empty() {
+        body.push_str("\n### Participation\n\n");
+        body.push_str(&participation.join("\n\n"));
+        body.push('\n');
+    }
     let judgments = doc.find("All judgments").map_or(0, |s| bullets(&s.body));
     let cycles = doc
         .find("CYCLES")
@@ -1213,7 +1231,7 @@ fn rank(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         .map(|section| sec_md(section, 0))
         .unwrap_or_default();
     let appendix = format!(
-        "{} are listed below. Candidate mappings, split pairs and fitted strengths are in the full export.\n\n{}\n\n{}",
+        "{} (full context: /export rank).\n\n{}\n\n{}",
         plural(judgments, "pairwise judgment", "pairwise judgments"),
         cycles,
         audit
