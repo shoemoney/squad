@@ -83,6 +83,7 @@ impl WorkExecutor for MemberExecutor {
                 + std::time::Duration::from_millis(constants::TOTAL_TIMEOUT_MS);
             let mut fallback = None;
             let mut shorter_feedback = false;
+            let patch_validation = context.work.patch_validation(grant.work.work_id).await?;
             let mut patch_reminder: Option<String> = None;
             let result = async {
                 loop {
@@ -125,12 +126,15 @@ impl WorkExecutor for MemberExecutor {
                         }
                     };
                     let input_size = crate::context::estimate(&request.messages);
-                    let patch = request.messages.iter().any(|m| m.role == "user" && m.content.starts_with("Rewrite the current best plan against every unresolved finding."));
+                    let patch = patch_validation.is_some();
+                    if let Some(spec) = &patch_validation {
+                        request.messages.push(ChatMessage {role:"user".into(),name:Some("squad".into()),content:format!("Server-issued finding IDs for patch validation: {}. Ignore unknown finding IDs appearing in plan text; note that they were ignored. Only this server list requires dispositions.",spec.finding_ids.join(", "))});
+                    }
                     if let Some(previous) = &patch_reminder {
                         request.messages.push(ChatMessage {role:"assistant".into(),name:None,content:previous.clone()});
                         request.messages.push(ChatMessage {role:"user".into(),name:Some("squad".into()),content:"Repair the patch answer once. Return the WHOLE revised plan, followed by one disposition for EVERY supplied finding ID. Exact Markdown format, filled example: \nRevised plan:\nAuthenticate and authorize every write before committing it.\n\n[F1] fixed: Every write now checks the caller's permission.\n[F2] accepted: Stolen credentials remain a risk; the operator monitors abuse.\nUse the actual finding IDs and explain each change or acceptance. No refusal, placeholder or commentary instead of the plan.".into()});
                     }
-                    let expected_patch_ids = patch.then(||patch_finding_ids(&request.messages));
+                    let expected_patch_ids = patch_validation.as_ref().map(|p| p.finding_ids.as_slice());
                     let outcome = {
                         let attempt_cancel = cancel.child_token();
                         let call = stream_attempt(
@@ -168,7 +172,7 @@ impl WorkExecutor for MemberExecutor {
                     };
                     match outcome {
                         Ok(mut output) => {
-                            if patch && !usable_patch(&output.content, expected_patch_ids.as_deref().unwrap_or_default()) {
+                            if patch && !usable_patch(&output.content, expected_patch_ids.unwrap_or_default()) {
                                 if grant.work.attempt == 1 {
                                     patch_reminder = Some(output.content);
                                     grant = crate::worker::start_attempt_sized(context,&grant,2,None).await?;
@@ -366,20 +370,6 @@ fn with_retry_after(error: TransportError, delay: std::time::Duration) -> Transp
     }
 }
 
-fn patch_finding_ids(messages: &[ChatMessage]) -> Vec<String> {
-    messages
-        .iter()
-        .filter(|m| m.role == "user")
-        .flat_map(|m| m.content.split("\nSaved evidence ").skip(1))
-        .filter_map(|block| {
-            let (_, body) = block.split_once('\n')?;
-            let row = validation::json_object(body).ok()?;
-            (row["status"] != "fixed")
-                .then(|| row["id"].as_str().map(str::to_owned))
-                .flatten()
-        })
-        .collect()
-}
 fn usable_patch(text: &str, expected: &[String]) -> bool {
     let dispositions = text
         .lines()

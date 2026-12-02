@@ -6,6 +6,7 @@ All notable changes to Squad will be documented in this file, following
 
 ## [0.8.0] - 2026-12-02
 
+- Carry typed patch validation metadata and server-issued finding IDs; reject quoted or ambiguous embedded JSON answers.
 - Disclose participant fallback judges, exclude their own findings from the ruling, preserve those as “Unruled, kept”, and price fallback reasoning at judge effort.
 - Share attempt limits between leases, executor retries and watchdog settlement, preserving admitted tournament and census retries.
 

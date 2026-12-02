@@ -546,9 +546,11 @@ impl Router {
                 return Err(StoreError::Domain(ErrorCode::INVALID_COMMAND,"ContestPreview accepts only supported contest modes"));
             }
             let literal=if let Request::ContestPreview {material,focus,..}=&request {Some((material.clone(),focus.clone()))}else{None};
+            let mut patch_validation = None;
             let (request,fresh,stored_reference) = match request {
                 Request::FollowupStart {request_id,source} => {
                     let resolved=followups::resolve(tx,request_id,source,&roster)?;
+                    patch_validation = resolved.patch_validation;
                     if let Some(setup)=resolved.grill {
                         return grill::prepare(tx,group,id,resolved.input,setup,&bindings,max,threshold,false,engine_config.as_ref().ok_or(StoreError::Unavailable)?,false);
                     }
@@ -641,6 +643,14 @@ impl Router {
                         return Ok(group.accepted(id));
                     }
                     ordinary_message_context(tx,group,id,input,parsed,&roster,&bindings,fresh)?;
+                    if let Some(patch) = &patch_validation {
+                        tx.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.patchValidation',json(?)) WHERE trigger_event_id=?",params![serde_json::to_string(patch)?,id.to_string()])?;
+                        group.push(tx,envelope(id,Actor::System,vec![Recipient::Me],EnvelopePayload::SystemNotice(SystemNotice {
+                            code:Text::new("PATCH_FINDING_IDS").unwrap(),
+                            text:Text::new(format!("Patch checks use the server-issued finding IDs: {}. Unknown finding IDs in plan text are ignored.",patch.finding_ids.join(", "))).map_err(|_|StoreError::Unavailable)?,
+                            work_id:None,debate_id:None,case_id:None,contest_id:None,
+                        })))?;
+                    }
                 }
                 Request::ContestConfirm {contest_id,plan_id,..} if squad_store::schema::validate_contest_kind(tx,contest_id,ContestKind::Grill)? => return grill::resolve(tx,group,id,contest_id,plan_id,false,max),
                 Request::ContestCancel {contest_id,plan_id,..} if squad_store::schema::validate_contest_kind(tx,contest_id,ContestKind::Grill)? => return grill::resolve(tx,group,id,contest_id,plan_id,true,max),
