@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Source from repo root. Release build and loopback fixture only; no real credentials.
+REC_REPO=$PWD
+REC_TARGET=${CARGO_TARGET_DIR:-/data/cache/targets/recordings}
+REC_ROOT=$(mktemp -d)
+export HOME=$REC_ROOT/home XDG_CONFIG_HOME=$REC_ROOT/config XDG_DATA_HOME=$REC_ROOT/share
+mkdir -p "$HOME" "$REC_ROOT/work" "$REC_ROOT/bin"
+unset OPENROUTER_API_KEY OPENROUTER_BASE_URL SQUAD_ENV_FILE NO_COLOR
+while read -r name; do unset "$name"; done < <(compgen -v | rg '^SQUAD_MODEL_')
+"$REC_TARGET/release/examples/mock_openrouter" --scenario "${1:-happy}" --members 3 --delay-ms "${REC_DELAY_MS:-180}" > "$REC_ROOT/environment" &
+REC_PID=$!
+disown "$REC_PID"
+for ((i=0;i<200;i++)); do
+    [[ $(tail -n 1 "$REC_ROOT/environment") == 'export SQUAD_DEBATE_CONFIRM_USD=100' ]] && break
+    sleep .05
+done
+source "$REC_ROOT/environment"
+export SQUAD_DATA_DIR=$REC_ROOT/data SQUAD_THEME=catppuccin-mocha SQUAD_FX=off TERM=xterm-256color COLORTERM=truecolor
+# Exclude the unrelated default Perplexity seat: these stories use three entrants.
+unset SQUAD_MODEL_PERPLEXITY
+ln -s "$REC_TARGET/release/squad" "$REC_ROOT/bin/squad"
+export PATH=$REC_ROOT/bin:$PATH PS1='$ '
+export REC_REPO REC_ROOT
+trap 'kill "$REC_PID" 2>/dev/null; rm -rf "$REC_ROOT"' EXIT
+cd "$REC_ROOT/work"
+squad() { "$REC_TARGET/release/squad" --env-file /dev/null --data-dir "$REC_ROOT/data" "$@"; }
+if [[ ${2:-} == wizard ]]; then unset OPENROUTER_API_KEY; fi
+clear
