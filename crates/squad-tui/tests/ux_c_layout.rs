@@ -249,3 +249,101 @@ fn complete_recovery_copy_remains_readable_in_details() {
         assert!(text(&b).contains("FULL_RECOVERY_END"));
     }
 }
+
+#[test]
+fn folded_roster_row_carries_the_focused_transcript_title() {
+    let mut a = app(80, 24);
+    a.focus_input = false;
+    let b = frame(&mut a, 80, 24, "transcript-focus");
+    let y = a.composed.roster_area.y;
+    let row = (0..80).map(|x| b[(x, y)].symbol()).collect::<String>();
+    assert!(row.starts_with("Transcript · Members"));
+    assert!(b[(0, y)].modifier.contains(ratatui::style::Modifier::BOLD));
+    assert_eq!(b[(0, y)].fg, a.theme.palette.chrome());
+    assert_eq!(a.composed.roster_area.height, 1);
+}
+
+#[test]
+fn transcript_findings_omit_descriptions_that_only_repeat_their_title() {
+    let title = "Stale worker can commit twice";
+    for (w, h) in [(80, 24), (120, 36)] {
+        let mut a = app(w, h);
+        let view = a.session.contests.values_mut().next().unwrap();
+        for artifact in view.negative_nancy.artifacts.values_mut() {
+            if let Some(body) = &mut artifact.body {
+                body["reasons"][0]["title"] = title.into();
+                body["reasons"][0]["occurrences"][0]["evidence"] = format!("{title}.").into();
+                body["reasons"][0]["occurrences"][1]["evidence"] = format!("  {title}!  ").into();
+            }
+        }
+        let lines = squad_tui::widgets::negative_nancy::render(&view.negative_nancy).join("\n");
+        assert_eq!(lines.matches(title).count(), 1, "{lines}");
+        assert!(lines.contains("@alpha") && lines.contains("@beta"));
+        let b = frame(&mut a, w, h, "distinct-findings");
+        assert_eq!(text(&b).matches(title).count(), 1);
+    }
+}
+
+#[test]
+fn completed_patch_transcript_deduplicates_risk_prose_but_keeps_the_committed_source() {
+    let title = "Stale worker can commit twice";
+    let source = format!(
+        "# Patched plan\n\n## Risks addressed\n- **{title}:** {title}. Raised by alpha. Fence writes.\n"
+    );
+    let mut a = app(80, 24);
+    a.session = Default::default();
+    let id = squad_protocol::MessageId::new();
+    a.session.transcript.complete(
+        id,
+        squad_protocol::Actor::Member("alpha".parse().unwrap()),
+        1,
+        source.clone(),
+    );
+    let b = frame(&mut a, 80, 24, "patch-findings");
+    assert_eq!(text(&b).matches(title).count(), 1);
+    assert_eq!(
+        a.composed
+            .transcript
+            .message(id)
+            .unwrap()
+            .source
+            .matches(title)
+            .count(),
+        1
+    );
+    assert_eq!(
+        a.session.transcript.cards[&id].text, source,
+        "raw evidence is preserved"
+    );
+    let before = a.composed.transcript.cache_stats(id).unwrap();
+    frame(&mut a, 80, 24, "patch-findings-cached");
+    assert_eq!(
+        a.composed.transcript.cache_stats(id).unwrap(),
+        before,
+        "quiet frames reuse the prepared layout"
+    );
+}
+
+#[test]
+fn reader_normalizes_legacy_risk_lists_once_and_keeps_the_original_file_bytes() {
+    let title = "Stale worker can commit twice";
+    let source = format!(
+        "# Patched plan\n\n## Risks addressed\n- **{title}:** {title}. Raised by alpha. Fence writes.\n"
+    );
+    let mut a = app(80, 24);
+    let mut r = result(LifecycleStatus::Complete, Some(source.clone()));
+    r.saved = Some(squad_tui::save::SavedResult {
+        path: "patch.md".into(),
+        markdown: source.clone(),
+        acknowledgement: "Saved".into(),
+    });
+    a.now_what.result = Some(r);
+    a.rebuild_now_what();
+    a.now_what.reading = true;
+    let b = frame(&mut a, 80, 24, "reader-findings");
+    assert_eq!(text(&b).matches(title).count(), 1);
+    assert_eq!(a.now_what.reader_source.as_ref().unwrap().0, source);
+    let before = a.now_what.reader_markdown.as_ref().unwrap().stats();
+    frame(&mut a, 80, 24, "reader-findings-cached");
+    assert_eq!(a.now_what.reader_markdown.as_ref().unwrap().stats(), before);
+}

@@ -394,6 +394,14 @@ impl Composed {
                 &card.text
             };
             let mut model = TranscriptMessage::new(card.id, author, body);
+            if card.complete
+                && card.author != Actor::Me
+                && model.source.contains('#')
+                && model.source.contains(':')
+            {
+                model.source =
+                    squad_protocol::human::deduplicate_finding_descriptions(&model.source);
+            }
             if let Some(display) = session.followup_cards.get(&card.id) {
                 model.after_body.push(Line::raw(display.attachment.clone()));
             }

@@ -8,6 +8,7 @@ All notable changes to Squad will be documented in this file, following
 
 ### Changed
 
+- Print a finding title once when its description repeats it, consistently in saved risks and transcript findings while retaining attribution and resolution.
 - Fold the roster on narrow terminals, preserve useful reading width during theme previews, and remove repeated transcript rails and menu footers.
 - Wrap recovery copy and selected menu explanations, mark shortened cells with an ellipsis, and present recovery choices before result-dependent actions.
 - Use readable secondary text, consistent selection bars and visible setup defaults.

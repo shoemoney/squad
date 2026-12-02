@@ -246,11 +246,21 @@ pub fn readable_risks(material: &str) -> String {
         let handling = finding["handling"]
             .as_str()
             .unwrap_or("Unresolved; verify before release.");
-        let line = format!(
-            "- **{title}:** {}{who} {}\n",
-            evidence.replace('\n', " "),
-            handling.replace('\n', " ")
-        );
+        let caption = squad_protocol::human::distinct_finding_description(title, evidence)
+            .map_or_else(
+                || {
+                    format!(
+                        "**{title}**{}",
+                        if title.ends_with(['.', '!', '?', '。', '！', '？']) {
+                            ""
+                        } else {
+                            "."
+                        }
+                    )
+                },
+                |detail| format!("**{title}:** {}", detail.replace('\n', " ")),
+            );
+        let line = format!("- {caption}{who} {}\n", handling.replace('\n', " "));
         let target = if finding["status"].as_str() == Some("fixed") {
             &mut addressed
         } else {

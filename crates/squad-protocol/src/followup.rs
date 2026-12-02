@@ -612,7 +612,16 @@ pub fn readable_material(text: &str) -> String {
                             | "recommendation"
                     ) {
                         if let Some(s) = v.as_str() {
-                            out.push(s.to_owned());
+                            let repeated = matches!(key.as_str(), "body" | "text" | "evidence")
+                                && o.get("title")
+                                    .and_then(|v| v.as_str())
+                                    .is_some_and(|title| {
+                                        crate::human::distinct_finding_description(title, s)
+                                            .is_none()
+                                    });
+                            if !repeated {
+                                out.push(s.to_owned());
+                            }
                         }
                     } else if matches!(
                         key.as_str(),
@@ -638,9 +647,9 @@ pub fn readable_material(text: &str) -> String {
         if rows.is_empty() {
             "Saved structured report; full record available in the evidence export.".into()
         } else {
-            rows.join("\n")
+            crate::human::deduplicate_finding_descriptions(&rows.join("\n"))
         }
     } else {
-        text.to_owned()
+        crate::human::deduplicate_finding_descriptions(text)
     }
 }

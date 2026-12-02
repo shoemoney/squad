@@ -461,6 +461,12 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
                     .join(" · ")
             )
         };
+        let focused = !app.focus_input && !app.read_only_surface();
+        let summary = if focused {
+            format!("Transcript · {summary}")
+        } else {
+            summary
+        };
         ratatui::widgets::Clear.render(participants_area, buffer);
         buffer.set_string(
             participants_area.x,
@@ -468,6 +474,14 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             crate::widgets::menu::compact_text(&summary, participants_area.width as usize),
             theme.quiet_chrome(),
         );
+        if focused {
+            buffer.set_string(
+                participants_area.x,
+                participants_area.y,
+                "Transcript",
+                theme.focus_label(),
+            );
+        }
     }
     let transcript = crate::widgets::transcript::render(
         &app.composed.transcript,
@@ -1063,13 +1077,30 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
                 ))
                 .style(theme.body())
                 .render(Rect::new(area.x, area.y, area.width, 1), frame.buffer_mut());
+                if app
+                    .now_what
+                    .reader_source
+                    .as_ref()
+                    .is_none_or(|(raw, _)| raw != &saved.markdown)
+                {
+                    app.now_what.reader_source = Some((
+                        saved.markdown.clone(),
+                        squad_protocol::human::deduplicate_finding_descriptions(
+                            &crate::markdown::without_comments(&saved.markdown),
+                        ),
+                    ));
+                }
                 let reader = app
                     .now_what
                     .reader_markdown
                     .get_or_insert_with(crate::markdown::MarkdownRenderer::new);
                 reader.update(
                     "saved-result",
-                    &crate::markdown::without_comments(&saved.markdown),
+                    &app.now_what
+                        .reader_source
+                        .as_ref()
+                        .expect("prepared reader source")
+                        .1,
                     true,
                     usize::from(area.width),
                 );

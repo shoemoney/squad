@@ -112,6 +112,8 @@ pub struct NowWhat {
     pub reading: bool,
     pub read_scroll: u16,
     pub reader_markdown: Option<crate::markdown::MarkdownRenderer>,
+    /// Original bytes and their human projection; rebuilt only when the saved file changes.
+    pub reader_source: Option<(String, String)>,
     pub return_to_start: bool,
     pub pending_reply: Option<(MessageId, EventId)>,
     pub retry_save: Option<(ContestId, SaveJob)>,

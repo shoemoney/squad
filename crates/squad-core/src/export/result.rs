@@ -1056,11 +1056,25 @@ fn negative_nancy(doc: &Doc, _meta: &ResultMeta) -> Option<Parts> {
                 members.into_iter().collect::<Vec<_>>().join(", ")
             )
         };
-        let line = format!(
-            "- **{}:** {}{who} {handling}\n",
-            fields[2],
-            evidence.unwrap_or("Review before release.")
-        );
+        let caption = evidence
+            .and_then(|detail| {
+                squad_protocol::human::distinct_finding_description(fields[2], detail)
+            })
+            .map_or_else(
+                || {
+                    format!(
+                        "**{}**{}",
+                        fields[2],
+                        if fields[2].ends_with(['.', '!', '?', '。', '！', '？']) {
+                            ""
+                        } else {
+                            "."
+                        }
+                    )
+                },
+                |detail| format!("**{}:** {detail}", fields[2]),
+            );
+        let line = format!("- {caption}{who} {handling}\n");
         if fields[4].to_lowercase().contains("fixed") {
             addressed.push_str(&line);
         } else {
@@ -1509,7 +1523,7 @@ pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
             rendered.insert_str(at, &format!("{raw}\n"));
         }
     }
-    rendered
+    squad_protocol::human::deduplicate_finding_descriptions(&rendered)
 }
 
 /// Answers collected from the room before a pick or a final result existed.
@@ -1560,7 +1574,9 @@ fn compose(parts: Parts, meta: &ResultMeta) -> String {
     let _ = write!(
         out,
         "## {heading}\n\n{}\n\n",
-        shorten_uuids(parts.body.trim())
+        shorten_uuids(&squad_protocol::human::deduplicate_finding_descriptions(
+            parts.body.trim()
+        ))
     );
     out.push_str("## How this was produced\n\n");
     let members = if meta.members.is_empty() {
