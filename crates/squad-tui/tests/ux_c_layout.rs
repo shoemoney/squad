@@ -157,3 +157,95 @@ fn guided_and_reader_captures_and_visible_setup_defaults() {
         );
     }
 }
+
+#[test]
+fn setup_and_no_match_search_have_visible_defaults() {
+    use ratatui::style::Modifier;
+    for (w, h) in [(80, 24), (120, 36)] {
+        let a = app(w, h);
+        for (name, length, status, tone) in [
+            ("no-key", 0, "", squad_tui::wizard::Tone::Plain),
+            (
+                "empty-key",
+                0,
+                "Paste a key before checking",
+                squad_tui::wizard::Tone::Problem,
+            ),
+            (
+                "bad-key",
+                8,
+                "Key rejected",
+                squad_tui::wizard::Tone::Problem,
+            ),
+        ] {
+            let mut b = Buffer::empty(Rect::new(0, 0, w, h));
+            squad_tui::wizard::render_key_themed(&a.theme, b.area, &mut b, length, status, tone);
+            assert!(text(&b).contains("> [Enter] Check this key"));
+            assert!(
+                b.content
+                    .iter()
+                    .any(|c| c.symbol() == ">" && c.modifier.contains(Modifier::REVERSED))
+            );
+            capture(name, &b);
+        }
+        let mut palette = squad_tui::palette::Palette::from_app(&a);
+        palette.query = "no-such-action-fixture".into();
+        let mut b = Buffer::empty(Rect::new(0, 0, w, h));
+        squad_tui::widgets::palette::render_themed(&palette, b.area, &mut b, &a.theme);
+        assert!(text(&b).contains("> Edit search"));
+        capture("empty-search", &b);
+    }
+}
+
+#[test]
+fn completion_clears_whole_room_lines_and_marks_shortened_descriptions() {
+    for (w, h) in [(80, 24), (120, 36)] {
+        let mut a = app(w, h);
+        a.completion_open = true;
+        a.completion.items = vec!["$tournament".into()];
+        a.completion.descriptions=vec!["A complete explanation with wide 界 characters and a deliberately long final description ".repeat(5)];
+        let b = frame(&mut a, w, h, "completion");
+        let row = b
+            .content
+            .chunks(w as usize)
+            .position(|r| {
+                r.iter()
+                    .map(|c| c.symbol())
+                    .collect::<String>()
+                    .contains("$tournament")
+            })
+            .unwrap();
+        assert_eq!(b[(0, row as u16)].symbol(), " ");
+        assert_eq!(b[(1, row as u16)].symbol(), " ");
+        let line = b.content[row * w as usize..(row + 1) * w as usize]
+            .iter()
+            .map(|c| c.symbol())
+            .collect::<String>();
+        assert!(line.ends_with('…'), "{line}");
+    }
+}
+
+#[test]
+fn complete_recovery_copy_remains_readable_in_details() {
+    use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
+    for (w, h) in [(80, 24), (120, 36)] {
+        let mut a = app(w, h);
+        a.session = Default::default();
+        let full = "Saving failed. Repair the destination and retry. /Users/fixture/Documents/a-long-project-folder/results/queue-plan.md FULL_RECOVERY_END";
+        let mut r = result(LifecycleStatus::Failed, None);
+        r.error = Some(full.into());
+        a.now_what.result = Some(r);
+        a.rebuild_now_what();
+        frame(&mut a, w, h, "save-recovery");
+        a.handle(
+            Event::Key(KeyEvent::new(KeyCode::F(7), KeyModifiers::NONE)),
+            Duration::ZERO,
+        );
+        assert!(
+            a.transient.as_ref().is_some_and(|s| s.contains(full)),
+            "full recovery text must remain available"
+        );
+        let b = frame(&mut a, w, h, "recovery-details");
+        assert!(text(&b).contains("FULL_RECOVERY_END"));
+    }
+}

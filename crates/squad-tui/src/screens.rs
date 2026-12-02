@@ -31,6 +31,18 @@ pub fn missing_key(area: Rect, buffer: &mut Buffer, env_path: &Path) {
             crate::help::next_action_line(crate::help::DeadEnd::MissingKey)
         ),
     );
+    if area.height > 0 {
+        Paragraph::new(format!(
+            "{:<width$}",
+            crate::widgets::menu::compact_text(
+                "> Run squad doctor to check configuration",
+                area.width as usize
+            ),
+            width = area.width as usize
+        ))
+        .style(Style::default().add_modifier(Modifier::REVERSED))
+        .render(Rect::new(area.x, area.bottom() - 1, area.width, 1), buffer);
+    }
 }
 
 /// The caller restores the terminal and exits after presenting this diagnostic.
@@ -69,12 +81,12 @@ pub fn terminal_too_small(area: Rect, buffer: &mut Buffer, spend: &str) {
     let top = area.y + (area.height - rows) / 2;
     sentence.render(Rect::new(area.x, top, area.width, rows), buffer);
     if top + rows < area.bottom() {
-        Paragraph::new(format!(
-            "{:<width$}",
+        Paragraph::new(crate::widgets::menu::compact_text(
             "> Resize to continue",
-            width = area.width as usize
+            area.width as usize,
         ))
-        .style(Style::default().add_modifier(Modifier::REVERSED))
+        .alignment(Alignment::Center)
+        .style(Style::default().add_modifier(Modifier::REVERSED | Modifier::BOLD))
         .render(Rect::new(area.x, top + rows, area.width, 1), buffer);
     }
 }

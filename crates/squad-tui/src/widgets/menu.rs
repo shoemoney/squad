@@ -192,8 +192,35 @@ impl<A: Clone> Menu<A> {
         let width = usize::from(area.width);
         let hint_height = self.hint.lines().count().min(usize::from(area.height));
         // Recovery copy wraps into the space left by actions and selected details.
+        let description = self
+            .unavailable
+            .get(&self.selected)
+            .map(|reason| format!("Unavailable: {reason}"))
+            .unwrap_or_else(|| {
+                self.options
+                    .get(self.selected)
+                    .map(|o| o.description.clone())
+                    .unwrap_or_default()
+            });
+        let detail_estimate = if description.is_empty() {
+            0
+        } else {
+            Paragraph::new(description.as_str())
+                .wrap(Wrap { trim: true })
+                .line_count(area.width.saturating_sub(4).max(1))
+                + 1
+        };
+        let list_rows = self.options.len().min(12)
+            + self.groups.len()
+            + if list_only {
+                0
+            } else {
+                self.groups.len().saturating_sub(1)
+            };
         let title_limit = usize::from(area.height)
-            .saturating_sub(hint_height + self.options.len().min(8) + self.groups.len() + 3)
+            .saturating_sub(
+                hint_height + list_rows + detail_estimate + usize::from(self.trail.is_some()),
+            )
             .max(1);
         let mut title: Vec<Line> = self
             .title
@@ -216,16 +243,6 @@ impl<A: Clone> Menu<A> {
         let body_height = area
             .height
             .saturating_sub(title_height + hint_height as u16);
-        let description = self
-            .unavailable
-            .get(&self.selected)
-            .map(|reason| format!("Unavailable: {reason}"))
-            .unwrap_or_else(|| {
-                self.options
-                    .get(self.selected)
-                    .map(|o| o.description.clone())
-                    .unwrap_or_default()
-            });
         let detail_rows = if description.is_empty() {
             0
         } else {
@@ -241,9 +258,8 @@ impl<A: Clone> Menu<A> {
                 0
             } else {
                 self.groups.len().saturating_sub(1)
-            }
-            + usize::from(self.unavailable.contains_key(&self.selected));
-        let mut lines = if !list_only && usize::from(body_height) > minimum_rows {
+            };
+        let mut lines = if !list_only && usize::from(list_height) > minimum_rows {
             vec![Line::from("")]
         } else {
             vec![]

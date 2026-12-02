@@ -1048,22 +1048,17 @@ impl App {
                 }));
             }
             if !self.input.text().is_empty() {
-                let draft = self
-                    .input
-                    .text()
-                    .lines()
-                    .next()
-                    .unwrap_or_default()
-                    .chars()
-                    .take(60)
-                    .collect::<String>();
+                let draft = crate::widgets::menu::compact_text(
+                    self.input.text().lines().next().unwrap_or_default(),
+                    60,
+                );
                 title.push(format!("> {draft}"));
             }
         }
         title.push("Now what?".into());
         if let Some(error) = &result.error {
             let first = error.lines().next().unwrap_or(error);
-            let summary = first.chars().take(120).collect::<String>();
+            let summary = crate::widgets::menu::compact_text(first, 120);
             title.push(
                 summary
                     .replace(
@@ -1339,16 +1334,18 @@ impl App {
                 .into_iter()
                 .enumerate()
                 .filter_map(|(old, row)| {
-                    if matches!(
-                        row.action,
-                        Action::BlowUp
-                            | Action::Nancy
-                            | Action::Patch
-                            | Action::Grill
-                            | Action::Forge
-                            | Action::Ask
-                            | Action::Prd
-                    ) {
+                    if row.key != 'r'
+                        && matches!(
+                            row.action,
+                            Action::BlowUp
+                                | Action::Nancy
+                                | Action::Patch
+                                | Action::Grill
+                                | Action::Forge
+                                | Action::Ask
+                                | Action::Prd
+                        )
+                    {
                         return None;
                     }
                     Some((old, row))

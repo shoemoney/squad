@@ -154,6 +154,9 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     app.status_notices.clone_from(&notices);
     if let Some(menu) = &app.now_what.menu {
         app.status_notices.extend(menu.title.iter().cloned());
+        if let Some(error) = app.now_what.result.as_ref().and_then(|r| r.error.as_ref()) {
+            app.status_notices.push(error.clone());
+        }
         if let Some(reason) = menu.unavailable.get(&menu.selected) {
             app.status_notices.push(reason.clone());
         } else if let Some(option) = menu.options.get(menu.selected) {
@@ -446,14 +449,18 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     );
     if geometry.viewport == layout::Viewport::Narrow && participants_area.height > 0 {
         use ratatui::widgets::Widget;
-        let summary = format!(
-            "Members · {}",
-            members
-                .iter()
-                .map(|m| m.nick.as_str())
-                .collect::<Vec<_>>()
-                .join(" · ")
-        );
+        let summary = if members.is_empty() {
+            "No members · /models to choose".to_owned()
+        } else {
+            format!(
+                "Members · {}",
+                members
+                    .iter()
+                    .map(|m| m.nick.as_str())
+                    .collect::<Vec<_>>()
+                    .join(" · ")
+            )
+        };
         ratatui::widgets::Clear.render(participants_area, buffer);
         buffer.set_string(
             participants_area.x,
@@ -688,21 +695,24 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     let title = Rect::new(geometry.input.x, geometry.input.y, geometry.input.width, 1);
     Paragraph::new(Line::from(vec![
         Span::styled(
-            format!(
-                "─ Input{input_status} · To {recipients}{to_status}{} ",
-                if app.quotes.ids.is_empty() {
-                    String::new()
-                } else {
-                    format!(
-                        " · {} quoted {}",
-                        app.quotes.ids.len(),
-                        if app.quotes.ids.len() == 1 {
-                            "reply"
-                        } else {
-                            "replies"
-                        }
-                    )
-                }
+            crate::widgets::menu::compact_text(
+                &format!(
+                    "─ Input{input_status} · To {recipients}{to_status}{} ",
+                    if app.quotes.ids.is_empty() {
+                        String::new()
+                    } else {
+                        format!(
+                            " · {} quoted {}",
+                            app.quotes.ids.len(),
+                            if app.quotes.ids.len() == 1 {
+                                "reply"
+                            } else {
+                                "replies"
+                            }
+                        )
+                    }
+                ),
+                usize::from(title.width.saturating_sub(1)),
             ),
             label_style,
         ),
@@ -723,7 +733,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         editor,
         frame.buffer_mut(),
         &mut app.input,
-        app.theme_picker.is_none(),
+        complete_room && app.theme_picker.is_none(), // Completion hints omit the global help key.
     );
     if app.focus_input
         && app.theme_picker.is_none()
@@ -791,6 +801,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             transcript_area.height.min(12),
         );
         clear_overlay_rows(details, area, frame.buffer_mut());
+        theme.dim_outside(frame.buffer_mut(), area, details);
         let mut lines = vec![ratatui::text::Line::styled(
             format!("↑/↓ choose · {}", bindings::close_hint("F8")),
             theme.quiet_chrome(),
@@ -798,7 +809,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         lines.extend(member.lines(&theme.palette));
         Paragraph::new(lines)
             .wrap(ratatui::widgets::Wrap { trim: false })
-            .block(theme.panel("Model details"))
+            .block(theme.panel_focused("Model details"))
             .render(details, frame.buffer_mut());
     }
     if !app.quotes.ids.is_empty() {
@@ -841,16 +852,15 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             .all(|s| s.starts_with('$') && crate::typeahead::MODES.iter().any(|(m, _)| m == s));
         let height = ((app.completion.items.len().min(6) + if grouped { 2 } else { 0 }) as u16)
             .min(geometry.transcript.height);
-        completion::render(
-            &app.completion,
-            Rect::new(
-                geometry.input.x + 2,
-                geometry.transcript.bottom() - height,
-                geometry.input.width.saturating_sub(2),
-                height,
-            ),
-            frame.buffer_mut(),
+        let popup = Rect::new(
+            geometry.input.x + 2,
+            geometry.transcript.bottom() - height,
+            geometry.input.width.saturating_sub(2),
+            height,
         );
+        clear_overlay_rows(popup, area, frame.buffer_mut());
+        theme.dim_outside(frame.buffer_mut(), area, popup);
+        completion::render_themed(&app.completion, popup, frame.buffer_mut(), &theme);
     }
     // The rectangle of a modal dialog, if one is open: everything outside it is quieted below.
     let mut dialog: Option<Rect> = None;
@@ -953,10 +963,15 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     app.fx.post(frame.buffer_mut(), area, now);
     if app.debug_open || app.fx.debug_tag().is_some() {
         let debug_rect = if app.debug_open {
-            clear_overlay_rows(geometry.transcript, area, frame.buffer_mut());
-            let panel = theme.panel("Diagnostics");
-            let inner = panel.inner(geometry.transcript);
-            panel.render(geometry.transcript, frame.buffer_mut());
+            let mut region = geometry.transcript;
+            if geometry.viewport == layout::Viewport::Narrow {
+                region.height += region.y.saturating_sub(geometry.participants.y);
+                region.y = geometry.participants.y;
+            }
+            clear_overlay_rows(region, area, frame.buffer_mut());
+            let panel = theme.panel_focused("Diagnostics");
+            let inner = panel.inner(region);
+            panel.render(region, frame.buffer_mut());
             inner
         } else {
             geometry.status

@@ -8,39 +8,38 @@ Free · paid requests disabled · request limits apply
 │ Break something                                                                                                                          │
 │                                                                                                                                          │
 │ > 1. [a] Blow it up · quote at start                                                                                                     │
-│     Attack a plan and rank its holes                                                                                                     │
 │   2. [b] Negative Nancy · quote at start                                                                                                 │
-│     Attack, rewrite, then attack again                                                                                                   │
 │   3. [c] grill · quote at start                                                                                                          │
-│     Cross-examine one model's plan                                                                                                       │
 │   4. [d] debug · quote at start                                                                                                          │
-│     Narrow a failure with tests you run                                                                                                  │
 │   5. [e] trace · quote at start                                                                                                          │
-│     Check claims against source text                                                                                                     │
 │   6. [f] probe · quote at start                                                                                                          │
-│     Investigate evidence and hypotheses                                                                                                  │
 │   7. [g] crosscheck · quote at start                                                                                                     │
-│     Audit a plan for gaps and risks                                                                                                      │
 │   8. [h] readback · quote at start                                                                                                       │
-│     Find ambiguity in a specification                                                                                                    │
 │   9. [i] tune · quote at start                                                                                                           │
-│     Improve a prompt against test cases                                                                                                  │
 │      [q] Back                                                                                                                            │
+│                                                                                                                                          │
+│     Attack a plan and rank its holes                                                                                                     │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
 │                                                                                                                                          │
 │ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                                                                                     │
 │ $ / @ / Ctrl+P / F1: normal prompt · Ctrl+G: expert/guided                                                                               │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 ─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-> @all your question…  ·  F1 help
-INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
+> @all your question…

@@ -130,7 +130,7 @@ impl Theme {
     }
     /// The highlighted row of a list. Reverse video survives every colour tier.
     pub fn selected(&self) -> Style {
-        Style::default().add_modifier(Modifier::REVERSED)
+        self.focus_label().add_modifier(Modifier::REVERSED)
     }
     fn semantic(&self, role: Role, mono: Modifier) -> Style {
         match self.palette.role(role) {
@@ -142,7 +142,12 @@ impl Theme {
     /// bold, one column of padding inside. An empty title draws no label. Reverse video is
     /// kept for the one focused element, so a title here is weight, not a bar.
     pub fn panel<'a>(&self, title: &'a str) -> Block<'a> {
-        self.framed(title, self.body().add_modifier(Modifier::BOLD))
+        self.framed(
+            title,
+            self.body()
+                .fg(self.palette.text())
+                .add_modifier(Modifier::BOLD),
+        )
     }
     /// A panel that has the keys: the same frame with the title as the focus label.
     pub fn panel_focused<'a>(&self, title: &'a str) -> Block<'a> {
@@ -202,14 +207,11 @@ impl Theme {
                 }
                 let cell = &mut buf[(x, y)];
                 if flatten {
-                    // The backdrop is meant to recede, so bright black is fine even where
-                    // it is under text contrast.
-                    cell.fg = if quiet == ratatui::style::Color::Reset {
-                        ratatui::style::Color::DarkGray
-                    } else {
-                        quiet
-                    };
-                    cell.modifier.remove(Modifier::BOLD);
+                    cell.fg = quiet;
+                    cell.modifier.remove(Modifier::BOLD | Modifier::DIM);
+                    if quiet == ratatui::style::Color::Reset {
+                        cell.modifier.insert(Modifier::ITALIC);
+                    }
                 } else {
                     let style = self.quiet_chrome();
                     cell.fg = style.fg.unwrap_or(ratatui::style::Color::Reset);

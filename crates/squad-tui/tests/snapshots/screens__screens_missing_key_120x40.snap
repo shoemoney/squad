@@ -44,9 +44,10 @@ Buffer {
         "                                                                                                                        ",
         "                                                                                                                        ",
         "                                                                                                                        ",
-        "                                                                                                                        ",
+        "> Run squad doctor to check configuration                                                                               ",
     ],
     styles: [
         x: 0, y: 0, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
+        x: 0, y: 39, fg: Reset, bg: Reset, underline: Reset, modifier: REVERSED,
     ]
 }

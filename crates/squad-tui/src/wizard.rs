@@ -293,11 +293,14 @@ pub fn render_scan_consent(theme: &Theme, area: Rect, buffer: &mut Buffer, estim
             "Squad asks each model for a short reply, so you only choose ones that work.",
         ),
         ratatui::text::Line::from(""),
-        ratatui::text::Line::from(vec![
-            ratatui::text::Span::styled("> Free scan: $0.00", theme.selected()),
-            ratatui::text::Span::styled(" (Enter/f Check free models) ", theme.selected()),
-            ratatui::text::Span::styled("(no charge)", theme.quiet_chrome()),
-        ]),
+        ratatui::text::Line::styled(
+            format!(
+                "{:<width$}",
+                "> Free scan: $0.00 (Enter/f Check free models) (no charge)",
+                width = body.width as usize
+            ),
+            theme.selected(),
+        ),
         ratatui::text::Line::from(""),
         ratatui::text::Line::from(vec![
             ratatui::text::Span::styled("a  ", theme.chrome()),

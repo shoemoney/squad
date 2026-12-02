@@ -80,7 +80,7 @@ impl Picker {
     ) {
         use ratatui::{
             layout::Rect,
-            widgets::{Block, Borders, Clear, Widget},
+            widgets::{Clear, Widget},
         };
         let side = crate::layout::drawer_width(area.width);
         let panel = if side > 0 {
@@ -101,10 +101,7 @@ impl Picker {
         };
         theme.dim_outside(buf, area, panel);
         Clear.render(panel, buf);
-        let block = Block::default()
-            .borders(Borders::ALL)
-            .title(" Themes ")
-            .style(theme.body());
+        let block = theme.panel_focused("Themes");
         let inner = block.inner(panel);
         block.render(panel, buf);
         let mut menu = self.menu.clone();
@@ -112,7 +109,8 @@ impl Picker {
         if let Some(notice) = &self.notice {
             menu.title.push(notice.clone());
         }
-        menu.hint = "↑/↓ preview · Enter keep · Esc restore · F1 help · Ctrl+C exit".into();
+        menu.hint =
+            "↑/↓ preview · Enter keep · Esc restore previous · F1 help · Ctrl+C exit".into();
         menu.render(inner, buf, theme, false);
     }
 }
