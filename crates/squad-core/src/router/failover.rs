@@ -178,6 +178,38 @@ pub(crate) fn try_next(
                 &material,
             )?;
         }
+        if let Some(contest) = work.contest_id {
+            // Legacy executors keep their scoped input outside history. A new
+            // work identity must inherit those exact per-work capabilities too.
+            for prefix in ["grill.work:", "crosscheck.input:", "survey.work:"] {
+                tx.execute("INSERT INTO contest_private_maps(contest_id,scope_key,map_json) SELECT contest_id,?,map_json FROM contest_private_maps WHERE contest_id=? AND scope_key=?", params![format!("{prefix}{}", replacement.work_id),contest.to_string(),format!("{prefix}{}",work.work_id)])?;
+            }
+
+            if work.kind.new_mode_kind() == Some(ContestKind::Tune) {
+                let raw: Option<String> = tx
+                    .query_row(
+                        "SELECT run_json FROM tune_runs WHERE contest_id=?",
+                        [contest.to_string()],
+                        |r| r.get(0),
+                    )
+                    .optional()?;
+                if let Some(raw) = raw {
+                    let mut run: serde_json::Value = serde_json::from_str(&raw)?;
+                    if let Some(jobs) = run["jobs"].as_array_mut() {
+                        for job in jobs
+                            .iter_mut()
+                            .filter(|j| j["workId"] == work.work_id.to_string())
+                        {
+                            job["workId"] = serde_json::json!(replacement.work_id);
+                        }
+                    }
+                    tx.execute(
+                        "UPDATE tune_runs SET run_json=? WHERE contest_id=?",
+                        params![run.to_string(), contest.to_string()],
+                    )?;
+                }
+            }
+        }
         let fallback_data = if work.kind == WorkKind::BlowItUpRule {
             let contest = work.contest_id.ok_or(StoreError::Unavailable)?;
             tx.execute("INSERT INTO contest_private_maps(contest_id,scope_key,map_json) VALUES (?,'blow_it_up.fallback',?) ON CONFLICT(contest_id,scope_key) DO UPDATE SET map_json=excluded.map_json",params![contest.to_string(),serde_json::json!({"member":nick,"binding":replacement_binding}).to_string()])?;
@@ -212,6 +244,7 @@ pub(crate) fn try_next(
             }
         }
         squad_store::work::insert(tx, &replacement, &replacement_binding, None)?;
+        tx.execute("INSERT INTO census_work_inputs(work_id,values_json) SELECT ?,values_json FROM census_work_inputs WHERE work_id=?",params![replacement.work_id.to_string(),work.work_id.to_string()])?;
         if let Some(step) = work.step_id {
             tx.execute("UPDATE contest_assignments SET work_id=? WHERE step_id=? AND target=? AND outcome='pending'", params![replacement.work_id.to_string(),step.to_string(),work.target.to_string()])?;
         }
@@ -320,3 +353,7 @@ mod tests {
         assert!(super::recently_failed(&db, "fixture/model", now).unwrap());
     }
 }
+
+#[cfg(test)]
+#[path = "failover_tests.rs"]
+mod coverage;

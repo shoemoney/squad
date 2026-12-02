@@ -185,13 +185,16 @@ pub fn stored_script_setup(payload: &EnvelopePayload) -> Option<&ContestSetup> {
         | EnvelopePayload::RankSetup(s)
         | EnvelopePayload::ReadbackSetup(s)
         | EnvelopePayload::NegotiateSetup(s)
-        | EnvelopePayload::BassAckwardsPrdSetup(s) => Some(s),
+        | EnvelopePayload::BassAckwardsPrdSetup(s)
+        | EnvelopePayload::NegativeNancySetup(s)
+        | EnvelopePayload::BlowItUpSetup(s) => Some(s),
         _ => None,
     }
 }
 fn script_question(setup: &ContestSetup) -> Option<String> {
     let fields: &[(&str, &str)] = match setup.kind {
         ContestKind::Forge => &[("brief", ""), ("constraints", "Constraints")],
+        ContestKind::NegativeNancy | ContestKind::BlowItUp => &[("target", ""), ("scope", "Scope")],
         ContestKind::Forecast => &[("question", ""), ("background", "Background")],
         ContestKind::Decide => &[("decision", ""), ("options", "Options")],
         ContestKind::Rank => &[("criterion", ""), ("items", "Items")],

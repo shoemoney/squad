@@ -1157,17 +1157,18 @@ impl App {
                 .and_then(|s| s.leader)
                 .map(|n| format!("Retry with {}", display_member(n.as_str())))
         } else if !good {
-            Some(format!(
-                "Retry with {}",
-                self.session
-                    .snapshot
-                    .context
-                    .roster
-                    .iter()
-                    .map(|n| display_member(n.as_str()))
-                    .collect::<Vec<_>>()
-                    .join(", ")
-            ))
+            crate::followup_sources::source(result, retry, &self.session.snapshot.context)
+                .ok()
+                .map(|s| {
+                    format!(
+                        "Retry with {}",
+                        s.participants
+                            .iter()
+                            .map(|n| display_member(n.as_str()))
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                    )
+                })
         } else {
             None
         };
@@ -1416,6 +1417,11 @@ impl App {
         }
         match self.now_what.menu.as_mut().unwrap().key(*key) {
             Choice::Pending => {
+                if let Some(menu) = &self.now_what.menu
+                    && let Some(reason) = menu.unavailable.get(&menu.selected)
+                {
+                    self.notice = Some(reason.clone());
+                }
                 self.dirty = true;
                 true
             }

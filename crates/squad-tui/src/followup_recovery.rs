@@ -62,34 +62,7 @@ impl App {
     pub fn show_followup_recovery(&mut self, action: Action, reason: String) {
         self.now_what.blocked_action = Some(action);
         self.now_what.confirmation = None;
-        let contextual = reason.to_ascii_lowercase().contains("context")
-            || reason.to_ascii_lowercase().contains("token")
-            || reason.to_ascii_lowercase().contains("too large")
-            || reason.to_ascii_lowercase().contains("does not fit");
         let mut options = Vec::new();
-        if contextual {
-            if self.recovery_participants().len() > 1
-                && let Some(member) = self.smallest_followup_member()
-            {
-                options.push(choice(
-                    'x',
-                    format!(
-                        "Run without {}",
-                        crate::now_what::display_member(member.as_str())
-                    ),
-                    Action::WithoutSmallest,
-                ));
-            }
-            if action != Action::Rematch
-                && self.now_what.overrides.as_ref().is_none_or(|o| !o.summary)
-            {
-                options.push(choice(
-                    'u',
-                    "Use an extractive summary (partial coverage)".into(),
-                    Action::UseSummary,
-                ));
-            }
-        }
         options.push(choice(
             'm',
             "Choose different models".into(),
@@ -102,6 +75,9 @@ impl App {
             options,
             exit,
         );
+        // No local heuristic may advertise an unchecked executor configuration.
+        // Context/budget alternatives come from the authoritative admission quote.
+        menu.selected = exit;
         menu.groups = vec![(0, "Ways forward".into())];
         menu.hint =
             "↑/↓ choose · Enter select · q/Esc: back to the result · Ctrl+C: exit Squad\nCtrl+P palette · $ modes / @ model / F1 help: prompt"

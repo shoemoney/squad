@@ -1,0 +1,200 @@
+//! Exhaustively generate offline failure menus and execute their Enter default.
+use squad_core::router::Router;
+use squad_protocol::*;
+use std::collections::BTreeMap;
+
+fn fixture(
+    context: i64,
+    members: usize,
+    budget: i64,
+    large: bool,
+) -> (Router, SavedFollowup, tempfile::TempDir) {
+    let root = tempfile::tempdir().unwrap();
+    let config = SquadConfig::load_with_env(
+        &config::LoadOptions {
+            env_file: None,
+            data_dir: Some(root.path().join("data")),
+            working_dir: root.path().into(),
+            config_dir: None,
+            default_data_dir: root.path().join("data"),
+        },
+        &BTreeMap::from([
+            ("OPENROUTER_API_KEY".into(), "fixture-key".into()),
+            (
+                "SQUAD_DAILY_MAX_USD".into(),
+                (budget as f64 / 1e6).to_string(),
+            ),
+        ]),
+    )
+    .unwrap();
+    let store = squad_store::Store::open(":memory:").unwrap();
+    let roster: Vec<MemberNick> = (0..members)
+        .map(|i| format!("member{i}").parse().unwrap())
+        .collect();
+    let bindings: BTreeMap<_, _> = roster
+        .iter()
+        .map(|n| {
+            (
+                n.to_string(),
+                ExecutorBinding {
+                    model: Text::new(format!("fixture/{n}")).unwrap(),
+                    effort: ReasoningEffort::Low,
+                },
+            )
+        })
+        .chain(std::iter::once((
+            "judge".into(),
+            ExecutorBinding {
+                model: Text::new("fixture/judge").unwrap(),
+                effort: ReasoningEffort::Low,
+            },
+        )))
+        .collect();
+    let models = bindings.clone();
+    let (question,plan)=store.call(move |db| {
+        let tx=db.transaction()?;
+        let mut g=squad_store::commit::CommitGroup::speculative(&tx)?;
+        let mut question=squad_core::router::envelope(EventId::new(),Actor::Me,vec![Recipient::Me],EnvelopePayload::UserMessage(UserMessage{input:UserMessageInput{message_id:MessageId::new(),text:Text::new("Synthetic offline service").unwrap(),quote:None,reply_to:None,tournament_entry_tokens:None},body:"Synthetic offline service".into(),resolved_quotes:vec![],contest_id:Some(ContestId::new()),case_id:None,debate_id:None}));
+        if let EnvelopePayload::UserMessage(m)=&question.content { question.base.id=m.input.message_id.to_string().parse().unwrap(); }
+        let q=question.base.id;
+        g.push(&tx,question)?;
+        let plan=squad_core::router::envelope(EventId::new(),Actor::System,vec![Recipient::Me],EnvelopePayload::ContestReport(ContestReport{contest_id:ContestId::new(),step_id:StepId::new(),artifact_event_ids:vec![],skipped_work_ids:vec![],data:serde_json::json!({"body":if large {"Bound demand. ".repeat(40_000)} else {"Bound demand. ".into()}})}));
+        let p=plan.base.id;
+        g.push(&tx,plan)?;
+        for (nick,binding) in models {
+            let length=if nick=="member0" {context} else {2_000_000};
+            tx.execute("INSERT INTO catalog VALUES (?, ?,65536,'{\"prompt\":\"0.000001\",\"completion\":\"0.000002\"}','[]',?)",rusqlite::params![binding.model.as_str(),length,chrono::Utc::now().to_rfc3339()])?;
+        }
+        tx.execute("UPDATE room_meta SET next_event_seq=3",[])?;
+        tx.execute("UPDATE events SET commit_size=2",[])?;
+        tx.commit()?;
+        Ok((q,p))
+    }).unwrap();
+    let mut router = Router::new(store, roster.clone(), bindings, budget).unwrap();
+    router.engine_config = Some(config);
+    (
+        router,
+        SavedFollowup {
+            mode: FollowupMode::Prd,
+            question,
+            plan: Some(plan),
+            final_entries: vec![],
+            findings: vec![],
+            participants: roster,
+            leader: None,
+            summary: false,
+        },
+        root,
+    )
+}
+
+#[test]
+fn every_fixture_failure_menu_enter_admits_or_changes_state_never_repeats_the_refusal() {
+    let mut failures = 0;
+    let mut summaries = 0;
+    let mut disabled_minimums = 0;
+    for context in [128_000, 256_000, 512_000, 1_000_000] {
+        for members in [2, 3, 4] {
+            for budget in [0, 200_000_000] {
+                for large in [false, true] {
+                    let (mut router, source, _root) = fixture(context, members, budget, large);
+                    let result = router
+                        .process(
+                            Request::FollowupQuote {
+                                request_id: EventId::new(),
+                                source: source.clone(),
+                            },
+                            None,
+                        )
+                        .unwrap()
+                        .result;
+                    let RequestResult::Rejected { error, .. } = result else {
+                        continue;
+                    };
+                    failures += 1;
+                    let recovery = error.recovery.expect("every followup refusal has a menu");
+                    assert_eq!(recovery.options.iter().filter(|o| o.selected).count(), 1);
+                    let selected = recovery
+                        .options
+                        .iter()
+                        .enumerate()
+                        .find(|(_, o)| o.selected)
+                        .unwrap();
+                    assert!(
+                        recovery.details["disabled"]
+                            .get(selected.0.to_string())
+                            .is_none()
+                    );
+                    if members == 3 && error.code == ErrorCode::CONTEXT_TOO_LARGE {
+                        assert!(
+                            recovery.details["disabled"].get("0").is_some(),
+                            "two seats cannot meet PRD's minimum"
+                        );
+                        disabled_minimums += 1;
+                    }
+                    match selected.1.action {
+                        RecoveryAction::Submit => {
+                            let candidate: SavedFollowup =
+                                serde_json::from_str(selected.1.draft.as_ref().unwrap()).unwrap();
+                            assert_ne!(candidate, source, "Enter must change material or roster");
+                            summaries += usize::from(candidate.summary);
+                            let quote = router
+                                .process(
+                                    Request::FollowupQuote {
+                                        request_id: EventId::new(),
+                                        source: candidate,
+                                    },
+                                    None,
+                                )
+                                .unwrap()
+                                .result;
+                            let RequestResult::Internal(InternalResult::FollowupQuote { estimate }) =
+                                quote
+                            else {
+                                panic!("Enter returned another refusal: {quote:?}")
+                            };
+                            assert!(estimate.reserved_usd <= estimate.remaining_usd);
+                        }
+                        RecoveryAction::Cancel | RecoveryAction::Models | RecoveryAction::Edit => {}
+                        other => panic!("unapproved default {other:?}"),
+                    }
+                }
+            }
+        }
+    }
+    eprintln!(
+        "property coverage: 48 fixture configurations; {failures} refusals, {summaries} working summary defaults, {disabled_minimums} disabled minimum violations"
+    );
+    assert!(
+        failures > 30 && summaries > 0 && disabled_minimums > 0,
+        "coverage: {failures} failures, {summaries} summaries, {disabled_minimums} minimums"
+    );
+}
+
+#[test]
+fn missing_material_names_the_loss_and_preselects_back() {
+    let (mut router, mut source, _root) = fixture(1_000_000, 3, 200_000_000, false);
+    source.plan = Some(EventId::new());
+    let RequestResult::Rejected { error, .. } = router
+        .process(
+            Request::FollowupQuote {
+                request_id: EventId::new(),
+                source,
+            },
+            None,
+        )
+        .unwrap()
+        .result
+    else {
+        panic!()
+    };
+    assert!(
+        error.text.as_str().contains("plan is unavailable"),
+        "{error:?}"
+    );
+    let menu = error.recovery.unwrap();
+    assert_eq!(
+        menu.options.iter().find(|o| o.selected).unwrap().action,
+        RecoveryAction::Cancel
+    );
+}

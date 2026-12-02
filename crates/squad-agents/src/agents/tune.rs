@@ -52,9 +52,7 @@ where
         })
         .map_err(|_| ReaderError::NotRunnable)?
     } else {
-        let parsed = serde_json::from_str::<serde_json::Value>(validation::strip_code_fence(
-            &output.content,
-        ));
+        let parsed = complete_json(&output);
         let valid = parsed
             .as_ref()
             .map_err(|_| "Return one complete JSON object; shorten fields if cut off.".to_owned())

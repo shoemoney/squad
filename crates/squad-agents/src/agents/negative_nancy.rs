@@ -64,7 +64,9 @@ pub async fn execute(
                 return failed_with(context, &grant, ErrorCode::PROVIDER_ERROR, Some(&e)).await;
             }
         };
-        let decoded = validation::json_object(&output.content);
+        let decoded = complete_json(&output).map_err(|e| validation::ValidationError {
+            message: e.to_string(),
+        });
         let non_answer = grant.work.kind == WorkKind::NegativeNancyAttack
             && decoded.as_ref().map_or(true, |body| {
                 off_task(body) || validate_shape(&grant.work.kind, body).is_err()

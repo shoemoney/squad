@@ -271,6 +271,30 @@ pub fn resolve(
                     .collect()
             };
             match &mut parsed {
+                ParsedInput::NegativeNancy {
+                    source: target,
+                    scope,
+                    rounds: count,
+                    author,
+                    ..
+                } => {
+                    *target = parser::PlanSource::Pasted {
+                        text: required("target")?,
+                    };
+                    *scope = optional("scope");
+                    *count = rounds()?;
+                    *author = source.leader.clone();
+                }
+                ParsedInput::BlowItUp {
+                    source: target,
+                    scope,
+                    ..
+                } => {
+                    *target = parser::PlanSource::Pasted {
+                        text: required("target")?,
+                    };
+                    *scope = optional("scope");
+                }
                 ParsedInput::BassAckwardsPrd {
                     end_result, today, ..
                 } => {
@@ -338,6 +362,24 @@ pub fn resolve(
                 "The original admitted question is unavailable",
             ));
         };
+        if let Some(raw) = original
+            .input
+            .text
+            .as_str()
+            .strip_prefix(SAVED_FOLLOWUP_PREFIX)
+        {
+            let mut admitted: SavedFollowup = serde_json::from_str(raw)?;
+            if admitted.mode == FollowupMode::RepeatOriginal && admitted.question == source.question
+            {
+                return Err(StoreError::Domain(
+                    ErrorCode::INVALID_REFERENCE,
+                    "The admitted retry material refers to itself. Choose another result or leave",
+                ));
+            }
+            admitted.participants = source.participants;
+            admitted.leader = source.leader;
+            return resolve(db, id, admitted, roster);
+        }
         let meta = parser::SubmissionMeta {
             quote: original.input.quote.clone().unwrap_or_default(),
             reply_to: original.input.reply_to.clone().unwrap_or_default(),

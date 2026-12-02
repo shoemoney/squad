@@ -467,3 +467,77 @@ async fn enter_only_guided_chain_saves_prd_reads_and_leaves() {
     assert_eq!(pty.wait_exit().exit_code(), 0);
     assert_restored(&pty);
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn enter_only_chaos_chain_is_the_v090_release_bar() {
+    if pty_deadline::run_test("guided_pty::enter_only_chaos_chain_is_the_v090_release_bar") {
+        return;
+    }
+    let server = guided_offline::OfflineServer::start("chaos-chain", 0, 0)
+        .await
+        .unwrap();
+    let root = tempfile::tempdir().unwrap();
+    let mut pty = Pty::spawn_sized(root.path(), None, &environment(&server.base_url), 80, 24);
+    pty.wait_for("start", |s| s.contains("What are you here to do?"));
+    pty.send(b"\r");
+    pty.wait_for("build", |s| s.contains("Compete to choose the best plan"));
+    pty.send(b"\r");
+    pty.wait_for("question", |s| s.contains("Type below"));
+    pty.send(b"NO_CONSENSUS Design a bounded offline marketplace\r");
+    pty.wait_for("participants", |s| s.contains("Who takes part"));
+    pty.send(b"\r");
+    for (stage, saved) in [
+        ("tournament", "Congratulations!"),
+        ("attack", "-blown-up.md"),
+        ("patch", "Champion patched the plan"),
+        ("nancy", "-nancy.md"),
+        ("prd", "PRD saved:"),
+    ] {
+        pty.wait_for(stage, |s| {
+            s.contains(saved) && s.contains("Saved to") && s.contains("Now what?")
+        });
+        capture(&pty, &format!("chaos-{stage}"));
+        if stage != "prd" {
+            pty.send(b"\r");
+            pty.wait_for("quoted next step", |s| s.contains("Continue to admission"));
+            pty.send(b"\r");
+        }
+    }
+    let session = super::session_dir(root.path());
+    let manifest: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(session.join("plan-chains.json")).unwrap()).unwrap();
+    let path = manifest["result"]["saved"]["path"].as_str().unwrap();
+    assert!(
+        path.ends_with("-prd.md") && !path.contains("partial-prd"),
+        "{path}"
+    );
+    let prd = std::fs::read_to_string(path).unwrap();
+    assert!(prd.contains("## Requirements"));
+    assert!(prd.contains("not agreed by the squad"));
+    let db = rusqlite::Connection::open(session.join("squad.db")).unwrap();
+    for kind in [
+        "judge.tournament",
+        "reply",
+        "negative_nancy.revision",
+        "bass_ackwards_prd.tree",
+    ] {
+        let replaced:i64=db.query_row("SELECT COUNT(*) FROM work WHERE kind=? AND status='failed' AND json_extract(scheduling_meta,'$.replacedBy') IS NOT NULL",[kind],|r|r.get(0)).unwrap();
+        assert!(replaced > 0, "chaos must actually replace {kind}");
+    }
+    let contests: i64 = db
+        .query_row(
+            "SELECT COUNT(*) FROM contests WHERE kind='bass_ackwards_prd'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(
+        contests, 1,
+        "first PRD attempt must recover before its barrier gives up"
+    );
+    assert!(server.chat_log().iter().any(|(_, status)| *status == 429));
+    assert!(server.chat_log().iter().any(|(_, status)| *status == 400));
+    pty.send(b"\x03");
+    assert_eq!(pty.wait_exit().exit_code(), 0);
+    assert_restored(&pty);
+}

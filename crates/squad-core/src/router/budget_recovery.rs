@@ -149,7 +149,7 @@ impl Router {
                             Ok(db.query_row(
                                 "SELECT context_length FROM catalog WHERE slug=?",
                                 [model],
-                                |r| r.get::<_, u64>(0),
+                                |r| r.get::<_, i64>(0),
                             )?)
                         })
                         .ok()?;

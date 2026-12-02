@@ -198,7 +198,13 @@ pub fn source(
     {
         let mut repeat = repeat.clone();
         // Only the executor roster changes. The admitted material stays exact.
-        repeat.participants = context.roster.clone();
+        if repeat
+            .participants
+            .iter()
+            .any(|n| !context.roster.contains(n))
+        {
+            repeat.participants = context.roster.clone();
+        }
         if repeat
             .leader
             .as_ref()
@@ -276,7 +282,16 @@ pub fn source(
     let participants = if matches!(action, Action::Ask | Action::Patch) {
         vec![leader.clone().ok_or("Choose a room member, or leave.")?]
     } else if action == Action::Rematch {
-        context.roster.clone()
+        let previous: Vec<MemberNick> = result
+            .members
+            .iter()
+            .filter_map(|n| n.parse().ok())
+            .collect();
+        if previous.is_empty() || previous.iter().any(|n| !context.roster.contains(n)) {
+            context.roster.clone()
+        } else {
+            previous
+        }
     } else {
         context.roster.clone()
     };
