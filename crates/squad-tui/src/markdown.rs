@@ -408,30 +408,36 @@ pub fn sanitize(input: &str) -> String {
 }
 
 fn sanitize_into(input: &str, output: &mut String) {
-    let mut chars = input.chars().peekable();
-    while let Some(ch) = chars.next() {
+    sanitize_chars(input, |_, ch| output.push(ch));
+}
+
+// Emit retained characters with their original byte offsets so styled text uses
+// the same terminal-control parser as plain text, across every span boundary.
+fn sanitize_chars(input: &str, mut emit: impl FnMut(usize, char)) {
+    let mut chars = input.char_indices().peekable();
+    while let Some((offset, ch)) = chars.next() {
         match ch {
-            '\r' if chars.peek() == Some(&'\n') => {}
-            '\r' => output.push('\n'),
+            '\r' if chars.peek().is_some_and(|(_, c)| *c == '\n') => {}
+            '\r' => emit(offset, '\n'),
             '\u{1b}' => match chars.next() {
-                Some('[') => {
-                    for c in chars.by_ref() {
+                Some((_, '[')) => {
+                    for (_, c) in chars.by_ref() {
                         if ('@'..='~').contains(&c) {
                             break;
                         }
                     }
                 }
-                Some(']' | 'P' | 'X' | '^' | '_') => {
+                Some((_, ']' | 'P' | 'X' | '^' | '_')) => {
                     let mut escape = false;
-                    for c in chars.by_ref() {
+                    for (_, c) in chars.by_ref() {
                         if c == '\u{9c}' || c == '\u{7}' || (escape && c == '\\') {
                             break;
                         }
                         escape = c == '\u{1b}';
                     }
                 }
-                Some(c) if (' '..='/').contains(&c) => {
-                    for c in chars.by_ref() {
+                Some((_, c)) if (' '..='/').contains(&c) => {
+                    for (_, c) in chars.by_ref() {
                         if ('0'..='~').contains(&c) {
                             break;
                         }
@@ -441,7 +447,7 @@ fn sanitize_into(input: &str, output: &mut String) {
             },
             '\u{90}' | '\u{98}' | '\u{9d}' | '\u{9e}' | '\u{9f}' => {
                 let mut escape = false;
-                for c in chars.by_ref() {
+                for (_, c) in chars.by_ref() {
                     if c == '\u{9c}' || c == '\u{7}' || (escape && c == '\\') {
                         break;
                     }
@@ -449,17 +455,17 @@ fn sanitize_into(input: &str, output: &mut String) {
                 }
             }
             '\u{9b}' => {
-                for c in chars.by_ref() {
+                for (_, c) in chars.by_ref() {
                     if ('@'..='~').contains(&c) {
                         break;
                     }
                 }
             }
-            '\n' | '\t' => output.push(ch),
+            '\n' | '\t' => emit(offset, ch),
             c if c.is_control()
                 || matches!(c, '\u{061c}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}') =>
                 {}
-            c => output.push(c),
+            c => emit(offset, c),
         }
     }
 }
@@ -763,13 +769,29 @@ pub fn wrap_lines(lines: &[Line<'_>], width: usize) -> Vec<Line<'static>> {
         let clean: Vec<_> = lines
             .iter()
             .map(|line| {
-                let mut line = line.clone();
-                line.spans = line
-                    .spans
-                    .iter()
-                    .map(|span| Span::styled(sanitize(&span.content), span.style))
-                    .collect();
-                line
+                let text: String = line.spans.iter().map(|s| s.content.as_ref()).collect();
+                let mut clean = line.clone();
+                clean.spans = Vec::new();
+                let mut span_index = 0;
+                let mut span_end = line.spans.first().map_or(0, |s| s.content.len());
+                sanitize_chars(&text, |offset, ch| {
+                    while offset >= span_end && span_index + 1 < line.spans.len() {
+                        span_index += 1;
+                        span_end += line.spans[span_index].content.len();
+                    }
+                    let style = line
+                        .spans
+                        .get(span_index)
+                        .map_or(Style::default(), |s| s.style);
+                    if let Some(last) = clean.spans.last_mut()
+                        && last.style == style
+                    {
+                        last.content.to_mut().push(ch);
+                    } else {
+                        clean.spans.push(Span::styled(ch.to_string(), style));
+                    }
+                });
+                clean
             })
             .collect();
         return wrap_lines_policy(&clean, width, true);

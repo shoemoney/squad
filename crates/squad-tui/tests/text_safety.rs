@@ -164,3 +164,76 @@ proptest! {
             .chain([clean.len()]).any(|end| &clean[..end] == prefix));
     }
 }
+
+#[test]
+fn split_terminal_sequences_and_crlf_match_whole_logical_text_with_styles() {
+    use ratatui::style::{Color, Modifier, Style};
+    let red = Style::default().fg(Color::Red);
+    let blue = Style::default().fg(Color::Blue);
+    let base = Style::default().add_modifier(Modifier::BOLD);
+    for (source, expected) in [
+        ("A\x1b[31mB", "AB"),
+        ("A\x1b]52;c;PRIVATE\x07B", "AB"),
+        ("A\x1b]8;;PRIVATE\x1b\\B", "AB"),
+        ("A\u{9b}31mB", "AB"),
+        ("A\u{9d}52;c;PRIVATE\u{9c}B", "AB"),
+        ("A\r\nB", "A\nB"),
+        ("A\x1b]unfinished", "A"),
+    ] {
+        assert_eq!(markdown::sanitize(source), expected);
+        let whole = markdown::wrap_lines(&[Line::raw(source)], 4);
+        assert_eq!(
+            whole
+                .iter()
+                .map(Line::to_string)
+                .collect::<Vec<_>>()
+                .join("\n"),
+            expected
+        );
+        // Every UTF-8 split includes boundaries inside CSI, OSC and CRLF.
+        for split in source.char_indices().map(|(i, _)| i).chain([source.len()]) {
+            let mut line = Line::from(vec![
+                Span::styled(&source[..split], red),
+                Span::styled(&source[split..], blue),
+            ]);
+            line.style = base;
+            let actual = markdown::wrap_lines(&[line], 4);
+            assert_eq!(
+                actual.iter().map(Line::to_string).collect::<Vec<_>>(),
+                whole.iter().map(Line::to_string).collect::<Vec<_>>(),
+                "split={split} {source:?}"
+            );
+            for span in actual.iter().flat_map(|l| &l.spans) {
+                let offset = if span.content == "AB" || span.content == "A" {
+                    0
+                } else {
+                    source.len() - 1
+                };
+                assert_eq!(
+                    span.style,
+                    base.patch(if offset < split { red } else { blue }),
+                    "split={split} {source:?}: {span:?}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn oversized_cluster_cursor_and_hit_testing_follow_visible_ellipsis() {
+    // unicode-width 0.2.3 assigns Khmer BEYYAL three cells.
+    let source = "\u{17d8}x";
+    assert_eq!("\u{17d8}".width(), 3);
+    let rows = text::wrap(source, 2);
+    let omitted = &rows[0].cells[0];
+    assert_eq!(omitted.display, "…");
+    assert_eq!(omitted.width, 1);
+    assert_eq!(omitted.source, 0..3);
+    assert_eq!(rows[0].cells[1].column, 1);
+    assert_eq!(text::cursor_position(&rows, 0), (0, 0));
+    assert_eq!(text::cursor_position(&rows, 3), (0, 1));
+    assert_eq!(text::cursor_position(&rows, source.len()), (1, 0));
+    assert_eq!(text::byte_at_column(&rows[0], 0), 0);
+    assert_eq!(text::byte_at_column(&rows[0], 1), 3);
+    assert_eq!(text::byte_at_column(&rows[0], 2), source.len());
+}

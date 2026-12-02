@@ -105,6 +105,9 @@ pub fn wrap(text: &str, width: usize) -> Vec<VisualRow> {
         } else {
             grapheme.into()
         };
+        // Replacement glyphs can be narrower than the source cluster. Cursor
+        // geometry must describe the visible glyph while retaining its source.
+        cells = display_width(&display);
         let row = rows.last_mut().unwrap();
         row.cells.push(CellGrapheme {
             source: start..end,

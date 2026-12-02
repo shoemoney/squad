@@ -943,6 +943,7 @@ async fn no_color_renders_without_colour_and_colour_is_the_default() {
             statuses.len() == 2
                 && statuses.iter().all(|(_, state)| state == "completed")
                 && screen.contains("Ctrl+C quit")
+                && !screen.contains("Ctrl+C stop")
         },
     );
     plain.send(b"\x03");
@@ -974,7 +975,8 @@ async fn no_color_renders_without_colour_and_colour_is_the_default() {
         "colour is used when NO_COLOR is unset"
     );
     coloured.send(b"\x03");
-    coloured.wait_exit();
+    assert_eq!(coloured.wait_exit().exit_code(), 0);
+    assert_restored(&coloured);
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
