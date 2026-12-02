@@ -652,31 +652,30 @@ impl App {
             }
             RequestResult::Internal(InternalResult::FollowupQuote { estimate }) => {
                 self.now_what.quote_pending = false;
-                if let Some(menu) = self.now_what.menu.as_mut() {
-                    if let Some(line) = menu
+                if let Some(menu) = self.now_what.menu.as_mut()
+                    && let Some(line) = menu
                         .title
                         .iter_mut()
                         .find(|line| line.starts_with("Calculating likely"))
-                    {
-                        *line = format!(
-                            "Likely ${:.2}; at most ${:.2}. Remaining today: ${:.2}.",
-                            estimate.estimated_usd,
-                            (estimate.reserved_usd * 100.0).ceil() / 100.0,
-                            estimate.remaining_usd
-                        );
-                        menu.options[0].label = "Continue to admission".into();
-                        menu.options[0].compact_label = Some("Continue to admission".into());
-                        menu.options[0].price = Some(if estimate.reserved_usd == 0.0 {
-                            "free".into()
-                        } else {
-                            format!(
-                                "at most ${:.2}",
-                                (estimate.reserved_usd * 100.0).ceil() / 100.0
-                            )
-                        });
-                        menu.unavailable.remove(&0);
-                        menu.hint = "Enter: continue to admission · q/Esc: back to the result · Ctrl+C: exit Squad".into();
-                    }
+                {
+                    *line = format!(
+                        "Likely ${:.2}; at most ${:.2}. Remaining today: ${:.2}.",
+                        estimate.estimated_usd,
+                        (estimate.reserved_usd * 100.0).ceil() / 100.0,
+                        estimate.remaining_usd
+                    );
+                    menu.options[0].label = "Continue to admission".into();
+                    menu.options[0].compact_label = Some("Continue to admission".into());
+                    menu.options[0].price = Some(if estimate.reserved_usd == 0.0 {
+                        "free".into()
+                    } else {
+                        format!(
+                            "at most ${:.2}",
+                            (estimate.reserved_usd * 100.0).ceil() / 100.0
+                        )
+                    });
+                    menu.unavailable.remove(&0);
+                    menu.hint = "Enter: continue to admission · q/Esc: back to the result · Ctrl+C: exit Squad".into();
                 }
             }
             RequestResult::Internal(InternalResult::Text { text }) => {
