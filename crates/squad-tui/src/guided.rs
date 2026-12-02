@@ -629,7 +629,9 @@ pub fn render(app: &App, area: Rect, buf: &mut Buffer) {
                     .min(menu.content_height(area.width.saturating_sub(2)) + 2),
             );
             Clear.render(area, buf);
-            let panel = app.theme.panel_focused("Start here");
+            let panel = app
+                .theme
+                .panel_focused("Start here · Ctrl+G: expert/guided");
             let inner = panel.inner(area);
             panel.render(area, buf);
             menu.render(inner, buf, &app.theme, false);
@@ -834,13 +836,11 @@ fn decision_menu(screen: &Screen) -> Option<crate::widgets::menu::Menu<usize>> {
         exit,
     );
     menu.hint = match screen {
-        Screen::Start => {
-            "Enter/Esc · q quit · normal prompt $/@ · F1/? help · Ctrl+G: expert/guided"
-        }
+        Screen::Start => "↑/↓ Enter · Esc chat · q/Ctrl+C quit · F1/? help · $/@ normal prompt",
         Screen::Modes(_) => {
-            "Enter/Esc 0/[q] Back · normal prompt $/@ · F1/? help · Ctrl+G: expert/guided"
+            "↑/↓ Enter · 0/[q] Back · Esc · Ctrl+C quit · F1/? help · $/@ normal prompt"
         }
-        _ => "Enter/Esc · $/@ normal prompt · F1/? help · Ctrl+G: expert/guided · Ctrl+C",
+        _ => "↑/↓ Enter · Esc back · Ctrl+C quit · F1/? help · $/@ normal prompt",
     }
     .into();
     Some(menu)

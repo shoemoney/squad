@@ -4,7 +4,7 @@ expression: text
 ---
  SQUAD / New room
 Free · paid requests disabled · request limits apply
-╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+╭ Start here · Ctrl+G: expert/guided ──────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │ You seem to know your way around. Switch to expert mode?                                                                                 │
 │ Menus become one-line shortcuts. Ctrl+G brings guidance back.                                                                            │
 │                                                                                                                                          │
@@ -13,7 +13,7 @@ Free · paid requests disabled · request limits apply
 │   3. [d] don't ask again                                                                                                                 │
 │                                                                                                                                          │
 │     Menus become one-line shortcuts; Ctrl+G brings guidance back                                                                         │
-│ Enter/Esc · $/@ normal prompt · F1/? help · Ctrl+G: expert/guided · Ctrl+C                                                               │
+│ ↑/↓ Enter · Esc back · Ctrl+C quit · F1/? help · $/@ normal prompt                                                                       │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 ready
 

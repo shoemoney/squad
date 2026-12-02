@@ -1,13 +1,8 @@
 use super::*;
-fn saved_result_screen(screen: &str, expert: bool) -> bool {
-    screen.contains("Saved to")
-        && if expert {
-            screen
-                .lines()
-                .any(|line| line.contains("[v]") && line.contains("[q]"))
-        } else {
-            screen.contains("[v]")
-        }
+fn saved_result_screen(screen: &str, _expert: bool) -> bool {
+    (screen.contains("Saved to") || screen.contains("PRD saved:"))
+        && screen.contains("[q]")
+        && screen.contains("More actions")
 }
 pub(super) fn environment(url: &str) -> Vec<(&str, &str)> {
     vec![
@@ -39,7 +34,7 @@ async fn guided_pty_each_door_starts_a_real_offline_contest() {
         return;
     }
     for (door, mode, input) in [
-        (b"p".as_slice(), "tournament", "Propose a service"),
+        (b"p".as_slice(), "Tournament", "Propose a service"),
         (
             b"b".as_slice(),
             "Blow it up",
@@ -185,11 +180,14 @@ async fn guided_and_expert_pty_chain_from_start_to_result_and_back() {
         );
         if expert {
             let contents = pty.contents();
-            let row = contents.lines().find(|line| line.contains("[b]")).unwrap();
-            for key in ['b', 'n', 'p', 'g', 'f', 'r', 'a', 'w', 'v', 'q'] {
-                assert!(row.contains(&format!("[{key}]")), "{row}");
-            }
-            assert!(row.contains("Tab more"));
+            assert!(contents.contains("More actions") && contents.contains("Tab more"));
+            assert_eq!(
+                ['b', 'n', 'p', 'g', 'f', 'r', 'a', 'w', 'v', 'q']
+                    .iter()
+                    .filter(|key| contents.contains(&format!("[{key}]")))
+                    .count(),
+                4
+            );
             pty.send(b"\t");
             pty.wait_for("full expert action list", |s| {
                 s.contains("Blow it up")
@@ -197,11 +195,13 @@ async fn guided_and_expert_pty_chain_from_start_to_result_and_back() {
                     && s.contains("Write the PRD")
                     && s.contains("Back to the room")
             });
+            let contents = pty.contents();
+            for key in ['b', 'n', 'p', 'g', 'f', 'r', 'a', 'w', 'v', 'q'] {
+                assert!(contents.contains(&format!("[{key}]")), "{contents}");
+            }
             pty.send(b"\t");
-            pty.wait_for("compact expert action row", |s| {
-                s.lines().any(|line| {
-                    line.contains("[b]") && line.contains("[q]") && line.contains("Tab more")
-                })
+            pty.wait_for("folded expert actions", |s| {
+                s.contains("[b]") && s.contains("[q]") && s.contains("More actions")
             });
         }
         pty.send(b"b");
@@ -240,13 +240,18 @@ async fn guided_and_expert_pty_chain_from_start_to_result_and_back() {
         pty.wait_for("saved Nancy decision", |s| {
             if expert {
                 s.to_lowercase().contains("negative nancy")
-                    && s.contains("[p]")
                     && s.contains("[w]")
                     && saved_result_screen(s, expert)
             } else {
                 s.contains("Now what?") && s.contains("-nancy.md")
             }
         });
+        if expert {
+            pty.send(b"\t");
+            pty.wait_for("expanded Nancy actions", |s| {
+                s.contains("[p]") && s.contains("[w]")
+            });
+        }
         capture(
             &pty,
             if expert {
@@ -282,7 +287,7 @@ async fn guided_and_expert_pty_chain_from_start_to_result_and_back() {
         assert!(pty.contents().contains("patched plan"));
         pty.send(b"y");
         pty.wait_for("saved PRD decision", |s| {
-            s.contains("PRD saved:") && s.contains("-prd.md") && s.contains("[w]")
+            s.contains("PRD saved:") && s.contains("-prd.md") && s.contains("[v]")
         });
         capture(
             &pty,
@@ -292,6 +297,10 @@ async fn guided_and_expert_pty_chain_from_start_to_result_and_back() {
                 "integration-guided-prd"
             },
         );
+        pty.send(b"\t");
+        pty.wait_for("expanded PRD actions", |s| {
+            s.contains("[w]") && s.contains("Revise the PRD")
+        });
         if !expert {
             assert!(pty.contents().contains("Revise the PRD"));
         }
@@ -354,10 +363,11 @@ async fn guided_and_expert_pty_short_prd_path_survives_quit_and_resume() {
                         std::fs::metadata(path).is_ok_and(|m| m.is_file() && m.len() > 0)
                     })
                 });
-            s.contains("Congratulations!")
-                && s.contains("[w]")
-                && saved
-                && saved_result_screen(s, expert)
+            s.contains("Congratulations!") && saved && saved_result_screen(s, expert)
+        });
+        pty.send(b"\t");
+        pty.wait_for("expanded tournament PRD action", |s| {
+            s.contains("[w]") && s.contains("Write the PRD")
         });
         pty.send(b"w");
         pty.wait_for("PRD confirmation", |s| {
@@ -365,7 +375,7 @@ async fn guided_and_expert_pty_short_prd_path_survives_quit_and_resume() {
         });
         pty.send(b"y");
         pty.wait_for("short path PRD saved", |s| {
-            s.contains("PRD saved:") && s.contains("-prd.md") && s.contains("[w]")
+            s.contains("PRD saved:") && s.contains("-prd.md") && s.contains("[v]")
         });
         capture(
             &pty,
@@ -381,7 +391,11 @@ async fn guided_and_expert_pty_short_prd_path_survives_quit_and_resume() {
         let mut resumed =
             Pty::spawn_sized(root.path(), None, &environment(&server.base_url), 80, 24);
         resumed.wait_for("resumed PRD chain decision", |s| {
-            s.contains("PRD saved:") && s.contains("-prd.md") && s.contains("[w]")
+            s.contains("PRD saved:") && s.contains("-prd.md") && s.contains("[v]")
+        });
+        resumed.send(b"\t");
+        resumed.wait_for("expanded resumed PRD actions", |s| {
+            s.contains("[w]") && s.contains("Revise the PRD")
         });
         if !expert {
             assert!(resumed.contents().contains("[PRD]"));
@@ -431,7 +445,9 @@ async fn enter_only_guided_chain_saves_prd_reads_and_leaves() {
         ("enter-06-prd", "PRD saved:"),
     ] {
         pty.wait_for(name, |s| {
-            s.contains(saved) && s.contains("Saved to") && s.contains("Now what?")
+            s.contains(saved)
+                && (s.contains("Saved to") || s.contains("PRD saved:"))
+                && s.contains("Now what?")
         });
         capture(&pty, name);
         if name == "enter-06-prd" {
@@ -517,7 +533,9 @@ async fn enter_only_chaos_chain_is_the_v090_release_bar() {
         ("prd", "PRD saved:"),
     ] {
         pty.wait_for(stage, |s| {
-            s.contains(saved) && s.contains("Saved to") && s.contains("Now what?")
+            s.contains(saved)
+                && (s.contains("Saved to") || s.contains("PRD saved:"))
+                && s.contains("Now what?")
         });
         capture(&pty, &format!("chaos-{stage}"));
         if stage != "prd" {

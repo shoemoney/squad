@@ -446,15 +446,19 @@ pub fn render(app: &App, frame: &mut Frame<'_>) {
     } else {
         options.render(options_area, frame.buffer_mut());
     }
-    Paragraph::new("↑/↓ Enter · Tab more · PgUp/PgDn read · F1 help · Esc cancel · Ctrl+C exit")
-        .render(
-            Rect {
-                y: inner.bottom() - 1,
-                height: 1,
-                ..inner
-            },
-            frame.buffer_mut(),
-        );
+    Paragraph::new(if recovery.options.len() > 4 {
+        "↑/↓ Enter · Tab more · PgUp/PgDn read · F1 help · Esc cancel · Ctrl+C exit"
+    } else {
+        "↑/↓ move · Enter choose · PgUp/PgDn read · F1 help · Esc cancel · Ctrl+C exit"
+    })
+    .render(
+        Rect {
+            y: inner.bottom() - 1,
+            height: 1,
+            ..inner
+        },
+        frame.buffer_mut(),
+    );
 }
 
 #[cfg(test)]

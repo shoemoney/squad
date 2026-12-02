@@ -77,7 +77,7 @@ impl App {
         menu.selected = exit;
         menu.groups = vec![(0, "Ways forward".into())];
         menu.folded_primary = Some(menu.selected);
-        menu.hint = "↓ Enter · Tab more · q/Esc back · Ctrl+C quit · F1 help · $/@ prompt".into();
+        menu.hint = "↓ Enter · q/Esc back · Ctrl+C quit · F1 help · $/@ prompt".into();
         self.session.dismiss_error();
         self.now_what.menu = Some(menu);
         self.dirty = true;

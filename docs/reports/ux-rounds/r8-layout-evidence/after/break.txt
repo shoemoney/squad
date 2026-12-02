@@ -1,6 +1,6 @@
  SQUAD / New room
 Free · paid requests disabled · request limits apply
-╭ Start here ──────────────────────────────────────────────────────────────────╮
+╭ Start here · Ctrl+G: expert/guided ──────────────────────────────────────────╮
 │ Break something                                                              │
 │ > 1. [a] Blow it up                                                          │
 │   2. [b] Negative Nancy                                                      │
@@ -17,7 +17,7 @@ Free · paid requests disabled · request limits apply
 │     You provide: Paste the plan inside triple backticks, or file:<path>.     │
 │     You get: ranked findings about holes in the plan.                        │
 │     Cost: priced when you start.                                             │
-│ Enter/Esc 0/[q] Back · normal prompt $/@ · F1/? help · Ctrl+G: expert/guided │
+│ ↑/↓ Enter · 0/[q] Back · Esc · Ctrl+C quit · F1/? help · $/@ normal prompt   │
 ╰──────────────────────────────────────────────────────────────────────────────╯
 ─ Input · To squad ─────────────────────────────────────────────────────────────
 > @all your question…

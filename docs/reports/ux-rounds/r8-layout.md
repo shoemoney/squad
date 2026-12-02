@@ -4,7 +4,7 @@ Review inputs: round-eight findings 3 and 5, [saved PRD](round-8-evidence/batch-
 
 The result menu keeps its recommended next step and at most three alternatives visible. More actions expands in place with Enter; Tab expands or folds. All original letter and number shortcuts still dispatch directly, and help lists the offered keys. No recovery action or chain default was changed. The room exit remains visible alongside the primary action. Admission-refusal menus use the same folding presentation and retain the authoritative recovery inventory and action dispatcher.
 
-Start, Build and Break explain the selected task, expected input, result and cost class. Start uses a content-sized panel; the longer mode lists use the available height and scroll while retaining the selected task preview. Mode names use sentence case. The PRD result names its saved file once. Folded menus show letter keys without the out-of-order numbers that would otherwise follow the promoted primary row; number shortcuts remain available in help.
+Start, Build and Break explain the selected task, expected input, result and cost class. Start uses a content-sized panel; the longer mode lists use the available height and scroll while retaining the selected task preview. Mode names use sentence case. The panel title carries the guidance toggle so the single footer keeps quit, back, help and prompt controls visible. The PRD result names its saved file once. Folded menus show letter keys without the out-of-order numbers that would otherwise follow the promoted primary row; number shortcuts remain available in help.
 
 Paid continuation stays preselected. Its screen names the action and source, likely and maximum price, and the remaining daily limit. The selected row says “Enter starts paid work”; q/Esc returns to the result. Free quotes say free. Admission remains authoritative.
 
@@ -73,6 +73,7 @@ The room and reader retain their existing hierarchy: content leads, controls sta
 - Existing action, keyboard, disabled-action, selected-detail alignment and Enter-chain checks retained. Full-list visibility checks now expand using Tab before testing every offered action; new coverage checks folded navigation, expansion and hidden direct shortcuts.
 - New offline regression checks one failed assignment out of four, simultaneous replacement and failure notices, and clearing errors on retry.
 - Snapshots updated only after reading the initial diffs; matrices cover 80×24/140×42 and dark/light/mono.
+- The first workspace gate caught a missing Ctrl+C hint in start chrome and PTY assumptions about the old unfolded lists. Quit discovery is restored. PTY checks expand before asserting every action; the Enter-only journeys and saved-file/content assertions remain intact.
 - Final integration merge and workspace gate: pending.
 
 Reproduce captures with `SQUAD_KEYBOARD_CAPTURE_DIR=<absolute-directory> cargo test -p squad-tui --test now_what layout_review_captures -- --exact`. Run `python3 docs/reports/ux-rounds/r8-layout-evidence/render.py` after generating before/after directories. The renderer requires Pillow and macOS Menlo.
