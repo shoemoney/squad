@@ -429,7 +429,14 @@ async fn refused_connection_is_proven_unsent_and_releases_hold() {
     // lets a parallel fixture reuse its port and answer the request instead.
     let socket = tokio::net::TcpSocket::new_v4().unwrap();
     socket.bind("127.0.0.1:0".parse().unwrap()).unwrap();
-    let address = socket.local_addr().unwrap();
+    // Darwin can leave a connection to a bound, non-listening port pending.
+    // Port zero is never assigned to a listener and fails before any request
+    // bytes can be sent, without a released-port race with parallel fixtures.
+    let address = if cfg!(target_os = "macos") {
+        "127.0.0.1:0".parse().unwrap()
+    } else {
+        socket.local_addr().unwrap()
+    };
     let client = OpenRouterClient::new(&format!("http://{address}/api/v1/"), "fixture").unwrap();
     let response = client
         .ping("paid/model", 16, None, std::time::Duration::from_secs(1))

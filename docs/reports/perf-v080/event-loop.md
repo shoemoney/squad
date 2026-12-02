@@ -253,3 +253,14 @@ The equivalent `iter_mut().enumerate().take(2)` loop preserves the fixture and
 every assertion. All 18 tests in that target passed. The initial failure and
 focused result are retained; the complete gate is rerun after that test-only
 compatibility fix. No TUI production code changed after performance sampling.
+
+The subsequent full inventory exposed macOS-only fixture assumptions in three
+targets: `/var` versus canonical `/private/var` in CLI path tests, and a bound
+non-listening TCP port that times out on Darwin instead of refusing immediately.
+Production already supplies a canonical cwd; test roots/expected roots now do
+the same. The connection test uses the unconnectable port zero on macOS and
+retains its old reserved-port fixture elsewhere. Its `RequestNotSent` and exact
+reservation-release assertions are unchanged, as are all path-confinement,
+symlink, traversal and credential-file assertions. Focused validation passed:
+62 CLI library tests, 26 MCP integration tests and the core connection test.
+The failed inventory is retained as `gate-macos-fixture-failure.log.gz`.
