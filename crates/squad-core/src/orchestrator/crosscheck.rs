@@ -744,7 +744,7 @@ impl Router {
                 HistoryRole::User,
                 Some("squad".into()),
                 serde_json::to_string(&material)?,
-            );
+            )?;
             if case.is_none() {
                 projection.meta = HistoryMetadata::Anonymous { anonymous: True };
             }

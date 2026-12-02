@@ -21,7 +21,7 @@ fn distance(a: &str, b: &str) -> usize {
             previous = old;
         }
     }
-    *row.last().unwrap()
+    row.last().copied().unwrap_or(0)
 }
 pub(super) fn recipient_error(name: &str, span: Span, roster: &[crate::Nick]) -> ParseError {
     let mut names: Vec<_> = roster.iter().map(|n| n.as_str()).collect();
@@ -40,6 +40,7 @@ pub(super) fn recipient_error(name: &str, span: Span, roster: &[crate::Nick]) ->
         ),
     }
 }
+#[allow(clippy::unwrap_used)] // Names are generated from the same static Verb inventory used by from_name.
 pub fn export_scopes() -> Vec<&'static str> {
     std::iter::once("room")
         .chain(Verb::NAMES.iter().copied().filter(|name| {

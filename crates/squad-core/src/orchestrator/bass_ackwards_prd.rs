@@ -7,10 +7,8 @@ pub fn prepare(_parsed: &ParsedInput) -> Result<(), crate::prompts::PromptError>
     Ok(())
 }
 pub fn calls(m: u32, human: bool) -> (u32, u32) {
-    (
-        4 * m + 4 + u32::from(human),
-        8 * m + 12 + 3 * u32::from(human),
-    )
+    let (m, h) = (u128::from(m), u128::from(human));
+    super::bounded_calls(4 * m + 4 + h, 8 * m + 12 + 3 * h)
 }
 pub fn freeze(
     grouping: &BassAckwardsPrdGrouping,
@@ -270,7 +268,7 @@ pub fn blind(value: &mut serde_json::Value, setup: &BassAckwardsPrdSetup) {
         .filter(|t| !t.trim().is_empty())
         .map(|t| {
             let pattern = format!(r"(?i)\b{}\b", regex::escape(t.trim_start_matches('~')));
-            regex::Regex::new(&pattern).expect("escaped")
+            crate::orchestrator::blind::identity_pattern(&pattern)
         })
         .collect::<Vec<_>>();
     blind_with(value, &patterns);

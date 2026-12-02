@@ -153,7 +153,9 @@ fn shorten_uuids(text: &str) -> String {
             out.push_str(&text[i..i + 8]);
             i += 36;
         } else {
-            let ch = text[i..].chars().next().unwrap();
+            let Some(ch) = text[i..].chars().next() else {
+                break;
+            };
             out.push(ch);
             i += ch.len_utf8();
         }
@@ -190,6 +192,7 @@ fn scalar(v: &Value) -> Option<String> {
         _ => None,
     }
 }
+#[allow(clippy::unwrap_used)] // flat_objects requires a nonempty array of nonempty objects before these object conversions.
 fn value_md(v: &Value, depth: usize, out: &mut String) {
     let pad = "  ".repeat(depth);
     match v {
@@ -310,7 +313,9 @@ fn clean(body: &str) -> String {
             && line.chars().all(|c| c.is_ascii_uppercase() || c == ' ');
         if caps {
             let mut chars = line.trim().chars();
-            let first = chars.next().unwrap();
+            let Some(first) = chars.next() else {
+                continue;
+            };
             let _ = writeln!(out, "**{first}{}**", chars.as_str().to_lowercase());
         } else {
             out.push_str(line);

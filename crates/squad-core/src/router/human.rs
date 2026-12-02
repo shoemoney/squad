@@ -37,7 +37,7 @@ pub fn request(
         ),
     )?;
     squad_store::contest_steps::human_requested(tx, pending, seq)?;
-    tx.execute("UPDATE contests SET state_version=?,state_json=json_set(state_json,'$.state','AWAITING_HUMAN','$.stateVersion',?),expires_at=NULL,updated_seq=? WHERE contest_id=?",params![pending.state_version as i64,pending.state_version as i64,seq.get(),pending.contest_id.to_string()])?;
+    tx.execute("UPDATE contests SET state_version=?,state_json=json_set(state_json,'$.state','AWAITING_HUMAN','$.stateVersion',?),expires_at=NULL,updated_seq=? WHERE contest_id=?",params![i64::try_from(pending.state_version).map_err(|_| squad_store::StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Stored state version overflow"))?,i64::try_from(pending.state_version).map_err(|_| squad_store::StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Stored state version overflow"))?,seq.get(),pending.contest_id.to_string()])?;
     squad_store::history::release(tx, pending.contest_id)
 }
 pub fn answer(
@@ -80,9 +80,9 @@ pub fn answer(
             }),
         ),
     )?;
-    pending.state_version += 1;
+    pending.state_version = pending.state_version.saturating_add(1);
     squad_store::contest_steps::human_answered(tx, &pending, complete, seq)?;
-    tx.execute("UPDATE contests SET state_version=?,state_json=json_set(state_json,'$.stateVersion',?),updated_seq=? WHERE contest_id=? AND state_version=?",params![pending.state_version as i64,pending.state_version as i64,seq.get(),contest.to_string(),expected as i64])?;
+    tx.execute("UPDATE contests SET state_version=?,state_json=json_set(state_json,'$.stateVersion',?),updated_seq=? WHERE contest_id=? AND state_version=?",params![i64::try_from(pending.state_version).map_err(|_| squad_store::StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Stored state version overflow"))?,i64::try_from(pending.state_version).map_err(|_| squad_store::StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Stored state version overflow"))?,seq.get(),contest.to_string(),expected as i64])?;
     if complete {
         tx.execute("UPDATE contests SET state_json=json_set(state_json,'$.state','WAITING_FOR_PARTICIPANTS') WHERE contest_id=?",[contest.to_string()])?;
         // Hold new ordinary inputs while already queued work drains; the mode resumes at the barrier.

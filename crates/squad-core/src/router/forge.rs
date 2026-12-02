@@ -68,10 +68,7 @@ fn save(
             })?
             .collect::<rusqlite::Result<Vec<_>>>()?;
         for (key, day, amount) in rows {
-            tx.execute(
-                "UPDATE spend_daily SET reserved_micros=reserved_micros-? WHERE day=?",
-                params![amount, day],
-            )?;
+            squad_store::accounting::release_daily(tx, &day, amount)?;
             tx.execute("DELETE FROM reservations WHERE reservation_id=?", [key])?;
         }
     }
@@ -306,7 +303,7 @@ pub fn prepare(
     {
         let mut s = state;
         s.state = ForgeStatus::Failed;
-        s.state_version += 1;
+        s.state_version = s.state_version.saturating_add(1);
         s.terminal_reason = Some("daily_max_reached".parse().expect("literal"));
         save(tx, g, id, &s, Some(1))?;
         let mut e = super::daily_cap_error(tx, &day, priced.reserved_micros, a.daily_max);
@@ -360,7 +357,7 @@ pub fn resolve(
     }
     let expired = g.accepted_at >= plan.expires_at;
     let old = s.state_version;
-    s.state_version += 1;
+    s.state_version = s.state_version.saturating_add(1);
     if cancel || expired {
         s.state = ForgeStatus::Stopped;
         s.terminal_reason = Some(
@@ -430,7 +427,7 @@ pub fn stop(tx: &Transaction<'_>, g: &mut CommitGroup, id: EventId, c: ContestId
     }
     let v = s.state_version;
     s.state = ForgeStatus::Stopped;
-    s.state_version += 1;
+    s.state_version = s.state_version.saturating_add(1);
     s.terminal_reason = Some("stopped".parse().expect("literal"));
     save(tx, g, id, &s, Some(v))
 }
@@ -492,7 +489,7 @@ fn finish(
     s.state = ForgeStatus::Failed;
     s.terminal_reason = Some(reason.parse().map_err(|_| invalid())?);
     let old = s.state_version;
-    s.state_version += 1;
+    s.state_version = s.state_version.saturating_add(1);
     save(tx, g, id, s, Some(old))
 }
 /// Advance at most one durable move. No accepted work is allocated twice.
@@ -527,7 +524,7 @@ pub(crate) fn advance(
             if tx.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE target=? AND kind='reply' AND status IN ('queued','running') AND held_by_contest_id IS NULL)",[n.as_str()],|r|r.get::<_,bool>(0))?{return Ok(());}
         }
         s.state = ForgeStatus::Drafting;
-        s.state_version += 1;
+        s.state_version = s.state_version.saturating_add(1);
         return save(tx, g, id, &s, Some(old));
     }
     if s.state == ForgeStatus::Reporting {
@@ -535,7 +532,7 @@ pub(crate) fn advance(
         s.state = ForgeStatus::Complete;
         let r: ForgeReport = serde_json::from_value(storage::get(tx, s.contest_id, "report")?)?;
         s.terminal_reason = Some(r.reason.parse().map_err(|_| invalid())?);
-        s.state_version += 1;
+        s.state_version = s.state_version.saturating_add(1);
         return save(tx, g, id, &s, Some(old));
     }
     if s.step_id.is_none() {
@@ -669,7 +666,7 @@ pub(crate) fn advance(
             matches!(e.content, EnvelopePayload::ContestArtifact(_)).then_some(e.base.id)
         })
         .collect();
-    s.state_version += 1;
+    s.state_version = s.state_version.saturating_add(1);
     save(tx, g, id, &s, Some(old))
 }
 fn data(db: &Connection, s: &ForgeState, setup: &ForgeSetup, target: &Target) -> Result<Value> {
@@ -835,7 +832,12 @@ fn allocate(
         if judge {
             binding.effort = constants::NEW_MODE_JUDGE_REASONING_EFFORT;
         }
-        let source = &setup.prompts[name];
+        let source = setup.prompts.get(name).ok_or_else(|| {
+            squad_store::StoreError::Domain(
+                ErrorCode::INVALID_REFERENCE,
+                "Saved run references missing model, prompt, or score data; start a new run",
+            )
+        })?;
         let prompt = PromptRef {
             pack_version: setup.pack_version.parse().map_err(|_| invalid())?,
             template_id: name.parse().expect("literal"),
@@ -998,7 +1000,7 @@ fn allocate(
     }
     let mut next = s.clone();
     next.step_id = Some(step_id);
-    next.state_version += 1;
+    next.state_version = next.state_version.saturating_add(1);
     save(tx, g, id, &next, Some(s.state_version))
 }
 fn report(tx: &Transaction<'_>, g: &mut CommitGroup, id: EventId, s: &ForgeState) -> Result<()> {

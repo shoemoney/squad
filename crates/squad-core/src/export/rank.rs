@@ -10,6 +10,10 @@ fn result_description(reason: &str) -> String {
     }
 }
 pub fn report_text(report: &RankReport, full: bool) -> String {
+    if validate_report(report).is_err() {
+        return "Saved Rank report is damaged; reopen the session or start a new Rank run.\n"
+            .into();
+    }
     let mut out = format!(
         "# RANK\n\nCriterion: {}\n\nResult: {}\n\n",
         report.setup.criterion,
@@ -231,6 +235,35 @@ pub fn report_text(report: &RankReport, full: bool) -> String {
     }
     out
 }
+fn validate_report(report: &RankReport) -> Result<(), super::ExportError> {
+    let invalid = || super::ExportError::InvalidSnapshot;
+    let s = &report.setup;
+    s.validate().map_err(|_| invalid())?;
+    for (nick, batch) in &report.batches {
+        let deal = s.deal.get(nick).ok_or_else(invalid)?;
+        batch
+            .validate(&deal.iter().map(|d| d.pair_id.clone()).collect::<Vec<_>>())
+            .map_err(|_| invalid())?;
+    }
+    if let Some(t) = &report.tally {
+        let n = s.items.len();
+        if t.wins.len() != n
+            || t.wins.iter().any(|r| r.len() != n)
+            || t.strengths.len() != n
+            || t.scores.len() != n
+            || t.order.iter().any(|i| *i >= n)
+            || t.cycles.iter().any(|c| c.items.iter().any(|i| *i >= n))
+            || t.components.iter().flatten().any(|i| *i >= n)
+        {
+            return Err(invalid());
+        }
+        t.wins
+            .iter()
+            .flatten()
+            .try_fold(0u32, |sum, &v| sum.checked_add(v).ok_or_else(invalid))?;
+    }
+    Ok(())
+}
 pub fn render(
     snapshot: &super::ExportSnapshot,
     id: ContestId,
@@ -259,6 +292,7 @@ pub fn render(
         }
     }
     if let Some(report) = report {
+        validate_report(&report)?;
         return Ok(report_text(&report, true));
     }
     if setup.is_none() && state.is_none() {

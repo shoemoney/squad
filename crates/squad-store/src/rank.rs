@@ -40,7 +40,7 @@ pub fn setup(db: &Connection, id: ContestId) -> Result<RankSetup> {
         [id.to_string()],
         |r| r.get(0),
     )?;
-    Ok(serde_json::from_str(&raw)?)
+    crate::error::decode_state(&raw, RankSetup::validate)
 }
 pub fn run(db: &Connection, id: ContestId) -> Result<Run> {
     let raw: String = db.query_row(

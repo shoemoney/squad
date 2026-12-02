@@ -705,6 +705,7 @@ fn contest_state(payload: &EnvelopePayload, id: ContestId) -> Option<Value> {
     (value["contestId"] == id.to_string()).then_some(value)
 }
 
+#[allow(clippy::unwrap_used)] // warnings is initialized as an array here and only appended to.
 fn mode_result(state: &State, id: ContestId, tool: &str) -> Value {
     let mut out = json!({"status":"partial","findings":[],"placements":[],"revised_plan":null,"champion_answer":null,"warnings":[]});
     let runs = project_runs(&state.events);

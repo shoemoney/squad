@@ -43,7 +43,7 @@ pub struct NegativeNancyState {
 impl NegativeNancyState {
     pub fn validate(&self) -> ValidationResult {
         ensure(
-            self.state_version > 0
+            (1..=i64::MAX as u64).contains(&self.state_version)
                 && self.round <= 11
                 && unique(&self.artifact_event_ids)
                 && self.state.is_terminal() == self.terminal_reason.is_some(),

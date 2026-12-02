@@ -45,7 +45,7 @@ fn frozen_split_and_rotation_are_stable_and_balanced() {
             .collect();
         let mut counts = BTreeMap::new();
         for g in 1..=6 {
-            let chosen = mutators(&n, g);
+            let chosen = mutators(&n, g).unwrap();
             assert_eq!(chosen.len(), 3);
             for n in chosen {
                 *counts.entry(n).or_insert(0) += 1;
@@ -113,24 +113,24 @@ fn promotion_threshold_tie_breaks_incomplete_and_empty() {
             ("a".into(), 0.5 + gain),
             ("b".into(), 0.5 + gain),
         ]);
-        let g = promotion(&cs, 1, "c0", &s, "seed");
+        let g = promotion(&cs, 1, "c0", &s, "seed").unwrap();
         assert_eq!(g.promoted, promoted);
         assert_eq!(g.best.as_deref(), Some("b"));
     }
     cs[2].incomplete = true;
     let s = BTreeMap::from([("c0".into(), 0.5), ("a".into(), 0.75), ("b".into(), 1.0)]);
     assert_eq!(
-        promotion(&cs, 1, "c0", &s, "seed").best.as_deref(),
+        promotion(&cs, 1, "c0", &s, "seed").unwrap().best.as_deref(),
         Some("a")
     );
-    assert_eq!(promotion(&cs, 2, "c0", &s, "seed").best, None);
+    assert_eq!(promotion(&cs, 2, "c0", &s, "seed").unwrap().best, None);
     cs[2].incomplete = false;
     cs[2].prompt = cs[1].prompt.clone();
     let mut s = s;
     s.insert("b".into(), 0.75);
     assert_eq!(
-        promotion(&cs, 1, "c0", &s, "seed"),
-        promotion(&cs, 1, "c0", &s, "seed")
+        promotion(&cs, 1, "c0", &s, "seed").unwrap(),
+        promotion(&cs, 1, "c0", &s, "seed").unwrap()
     );
 }
 #[test]
@@ -143,7 +143,7 @@ fn heldout_alone_picks_with_earlier_champion_ties() {
         (0.75, 0.75, "early"),
     ] {
         let scores = BTreeMap::from([("c0".into(), 0.5), ("early".into(), a), ("late".into(), b)]);
-        assert_eq!(final_pick("c0", &finalists, &scores), expected);
+        assert_eq!(final_pick("c0", &finalists, &scores).unwrap(), expected);
     }
 }
 #[test]

@@ -233,7 +233,10 @@ pub async fn stream_attempt(
     }
     account.submit(context.submit.as_ref()).await?;
     let authorized_deadline = grant.deadline.map(|deadline| {
-        tokio::time::Instant::now() + (deadline - chrono::Utc::now()).to_std().unwrap_or_default()
+        let now = tokio::time::Instant::now();
+        // An unrepresentable saved deadline expires immediately, through the timeout path.
+        now.checked_add((deadline - chrono::Utc::now()).to_std().unwrap_or_default())
+            .unwrap_or(now)
     });
     let ExecutionPolicy::SingleAttempt(class) = request.policy else {
         unreachable!("attempt policy")

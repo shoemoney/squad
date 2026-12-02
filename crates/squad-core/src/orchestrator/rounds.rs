@@ -389,14 +389,17 @@ pub fn barrier_projections(
                     (HistoryRole::User, Some("squad".into()), text.to_string())
                 }
             };
-            projections.push(squad_store::history::attributed(
-                event,
-                ContextId(recipient.to_string()),
-                "debate.turn",
-                role,
-                name,
-                content,
-            ));
+            projections.push(
+                squad_store::history::attributed(
+                    event,
+                    ContextId(recipient.to_string()),
+                    "debate.turn",
+                    role,
+                    name,
+                    content,
+                )
+                .map_err(|_| ErrorCode::INVALID_REFERENCE)?,
+            );
         }
     }
     if state.judge_requested {
@@ -404,14 +407,17 @@ pub fn barrier_projections(
         for (event, turn) in ordered {
             // Retain finish reason, usage and explicit forfeits in case evidence.
             let content = serde_json::to_string(turn).map_err(|_| ErrorCode::INTERNAL_ERROR)?;
-            projections.push(squad_store::history::attributed(
-                event,
-                super::cases::context(case_id),
-                "debate.turn",
-                HistoryRole::User,
-                Some("squad".into()),
-                content,
-            ));
+            projections.push(
+                squad_store::history::attributed(
+                    event,
+                    super::cases::context(case_id),
+                    "debate.turn",
+                    HistoryRole::User,
+                    Some("squad".into()),
+                    content,
+                )
+                .map_err(|_| ErrorCode::INVALID_REFERENCE)?,
+            );
         }
     }
     Ok(projections)

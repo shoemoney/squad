@@ -159,7 +159,13 @@ pub fn insert(
                 (
                     p.base.plan_id,
                     p.base.estimate.reserved_usd,
-                    (2..=p.total_rounds + 1).map(|n| 2 * (2 * n + 3)).sum(),
+                    (2..=p
+                        .total_rounds
+                        .checked_add(1)
+                        .filter(|r| *r <= 12)
+                        .ok_or_else(|| invalid("Invalid stored tournament round count"))?)
+                        .try_fold(0u32, |sum, n| sum.checked_add(2 * (2 * n + 3)))
+                        .ok_or_else(|| invalid("Tournament call count overflow"))?,
                 )
             } else {
                 let p: DebatePreflight = serde_json::from_value(value)?;
@@ -167,6 +173,9 @@ pub fn insert(
             };
             let total = crate::accounting::reservation_micros(reserved)
                 .map_err(|_| invalid("Invalid plan reservation"))?;
+            if calls == 0 {
+                return Err(invalid("Missing plan call reservation"));
+            }
             let share = frozen_share.unwrap_or(total / i64::from(calls));
             meta["planId"] = serde_json::json!(plan_id);
             meta["attemptReservationMicros"] = serde_json::json!(share);
@@ -194,10 +203,10 @@ pub fn template(db: &Connection, id: WorkId) -> Result<Option<(Work, ExecutorBin
         .optional()?;
     meta.map(|meta| {
         let value: serde_json::Value = decode(meta)?;
-        Ok((
-            serde_json::from_value(value["work"].clone())?,
-            serde_json::from_value(value["binding"].clone())?,
-        ))
+        let work: Work = serde_json::from_value(value["work"].clone())?;
+        work.validate()
+            .map_err(|_| invalid("Invalid stored work contract"))?;
+        Ok((work, serde_json::from_value(value["binding"].clone())?))
     })
     .transpose()
 }

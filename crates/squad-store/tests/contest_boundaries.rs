@@ -165,7 +165,8 @@ fn duplicate_source_projections_collapse_and_fresh_cases_get_their_own_single_co
                         HistoryRole::User,
                         None,
                         text.into(),
-                    ),
+                    )
+                    .unwrap(),
                 )
             };
             let pos = project(first, "case.source", "evidence")?.expect("first delivery");

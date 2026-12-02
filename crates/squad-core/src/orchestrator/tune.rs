@@ -40,9 +40,25 @@ pub fn split(cases: &[TuneFrozenCase], seed: &str) -> (Vec<TuneFrozenCase>, Vec<
     }
     (train, holdout)
 }
-pub fn mutators(rotation: &[MemberNick], generation: u32) -> Vec<MemberNick> {
+fn damaged() -> squad_store::StoreError {
+    squad_store::StoreError::Domain(
+        ErrorCode::INVALID_REFERENCE,
+        "Saved Tune scores or rotation are incomplete; start a new Tune run",
+    )
+}
+pub fn mutators(rotation: &[MemberNick], generation: u32) -> squad_store::Result<Vec<MemberNick>> {
+    if rotation.is_empty() || generation == 0 {
+        return Err(damaged());
+    }
+    let offset = usize::try_from(generation - 1)
+        .map_err(|_| damaged())?
+        .checked_mul(3)
+        .ok_or_else(damaged)?;
     (0..3)
-        .map(|i| rotation[((generation as usize - 1) * 3 + i) % rotation.len()].clone())
+        .map(|i| {
+            let slot = offset.checked_add(i).ok_or_else(damaged)? % rotation.len();
+            rotation.get(slot).cloned().ok_or_else(damaged)
+        })
         .collect()
 }
 pub fn scores(
@@ -70,7 +86,11 @@ pub fn promotion(
     champion: &str,
     scores: &BTreeMap<String, f64>,
     seed: &str,
-) -> TuneGeneration {
+) -> squad_store::Result<TuneGeneration> {
+    let champion_score = scores
+        .get(champion)
+        .filter(|s| s.is_finite())
+        .ok_or_else(damaged)?;
     let mut new: Vec<_> = candidates
         .iter()
         .filter(|c| c.generation == generation && !c.incomplete && scores.contains_key(&c.id))
@@ -84,8 +104,8 @@ pub fn promotion(
     let best = new.first().map(|c| c.id.clone());
     let promoted = best
         .as_ref()
-        .is_some_and(|b| scores[b] - scores[champion] >= 0.05 - 1e-12);
-    TuneGeneration {
+        .is_some_and(|b| scores[b] - champion_score >= 0.05 - 1e-12);
+    Ok(TuneGeneration {
         generation,
         scores: scores.clone(),
         best: best.clone(),
@@ -95,24 +115,30 @@ pub fn promotion(
             champion.into()
         },
         promoted,
-    }
+    })
 }
 pub fn final_pick(
     original: &str,
     chronological: &[String],
     scores: &BTreeMap<String, f64>,
-) -> String {
+) -> squad_store::Result<String> {
+    let baseline = *scores
+        .get(original)
+        .filter(|s| s.is_finite())
+        .ok_or_else(damaged)?;
     let mut winner = original.to_owned();
-    let mut highest = scores[original];
+    let mut highest = baseline;
     for c in chronological {
-        if scores[c] - scores[original] >= 0.05 - 1e-12
-            && (winner == original || scores[c] > highest + 1e-12)
-        {
+        let score = *scores
+            .get(c)
+            .filter(|s| s.is_finite())
+            .ok_or_else(damaged)?;
+        if score - baseline >= 0.05 - 1e-12 && (winner == original || score > highest + 1e-12) {
             winner = c.clone();
-            highest = scores[c];
+            highest = score;
         }
     }
-    winner
+    Ok(winner)
 }
 pub fn digest(
     sheet: &TuneScoreSheet,

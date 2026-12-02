@@ -413,7 +413,7 @@ pub fn resolve(
         return Err(invalid());
     }
     let mut next = state.clone();
-    next.state_version += 1;
+    next.state_version = next.state_version.saturating_add(1);
     let status = if cancel {
         next.status = CrosscheckStatus::Stopped;
         PreflightStatus::Cancelled
@@ -543,7 +543,7 @@ pub fn allocate(
     }
     let version = state.state_version;
     state.step_id = Some(step.step_id);
-    state.state_version += 1;
+    state.state_version = state.state_version.saturating_add(1);
     let seq = group.push(tx, event(EnvelopePayload::ContestStep(step.clone())))?;
     squad_store::contest_steps::insert(tx, &step, seq)?;
     for (key, value) in private_maps {
@@ -1042,6 +1042,6 @@ pub fn accept(
     let seq = group.push(tx, event(EnvelopePayload::CrosscheckReport(report)))?;
     squad_store::contests::associate(tx, contest, ContestKind::Crosscheck, seq)?;
     let mut next = state.clone();
-    next.state_version += 1;
+    next.state_version = next.state_version.saturating_add(1);
     save(tx, group, &next, Some(state.state_version))
 }

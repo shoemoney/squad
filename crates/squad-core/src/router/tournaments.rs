@@ -36,9 +36,9 @@ pub fn save(
 ) -> Result<()> {
     state.validate().map_err(|_| invalid())?;
     if let Some(v) = expected {
-        if tx.execute("UPDATE contests SET state_json=?,state_version=?,active=? WHERE contest_id=? AND kind='tournament' AND state_version=?",params![serde_json::to_string(state)?,state.state_version as i64,!state.state.is_terminal(),state.contest_id.to_string(),v as i64])?!=1 {return Err(invalid());}
+        if tx.execute("UPDATE contests SET state_json=?,state_version=?,active=? WHERE contest_id=? AND kind='tournament' AND state_version=?",params![serde_json::to_string(state)?,i64::try_from(state.state_version).map_err(|_| squad_store::StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Stored state version overflow"))?,!state.state.is_terminal(),state.contest_id.to_string(),v as i64])?!=1 {return Err(invalid());}
     } else {
-        tx.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active) VALUES (?,'tournament',(SELECT epoch FROM room_meta),?,?,1)",params![state.contest_id.to_string(),state.state_version as i64,serde_json::to_string(state)?])?;
+        tx.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active) VALUES (?,'tournament',(SELECT epoch FROM room_meta),?,?,1)",params![state.contest_id.to_string(),i64::try_from(state.state_version).map_err(|_| squad_store::StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Stored state version overflow"))?,serde_json::to_string(state)?])?;
     }
     let e = emit(
         tx,
@@ -63,10 +63,7 @@ pub fn save(
             })?
             .collect::<rusqlite::Result<Vec<_>>>()?;
         for (r, d, a) in rows {
-            tx.execute(
-                "UPDATE spend_daily SET reserved_micros=reserved_micros-? WHERE day=?",
-                params![a, d],
-            )?;
+            squad_store::accounting::release_daily(tx, &d, a)?;
             tx.execute("DELETE FROM reservations WHERE reservation_id=?", [r])?;
         }
         squad_store::history::release(tx, state.contest_id)?;
@@ -782,7 +779,7 @@ fn resolve_preflight(
                 message
             };
             let old = state.state_version;
-            state.state_version += 1;
+            state.state_version = state.state_version.saturating_add(1);
             state.state = TournamentStatus::Failed;
             state.terminal_reason = Some(message.clone());
             save(tx, group, id, &state, Some(old))?;
@@ -827,7 +824,7 @@ fn resolve_preflight(
         }),
     )?;
     let old = state.state_version;
-    state.state_version += 1;
+    state.state_version = state.state_version.saturating_add(1);
     if let Some(reason) = terminal_reason {
         state.state = TournamentStatus::Stopped;
         state.terminal_reason = Some(reason.into());
@@ -878,7 +875,7 @@ fn resolve_preflight(
                     HistoryRole::User,
                     Some("squad".into()),
                     setup.prompt.clone(),
-                ),
+                )?,
             )?;
         }
     }
@@ -945,7 +942,7 @@ pub(crate) fn finish(
     }
     let old = state.state_version;
     state.state = TournamentStatus::Eliminating;
-    state.state_version += 1;
+    state.state_version = state.state_version.saturating_add(1);
     save(tx, group, id, state, Some(old))?;
     let entries =
         squad_store::tournaments::entries(tx, state.contest_id, state.round, state.replay)?;
@@ -1005,7 +1002,7 @@ pub(crate) fn finish(
                 HistoryRole::User,
                 Some("squad".into()),
                 content,
-            ),
+            )?,
         )?;
     }
     let barrier =
@@ -1076,7 +1073,7 @@ pub(crate) fn finish(
                     HistoryRole::User,
                     Some("squad".into()),
                     content.clone(),
-                ),
+                )?,
             )?;
         }
         state.state = TournamentStatus::Complete;
@@ -1086,7 +1083,7 @@ pub(crate) fn finish(
         state.replay = 0;
     }
     let old = state.state_version;
-    state.state_version += 1;
+    state.state_version = state.state_version.saturating_add(1);
     save(tx, group, id, state, Some(old))
 }
 

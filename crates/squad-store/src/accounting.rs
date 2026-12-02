@@ -1,3 +1,4 @@
+#![cfg_attr(not(test), deny(clippy::expect_used, clippy::indexing_slicing))]
 //! Deterministic USD-to-millionth conversions, independent of provider token budgets.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct InvalidAmount;
@@ -60,23 +61,35 @@ pub fn daily(db: &Connection, day: &str) -> Result<DailySpend> {
 // Callers serialize ledger changes in the store transaction.
 fn update_daily(db: &Connection, day: &str, spent: i64, reserved: i64, unknown: i64) -> Result<()> {
     let current = daily(db, day)?;
-    let checked = |value: i64, delta: i64| value.checked_add(delta).filter(|v| *v >= 0)
-        .ok_or_else(|| invalid("Stored daily balance overflow or underflow"));
+    let checked = |value: i64, delta: i64| {
+        value
+            .checked_add(delta)
+            .filter(|v| *v >= 0)
+            .ok_or_else(|| invalid("Stored daily balance overflow or underflow"))
+    };
     let spent = checked(current.spent_micros, spent)?;
     let reserved = checked(current.reserved_micros, reserved)?;
     let unknown = u32::try_from(checked(i64::from(current.unknown_calls), unknown)?)
         .map_err(|_| invalid("Unresolved call count overflow"))?;
-    db.execute("UPDATE spend_daily SET spent_micros=?,reserved_micros=?,unknown_calls=? WHERE day=?",
-        params![spent, reserved, unknown, day])?;
+    db.execute(
+        "UPDATE spend_daily SET spent_micros=?,reserved_micros=?,unknown_calls=? WHERE day=?",
+        params![spent, reserved, unknown, day],
+    )?;
     Ok(())
 }
 fn nonnegative_difference(left: i64, right: i64) -> Result<i64> {
-    if left < 0 || right < 0 { return Err(invalid("Invalid stored reservation amount")); }
-    left.checked_sub(right).filter(|v| *v >= 0)
+    if left < 0 || right < 0 {
+        return Err(invalid("Invalid stored reservation amount"));
+    }
+    left.checked_sub(right)
+        .filter(|v| *v >= 0)
         .ok_or_else(|| invalid("Reservation amount underflow"))
 }
-fn release_daily(db: &Connection, day: &str, amount: i64) -> Result<()> {
-    let delta = amount.checked_neg().filter(|_| amount >= 0)
+/// Release a nonnegative hold using checked ledger arithmetic.
+pub fn release_daily(db: &Connection, day: &str, amount: i64) -> Result<()> {
+    let delta = amount
+        .checked_neg()
+        .filter(|_| amount >= 0)
         .ok_or_else(|| invalid("Invalid stored reservation amount"))?;
     update_daily(db, day, 0, delta, 0)
 }
@@ -128,7 +141,10 @@ pub fn admit(db: &Connection, day: &str, additional: i64, max: i64) -> Result<()
             format!(
                 "This step may cost up to ${:.2}; ${:.2} is left of today's ${:.2} limit. Choose fewer or cheaper members, raise today's limit, or go back.",
                 (additional as f64 / 10_000.).ceil() / 100.,
-                (max.saturating_sub(spend.spent_micros).saturating_sub(spend.reserved_micros).max(0) as f64 / 10_000.)
+                (max.saturating_sub(spend.spent_micros)
+                    .saturating_sub(spend.reserved_micros)
+                    .max(0) as f64
+                    / 10_000.)
                     .floor()
                     / 100.,
                 max as f64 / 1e6,
@@ -219,7 +235,7 @@ pub fn reserve(
     ensure_day(db, day)?;
     let epoch: i64 = db.query_row("SELECT epoch FROM room_meta", [], |r| r.get(0))?;
     db.execute("INSERT INTO reservations(reservation_id,epoch,work_id,amount_usd,day,amount_micros) VALUES (?1,?2,?3,?4,?5,?6)",params![id,epoch,work.map(|id|id.to_string()),amount as f64/1e6,day,amount])?;
-    update_daily(db, &day, 0, amount, 0)?;
+    update_daily(db, day, 0, amount, 0)?;
     Ok(())
 }
 /// Move only reservations that have no started provider attempt. In-flight costs keep their day.
@@ -238,7 +254,7 @@ pub fn transfer_unstarted(db: &Connection, work: WorkId, day: &str) -> Result<()
     for (id, old, amount) in rows {
         if old != day {
             release_daily(db, &old, amount)?;
-            update_daily(db, &day, 0, amount, 0)?;
+            update_daily(db, day, 0, amount, 0)?;
             db.execute(
                 "UPDATE reservations SET day=? WHERE reservation_id=?",
                 params![day, id],
@@ -302,7 +318,7 @@ fn split_plan_reservation(
         if old_day != day {
             admit(db, day, remaining, max)?;
             release_daily(db, &old_day, remaining)?;
-            update_daily(db, &day, 0, remaining, 0)?;
+            update_daily(db, day, 0, remaining, 0)?;
             db.execute(
                 "UPDATE reservations SET day=? WHERE reservation_id=?",
                 params![day, reservation],
@@ -312,7 +328,7 @@ fn split_plan_reservation(
         if amount > remaining {
             let extra = nonnegative_difference(amount, remaining)?;
             admit(db, day, extra, max)?;
-            update_daily(db, &day, 0, extra, 0)?;
+            update_daily(db, day, 0, extra, 0)?;
             remaining = amount;
         }
     } else if amount > remaining {
@@ -330,7 +346,7 @@ fn split_plan_reservation(
     db.execute("INSERT INTO reservations(reservation_id,epoch,work_id,plan_id,contest_id,amount_usd,day,amount_micros) VALUES (?1,?2,?3,?4,?5,?6,?7,?8)",params![format!("attempt:{}:{}",grant.work.work_id,grant.work.attempt),i64::try_from(grant.epoch).map_err(|_| invalid("Execution epoch overflow"))?,grant.work.work_id.to_string(),plan.to_string(),contest.to_string(),amount as f64/1e6,day,amount])?;
     if old_day != day {
         release_daily(db, &old_day, amount)?;
-        update_daily(db, &day, 0, amount, 0)?;
+        update_daily(db, day, 0, amount, 0)?;
     }
     Ok(())
 }
@@ -426,11 +442,13 @@ fn dispatch_unit(
         });
     // Match the adapter's published output clamping and reasoning reservation.
     let output = u64::from(
-        visible.min(
-            published
-                .unwrap_or(u32::try_from(context).map_err(|_| unknown())?)
-                .saturating_sub(reasoning),
-        ).saturating_add(reasoning),
+        visible
+            .min(
+                published
+                    .unwrap_or(u32::try_from(context).map_err(|_| unknown())?)
+                    .saturating_sub(reasoning),
+            )
+            .saturating_add(reasoning),
     );
     let context = context as u64;
     // The adapter refuses any prompt above this budget, so it also bounds the estimate.
@@ -487,13 +505,17 @@ fn reserve_dispatch(
     if let Some(prior) = prior {
         // Reprice remaining calls after restart or catalog refresh. Started shares
         // retain their original amounts and billing day.
-        release_daily(db, &day, prior)?;
+        release_daily(db, day, prior)?;
         db.execute("DELETE FROM reservations WHERE reservation_id=?", [&pool])?;
     }
     reserve(db, &pool, Some(grant.work.work_id), day, needed, max)?;
     db.execute(
         "UPDATE reservations SET amount_micros=?,amount_usd=? WHERE reservation_id=?",
-        params![nonnegative_difference(needed, unit)?, (nonnegative_difference(needed, unit)?) as f64 / 1e6, pool],
+        params![
+            nonnegative_difference(needed, unit)?,
+            (nonnegative_difference(needed, unit)?) as f64 / 1e6,
+            pool
+        ],
     )?;
     db.execute("INSERT INTO reservations(reservation_id,epoch,work_id,attempt,unresolved,amount_usd,day,amount_micros) VALUES (?,?,?,?,1,?,?,?)",
         params![format!("attempt:{}:{}",grant.work.work_id,grant.work.attempt),i64::try_from(grant.epoch).map_err(|_| invalid("Execution epoch overflow"))?,
@@ -625,8 +647,12 @@ pub fn reconcile(db: &Connection, record: &UsageRecord) -> Result<()> {
     let stale_pending = old_ended.is_some() && record.ended_at.is_none();
     if let Some(cost) = cost {
         let old = old.unwrap_or(0);
-        if old < 0 { return Err(invalid("Invalid stored reported cost")); }
-        let difference = cost.checked_sub(old).ok_or_else(|| invalid("Reported cost overflow"))?;
+        if old < 0 {
+            return Err(invalid("Invalid stored reported cost"));
+        }
+        let difference = cost
+            .checked_sub(old)
+            .ok_or_else(|| invalid("Reported cost overflow"))?;
         update_daily(db, &day, difference, 0, -i64::from(unknown))?;
         let reserved: i64 = db.query_row(
             "SELECT COALESCE(SUM(amount_micros),0) FROM reservations WHERE work_id=? AND attempt=?",
@@ -941,38 +967,82 @@ mod corrupt_balance_tests {
     #[test]
     fn admission_at_zero_and_each_micro_dollar_boundary() {
         for (spent, held, additional, max, allowed) in [
-            (0,0,0,0,false), (0,0,0,1,true), (0,0,1,1,true),
-            (0,0,2,1,false), (8,1,0,10,true), (8,1,1,10,true),
-            (8,1,2,10,false), (i64::MAX-1,0,1,i64::MAX,true),
-            (i64::MAX-1,1,1,i64::MAX,false), (i64::MAX, i64::MAX,1,i64::MAX,false),
+            (0, 0, 0, 0, false),
+            (0, 0, 0, 1, true),
+            (0, 0, 1, 1, true),
+            (0, 0, 2, 1, false),
+            (8, 1, 0, 10, true),
+            (8, 1, 1, 10, true),
+            (8, 1, 2, 10, false),
+            (i64::MAX - 1, 0, 1, i64::MAX, true),
+            (i64::MAX - 1, 1, 1, i64::MAX, false),
+            (i64::MAX, i64::MAX, 1, i64::MAX, false),
         ] {
             let db = ledger();
-            db.execute("UPDATE spend_daily SET spent_micros=?,reserved_micros=?", params![spent,held]).unwrap();
-            let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| admit(&db, DAY, additional, max))).expect("admission must not panic");
-            assert_eq!(result.is_ok(), allowed, "{spent}/{held}/{additional}/{max}: {result:?}");
-            if let Err(error) = result { assert!(!error.to_string().is_empty()); }
+            db.execute(
+                "UPDATE spend_daily SET spent_micros=?,reserved_micros=?",
+                params![spent, held],
+            )
+            .unwrap();
+            let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                admit(&db, DAY, additional, max)
+            }))
+            .expect("admission must not panic");
+            assert_eq!(
+                result.is_ok(),
+                allowed,
+                "{spent}/{held}/{additional}/{max}: {result:?}"
+            );
+            if let Err(error) = result {
+                assert!(!error.to_string().is_empty());
+            }
         }
     }
     #[test]
     fn ledger_overflow_and_underflow_leave_integer_balances_unchanged() {
         for (spent, held, calls, ds, dr, dc) in [
-            (i64::MAX,0,0,1,0,0), (0,i64::MAX,0,0,1,0),
-            (0,0,u32::MAX,0,0,1), (0,0,0,-1,0,0),
-            (0,0,0,0,-1,0), (0,0,0,0,0,-1),
+            (i64::MAX, 0, 0, 1, 0, 0),
+            (0, i64::MAX, 0, 0, 1, 0),
+            (0, 0, u32::MAX, 0, 0, 1),
+            (0, 0, 0, -1, 0, 0),
+            (0, 0, 0, 0, -1, 0),
+            (0, 0, 0, 0, 0, -1),
         ] {
             let db = ledger();
-            db.execute("UPDATE spend_daily SET spent_micros=?,reserved_micros=?,unknown_calls=?",params![spent,held,calls]).unwrap();
-            assert!(update_daily(&db, DAY, ds, dr, dc).unwrap_err().to_string().contains("overflow"));
+            db.execute(
+                "UPDATE spend_daily SET spent_micros=?,reserved_micros=?,unknown_calls=?",
+                params![spent, held, calls],
+            )
+            .unwrap();
+            assert!(
+                update_daily(&db, DAY, ds, dr, dc)
+                    .unwrap_err()
+                    .to_string()
+                    .contains("overflow")
+            );
             let retained = daily(&db, DAY).unwrap();
-            assert_eq!((retained.spent_micros,retained.reserved_micros,retained.unknown_calls),(spent,held,calls));
+            assert_eq!(
+                (
+                    retained.spent_micros,
+                    retained.reserved_micros,
+                    retained.unknown_calls
+                ),
+                (spent, held, calls)
+            );
         }
     }
     #[test]
     fn corrupt_balances_and_reservations_return_useful_errors() {
         let db = ledger();
         for value in [i64::MIN, -1] {
-            db.execute("UPDATE spend_daily SET spent_micros=?", [value]).unwrap();
-            assert!(daily(&db, DAY).unwrap_err().to_string().contains("stored daily balance"));
+            db.execute("UPDATE spend_daily SET spent_micros=?", [value])
+                .unwrap();
+            assert!(
+                daily(&db, DAY)
+                    .unwrap_err()
+                    .to_string()
+                    .contains("stored daily balance")
+            );
             assert!(release_daily(&db, DAY, value).is_err());
         }
         assert!(nonnegative_difference(i64::MAX, -1).is_err());

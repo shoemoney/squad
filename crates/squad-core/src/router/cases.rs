@@ -70,7 +70,7 @@ pub fn standalone(
             HistoryRole::User,
             None,
             super::references::content(&question, &quotes),
-        ),
+        )?,
     )?
     .ok_or(StoreError::Unavailable)?;
     let work = Work {

@@ -25,11 +25,8 @@ pub fn propose(
         return Err(super::debates::invalid());
     }
     let day = chrono::Local::now().format("%Y-%m-%d").to_string();
-    let used: i64 = tx.query_row(
-        "SELECT COALESCE((SELECT spent_micros+reserved_micros FROM spend_daily WHERE day=?),0)",
-        [day],
-        |r| r.get(0),
-    )?;
+    let spend = squad_store::accounting::daily(tx, &day)?;
+    let used = spend.spent_micros.saturating_add(spend.reserved_micros);
     let needed = (plan.estimate.reserved_usd * 1_000_000.0).ceil();
     // Zero-cost work remains available when the paid budget is exhausted.
     if needed > 0.0 && (used >= daily_max || needed > daily_max.saturating_sub(used) as f64) {
@@ -81,7 +78,7 @@ pub fn propose(
     }
     frozen["admissionMaxMicros"] = serde_json::json!(daily_max);
     frozen["confirmationThreshold"] = serde_json::json!(threshold);
-    frozen["stateVersion"] = serde_json::json!(state.state_version + 1);
+    frozen["stateVersion"] = serde_json::json!(state.state_version.saturating_add(1));
     tx.execute(
         "UPDATE contests SET plan_id=?,plan_json=?,expires_at=? WHERE contest_id=?",
         params![
@@ -93,7 +90,7 @@ pub fn propose(
     )?;
     squad_store::contests::associate(tx, plan.debate_id, ContestKind::Debate, seq)?;
     let version = state.state_version;
-    state.state_version += 1;
+    state.state_version = state.state_version.saturating_add(1);
     state.state = DebateStatus::AwaitingConfirmation;
     super::debates::save(tx, group, id, &state, Some(version))?;
     let pending: Option<String> = tx.query_row(

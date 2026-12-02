@@ -47,10 +47,7 @@ pub fn save(
             })?
             .collect::<rusqlite::Result<Vec<_>>>()?;
         for (r, day, amount) in rows {
-            tx.execute(
-                "UPDATE spend_daily SET reserved_micros=reserved_micros-? WHERE day=?",
-                params![amount, day],
-            )?;
+            squad_store::accounting::release_daily(tx, &day, amount)?;
             tx.execute("DELETE FROM reservations WHERE reservation_id=?", [r])?;
         }
     }
@@ -66,7 +63,7 @@ fn advance(
 ) -> Result<()> {
     let version = s.state_version;
     s.state = next;
-    s.state_version += 1;
+    s.state_version = s.state_version.saturating_add(1);
     s.step_id = None;
     s.terminal_reason = reason.map(|s| Text::new(s).expect("reason"));
     save(tx, g, id, s, Some(version))
@@ -406,7 +403,7 @@ pub fn resolve(
     }
     let expired = g.accepted_at >= plan.expires_at;
     let version = state.state_version;
-    state.state_version += 1;
+    state.state_version = state.state_version.saturating_add(1);
     if cancel || expired {
         state.state = BassAckwardsPrdStatus::Stopped;
         state.terminal_reason =
@@ -671,7 +668,7 @@ fn allocate(
             round: None,
             replay: None,
             case_id: case,
-            prompt_ref: Some(setup.prompt_refs[name].clone()),
+            prompt_ref: Some((*setup.prompt_refs.get(name).ok_or_else(|| squad_store::StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Saved run references missing model, prompt, or score data; start a new run"))?).clone()),
             max_output_tokens: Some(visible),
             contest_id: Some(s.contest_id),
             step_id: Some(step),
@@ -780,7 +777,7 @@ fn allocate(
     }
     let mut next = s.clone();
     next.step_id = Some(step);
-    next.state_version += 1;
+    next.state_version = next.state_version.saturating_add(1);
     save(tx, g, id, &next, Some(s.state_version))
 }
 fn binding_context(db: &Connection, model: &Text) -> Result<u32> {
@@ -1227,7 +1224,7 @@ fn enter_human(
     let version = s.state_version;
     s.step_id = None;
     empty_step(tx, g, id, s, 9)?;
-    s.state_version += 1;
+    s.state_version = s.state_version.saturating_add(1);
     save(tx, g, id, s, Some(version))?;
     let d = document(tx, s.contest_id)?;
     let checks = script::checks(&d, &done(tx, s.contest_id)?);
@@ -1248,7 +1245,7 @@ fn enter_human(
         &parser::PendingHuman {
             contest_id: s.contest_id,
             kind: ContestKind::BassAckwardsPrd,
-            state_version: s.state_version + 1,
+            state_version: s.state_version.saturating_add(1),
             step_id: s.step_id.ok_or_else(invalid)?,
             prompt,
             items: vec![],
@@ -1283,7 +1280,7 @@ pub fn human_answered(
     let mut s = store::state(tx, p.contest_id)?;
     let version = s.state_version;
     s.step_id = None;
-    s.state_version += 1;
+    s.state_version = s.state_version.saturating_add(1);
     save(tx, g, id, &s, Some(version))
 }
 pub fn stop(
@@ -1443,10 +1440,7 @@ fn release_skipped(tx: &Connection, contest: ContestId, kind: &WorkKind) -> Resu
         "UPDATE reservations SET amount_micros=amount_micros-? WHERE reservation_id=?",
         params![release, reservation],
     )?;
-    tx.execute(
-        "UPDATE spend_daily SET reserved_micros=reserved_micros-? WHERE day=?",
-        params![release, day],
-    )?;
+    squad_store::accounting::release_daily(tx, &day, release)?;
     Ok(())
 }
 

@@ -289,7 +289,7 @@ async fn clear_fences_readers_and_preserves_monotonic_allocations() {
 #[tokio::test]
 async fn bus_publishes_only_after_commit_and_wakeups_coalesce() {
     let (store, router) = fixture();
-    let bus = InProcessBus::start(router);
+    let bus = InProcessBus::start(router).unwrap();
     let mut feed = bus.subscribe();
     let key = ExecutorKey::Member(nick("alice"));
     let mut mailbox = bus.register(key.clone());
@@ -448,7 +448,8 @@ async fn repairs_are_case_bound_and_step_contexts_exclude_ordinary_history() {
                     HistoryRole::User,
                     None,
                     "case secret".into(),
-                ),
+                )
+                .unwrap(),
             )?
             .unwrap();
             let work = Work {
@@ -541,7 +542,7 @@ async fn repairs_are_case_bound_and_step_contexts_exclude_ordinary_history() {
 #[tokio::test]
 async fn ingress_saturation_cannot_lose_durable_work() {
     let (store, router) = fixture();
-    let bus = InProcessBus::start(router);
+    let bus = InProcessBus::start(router).unwrap();
     let mut tasks = Vec::new();
     // A capacity-one full mailbox stays full throughout this capacity-256 ingress burst.
     let _mailbox = bus.register(ExecutorKey::Member(nick("alice")));
@@ -605,7 +606,8 @@ async fn held_delivery_preserves_source_order_identity_and_deduplicates() {
                     HistoryRole::User,
                     None,
                     id.to_string(),
-                );
+                )
+                .unwrap();
                 squad_store::history::defer(&tx, contest, &projection)?;
             }
             assert!(
@@ -765,7 +767,7 @@ async fn deliberate_quote_sharing_exposes_only_frozen_selected_content() {
 async fn failed_sql_commit_has_no_receipt_feed_or_durable_acceptance() {
     let (store, router) = fixture();
     store.call(|db| {db.execute_batch("CREATE TRIGGER reject_work BEFORE INSERT ON work BEGIN SELECT RAISE(ABORT,'fixture rollback'); END;")?;Ok(())}).unwrap();
-    let bus = InProcessBus::start(router);
+    let bus = InProcessBus::start(router).unwrap();
     let mut feed = bus.subscribe();
     let result = bus.send(message("@alice rollback", EventId::new())).await;
     assert!(matches!(result, RequestResult::Rejected { .. }));
@@ -797,7 +799,7 @@ impl PromptRenderer for NoRender {
 #[tokio::test]
 async fn runtime_constructs_only_the_requested_executor_capabilities() {
     let (store, router) = fixture();
-    let bus = InProcessBus::start(router);
+    let bus = InProcessBus::start(router).unwrap();
     accepted(&bus.send(message("@alice hi", EventId::new())).await);
     for executor in [
         ExecutorKey::Member(nick("alice")),

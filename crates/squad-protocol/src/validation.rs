@@ -179,28 +179,28 @@ pub fn decode<T: JsonSchema + DeserializeOwned + 'static>(
     let id = std::any::TypeId::of::<T>();
     let cached = VALIDATORS
         .read()
-        .expect("validator cache")
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
         .get(&id)
         .cloned();
     let validator = match cached {
         Some(validator) => validator,
         None => {
-            let mut cache = VALIDATORS.write().expect("validator cache");
-            cache
-                .entry(id)
-                .or_insert_with(|| {
-                    std::sync::Arc::new({
-                        let schema = schema::<T>();
-                        let mut fields = std::collections::HashSet::new();
-                        collect_fields(&schema, &mut fields);
-                        CachedValidator {
-                            compiled: jsonschema::validator_for(&schema)
-                                .expect("valid declared protocol schema"),
-                            fields,
-                        }
-                    })
-                })
-                .clone()
+            let mut cache = VALIDATORS
+                .write()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            if let Some(validator) = cache.get(&id) {
+                validator.clone()
+            } else {
+                let schema = schema::<T>();
+                let mut fields = std::collections::HashSet::new();
+                collect_fields(&schema, &mut fields);
+                let compiled = jsonschema::validator_for(&schema).map_err(|_| ValidationError {
+                    message: "Cannot compile the declared response schema".into(),
+                })?;
+                let validator = std::sync::Arc::new(CachedValidator { compiled, fields });
+                cache.insert(id, validator.clone());
+                validator
+            }
         }
     };
     if let Err(error) = validator.compiled.validate(value) {
@@ -406,4 +406,24 @@ mod extraction_tests {
             json_object("{\"example\":true}\nAnswer:\n```json\n{\"vectors\":[]}\n```").unwrap();
         assert_eq!(preferred, serde_json::json!({"vectors":[]}));
     }
+}
+
+/// Insert a field through object containers, rejecting corrupted saved shapes.
+/// Missing/null containers are initialized; existing scalars and arrays are errors.
+pub fn set_field(value: &mut Value, path: &[&str], field: Value) -> Result<(), ValidationError> {
+    let Some((key, tail)) = path.split_first() else {
+        *value = field;
+        return Ok(());
+    };
+    if value.is_null() {
+        *value = Value::Object(Default::default());
+    }
+    let object = value.as_object_mut().ok_or_else(|| ValidationError {
+        message: "Saved JSON object has an invalid shape; reopen or start a new run".into(),
+    })?;
+    set_field(
+        object.entry((*key).to_owned()).or_insert(Value::Null),
+        tail,
+        field,
+    )
 }

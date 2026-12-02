@@ -10,7 +10,7 @@ fn invalid() -> StoreError {
 }
 pub fn state(db: &Connection, id: ContestId) -> Result<CensusState> {
     let raw: String = db.query_row("SELECT state_json FROM contests WHERE contest_id=? AND kind='census' AND epoch=(SELECT epoch FROM room_meta)", [id.to_string()], |r| r.get(0))?;
-    Ok(serde_json::from_str(&raw)?)
+    crate::error::decode_state(&raw, CensusState::validate)
 }
 pub fn setup(db: &Connection, id: ContestId) -> Result<CensusSetup> {
     let raw: String = db.query_row(
@@ -18,7 +18,7 @@ pub fn setup(db: &Connection, id: ContestId) -> Result<CensusSetup> {
         [id.to_string()],
         |r| r.get(0),
     )?;
-    Ok(serde_json::from_str(&raw)?)
+    crate::error::decode_state(&raw, CensusSetup::validate)
 }
 pub fn plan(db: &Connection, id: ContestId) -> Result<CensusPlan> {
     let raw: String = db.query_row(

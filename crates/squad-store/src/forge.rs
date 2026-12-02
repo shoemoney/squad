@@ -11,7 +11,7 @@ fn invalid() -> StoreError {
 }
 pub fn state(db: &Connection, id: ContestId) -> Result<ForgeState> {
     let s:String=db.query_row("SELECT state_json FROM contests WHERE contest_id=? AND kind='forge' AND epoch=(SELECT epoch FROM room_meta)",[id.to_string()],|r|r.get(0))?;
-    Ok(serde_json::from_str(&s)?)
+    crate::error::decode_state(&s, ForgeState::validate)
 }
 pub fn save(db: &Connection, s: &ForgeState, expected: Option<u64>, seq: Cursor) -> Result<()> {
     s.validate().map_err(|_| invalid())?;

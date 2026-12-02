@@ -75,7 +75,7 @@ pub struct CrosscheckState {
 impl CrosscheckState {
     pub fn validate(&self) -> ValidationResult {
         ensure(
-            self.state_version > 0
+            (1..=i64::MAX as u64).contains(&self.state_version)
                 && self.plan_version > 0
                 && (!matches!(
                     self.status,

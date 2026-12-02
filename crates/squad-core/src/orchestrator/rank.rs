@@ -21,16 +21,25 @@ pub fn prepare(parsed: &ParsedInput) -> Result<(), crate::prompts::PromptError> 
     ))
 }
 pub fn call_bounds(m: u32) -> (u32, u32) {
-    (m + 1, 2 * m + 3)
+    let m = u128::from(m);
+    super::bounded_calls(m + 1, 2 * m + 3)
 }
 /// Every pair's replicas occupy consecutive slots of a shuffled member ring.
 /// This guarantees distinct judges, balanced loads and the per-member cap.
-pub fn design(
-    n: usize,
-    members: &[MemberNick],
-    seed: u64,
-) -> (Vec<RankPair>, usize, BTreeMap<MemberNick, Vec<RankDeal>>) {
-    assert!((3..=40).contains(&n) && members.len() >= 2);
+pub type RankDesign = (Vec<RankPair>, usize, BTreeMap<MemberNick, Vec<RankDeal>>);
+fn damaged() -> squad_store::StoreError {
+    squad_store::StoreError::Domain(
+        ErrorCode::INVALID_REFERENCE,
+        "Saved Rank data is inconsistent; start a new Rank run",
+    )
+}
+pub fn design(n: usize, members: &[MemberNick], seed: u64) -> squad_store::Result<RankDesign> {
+    if !(3..=40).contains(&n)
+        || !(2..=12).contains(&members.len())
+        || members.iter().collect::<BTreeSet<_>>().len() != members.len()
+    {
+        return Err(damaged());
+    }
     let mut rng = rand::rngs::StdRng::seed_from_u64(seed);
     let q = (n * (n - 1) / 2).min(3 * n);
     let mut chosen = BTreeSet::new();
@@ -79,9 +88,26 @@ pub fn design(
                 b,
             });
     }
-    (pairs, v, deal)
+    Ok((pairs, v, deal))
 }
-pub fn aggregate(setup: &RankSetup, batches: &BTreeMap<MemberNick, RankBatch>) -> RankTally {
+pub fn aggregate(
+    setup: &RankSetup,
+    batches: &BTreeMap<MemberNick, RankBatch>,
+) -> squad_store::Result<RankTally> {
+    setup.validate().map_err(|_| damaged())?;
+    for (nick, batch) in batches {
+        batch
+            .validate(
+                &setup
+                    .deal
+                    .get(nick)
+                    .ok_or_else(damaged)?
+                    .iter()
+                    .map(|d| d.pair_id.clone())
+                    .collect::<Vec<_>>(),
+            )
+            .map_err(|_| damaged())?;
+    }
     let n = setup.items.len();
     let mut wins = vec![vec![0u32; n]; n];
     for (nick, batch) in batches {
@@ -100,9 +126,19 @@ pub fn aggregate(setup: &RankSetup, batches: &BTreeMap<MemberNick, RankBatch>) -
     }
     fit(&wins, &setup.pairs)
 }
-pub fn fit(wins: &[Vec<u32>], pairs: &[RankPair]) -> RankTally {
+pub fn fit(wins: &[Vec<u32>], pairs: &[RankPair]) -> squad_store::Result<RankTally> {
     let n = wins.len();
-    assert!(n > 0 && wins.iter().all(|r| r.len() == n));
+    if n == 0
+        || n > 40
+        || wins.iter().any(|r| r.len() != n)
+        || pairs.iter().any(|p| p.left >= n || p.right >= n)
+    {
+        return Err(damaged());
+    }
+    // Bound the complete tally before the fitting loop's u32 sums and cycle margins.
+    wins.iter()
+        .flatten()
+        .try_fold(0u32, |sum, &v| sum.checked_add(v).ok_or_else(damaged))?;
     let totals = wins
         .iter()
         .map(|r| r.iter().sum::<u32>())
@@ -219,7 +255,7 @@ pub fn fit(wins: &[Vec<u32>], pairs: &[RankPair]) -> RankTally {
         component.sort_unstable();
         components.push(component);
     }
-    RankTally {
+    Ok(RankTally {
         wins: wins.to_vec(),
         strengths: p,
         scores,
@@ -230,7 +266,7 @@ pub fn fit(wins: &[Vec<u32>], pairs: &[RankPair]) -> RankTally {
         split_pairs,
         components,
         judgments: totals.iter().sum::<u32>() as usize,
-    }
+    })
 }
 pub fn validate_output(
     kind: &WorkKind,

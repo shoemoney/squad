@@ -1,4 +1,7 @@
+#![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::panic))]
 //! Squad core: bus, router, contest engine, prompts, export and the room handle.
+// Vendored font rendering is screen code outside this audit.
+#[allow(clippy::unwrap_used, clippy::panic)]
 pub mod banner;
 pub mod bus;
 pub mod contest_failure;

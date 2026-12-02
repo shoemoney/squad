@@ -31,7 +31,7 @@ pub fn optional<T: DeserializeOwned>(
 }
 pub fn state(db: &Connection, id: ContestId) -> Result<DecideState> {
     let raw:String=db.query_row("SELECT state_json FROM contests WHERE contest_id=? AND kind='decide' AND epoch=(SELECT epoch FROM room_meta)",[id.to_string()],|r|r.get(0))?;
-    Ok(serde_json::from_str(&raw)?)
+    crate::error::decode_state(&raw, DecideState::validate)
 }
 pub fn save(db: &Connection, s: &DecideState, expected: Option<u64>, seq: Cursor) -> Result<()> {
     s.validate().map_err(|_| {

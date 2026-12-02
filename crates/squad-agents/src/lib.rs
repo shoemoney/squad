@@ -1,3 +1,4 @@
+#![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::panic))]
 //! Squad agent executors: OpenRouter client, model registry and context-bound workers.
 //!
 //! This crate depends on `squad-protocol` and the reader/submit traits only. It

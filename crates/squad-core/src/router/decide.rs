@@ -66,10 +66,7 @@ fn save(
             })?
             .collect::<rusqlite::Result<Vec<_>>>()?;
         for (rid, day, amount) in rows {
-            tx.execute(
-                "UPDATE spend_daily SET reserved_micros=reserved_micros-? WHERE day=?",
-                params![amount, day],
-            )?;
+            squad_store::accounting::release_daily(tx, &day, amount)?;
             tx.execute("DELETE FROM reservations WHERE reservation_id=?", [rid])?;
         }
     }
@@ -316,7 +313,7 @@ pub fn prepare(
     {
         let mut s = s;
         s.state = DecideStatus::Failed;
-        s.state_version += 1;
+        s.state_version = s.state_version.saturating_add(1);
         s.terminal_reason = Some(Text::new("daily_max_reached").expect("literal"));
         let mut error = super::daily_cap_error(tx, &day, priced.reserved_micros, a.daily_max);
         error.contest_id = Some(c);
@@ -370,7 +367,7 @@ pub fn resolve(
     }
     let expired = g.accepted_at >= plan.expires_at;
     let old = s.state_version;
-    s.state_version += 1;
+    s.state_version = s.state_version.saturating_add(1);
     if cancel || expired {
         s.state = DecideStatus::Stopped;
         s.terminal_reason =
@@ -432,7 +429,7 @@ pub fn human_answer(_db: &Connection, _p: &parser::PendingHuman, _complete: bool
 pub fn stop(tx: &Transaction<'_>, g: &mut CommitGroup, id: EventId, c: ContestId) -> Result<()> {
     let mut s = load_state(tx, c)?;
     let old = s.state_version;
-    s.state_version += 1;
+    s.state_version = s.state_version.saturating_add(1);
     s.state = DecideStatus::Stopped;
     s.terminal_reason = Some(Text::new("stopped").expect("literal"));
     save(tx, g, id, &s, Some(old))
@@ -528,7 +525,7 @@ pub fn blind(mut v: Value, setup: &DecideSetup) -> Value {
             .collect::<Vec<_>>()
             .join("|")
     );
-    let re = regex::Regex::new(&pattern).expect("escaped tokens");
+    let re = crate::orchestrator::blind::identity_pattern(&pattern);
     fn walk(v: &mut Value, re: &regex::Regex) {
         match v {
             Value::String(s) => *s = re.replace_all(s, "[redacted]").into_owned(),
@@ -653,7 +650,12 @@ fn allocate(
         }
         data = blind(data, setup);
         let schema = output_schema(&k).ok_or_else(invalid)?;
-        let source = &setup.prompts[name];
+        let source = setup.prompts.get(name).ok_or_else(|| {
+            squad_store::StoreError::Domain(
+                ErrorCode::INVALID_REFERENCE,
+                "Saved run references missing model, prompt, or score data; start a new run",
+            )
+        })?;
         let mut values = BTreeMap::from([
             ("mode_data_json".into(), data.to_string()),
             ("mode_schema_json".into(), schema.to_string()),
@@ -995,8 +997,15 @@ pub fn advance(tx: &Transaction<'_>, g: &mut CommitGroup, id: EventId, c: Contes
                         s.state = DecideStatus::Shortlisting;
                     }
                     WorkKind::DecideShortlist => {
-                        let out: DecideShortlist =
-                            serde_json::from_value(artifacts[0].1.body.clone().expect("body"))?;
+                        let out: DecideShortlist = serde_json::from_value(
+                            artifacts
+                                .first()
+                                .ok_or_else(invalid)?
+                                .1
+                                .body
+                                .clone()
+                                .ok_or_else(invalid)?,
+                        )?;
                         storage::put(tx, c, "shortlist", &out)?;
                         storage::put(tx, c, "options", &script::shortlist(&out))?;
                         s.state = DecideStatus::ProposingCriteria;
@@ -1006,13 +1015,20 @@ pub fn advance(tx: &Transaction<'_>, g: &mut CommitGroup, id: EventId, c: Contes
                         s.state = DecideStatus::Freezing;
                     }
                     WorkKind::DecideFreeze => {
-                        let merged: DecideFreeze =
-                            serde_json::from_value(artifacts[0].1.body.clone().expect("body"))?;
+                        let merged: DecideFreeze = serde_json::from_value(
+                            artifacts
+                                .first()
+                                .ok_or_else(invalid)?
+                                .1
+                                .body
+                                .clone()
+                                .ok_or_else(invalid)?,
+                        )?;
                         let lists: Vec<Value> = storage::get(tx, c, "criteria_proposals")?;
                         let mut input = BTreeMap::new();
                         for mut v in lists {
                             let label = v["memberLabel"].as_str().ok_or_else(invalid)?.to_owned();
-                            v.as_object_mut().expect("object").remove("memberLabel");
+                            v.as_object_mut().ok_or_else(invalid)?.remove("memberLabel");
                             input.insert(label, serde_json::from_value(v)?);
                         }
                         match script::rubric(&input, &merged) {
@@ -1040,7 +1056,12 @@ pub fn advance(tx: &Transaction<'_>, g: &mut CommitGroup, id: EventId, c: Contes
                         s.state = DecideStatus::Computing;
                     }
                     WorkKind::DecideExplain => {
-                        storage::put(tx, c, "explanation", &artifacts[0].1.body)?;
+                        storage::put(
+                            tx,
+                            c,
+                            "explanation",
+                            &artifacts.first().ok_or_else(invalid)?.1.body,
+                        )?;
                         s.state = DecideStatus::Reporting;
                     }
                     _ => return Err(invalid()),
@@ -1052,6 +1073,6 @@ pub fn advance(tx: &Transaction<'_>, g: &mut CommitGroup, id: EventId, c: Contes
             s.step_id = None;
         }
     }
-    s.state_version += 1;
+    s.state_version = s.state_version.saturating_add(1);
     save(tx, g, id, &s, Some(old))
 }

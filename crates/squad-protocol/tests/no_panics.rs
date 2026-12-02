@@ -1,0 +1,1000 @@
+//! Hostile provider bytes must reach a diagnostic, without unwinding.
+use schemars::JsonSchema;
+use serde::de::DeserializeOwned;
+use squad_protocol::validation;
+
+fn malformed<T: JsonSchema + DeserializeOwned + 'static>() {
+    let huge = format!("{{\"unexpected\":\"{}\"}}", "界🦀".repeat(40_000));
+    for bytes in [
+        b"".as_slice(),
+        b"{",
+        b"{\"x\":",
+        b"null",
+        b"[]",
+        b"42",
+        b"\"wrong type\"",
+        b"{\"x\":\"\xff\"}",
+        huge.as_bytes(),
+    ] {
+        let result = std::panic::catch_unwind(|| {
+            let value = serde_json::from_slice(bytes).map_err(|e| e.to_string())?;
+            validation::decode::<T>(&value).map_err(|e| e.to_string())
+        })
+        .expect("provider decoder must not panic");
+        let error = result.err().expect("malformed contract must be rejected");
+        assert!(!error.trim().is_empty(), "decoder must explain its refusal");
+    }
+}
+macro_rules! decoder {
+    ($name:ident, $ty:ty) => {
+        #[test]
+        fn $name() {
+            malformed::<$ty>();
+        }
+    };
+}
+decoder!(
+    bass_ackwards_prd_bass_ackwards_prd_state,
+    squad_protocol::bass_ackwards_prd::BassAckwardsPrdState
+);
+decoder!(
+    bass_ackwards_prd_bass_ackwards_prd_case_material,
+    squad_protocol::bass_ackwards_prd::BassAckwardsPrdCaseMaterial
+);
+decoder!(
+    bass_ackwards_prd_bass_ackwards_prd_setup,
+    squad_protocol::bass_ackwards_prd::BassAckwardsPrdSetup
+);
+decoder!(
+    bass_ackwards_prd_bass_ackwards_prd_done_item,
+    squad_protocol::bass_ackwards_prd::BassAckwardsPrdDoneItem
+);
+decoder!(
+    bass_ackwards_prd_bass_ackwards_prd_done_list,
+    squad_protocol::bass_ackwards_prd::BassAckwardsPrdDoneList
+);
+decoder!(
+    bass_ackwards_prd_bass_ackwards_prd_group,
+    squad_protocol::bass_ackwards_prd::BassAckwardsPrdGroup
+);
+decoder!(
+    bass_ackwards_prd_bass_ackwards_prd_grouping,
+    squad_protocol::bass_ackwards_prd::BassAckwardsPrdGrouping
+);
+decoder!(
+    bass_ackwards_prd_bass_ackwards_prd_done_entry,
+    squad_protocol::bass_ackwards_prd::BassAckwardsPrdDoneEntry
+);
+decoder!(
+    bass_ackwards_prd_bass_ackwards_prd_done,
+    squad_protocol::bass_ackwards_prd::BassAckwardsPrdDone
+);
+decoder!(
+    bass_ackwards_prd_bass_ackwards_prd_node,
+    squad_protocol::bass_ackwards_prd::BassAckwardsPrdNode
+);
+decoder!(
+    bass_ackwards_prd_bass_ackwards_prd_tree,
+    squad_protocol::bass_ackwards_prd::BassAckwardsPrdTree
+);
+decoder!(
+    bass_ackwards_prd_bass_ackwards_prd_provenance,
+    squad_protocol::bass_ackwards_prd::BassAckwardsPrdProvenance
+);
+decoder!(
+    bass_ackwards_prd_bass_ackwards_prd_line_item,
+    squad_protocol::bass_ackwards_prd::BassAckwardsPrdLineItem
+);
+decoder!(
+    bass_ackwards_prd_bass_ackwards_prd_phase,
+    squad_protocol::bass_ackwards_prd::BassAckwardsPrdPhase
+);
+decoder!(
+    bass_ackwards_prd_bass_ackwards_prd_milestone,
+    squad_protocol::bass_ackwards_prd::BassAckwardsPrdMilestone
+);
+decoder!(
+    bass_ackwards_prd_bass_ackwards_prd_document,
+    squad_protocol::bass_ackwards_prd::BassAckwardsPrdDocument
+);
+decoder!(
+    bass_ackwards_prd_bass_ackwards_prd_comment,
+    squad_protocol::bass_ackwards_prd::BassAckwardsPrdComment
+);
+decoder!(
+    bass_ackwards_prd_bass_ackwards_prd_review,
+    squad_protocol::bass_ackwards_prd::BassAckwardsPrdReview
+);
+decoder!(
+    bass_ackwards_prd_bass_ackwards_prd_addition,
+    squad_protocol::bass_ackwards_prd::BassAckwardsPrdAddition
+);
+decoder!(
+    bass_ackwards_prd_bass_ackwards_prd_must_haves,
+    squad_protocol::bass_ackwards_prd::BassAckwardsPrdMustHaves
+);
+decoder!(
+    bass_ackwards_prd_bass_ackwards_prd_decision,
+    squad_protocol::bass_ackwards_prd::BassAckwardsPrdDecision
+);
+decoder!(
+    bass_ackwards_prd_bass_ackwards_prd_decisions,
+    squad_protocol::bass_ackwards_prd::BassAckwardsPrdDecisions
+);
+decoder!(
+    bass_ackwards_prd_bass_ackwards_prd_patch_decisions,
+    squad_protocol::bass_ackwards_prd::BassAckwardsPrdPatchDecisions
+);
+decoder!(
+    bass_ackwards_prd_bass_ackwards_prd_patch_application,
+    squad_protocol::bass_ackwards_prd::BassAckwardsPrdPatchApplication
+);
+decoder!(
+    bass_ackwards_prd_bass_ackwards_prd_applied,
+    squad_protocol::bass_ackwards_prd::BassAckwardsPrdApplied
+);
+decoder!(
+    bass_ackwards_prd_bass_ackwards_prd_application,
+    squad_protocol::bass_ackwards_prd::BassAckwardsPrdApplication
+);
+decoder!(
+    bass_ackwards_prd_bass_ackwards_prd_checks,
+    squad_protocol::bass_ackwards_prd::BassAckwardsPrdChecks
+);
+decoder!(
+    bass_ackwards_prd_bass_ackwards_prd_saved,
+    squad_protocol::bass_ackwards_prd::BassAckwardsPrdSaved
+);
+decoder!(
+    bass_ackwards_prd_bass_ackwards_prd_report,
+    squad_protocol::bass_ackwards_prd::BassAckwardsPrdReport
+);
+decoder!(
+    blow_it_up_blow_it_up_state,
+    squad_protocol::blow_it_up::BlowItUpState
+);
+decoder!(
+    blow_it_up_blow_it_up_setup,
+    squad_protocol::blow_it_up::BlowItUpSetup
+);
+decoder!(
+    blow_it_up_blow_it_up_vector,
+    squad_protocol::blow_it_up::BlowItUpVector
+);
+decoder!(
+    blow_it_up_blow_it_up_attack,
+    squad_protocol::blow_it_up::BlowItUpAttack
+);
+decoder!(
+    blow_it_up_additional_vector,
+    squad_protocol::blow_it_up::AdditionalVector
+);
+decoder!(
+    blow_it_up_pooled_vector,
+    squad_protocol::blow_it_up::PooledVector
+);
+decoder!(
+    blow_it_up_vector_provenance,
+    squad_protocol::blow_it_up::VectorProvenance
+);
+decoder!(
+    blow_it_up_blow_it_up_pool,
+    squad_protocol::blow_it_up::BlowItUpPool
+);
+decoder!(
+    blow_it_up_challenge_verdict,
+    squad_protocol::blow_it_up::ChallengeVerdict
+);
+decoder!(
+    blow_it_up_blow_it_up_challenge,
+    squad_protocol::blow_it_up::BlowItUpChallenge
+);
+decoder!(
+    blow_it_up_vector_tally,
+    squad_protocol::blow_it_up::VectorTally
+);
+decoder!(
+    blow_it_up_blow_it_up_tally,
+    squad_protocol::blow_it_up::BlowItUpTally
+);
+decoder!(blow_it_up_finding, squad_protocol::blow_it_up::Finding);
+decoder!(
+    blow_it_up_killed_note,
+    squad_protocol::blow_it_up::KilledNote
+);
+decoder!(
+    blow_it_up_blow_it_up_ruling,
+    squad_protocol::blow_it_up::BlowItUpRuling
+);
+decoder!(
+    blow_it_up_ranked_finding,
+    squad_protocol::blow_it_up::RankedFinding
+);
+decoder!(
+    blow_it_up_killed_vector,
+    squad_protocol::blow_it_up::KilledVector
+);
+decoder!(
+    blow_it_up_skipped_member,
+    squad_protocol::blow_it_up::SkippedMember
+);
+decoder!(
+    blow_it_up_blow_it_up_report,
+    squad_protocol::blow_it_up::BlowItUpReport
+);
+decoder!(
+    blow_it_up_blow_it_up_case_material,
+    squad_protocol::blow_it_up::BlowItUpCaseMaterial
+);
+decoder!(census_census_plan, squad_protocol::census::CensusPlan);
+decoder!(census_census_setup, squad_protocol::census::CensusSetup);
+decoder!(census_census_state, squad_protocol::census::CensusState);
+decoder!(
+    census_census_preflight,
+    squad_protocol::census::CensusPreflight
+);
+decoder!(census_census_find, squad_protocol::census::CensusFind);
+decoder!(
+    census_census_hunt_output,
+    squad_protocol::census::CensusHuntOutput
+);
+decoder!(census_census_hunt, squad_protocol::census::CensusHunt);
+decoder!(census_census_gap, squad_protocol::census::CensusGap);
+decoder!(
+    census_census_merge_output,
+    squad_protocol::census::CensusMergeOutput
+);
+decoder!(census_census_ledger, squad_protocol::census::CensusLedger);
+decoder!(
+    census_census_citation,
+    squad_protocol::census::CensusCitation
+);
+decoder!(
+    census_census_gap_rating,
+    squad_protocol::census::CensusGapRating
+);
+decoder!(
+    census_census_addition,
+    squad_protocol::census::CensusAddition
+);
+decoder!(
+    census_census_rating_output,
+    squad_protocol::census::CensusRatingOutput
+);
+decoder!(census_census_rating, squad_protocol::census::CensusRating);
+decoder!(
+    census_census_final_gap,
+    squad_protocol::census::CensusFinalGap
+);
+decoder!(
+    census_census_final_addition,
+    squad_protocol::census::CensusFinalAddition
+);
+decoder!(
+    census_census_final_output,
+    squad_protocol::census::CensusFinalOutput
+);
+decoder!(
+    census_census_gap_outcome,
+    squad_protocol::census::CensusGapOutcome
+);
+decoder!(census_census_missing, squad_protocol::census::CensusMissing);
+decoder!(
+    census_census_discovery,
+    squad_protocol::census::CensusDiscovery
+);
+decoder!(census_census_report, squad_protocol::census::CensusReport);
+decoder!(
+    census_census_case_material,
+    squad_protocol::census::CensusCaseMaterial
+);
+decoder!(
+    crosscheck_crosscheck_goal,
+    squad_protocol::crosscheck::CrosscheckGoal
+);
+decoder!(
+    crosscheck_crosscheck_setup,
+    squad_protocol::crosscheck::CrosscheckSetup
+);
+decoder!(
+    crosscheck_crosscheck_state,
+    squad_protocol::crosscheck::CrosscheckState
+);
+decoder!(
+    crosscheck_crosscheck_preflight,
+    squad_protocol::crosscheck::CrosscheckPreflight
+);
+decoder!(
+    crosscheck_crosscheck_inventory_item,
+    squad_protocol::crosscheck::CrosscheckInventoryItem
+);
+decoder!(
+    crosscheck_crosscheck_inventory_response,
+    squad_protocol::crosscheck::CrosscheckInventoryResponse
+);
+decoder!(
+    crosscheck_crosscheck_inventory,
+    squad_protocol::crosscheck::CrosscheckInventory
+);
+decoder!(
+    crosscheck_crosscheck_source_item,
+    squad_protocol::crosscheck::CrosscheckSourceItem
+);
+decoder!(
+    crosscheck_crosscheck_normalized_item,
+    squad_protocol::crosscheck::CrosscheckNormalizedItem
+);
+decoder!(
+    crosscheck_crosscheck_normalization,
+    squad_protocol::crosscheck::CrosscheckNormalization
+);
+decoder!(
+    crosscheck_crosscheck_cell,
+    squad_protocol::crosscheck::CrosscheckCell
+);
+decoder!(
+    crosscheck_crosscheck_grid,
+    squad_protocol::crosscheck::CrosscheckGrid
+);
+decoder!(
+    crosscheck_crosscheck_citation,
+    squad_protocol::crosscheck::CrosscheckCitation
+);
+decoder!(
+    crosscheck_crosscheck_cell_review,
+    squad_protocol::crosscheck::CrosscheckCellReview
+);
+decoder!(
+    crosscheck_crosscheck_review_response,
+    squad_protocol::crosscheck::CrosscheckReviewResponse
+);
+decoder!(
+    crosscheck_crosscheck_review,
+    squad_protocol::crosscheck::CrosscheckReview
+);
+decoder!(
+    crosscheck_crosscheck_audit_finding,
+    squad_protocol::crosscheck::CrosscheckAuditFinding
+);
+decoder!(
+    crosscheck_crosscheck_missed_case,
+    squad_protocol::crosscheck::CrosscheckMissedCase
+);
+decoder!(
+    crosscheck_crosscheck_audit_response,
+    squad_protocol::crosscheck::CrosscheckAuditResponse
+);
+decoder!(
+    crosscheck_crosscheck_audit,
+    squad_protocol::crosscheck::CrosscheckAudit
+);
+decoder!(
+    crosscheck_crosscheck_addition,
+    squad_protocol::crosscheck::CrosscheckAddition
+);
+decoder!(
+    crosscheck_crosscheck_ruling,
+    squad_protocol::crosscheck::CrosscheckRuling
+);
+decoder!(
+    crosscheck_crosscheck_acceptance,
+    squad_protocol::crosscheck::CrosscheckAcceptance
+);
+decoder!(
+    crosscheck_crosscheck_ledger_cell,
+    squad_protocol::crosscheck::CrosscheckLedgerCell
+);
+decoder!(
+    crosscheck_crosscheck_residual_risk,
+    squad_protocol::crosscheck::CrosscheckResidualRisk
+);
+decoder!(
+    crosscheck_crosscheck_report,
+    squad_protocol::crosscheck::CrosscheckReport
+);
+decoder!(
+    crosscheck_crosscheck_visible_cell,
+    squad_protocol::crosscheck::CrosscheckVisibleCell
+);
+decoder!(
+    crosscheck_crosscheck_goal_record,
+    squad_protocol::crosscheck::CrosscheckGoalRecord
+);
+decoder!(
+    crosscheck_crosscheck_ruling_record,
+    squad_protocol::crosscheck::CrosscheckRulingRecord
+);
+decoder!(
+    debugging_debugging_state,
+    squad_protocol::debugging::DebuggingState
+);
+decoder!(
+    debugging_debugging_setup,
+    squad_protocol::debugging::DebuggingSetup
+);
+decoder!(
+    debugging_debugging_hypothesis,
+    squad_protocol::debugging::DebuggingHypothesis
+);
+decoder!(
+    debugging_debugging_hypotheses,
+    squad_protocol::debugging::DebuggingHypotheses
+);
+decoder!(
+    debugging_debugging_merged_hypothesis,
+    squad_protocol::debugging::DebuggingMergedHypothesis
+);
+decoder!(
+    debugging_debugging_differential,
+    squad_protocol::debugging::DebuggingDifferential
+);
+decoder!(
+    debugging_debugging_prediction,
+    squad_protocol::debugging::DebuggingPrediction
+);
+decoder!(
+    debugging_debugging_test,
+    squad_protocol::debugging::DebuggingTest
+);
+decoder!(
+    debugging_debugging_test_proposal,
+    squad_protocol::debugging::DebuggingTestProposal
+);
+decoder!(
+    debugging_debugging_outcome,
+    squad_protocol::debugging::DebuggingOutcome
+);
+decoder!(
+    debugging_debugging_merged_prediction,
+    squad_protocol::debugging::DebuggingMergedPrediction
+);
+decoder!(
+    debugging_debugging_not_selected,
+    squad_protocol::debugging::DebuggingNotSelected
+);
+decoder!(
+    debugging_debugging_selection,
+    squad_protocol::debugging::DebuggingSelection
+);
+decoder!(
+    debugging_debugging_result,
+    squad_protocol::debugging::DebuggingResult
+);
+decoder!(
+    debugging_debugging_live_hypothesis,
+    squad_protocol::debugging::DebuggingLiveHypothesis
+);
+decoder!(
+    debugging_debugging_elimination,
+    squad_protocol::debugging::DebuggingElimination
+);
+decoder!(
+    debugging_debugging_summary,
+    squad_protocol::debugging::DebuggingSummary
+);
+decoder!(
+    debugging_debugging_quote_check,
+    squad_protocol::debugging::DebuggingQuoteCheck
+);
+decoder!(
+    debugging_debugging_round,
+    squad_protocol::debugging::DebuggingRound
+);
+decoder!(
+    debugging_debugging_report,
+    squad_protocol::debugging::DebuggingReport
+);
+decoder!(
+    debugging_debugging_ledger_entry,
+    squad_protocol::debugging::DebuggingLedgerEntry
+);
+decoder!(decide_decide_state, squad_protocol::decide::DecideState);
+decoder!(
+    decide_decide_case_material,
+    squad_protocol::decide::DecideCaseMaterial
+);
+decoder!(decide_decide_setup, squad_protocol::decide::DecideSetup);
+decoder!(decide_decide_option, squad_protocol::decide::DecideOption);
+decoder!(
+    decide_decide_proposed_option,
+    squad_protocol::decide::DecideProposedOption
+);
+decoder!(
+    decide_decide_option_proposal,
+    squad_protocol::decide::DecideOptionProposal
+);
+decoder!(decide_decide_source, squad_protocol::decide::DecideSource);
+decoder!(
+    decide_decide_merged_option,
+    squad_protocol::decide::DecideMergedOption
+);
+decoder!(
+    decide_decide_shortlist,
+    squad_protocol::decide::DecideShortlist
+);
+decoder!(
+    decide_decide_criterion,
+    squad_protocol::decide::DecideCriterion
+);
+decoder!(
+    decide_decide_criteria,
+    squad_protocol::decide::DecideCriteria
+);
+decoder!(
+    decide_decide_canonical_criterion,
+    squad_protocol::decide::DecideCanonicalCriterion
+);
+decoder!(decide_decide_freeze, squad_protocol::decide::DecideFreeze);
+decoder!(
+    decide_decide_weighted_criterion,
+    squad_protocol::decide::DecideWeightedCriterion
+);
+decoder!(decide_decide_rubric, squad_protocol::decide::DecideRubric);
+decoder!(decide_decide_cell, squad_protocol::decide::DecideCell);
+decoder!(decide_decide_scores, squad_protocol::decide::DecideScores);
+decoder!(decide_decide_median, squad_protocol::decide::DecideMedian);
+decoder!(decide_decide_total, squad_protocol::decide::DecideTotal);
+decoder!(
+    decide_decide_leave_out,
+    squad_protocol::decide::DecideLeaveOut
+);
+decoder!(decide_decide_flip, squad_protocol::decide::DecideFlip);
+decoder!(decide_decide_matrix, squad_protocol::decide::DecideMatrix);
+decoder!(
+    decide_decide_flip_condition,
+    squad_protocol::decide::DecideFlipCondition
+);
+decoder!(
+    decide_decide_cell_ref,
+    squad_protocol::decide::DecideCellRef
+);
+decoder!(decide_decide_dissent, squad_protocol::decide::DecideDissent);
+decoder!(
+    decide_decide_explanation,
+    squad_protocol::decide::DecideExplanation
+);
+decoder!(decide_decide_report, squad_protocol::decide::DecideReport);
+decoder!(
+    forecast_forecast_state,
+    squad_protocol::forecast::ForecastState
+);
+decoder!(
+    forecast_forecast_setup,
+    squad_protocol::forecast::ForecastSetup
+);
+decoder!(
+    forecast_forecast_frame,
+    squad_protocol::forecast::ForecastFrame
+);
+decoder!(
+    forecast_forecast_base_rate,
+    squad_protocol::forecast::ForecastBaseRate
+);
+decoder!(
+    forecast_forecast_factor,
+    squad_protocol::forecast::ForecastFactor
+);
+decoder!(
+    forecast_forecast_estimate,
+    squad_protocol::forecast::ForecastEstimate
+);
+decoder!(
+    forecast_forecast_bundle_entry,
+    squad_protocol::forecast::ForecastBundleEntry
+);
+decoder!(
+    forecast_forecast_bundle,
+    squad_protocol::forecast::ForecastBundle
+);
+decoder!(
+    forecast_forecast_revision,
+    squad_protocol::forecast::ForecastRevision
+);
+decoder!(
+    forecast_forecast_aggregate,
+    squad_protocol::forecast::ForecastAggregate
+);
+decoder!(
+    forecast_forecast_crux,
+    squad_protocol::forecast::ForecastCrux
+);
+decoder!(
+    forecast_forecast_signpost,
+    squad_protocol::forecast::ForecastSignpost
+);
+decoder!(
+    forecast_forecast_cruxes,
+    squad_protocol::forecast::ForecastCruxes
+);
+decoder!(
+    forecast_forecast_member_result,
+    squad_protocol::forecast::ForecastMemberResult
+);
+decoder!(
+    forecast_forecast_report,
+    squad_protocol::forecast::ForecastReport
+);
+decoder!(
+    forecast_forecast_case_material,
+    squad_protocol::forecast::ForecastCaseMaterial
+);
+decoder!(
+    forecast_forecast_split,
+    squad_protocol::forecast::ForecastSplit
+);
+decoder!(grill_grill_setup, squad_protocol::grill::GrillSetup);
+decoder!(grill_grill_state, squad_protocol::grill::GrillState);
+decoder!(grill_grill_question, squad_protocol::grill::GrillQuestion);
+decoder!(
+    grill_grill_answer_item,
+    squad_protocol::grill::GrillAnswerItem
+);
+decoder!(grill_grill_answer, squad_protocol::grill::GrillAnswer);
+decoder!(grill_grill_pass, squad_protocol::grill::GrillPass);
+decoder!(grill_grill_plan, squad_protocol::grill::GrillPlan);
+decoder!(
+    grill_grill_appendix_entry,
+    squad_protocol::grill::GrillAppendixEntry
+);
+decoder!(grill_grill_complete, squad_protocol::grill::GrillComplete);
+decoder!(grill_grill_preflight, squad_protocol::grill::GrillPreflight);
+decoder!(
+    negative_nancy_negative_nancy_state,
+    squad_protocol::negative_nancy::NegativeNancyState
+);
+decoder!(
+    negative_nancy_negative_nancy_setup,
+    squad_protocol::negative_nancy::NegativeNancySetup
+);
+decoder!(
+    negative_nancy_nancy_reason,
+    squad_protocol::negative_nancy::NancyReason
+);
+decoder!(
+    negative_nancy_negative_nancy_attack,
+    squad_protocol::negative_nancy::NegativeNancyAttack
+);
+decoder!(
+    negative_nancy_nancy_disposition,
+    squad_protocol::negative_nancy::NancyDisposition
+);
+decoder!(
+    negative_nancy_negative_nancy_revision,
+    squad_protocol::negative_nancy::NegativeNancyRevision
+);
+decoder!(
+    negative_nancy_reason_occurrence,
+    squad_protocol::negative_nancy::ReasonOccurrence
+);
+decoder!(
+    negative_nancy_ranked_reason,
+    squad_protocol::negative_nancy::RankedReason
+);
+decoder!(
+    negative_nancy_nancy_finished,
+    squad_protocol::negative_nancy::NancyFinished
+);
+decoder!(
+    negative_nancy_negative_nancy_report,
+    squad_protocol::negative_nancy::NegativeNancyReport
+);
+decoder!(
+    negotiate_negotiate_state,
+    squad_protocol::negotiate::NegotiateState
+);
+decoder!(
+    negotiate_negotiate_setup,
+    squad_protocol::negotiate::NegotiateSetup
+);
+decoder!(
+    negotiate_negotiate_interest,
+    squad_protocol::negotiate::NegotiateInterest
+);
+decoder!(
+    negotiate_negotiate_zopa,
+    squad_protocol::negotiate::NegotiateZopa
+);
+decoder!(
+    negotiate_negotiate_map,
+    squad_protocol::negotiate::NegotiateMap
+);
+decoder!(
+    negotiate_negotiate_reservation,
+    squad_protocol::negotiate::NegotiateReservation
+);
+decoder!(
+    negotiate_negotiate_counterpart_brief,
+    squad_protocol::negotiate::NegotiateCounterpartBrief
+);
+decoder!(
+    negotiate_negotiate_brief,
+    squad_protocol::negotiate::NegotiateBrief
+);
+decoder!(
+    negotiate_negotiate_package,
+    squad_protocol::negotiate::NegotiatePackage
+);
+decoder!(
+    negotiate_negotiate_move,
+    squad_protocol::negotiate::NegotiateMove
+);
+decoder!(
+    negotiate_negotiate_counter,
+    squad_protocol::negotiate::NegotiateCounter
+);
+decoder!(
+    negotiate_negotiate_concession,
+    squad_protocol::negotiate::NegotiateConcession
+);
+decoder!(
+    negotiate_negotiate_objection,
+    squad_protocol::negotiate::NegotiateObjection
+);
+decoder!(
+    negotiate_negotiate_playbook_zopa,
+    squad_protocol::negotiate::NegotiatePlaybookZopa
+);
+decoder!(
+    negotiate_negotiate_table_note,
+    squad_protocol::negotiate::NegotiateTableNote
+);
+decoder!(
+    negotiate_negotiate_playbook,
+    squad_protocol::negotiate::NegotiatePlaybook
+);
+decoder!(
+    negotiate_negotiate_turn,
+    squad_protocol::negotiate::NegotiateTurn
+);
+decoder!(
+    negotiate_negotiate_table,
+    squad_protocol::negotiate::NegotiateTable
+);
+decoder!(
+    negotiate_negotiate_report,
+    squad_protocol::negotiate::NegotiateReport
+);
+decoder!(
+    negotiate_negotiate_case_material,
+    squad_protocol::negotiate::NegotiateCaseMaterial
+);
+decoder!(probe_probe_brief, squad_protocol::probe::ProbeBrief);
+decoder!(probe_probe_setup, squad_protocol::probe::ProbeSetup);
+decoder!(probe_probe_state, squad_protocol::probe::ProbeState);
+decoder!(probe_probe_preflight, squad_protocol::probe::ProbePreflight);
+decoder!(
+    probe_probe_explanation,
+    squad_protocol::probe::ProbeExplanation
+);
+decoder!(probe_probe_outcome, squad_protocol::probe::ProbeOutcome);
+decoder!(probe_probe_check, squad_protocol::probe::ProbeCheck);
+decoder!(
+    probe_probe_prediction_item,
+    squad_protocol::probe::ProbePredictionItem
+);
+decoder!(
+    probe_probe_prediction,
+    squad_protocol::probe::ProbePrediction
+);
+decoder!(
+    probe_probe_case_material,
+    squad_protocol::probe::ProbeCaseMaterial
+);
+decoder!(probe_probe_tree, squad_protocol::probe::ProbeTree);
+decoder!(
+    probe_probe_discarded_check,
+    squad_protocol::probe::ProbeDiscardedCheck
+);
+decoder!(
+    probe_probe_inseparable_group,
+    squad_protocol::probe::ProbeInseparableGroup
+);
+decoder!(probe_probe_report, squad_protocol::probe::ProbeReport);
+decoder!(rank_rank_state, squad_protocol::rank::RankState);
+decoder!(rank_rank_item, squad_protocol::rank::RankItem);
+decoder!(rank_rank_pair, squad_protocol::rank::RankPair);
+decoder!(rank_rank_deal, squad_protocol::rank::RankDeal);
+decoder!(rank_rank_setup, squad_protocol::rank::RankSetup);
+decoder!(rank_rank_choice, squad_protocol::rank::RankChoice);
+decoder!(rank_rank_batch, squad_protocol::rank::RankBatch);
+decoder!(rank_rank_gap, squad_protocol::rank::RankGap);
+decoder!(rank_rank_cycle, squad_protocol::rank::RankCycle);
+decoder!(rank_rank_tally, squad_protocol::rank::RankTally);
+decoder!(rank_rank_top, squad_protocol::rank::RankTop);
+decoder!(
+    rank_rank_cycle_reading,
+    squad_protocol::rank::RankCycleReading
+);
+decoder!(rank_rank_explanation, squad_protocol::rank::RankExplanation);
+decoder!(rank_rank_report, squad_protocol::rank::RankReport);
+decoder!(
+    rank_rank_case_material,
+    squad_protocol::rank::RankCaseMaterial
+);
+decoder!(
+    readback_readback_state,
+    squad_protocol::readback::ReadbackState
+);
+decoder!(
+    readback_readback_setup,
+    squad_protocol::readback::ReadbackSetup
+);
+decoder!(
+    readback_readback_behaviour,
+    squad_protocol::readback::ReadbackBehaviour
+);
+decoder!(
+    readback_readback_edge_case,
+    squad_protocol::readback::ReadbackEdgeCase
+);
+decoder!(
+    readback_readback_assumption,
+    squad_protocol::readback::ReadbackAssumption
+);
+decoder!(
+    readback_readback_interpretation,
+    squad_protocol::readback::ReadbackInterpretation
+);
+decoder!(
+    readback_readback_reading,
+    squad_protocol::readback::ReadbackReading
+);
+decoder!(
+    readback_readback_entry,
+    squad_protocol::readback::ReadbackEntry
+);
+decoder!(
+    readback_readback_ledger,
+    squad_protocol::readback::ReadbackLedger
+);
+decoder!(
+    readback_readback_choices,
+    squad_protocol::readback::ReadbackChoices
+);
+decoder!(
+    readback_readback_change,
+    squad_protocol::readback::ReadbackChange
+);
+decoder!(
+    readback_readback_rewrite,
+    squad_protocol::readback::ReadbackRewrite
+);
+decoder!(
+    readback_readback_convergence,
+    squad_protocol::readback::ReadbackConvergence
+);
+decoder!(
+    readback_readback_round_report,
+    squad_protocol::readback::ReadbackRoundReport
+);
+decoder!(
+    readback_readback_report,
+    squad_protocol::readback::ReadbackReport
+);
+decoder!(
+    readback_readback_case_material,
+    squad_protocol::readback::ReadbackCaseMaterial
+);
+decoder!(trace_trace_state, squad_protocol::trace::TraceState);
+decoder!(trace_trace_source, squad_protocol::trace::TraceSource);
+decoder!(trace_trace_setup, squad_protocol::trace::TraceSetup);
+decoder!(trace_trace_quote, squad_protocol::trace::TraceQuote);
+decoder!(
+    trace_trace_extracted_claim,
+    squad_protocol::trace::TraceExtractedClaim
+);
+decoder!(
+    trace_trace_extraction,
+    squad_protocol::trace::TraceExtraction
+);
+decoder!(
+    trace_trace_quote_check,
+    squad_protocol::trace::TraceQuoteCheck
+);
+decoder!(trace_trace_span, squad_protocol::trace::TraceSpan);
+decoder!(trace_trace_evidence, squad_protocol::trace::TraceEvidence);
+decoder!(
+    trace_trace_assigned_claim,
+    squad_protocol::trace::TraceAssignedClaim
+);
+decoder!(trace_trace_claim_ref, squad_protocol::trace::TraceClaimRef);
+decoder!(
+    trace_trace_canonical_claim,
+    squad_protocol::trace::TraceCanonicalClaim
+);
+decoder!(trace_trace_claims, squad_protocol::trace::TraceClaims);
+decoder!(trace_trace_verdict, squad_protocol::trace::TraceVerdict);
+decoder!(
+    trace_trace_verification,
+    squad_protocol::trace::TraceVerification
+);
+decoder!(
+    trace_trace_ledger_entry,
+    squad_protocol::trace::TraceLedgerEntry
+);
+decoder!(trace_trace_ledger, squad_protocol::trace::TraceLedger);
+decoder!(trace_trace_paragraph, squad_protocol::trace::TraceParagraph);
+decoder!(trace_trace_section, squad_protocol::trace::TraceSection);
+decoder!(trace_trace_disputed, squad_protocol::trace::TraceDisputed);
+decoder!(trace_trace_brief, squad_protocol::trace::TraceBrief);
+decoder!(trace_trace_report, squad_protocol::trace::TraceReport);
+decoder!(
+    trace_trace_case_material,
+    squad_protocol::trace::TraceCaseMaterial
+);
+decoder!(tune_tune_state, squad_protocol::tune::TuneState);
+decoder!(tune_tune_setup, squad_protocol::tune::TuneSetup);
+decoder!(tune_tune_test_case, squad_protocol::tune::TuneTestCase);
+decoder!(
+    tune_tune_criterion_proposal,
+    squad_protocol::tune::TuneCriterionProposal
+);
+decoder!(
+    tune_tune_case_proposal,
+    squad_protocol::tune::TuneCaseProposal
+);
+decoder!(
+    tune_tune_rubric_criterion,
+    squad_protocol::tune::TuneRubricCriterion
+);
+decoder!(
+    tune_tune_dropped_case,
+    squad_protocol::tune::TuneDroppedCase
+);
+decoder!(tune_tune_freeze, squad_protocol::tune::TuneFreeze);
+decoder!(tune_tune_frozen_case, squad_protocol::tune::TuneFrozenCase);
+decoder!(tune_tune_suite, squad_protocol::tune::TuneSuite);
+decoder!(tune_tune_change, squad_protocol::tune::TuneChange);
+decoder!(tune_tune_mutation, squad_protocol::tune::TuneMutation);
+decoder!(tune_tune_candidate, squad_protocol::tune::TuneCandidate);
+decoder!(tune_tune_execution, squad_protocol::tune::TuneExecution);
+decoder!(
+    tune_tune_criterion_score,
+    squad_protocol::tune::TuneCriterionScore
+);
+decoder!(
+    tune_tune_output_score,
+    squad_protocol::tune::TuneOutputScore
+);
+decoder!(tune_tune_case_scores, squad_protocol::tune::TuneCaseScores);
+decoder!(tune_tune_score_sheet, squad_protocol::tune::TuneScoreSheet);
+decoder!(tune_tune_digest_case, squad_protocol::tune::TuneDigestCase);
+decoder!(tune_tune_digest, squad_protocol::tune::TuneDigest);
+decoder!(tune_tune_generation, squad_protocol::tune::TuneGeneration);
+decoder!(tune_tune_holdout, squad_protocol::tune::TuneHoldout);
+decoder!(tune_tune_report, squad_protocol::tune::TuneReport);
+decoder!(
+    tune_tune_labelled_proposal,
+    squad_protocol::tune::TuneLabelledProposal
+);
+decoder!(
+    tune_tune_scoring_output,
+    squad_protocol::tune::TuneScoringOutput
+);
+decoder!(
+    tune_tune_scoring_case,
+    squad_protocol::tune::TuneScoringCase
+);
+
+#[test]
+fn damaged_object_containers_fail_without_mutating_a_scalar() {
+    for mut value in [
+        serde_json::json!(1),
+        serde_json::json!([]),
+        serde_json::json!({"outer":false}),
+    ] {
+        let before = value.clone();
+        assert!(
+            validation::set_field(&mut value, &["outer", "inner"], serde_json::json!(1)).is_err()
+        );
+        assert_eq!(value, before);
+    }
+}
+proptest::proptest! {
+    #[test]
+    fn arbitrary_unicode_json_extraction_never_panics(raw in ".{0,2048}") {
+        if let Err(error) = validation::json_object(&raw) {
+            proptest::prop_assert!(!error.message.is_empty());
+        }
+    }
+}

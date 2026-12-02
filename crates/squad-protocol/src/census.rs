@@ -109,7 +109,7 @@ pub struct CensusState {
 impl CensusState {
     pub fn validate(&self) -> ValidationResult {
         ensure(
-            self.state_version > 0
+            (1..=i64::MAX as u64).contains(&self.state_version)
                 && (1..=5).contains(&self.pass)
                 && self.plan_version > 0
                 && unique(&self.artifact_event_ids)

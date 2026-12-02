@@ -104,8 +104,7 @@ pub fn blind_text(text: &str, setup: &CensusSetup) -> String {
         .collect::<Vec<_>>()
         .join("|");
     let pattern = format!(r"(?i)\b(?:{alternatives})\b");
-    regex::Regex::new(&pattern)
-        .expect("escaped redaction tokens")
+    crate::orchestrator::blind::identity_pattern(&pattern)
         .replace_all(text, "[redacted]")
         .into_owned()
 }
@@ -341,7 +340,7 @@ impl Router {
                                 state.status = CensusStatus::Failed;
                                 state.terminal_reason =
                                     Some(Text::new("invalid_step").expect("reason"));
-                                state.state_version += 1;
+                                state.state_version = state.state_version.saturating_add(1);
                                 save(tx, group, id, &state, Some(version))?;
                                 Ok(group.accepted(id))
                             },

@@ -88,7 +88,7 @@ pub struct ProbeState {
 impl ProbeState {
     pub fn validate(&self) -> ValidationResult {
         ensure(
-            self.state_version > 0
+            (1..=i64::MAX as u64).contains(&self.state_version)
                 && unique(&self.artifact_event_ids)
                 && unique(&self.skipped_work_ids)
                 && unique(&self.skipped_members),

@@ -3783,6 +3783,7 @@ dependencies = [
  "figlet-rs",
  "futures",
  "insta",
+ "proptest",
  "rand 0.9.5",
  "regex",
  "rusqlite",

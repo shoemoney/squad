@@ -1,3 +1,4 @@
+#![cfg_attr(not(test), deny(clippy::expect_used, clippy::indexing_slicing))]
 //! The running tally is derived from retained outcomes, never supplied by a model.
 use crate::{
     Result,
@@ -28,8 +29,11 @@ fn add(
         return Err(invalid("Round debater mismatch"));
     }
     for (nick, score) in scores {
-        let total = tally.get_mut(nick).ok_or_else(|| invalid("Round debater mismatch"))?;
-        *total = total.checked_add(u32::from(score.score))
+        let total = tally
+            .get_mut(nick)
+            .ok_or_else(|| invalid("Round debater mismatch"))?;
+        *total = total
+            .checked_add(u32::from(score.score))
             .ok_or_else(|| invalid("Stored round score total overflow"))?;
     }
     Ok(())

@@ -380,6 +380,7 @@ impl Rule {
             Self::ProbeBrief => ErrorCode::PROBE_INPUT_REQUIRED,
         }
     }
+    #[allow(clippy::unwrap_used)] // nearest selects a name from VARIABLE_INVENTORY, which is generated from VariableName.
     pub fn error(self, span: Span, values: &[(&str, &str)]) -> ParseError {
         let mut message = self.template().to_owned();
         for (key, value) in values {

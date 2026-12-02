@@ -1050,7 +1050,10 @@ fn money(value: &str, zero_allowed: bool) -> Option<f64> {
         return None;
     }
     value.parse::<f64>().ok().filter(|n| {
-        !n.is_sign_negative() && n.is_finite() && (*n > 0.0 || (zero_allowed && *n == 0.0))
+        !n.is_sign_negative()
+            && n.is_finite()
+            && *n < i64::MAX as f64 / 1_000_000.0
+            && (*n > 0.0 || (zero_allowed && *n == 0.0))
     })
 }
 fn effort(value: &str, variable: &str) -> Result<ReasoningEffort, ConfigError> {
@@ -1090,7 +1093,7 @@ fn parse_literal_env(content: &str, path: &Path) -> Result<Vec<(String, String)>
         }
         let raw_value = raw_value.trim_start();
         let value = if raw_value.starts_with(['\"', '\'']) {
-            let quote = raw_value.chars().next().unwrap();
+            let quote = raw_value.chars().next().ok_or_else(invalid)?;
             let pending = &raw_value[1..];
             let end = pending.find(quote).ok_or_else(invalid)?;
             let tail = pending[end + 1..].trim_start();
@@ -1243,5 +1246,32 @@ mod review_regressions {
             effective.validate(&options).unwrap().budget.daily_max_usd,
             0.01
         );
+    }
+}
+
+#[cfg(test)]
+mod hostile_literal_tests {
+    use super::*;
+    proptest::proptest! {
+        #[test]
+        fn hostile_config_never_unwinds(raw in ".{0,4096}") {
+            if let Err(error) = parse_literal_env(&raw, Path::new("fixture-config")) {
+                proptest::prop_assert!(!error.to_string().is_empty());
+            }
+        }
+    }
+    #[test]
+    fn enormous_money_and_wrong_types_are_rejected() {
+        for raw in [
+            "NaN",
+            "inf",
+            "-1",
+            "1e9999",
+            "[]",
+            "{}",
+            "999999999999999999999999999999999999999999999999999999999999",
+        ] {
+            assert!(money(raw, false).is_none(), "{raw}");
+        }
     }
 }

@@ -12,10 +12,12 @@ use squad_store::{
 use std::collections::BTreeMap;
 
 pub fn call_counts(k: u32) -> (u32, u32) {
-    (
-        (2..=k).map(|n| n + 1).sum(),
-        (2..=k).map(|n| 2 * (2 * n + 3)).sum(),
-    )
+    if k < 2 {
+        return (0, 0);
+    }
+    let k = u128::from(k);
+    let answers = k * (k + 1) / 2 - 1;
+    super::bounded_calls(answers + k - 1, 4 * answers + 6 * (k - 1))
 }
 /// Tokens are captured from the frozen startup configuration and resolved model
 /// bindings. Longer phrases win; Unicode word boundaries retain punctuation.
@@ -38,11 +40,11 @@ pub fn redact(text: &str, tokens: &[String]) -> String {
             .collect::<Vec<_>>()
             .join("|")
     );
-    regex::Regex::new(&pattern)
-        .expect("escaped identity tokens")
+    crate::orchestrator::blind::identity_pattern(&pattern)
         .replace_all(text, "[redacted]")
         .into_owned()
 }
+#[allow(clippy::unwrap_used)] // The script version is the nonempty literal tournament-v1.
 pub(crate) fn step(
     tx: &Transaction<'_>,
     group: &mut CommitGroup,
@@ -74,6 +76,7 @@ pub(crate) fn step(
     squad_store::contest_steps::insert(tx, &step, e.commit.seq)?;
     Ok(step.step_id)
 }
+#[allow(clippy::unwrap_used)] // Position 1 is positive; template names are fixed literals and PromptPack validates nonempty version and hashes.
 pub(crate) fn work(
     state: &TournamentState,
     setup: &TournamentSetup,
@@ -195,11 +198,11 @@ impl Router {
                             for nick in &s.survivors {
                                 // The setup is delivered only once. Existing member history
                                 // remains private and all later ordinary work stays held.
-                                if s.round==1 && s.replay==0 { squad_store::history::project(tx,&squad_store::history::attributed(&e,crate::router::fresh::context(tx,contest,nick)?,"tournament.setup",HistoryRole::User,Some("squad".into()),setup.prompt.clone()))?; }
+                                if s.round==1 && s.replay==0 { squad_store::history::project(tx,&squad_store::history::attributed(&e,crate::router::fresh::context(tx,contest,nick)?,"tournament.setup",HistoryRole::User,Some("squad".into()),setup.prompt.clone())?)?; }
                                 let mut w=work(&s,&setup,e.base.id,Target::Member(nick.clone()),None,&pack);
                                 w.context_id=crate::router::fresh::context(tx,contest,nick)?;
                                 let boundary:i64=tx.query_row("SELECT MAX(pos) FROM history WHERE context_id=?",[&w.context_id.0],|r|r.get(0))?;w.history_through=HistoryPosition::new(boundary).map_err(|_|gate::invalid())?;
-                                squad_store::work::insert(tx,&w,&bindings[nick.as_str()],None)?;
+                                squad_store::work::insert(tx,&w,bindings.get(nick.as_str()).ok_or_else(|| squad_store::StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Saved run references missing model, prompt, or score data; start a new run"))?,None)?;
                                 crate::router::contests::queued(tx,group,&w)?;
                             }
                         }else{
@@ -236,9 +239,9 @@ impl Router {
                             let opened=CaseOpened{case_id:case,judge_invocation_id:invocation,work_id:None,judge_model:Text::new(&setup.judge_model).map_err(|_|gate::invalid())?,material:CaseMaterial::Tournament{material:material.clone()},debate_id:None,contest_id:Some(contest)};
                             // The human case carrier also contains only blind material.
                             let e=gate::emit(tx,group,id,contest,EnvelopePayload::CaseOpened(opened.clone()))?;squad_store::cases::open(tx,&opened,e.commit.seq)?;
-                            squad_store::history::project(tx,&squad_store::history::attributed(&e,ContextId(format!("judge:{case}")),"tournament.blind",HistoryRole::User,None,serde_json::to_string(&material)?))?;
+                            squad_store::history::project(tx,&squad_store::history::attributed(&e,ContextId(format!("judge:{case}")),"tournament.blind",HistoryRole::User,None,serde_json::to_string(&material)?)?)?;
                             let mut w=work(&s,&setup,e.base.id,Target::Judge,Some(case),&pack);let boundary:i64=tx.query_row("SELECT MAX(pos) FROM history WHERE context_id=?",[&w.context_id.0],|r|r.get(0))?;w.history_through=HistoryPosition::new(boundary).map_err(|_|gate::invalid())?;
-                            let mut binding=bindings["judge"].clone();binding.effort=ReasoningEffort::High;
+                            let mut binding=(*bindings.get("judge").ok_or_else(|| squad_store::StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Saved run references missing model, prompt, or score data; start a new run"))?).clone();binding.effort=ReasoningEffort::High;
                             squad_store::work::insert(tx,&w,&binding,None)?;crate::router::contests::queued(tx,group,&w)?;
                             tx.execute("UPDATE tournament_rounds SET judge_work_id=? WHERE contest_id=? AND round=? AND replay=?",params![w.work_id.to_string(),contest.to_string(),s.round,s.replay])?;
                         }

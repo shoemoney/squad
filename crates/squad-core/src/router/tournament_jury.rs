@@ -10,10 +10,14 @@ use std::collections::BTreeMap;
 /// Normal calls include a possible judge per round; reservations cover every
 /// allowed entry/voter/judge attempt, with no full-round peer replay.
 pub fn call_counts(k: u32) -> (u32, u32) {
-    let answers: u32 = (2..=k).sum();
-    let votes = k * k.saturating_sub(1);
-    let judges = k.saturating_sub(1);
-    (answers + votes + judges, 2 * answers + 3 * (votes + judges))
+    if k < 2 {
+        return (0, 0);
+    }
+    let k = u128::from(k);
+    let answers = k * (k + 1) / 2 - 1;
+    let votes = k * (k - 1);
+    let judges = k - 1;
+    crate::orchestrator::bounded_calls(answers + votes + judges, 2 * answers + 3 * (votes + judges))
 }
 fn scope(s: &TournamentState) -> String {
     format!("tournament.jury.{}.{}", s.round, s.replay)
@@ -292,7 +296,7 @@ pub fn advance(
             HistoryRole::User,
             None,
             serde_json::to_string(&material)?,
-        ),
+        )?,
     )?;
     let mut w =
         crate::orchestrator::tournament::work(s, setup, e.base.id, Target::Judge, Some(case), pack);
@@ -491,7 +495,7 @@ fn complete(
         // No valid peer quorum and no judge: never invent an elimination.
         let mut s = s.clone();
         let old = s.state_version;
-        s.state_version += 1;
+        s.state_version = s.state_version.saturating_add(1);
         s.state = TournamentStatus::Failed;
         s.terminal_reason = Some("Peer quorum missing and fallback judge unavailable".into());
         return gate::save(tx, group, id, &s, Some(old));

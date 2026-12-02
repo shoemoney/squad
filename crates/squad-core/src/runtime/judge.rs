@@ -300,6 +300,7 @@ type Prepared = (
     Text,
 );
 impl Runner {
+    #[allow(clippy::unwrap_used)] // The schema version is the nonempty literal v1.
     async fn prepare(
         &self,
         context: &AgentContext,

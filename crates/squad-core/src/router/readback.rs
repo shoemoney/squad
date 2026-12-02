@@ -22,7 +22,7 @@ pub fn load_state(db: &Connection, id: ContestId) -> Result<ReadbackState> {
         [id.to_string()],
         |r| r.get(0),
     )?;
-    Ok(serde_json::from_str(&s)?)
+    squad_store::error::decode_state(&s, ReadbackState::validate)
 }
 fn push(
     tx: &Transaction<'_>,
@@ -70,9 +70,9 @@ pub fn save(
         ),
     )?;
     if expected.is_none() {
-        tx.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active,updated_seq) VALUES (?,'readback',(SELECT epoch FROM room_meta),?,?,1,?)",params![s.contest_id.to_string(),s.state_version as i64,serde_json::to_string(s)?,seq.get()])?;
+        tx.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active,updated_seq) VALUES (?,'readback',(SELECT epoch FROM room_meta),?,?,1,?)",params![s.contest_id.to_string(),i64::try_from(s.state_version).map_err(|_| squad_store::StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Stored state version overflow"))?,serde_json::to_string(s)?,seq.get()])?;
     } else {
-        tx.execute("UPDATE contests SET state_version=?,state_json=?,active=?,updated_seq=?,expires_at=CASE WHEN ? THEN NULL ELSE expires_at END WHERE contest_id=?",params![s.state_version as i64,serde_json::to_string(s)?,!s.state.is_terminal(),seq.get(),s.state==ReadbackStatus::AwaitingHuman,s.contest_id.to_string()])?;
+        tx.execute("UPDATE contests SET state_version=?,state_json=?,active=?,updated_seq=?,expires_at=CASE WHEN ? THEN NULL ELSE expires_at END WHERE contest_id=?",params![i64::try_from(s.state_version).map_err(|_| squad_store::StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Stored state version overflow"))?,serde_json::to_string(s)?,!s.state.is_terminal(),seq.get(),s.state==ReadbackStatus::AwaitingHuman,s.contest_id.to_string()])?;
     }
     squad_store::contests::associate(tx, s.contest_id, ContestKind::Readback, seq)?;
     if s.state.is_terminal() {
@@ -99,10 +99,7 @@ pub fn save(
             .collect::<rusqlite::Result<Vec<_>>>()?
         };
         for (reservation, day, amount) in rows {
-            tx.execute(
-                "UPDATE spend_daily SET reserved_micros=reserved_micros-? WHERE day=?",
-                params![amount, day],
-            )?;
+            squad_store::accounting::release_daily(tx, &day, amount)?;
             tx.execute(
                 "DELETE FROM reservations WHERE reservation_id=?",
                 [reservation],
@@ -330,7 +327,7 @@ pub fn prepare(
     {
         let mut s = state;
         s.state = ReadbackStatus::Failed;
-        s.state_version += 1;
+        s.state_version = s.state_version.saturating_add(1);
         s.terminal_reason = Some("daily_max_reached".parse().expect("reason"));
         save(tx, g, id, &s, Some(1))?;
         return Ok(RequestResult::Rejected {
@@ -369,7 +366,7 @@ pub fn resolve(
     }
     let expired = group.accepted_at >= plan.expires_at;
     let version = state.state_version;
-    state.state_version += 1;
+    state.state_version = state.state_version.saturating_add(1);
     if cancel || expired {
         state.state = ReadbackStatus::Stopped;
         state.terminal_reason =
@@ -613,7 +610,7 @@ pub fn finish(
     squad_store::contest_steps::artifact(tx, &artifact, seq)?;
     squad_store::contests::associate(tx, s.contest_id, ContestKind::Readback, seq)?;
     let v = s.state_version;
-    s.state_version += 1;
+    s.state_version = s.state_version.saturating_add(1);
     s.state = if failed {
         ReadbackStatus::Failed
     } else if reason == "stopped" {
@@ -667,7 +664,7 @@ pub(crate) fn drive_move(
         {
             finish(tx, g, id, &mut s, "no_readings_chosen", false)?;
         } else {
-            s.state_version += 1;
+            s.state_version = s.state_version.saturating_add(1);
             save(tx, g, id, &s, Some(v))?;
         }
         return Ok(g.accepted(id));
@@ -798,7 +795,7 @@ pub(crate) fn drive_move(
                 return Ok(g.accepted(id));
             }
             let v = s.state_version;
-            s.state_version += 1;
+            s.state_version = s.state_version.saturating_add(1);
             save(tx, g, id, &s, Some(v))?;
             let pending=parser::PendingHuman{contest_id:s.contest_id,kind:ContestKind::Readback,state_version:s.state_version+1,step_id:step,prompt:"READ IT BACK — 1b 2a ... or /answer 3: your reading; /continue leaves unanswered entries open".into(),items:ledger.entries.iter().map(|e|format!("{}\n{}\n{}",e.passage,e.question,e.readings.iter().enumerate().map(|(i,r)|format!("{}. {} ({} members)",(b'a'+i as u8) as char,r.text,r.source_labels.len())).collect::<Vec<_>>().join("\n"))).collect(),choices:ledger.entries.iter().map(|e|e.readings.iter().map(|r|format!("{} ({} members)",r.text,r.source_labels.len())).collect()).collect(),outcome_labels:vec![],answers:BTreeMap::new()};
             super::human::request(tx, g, id, &pending)?;
@@ -828,7 +825,7 @@ pub(crate) fn drive_move(
     }
     squad_store::readback::save(tx, s.contest_id, &run)?;
     let v = s.state_version;
-    s.state_version += 1;
+    s.state_version = s.state_version.saturating_add(1);
     s.step_id = None;
     save(tx, g, id, &s, Some(v))?;
     Ok(g.accepted(id))
@@ -993,7 +990,7 @@ fn allocate(
             round: None,
             replay: None,
             case_id: judge.then_some(run.case_id),
-            prompt_ref: Some(setup.prompt_refs[name].clone()),
+            prompt_ref: Some((*setup.prompt_refs.get(name).ok_or_else(|| squad_store::StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Saved run references missing model, prompt, or score data; start a new run"))?).clone()),
             max_output_tokens: Some(if judge { 4096 } else { 2048 }),
             contest_id: Some(s.contest_id),
             step_id: Some(step_id),
@@ -1074,7 +1071,7 @@ fn allocate(
     }
     let mut next = s.clone();
     next.step_id = Some(step_id);
-    next.state_version += 1;
+    next.state_version = next.state_version.saturating_add(1);
     save(tx, g, id, &next, Some(s.state_version))
 }
 pub fn transition(

@@ -20,7 +20,8 @@ pub fn prepare(parsed: &ParsedInput) -> std::result::Result<(), crate::prompts::
     }
 }
 pub fn call_bounds(m: u32) -> (u32, u32) {
-    (2 * m + 2, 4 * m + 6)
+    let m = u128::from(m);
+    super::bounded_calls(2 * m + 2, 4 * m + 6)
 }
 pub fn check_quotes(
     label: &str,

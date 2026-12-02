@@ -576,6 +576,7 @@ pub struct SubmissionMeta {
 }
 
 impl ParsedInput {
+    #[allow(clippy::unwrap_used)] // Every remaining ParsedInput variant is conversational; the nonconversational variants are matched above.
     pub fn raw(&self) -> &str {
         match self {
             Self::Assignment { raw, .. }
