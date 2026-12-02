@@ -52,6 +52,19 @@ class Tools(unittest.TestCase):
         self.assertEqual(validate([{"kind":"collector-ready"},{"address":"127.0.0.1","port":123}],{("127.0.0.1",123)}),[("127.0.0.1",123)])
     def test_inventory_visible_footer_only(self):
         self.assertEqual(visible_controls("Tab index · g globals · Esc close"),[{"key":"Tab"},{"key":"g"},{"key":"Escape"}])
+    def test_key_matrix_waits_for_asynchronous_exit_receipt(self):
+        import journeys
+        with tempfile.TemporaryDirectory() as d:
+            class Run:
+                out=Path(d)
+                def shot(self,label): return {"id":"wizard.start"}
+                def send(self,*args,**kwargs):
+                    threading.Timer(.05,lambda:(self.out/"exit-code").write_text("0")).start()
+                    return {"id":"wizard.start"}
+            with patch.object(journeys,"prepare"):
+                row=journeys.matrix_case(Run(),"root","q")
+            self.assertTrue(row["exited"])
+            self.assertEqual(json.loads((Path(d)/"key-result.json").read_text())["exited"],True)
     def test_missing_fixture_is_reported_as_failure(self):
         from journeys import Suite
         with tempfile.TemporaryDirectory() as d:
