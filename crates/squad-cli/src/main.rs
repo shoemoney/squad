@@ -461,6 +461,12 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         options.data_dir = Some(session.data_dir.clone());
         if let Ok(config) = &mut config {
             config.data_dir = session.data_dir.clone();
+            if cli.resume.is_some() {
+                squad_cli::sessions::restore_config(config).map_err(|error| CliFailure {
+                    code: error.code,
+                    message: error.message,
+                })?;
+            }
         }
     }
     let upgrade_notice = if matches!(cli.command, None | Some(Command::Send(_) | Command::Mcp(_))) {

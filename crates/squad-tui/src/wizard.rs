@@ -260,14 +260,30 @@ pub fn render_key_at(
 
 /// Paid checks are an explicit choice, with a price bound supplied by the caller.
 pub fn render_scan_consent(theme: &Theme, area: Rect, buffer: &mut Buffer, estimate: &str) {
+    render_scan_consent_with_default(theme, area, buffer, estimate, false);
+}
+
+pub fn render_scan_consent_with_default(
+    theme: &Theme,
+    area: Rect,
+    buffer: &mut Buffer,
+    estimate: &str,
+    include_paid: bool,
+) {
     let body = frame(
         theme,
         area,
         buffer,
         "Squad setup · 2 of 3 · Scan models before choosing",
         &[
-            ("Enter/f", "Check free models"),
-            ("a", "Include paid models"),
+            (
+                if include_paid { "f" } else { "Enter/f" },
+                "Check free models",
+            ),
+            (
+                if include_paid { "Enter/a" } else { "a" },
+                "Include paid models",
+            ),
             ("Esc", "Back to key"),
             ("q", "Back"),
             ("?", "Help"),
@@ -281,15 +297,34 @@ pub fn render_scan_consent(theme: &Theme, area: Rect, buffer: &mut Buffer, estim
         ratatui::text::Line::styled(
             format!(
                 "{:<width$}",
-                "> Free scan: $0.00 (Enter/f Check free models) (no charge)",
+                if include_paid {
+                    "  Free scan: $0.00 (f Check free models) (no charge)"
+                } else {
+                    "> Free scan: $0.00 (Enter/f Check free models) (no charge)"
+                },
                 width = body.width as usize
             ),
-            theme.selected(),
+            if include_paid {
+                theme.chrome()
+            } else {
+                theme.selected()
+            },
         ),
         ratatui::text::Line::from(""),
         ratatui::text::Line::from(vec![
-            ratatui::text::Span::styled("a  ", theme.chrome()),
-            ratatui::text::Span::raw("Optional paid scan "),
+            ratatui::text::Span::styled(
+                if include_paid { "> Enter/a  " } else { "a  " },
+                if include_paid {
+                    theme.selected()
+                } else {
+                    theme.chrome()
+                },
+            ),
+            ratatui::text::Span::raw(if include_paid {
+                "Include paid models for this saved room "
+            } else {
+                "Optional paid scan "
+            }),
             ratatui::text::Span::styled("(billed)", theme.quiet_chrome()),
         ]),
         ratatui::text::Line::styled(estimate.to_owned(), theme.quiet_chrome()),
@@ -298,7 +333,11 @@ pub fn render_scan_consent(theme: &Theme, area: Rect, buffer: &mut Buffer, estim
         ),
         ratatui::text::Line::from(""),
         ratatui::text::Line::styled(
-            "No paid model is called unless you choose a.",
+            if include_paid {
+                "This saved room uses paid models. Enter includes them; f switches to free-only."
+            } else {
+                "No paid model is called unless you choose a."
+            },
             theme.quiet_chrome(),
         ),
     ])
