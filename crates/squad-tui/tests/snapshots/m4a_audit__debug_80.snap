@@ -4,12 +4,12 @@ expression: debug
 ---
  SQUAD / New room
 Free · paid requests disabled · request limits apply
-alpha            ╭ Diagnostics ────────────────────────────────────────────────╮
-ready            │ Diagnostics · Esc / q / F12 close · draws 23 · feed 41      │
-beta             │ draws = frames · feed = events · max_feed_batch = peak      │
-ready            │ events per tick                                             │
-gamma            │ draws 23                                                    │
-ready            │ feed_items 41                                               │
+                 ╭ Diagnostics ────────────────────────────────────────────────╮
+                 │ Diagnostics · Esc / q / F12 close · draws 23 · feed 41      │
+                 │ draws = frames · feed = events · max_feed_batch = peak      │
+                 │ events per tick                                             │
+                 │ draws 23                                                    │
+                 │ feed_items 41                                               │
                  │ max_feed_batch 17                                           │
                  │                                                             │
                  │                                                             │

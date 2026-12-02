@@ -1538,10 +1538,26 @@ async fn dead_end_every_contest_terminal_outcome_opens_now_what() {
             } else {
                 squad_tui::now_what::Action::Rematch
             };
+            // This fixture deliberately has no admitted question, artifacts, or
+            // saved plan. The usual next step must explain its missing input;
+            // Enter must select a path which can run without inventing material.
+            let suggested = menu
+                .options
+                .iter()
+                .position(|row| row.action == expected)
+                .unwrap();
+            if expected != squad_tui::now_what::Action::Leave {
+                assert!(
+                    menu.unavailable.contains_key(&suggested),
+                    "{mode}/{status}: missing material must disable the suggested action"
+                );
+            }
             assert_eq!(
-                menu.options[menu.selected].action, expected,
-                "{mode}/{status}: follow the suggested path after a result or retry after a failure"
+                menu.options[menu.selected].action,
+                squad_tui::now_what::Action::Leave,
+                "{mode}/{status}: no material has been admitted"
             );
+            assert!(!menu.unavailable.contains_key(&menu.selected));
             assert!(menu.unavailable.values().all(|reason| !reason.is_empty()));
             assert_eq!(menu.options[menu.exit].key, 'q');
             assert!(menu.hint.contains("F1") && menu.hint.contains('$'));
