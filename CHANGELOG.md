@@ -8,7 +8,7 @@ All notable changes to Squad will be documented in this file, following
 
 ### Upgrade note
 
-- The database schema moves from version 23 to 25 with no downgrade path. A v0.7.0 build cannot open an upgraded database. Copy your data directory before upgrading.
+- The first start of v0.8.0 upgrades the database schema from version 23 to 25 in one step, with no downgrade path. A v0.7.0 build cannot open an upgraded database. Copy your data directory before upgrading.
 
 Squad started as a room where models debate. In 0.8.0 it helps you finish a plan: make a complete plan, pick a winner, find every reason it will fail, fix those, and save the PRD. A start menu asks what you are here for. It has three choices: Build a plan, Break something, and Just chat. After every contest, a **Now what?** menu suggests the next step (Tournament, then Blow it up, Patch the holes, Negative Nancy, and Write the PRD), and you can write the PRD at any point. Back to the room and Ctrl+C exit stay visible. Expert mode (Ctrl+G) turns the guidance off, puts each decision on one line, and keeps every existing command working. Negative Nancy (also `$why_it_fails`) has every model list all the reasons the plan will fail, then the plan is revised and attacked again. Squad ships 19 colour themes, chosen with `/theme`. Five direct MCP review tools expose the same contests. Only Negative Nancy and Grill accept a rounds setting, both defaulting to three.
 

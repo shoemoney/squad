@@ -206,7 +206,7 @@ fn price_for_targets(
 ) -> String {
     let _ = bytes;
     match crate::followup_prices::preview(app, action, targets, leader) {
-        Some(total) if total == 0. => "free".into(),
+        Some(0.) => "free".into(),
         Some(total) => format!("up to ${:.2}", (total * 100.).ceil() / 100.),
         None => "quote at start".into(),
     }

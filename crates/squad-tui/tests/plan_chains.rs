@@ -665,6 +665,16 @@ fn corrupt_chain_menu_preserves_file_and_restores_followups() {
                 .contains(&dir.path().display().to_string())
         );
         assert!(a.now_what.chain_error.is_some());
+        assert!(
+            a.now_what
+                .menu
+                .as_ref()
+                .unwrap()
+                .title
+                .iter()
+                .any(|line| line.contains(&dir.path().display().to_string())),
+            "folder path must be visible inside the menu overlay"
+        );
         key(&mut a, 'f');
         assert!(a.now_what.chain_error.is_none());
         let bad = std::fs::read_dir(dir.path())

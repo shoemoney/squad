@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Ensure cargo-nextest at the pinned version is on the CARGO_HOME bin path.
 # Warm runners that already have it return immediately. Otherwise download the
-# official prebuilt binary; fall back to compiling it with cargo install.
+# official verified prebuilt binary. Unsupported platforms use cargo install.
 set -euo pipefail
 
 version="${NEXTEST_VERSION:-0.9.152}"

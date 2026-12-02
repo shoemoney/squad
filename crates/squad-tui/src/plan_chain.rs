@@ -423,6 +423,10 @@ impl App {
                         .unwrap_or_else(|| std::path::Path::new("."))
                         .display()
                 ));
+                if let Some(menu) = &mut self.now_what.menu {
+                    menu.title.truncate(2);
+                    menu.title.push(self.notice.clone().expect("folder notice"));
+                }
             }
             Action::Leave => {
                 self.now_what.menu = None;
