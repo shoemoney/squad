@@ -23,6 +23,7 @@ mod grill;
 mod negative_nancy;
 mod negotiate;
 mod peer_showcase;
+mod recording_showcase;
 mod probe;
 mod rank;
 mod readback;
@@ -67,6 +68,7 @@ pub const SCENARIOS: &[&str] = &[
     "large-plans",
     "peer-jury",
     "peer-showcase",
+    "recording-showcase",
 ];
 /// Transient server failures rejected before an explicit retry can succeed.
 pub const FAIL_ONCE_REQUESTS: u32 = 2;
@@ -301,6 +303,9 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
     let Ok(v) = serde_json::from_slice::<Value>(body) else {
         return ResponseTemplate::new(400);
     };
+    if scenario == "recording-showcase" {
+        if let Some(reply) = recording_showcase::respond(&v) { return reply; }
+    }
     let req = HttpRequest {
         body: body.to_vec(),
     };
@@ -562,9 +567,9 @@ async fn serve(
             } else {
                 catalog_for(members)
             };
-            if matches!(scenario, "ping-free" | "ping-mixed" | "mcp-free") {
+            if matches!(scenario, "ping-free" | "ping-mixed" | "mcp-free" | "recording-showcase") {
                 for model in catalog["data"].as_array_mut().unwrap() {
-                    if matches!(scenario, "ping-free" | "mcp-free")
+                    if matches!(scenario, "ping-free" | "mcp-free" | "recording-showcase")
                         || model["id"] == "fixture/member0"
                     {
                         model["pricing"] =
@@ -619,7 +624,7 @@ async fn serve(
                 "Ping!"
             };
             let mut ping_usage = usage();
-            if matches!(scenario, "ping-free" | "mcp-free")
+            if matches!(scenario, "ping-free" | "mcp-free" | "recording-showcase")
                 || (scenario == "ping-mixed" && target)
                 || model.ends_with(":free")
                 || model == "openrouter/free"
@@ -683,7 +688,7 @@ async fn serve(
             .ok()
             .and_then(|v| v["model"].as_str().map(str::to_owned))
             .is_some_and(|m| {
-                matches!(scenario, "ping-free" | "mcp-free")
+                matches!(scenario, "ping-free" | "mcp-free" | "recording-showcase")
                     || (scenario == "ping-mixed" && m == "fixture/member0")
                     || m.ends_with(":free")
                     || m == "openrouter/free"

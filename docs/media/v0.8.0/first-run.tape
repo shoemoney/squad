@@ -1,4 +1,4 @@
-# Squad v0.8.0 release b99d6bdd. Run from repository root.
+# Squad v0.8.0 release current integration merge (see round-2/build.json). Run from repository root.
 # Requires /data/cache/targets/recordings/release/{squad,examples/mock_openrouter}.
 # Built once with CARGO_TARGET_DIR=/data/cache/targets/recordings CARGO_BUILD_JOBS=8 cargo build --release -p squad-cli --bin squad --example mock_openrouter
 # wizard-paid loopback offline fixture; pace-fixture.py delays replies without rewriting them.
@@ -8,10 +8,10 @@
 Output docs/media/v0.8.0/first-run.mp4
 Set Shell "bash"
 Set FontFamily "DejaVu Sans Mono"
-Set FontSize 22
+Set FontSize 26
 Set LetterSpacing 0
 Set Width 1320
-Set Height 760
+Set Height 840
 Set Padding 10
 Set Theme "Catppuccin Mocha"
 Set TypingSpeed 45ms
@@ -27,29 +27,22 @@ Sleep 2s
 Show
 # moment: no-key
 Sleep 200ms
-Screenshot docs/reports/recordings-evidence/round-1/first-run/steps/no-key.png
+Screenshot docs/reports/recordings-evidence/round-2/first-run/steps/no-key.png
 Sleep 1300ms
 Type "fixture-key"
 Enter
 Wait+Screen@15s /2 of 3/
 # moment: free-scan
 Sleep 200ms
-Screenshot docs/reports/recordings-evidence/round-1/first-run/steps/free-scan.png
+Screenshot docs/reports/recordings-evidence/round-2/first-run/steps/free-scan.png
 Sleep 1300ms
 Enter
 Wait+Screen@20s /3 of 3/
 # moment: picker
 Sleep 200ms
-Screenshot docs/reports/recordings-evidence/round-1/first-run/steps/picker.png
+Screenshot docs/reports/recordings-evidence/round-2/first-run/steps/picker.png
 Sleep 1300ms
-Down
-Sleep 1s
-Down
-Sleep 1s
-Up
-Sleep 1s
-Up
-Space
-Sleep 1s
-Space
-Sleep 2500ms
+Enter
+Sleep 2s
+Screenshot docs/reports/recordings-evidence/round-2/first-run/steps/room-open.png
+Sleep 3s

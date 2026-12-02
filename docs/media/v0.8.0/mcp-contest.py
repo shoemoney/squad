@@ -15,13 +15,13 @@ def call(i,method,params):
    # Show round/reply events; omit repetitive per-model deadline boilerplate.
    if value.startswith('each model'): continue
    value=value.split('. Cancel with')[0]
-   print(textwrap.fill('progress: '+value,94,subsequent_indent='  '),flush=True)
+   print(textwrap.fill('progress: '+value,80,subsequent_indent='  '),flush=True)
   if msg.get('id')==i:
    if 'error' in msg: raise RuntimeError(msg['error'])
    return msg['result']
 call(1,'initialize',{'protocolVersion':'2024-11-05','capabilities':{},'clientInfo':{'name':'shell-client','version':'1.0'}})
 send({'jsonrpc':'2.0','method':'notifications/initialized'})
-args={'subject':'A job queue with no authentication or queue limit','members':['claude','gemini','openai'],'rounds':a.rounds}
+args={'subject':'Design a job queue that survives a crash','members':['claude','gemini','openai'],'rounds':a.rounds}
 request={'name':'squad_negative_nancy','arguments':args,'_meta':{'progressToken':'recording'}}
 print('MCP stdio -> squad_negative_nancy',flush=True)
 print(json.dumps(args,indent=2),flush=True)
@@ -34,8 +34,14 @@ print('\033[3J\033[2J\033[H',end='',flush=True)
 print(f'squad_negative_nancy | rounds: {a.rounds} | MCP stdio',flush=True)
 print('RESULT '+str(value.get('status')),flush=True)
 print('Findings: '+str(len(value.get('findings',[]))),flush=True)
-for line in textwrap.wrap('Plan: '+str(value.get('revised_plan','')),94): print(line,flush=True)
-print('Saved: '+os.path.basename(value.get('report_path','')),flush=True)
+for line in textwrap.wrap('Plan: '+str(value.get('revised_plan','')),80): print(line,flush=True)
+for finding in value.get('findings',[]):
+ print(textwrap.fill('Finding: '+str(finding.get('title',finding)),80),flush=True)
+report=value.get('report_path','')
+if report:
+ import shutil
+ shutil.copyfile(report,'job-queue-review.md')
+ print('Saved report copied to job-queue-review.md',flush=True)
 child.stdin.close()
 try: child.wait(timeout=3)
 except subprocess.TimeoutExpired: child.terminate(); child.wait()

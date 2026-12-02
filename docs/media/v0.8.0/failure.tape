@@ -1,4 +1,4 @@
-# Squad v0.8.0 release b99d6bdd. Run from repository root.
+# Squad v0.8.0 release current integration merge (see round-2/build.json). Run from repository root.
 # Requires /data/cache/targets/recordings/release/{squad,examples/mock_openrouter}.
 # Built once with CARGO_TARGET_DIR=/data/cache/targets/recordings CARGO_BUILD_JOBS=8 cargo build --release -p squad-cli --bin squad --example mock_openrouter
 # wizard-paid loopback offline fixture; pace-fixture.py delays replies without rewriting them.
@@ -8,13 +8,13 @@
 Output docs/media/v0.8.0/failure.mp4
 Set Shell "bash"
 Set FontFamily "DejaVu Sans Mono"
-Set FontSize 22
+Set FontSize 26
 Set LetterSpacing 0
 Set Width 1320
-Set Height 760
+Set Height 840
 Set Padding 10
 Set Theme "Catppuccin Mocha"
-Set TypingSpeed 200ms
+Set TypingSpeed 1ms
 Set Framerate 10
 Set WindowBar Colorful
 Hide
@@ -24,16 +24,16 @@ Sleep 1s
 Type "squad"
 Enter
 Sleep 2s
+Type@1ms "bad-fixture-key"
 Show
 Sleep 1s
-Type "bad-fixture-key"
 Enter
-Sleep 100ms
+Wait+Screen@15s /Key rejected/
 # moment: cause-and-options
 Sleep 200ms
-Screenshot docs/reports/recordings-evidence/round-1/failure/steps/cause-and-options.png
+Screenshot docs/reports/recordings-evidence/round-2/failure/steps/cause-and-options.png
 Sleep 1200ms
-Type "fixture-key"
+Type@1ms "fixture-key"
 Enter
 Wait+Screen@15s /2 of 3/
 Sleep 1s
@@ -41,5 +41,5 @@ Enter
 Wait+Screen@20s /3 of 3/
 # moment: repair
 Sleep 200ms
-Screenshot docs/reports/recordings-evidence/round-1/failure/steps/repair.png
-Sleep 2500ms
+Screenshot docs/reports/recordings-evidence/round-2/failure/steps/repair.png
+Sleep 4s

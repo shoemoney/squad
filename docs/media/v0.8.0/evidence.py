@@ -8,20 +8,29 @@ from fractions import Fraction
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont, ImageChops, ImageStat
 name=sys.argv[1]
-media=Path('docs/media/v0.8.0'); out=Path('docs/reports/recordings-evidence/round-1')/name
+media=Path('docs/media/v0.8.0'); out=Path('docs/reports/recordings-evidence/round-2')/name
 out.mkdir(parents=True,exist_ok=True); (out/'frames').mkdir(exist_ok=True)
 mp4=media/(name+'.mp4'); gif=media/(name+'.gif')
 def run(*args): return subprocess.run(args,check=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE).stdout
 # A permanent caption strip is part of both published formats, outside the terminal.
 height=int(run('ffprobe','-v','error','-select_streams','v:0','-show_entries','stream=height','-of','csv=p=0',str(mp4)).strip())
-if height == 760:
- if name == 'chain': run('/usr/bin/python3',str(media/'edit-chain.py'))
+if height == 840:
  staged=mp4.with_suffix('.captioned.mp4')
- vf="pad=iw:ih+44:0:44:color=0x11111b,drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf:text='offline fixture · Squad v0.8.0':fontcolor=0xcdd6f4:fontsize=22:x=20:y=9"
- if name == 'chain':
+ vf="pad=iw:ih+52:0:52:color=0x11111b,drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf:text='offline fixture · Squad v0.8.0':fontcolor=0xcdd6f4:fontsize=26:x=20:y=9"
+ if False:
   for cut in json.loads((out/'edits.json').read_text())['cuts']:
    at=cut['edited_start']; label=cut['label']
-   vf+=f",drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf:text='{label}':fontcolor=0xf9e2af:fontsize=22:x=900:y=9:enable='between(t,{at},{at+2})'"
+   vf+=f",drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf:text='{label}':fontcolor=0xf9e2af:fontsize=26:x=900:y=9:enable='between(t,{at},{at+2})'"
+ if name == 'expert':
+  # Locate toggle snapshots in raw capture before adding badges; no timing guesses.
+  with tempfile.TemporaryDirectory() as badge_tmp:
+   run('ffmpeg','-v','error','-i',str(mp4),'-vf','fps=10',badge_tmp+'/%05d.png')
+   bf=sorted(Path(badge_tmp).glob('*.png'))
+   for moment in ['expert','guided-restored']:
+    target=Image.open(out/'steps'/(moment+'.png')).convert('RGB').resize((132,84))
+    errors=[sum(ImageStat.Stat(ImageChops.difference(target,Image.open(f).convert('RGB').resize((132,84)))).mean) for f in bf]
+    at=min(range(len(errors)),key=errors.__getitem__)/10
+    vf+=f",drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf:text='Ctrl+G':fontcolor=0xf9e2af:fontsize=28:x=1120:y=9:enable='between(t,{at},{at+1})'"
  run('ffmpeg','-v','error','-i',str(mp4),'-vf',vf,'-r','10','-c:v','libx264','-crf','18','-pix_fmt','yuv420p','-y',str(staged))
  staged.replace(mp4)
 probe=json.loads(run('ffprobe','-v','error','-show_streams','-show_format','-of','json',str(mp4)))
@@ -35,7 +44,7 @@ with tempfile.TemporaryDirectory(prefix='squad-evidence-') as tmp:
  files=sorted(tmp.glob('frame-*.png'))
  # VHS Screenshot commands capture the action itself. Match each named screenshot
  # to decoded video frames using mean RGB error, independent of clock timing.
- thumbs=[Image.open(f).convert('RGB').crop((0,44,s['width'],s['height'])).resize((132,76)) for f in files]
+ thumbs=[Image.open(f).convert('RGB').crop((0,52,s['width'],s['height'])).resize((132,76)) for f in files]
  moments=[]
  for lineno,line in enumerate((media/(name+'.tape')).read_text().splitlines(),1):
   if line.startswith('Screenshot ') and '/steps/' in line:
@@ -58,7 +67,7 @@ with tempfile.TemporaryDirectory(prefix='squad-evidence-') as tmp:
   Image.open(files[m['matched_frame']]).save(out/'frames'/(m['name']+'.png'))
   sheet(list(range(start,start+round(fps))),out/('strip-'+m['name']+'.png'),5)
  g=Image.open(gif)
- measure={'clip':name,'source_commit':'b99d6bdd','version':'0.8.0','fixture':True,'recorded':'2026-12-02','gif':{'bytes':gif.stat().st_size,'width':g.width,'height':g.height,'frame_count':g.n_frames,'duration':sum((g.seek(i) or g.info.get('duration',0))/1000 for i in range(g.n_frames))},'mp4':{'bytes':mp4.stat().st_size,'width':s['width'],'height':s['height'],'duration':duration,'frame_count':len(files),'fps':fps},'moment_derivation':{'method':'Match each named VHS Screenshot step to encoded frames by mean RGB error at 132x76 after excluding the caption strip. Every strip contains all consecutive encoded frames of one second.','moments':moments}}
+ measure={'clip':name,'source_commit':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),'version':'0.8.0','fixture':True,'recorded':'2026-12-02','gif':{'bytes':gif.stat().st_size,'width':g.width,'height':g.height,'frame_count':g.n_frames,'duration':sum((g.seek(i) or g.info.get('duration',0))/1000 for i in range(g.n_frames))},'mp4':{'bytes':mp4.stat().st_size,'width':s['width'],'height':s['height'],'duration':duration,'frame_count':len(files),'fps':fps},'moment_derivation':{'method':'Match each named VHS Screenshot step to encoded frames by mean RGB error at 132x76 after excluding the caption strip. Every strip contains all consecutive encoded frames of one second.','moments':moments}}
  measure['gif']['fps']=measure['gif']['frame_count']/measure['gif']['duration']
  (out/'measure.json').write_text(json.dumps(measure,indent=2)+'\n')
  print(json.dumps(measure))
