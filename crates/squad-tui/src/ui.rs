@@ -927,25 +927,31 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         if app.now_what.reading {
             Clear.render(area, frame.buffer_mut());
             if let Some(saved) = app.now_what.result.as_ref().and_then(|r| r.saved.as_ref()) {
-                Paragraph::new(crate::markdown::sanitize(&format!(
-                    "Result · {}",
-                    saved.path.display()
-                )))
+                Paragraph::new(crate::startup::shorten_middle(
+                    &format!(
+                        "{} · {}",
+                        saved.path.file_name().unwrap_or_default().to_string_lossy(),
+                        crate::startup::tidy_path(&saved.path)
+                    ),
+                    usize::from(area.width),
+                ))
                 .style(theme.body())
                 .render(Rect::new(area.x, area.y, area.width, 1), frame.buffer_mut());
-                Paragraph::new(crate::markdown::sanitize(&saved.markdown))
-                    .style(theme.body())
-                    .wrap(Wrap { trim: false })
-                    .scroll((app.now_what.read_scroll, 0))
-                    .render(
-                        Rect::new(
-                            area.x,
-                            area.y + 1,
-                            area.width,
-                            area.height.saturating_sub(2),
-                        ),
-                        frame.buffer_mut(),
-                    );
+                Paragraph::new(crate::markdown::sanitize(
+                    &crate::markdown::without_comments(&saved.markdown),
+                ))
+                .style(theme.body())
+                .wrap(Wrap { trim: false })
+                .scroll((app.now_what.read_scroll, 0))
+                .render(
+                    Rect::new(
+                        area.x,
+                        area.y + 1,
+                        area.width,
+                        area.height.saturating_sub(2),
+                    ),
+                    frame.buffer_mut(),
+                );
                 Paragraph::new(
                     "↑/↓ PgUp/PgDn scroll · v/Esc: result menu · q: room · Ctrl+C: exit Squad",
                 )

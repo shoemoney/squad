@@ -14,6 +14,8 @@ Squad started as a room where models debate. In 0.8.0 it helps you finish a plan
 
 ### Added and changed
 
+- Open saved results with their title; keep PRD input ledgers out of the deliverable, summarize addressed and open risks near the end, and collapse provenance. Keep the populated room visible during theme preview, shorten result paths, and transfer setup directly into the room without a shell flash.
+
 - Carry typed patch validation metadata and server-issued finding IDs; reject quoted or ambiguous embedded JSON answers.
 - Disclose participant fallback judges, exclude their own findings from the ruling, preserve those as “Unruled, kept”, and price fallback reasoning at judge effort.
 - Share attempt limits between leases, executor retries and watchdog settlement, preserving admitted tournament and census retries.

@@ -527,6 +527,9 @@ impl App {
         result.id = id;
         result.saved = None;
         result.action = Some(action);
+        if action == Action::Patch {
+            result.plan = Some(text.clone());
+        }
         result.status = status;
         result.can_save = !text.is_empty();
         self.now_what.result = Some(result);
@@ -548,7 +551,11 @@ impl App {
         }
         let job = SaveJob {
             request_id: EventId::new(),
-            source: save::SaveSource::Text(text),
+            source: save::SaveSource::Text(if action == Action::Patch {
+                crate::plan_chain::patch_document(&text, prior.chain.as_ref())
+            } else {
+                text
+            }),
             mode: "message".into(),
             kind: None,
             prompt: prior.question,
@@ -649,7 +656,7 @@ impl App {
                     result.saved = Some(saved);
                     result.error = None;
                     let new_plan = !attack_result && result.action != Some(Action::Ask);
-                    if result.plan.is_none() || new_plan {
+                    if result.plan.is_none() || (new_plan && result.action != Some(Action::Patch)) {
                         result.plan = result.saved.as_ref().map(|s| s.markdown.clone());
                     }
                     if new_plan {
