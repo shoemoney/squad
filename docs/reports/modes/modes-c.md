@@ -15,7 +15,6 @@ The shared files below were not changed. A journey PASS means execution, file op
 | H7 | Crosscheck grid headers; [Crosscheck](modes-c-evidence/final/crosscheck-happy-80x24/screens.txt), running/result reader; source coupling in `composed.rs:795` | The mode widget prints cell UUIDs, and shared `crates/squad-tui/src/composed.rs` discovers click targets by parsing the first 36 screen characters as `CellId`. Shared `/accept` parsing also requires UUIDs. Removing those headers in only the mode view would silently break hit targets/acceptance. | Pass typed row geometry from the renderer, display descriptive cell labels, and support selecting cells for acceptance without copying UUIDs. Coordinate this change with the shared controller/parser owner. |
 | H8 | Tune input hint; [Tune](modes-c-evidence/final/tune-happy-80x24/screens.txt), `mode-input` / `material` | Shared `guided.rs::input_hint` says `PROMPT <prompt>` although the parser takes the literal prompt followed by a standalone `--` line and task. | Remove the apparent `PROMPT` keyword requirement and match the corrected mode help example. |
 | H9 | Crosscheck goal-only newcomer input; [wrong-input journey](modes-c-evidence/wrong/crosscheck-wrong-80x24/screens.txt), `wrong-explanation` | Shared guided admission treats all unsplit text as a plan and infers a goal. A newcomer typing only their goal gets an audit of that sentence with no confirmation of the interpretation. This is a supported parser path, not a rejected format. | Label Plan and Goal separately in admission and preview the inferred goal before starting. The mode help now explicitly explains plan-first order and the no-separator fallback. |
-
 | H10 | [Tune reader](modes-c-evidence/final/tune-happy-80x24/screens.txt), `read-result`; also `pty-frames.txt.gz` at 8.879 s | Shared `markdown.rs::parse_styled_blocks` / `render_events` deliberately adds a literal triple-backtick language label to fenced code. Tune’s valid diff therefore displays ` ```diff ` as raw Markdown. | Render a plain “Diff” or language label and retain the diff body/copy contents without Markdown fence syntax. |
 
 Opaque scheduling/contest UUIDs are defects above; the named `O1` test outcomes and Trace's `C1`/`S1` quotation references are intentional evidence references and are retained. They remain visible in the complete audit export.
@@ -44,12 +43,12 @@ D1: terminal/report reason tokens are readable. D2: help describes failure, stan
 
 Handed off: H1 breadcrumb/counts, H2–H5.
 
-| Journey | 80×24 | 120×36 | Contract result |
-|---|---|---|---|
-| happy | [PASS: COMPLETE](modes-c-evidence/final/debug-happy-80x24/screens.txt) | [PASS: COMPLETE](modes-c-evidence/final/debug-happy-120x36/screens.txt) | PASS execution; FAIL shared UX |
-| rate | [PASS: COMPLETE](modes-c-evidence/final/debug-rate-80x24/screens.txt) | [PASS: COMPLETE](modes-c-evidence/final/debug-rate-120x36/screens.txt) | PASS execution; FAIL shared UX |
-| format | [PASS: COMPLETE](modes-c-evidence/final/debug-format-80x24/screens.txt) | [PASS: COMPLETE](modes-c-evidence/final/debug-format-120x36/screens.txt) | PASS execution; FAIL shared UX |
-| cancel | [PASS: STOPPED](modes-c-evidence/final/debug-cancel-80x24/screens.txt) | [PASS: STOPPED](modes-c-evidence/final/debug-cancel-120x36/screens.txt) | PASS execution; FAIL shared UX |
+| Journey | 80×24 | 120×36 | Contract result | Mode-local fixes | Shared handoffs |
+|---|---|---|---|---|---|
+| happy | [PASS: COMPLETE](modes-c-evidence/final/debug-happy-80x24/screens.txt) | [PASS: COMPLETE](modes-c-evidence/final/debug-happy-120x36/screens.txt) | PASS execution; FAIL shared UX | D1, D2 | H1–H5 |
+| rate | [PASS: COMPLETE](modes-c-evidence/final/debug-rate-80x24/screens.txt) | [PASS: COMPLETE](modes-c-evidence/final/debug-rate-120x36/screens.txt) | PASS execution; FAIL shared UX | D1, D2 | H1–H5 |
+| format | [PASS: COMPLETE](modes-c-evidence/final/debug-format-80x24/screens.txt) | [PASS: COMPLETE](modes-c-evidence/final/debug-format-120x36/screens.txt) | PASS execution; FAIL shared UX | D1, D2 | H1–H5 |
+| cancel | [PASS: STOPPED](modes-c-evidence/final/debug-cancel-80x24/screens.txt) | [PASS: STOPPED](modes-c-evidence/final/debug-cancel-120x36/screens.txt) | PASS execution; FAIL shared UX | D1, D2 | H1–H5 |
 
 Human-pause F1 and test-observation submission: [80×24](modes-c-evidence/pauses/debug-happy-80x24/screens.txt), [120×36](modes-c-evidence/pauses/debug-happy-120x36/screens.txt).
 
@@ -61,13 +60,13 @@ T1: report and view reason tokens are readable. T2: help explains question, stan
 
 Handed off: H1 breadcrumb/counts, H2–H5.
 
-| Journey | 80×24 | 120×36 | Contract result |
-|---|---|---|---|
-| happy | [PASS: COMPLETE](modes-c-evidence/final/trace-happy-80x24/screens.txt) | [PASS: COMPLETE](modes-c-evidence/final/trace-happy-120x36/screens.txt) | PASS execution; FAIL shared UX |
-| rate | [PASS: COMPLETE](modes-c-evidence/final/trace-rate-80x24/screens.txt) | [PASS: COMPLETE](modes-c-evidence/final/trace-rate-120x36/screens.txt) | PASS execution; FAIL shared UX |
-| format | [PASS: COMPLETE](modes-c-evidence/final/trace-format-80x24/screens.txt) | [PASS: COMPLETE](modes-c-evidence/final/trace-format-120x36/screens.txt) | PASS execution; FAIL shared UX |
-| cancel | [PASS: STOPPED](modes-c-evidence/final/trace-cancel-80x24/screens.txt) | [PASS: STOPPED](modes-c-evidence/final/trace-cancel-120x36/screens.txt) | PASS execution; FAIL shared UX |
-| wrong | [PASS: COMPLETE](modes-c-evidence/wrong/trace-wrong-80x24/screens.txt) | [PASS: COMPLETE](modes-c-evidence/wrong/trace-wrong-120x36/screens.txt) | PASS retention + corrected completion; FAIL clipped repair hint |
+| Journey | 80×24 | 120×36 | Contract result | Mode-local fixes | Shared handoffs |
+|---|---|---|---|---|---|
+| happy | [PASS: COMPLETE](modes-c-evidence/final/trace-happy-80x24/screens.txt) | [PASS: COMPLETE](modes-c-evidence/final/trace-happy-120x36/screens.txt) | PASS execution; FAIL shared UX | T1, T2 | H1–H5 |
+| rate | [PASS: COMPLETE](modes-c-evidence/final/trace-rate-80x24/screens.txt) | [PASS: COMPLETE](modes-c-evidence/final/trace-rate-120x36/screens.txt) | PASS execution; FAIL shared UX | T1, T2 | H1–H5 |
+| format | [PASS: COMPLETE](modes-c-evidence/final/trace-format-80x24/screens.txt) | [PASS: COMPLETE](modes-c-evidence/final/trace-format-120x36/screens.txt) | PASS execution; FAIL shared UX | T1, T2 | H1–H5 |
+| cancel | [PASS: STOPPED](modes-c-evidence/final/trace-cancel-80x24/screens.txt) | [PASS: STOPPED](modes-c-evidence/final/trace-cancel-120x36/screens.txt) | PASS execution; FAIL shared UX | T1, T2 | H1–H5 |
+| wrong | [PASS: COMPLETE](modes-c-evidence/wrong/trace-wrong-80x24/screens.txt) | [PASS: COMPLETE](modes-c-evidence/wrong/trace-wrong-120x36/screens.txt) | PASS retention + corrected completion; FAIL clipped repair hint | T1, T2 | H1–H5 |
 
 Enter-on-Wait + cancellation: [80×24](modes-c-evidence/wait/trace-cancel-80x24/screens.txt), [120×36](modes-c-evidence/wait/trace-cancel-120x36/screens.txt). Execution passes after dismissing H3.
 
@@ -77,12 +76,12 @@ P1: live predictions, frozen items, decision-tree leaves, dropped checks and ins
 
 Handed off: H1–H3, H5–H6.
 
-| Journey | 80×24 | 120×36 | Contract result |
-|---|---|---|---|
-| happy | [PASS: COMPLETE](modes-c-evidence/final/probe-happy-80x24/screens.txt) | [PASS: COMPLETE](modes-c-evidence/final/probe-happy-120x36/screens.txt) | PASS execution; FAIL shared UX |
-| rate | [PASS: COMPLETE](modes-c-evidence/final/probe-rate-80x24/screens.txt) | [PASS: COMPLETE](modes-c-evidence/final/probe-rate-120x36/screens.txt) | PASS execution; FAIL shared UX |
-| format | [PASS: COMPLETE](modes-c-evidence/final/probe-format-80x24/screens.txt) | [PASS: COMPLETE](modes-c-evidence/final/probe-format-120x36/screens.txt) | PASS execution; FAIL shared UX |
-| cancel | [PASS: STOPPED](modes-c-evidence/final/probe-cancel-80x24/screens.txt) | [PASS: STOPPED](modes-c-evidence/final/probe-cancel-120x36/screens.txt) | PASS execution; FAIL shared UX |
+| Journey | 80×24 | 120×36 | Contract result | Mode-local fixes | Shared handoffs |
+|---|---|---|---|---|---|
+| happy | [PASS: COMPLETE](modes-c-evidence/final/probe-happy-80x24/screens.txt) | [PASS: COMPLETE](modes-c-evidence/final/probe-happy-120x36/screens.txt) | PASS execution; FAIL shared UX | P1, P2 | H1–H3, H5–H6 |
+| rate | [PASS: COMPLETE](modes-c-evidence/final/probe-rate-80x24/screens.txt) | [PASS: COMPLETE](modes-c-evidence/final/probe-rate-120x36/screens.txt) | PASS execution; FAIL shared UX | P1, P2 | H1–H3, H5–H6 |
+| format | [PASS: COMPLETE](modes-c-evidence/final/probe-format-80x24/screens.txt) | [PASS: COMPLETE](modes-c-evidence/final/probe-format-120x36/screens.txt) | PASS execution; FAIL shared UX | P1, P2 | H1–H3, H5–H6 |
+| cancel | [PASS: STOPPED](modes-c-evidence/final/probe-cancel-80x24/screens.txt) | [PASS: STOPPED](modes-c-evidence/final/probe-cancel-120x36/screens.txt) | PASS execution; FAIL shared UX | P1, P2 | H1–H3, H5–H6 |
 
 Enter-on-Wait + cancellation: [80×24](modes-c-evidence/wait/probe-cancel-80x24/screens.txt), [120×36](modes-c-evidence/wait/probe-cancel-120x36/screens.txt). Execution passes after dismissing H3.
 
@@ -92,13 +91,13 @@ C1: help gives plan-first, standalone `--`, then goal/constraints, and explicitl
 
 Handed off: H1–H5, H7, H9.
 
-| Journey | 80×24 | 120×36 | Contract result |
-|---|---|---|---|
-| happy | [PASS: COMPLETE](modes-c-evidence/final/crosscheck-happy-80x24/screens.txt) | [PASS: COMPLETE](modes-c-evidence/final/crosscheck-happy-120x36/screens.txt) | PASS execution; FAIL shared UX |
-| rate | [PASS: COMPLETE](modes-c-evidence/final/crosscheck-rate-80x24/screens.txt) | [PASS: COMPLETE](modes-c-evidence/final/crosscheck-rate-120x36/screens.txt) | PASS execution; FAIL shared UX |
-| format | [PASS: COMPLETE](modes-c-evidence/final/crosscheck-format-80x24/screens.txt) | [PASS: COMPLETE](modes-c-evidence/final/crosscheck-format-120x36/screens.txt) | PASS execution; FAIL shared UX |
-| cancel | [PASS: STOPPED](modes-c-evidence/final/crosscheck-cancel-80x24/screens.txt) | [PASS: STOPPED](modes-c-evidence/final/crosscheck-cancel-120x36/screens.txt) | PASS execution; FAIL shared UX |
-| wrong | [PASS: COMPLETE](modes-c-evidence/wrong/crosscheck-wrong-80x24/screens.txt) | [PASS: COMPLETE](modes-c-evidence/wrong/crosscheck-wrong-120x36/screens.txt) | PASS supported plan-only execution; FAIL interpretation confirmation |
+| Journey | 80×24 | 120×36 | Contract result | Mode-local fixes | Shared handoffs |
+|---|---|---|---|---|---|
+| happy | [PASS: COMPLETE](modes-c-evidence/final/crosscheck-happy-80x24/screens.txt) | [PASS: COMPLETE](modes-c-evidence/final/crosscheck-happy-120x36/screens.txt) | PASS execution; FAIL shared UX | C1 | H1–H5, H7, H9 |
+| rate | [PASS: COMPLETE](modes-c-evidence/final/crosscheck-rate-80x24/screens.txt) | [PASS: COMPLETE](modes-c-evidence/final/crosscheck-rate-120x36/screens.txt) | PASS execution; FAIL shared UX | C1 | H1–H5, H7, H9 |
+| format | [PASS: COMPLETE](modes-c-evidence/final/crosscheck-format-80x24/screens.txt) | [PASS: COMPLETE](modes-c-evidence/final/crosscheck-format-120x36/screens.txt) | PASS execution; FAIL shared UX | C1 | H1–H5, H7, H9 |
+| cancel | [PASS: STOPPED](modes-c-evidence/final/crosscheck-cancel-80x24/screens.txt) | [PASS: STOPPED](modes-c-evidence/final/crosscheck-cancel-120x36/screens.txt) | PASS execution; FAIL shared UX | C1 | H1–H5, H7, H9 |
+| wrong | [PASS: COMPLETE](modes-c-evidence/wrong/crosscheck-wrong-80x24/screens.txt) | [PASS: COMPLETE](modes-c-evidence/wrong/crosscheck-wrong-120x36/screens.txt) | PASS supported plan-only execution; FAIL interpretation confirmation | C1 | H1–H5, H7, H9 |
 
 Enter-on-Wait + cancellation: [80×24](modes-c-evidence/wait/crosscheck-cancel-80x24/screens.txt), [120×36](modes-c-evidence/wait/crosscheck-cancel-120x36/screens.txt). Execution passes after dismissing H3.
 
@@ -108,12 +107,12 @@ R1: the typed report begins with its title even when an open-item recap exists. 
 
 Handed off: H1–H5.
 
-| Journey | 80×24 | 120×36 | Contract result |
-|---|---|---|---|
-| happy | [PASS: COMPLETE](modes-c-evidence/final/readback-happy-80x24/screens.txt) | [PASS: COMPLETE](modes-c-evidence/final/readback-happy-120x36/screens.txt) | PASS execution; FAIL shared UX |
-| rate | [PASS: COMPLETE](modes-c-evidence/final/readback-rate-80x24/screens.txt) | [PASS: COMPLETE](modes-c-evidence/final/readback-rate-120x36/screens.txt) | PASS execution; FAIL shared UX |
-| format | [PASS: COMPLETE](modes-c-evidence/final/readback-format-80x24/screens.txt) | [PASS: COMPLETE](modes-c-evidence/final/readback-format-120x36/screens.txt) | PASS execution; FAIL shared UX |
-| cancel | [PASS: STOPPED](modes-c-evidence/final/readback-cancel-80x24/screens.txt) | [PASS: STOPPED](modes-c-evidence/final/readback-cancel-120x36/screens.txt) | PASS execution; FAIL shared UX |
+| Journey | 80×24 | 120×36 | Contract result | Mode-local fixes | Shared handoffs |
+|---|---|---|---|---|---|
+| happy | [PASS: COMPLETE](modes-c-evidence/final/readback-happy-80x24/screens.txt) | [PASS: COMPLETE](modes-c-evidence/final/readback-happy-120x36/screens.txt) | PASS execution; FAIL shared UX | R1–R4 | H1–H5 |
+| rate | [PASS: COMPLETE](modes-c-evidence/final/readback-rate-80x24/screens.txt) | [PASS: COMPLETE](modes-c-evidence/final/readback-rate-120x36/screens.txt) | PASS execution; FAIL shared UX | R1–R4 | H1–H5 |
+| format | [PASS: COMPLETE](modes-c-evidence/final/readback-format-80x24/screens.txt) | [PASS: COMPLETE](modes-c-evidence/final/readback-format-120x36/screens.txt) | PASS execution; FAIL shared UX | R1–R4 | H1–H5 |
+| cancel | [PASS: STOPPED](modes-c-evidence/final/readback-cancel-80x24/screens.txt) | [PASS: STOPPED](modes-c-evidence/final/readback-cancel-120x36/screens.txt) | PASS execution; FAIL shared UX | R1–R4 | H1–H5 |
 
 Human-pause F1 and open-item completion: [80×24](modes-c-evidence/pauses/readback-happy-80x24/screens.txt), [120×36](modes-c-evidence/pauses/readback-happy-120x36/screens.txt).
 
@@ -125,13 +124,13 @@ U1: the report uses readable reason text without backtick-wrapped wire tokens. U
 
 Handed off: H1–H5, H8, H10.
 
-| Journey | 80×24 | 120×36 | Contract result |
-|---|---|---|---|
-| happy | [PASS: COMPLETE](modes-c-evidence/final/tune-happy-80x24/screens.txt) | [PASS: COMPLETE](modes-c-evidence/final/tune-happy-120x36/screens.txt) | PASS execution; FAIL shared UX |
-| rate | [PASS: COMPLETE](modes-c-evidence/final/tune-rate-80x24/screens.txt) | [PASS: COMPLETE](modes-c-evidence/final/tune-rate-120x36/screens.txt) | PASS execution; FAIL shared UX |
-| format | [PASS: COMPLETE](modes-c-evidence/final/tune-format-80x24/screens.txt) | [PASS: COMPLETE](modes-c-evidence/final/tune-format-120x36/screens.txt) | PASS execution; FAIL shared UX |
-| cancel | [PASS: STOPPED](modes-c-evidence/final/tune-cancel-80x24/screens.txt) | [PASS: STOPPED](modes-c-evidence/final/tune-cancel-120x36/screens.txt) | PASS execution; FAIL shared UX |
-| wrong | [PASS: COMPLETE](modes-c-evidence/wrong/tune-wrong-80x24/screens.txt) | [PASS: COMPLETE](modes-c-evidence/wrong/tune-wrong-120x36/screens.txt) | PASS retention + corrected completion; FAIL clipped repair hint |
+| Journey | 80×24 | 120×36 | Contract result | Mode-local fixes | Shared handoffs |
+|---|---|---|---|---|---|
+| happy | [PASS: COMPLETE](modes-c-evidence/final/tune-happy-80x24/screens.txt) | [PASS: COMPLETE](modes-c-evidence/final/tune-happy-120x36/screens.txt) | PASS execution; FAIL shared UX | U1, U2 | H1–H5, H8, H10 |
+| rate | [PASS: COMPLETE](modes-c-evidence/final/tune-rate-80x24/screens.txt) | [PASS: COMPLETE](modes-c-evidence/final/tune-rate-120x36/screens.txt) | PASS execution; FAIL shared UX | U1, U2 | H1–H5, H8, H10 |
+| format | [PASS: COMPLETE](modes-c-evidence/final/tune-format-80x24/screens.txt) | [PASS: COMPLETE](modes-c-evidence/final/tune-format-120x36/screens.txt) | PASS execution; FAIL shared UX | U1, U2 | H1–H5, H8, H10 |
+| cancel | [PASS: STOPPED](modes-c-evidence/final/tune-cancel-80x24/screens.txt) | [PASS: STOPPED](modes-c-evidence/final/tune-cancel-120x36/screens.txt) | PASS execution; FAIL shared UX | U1, U2 | H1–H5, H8, H10 |
+| wrong | [PASS: COMPLETE](modes-c-evidence/wrong/tune-wrong-80x24/screens.txt) | [PASS: COMPLETE](modes-c-evidence/wrong/tune-wrong-120x36/screens.txt) | PASS retention + corrected completion; FAIL clipped repair hint | U1, U2 | H1–H5, H8, H10 |
 
 Enter-on-Wait + cancellation: [80×24](modes-c-evidence/wait/tune-cancel-80x24/screens.txt), [120×36](modes-c-evidence/wait/tune-cancel-120x36/screens.txt). Execution passes after dismissing H3.
 
