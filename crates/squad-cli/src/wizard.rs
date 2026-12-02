@@ -596,9 +596,11 @@ async fn run_inner(
                 response: None,
                 latency_ms: 0,
                 cached_age_seconds: None,
+                readiness: None,
             });
         }
         let mut picker = Picker::new(candidates, report, free_only);
+        picker.apply_proven(catalog.proven.clone());
         let prices = catalog_until_quit(
             async {
                 tokio::time::timeout(squad_agents::catalog::FETCH_TIMEOUT, async {
@@ -658,6 +660,9 @@ async fn run_inner(
                 return Ok(None);
             }
             if stopped(&input) {
+                if picker.low_ready() {
+                    return Ok(None);
+                }
                 validated = false;
                 status = "Nothing saved. Check your key again, or press Esc to quit.".into();
                 tone = Tone::Plain;
@@ -666,11 +671,31 @@ async fn run_inner(
             if let Event::Key(event) = input
                 && event.kind != KeyEventKind::Release
             {
+                if picker.low_ready() {
+                    let choice = match event.code {
+                        KeyCode::Enter => picker.low_ready_default(),
+                        KeyCode::Char('u') if picker.ready_count() > 0 => 0,
+                        KeyCode::Char('s') => 1,
+                        KeyCode::Char('a') => 2,
+                        KeyCode::Esc | KeyCode::Char('q') => return Ok(None),
+                        _ => continue,
+                    };
+                    match choice {
+                        0 => picker.low_ready_ack = true,
+                        1 => picker.include_shaky(),
+                        _ => {
+                            validated = false;
+                            continue 'setup;
+                        }
+                    }
+                    continue;
+                }
                 match event.code {
+                    KeyCode::Char('e')=>{picker.toggle_expert();},
                     KeyCode::Char('q')=>return Ok(None),
                     KeyCode::Char('r')=>continue 'setup,
-                    KeyCode::Up|KeyCode::Char('k')=>picker.selected=picker.selected.saturating_sub(1),
-                    KeyCode::Down|KeyCode::Char('j')=>picker.selected=(picker.selected+1).min(picker.candidates.len().saturating_sub(1)),
+                    KeyCode::Up|KeyCode::Char('k')=>picker.move_row(false),
+                    KeyCode::Down|KeyCode::Char('j')=>picker.move_row(true),
                     KeyCode::Char(' ')=>picker.toggle(),
                     KeyCode::Char('f')=>picker.select_free(),
                     KeyCode::Char('?')=>picker.message="Tick 1 to 12 members. FREE models cost nothing; PAID ones are charged to your OpenRouter credits. Enter saves and opens the room.".into(),
@@ -757,6 +782,11 @@ fn scan_estimate(
             } else {
                 p.cost(32, 2048)
             };
+            total += 2.0
+                * p.cost(
+                    u64::from(squad_agents::readiness::INPUT_TOKENS),
+                    u64::from(squad_agents::readiness::TOKENS),
+                );
             priced += 1;
         } else {
             unpriced += 1;
@@ -1091,6 +1121,7 @@ mod recheck_tests {
                         response: None,
                         latency_ms: 0,
                         cached_age_seconds: None,
+                        readiness: None,
                     })
                     .collect::<Vec<_>>();
                 let mut judge = results[if recommended == "unticked" { 12 } else { 0 }].clone();
@@ -1158,6 +1189,7 @@ mod alias_judge_recheck {
                 response: None,
                 latency_ms: 0,
                 cached_age_seconds: None,
+                readiness: None,
             })
             .collect::<Vec<_>>();
         let mut recommended = results[0].clone();

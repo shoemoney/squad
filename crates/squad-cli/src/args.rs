@@ -223,15 +223,19 @@ pub enum Command {
     Export(Export),
     /// List free tool-capable models; public OpenRouter/repo GETs send no user data
     #[command(
-        after_help = "Examples:\n  squad catalog\n  squad catalog --refresh\n  squad --no-catalog-update catalog\nCached for one day. Set SQUAD_CATALOG=off in config or environment to disable fetches."
+        after_help = "Examples:\n  squad catalog\n  squad catalog --refresh\n  squad --no-catalog-update catalog\nCached for one day. Set SQUAD_CATALOG=off in config or environment to disable fetches.\nProven models passed recorded ballot, attack, ruling and revision checks. Ready models passed your ballot check within seven days."
     )]
     Catalog {
         /// Ignore both one-day caches (the off switch still wins)
         #[arg(long)]
         refresh: bool,
+        #[command(subcommand)]
+        command: Option<CatalogCommand>,
     },
     /// Print the resolved roster in roster order
-    #[command(after_help = "Examples:\n  squad models")]
+    #[command(
+        after_help = "Examples:\n  squad models\nProven models passed recorded ballot, attack, ruling and revision checks. Ready models passed your ballot check within seven days."
+    )]
     Models,
     /// List your sessions, newest first, with the id to resume each one
     #[command(
@@ -767,5 +771,23 @@ pub enum ThemeCommand {
         /// Built-in palette to inherit and copy into the starter
         #[arg(long, default_value = "dracula")]
         from: String,
+    },
+}
+
+/// Explicit proof uses model generations; catalog discovery alone never does.
+#[derive(clap::Subcommand, Debug, Clone)]
+pub enum CatalogCommand {
+    /// Validate ballot, attack, ruling and revise contracts; emit a catalog JSON patch
+    #[command(
+        after_help = "Examples:\n  squad catalog prove --free\n  squad catalog prove --cheap --max-usd 0.25\n  squad catalog prove vendor/model --max-usd 0.05\nCheap means input + output prices total at most $2 per million tokens. Paid proof requires --max-usd. No catalog file is changed."
+    )]
+    Prove {
+        #[arg(long, conflicts_with = "cheap")]
+        free: bool,
+        #[arg(long)]
+        cheap: bool,
+        model_ids: Vec<String>,
+        #[arg(long)]
+        max_usd: Option<f64>,
     },
 }

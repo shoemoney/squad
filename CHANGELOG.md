@@ -10,6 +10,10 @@ Squad started as a room where models debate. In 0.8.0 it helps you finish a plan
 
 ### Added and changed
 
+- Check strict contest ballots after startup ping; cache ready, shaky and not-ready results for seven days and include paid checks in approved scan estimates.
+- Add versioned catalog proof metadata and `squad catalog prove --free|--cheap|<model ids>`, with paid budget guards and a JSON merge patch for review.
+- Prefer ready or proven models in setup, explain shaky models, fold not-ready models behind expert mode, and confirm risky contest rosters with swapping preselected. Show readiness in models and doctor.
+
 - Recommend cause-specific recovery for missing judges, rejected keys and context refusals; mark unchanged Retry unavailable with its reason. Offer Save recovery only after a save fails, align letter keys above nine rows, and reserve accounting-only wait instructions for idle providers.
 - Repair unusable attack replies once, fall back from an unusable judge, retain unruled findings for Patch, and end attack steps with no work left in flight. Resume clocks exclude time spent offline.
 - Repair malformed attack, rebuttal, ruling and patch answers once with explicit examples, then disclose forfeits and answer counts. Retry failed rulings with a fallback judge, retain unruled findings for patching, and exclude offline gaps from resumed work clocks.

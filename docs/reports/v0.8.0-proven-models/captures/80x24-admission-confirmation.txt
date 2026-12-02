@@ -1,0 +1,24 @@
+┏ Not ready for contests ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Members: bad                                                                 ┃
+┃ Their contest output was unusable. This contest may stall or end early.      ┃
+┃                                                                              ┃
+┃ > s  Swap them for ready models (default)                                    ┃
+┃   r  Run anyway                                                              ┃
+┃   c  Cancel                                                                  ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃ ↑/↓ Choose · Enter Select · Esc/q Cancel                                     ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

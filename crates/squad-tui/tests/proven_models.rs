@@ -1,0 +1,329 @@
+use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
+use ratatui::{buffer::Buffer, layout::Rect};
+use squad_core::ping::{
+    PingReport, PingResult,
+    readiness::{Check, Readiness, VERSION},
+};
+use squad_protocol::*;
+use squad_tui::{
+    app::App,
+    fx::{TerminalCaps, palette::to_rgb},
+    wizard::Picker,
+};
+use std::time::Duration;
+fn check(status: Readiness) -> Check {
+    Check {
+        status,
+        reason: match status {
+            Readiness::NotReady => "Ballot labels or JSON invalid",
+            Readiness::Shaky => "may fumble contests; fine for chat",
+            _ => "Strict ballot passed",
+        }
+        .into(),
+        catalog_version: VERSION.into(),
+        checked_at: 1,
+    }
+}
+fn picker(paid: bool, ready: usize) -> Picker {
+    let rows: Vec<_> = (0..5)
+        .map(|i| squad_protocol::roster::PickerCandidate {
+            id: format!("fixture/model{i}"),
+            nick: format!("model{i}"),
+            free: !paid,
+            note: Some("Offline fixture".into()),
+            order: i,
+            hidden: false,
+        })
+        .collect();
+    let models = rows
+        .iter()
+        .enumerate()
+        .map(|(i, c)| PingResult {
+            readiness: Some(check(if i < ready {
+                Readiness::Ready
+            } else if i == 4 {
+                Readiness::NotReady
+            } else {
+                Readiness::Shaky
+            })),
+            nick: c.nick.clone(),
+            model: c.id.clone(),
+            free: !paid,
+            price_known: true,
+            ok: true,
+            detail: "ok".into(),
+            response: None,
+            latency_ms: 5,
+            cached_age_seconds: None,
+        })
+        .collect();
+    let mut picker = Picker::new(
+        rows,
+        PingReport {
+            models,
+            notice: None,
+        },
+        false,
+    );
+    for c in &picker.candidates {
+        picker.reply_prices.insert(c.nick.clone(), 0.001);
+    }
+    picker
+}
+fn text(buf: &Buffer) -> String {
+    (0..buf.area.height)
+        .map(|y| {
+            (0..buf.area.width)
+                .map(|x| buf[(x, y)].symbol())
+                .collect::<String>()
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+fn capture(name: &str, buf: &Buffer) {
+    if let Ok(dir) = std::env::var("SQUAD_CAPTURE_DIR") {
+        let dir = std::path::Path::new(&dir);
+        std::fs::create_dir_all(dir).unwrap();
+        let stem = format!("{}x{}-{name}", buf.area.width, buf.area.height);
+        std::fs::write(dir.join(format!("{stem}.txt")), text(buf)).unwrap();
+        let cells: Vec<_> = buf.content.iter().map(|c| {
+            let reverse = c.modifier.contains(ratatui::style::Modifier::REVERSED);
+            let fg = to_rgb(c.fg).unwrap_or((220,220,220));
+            let bg = to_rgb(c.bg).unwrap_or((18,18,24));
+            serde_json::json!({"text":c.symbol(),"fg":if reverse {bg}else{fg},"bg":if reverse {fg}else{bg}})
+        }).collect();
+        std::fs::write(
+            dir.join(format!("{stem}.json")),
+            serde_json::to_vec(
+                &serde_json::json!({"width":buf.area.width,"height":buf.area.height,"cells":cells}),
+            )
+            .unwrap(),
+        )
+        .unwrap();
+    }
+}
+fn make_app() -> App {
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+    app.session.snapshot.context.roster = ["bad", "a", "b", "replacement"]
+        .map(|n| n.parse().unwrap())
+        .to_vec();
+    app.session.snapshot.models = ["bad","a","b","replacement"].map(|n| serde_json::from_value(serde_json::json!({"nick":n,"requestedSlug":format!("fixture/{n}"),"resolvedSlug":format!("fixture/{n}"),"contextLength":1000,"pricing":{"prompt":"0","completion":"0"},"resolvedAt":"2026-12-01T00:00:00Z"})).unwrap()).to_vec();
+    for name in ["bad", "a", "b", "replacement"] {
+        app.readiness_admission.checks.insert(
+            format!("fixture/{name}"),
+            check(if name == "bad" {
+                Readiness::NotReady
+            } else {
+                Readiness::Ready
+            }),
+        );
+    }
+    app
+}
+fn request(mode: FollowupMode) -> Request {
+    Request::FollowupStart {
+        request_id: EventId::new(),
+        source: SavedFollowup {
+            mode,
+            question: EventId::new(),
+            plan: None,
+            final_entries: vec![],
+            findings: vec![],
+            participants: ["bad", "a", "b"].map(|n| n.parse().unwrap()).to_vec(),
+            leader: None,
+            summary: false,
+        },
+    }
+}
+fn press(app: &mut App, code: KeyCode) {
+    app.handle(
+        Event::Key(KeyEvent::new(code, KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+}
+#[test]
+fn ready_defaults_shaky_warning_expert_fold_and_low_ready_choices() {
+    let mut p = picker(false, 3);
+    assert_eq!(p.count(), 3);
+    p.selected = 4;
+    p.toggle();
+    assert_eq!(p.count(), 3, "not-ready model needs expert mode");
+    p.toggle_expert();
+    p.toggle();
+    assert_eq!(p.count(), 4);
+    p.toggle_expert();
+    assert_eq!(p.count(), 3, "leaving expert mode unticks not-ready models");
+    let mut low = picker(false, 2);
+    assert!(low.low_ready());
+    low.include_shaky();
+    assert_eq!(low.count(), 4);
+    assert!(!low.low_ready());
+    let mut none_ready = picker(false, 0);
+    assert_eq!(
+        none_ready.low_ready_default(),
+        1,
+        "offer shaky models when no ready model exists"
+    );
+    for r in &mut none_ready.results {
+        r.readiness = Some(check(Readiness::NotReady));
+    }
+    assert_eq!(
+        none_ready.low_ready_default(),
+        2,
+        "offer a paid key when no ready or shaky model exists"
+    );
+    let paid = picker(true, 3);
+    assert_eq!(
+        paid.count(),
+        3,
+        "approved paid scans preselect ready models"
+    );
+}
+#[test]
+fn admission_defaults_to_swap_and_chat_stays_open() {
+    for mode in [
+        FollowupMode::TournamentRematch,
+        FollowupMode::DebateRematch,
+        FollowupMode::BlowItUp,
+        FollowupMode::NegativeNancy,
+        FollowupMode::Patch,
+        FollowupMode::Prd,
+    ] {
+        let mut app = make_app();
+        app.queue(request(mode));
+        assert!(app.pending.is_none());
+        assert_eq!(app.readiness_admission.members, ["bad"]);
+        assert_eq!(app.readiness_admission.selected, 0);
+        press(&mut app, KeyCode::Enter);
+        let Some(Request::FollowupStart { source, .. }) = app.pending else {
+            panic!("swap must queue the contest");
+        };
+        assert!(
+            source
+                .participants
+                .iter()
+                .any(|n| n.as_str() == "replacement")
+        );
+        assert!(source.participants.iter().all(|n| n.as_str() != "bad"));
+        let mut cancel = make_app();
+        cancel.queue(request(mode));
+        press(&mut cancel, KeyCode::Esc);
+        assert!(cancel.pending.is_none() && cancel.readiness_admission.pending.is_none());
+        let mut run = make_app();
+        run.queue(request(mode));
+        press(&mut run, KeyCode::Char('r'));
+        assert!(run.pending.is_some());
+    }
+    let mut chat = make_app();
+    chat.queue(request(FollowupMode::Ask));
+    assert!(chat.pending.is_some() && chat.readiness_admission.pending.is_none());
+}
+#[test]
+fn captures_every_requested_screen_at_both_sizes() {
+    for (w, h) in [(80, 24), (140, 42)] {
+        for (name, paid, ready) in [
+            ("free-picker", false, 3),
+            ("paid-picker", true, 3),
+            ("fewer-than-three", false, 2),
+        ] {
+            let mut buf = Buffer::empty(Rect::new(0, 0, w, h));
+            let p = picker(paid, ready);
+            p.render(buf.area, &mut buf);
+            let t = text(&buf);
+            if ready < 3 {
+                for label in [
+                    "Use the ones that are ready (default)",
+                    "Include shaky",
+                    "Add a key",
+                    "Leave setup",
+                ] {
+                    assert!(t.contains(label), "{t}");
+                }
+            } else {
+                assert!(
+                    t.contains("0 proven") && t.contains("Not ready for contests"),
+                    "{t}"
+                );
+            }
+            capture(name, &buf);
+        }
+        let mut a = make_app();
+        a.queue(request(FollowupMode::Patch));
+        let mut buf = Buffer::empty(Rect::new(0, 0, w, h));
+        squad_tui::readiness_admission::render(
+            &a.readiness_admission,
+            &a.theme,
+            buf.area,
+            &mut buf,
+        );
+        let t = text(&buf);
+        for label in [
+            "bad",
+            "Swap them for ready models (default)",
+            "Run anyway",
+            "Cancel",
+        ] {
+            assert!(t.contains(label), "{t}");
+        }
+        capture("admission-confirmation", &buf);
+    }
+}
+
+#[test]
+fn typed_contest_commands_warn_and_swap_but_typed_chat_does_not() {
+    for raw in [
+        "@bad @a @b $tournament Backup plan",
+        "@bad @a @b $blow_it_up Anyone can delete backups.",
+        "@bad @a @b $negative_nancy Anyone can delete backups.",
+        "@bad @a @b $bass_ackwards_prd Safe backup service",
+        "@bad @a $debate Backup every day",
+    ] {
+        let mut app = make_app();
+        let meta = SubmissionMeta::default();
+        let parsed = squad_protocol::parse(raw, &meta, &app.session.snapshot.context).unwrap();
+        let request = Request::from_parsed_with_context(
+            EventId::new(),
+            parsed,
+            &meta,
+            &app.session.snapshot.context,
+            false,
+        )
+        .unwrap();
+        app.queue(request);
+        assert!(app.pending.is_none(), "{raw}");
+        assert!(app.readiness_admission.pending.is_some(), "{raw}");
+        press(&mut app, KeyCode::Enter);
+        assert!(app.pending.is_some(), "{raw}");
+        let Request::UserMessage { parsed, .. } = app.pending.unwrap() else {
+            panic!("typed contest request");
+        };
+        let value = serde_json::to_value(parsed).unwrap();
+        for field in ["entrants", "participants", "debaters"] {
+            if let Some(names) = value.get(field).and_then(|v| v.as_array()) {
+                assert!(!names.iter().any(|n| n == "bad"), "{raw}");
+                assert!(
+                    names.iter().any(|n| n
+                        == if field == "debaters" {
+                            "b"
+                        } else {
+                            "replacement"
+                        }),
+                    "{raw}"
+                );
+            }
+        }
+    }
+    let mut app = make_app();
+    let meta = SubmissionMeta::default();
+    let parsed = squad_protocol::parse("@bad hello", &meta, &app.session.snapshot.context).unwrap();
+    let request = Request::from_parsed_with_context(
+        EventId::new(),
+        parsed,
+        &meta,
+        &app.session.snapshot.context,
+        false,
+    )
+    .unwrap();
+    app.queue(request);
+    assert!(app.pending.is_some() && app.readiness_admission.pending.is_none());
+}

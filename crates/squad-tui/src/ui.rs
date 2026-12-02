@@ -21,6 +21,14 @@ use std::time::Duration;
 
 pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     render_with_waits(app, frame, now, &squad_core::waiting_notices());
+    if app.readiness_admission.pending.is_some() {
+        crate::readiness_admission::render(
+            &app.readiness_admission,
+            &app.theme,
+            frame.area(),
+            frame.buffer_mut(),
+        );
+    }
 }
 
 fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits: &[String]) {

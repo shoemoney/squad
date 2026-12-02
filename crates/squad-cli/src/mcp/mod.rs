@@ -509,6 +509,7 @@ mod ping_error_tests {
                 response: None,
                 latency_ms: 0,
                 cached_age_seconds: None,
+                readiness: None,
             }],
             notice: Some(squad_core::ping::FREE_NOTICE.into()),
         };

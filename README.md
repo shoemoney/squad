@@ -118,14 +118,15 @@ squad
 That is the whole path. With no key, `squad` opens a guided setup in three short screens, marked "1 of 3", "2 of 3" and "3 of 3": paste a free-to-create
 [OpenRouter key](https://openrouter.ai/keys) (masked; `o` opens the key page, and over SSH
 Squad prints a link to copy instead), watch Squad check that each model answers, then choose
-your models. Free models are listed first and already ticked when they answered; paid models sit
+your models. Proven or ready models are listed first and ticked up to the roster limit; paid models sit
 below, marked `PAID`, and are never scanned or billed until you approve it. Paid checks show
 an estimate for the models it can price, the count it cannot price, and your daily
-budget. Fetching prices stays cancellable and gives up after three seconds. Paid answers stay unticked after a scan; tick them explicitly
-if you want to pay for their replies. Setup prefers a free debate judge and names its price tier. Press Enter and the
+budget, including the small contest ballot check and one possible repair. Fetching prices stays cancellable and gives up after three seconds. Approved paid scans also preselect ready models; untick any you do not want. Setup prefers a free debate judge and names its price tier. Press Enter and the
 room opens. Free models are rate limited and not always reliable; `Space` ticks a model, `f`
 ticks every free one that answered, `r` retries the check and `Esc` goes back. `squad setup` or
 `/models` reopens the same picker later.
+
+“Proven” means the model passed ballot, attack, ruling and revision checks recorded in the catalog. “Ready” means your recent ballot check passed; shaky models may fumble contests but are fine for chat, and expert mode can select not-ready models.
 
 <p align="center"><img src="docs/reports/onramp-evidence/80x24-dark-01-no-key.png" alt="First screen of guided setup, 1 of 3: a masked field for the OpenRouter key, with Enter to check it, o to open the key page and Esc to quit." width="560"></p>
 
@@ -2203,7 +2204,9 @@ Columns: `<short-id>  <last opened>  <N messages>  <first prompt…>`. The short
 
 #### `squad models`
 
-Prints the resolved roster from the local cache, in roster order:
+“Proven” means all four contest contracts passed in recorded catalog evidence, not just a startup ping. `squad models` and `squad doctor` show the cached readiness check, which expires after seven days.
+
+Prints the resolved roster from the local cache, in roster order, with a readiness column:
 
 ```text
 claude (member): ~anthropic/claude-opus-latest -> <concrete model>

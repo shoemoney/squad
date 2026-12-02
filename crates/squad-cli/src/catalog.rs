@@ -4,13 +4,27 @@ use std::fmt::Write;
 
 pub fn render(catalog: &LoadedCatalog) -> String {
     let mut text = format!("{}\n", catalog.status);
+    let _ = writeln!(
+        text,
+        "{} proven models listed",
+        catalog
+            .candidates
+            .iter()
+            .filter(|c| c.proven.as_ref().is_some_and(|p| p.complete()))
+            .count()
+    );
     for candidate in &catalog.candidates {
         let judge = if candidate.recommended_judge {
             " [judge]"
         } else {
             ""
         };
-        let _ = writeln!(text, "{}  FREE{judge}", candidate.model_id);
+        let proven = if candidate.proven.as_ref().is_some_and(|p| p.complete()) {
+            " [proven]"
+        } else {
+            ""
+        };
+        let _ = writeln!(text, "{}  FREE{judge}{proven}", candidate.model_id);
         if let Some(note) = &candidate.note {
             let _ = writeln!(text, "  {note}");
         }
@@ -235,13 +249,139 @@ pub fn status_line(catalog: &LoadedCatalog, base: &str) -> String {
     catalog.status.to_string()
 }
 
+/// Real transport is injected through the configured base URL; tests use loopback fixtures.
+pub async fn prove(
+    config: &squad_protocol::config::SquadConfig,
+    free: bool,
+    cheap: bool,
+    ids: &[String],
+    max_usd: Option<f64>,
+) -> Result<String, String> {
+    use squad_agents::readiness::{INPUT_TOKENS, Probe, TOKENS};
+    if max_usd.is_some_and(|v| !v.is_finite() || v < 0.0) {
+        return Err("--max-usd must be a finite nonnegative amount. Retry with a budget, use --free, or leave with Ctrl+C.".into());
+    }
+    if !free && !cheap && ids.is_empty() {
+        return Err("Choose --free (recommended), --cheap --max-usd 0.25, or explicit model IDs with --max-usd. Ctrl+C leaves.".into());
+    }
+    let client = squad_agents::openrouter::OpenRouterClient::from_config(config)
+        .map_err(|_| "Cannot configure proof provider.")?;
+    let inventory = squad_agents::resolver::normalize_catalog(client.fetch_catalog().await.map_err(|_| "Cannot fetch provider inventory. Retry, use squad catalog for cached models, or leave.")?).map_err(|_| "Invalid provider inventory.")?;
+    let mut models = Vec::new();
+    for id in ids {
+        let model = inventory.get(id).ok_or_else(|| {
+            format!("Unknown model {id}. Choose an ID from squad catalog, retry, or leave.")
+        })?;
+        models.push(model);
+    }
+    if free || cheap {
+        models.extend(inventory.values().filter(|m| {
+            if free {
+                return m.is_free();
+            }
+            prices(m).is_some_and(|p| p.cost(1_000_000, 1_000_000) <= 2.0)
+        }));
+    }
+    models.sort_by_key(|m| &m.id);
+    models.dedup_by_key(|m| &m.id);
+    if models.iter().any(|m| !m.is_free()) && max_usd.is_none() {
+        return Err("Paid proof requires --max-usd. Use --free (recommended), add --max-usd 0.25, or leave. No generations sent.".into());
+    }
+    let mut ledger = squad_core::ping::ProofLedger::open(config, &inventory).map_err(|e| format!("Proof accounting unavailable: {e}. Run squad doctor, choose a different data directory, or leave."))?;
+    let mut remaining = max_usd.unwrap_or(0.0).min(config.budget.daily_max_usd);
+    let mut output = format!(
+        "Proof budget: at most ${remaining:.6}; no automatic repair calls.\nMODEL  BALLOT  ATTACK  RULING  REVISE\n"
+    );
+    let mut patch = serde_json::Map::new();
+    for model in models {
+        let price = prices(model).ok_or_else(|| {
+            format!(
+                "Unsupported pricing for {}; choose --free, another ID, or leave.",
+                model.id
+            )
+        })?;
+        let cap = price.cost(
+            u64::from(INPUT_TOKENS),
+            u64::from(TOKENS.min(model.output_limit)),
+        );
+        if !cap.is_finite() || cap * 4.0 > remaining + f64::EPSILON {
+            let _ = writeln!(
+                output,
+                "{}  skipped (remaining budget insufficient)",
+                model.id
+            );
+            continue;
+        }
+        let mut passed = [false; 4];
+        let mut stop_after_model = false;
+        for (index, probe) in Probe::ALL.into_iter().enumerate() {
+            remaining = (remaining - cap).max(0.0);
+            let result = ledger.probe(&client, config, model, probe).await.map_err(|e| format!("Proof admission refused: {e}. Run squad doctor, choose fewer models, or leave."))?;
+            if let Ok(value) = result {
+                passed[index] = value
+                    .pointer("/choices/0/message/content")
+                    .and_then(serde_json::Value::as_str)
+                    .is_some_and(|raw| probe.valid(raw));
+                // Stop on unexpectedly high or unknown paid charges rather than authorizing another call.
+                if !model.is_free() {
+                    let billed = value
+                        .pointer("/usage/cost")
+                        .and_then(serde_json::Value::as_f64);
+                    if billed.is_none_or(|v| !v.is_finite() || v < 0.0 || v > cap) {
+                        output.push_str("Paid accounting uncertain; stopped. Retry with --free, inspect your provider usage, or leave.\n");
+                        stop_after_model = true;
+                        break;
+                    }
+                }
+            } else if !model.is_free() {
+                output.push_str("Paid request did not return usable accounting; stopped. Use --free (recommended), inspect provider usage, or leave.\n");
+                stop_after_model = true;
+                break;
+            }
+        }
+        let _ = writeln!(
+            output,
+            "{}  {}  {}  {}  {}",
+            model.id, passed[0], passed[1], passed[2], passed[3]
+        );
+        let proof = squad_agents::catalog::Proof {
+            ballot: passed[0],
+            attack: passed[1],
+            ruling: passed[2],
+            revise: passed[3],
+            checked: chrono::Utc::now().format("%Y-%m-%d").to_string(),
+        };
+        patch.insert(model.id.clone(), serde_json::json!({"proven":proof}));
+        if stop_after_model {
+            break;
+        }
+    }
+    output.push_str("\nRFC 7396 JSON merge patch for catalog.json:\n");
+    output.push_str(
+        &serde_json::to_string_pretty(&serde_json::json!({"proof_version":1,"models":patch}))
+            .map_err(|_| "Cannot render proof patch.")?,
+    );
+    output.push_str("\nNext: review and apply the patch (recommended), prove more IDs with a budget, or leave.\n");
+    Ok(output)
+}
+fn prices(model: &squad_agents::resolver::Model) -> Option<squad_store::accounting::CatalogPrices> {
+    squad_store::accounting::CatalogPrices::for_model(
+        &model.id,
+        &model.pricing,
+        &model.supported_parameters,
+    )
+    .ok()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     #[test]
     fn picker_uses_discovered_inventory_without_resurrecting_retired_free_models() {
         let catalog = LoadedCatalog {
+            proven: Default::default(),
             candidates: vec![squad_agents::catalog::Candidate {
+                proven: None,
                 model_id: "new/model:free".into(),
                 free: true,
                 note: None,

@@ -18,6 +18,22 @@ SPEC.loader.exec_module(MODULE)
 
 
 class CatalogTests(unittest.TestCase):
+    def test_refresh_preserves_live_paid_proof_and_removes_vanished_proof(self):
+        proof = {"ballot": True, "attack": True, "ruling": True,
+                 "revise": True, "checked": "2026-12-02"}
+        catalog = {"schema_version": 1, "proof_version": 1, "models": {
+            "p/paid": {"proven": proof, "note": "Curated"},
+            "p/gone": {"proven": proof}}}
+        response = {"data": [{"id": "p/paid", "supported_parameters": ["tools"],
+                              "pricing": {"prompt": "0.1", "completion": "0.2"}}]}
+        updated, added, gone = MODULE.compare(catalog, response)
+        self.assertEqual(updated["models"]["p/paid"]["proven"], proof)
+        self.assertEqual(updated["proof_version"], 1)
+        self.assertEqual(added, [])
+        self.assertEqual(gone, ["p/gone"])
+        self.assertNotIn("p/gone", updated["models"])
+        self.assertIn("p/gone", catalog["models"], "comparison does not mutate its input")
+
     def test_review_prunes_all_vanished_entries(self):
         catalog = {"schema_version": 1, "models": {f"p/m{i}": {"hidden": True} for i in range(600)}}
         updated, _, _ = MODULE.compare(catalog, {"data": []})

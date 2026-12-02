@@ -421,3 +421,37 @@ async fn independent_cache_expiry_reports_only_the_source_fetched() {
         );
     }
 }
+
+#[test]
+fn proof_extension_accepts_old_catalogs_and_requires_all_contracts_and_valid_date() {
+    let models = include_bytes!("fixtures/catalog/models.json");
+    let old = parse_catalog(br#"{"schema_version":1,"models":{}}"#).unwrap();
+    assert!(
+        merge(models, &old)
+            .unwrap()
+            .iter()
+            .all(|m| m.proven.is_none())
+    );
+    let proof = squad_agents::catalog::Proof {
+        ballot: true,
+        attack: true,
+        ruling: true,
+        revise: true,
+        checked: "2026-12-02".into(),
+    };
+    assert!(proof.complete());
+    let mut partial = proof.clone();
+    partial.attack = false;
+    assert!(!partial.complete());
+    partial = proof.clone();
+    partial.checked = "2026-02-30".into();
+    assert!(!partial.complete());
+    let id = merge(models, &old).unwrap()[0].model_id.clone();
+    let catalog=parse_catalog(&serde_json::to_vec(&serde_json::json!({"schema_version":1,"proof_version":1,"models":{id:{"proven":proof,"future_hint":"ignored"}}})).unwrap()).unwrap();
+    assert!(
+        merge(models, &catalog)
+            .unwrap()
+            .iter()
+            .any(|m| m.proven.as_ref().is_some_and(|p| p.complete()))
+    );
+}

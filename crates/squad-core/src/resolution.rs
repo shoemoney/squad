@@ -191,7 +191,7 @@ impl ResolutionStore for ResolutionPersistence {
                 Some((raw,supported)) => {
                     let price=serde_json::from_str(&raw)?;
                     let supported=serde_json::from_str::<Vec<String>>(&supported)?;
-                    squad_store::accounting::CatalogPrices::for_model(&model,&price,&supported)?.cost(32,u64::from(max_tokens))
+                    squad_store::accounting::CatalogPrices::for_model(&model,&price,&supported)?.cost(if nick.starts_with("contest-") { u64::from(squad_agents::readiness::INPUT_TOKENS) } else { 32 },u64::from(max_tokens))
                 }
                 None => 0.01, // A conservative provisional hold while an alias identity is unknown.
             };

@@ -52,7 +52,14 @@ async fn ping_is_parallel_cached_across_sessions_forced_and_billed() {
             r.get(0)
         })
         .unwrap();
-    assert_eq!(paid, first.models.len() as i64 * 45);
+    // One ping and one strict contest ballot are both billed through startup accounting.
+    assert_eq!(paid, first.models.len() as i64 * 90);
+    assert!(
+        first
+            .models
+            .iter()
+            .all(|r| r.contest_readiness() == squad_agents::readiness::Readiness::Ready)
+    );
     cfg.data_dir = root.path().join("sessions/two");
     let second = diagnose(&cfg).await.unwrap();
     assert!(
@@ -491,6 +498,7 @@ fn unresolved_picker_preserves_free_hint_and_reports_unknown_price() {
         response: None,
         latency_ms: 0,
         cached_age_seconds: None,
+        readiness: None,
     };
     // A second, working model keeps the picker itself on screen.
     let mut other = squad_protocol::roster::picker_candidates().remove(1);
@@ -506,6 +514,7 @@ fn unresolved_picker_preserves_free_hint_and_reports_unknown_price() {
         response: Some("ok".into()),
         latency_ms: 10,
         cached_age_seconds: None,
+        readiness: None,
     };
     let picker = Picker::new(
         vec![c, other],
@@ -570,6 +579,7 @@ fn default_picker_caps_answering_models_and_keeps_distinctive_id_suffixes() {
             response: None,
             latency_ms: 0,
             cached_age_seconds: None,
+            readiness: None,
         })
         .collect();
     let mut picker = Picker::new(
@@ -895,6 +905,7 @@ fn unconfirmed_free_hint_is_never_selected_even_with_pings_off() {
                 response: None,
                 latency_ms: 0,
                 cached_age_seconds: None,
+                readiness: None,
             }],
         },
         false,
@@ -922,6 +933,7 @@ fn answered(nick: &str, id: &str, free: bool, price_known: bool) -> squad_core::
         response: None,
         latency_ms: 40,
         cached_age_seconds: None,
+        readiness: None,
     }
 }
 
@@ -1058,6 +1070,7 @@ async fn rejected_catalog_reason_reaches_startup_status_line() {
         ("models fetch failed", false, "Could not download models"),
     ] {
         let catalog = LoadedCatalog {
+            proven: Default::default(),
             candidates: vec![],
             status: Status::Fallback {
                 count: 0,
@@ -1610,6 +1623,7 @@ fn paid_scan_picker_refuses_a_thirteenth_tick_with_an_explanation() {
             response: None,
             latency_ms: 0,
             cached_age_seconds: None,
+            readiness: None,
         })
         .collect();
     let mut picker = Picker::new(
@@ -1942,4 +1956,154 @@ fn wrapped_failure_reasons_keep_every_recovery_choice_visible() {
             assert!(frame.contains(&format!("m{i}")), "{frame}");
         }
     }
+}
+
+#[tokio::test]
+async fn readiness_repairs_extracts_expires_and_invalidates_forced_results() {
+    use squad_agents::readiness::{Readiness, TTL_SECONDS};
+    for (scenario, expected, calls) in [
+        ("ping-all-pass", Readiness::Ready, 1),
+        ("ready-shaky", Readiness::Shaky, 1),
+        ("ready-repair", Readiness::Shaky, 2),
+        ("ready-unusable", Readiness::NotReady, 2),
+    ] {
+        let server = offline::OfflineServer::start(scenario, 0, 0).await.unwrap();
+        let root = tempfile::tempdir().unwrap();
+        let cfg = config(&root.path().join("sessions/one"), &server);
+        let first = diagnose(&cfg).await.unwrap();
+        assert!(
+            first
+                .models
+                .iter()
+                .all(|r| r.contest_readiness() == expected)
+        );
+        assert_eq!(server.probe_requests().len(), calls * first.models.len());
+        let cached = squad_core::ping::cached_readiness(&cfg);
+        assert!(!cached.is_empty());
+        assert!(
+            cached
+                .values()
+                .all(|c| c.status == expected && !c.catalog_version.is_empty())
+        );
+        diagnose(&cfg).await.unwrap();
+        assert_eq!(
+            server.probe_requests().len(),
+            calls * first.models.len(),
+            "7-day readiness result reused"
+        );
+        let db = rusqlite::Connection::open(root.path().join("model-ping.db")).unwrap();
+        db.execute(
+            "UPDATE model_ping SET checked_at=checked_at-? WHERE provider LIKE '%ballot-1'",
+            [TTL_SECONDS + 1],
+        )
+        .unwrap();
+        assert!(squad_core::ping::cached_readiness(&cfg).is_empty());
+        diagnose(&cfg).await.unwrap();
+        assert_eq!(
+            server.probe_requests().len(),
+            2 * calls * first.models.len(),
+            "expired readiness reprobed while ping remains cached"
+        );
+        let mut forced = cfg.clone();
+        forced.ping.force = true;
+        diagnose(&forced).await.unwrap();
+        assert_eq!(
+            server.probe_requests().len(),
+            3 * calls * first.models.len()
+        );
+    }
+}
+#[tokio::test]
+async fn catalog_proof_uses_four_real_contracts_and_requires_a_paid_budget() {
+    let server = offline::OfflineServer::start("ping-free", 0, 0)
+        .await
+        .unwrap();
+    let root = tempfile::tempdir().unwrap();
+    let cfg = config(root.path(), &server);
+    let output = squad_cli::catalog::prove(&cfg, true, false, &[], None)
+        .await
+        .unwrap();
+    assert!(output.contains("RFC 7396 JSON merge patch"));
+    let json = output
+        .split("RFC 7396 JSON merge patch for catalog.json:\n")
+        .nth(1)
+        .unwrap()
+        .split("\nNext:")
+        .next()
+        .unwrap();
+    let patch: serde_json::Value = serde_json::from_str(json).unwrap();
+    let models = patch["models"].as_object().unwrap();
+    assert!(!models.is_empty());
+    for value in models.values() {
+        for key in ["ballot", "attack", "ruling", "revise"] {
+            assert_eq!(value["proven"][key], true);
+        }
+    }
+    assert_eq!(server.probe_requests().len(), models.len() * 4);
+    let paid = offline::OfflineServer::start("proof-cheap", 0, 0)
+        .await
+        .unwrap();
+    let cfg = config(root.path(), &paid);
+    assert!(
+        squad_cli::catalog::prove(&cfg, false, true, &[], None)
+            .await
+            .unwrap_err()
+            .contains("requires --max-usd")
+    );
+    assert!(paid.probe_requests().is_empty());
+    let output = squad_cli::catalog::prove(&cfg, false, true, &[], Some(0.0))
+        .await
+        .unwrap();
+    assert!(output.contains("skipped (remaining budget insufficient)"));
+    assert!(paid.probe_requests().is_empty());
+    let output =
+        squad_cli::catalog::prove(&cfg, false, false, &["fixture/member0".into()], Some(0.1))
+            .await
+            .unwrap();
+    assert!(output.contains("fixture/member0  true  true  true  true"));
+    assert_eq!(paid.probe_requests().len(), 4);
+    let db = rusqlite::Connection::open(root.path().join("squad.db")).unwrap();
+    let totals: (i64, i64, i64) = db
+        .query_row(
+            "SELECT SUM(spent_micros),SUM(reserved_micros),SUM(unknown_calls) FROM spend_daily",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .unwrap();
+    assert_eq!(
+        totals,
+        (180, 0, 0),
+        "four paid proof calls retain receipts and release every reservation"
+    );
+}
+
+#[tokio::test]
+async fn ordinary_startup_reuses_paid_readiness_without_introducing_paid_probes() {
+    let server = offline::OfflineServer::start("ping-all-pass", 0, 0)
+        .await
+        .unwrap();
+    let root = tempfile::tempdir().unwrap();
+    let cfg = config(root.path(), &server);
+    let room = squad_core::RoomHandle::open(cfg.clone(), "main", squad_protocol::OpenMode::OneShot)
+        .await
+        .unwrap();
+    assert!(
+        server.probe_requests().is_empty(),
+        "paid startup needs prior scan approval"
+    );
+    room.shutdown().await.unwrap();
+    diagnose(&cfg).await.unwrap();
+    let before = server.probe_requests().len();
+    assert!(before > 0);
+    let room = squad_core::RoomHandle::open(cfg.clone(), "main", squad_protocol::OpenMode::OneShot)
+        .await
+        .unwrap();
+    assert_eq!(server.probe_requests().len(), before);
+    assert!(
+        room.startup_checks()
+            .models
+            .iter()
+            .all(|r| r.contest_readiness() == squad_agents::readiness::Readiness::Ready)
+    );
+    room.shutdown().await.unwrap();
 }
