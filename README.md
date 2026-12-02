@@ -65,7 +65,7 @@ Census belongs to Build because it collects and refines independent plans. Trace
 
 **Expert mode:** Ctrl+G toggles guidance and saves the choice to `menu-preferences.json` in the effective data directory. The command palette includes the same toggle. `squad --expert` and `squad --guided` override that saved choice for the current run. Expert startup shows `[p]lan  [b]reak  [c]hat  ·  $ lists every mode`. After three successful contests across sessions, guidance offers expert mode once: `[y] yes`, `[n] not now`, `[d] don't ask again`; any answer (including Esc) prevents future offers. Failed, stopped and cancelled runs do not count. Ctrl+C exits from every menu.
 
-A chain can start with a tournament or a standalone mode such as Forge; either can go straight to a PRD. When a contest finishes, **Now what?** groups choices into **Keep going** and **Finish**. You can **Write the PRD** under `[w]` at any step, including directly after a tournament. Attack or revise as much as useful, then finish the build spec with the existing `$bass_ackwards_prd` mode. After an attack, Patch is selected when findings remain; after a patch, Negative Nancy is selected. After a PRD is saved, its filename is the headline and Keep going offers attacks and **Revise the PRD**.
+A chain can start with a tournament or a standalone mode such as Forge; either can go straight to a PRD. When a contest finishes, **Now what?** groups choices into **Keep going** and **Finish**. You can **Write the PRD** under `[w]` at any step, including directly after a tournament. Attack or revise as much as useful, then finish the build spec with the existing `$bass_ackwards_prd` mode. After an attack, Patch is selected when findings remain; after a patch with no remaining findings, Negative Nancy is selected. After a PRD is saved, its filename is the headline and Keep going offers attacks and **Revise the PRD**.
 
 **Saved so far** lists the work in the current plan chain. The private `plan-chains.json` file inside the session directory preserves the original question, saved files, latest plan, and fixed, surviving or deliberately accepted findings across quit/resume. The confirmation names what goes into the PRD and its price (or free). Follow-ups use this saved context without earlier chat. A patch's explicit finding dispositions are retained; missing dispositions stay unresolved. Starting a plan from the start menu starts a separate chain. Choose leave to return to startup (guided) or the prompt (expert); Ctrl+C exits.
 
@@ -407,7 +407,7 @@ exist. **Negative Nancy** runs repeated attacks around a complete revision.
 Keep going offers **Revise the PRD** alongside attacks.
 
 The most useful next step is selected: attack after a tournament, patch after findings,
-Nancy after a patch, then PRD after a clean Nancy result. Use **↑/↓** or **j/k**, a displayed **number or letter**,
+Nancy after a clean patch, then PRD after a clean Nancy result. Use **↑/↓** or **j/k**, a displayed **number or letter**,
 and **Enter**. **Esc** selects the leave option. Failed and cancelled runs offer
 retry, model changes and leaving. Deterministic failures select a cause-specific repair and mark unchanged Retry unavailable with its reason. Save recovery appears only after saving actually fails. Type **$**, **@**, **/**,
 open the palette, or press **F1** to return to the normal prompt while retaining the result.

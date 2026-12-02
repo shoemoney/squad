@@ -34,7 +34,7 @@ def main():
                           +shlex.join(prefix+['--version'])+'\n'
                           +'printf "\\n$ squad doctor (offline; synthetic credential placeholder)\\n"\n'
                           +shlex.join(prefix+['--env-file', '/dev/null', '--data-dir', str(root/'data'), 'doctor'])
-                          +' | sed -n -E "/^(Configuration:|Credential presence:|Data dir:|Catalog:|Overall:|Next:)/p"\n'
+                          +' | sed -n -E "/^(Configuration:|Credential presence:|Data directory[^:]*:|Overall:|Next:)/p"\n'
                           +'exec sleep infinity\n')
         script.chmod(0o700)
         try:
