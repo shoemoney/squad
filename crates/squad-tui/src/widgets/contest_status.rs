@@ -863,10 +863,13 @@ pub fn owned_summary(kind: ContestKind, text: &str) -> String {
 
 /// Clip by terminal cells, retaining whole words where possible and marking omission.
 pub fn fit_summary(text: &str, width: usize) -> String {
+    if width == 0 {
+        return String::new();
+    }
     let plain = crate::markdown::plain_summary(text);
     let plain = crate::markdown::rendered_lines(
         &plain,
-        unicode_width::UnicodeWidthStr::width(plain.as_str()).saturating_add(8),
+        crate::text::display_width(&plain).saturating_add(8),
     )
     .into_iter()
     .map(|line| line.to_string().trim().to_owned())
@@ -875,21 +878,17 @@ pub fn fit_summary(text: &str, width: usize) -> String {
     .join(" ");
     let text = plain.as_str();
     use unicode_segmentation::UnicodeSegmentation;
-    use unicode_width::UnicodeWidthStr;
-    if text.width() <= width {
+    if crate::text::display_width(text) <= width {
         return text.into();
     }
-    if width == 0 {
-        return String::new();
-    }
-    let mut used = 0;
+    let mut used = 0usize;
     let mut end = 0;
     for (i, grapheme) in text.grapheme_indices(true) {
-        let cells = grapheme.width();
-        if used + cells > width - 1 {
+        let cells = crate::text::grapheme_width(grapheme);
+        if used.saturating_add(cells) > width - 1 {
             break;
         }
-        used += cells;
+        used = used.saturating_add(cells);
         end = i + grapheme.len();
     }
     let prefix = &text[..end];
