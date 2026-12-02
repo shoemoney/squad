@@ -25,3 +25,20 @@ Models compete on generated media, judged like a text tournament.
 
 First test prompt, in the owner's words: "create a logo for shoemoney expanding on our existing but in a modern
 new way taking our existing 30 year old logo but making it look new and modern keep all colors".
+
+## 5. Web front end
+
+A browser view of a room: watch a tournament live, read plans and reports, and later drive the same guided menus.
+Added 2026-12-01.
+
+How to deliver live updates, decided when this starts:
+
+- **Squad serves the page itself (first choice).** The binary gains a small local web server that streams the
+  existing in-process bus to the browser over server-sent events or a WebSocket. One process, nothing else to
+  install, same one-command setup.
+- **Redis as an optional bus (when the web tier is separate).** If the front end becomes its own app or a hosted
+  service with several Squad instances or many viewers, add a second implementation of the `Bus` trait backed by
+  Redis (Streams for anything that must not be lost, pub/sub only for live previews). Off by default. SQLite stays
+  the source of truth either way. The owner's fleet already runs KeyDB, which speaks the same protocol.
+
+Shares plumbing with items 1 to 3 (members and viewers that are not in the same process).

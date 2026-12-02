@@ -247,13 +247,14 @@ fn vanished_terminal_io(_: &io::Error) -> bool {
 }
 
 /// Inspect hangup independently of Crossterm: its Unix reader can retry EOF
-/// forever inside a single poll call. Polling no requested events still reports
-/// HUP/ERR/NVAL and does not consume input or wake for ordinary keystrokes.
+/// forever inside a single poll call. Request readability without consuming
+/// input: Darwin only reports a PTY hangup when an event is requested. Ignore
+/// ordinary readability so queued keystrokes never count as disconnection.
 #[cfg(unix)]
 pub(crate) fn input_disconnected() -> bool {
     use rustix::event::{PollFd, PollFlags, Timespec, poll};
     let stdin = io::stdin();
-    let mut fds = [PollFd::new(&stdin, PollFlags::empty())];
+    let mut fds = [PollFd::new(&stdin, PollFlags::IN)];
     poll(&mut fds, Some(&Timespec::default())).is_ok()
         && fds[0]
             .revents()
@@ -415,8 +416,12 @@ impl TerminalGuard {
                     // Restoration can itself block on terminal output. It must not
                     // hold up the independent process-exit deadline.
                     let _ = std::thread::spawn(move || {
+                        // Storage cleanup may wait on a room lock or a busy
+                        // disk. Restore first, before the hard exit can cut
+                        // that cleanup short. Also wait for any competing
+                        // restoration to finish before leaving the process.
+                        let _ = restore_now();
                         cleanup_startup();
-                        let _ = cleanup(None);
                         std::process::exit(128 + number);
                     });
                     tokio::time::sleep(Duration::from_millis(250)).await;

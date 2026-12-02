@@ -59,6 +59,13 @@ jobs:
         run: cargo nextest run --workspace --locked --profile ci
       - name: Documentation tests
         run: cargo test --workspace --doc --locked
+      - name: Prune self-hosted build artifacts
+        if: ${{ always() && runner.environment == 'self-hosted' }}
+        run: |
+          cargo_bin="${CARGO_HOME:-$HOME/.cargo}/bin/cargo"
+          if [[ -x "$cargo_bin" ]]; then
+            "$cargo_bin" clean --offline
+          fi
 
   shellcheck:
     runs-on: ${{ fromJSON(github.event_name != 'pull_request' && vars.CI_LINUX_RUNNER || '["ubuntu-latest"]') }}
@@ -97,6 +104,13 @@ jobs:
         run: ./setup.sh --yes
       - name: Missing key completes setup; broken data directory fails
         run: ./scripts/test-setup-doctor.sh
+      - name: Prune self-hosted build artifacts
+        if: ${{ always() && runner.environment == 'self-hosted' }}
+        run: |
+          cargo_bin="${CARGO_HOME:-$HOME/.cargo}/bin/cargo"
+          if [[ -x "$cargo_bin" ]]; then
+            "$cargo_bin" clean --offline
+          fi
 
   setup-containers:
     runs-on: ${{ fromJSON(github.event_name != 'pull_request' && vars.CI_LINUX_RUNNER || '["ubuntu-latest"]') }}
