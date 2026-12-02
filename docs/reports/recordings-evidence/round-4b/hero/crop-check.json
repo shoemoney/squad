@@ -1,0 +1,419 @@
+{
+  "pass": true,
+  "method": "Original and contrast-normalized Tesseract word-box check with a two-character-cell right margin (source-window bottom: two pixels to exclude cut glyphs); every full-size key frame and every 420 px render. No zoom is exempt. App-level truncation is separately vetoed by visual findings.",
+  "no_silent_speed_changes": true,
+  "checks": [
+    {
+      "image": "hero/frames/camera-champion.png",
+      "kind": "full-size key frame",
+      "width": 1320,
+      "height": 964,
+      "scope": "Sharp spotlight contents; live background is unchanged source context. Each neighbouring source strip is checked independently.",
+      "panels": [
+        {
+          "box": [
+            78.0,
+            209.0,
+            1164.0,
+            201.0
+          ],
+          "character_cell_px": 24.624,
+          "required_right_margin_px": 50,
+          "recognized_words": 30,
+          "edge_boxes": [],
+          "pass": true
+        },
+        {
+          "box": [
+            78.0,
+            418.0,
+            1164.0,
+            400.0
+          ],
+          "character_cell_px": 24.624,
+          "required_right_margin_px": 50,
+          "recognized_words": 57,
+          "edge_boxes": [],
+          "pass": true
+        }
+      ],
+      "pass": true
+    },
+    {
+      "image": "hero/frames/camera-entry-a.png",
+      "kind": "full-size key frame",
+      "width": 1320,
+      "height": 964,
+      "scope": "Sharp spotlight contents; live background is unchanged source context. Each neighbouring source strip is checked independently.",
+      "panels": [
+        {
+          "box": [
+            78.0,
+            340.0,
+            1164.0,
+            348.0
+          ],
+          "character_cell_px": 25.308,
+          "required_right_margin_px": 51,
+          "recognized_words": 51,
+          "edge_boxes": [],
+          "pass": true
+        }
+      ],
+      "pass": true
+    },
+    {
+      "image": "hero/frames/camera-entry-b.png",
+      "kind": "full-size key frame",
+      "width": 1320,
+      "height": 964,
+      "scope": "Sharp spotlight contents; live background is unchanged source context. Each neighbouring source strip is checked independently.",
+      "panels": [
+        {
+          "box": [
+            78.0,
+            315.0,
+            1164.0,
+            398.0
+          ],
+          "character_cell_px": 25.308,
+          "required_right_margin_px": 51,
+          "recognized_words": 62,
+          "edge_boxes": [],
+          "pass": true
+        }
+      ],
+      "pass": true
+    },
+    {
+      "image": "hero/frames/champion-next-step.png",
+      "kind": "full-size key frame",
+      "width": 1320,
+      "height": 964,
+      "scope": "Sharp spotlight contents; live background is unchanged source context. Each neighbouring source strip is checked independently.",
+      "panels": [
+        {
+          "box": [
+            78.0,
+            209.0,
+            1164.0,
+            201.0
+          ],
+          "character_cell_px": 24.624,
+          "required_right_margin_px": 50,
+          "recognized_words": 29,
+          "edge_boxes": [],
+          "pass": true
+        },
+        {
+          "box": [
+            78.0,
+            418.0,
+            1164.0,
+            400.0
+          ],
+          "character_cell_px": 24.624,
+          "required_right_margin_px": 50,
+          "recognized_words": 57,
+          "edge_boxes": [],
+          "pass": true
+        }
+      ],
+      "pass": true
+    },
+    {
+      "image": "hero/frames/elimination.png",
+      "kind": "full-size key frame",
+      "width": 1320,
+      "height": 964,
+      "scope": "Sharp spotlight contents; live background is unchanged source context. Each neighbouring source strip is checked independently.",
+      "panels": [
+        {
+          "box": [
+            78.0,
+            341.0,
+            1164.0,
+            140.0
+          ],
+          "character_cell_px": 18.594,
+          "required_right_margin_px": 38,
+          "recognized_words": 44,
+          "edge_boxes": [],
+          "pass": true
+        },
+        {
+          "box": [
+            78.0,
+            489.0,
+            1164.0,
+            198.0
+          ],
+          "character_cell_px": 24.962,
+          "required_right_margin_px": 50,
+          "recognized_words": 46,
+          "edge_boxes": [],
+          "pass": true
+        }
+      ],
+      "pass": true
+    },
+    {
+      "image": "hero/camera-champion-420.png",
+      "kind": "420 px render",
+      "width": 420,
+      "height": 307,
+      "scope": "Sharp spotlight contents; live background is unchanged source context. Each neighbouring source strip is checked independently.",
+      "panels": [
+        {
+          "box": [
+            24.82,
+            66.5,
+            370.36,
+            63.95
+          ],
+          "character_cell_px": 7.835,
+          "required_right_margin_px": 16,
+          "recognized_words": 23,
+          "edge_boxes": [],
+          "pass": true
+        },
+        {
+          "box": [
+            24.82,
+            133.0,
+            370.36,
+            127.27
+          ],
+          "character_cell_px": 7.835,
+          "required_right_margin_px": 16,
+          "recognized_words": 70,
+          "edge_boxes": [],
+          "pass": true
+        }
+      ],
+      "pass": true
+    },
+    {
+      "image": "hero/camera-entry-a-420.png",
+      "kind": "420 px render",
+      "width": 420,
+      "height": 307,
+      "scope": "Sharp spotlight contents; live background is unchanged source context. Each neighbouring source strip is checked independently.",
+      "panels": [
+        {
+          "box": [
+            24.82,
+            108.18,
+            370.36,
+            110.73
+          ],
+          "character_cell_px": 8.053,
+          "required_right_margin_px": 17,
+          "recognized_words": 48,
+          "edge_boxes": [],
+          "pass": true
+        }
+      ],
+      "pass": true
+    },
+    {
+      "image": "hero/camera-entry-b-420.png",
+      "kind": "420 px render",
+      "width": 420,
+      "height": 307,
+      "scope": "Sharp spotlight contents; live background is unchanged source context. Each neighbouring source strip is checked independently.",
+      "panels": [
+        {
+          "box": [
+            24.82,
+            100.23,
+            370.36,
+            126.64
+          ],
+          "character_cell_px": 8.053,
+          "required_right_margin_px": 17,
+          "recognized_words": 46,
+          "edge_boxes": [],
+          "pass": true
+        }
+      ],
+      "pass": true
+    },
+    {
+      "image": "hero/champion-next-step-420.png",
+      "kind": "420 px render",
+      "width": 420,
+      "height": 307,
+      "scope": "Sharp spotlight contents; live background is unchanged source context. Each neighbouring source strip is checked independently.",
+      "panels": [
+        {
+          "box": [
+            24.82,
+            66.5,
+            370.36,
+            63.95
+          ],
+          "character_cell_px": 7.835,
+          "required_right_margin_px": 16,
+          "recognized_words": 24,
+          "edge_boxes": [],
+          "pass": true
+        },
+        {
+          "box": [
+            24.82,
+            133.0,
+            370.36,
+            127.27
+          ],
+          "character_cell_px": 7.835,
+          "required_right_margin_px": 16,
+          "recognized_words": 72,
+          "edge_boxes": [],
+          "pass": true
+        }
+      ],
+      "pass": true
+    },
+    {
+      "image": "hero/elimination-420.png",
+      "kind": "420 px render",
+      "width": 420,
+      "height": 307,
+      "scope": "Sharp spotlight contents; live background is unchanged source context. Each neighbouring source strip is checked independently.",
+      "panels": [
+        {
+          "box": [
+            24.82,
+            108.5,
+            370.36,
+            44.55
+          ],
+          "character_cell_px": 5.916,
+          "required_right_margin_px": 12,
+          "recognized_words": 42,
+          "edge_boxes": [],
+          "pass": true
+        },
+        {
+          "box": [
+            24.82,
+            155.59,
+            370.36,
+            63.0
+          ],
+          "character_cell_px": 7.942,
+          "required_right_margin_px": 16,
+          "recognized_words": 40,
+          "edge_boxes": [],
+          "pass": true
+        }
+      ],
+      "pass": true
+    },
+    {
+      "image": "hero/gif-champion-next-step-420.png",
+      "kind": "420 px render",
+      "width": 420,
+      "height": 307,
+      "scope": "Sharp spotlight contents; live background is unchanged source context. Each neighbouring source strip is checked independently.",
+      "panels": [
+        {
+          "box": [
+            24.82,
+            66.5,
+            370.36,
+            63.95
+          ],
+          "character_cell_px": 7.835,
+          "required_right_margin_px": 16,
+          "recognized_words": 25,
+          "edge_boxes": [],
+          "pass": true
+        },
+        {
+          "box": [
+            24.82,
+            133.0,
+            370.36,
+            127.27
+          ],
+          "character_cell_px": 7.835,
+          "required_right_margin_px": 16,
+          "recognized_words": 71,
+          "edge_boxes": [],
+          "pass": true
+        }
+      ],
+      "pass": true
+    },
+    {
+      "image": "hero/window-sources/champion-panel-0.png",
+      "kind": "source whole-line window",
+      "width": 740,
+      "height": 128,
+      "character_cell_px": 15.655,
+      "required_margin_px": 32,
+      "recognized_words": 22,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "hero/window-sources/champion-panel-1.png",
+      "kind": "source whole-line window",
+      "width": 740,
+      "height": 254,
+      "character_cell_px": 15.655,
+      "required_margin_px": 32,
+      "recognized_words": 47,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "hero/window-sources/elimination-panel-0.png",
+      "kind": "source whole-line window",
+      "width": 980,
+      "height": 118,
+      "character_cell_px": 15.655,
+      "required_margin_px": 32,
+      "recognized_words": 45,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "hero/window-sources/elimination-panel-1.png",
+      "kind": "source whole-line window",
+      "width": 730,
+      "height": 124,
+      "character_cell_px": 15.655,
+      "required_margin_px": 32,
+      "recognized_words": 30,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "hero/window-sources/entry-a-panel-0.png",
+      "kind": "source whole-line window",
+      "width": 720,
+      "height": 215,
+      "character_cell_px": 15.655,
+      "required_margin_px": 32,
+      "recognized_words": 50,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "hero/window-sources/entry-b-panel-0.png",
+      "kind": "source whole-line window",
+      "width": 720,
+      "height": 246,
+      "character_cell_px": 15.655,
+      "required_margin_px": 32,
+      "recognized_words": 50,
+      "edge_boxes": [],
+      "pass": true
+    }
+  ],
+  "failures": [],
+  "visual_review_required": true
+}

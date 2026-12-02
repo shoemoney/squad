@@ -17,11 +17,27 @@ if single_clip:
  clips=[single_clip]
 checks=[]; failures=[]
 def ocr(path): return word_boxes(path)
-def check(path,kind,source_cell=26*.6021):
+def check(path,kind,source_cell=26*.6021,panels=None):
  im=Image.open(path);w,h=im.size
  # DejaVu Sans Mono cell advance is 0.6021 × FontSize. The caption uses 32 too.
  cell=source_cell*w/1320;margin=math.ceil(2*cell)
  words=ocr(path); edge=[]
+ if panels:
+  factor=w/1320; panel_checks=[];card_bottom=max((p['box'][1]+p['box'][3])*factor for p in panels)+12*factor
+  for panel in panels:
+   x,y,pw,ph=[v*factor for v in panel['box']];pcell=panel['render_cell_px']*factor;pmargin=math.ceil(2*pcell);found=[];bad=[]
+   for word in words:
+    left,top,ww,hh=[int(word[k]) for k in ['left','top','width','height']]
+    if not (x<=left+ww/2<x+pw and y<=top+hh/2<y+ph):continue
+    found.append(word)
+    # Interior panel boundaries are not the outer card edge. Source strips
+    # independently require a clear bottom before scaling; check the card's
+    # bottom here, avoiding fractional-pixel OCR boxes at phone scale.
+    if x+pw-(left+ww)<pmargin or card_bottom-(top+hh)<2*factor:bad.append({'box':[left,top,ww,hh],'right_gap':round(x+pw-left-ww,2),'card_bottom_gap':round(card_bottom-top-hh,2)})
+   panel_checks.append({'box':[round(v,2) for v in [x,y,pw,ph]],'character_cell_px':round(pcell,3),'required_right_margin_px':pmargin,'recognized_words':len(found),'edge_boxes':bad,'pass':bool(found) and not bad})
+  passed=all(p['pass'] for p in panel_checks);checks.append({'image':str(path.relative_to(root)),'kind':kind,'width':w,'height':h,'scope':'Sharp spotlight contents; live background is unchanged source context. Each neighbouring source strip is checked independently.','panels':panel_checks,'pass':passed})
+  if not passed:failures.append(str(path.relative_to(root)))
+  return
  for word in words:
   right=int(word['left'])+int(word['width']);bottom=int(word['top'])+int(word['height'])
   if w-right<margin or h-bottom<(2 if kind=='source whole-line window' else margin):edge.append({'box':[int(word[k]) for k in ['left','top','width','height']],'right_gap':w-right,'bottom_gap':h-bottom})
@@ -38,10 +54,10 @@ for name in clips:
  timeline=json.loads((d/'timeline.json').read_text())
  for p in sorted((d/'frames').glob('*.png')):
   moment=p.stem.removeprefix('camera-'); cell=timeline['anchors'].get(moment,{}).get('render_cell_px',26*.6021)
-  check(p,'full-size key frame',cell)
+  check(p,'full-size key frame',cell,timeline['anchors'].get(moment,{}).get('spotlight_panels'))
  for p in sorted(d.glob('*-420.png')):
   moment=p.stem.removesuffix('-420').removeprefix('gif-').removeprefix('camera-');cell=timeline['anchors'].get(moment,{}).get('render_cell_px',26*.6021)
-  check(p,'420 px render',cell)
+  check(p,'420 px render',cell,timeline['anchors'].get(moment,{}).get('spotlight_panels'))
  for p in sorted((d/'window-sources').glob('*.png')):
   # Source-window check must run before any outer matte can conceal clipping.
   # check() scales cell by image width, so compensate for this unscaled crop.

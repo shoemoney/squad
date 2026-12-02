@@ -58,6 +58,7 @@ with tempfile.TemporaryDirectory(prefix='squad-evidence-') as tmp:
  for lineno,line in enumerate((media/(name+'.tape')).read_text().splitlines(),1):
   if line.startswith('Screenshot ') and '/steps/' in line:
    source=Path(line.split(' ',1)[1].strip('"')); target=Image.open(source).convert('RGB').resize((132,76))
+   if os.environ.get('REC_TIMELINE') and json.loads((out/'timeline.json').read_text())['anchors'][source.stem].get('omitted'): continue
    errors=[sum(ImageStat.Stat(ImageChops.difference(target,im)).mean) for im in thumbs]
    idx=min(range(len(errors)),key=errors.__getitem__)
    if os.environ.get('REC_TIMELINE'):

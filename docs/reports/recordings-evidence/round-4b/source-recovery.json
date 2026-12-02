@@ -1,0 +1,53 @@
+{
+  "method": "Recovered exact staged raw blobs retained in the local Git object database; matched SHA-256 against round-4 source-capture.json. No new takes.",
+  "captures": [
+    {
+      "clip": "themes",
+      "git_blob": "21488855bb7dcd61a6c8c5d99805f8a80db5732a",
+      "sha256": "44e9ecc03f67851b99460efc3b807715500fa6893151cb0477261081597416c0",
+      "bytes": 785603
+    },
+    {
+      "clip": "guided-start",
+      "git_blob": "0068bc6984436c116e2ef1c419b0f01af9541ae7",
+      "sha256": "b7ae3bb113f54fee198415b10b8b46cf4848984185c549af15ea60ad038e348d",
+      "bytes": 708561
+    },
+    {
+      "clip": "failure",
+      "git_blob": "998b1855e9113c860093d8b5a66e26cf17364586",
+      "sha256": "2a45eb73134a122c35aaef8f40748e6ed92820b03126eb0a6de0a08e71a57091",
+      "bytes": 400497
+    },
+    {
+      "clip": "expert",
+      "git_blob": "ebd26aa404a450b945d0143b41ea36cfe7ba4576",
+      "sha256": "9b41ab4947ca6f2983642dc9b48742682c94776f002c142b5f0687be7b495edd",
+      "bytes": 416219
+    },
+    {
+      "clip": "first-run",
+      "git_blob": "2c0887e36f0adff2d9bd6841cf15ec2396e0adb7",
+      "sha256": "94623db55069a97064ec30839d7c3429498871b99da3df055ef98edec2a8b3fd",
+      "bytes": 708123
+    },
+    {
+      "clip": "mcp",
+      "git_blob": "ad87bfcb01ecead71ef7be7e59edb0c705306b76",
+      "sha256": "8896b1c0c6272cccfd0896cef480c84967a122ccc1c9175359914fe4aa0f9dbe",
+      "bytes": 195212
+    },
+    {
+      "clip": "chain",
+      "git_blob": "d6b8891ec43cd8834275ca6ba13bd7204da13bb3",
+      "sha256": "69ce40ec4f038cc9840ecc5f5d9e345f25e361fad59f8f701fbdb885cd3ea9e5",
+      "bytes": 1539616
+    },
+    {
+      "clip": "hero",
+      "git_blob": "00e5278de913e5d9aaccfc4075b4a35302e27af1",
+      "sha256": "fbcec19b6ccec7d54c46dbcc35113c9880424672120950dbe5d3c7ac4e928995",
+      "bytes": 1579422
+    }
+  ]
+}
