@@ -132,10 +132,10 @@ impl App {
                 return;
             }
             if key.code == KeyCode::F(1) {
-                self.theme_manual = picker.previous_manual;
-                self.apply_theme_switch(picker.previous);
-                self.help = Some(crate::widgets::help::HelpState::new(
-                    crate::help::HelpContext::Commands,
+                self.theme_picker = Some(picker);
+                self.help = Some(crate::widgets::help::HelpState::from_app(
+                    self,
+                    crate::help::HelpContext::ThemePicker,
                 ));
             } else if key.code == KeyCode::Esc {
                 self.theme_manual = picker.previous_manual;
