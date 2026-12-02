@@ -406,3 +406,226 @@ pub const SAVED_FOLLOWUP_PREFIX: &str = "Saved follow-up: ";
 pub fn saved_followup_source(text: &str) -> Option<SavedFollowup> {
     serde_json::from_str(text.strip_prefix(SAVED_FOLLOWUP_PREFIX)?).ok()
 }
+
+/// Human projection of a saved admission. Model material stays in the committed body.
+#[derive(Clone, Debug)]
+pub struct FollowupDisplay {
+    pub message: String,
+    pub attachment: String,
+    pub rows: Vec<String>,
+}
+impl FollowupDisplay {
+    pub fn readable(&self) -> String {
+        format!(
+            "{}\n\n{}\n{}",
+            self.message,
+            self.attachment,
+            self.rows.join("\n")
+        )
+    }
+}
+pub fn room_title(name: Option<&str>, prompt: Option<&str>) -> String {
+    let prompt = prompt.filter(|s| !matches!(s.trim(), "(no prompt)" | "(prompt unavailable)"));
+    let name = name.filter(|s| !s.trim().is_empty());
+    let text = name.or(prompt).unwrap_or("");
+    let words = text
+        .split_whitespace()
+        .filter(|s| name.is_some() || !s.starts_with(['@', '$']));
+    let title = words
+        .take(if name.is_some_and(|s| !s.trim().is_empty()) {
+            usize::MAX
+        } else {
+            6
+        })
+        .collect::<Vec<_>>()
+        .join(" ");
+    let title: String = title.chars().filter(|c| !c.is_control()).take(64).collect();
+    if title.is_empty() {
+        "New room".into()
+    } else {
+        title
+    }
+}
+/// Resolve public fields, never serialize opaque stored data into a human message.
+pub fn followup_display(
+    input: &UserMessageInput,
+    events: &[CommittedEnvelope],
+) -> Option<FollowupDisplay> {
+    let source = saved_followup_source(input.text.as_str())?;
+    let content = resolve_saved_followup(&source, |id| {
+        events
+            .iter()
+            .find(|e| e.base.id == id)
+            .map(|e| e.content.clone())
+    });
+    let label = match source.mode {
+        FollowupMode::BlowItUp => "Blow it up",
+        FollowupMode::NegativeNancy => "Negative Nancy",
+        FollowupMode::Grill => "Grill",
+        FollowupMode::Forge => "Forge",
+        FollowupMode::Prd => "Write the PRD",
+        FollowupMode::Patch => "Patch the holes",
+        FollowupMode::Ask => "Ask the champion",
+        FollowupMode::TournamentRematch | FollowupMode::DebateRematch => "Rematch",
+        FollowupMode::RepeatOriginal => "Run it again",
+    };
+    let Ok(content) = content else {
+        return Some(FollowupDisplay {
+            message: format!("{label}: using saved material"),
+            attachment: "Saved material unavailable · choose another result or return to the room"
+                .into(),
+            rows: vec![],
+        });
+    };
+    let mut rows = Vec::new();
+    let mut surviving = 0;
+    for finding in &content.findings {
+        let Ok(row) = serde_json::from_str::<serde_json::Value>(finding) else {
+            continue;
+        };
+        let detail = &row["detail"];
+        let title = detail["title"].as_str().unwrap_or("Saved finding");
+        let severity = detail["severity"].as_str().unwrap_or("unrated");
+        let status = row["status"].as_str().unwrap_or("surviving");
+        surviving += usize::from(status == "surviving");
+        let mut authors = std::collections::BTreeSet::new();
+        if let Some(occurrences) = detail["occurrences"].as_array() {
+            for o in occurrences {
+                if let Some(n) = o["member"].as_str() {
+                    authors.insert(n.to_owned());
+                }
+            }
+        }
+        // Attack reports keep source-vector provenance in their case material.
+        if let Some(ids) = detail["sourceVectorIds"].as_array() {
+            for e in events {
+                if let EnvelopePayload::ContestArtifact(a) = &e.content
+                    && let Some(body) = &a.body
+                    && let Some(provenance) = body.get("provenance").and_then(|v| v.as_array())
+                {
+                    for entry in provenance {
+                        if ids.contains(&entry["vectorId"])
+                            && let Some(n) = entry["attacker"].as_str()
+                        {
+                            authors.insert(n.to_owned());
+                        }
+                    }
+                }
+            }
+        }
+        let raised = if authors.is_empty() {
+            "attack reviewers".into()
+        } else {
+            authors.into_iter().collect::<Vec<_>>().join(", ")
+        };
+        rows.push(format!(
+            "- {title} · {severity} · raised by {raised} · {status}"
+        ));
+    }
+    let count = rows.len();
+    let message = if source.mode == FollowupMode::Patch {
+        format!(
+            "{label}: fixing {surviving} surviving {} from {}",
+            if surviving == 1 {
+                "finding"
+            } else {
+                "findings"
+            },
+            if content.findings.iter().any(|s| s.contains("occurrences")) {
+                "Negative Nancy"
+            } else {
+                "Blow it up"
+            }
+        )
+    } else {
+        format!("{label}: using the saved plan and original question")
+    };
+    let attachment = if count > 0 {
+        format!(
+            "{count} {} · Enter or F7 to view",
+            if count == 1 { "finding" } else { "findings" }
+        )
+    } else {
+        "Saved plan · Enter or F7 to view".into()
+    };
+    {
+        rows.push(format!(
+            "Original question: {}",
+            readable_material(&content.question)
+        ));
+        rows.push(format!("Saved plan:\n{}", readable_material(&content.plan)));
+        if !content.final_entries.is_empty() {
+            for (i, entry) in content.final_entries.iter().enumerate() {
+                rows.push(format!(
+                    "Final entry {}:\n{}",
+                    i + 1,
+                    readable_material(entry)
+                ));
+            }
+        }
+    }
+    Some(FollowupDisplay {
+        message,
+        attachment,
+        rows,
+    })
+}
+
+/// Public report fields for attachments; unknown JSON is kept in full evidence only.
+pub fn readable_material(text: &str) -> String {
+    fn visit(v: &serde_json::Value, out: &mut Vec<String>) {
+        match v {
+            serde_json::Value::Array(a) => {
+                for v in a {
+                    visit(v, out);
+                }
+            }
+            serde_json::Value::Object(o) => {
+                for (key, v) in o {
+                    if matches!(
+                        key.as_str(),
+                        "title"
+                            | "severity"
+                            | "body"
+                            | "markdown"
+                            | "finalPlan"
+                            | "revisedPlan"
+                            | "summary"
+                            | "text"
+                            | "evidence"
+                            | "mitigation"
+                            | "recommendation"
+                    ) {
+                        if let Some(s) = v.as_str() {
+                            out.push(s.to_owned());
+                        }
+                    } else if matches!(
+                        key.as_str(),
+                        "findings"
+                            | "finding"
+                            | "reasons"
+                            | "finished"
+                            | "items"
+                            | "answers"
+                            | "results"
+                            | "revision"
+                    ) {
+                        visit(v, out);
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    if let Ok(value) = serde_json::from_str::<serde_json::Value>(text) {
+        let mut rows = Vec::new();
+        visit(&value, &mut rows);
+        if rows.is_empty() {
+            "Saved structured report; full record available in the evidence export.".into()
+        } else {
+            rows.join("\n")
+        }
+    } else {
+        text.to_owned()
+    }
+}

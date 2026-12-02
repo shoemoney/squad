@@ -1,0 +1,24 @@
+ SQUAD / Design a reliable job queue for                                                          
+Free · paid requests disabled · request limits apply                                              
+alice            ┏ Esc / q close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+ready            ┃   Patch the holes: fixing 1 surviving finding from Blow it up                 ┃
+bob              ┃   • Queue drops work · high · raised by alice · surviving                     ┃
+ready            ┃   Original question: Design a reliable job queue for overnight imports        ┃
+                 ┃   Saved plan:                                                                 ┃
+                 ┃   Use a bounded queue                                                         ┃
+                 ┃   Session: 01a23598-e4c8-710b-afbb-7cc4529ab99b                               ┃
+                 ┃   Esc: return to room · Ctrl+C: exit                                          ┃
+                 ┃                                                                               ┃
+                 ┃                                                                               ┃
+                 ┃                                                                               ┃
+                 ┃                                                                               ┃
+                 ┃                                                                               ┃
+                 ┃                                                                               ┃
+                 ┃                                                                               ┃
+                 ┃                                                                               ┃
+                 ┃                                                                               ┃
+                 ┃                                                                               ┃
+                 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+─ Input · To squad ───────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help                                                                 
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands                        
