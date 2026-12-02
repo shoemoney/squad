@@ -1,0 +1,73 @@
+{
+  "plan": {
+    "zooms": [
+      {
+        "moment": "participants",
+        "box": [
+          60,
+          223,
+          760,
+          31
+        ],
+        "seconds": 2.5,
+        "panels": [
+          [
+            30,
+            65,
+            850,
+            68
+          ],
+          [
+            60,
+            132,
+            920,
+            92
+          ],
+          [
+            60,
+            223,
+            770,
+            31
+          ],
+          [
+            60,
+            254,
+            1180,
+            62
+          ],
+          [
+            30,
+            765,
+            1280,
+            100
+          ]
+        ],
+        "primary_panel": 2
+      },
+      {
+        "moment": "first-result",
+        "box": [
+          30,
+          284,
+          700,
+          307
+        ],
+        "seconds": 5,
+        "hold_end": true
+      }
+    ],
+    "cuts": [
+      [
+        "wait-start",
+        "wait-end"
+      ]
+    ],
+    "style": "spotlight",
+    "width_fraction": 0.9,
+    "min_height_fraction": 0.4
+  },
+  "camera": "b67285a6939a8efae3d5bc782e89ed157976e763b26fb833b839d0333740b6a0",
+  "evidence": "222d756919831e3ef905d148e6b35b3039d53966563893495d3d2432db9a4324",
+  "scan": "e686daf7532433564707e07f4edfe78eabe81f41c3fb4b107fae242ece74985d",
+  "tape": "e1fdec942098e32044b78add8ecb203752456df8c3bfb067c179f3f63cd8f34f"
+}
