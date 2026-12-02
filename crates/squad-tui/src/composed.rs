@@ -44,6 +44,7 @@ fn judge_name(session: &Session, slug: &str) -> String {
 pub struct Composed {
     pub transcript: TranscriptView,
     pub outcome_bar: Vec<String>,
+    pub completion_footer: bool,
     outcome_width: Option<u16>,
     outcome_dirty: bool,
     dismissed_outcome: Option<(ContestId, u64)>,
@@ -1154,7 +1155,9 @@ impl Composed {
                             if view.champion.is_some() {
                                 lines.push(format!(
                                     "Champion's final answer: {}",
-                                    view.champion_answer().unwrap_or("Did not answer")
+                                    crate::markdown::plain_summary(
+                                        view.champion_answer().unwrap_or("Did not answer")
+                                    )
                                 ));
                             }
                         }
@@ -1175,7 +1178,9 @@ impl Composed {
                             lines.push(format!("Champion: @{champion}"));
                             lines.push(format!(
                                 "Champion's final answer: {}",
-                                view.champion_answer().unwrap_or("Did not answer")
+                                crate::markdown::plain_summary(
+                                    view.champion_answer().unwrap_or("Did not answer")
+                                )
                             ));
                         }
                         if !view.placements.is_empty() {
@@ -1214,6 +1219,21 @@ impl Composed {
                         lines.push(summary);
                     }
                 }
+                if self.completion_footer
+                    && !expanded
+                    && widgets::contest_status::outcome(state)
+                        == widgets::contest_status::RunOutcome::Complete
+                {
+                    for line in &mut lines {
+                        *line = line
+                            .lines()
+                            .filter(|row| {
+                                !row.starts_with("Next:") && *row != "Save the result: /save"
+                            })
+                            .collect::<Vec<_>>()
+                            .join("\n");
+                    }
+                }
                 let key = identity(id);
                 models.retain(|model| model.id != key);
                 self.graphics.remove(&key);
@@ -1238,7 +1258,13 @@ impl Composed {
                         .collect();
                 }
                 let action = widgets::contest_status::action_row(session, state);
-                lines.push(action.clone());
+                let show_action = expanded
+                    || !self.completion_footer
+                    || widgets::contest_status::outcome(state)
+                        != widgets::contest_status::RunOutcome::Complete;
+                if show_action {
+                    lines.push(action.clone());
+                }
                 let mut model = TranscriptMessage::new(key, title, lines.join("\n"));
                 model.presentation.report_revision = self.terminal_exports as u64;
                 if !styled_report.is_empty()
@@ -1250,7 +1276,7 @@ impl Composed {
                 {
                     let mut styled: Vec<Line<'static>> = lines
                         .iter()
-                        .take(lines.len().saturating_sub(1))
+                        .take(lines.len().saturating_sub(usize::from(show_action)))
                         .flat_map(|text| {
                             crate::markdown::rendered_lines(text, usize::from(body_width))
                         })
@@ -1258,11 +1284,17 @@ impl Composed {
                     if expanded {
                         styled.extend(styled_report);
                     } else {
-                        styled.extend(widgets::contest_status::compact_styled_report(
+                        let compact = widgets::contest_status::compact_styled_report_for_width(
                             &styled_report,
-                        ));
+                            usize::from(body_width),
+                        );
+                        styled.extend(compact.into_iter().filter(|line| {
+                            show_action || !line.to_string().trim_start().starts_with("Next:")
+                        }));
                     }
-                    styled.push(Line::from(format!("  {action}")));
+                    if show_action {
+                        styled.push(Line::from(format!("  {action}")));
+                    }
                     let height = styled
                         .iter()
                         .map(|line| line.width().div_ceil(usize::from(body_width.max(1))) * 2 + 1)

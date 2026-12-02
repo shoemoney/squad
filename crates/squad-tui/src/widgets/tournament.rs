@@ -109,7 +109,11 @@ impl TournamentView {
         self.rounds
             .iter()
             .filter_map(|r| r.peer_summary.as_deref())
-            .filter_map(|s| s.split_once("Missing votes: ").map(|(_, missing)| missing))
+            .filter_map(|s| {
+                s.split_once("Missing votes: ")
+                    .map(|(_, missing)| missing.trim().trim_matches('.').trim())
+            })
+            .filter(|s| !s.is_empty())
             .collect::<Vec<_>>()
             .join(" ")
     }

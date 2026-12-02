@@ -50,6 +50,10 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         app.input.desired_height(area.width, area.height)
     };
     let mut geometry = layout::with_input_rows(area, input_rows);
+    if app.theme_picker.is_some() {
+        let panel = (area.width / 3).max(24).min(area.width);
+        geometry.transcript.width = geometry.transcript.width.saturating_sub(panel);
+    }
     app.input_area = geometry.input;
     let theme = app.theme.clone();
     if geometry.viewport == layout::Viewport::TooSmall {
@@ -132,6 +136,15 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             format!("{} · {}", app.search.status(), app.search.hint()),
         );
     }
+    let complete_room = app
+        .session
+        .latest_lifecycle()
+        .is_some_and(|l| l.status == crate::session::LifecycleStatus::Complete)
+        && app.guided.screen.is_none()
+        && app.now_what.menu.is_none();
+    if complete_room {
+        notices.retain(|s| !s.starts_with("Expert mode on"));
+    }
     app.status_notices.clone_from(&notices);
     let exceptional = notices.first().map(|text| {
         let mut suffix = if notices.len() > 1 {
@@ -154,7 +167,11 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         } else {
             text.clone()
         };
-        compact_notice(&summary, area.width, &suffix)
+        compact_notice(
+            &summary,
+            area.width,
+            if complete_room { "" } else { &suffix },
+        )
     });
     let notice = primary.into_iter().chain(exceptional).collect::<Vec<_>>();
     let rows = notice.len() as u16;
@@ -177,11 +194,25 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     } else {
         None
     };
-    app.composed.set_outcome_width(area.width);
+    app.composed
+        .set_outcome_width(if app.theme_picker.is_some() {
+            area.width
+                .saturating_sub((area.width / 3).max(24).min(area.width))
+        } else {
+            area.width
+        });
+    if app.composed.completion_footer != complete_room {
+        app.composed.completion_footer = complete_room;
+        app.composed.invalidate_theme();
+    }
     app.composed.session_id = app.session_id.clone();
     app.composed
         .prepare(&app.session, geometry.transcript.width, &theme.palette);
-    let outcome_rows = app.composed.outcome_bar.len().min(2) as u16;
+    let outcome_rows = app
+        .composed
+        .outcome_bar
+        .len()
+        .min(if complete_room { 1 } else { 2 }) as u16;
     geometry.transcript.height = geometry.transcript.height.saturating_sub(outcome_rows);
     geometry.participants.height = geometry.participants.height.saturating_sub(outcome_rows);
     geometry.divider.height = geometry.divider.height.saturating_sub(outcome_rows);
@@ -223,6 +254,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         app.composed
             .outcome_bar
             .iter()
+            .take(usize::from(outcome_rows))
             .enumerate()
             .map(|(row, text)| {
                 Line::styled(
@@ -670,7 +702,14 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     } else {
         format!("{prefix}{footer}")
     };
-    Paragraph::new(footer)
+    let footer = if app.theme_picker.is_some() {
+        String::new()
+    } else if complete_room {
+        "/save · /export · F7 details · Esc dismiss · Ctrl+G guidance · Ctrl+C quit".to_owned()
+    } else {
+        footer
+    };
+    Paragraph::new(footer.trim_end_matches([' ', '·']))
         .style(theme.quiet_chrome())
         .render(geometry.help, frame.buffer_mut());
     if app.participant_details
@@ -933,7 +972,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         if app.now_what.reading {
             Clear.render(area, frame.buffer_mut());
             if let Some(saved) = app.now_what.result.as_ref().and_then(|r| r.saved.as_ref()) {
-                Paragraph::new(crate::startup::result_header(
+                Paragraph::new(crate::startup::path_line(
                     &saved.path,
                     usize::from(area.width),
                 ))
@@ -1377,7 +1416,7 @@ fn compact_notice(text: &str, width: u16, suffix: &str) -> String {
     if head.len() < flat.len() {
         head.push('…');
     }
-    format!("{head}{suffix}")
+    format!("{}{suffix}", head.trim_end_matches([' ', '·']))
 }
 
 #[cfg(test)]

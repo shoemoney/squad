@@ -180,13 +180,15 @@ completion or cancellation. The older durable room/run tools share the configure
 and its history; task isolation does not make those room tools private to a client.
 
 Include `"_meta":{"progressToken":"review-1"}` in `tools/call` parameters.
-Notifications describe round/phase start and finish, member completion, and provider
+Notifications describe stage start and finish, member completion, and provider
 rate-limit waits with seconds from the core status notices. For example:
 
 ```json
-{"method":"notifications/progress","params":{"progressToken":"review-1","progress":1,"message":"Round started: Round 1 / ATTACKING. Cancel with notifications/cancelled or tasks/cancel."}}
+{"method":"notifications/progress","params":{"progressToken":"review-1","progress":1,"message":"Stage started: Attack 1 of 2. Cancel with notifications/cancelled or tasks/cancel."}}
 {"method":"notifications/progress","params":{"progressToken":"review-1","progress":2,"message":"Member answered: member0"}}
 ```
+
+For Nancy, `rounds: 2` produces Attack 1 of 2 and Attack 2 of 2, one Revision stage, then the two attacks after revision with the same bounded numbering. Internal stage ordinals are never presented as additional rounds. The numeric MCP `progress` field counts notifications, not rounds.
 
 Send `notifications/cancelled` with the request ID, or `tasks/cancel` with the task ID.
 Cancellation stops the specific core contest and releases unstarted reservations;

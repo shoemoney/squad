@@ -14,6 +14,8 @@ Squad started as a room where models debate. In 0.8.0 it helps you finish a plan
 
 ### Added and changed
 
+- Hide internal cache roots in result locators, avoid repeated PRD overviews, distinguish free scan consent from paid estimates, and reflow live theme previews with concise result summaries and consolidated completion hints.
+
 - Show committed tournament judging results, scope footer actors and clocks to current work, restore settled Patch recovery menus on resume, and keep retry hints executable. Retire waiting rows when debates, replays and votes end.
 - Quote saved follow-ups with the admission planner's likely and maximum costs; price Blow it up members individually, offer a computed affordable roster, and allow an explicit limit increase for today.
 - Fail over single-member chain steps to session-ranked room models after provider failures, retain failure events, skip recent failures, and keep paid replacements within the original quote and daily limit.

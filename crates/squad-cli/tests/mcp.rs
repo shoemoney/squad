@@ -1470,7 +1470,7 @@ async fn modes_stdio_nancy_progress_report_chain_and_refusals() {
         session.progress.iter().any(|p| p["params"]["message"]
             .as_str()
             .unwrap()
-            .contains("Round started")),
+            .contains("Stage started")),
         "{:?}",
         session.progress
     );

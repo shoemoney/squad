@@ -681,10 +681,17 @@ fn compact_report_hides_diagnostics_but_preserves_answer() {
         unicode_width::UnicodeWidthStr::width(display.as_str()) <= 60,
         "{display}"
     );
-    assert!(display.ends_with("queue-prd.md"), "{display}");
+    assert!(
+        display.contains("queue-prd.md") && !display.contains("/tmp/"),
+        "{display}"
+    );
     assert!(!display.contains(stable_id), "{display}");
     let shown = squad_tui::widgets::contest_status::compact_report_for_width(&path, 52);
-    assert!(shown.starts_with("PRD saved to /tmp/") && shown.ends_with(".md"));
+    assert!(shown.starts_with("PRD saved to ") && shown.ends_with(".md"));
+    assert!(
+        !shown.contains("/tmp/"),
+        "display locators hide temporary roots"
+    );
     assert!(shown.contains('…') && shown.lines().count() == 1);
     assert!(unicode_width::UnicodeWidthStr::width(shown.as_str()) <= 52);
     assert_ne!(shown, path, "long locators are shortened in the middle");
@@ -847,10 +854,10 @@ async fn outcome_bar_survives_scroll_and_notice_at_80x24() {
             .map(|c| c.symbol())
             .collect::<String>()
     };
-    assert!(row(18).contains("rank · Complete"));
-    assert!(row(19).contains("/save · /export rank"));
+    assert!(row(19).contains("rank · Complete"));
+    assert!(row(23).contains("/save · /export") && row(23).contains("F7 details"));
     assert!(row(20).contains("Saved report"));
-    assert!(row(23).contains("F1 help"));
+    assert!(row(22).contains("F1 help"));
 }
 
 #[tokio::test]
@@ -874,14 +881,8 @@ async fn outcome_bar_has_one_bold_headline_and_an_action_row_at_normal_weight() 
             .filter(|x| buffer[(*x, y)].symbol() != " ")
             .all(|x| buffer[(x, y)].modifier.contains(Modifier::BOLD))
     };
-    let accent = buffer[(1, 18)].fg;
-    assert!(bold(18), "the headline row is the one bold element");
-    assert!(!bold(19), "its action row is not bold too");
-    assert_eq!(
-        buffer[(1, 19)].fg,
-        accent,
-        "one accent colour across both rows"
-    );
+    assert!(bold(19), "the headline row is the one bold element");
+    assert!(!bold(23), "the single completion footer is not bold too");
     let hint_row = 20;
     assert!(
         !(0..80).any(|x| buffer[(x, hint_row)].modifier.contains(Modifier::BOLD)),
