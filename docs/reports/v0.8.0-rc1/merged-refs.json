@@ -237,5 +237,19 @@
       "Allow explicit canonical/spelled root aliases with both safety checks; reject credential aliases",
       "Control only backend size in ANSI fixture; preserve exact byte and flush assertions"
     ]
+  },
+  {
+    "branch": "fix/v0.8.0-polish-g",
+    "fetched_head": "31c237d7",
+    "merge_commit": "319e55198496c5a5ffa1569270b376fbe48118d8",
+    "included": true,
+    "conflicts": [],
+    "focused": {
+      "passed": 539,
+      "failed": 0,
+      "ignored": 1
+    },
+    "snapshots": "Two Nancy snapshots regenerated after inspecting the diff; no hand merge",
+    "proof": "Local full gate9b8015b5 plus focused post-G checks; CI supplies complete post-G proof as explicitly requested"
   }
 ]

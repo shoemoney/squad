@@ -96,5 +96,10 @@
     "branch": "fix/v0.8.0-chain-d",
     "included_head": "17ef93ae941ec4499d03f66ac9d05f6b012bfd69",
     "included": true
+  },
+  {
+    "branch": "fix/v0.8.0-polish-g",
+    "included_head": "31c237d7e7587203e256da0a26477846eb24cb5e",
+    "included": true
   }
 ]

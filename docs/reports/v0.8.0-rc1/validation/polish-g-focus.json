@@ -1,0 +1,149 @@
+{
+  "targets": {
+    "Running unittests src/lib.rs [squad_cli]": {
+      "log": "polish-g-focus.log",
+      "passed": 69,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/onramp.rs": {
+      "log": "polish-g-focus.log",
+      "passed": 44,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/pty.rs": {
+      "log": "polish-g-focus.log",
+      "passed": 33,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/save_artifacts.rs": {
+      "log": "polish-g-focus.log",
+      "passed": 21,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running unittests src/lib.rs [squad_core]": {
+      "log": "polish-g-focus.log",
+      "passed": 55,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/bass_ackwards_prd_export.rs": {
+      "log": "polish-g-focus.log",
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/blow_it_up_export.rs": {
+      "log": "polish-g-focus.log",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running unittests src/lib.rs [squad_protocol]": {
+      "log": "polish-g-focus.log",
+      "passed": 72,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/saved_followups.rs": {
+      "log": "polish-g-focus.log",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running unittests src/lib.rs [squad_tui]": {
+      "log": "polish-g-focus.log",
+      "passed": 32,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/blow_it_up_view.rs": {
+      "log": "polish-g-focus.log",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/frame_scheduling.rs": {
+      "log": "polish-g-focus.log",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 1
+    },
+    "Running tests/help_coverage.rs": {
+      "log": "polish-g-focus.log",
+      "passed": 46,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/negative_nancy_view.rs": {
+      "log": "polish-g-nancy-regenerated.log",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/now_what.rs": {
+      "log": "polish-g-focus.log",
+      "passed": 39,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/palette_safety.rs": {
+      "log": "polish-g-focus.log",
+      "passed": 14,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/plan_chains.rs": {
+      "log": "polish-g-focus.log",
+      "passed": 13,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/polish_d.rs": {
+      "log": "polish-g-focus.log",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/polish_e.rs": {
+      "log": "polish-g-focus.log",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/polish_g.rs": {
+      "log": "polish-g-focus.log",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/terminal_states.rs": {
+      "log": "polish-g-focus.log",
+      "passed": 30,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/ui_composed.rs": {
+      "log": "polish-g-focus.log",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/ux_r4_outcomes.rs": {
+      "log": "polish-g-focus.log",
+      "passed": 19,
+      "failed": 0,
+      "ignored": 0
+    }
+  },
+  "totals": {
+    "passed": 539,
+    "failed": 0,
+    "ignored": 1
+  },
+  "clippy": "polish-g-clippy.log / exit0",
+  "snapshot_review": "Both Nancy sizes inspected: Markdown headings/bullets rendered, blank lines collapsed, facts and controls retained"
+}
