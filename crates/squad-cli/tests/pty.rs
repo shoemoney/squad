@@ -934,6 +934,12 @@ async fn no_color_renders_without_colour_and_colour_is_the_default() {
     plain.send(b"@all hello\r");
     plain.wait_for("both replies", |s| s.matches("fixture answer").count() >= 2);
     assert!(!any_colour(&plain), "NO_COLOR draws no colour");
+    plain.wait_for("both replies settled before idle quit", |s| {
+        let statuses = work_statuses(root.path());
+        statuses.len() == 2
+            && statuses.iter().all(|(_, state)| state == "completed")
+            && s.contains("Ctrl+C quit")
+    });
     plain.send(b"\x03");
     assert_eq!(plain.wait_exit().exit_code(), 0);
     assert_restored(&plain);
