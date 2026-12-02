@@ -138,6 +138,19 @@ pub struct App {
 }
 impl App {
     fn add_recovery_help(&self, help: &mut crate::widgets::help::HelpState) {
+        if let Some(menu) = &self.now_what.menu {
+            let keys = menu
+                .options
+                .iter()
+                .enumerate()
+                .map(|(i, option)| format!("{} [{}] {}", i + 1, option.key, option.label))
+                .collect::<Vec<_>>()
+                .join("\n");
+            help.notice = Some(format!(
+                "{}\nTab expands or folds More actions. All offered keys work directly:\n{keys}",
+                help.notice.take().unwrap_or_default()
+            ));
+        }
         if let Some(dead_end) = crate::help::dead_end(self)
             && matches!(
                 dead_end,
@@ -692,8 +705,12 @@ impl App {
                             ""
                         }
                     );
-                    menu.options[0].label = "Continue to admission".into();
-                    menu.options[0].compact_label = Some("Continue to admission".into());
+                    menu.options[0].label = if estimate.reserved_usd == 0.0 {
+                        "Continue to admission · free".into()
+                    } else {
+                        "Continue to admission · Enter starts paid work".into()
+                    };
+                    menu.options[0].compact_label = Some(menu.options[0].label.clone());
                     menu.options[0].price = Some(if estimate.reserved_usd == 0.0 {
                         "free".into()
                     } else {
@@ -703,7 +720,7 @@ impl App {
                         )
                     });
                     menu.unavailable.remove(&0);
-                    menu.hint = "Enter: continue to admission · q/Esc: back to the result · Ctrl+C: cancel / quit".into();
+                    menu.hint = "Enter continue · q/Esc Back · F1 help · Ctrl+C exit".into();
                 }
             }
             RequestResult::Internal(InternalResult::Text { text }) => {

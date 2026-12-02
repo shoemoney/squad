@@ -8,20 +8,11 @@ Saved to shoe-marketplace-plan.md
 Now what?                                                                                                                                   
 Suggested path: Recover → Review result → Write the PRD                                                                                     
                                                                                                                                             
-Keep going                                                                                                                                  
+> 6. [r] ↻  Retry with Member0, Member1, Member2, Member3 · quote at start                                                                  
   1. [b] 💣  Blow it up · quote at start                                                                                                     
   2. [n] !  Negative Nancy · quote at start                                                                                                 
-  3. [p] ✎  Patch the holes · unavailable                                                                                                   
-  4. [g] ♨  Grill the plan · quote at start                                                                                                 
-  5. [f] ⚒  Forge it · quote at start                                                                                                       
-> 6. [r] ↻  Retry with Member0, Member1, Member2, Member3 · quote at start                                                                  
-  7. [m] ⚙  Change models                                                                                                                   
-  8. [a] ?  Ask the champion · quote at start                                                                                               
-                                                                                                                                            
-Finish                                                                                                                                      
-  9. [w] ▤  Write the PRD (build spec) · quote at start                                                                                     
-     [v] ▤  Read the result · free                                                                                                          
      [q] →  Back to the room · free                                                                                                         
+  More actions · Enter expands · Tab folds                                                                                                  
                                                                                                                                             
     Run the admitted material with the current room members                                                                                 
                                                                                                                                             
@@ -42,5 +33,14 @@ Finish
                                                                                                                                             
                                                                                                                                             
                                                                                                                                             
-↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit                                                              
-F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+                                                                                                                                            
+                                                                                                                                            
+                                                                                                                                            
+                                                                                                                                            
+                                                                                                                                            
+                                                                                                                                            
+                                                                                                                                            
+                                                                                                                                            
+                                                                                                                                            
+                                                                                                                                            
+↓ Enter · Tab more · [q]/Esc · Ctrl+C quit · F1 · $/@ normal prompt; result kept

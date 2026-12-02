@@ -15,6 +15,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Fold result and failure actions behind More actions, preview guided choices, disclose paid continuation on the selected row, and keep retry notices clear of replacement progress.
+
 - Keep plain/quiet JSON behavior consistent, retain typed partial results in exit codes, and report plan destination errors as storage failures with the completed PRD retained.
 
 - Explain the standalone separator line in guided Negotiate input.

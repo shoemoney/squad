@@ -117,7 +117,7 @@ pub static GuidedOffer: HelpTopic = HelpTopic {
 pub static ResultMenu: HelpTopic = HelpTopic {
     id: "result-menu",
     title: "Choose the next step",
-    summary: "The contest has ended. Review its result and choose an offered follow-up, save recovery when offered, or the labelled leave option. Arrows move the preselected option; Enter chooses it. Unavailable options explain why and how to repair them. Esc goes back.",
+    summary: "The contest has ended. More actions expands in place with Enter; Tab expands or folds it. Hidden action keys still work directly and are listed below. Review its result and choose an offered follow-up, save recovery when offered, or the labelled leave option. Arrows move the preselected option; Enter chooses it. Unavailable options explain why and how to repair them. Esc goes back.",
     keys: &[
         bindings::hint(Action::Up),
         bindings::hint(Action::Down),

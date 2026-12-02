@@ -97,12 +97,6 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         .session
         .last_error
         .clone()
-        .or_else(|| {
-            app.session
-                .phase_notice
-                .as_ref()
-                .map(|(_, text)| text.clone())
-        })
         .or_else(|| app.notice.clone());
     if app.guided.screen.is_none()
         && let Some(state) = crate::help::dead_end(app)
@@ -152,7 +146,19 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     }
     let primary = app
         .session
-        .provider_wait_hint(squad_protocol::DateTime::from(std::time::SystemTime::now()))
+        .phase_notice
+        .as_ref()
+        .map(|(_, text)| text.clone())
+        .or_else(|| {
+            app.session
+                .provider_wait_hint(squad_protocol::DateTime::from(std::time::SystemTime::now()))
+        })
+        .or_else(|| {
+            app.session
+                .phase_notice
+                .as_ref()
+                .map(|(_, text)| text.clone())
+        })
         .or_else(|| {
             app.awaiting_ack.then(|| {
                 app.working

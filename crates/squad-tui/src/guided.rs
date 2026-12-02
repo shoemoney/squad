@@ -550,7 +550,13 @@ fn mode_label(mode: &str) -> String {
         "$bass_ackwards_prd" => "Write the PRD (build spec)".into(),
         "$negative_nancy" => "Negative Nancy".into(),
         "$blow_it_up" => "Blow it up".into(),
-        _ => mode.trim_start_matches('$').replace('_', " "),
+        _ => {
+            let mut label = mode.trim_start_matches('$').replace('_', " ");
+            if let Some(first) = label.get_mut(..1) {
+                first.make_ascii_uppercase();
+            }
+            label
+        }
     }
 }
 pub(crate) fn input_hint(mode: &str) -> &'static str {
@@ -586,14 +592,41 @@ pub fn render(app: &App, area: Rect, buf: &mut Buffer) {
                             unreachable!()
                         };
                         let inventory = modes(*door);
-                        option.price = Some(crate::now_what::mode_price_preview(
-                            app,
-                            inventory[option.action].0,
-                            app.input.text().len(),
-                        ));
+                        let mode = inventory[option.action].0;
+                        option.description = format!(
+                            "{}\nYou provide: {}\nYou get: a saved result to read and continue.\nCost: {}.",
+                            option.description,
+                            input_hint(mode),
+                            if app.free_room() {
+                                "free with free models"
+                            } else {
+                                "priced when you start"
+                            }
+                        );
                     }
                 }
             }
+            if *screen == Screen::Start {
+                for option in &mut menu.options {
+                    option.description.push_str(match option.key {
+                        'p' => "\nYou provide: a goal or question, then choose models.\nYou get: a plan you can test, improve and save as a PRD.",
+                        'b' => "\nYou provide: an existing plan, spec or failure, then choose models.\nYou get: findings and a result you can read, repair and save.",
+                        _ => "\nYou provide: a message and the models to answer it.\nYou get: replies in the room.",
+                    });
+                    option.description.push_str(if app.free_room() {
+                        "\nCost: free with free models."
+                    } else {
+                        "\nCost: priced when you start."
+                    });
+                }
+            }
+            let area = Rect::new(
+                area.x,
+                area.y,
+                area.width,
+                area.height
+                    .min(menu.content_height(area.width.saturating_sub(2)) + 2),
+            );
             Clear.render(area, buf);
             let panel = app.theme.panel_focused("Start here");
             let inner = panel.inner(area);
@@ -680,7 +713,7 @@ fn mode_key(index: usize) -> char {
 }
 fn decision_menu(screen: &Screen) -> Option<crate::widgets::menu::Menu<usize>> {
     use crate::widgets::menu::{Menu, OptionRow};
-    let (title, rows, exit, hint) = match screen {
+    let (title, rows, exit, _hint) = match screen {
         Screen::Start => (
             "What are you here to do?".to_owned(),
             vec![
@@ -774,6 +807,15 @@ fn decision_menu(screen: &Screen) -> Option<crate::widgets::menu::Menu<usize>> {
             .collect(),
         exit,
     );
-    menu.hint = format!("{hint}\n{}", bindings::guided_prompt_hint(false));
+    menu.hint = match screen {
+        Screen::Start => {
+            "↓ Enter · Esc chat · q quit · F1/? help · Ctrl+G: expert/guided · Ctrl+C quit"
+        }
+        Screen::Modes(_) => {
+            "↓ Enter · 0/[q] Back · $/@ normal prompt · F1/? help · Ctrl+G: expert/guided"
+        }
+        _ => "↓ Enter · Esc back · F1/? help · Ctrl+G: expert/guided · Ctrl+C quit",
+    }
+    .into();
     Some(menu)
 }

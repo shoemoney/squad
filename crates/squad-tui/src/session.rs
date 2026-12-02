@@ -668,6 +668,12 @@ impl Session {
     /// Register every request, including local save/export jobs, before its result.
     /// Recovery only retires request errors from the same request kind.
     pub fn begin_request(&mut self, request: &Request) {
+        if matches!(
+            request,
+            Request::Retry { .. } | Request::FollowupStart { .. }
+        ) {
+            self.dismiss_error();
+        }
         self.current_kind = Some(std::mem::discriminant(request));
         if let Request::Retry {
             request_id,
@@ -716,7 +722,26 @@ impl Session {
                         _ => format!("PRD step {}", step.ordinal),
                     }
                 } else {
-                    crate::widgets::contest_status::step_label(step)
+                    let failed = step
+                        .assignments
+                        .iter()
+                        .filter(|a| {
+                            a.work_id.is_some_and(|id| {
+                                Some(id) == error.work_id
+                                    || self
+                                        .work_states
+                                        .get(&id)
+                                        .is_some_and(|(_, w)| w.status == WorkStatus::Failed)
+                            })
+                        })
+                        .count();
+                    format!(
+                        "Step {} · {} · {}/{} assignments",
+                        step.ordinal,
+                        crate::widgets::contest_status::move_label(&step.move_name),
+                        failed,
+                        step.assignments.len()
+                    )
                 }
             })
             .unwrap_or_else(|| "contest call".into());
@@ -1126,6 +1151,17 @@ impl Session {
             && let EnvelopePayload::WorkState(w) = content
         {
             if matches!(w.status, WorkStatus::Queued | WorkStatus::Running) {
+                if self
+                    .error_payload
+                    .as_ref()
+                    .is_some_and(|e| e.work_id == Some(w.work_id))
+                    && self
+                        .work_states
+                        .get(&w.work_id)
+                        .is_some_and(|(_, old)| w.attempt > old.attempt)
+                {
+                    self.dismiss_error();
+                }
                 if self
                     .work_states
                     .get(&w.work_id)
