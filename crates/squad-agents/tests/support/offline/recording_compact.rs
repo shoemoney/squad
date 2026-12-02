@@ -6,7 +6,7 @@ const PLANS: [&str; 3] = [
     "MemoryQueue: snapshots\n- Keep jobs in memory.\n- Save a snapshot every ten seconds.\n- Restore it after a crash.\n- Run four workers.\n- Delete jobs when claimed.\n- A crash loses claimed jobs.",
 ];
 const CRITIQUES: [&str; 3] = [
-    "Stale workers still need fencing.",
+    "Stale worker can commit twice.",
     "A lost disk loses all jobs.",
     "Claimed jobs vanish after a crash.",
 ];
@@ -15,8 +15,13 @@ const TITLES: [&str; 3] = [
     "Poison jobs exhaust capacity",
     "One database can fail",
 ];
+const FINDING_DETAILS: [&str; 3] = [
+    "Stale worker can commit twice.",
+    "Retries can fill the job table.",
+    "One database stops every worker.",
+];
 const FIXES: [&str; 3] = [
-    "Fence writes with a fresh lease token.",
+    "Fence writes with a lease token.",
     "Stop after five retries; quarantine.",
     "Test failover before release.",
 ];
@@ -46,7 +51,7 @@ pub(super) fn respond(v: &Value) -> Option<ResponseTemplate> {
             ("Notify operators", "Reject stale commits and bound retries"),
             ("Page available", "Durable job table available"),
             ("Delivery failure", "Poison jobs can exhaust storage"),
-            ("Restart test", "Crash five times; check quarantine"),
+            ("Restart test", "retry five"),
             (r#"\"serves\":[\"D2\"]"#, r#"\"serves\":[\"D2\",\"D3\"]"#),
             (
                 "A hosted public page with alerts.",
@@ -61,8 +66,8 @@ pub(super) fn respond(v: &Value) -> Option<ResponseTemplate> {
                 "History persists after restart",
                 "Poison jobs stop after five retries",
             ),
-            ("HTTP request", "Save a job; kill its worker"),
-            ("Simulated outage", "Expire lease; try a stale write"),
+            ("HTTP request", "crash worker"),
+            ("Simulated outage", "stale write"),
             (
                 "Deploy the public status page",
                 "Persist jobs before acknowledging enqueue",
@@ -79,6 +84,32 @@ pub(super) fn respond(v: &Value) -> Option<ResponseTemplate> {
         ] {
             reply.body = reply.body.replace(from, to);
         }
+        // Change structured fixture values, then serialize both JSON layers.
+        // Repeated PRD stages retain exactly one continuation line.
+        fn wrap(v: &mut Value) {
+            match v {
+                Value::String(s) => {
+                    let text = s.trim_end();
+                    if ["Accepted jobs survive a crash", "Stale leases cannot commit", "Poison jobs stop after five retries"].contains(&text) {
+                        *s = format!("{text}\n  ");
+                    }
+                }
+                Value::Array(a) => a.iter_mut().for_each(wrap),
+                Value::Object(o) => o.values_mut().for_each(wrap),
+                _ => {}
+            }
+        }
+        reply.body = reply.body.lines().map(|line| {
+            let Some(data) = line.strip_prefix("data: ") else { return line.to_owned(); };
+            let Ok(mut outer) = serde_json::from_str::<Value>(data) else { return line.to_owned(); };
+            if let Some(content) = outer["choices"][0]["delta"]["content"].as_str() {
+                if let Ok(mut inner) = serde_json::from_str::<Value>(content) {
+                    wrap(&mut inner);
+                    outer["choices"][0]["delta"]["content"] = json!(inner.to_string());
+                }
+            }
+            format!("data: {outer}")
+        }).collect::<Vec<_>>().join("\r\n") + "\r\n";
         return Some(reply);
     }
     let member = v["model"]
@@ -128,7 +159,7 @@ pub(super) fn respond(v: &Value) -> Option<ResponseTemplate> {
             .join("\n");
         return Some(streaming(
             &format!(
-                "LedgerQueue: fenced and bounded\n- Save jobs before saying OK.\n- Fence writes with a fresh lease token.\n- Reject writes from expired workers.\n- Quarantine after five retries.\n- Keep the dead-letter queue bounded.\n- Open risk: failover needs a test.\n\n{dispositions}"
+                "LedgerQueue: fenced and bounded\n- Save jobs before saying OK.\n- Fence writes with a lease token.\n- Reject writes from expired workers.\n- Quarantine after five retries.\n- Keep the dead-letter queue bounded.\n- Open risk: failover needs a test.\n\n{dispositions}"
             ),
             "stop",
         ));
@@ -143,10 +174,10 @@ pub(super) fn respond(v: &Value) -> Option<ResponseTemplate> {
             return Some(streaming(&output.to_string(), "stop"));
         }
         if d.get("lens").is_some() {
-            return Some(streaming(&json!({"vectors":(0..2).map(|offset| { let i=(member+offset)%3;json!({"localId":format!("v{i}"),"title":TITLES[i],"targetQuote":d["target"].as_str().unwrap_or("").chars().take(90).collect::<String>(),"exploit":CRITIQUES[i],"severity":"high","likelihood":"likely","blastRadius":"Accepted jobs and external side effects","diversity":offset>0}) }).collect::<Vec<_>>()} ).to_string(),"stop"));
+            return Some(streaming(&json!({"vectors":(0..2).map(|offset| { let i=(member+offset)%3;json!({"localId":format!("v{i}"),"title":TITLES[i],"targetQuote":d["target"].as_str().unwrap_or("").chars().take(90).collect::<String>(),"exploit":FINDING_DETAILS[i],"severity":"high","likelihood":"likely","blastRadius":"Accepted jobs and external side effects","diversity":offset>0}) }).collect::<Vec<_>>()} ).to_string(),"stop"));
         }
         if d.get("tallies").is_some() {
-            return Some(streaming(&json!({"findings":(0..3).map(|i|json!({"findingId":format!("f{}",i+1),"title":TITLES[i],"sourceVectorIds":d["vectors"].as_array().unwrap().iter().filter(|x|x["title"]==TITLES[i]).map(|x|x["vectorId"].clone()).collect::<Vec<_>>(),"severity":"high","likelihood":"likely","exploit":CRITIQUES[i],"blastRadius":"Accepted jobs","mitigation":FIXES[i],"rebuttalStatus":"survived","residual":"Requires a crash-injection test.","challengeRejection":null})).collect::<Vec<_>>(),"killedNotes":[]}).to_string(),"stop"));
+            return Some(streaming(&json!({"findings":(0..3).map(|i|json!({"findingId":format!("f{}",i+1),"title":TITLES[i],"sourceVectorIds":d["vectors"].as_array().unwrap().iter().filter(|x|x["title"]==TITLES[i]).map(|x|x["vectorId"].clone()).collect::<Vec<_>>(),"severity":"high","likelihood":"likely","exploit":FINDING_DETAILS[i],"blastRadius":"Accepted jobs","mitigation":FIXES[i],"rebuttalStatus":"survived","residual":"Requires a crash-injection test.","challengeRejection":null})).collect::<Vec<_>>(),"killedNotes":[]}).to_string(),"stop"));
         }
         if let Some(vectors) = d["vectors"].as_array() {
             return Some(streaming(&json!({"verdicts":vectors.iter().map(|x|json!({"vectorId":x["vectorId"],"verdict":"holds","reason":"The plan does not specify this protection.","duplicateOf":null,"defeatingQuote":null})).collect::<Vec<_>>(),"additions":[]}).to_string(),"stop"));

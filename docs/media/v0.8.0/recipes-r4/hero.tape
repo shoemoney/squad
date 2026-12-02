@@ -3,11 +3,11 @@
 Output "{{MEDIA}}/hero.mp4"
 Set Shell "bash"
 Set FontFamily "DejaVu Sans Mono"
-Set FontSize 32
+Set FontSize 26
 Set LetterSpacing 0
 Set Width 1320
-Set Height 1120
-Set Padding 48
+Set Height 900
+Set Padding 40
 Set Theme "Catppuccin Mocha"
 Set TypingSpeed 45ms
 Set Framerate 10
@@ -28,18 +28,27 @@ Sleep 1s
 Ctrl+T
 Sleep 1s
 Sleep 200ms
-Screenshot {{EVIDENCE}}/hero/steps/entry-a.png
+Screenshot {{EVIDENCE}}/hero/marks/entry-a.png
 Sleep 2s
 PageDown
 Sleep 200ms
 Sleep 200ms
-Screenshot {{EVIDENCE}}/hero/steps/entry-b.png
+Screenshot {{EVIDENCE}}/hero/marks/entry-b.png
 Sleep 2s
+Ctrl+T
+Ctrl+O
+Sleep 200ms
+Screenshot {{EVIDENCE}}/hero/marks/vote-wait-start.png
 Wait+Screen@30s /ELIMINATED/
+Sleep 200ms
+Screenshot {{EVIDENCE}}/hero/marks/vote-wait-end.png
 Sleep 200ms
 Screenshot {{EVIDENCE}}/hero/steps/elimination.png
 Sleep 2s
+Screenshot {{EVIDENCE}}/hero/marks/final-wait-start.png
 Wait+Screen@30s /Now what\?/
+Screenshot {{EVIDENCE}}/hero/marks/final-wait-end.png
+Sleep 200ms
 Type "v"
 Sleep 300ms
 Sleep 200ms
@@ -48,5 +57,7 @@ Sleep 4s
 Escape
 Up@30ms 8
 Sleep 200ms
+Screenshot {{EVIDENCE}}/hero/marks/champion.png
+Sleep 2s
 Screenshot {{EVIDENCE}}/hero/steps/champion-next-step.png
 Sleep 3s

@@ -14,14 +14,14 @@ checks=[]; failures=[]
 def ocr(path):
  result=subprocess.check_output(['tesseract',str(path),'stdout','--psm','11','tsv'],stderr=subprocess.DEVNULL,text=True)
  return [r for r in csv.DictReader(io.StringIO(result),delimiter='\t') if r.get('text','').strip() and float(r.get('conf','-1'))>=0]
-def check(path,kind):
+def check(path,kind,source_cell=26*.6021):
  im=Image.open(path);w,h=im.size
  # DejaVu Sans Mono cell advance is 0.6021 × FontSize. The caption uses 32 too.
- cell=32*.6021*w/1320;margin=math.ceil(2*cell)
+ cell=source_cell*w/1320;margin=math.ceil(2*cell)
  words=ocr(path); edge=[]
  for word in words:
   right=int(word['left'])+int(word['width']);bottom=int(word['top'])+int(word['height'])
-  if w-right<margin or h-bottom<margin:edge.append({'box':[int(word[k]) for k in ['left','top','width','height']],'right_gap':w-right,'bottom_gap':h-bottom})
+  if w-right<margin or h-bottom<(2 if kind=='source whole-line window' else margin):edge.append({'box':[int(word[k]) for k in ['left','top','width','height']],'right_gap':w-right,'bottom_gap':h-bottom})
  passed=bool(words) and not edge
  row={'image':str(path.relative_to(root)),'kind':kind,'width':w,'height':h,'character_cell_px':round(cell,3),'required_margin_px':margin,'recognized_words':len(words),'edge_boxes':edge,'pass':passed}
  checks.append(row)
@@ -33,8 +33,17 @@ for name in clips:
  d=root/name
  if not (d/'measure.json').exists():failures.append(name+': required fresh story missing');continue
  timeline=json.loads((d/'timeline.json').read_text())
- for p in sorted((d/'frames').glob('*.png')):check(p,'full-size key frame')
- for p in sorted(d.glob('*-420.png')):check(p,'420 px render')
+ for p in sorted((d/'frames').glob('*.png')):
+  moment=p.stem.removeprefix('camera-'); cell=timeline['anchors'].get(moment,{}).get('render_cell_px',26*.6021)
+  check(p,'full-size key frame',cell)
+ for p in sorted(d.glob('*-420.png')):
+  moment=p.stem.removesuffix('-420').removeprefix('camera-');cell=timeline['anchors'].get(moment,{}).get('render_cell_px',26*.6021)
+  check(p,'420 px render',cell)
+ for p in sorted((d/'window-sources').glob('*.png')):
+  # Source-window check must run before any outer matte can conceal clipping.
+  # check() scales cell by image width, so compensate for this unscaled crop.
+  check(p,'source whole-line window',26*.6021*1320/Image.open(p).width)
+ if not timeline.get('zooms'):failures.append(name+': payoff punch-in missing')
  for zoom in timeline.get('zooms',[]):
   moment=zoom['moment']; paths=[d/'frames'/(moment+'.png'),d/'frames'/('camera-'+moment+'.png')]
   if not any(p.exists() for p in paths):failures.append(name+': zoom key frame missing: '+moment)
@@ -48,7 +57,7 @@ if layout.exists():
  for finding in json.loads(layout.read_text()).get('failures',[]):failures.append('visual layout: '+finding['issue'])
 preflight=root/'checks/narrow-preflight.json'
 if preflight.exists() and json.loads(preflight.read_text())['room_blocked']:failures.append('Application rejects both 63- and 66-column rooms (requires 80).')
-result={'pass':not failures,'method':'Tesseract word-box check with a two-character-cell right and bottom margin; every full-size key frame and every 420 px render. No zoom is exempt. App-level truncation is separately vetoed by visual findings.','no_silent_speed_changes':True,'checks':checks,'failures':failures,'visual_review_required':True}
+result={'pass':not failures,'method':'Tesseract word-box check with a two-character-cell right margin (source-window bottom: two pixels to exclude cut glyphs); every full-size key frame and every 420 px render. No zoom is exempt. App-level truncation is separately vetoed by visual findings.','no_silent_speed_changes':True,'checks':checks,'failures':failures,'visual_review_required':True}
 (out/'crop-check.json').write_text(json.dumps(result,indent=2)+'\n')
 print(f'Crop check: {len(checks)} images, {len(failures)} failures; '+('PASS' if result['pass'] else 'FAIL'))
 raise SystemExit(0 if result['pass'] else 1)

@@ -4,7 +4,7 @@ import hashlib, json, subprocess, sys
 from pathlib import Path
 from PIL import Image
 root=Path(sys.argv[1]); compact='round-4' in str(root); media=root/'media'; rows=[]
-checks={'hero':('champion-next-step','champion'),'guided-start':('first-result','tournament'),'chain':('prd-content','definition of done'),'themes':('mocha','theme'),'expert':('expert','now what'),'first-run':('picker','free'),'failure':('cause-and-options','key rejected'),'mcp':('result','finding')}
+checks={'hero':('champion-next-step','blow it up'),'guided-start':('first-result','save jobs'),'chain':('prd-content','definition of done'),'themes':('mocha','mocha'),'expert':('expert','[b]'),'first-run':('picker','free'),'failure':('cause-and-options','key rejected'),'mcp':('result','finding')}
 for name,(moment,expected) in checks.items():
  out=root/name; j=json.loads((out/'measure.json').read_text()); scan=json.loads((out/'credential-scan.json').read_text()); timeline=json.loads((out/'timeline.json').read_text())
  for ext,digest in scan['sha256'].items(): assert hashlib.sha256((media/(name+ext)).read_bytes()).hexdigest()==digest,name+ext

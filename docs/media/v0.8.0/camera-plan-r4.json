@@ -1,9 +1,113 @@
 {
   "hero": {
-    "zooms": []
+    "zooms": [
+      {
+        "moment": "entry-a",
+        "box": [
+          310,
+          527,
+          760,
+          215
+        ],
+        "seconds": 2
+      },
+      {
+        "moment": "entry-b",
+        "box": [
+          310,
+          191,
+          760,
+          246
+        ],
+        "seconds": 2
+      },
+      {
+        "moment": "elimination",
+        "box": [
+          310,
+          465,
+          800,
+          124
+        ],
+        "seconds": 1.9
+      },
+      {
+        "moment": "entry-and-scores",
+        "box": [
+          30,
+          314,
+          760,
+          194
+        ],
+        "seconds": 4
+      },
+      {
+        "moment": "champion",
+        "box": [
+          30,
+          65,
+          760,
+          130
+        ],
+        "seconds": 2
+      },
+      {
+        "moment": "champion-next-step",
+        "box": [
+          30,
+          248,
+          800,
+          410
+        ],
+        "seconds": 3
+      }
+    ],
+    "cuts": [
+      [
+        "vote-wait-start",
+        "vote-wait-end"
+      ],
+      [
+        "final-wait-start",
+        "final-wait-end"
+      ]
+    ],
+    "badges": [
+      {
+        "moment": "entry-and-scores",
+        "text": "Champion plan",
+        "seconds": 4
+      },
+      {
+        "moment": "champion-next-step",
+        "text": "Now what?",
+        "seconds": 3
+      }
+    ]
   },
   "guided-start": {
-    "zooms": [],
+    "zooms": [
+      {
+        "moment": "participants",
+        "box": [
+          60,
+          223,
+          820,
+          31
+        ],
+        "seconds": 2.5
+      },
+      {
+        "moment": "first-result",
+        "box": [
+          30,
+          284,
+          760,
+          196
+        ],
+        "seconds": 5
+      }
+    ],
     "cuts": [
       [
         "wait-start",
@@ -12,13 +116,126 @@
     ]
   },
   "chain": {
-    "zooms": []
+    "zooms": [
+      {
+        "moment": "findings",
+        "box": [
+          30,
+          580,
+          760,
+          170
+        ],
+        "seconds": 3
+      },
+      {
+        "moment": "patched-plan",
+        "box": [
+          30,
+          156,
+          760,
+          226
+        ],
+        "seconds": 4
+      },
+      {
+        "moment": "prd-title",
+        "box": [
+          30,
+          100,
+          760,
+          216
+        ],
+        "seconds": 2
+      },
+      {
+        "moment": "prd-content",
+        "box": [
+          30,
+          156,
+          760,
+          258
+        ],
+        "seconds": 5
+      }
+    ]
   },
   "themes": {
-    "zooms": []
+    "zooms": [
+      {
+        "moment": "mocha",
+        "box": [
+          880,
+          218,
+          370,
+          97
+        ],
+        "seconds": 1.2,
+        "delay": 0.5
+      },
+      {
+        "moment": "everforest",
+        "box": [
+          880,
+          310,
+          370,
+          98
+        ],
+        "seconds": 1.2,
+        "delay": 0.5
+      },
+      {
+        "moment": "light",
+        "box": [
+          880,
+          527,
+          370,
+          92
+        ],
+        "seconds": 1.2,
+        "delay": 0.5
+      },
+      {
+        "moment": "kept-theme",
+        "box": [
+          310,
+          190,
+          760,
+          260
+        ],
+        "seconds": 3
+      }
+    ],
+    "badges": [
+      {
+        "moment": "kept-theme",
+        "text": "GitHub Light kept",
+        "seconds": 3
+      }
+    ]
   },
   "expert": {
-    "zooms": [],
+    "zooms": [
+      {
+        "moment": "expert",
+        "box": [
+          30,
+          235,
+          800,
+          32
+        ],
+        "seconds": 1.4
+      },
+      {
+        "moment": "attack-result",
+        "box": [
+          30,
+          600,
+          760,
+          160
+        ],
+        "seconds": 0.9
+      }
+    ],
     "badges": [
       {
         "moment": "expert",
@@ -28,12 +245,33 @@
       {
         "moment": "guided-restored",
         "text": "Ctrl+G",
-        "seconds": 1
+        "seconds": 2
       }
     ]
   },
   "first-run": {
-    "zooms": [],
+    "zooms": [
+      {
+        "moment": "picker",
+        "box": [
+          60,
+          132,
+          650,
+          276
+        ],
+        "seconds": 2.5
+      },
+      {
+        "moment": "first-answer",
+        "box": [
+          310,
+          218,
+          720,
+          270
+        ],
+        "seconds": 4
+      }
+    ],
     "badges": [
       {
         "moment": "room-open",
@@ -43,7 +281,28 @@
     ]
   },
   "failure": {
-    "zooms": [],
+    "zooms": [
+      {
+        "moment": "cause-and-options",
+        "box": [
+          60,
+          365,
+          760,
+          54
+        ],
+        "seconds": 3
+      },
+      {
+        "moment": "repair",
+        "box": [
+          60,
+          132,
+          650,
+          276
+        ],
+        "seconds": 5
+      }
+    ],
     "cuts": [
       [
         "wait-start",
@@ -59,7 +318,28 @@
     ]
   },
   "mcp": {
-    "zooms": [],
+    "zooms": [
+      {
+        "moment": "result",
+        "box": [
+          30,
+          278,
+          760,
+          160
+        ],
+        "seconds": 3
+      },
+      {
+        "moment": "report",
+        "box": [
+          30,
+          65,
+          760,
+          312
+        ],
+        "seconds": 5
+      }
+    ],
     "cuts": [
       [
         "wait-start",

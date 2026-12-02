@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Source from repo root. Release build and loopback fixture only; no real credentials.
 REC_REPO=$PWD
+if [[ -n ${REC_GRID_REPORT:-} ]]; then
+    /usr/bin/python3 -c 'import json,os; s=os.get_terminal_size(); json.dump({"columns":s.columns,"rows":s.lines},open(os.environ["REC_GRID_REPORT"],"w"))'
+fi
 REC_TARGET=${CARGO_TARGET_DIR:-/data/cache/targets/recordings}
 REC_ROOT=$(mktemp -d)
 export HOME=$REC_ROOT/home XDG_CONFIG_HOME=$REC_ROOT/home/.config XDG_DATA_HOME=$REC_ROOT/home/.local/share

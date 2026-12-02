@@ -24,13 +24,15 @@ try:
    if b'\x19' in data:
     paging=True; pages=0; next_page=time.monotonic()+.2
     data=data.replace(b'\x19',b'')
+   data=data.replace(b'\x0f',b'\x1b[F') # Recorder Ctrl+O emits End.
    data=data.replace(b'\x14',b'\x1b[18~') # Ctrl+T transparently emits F7 (VHS lacks F-keys).
    if data: os.write(master,data)
   if paging and time.monotonic()>=next_page:
    text='\n'.join(screen.display).lower()
-   if ('definition of done' in text and all(mark in text for mark in ['d1','d2','d3'])) or pages>=40: paging=False
+   heading=next((i for i,line in enumerate(screen.display) if 'definition of done' in line.lower()),None)
+   if (heading is not None and heading<=3 and all(mark in text for mark in ['d1','d2','d3'])) or pages>=200: paging=False
    else:
-    os.write(master,b'\x1b[6~'); pages+=1; next_page=time.monotonic()+.1
+    os.write(master,b'\x1b[B'); pages+=1; next_page=time.monotonic()+.04
 finally:
  termios.tcsetattr(0,termios.TCSADRAIN,old)
  try: os.kill(pid,signal.SIGTERM)

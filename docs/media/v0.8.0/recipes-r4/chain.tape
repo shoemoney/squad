@@ -3,11 +3,11 @@
 Output "{{MEDIA}}/chain.mp4"
 Set Shell "bash"
 Set FontFamily "DejaVu Sans Mono"
-Set FontSize 32
+Set FontSize 26
 Set LetterSpacing 0
 Set Width 1320
-Set Height 1120
-Set Padding 48
+Set Height 900
+Set Padding 40
 Set Theme "Catppuccin Mocha"
 Set TypingSpeed 45ms
 Set Framerate 10
@@ -27,7 +27,7 @@ Show
 Type "b"
 Wait+Screen@15s /Continue to admission/
 Enter
-Wait+Screen@30s /Now what\?/
+Wait+Screen@30s /Blow it up tested the plan/
 Type "v"
 Sleep 300ms
 Sleep 200ms
@@ -37,7 +37,7 @@ Escape
 Type "p"
 Wait+Screen@15s /Continue to admission/
 Enter
-Wait+Screen@30s /Now what\?/
+Wait+Screen@30s /Champion patched the plan/
 Type "v"
 Sleep 300ms
 Sleep 200ms
@@ -47,7 +47,7 @@ Escape
 Type "w"
 Wait+Screen@15s /Continue to admission/
 Enter
-Wait+Screen@30s /Now what\?/
+Wait+Screen@30s /PRD saved:/
 Sleep 200ms
 Screenshot {{EVIDENCE}}/chain/marks/saved-prd.png
 Sleep 1s

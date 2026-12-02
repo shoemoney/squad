@@ -11,6 +11,9 @@ name=sys.argv[1]
 media=Path(os.environ.get('REC_MEDIA_DIR','docs/media/v0.8.0')); out=Path(os.environ.get('REC_EVIDENCE_ROOT','docs/reports/recordings-evidence/round-2'))/name
 out.mkdir(parents=True,exist_ok=True); (out/'frames').mkdir(exist_ok=True)
 mp4=media/(name+'.mp4'); gif=media/(name+'.gif')
+# A changed tape/camera must not leave obsolete reviewed moments behind.
+for pattern in ['frames/*.png','*-420.png','strip-*.png']:
+ for stale in out.glob(pattern): stale.unlink()
 def run(*args): return subprocess.run(args,check=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE).stdout
 # A permanent caption strip is part of both published formats, outside the terminal.
 height=int(run('ffprobe','-v','error','-select_streams','v:0','-show_entries','stream=height','-of','csv=p=0',str(mp4)).strip())
@@ -81,6 +84,7 @@ with tempfile.TemporaryDirectory(prefix='squad-evidence-') as tmp:
    im=Image.open(files[timeline['anchors'][z['moment']]['output_frame']]); im.save(out/'frames'/('camera-'+z['moment']+'.png')); im.resize((420,round(im.height*420/im.width))).save(out/('camera-'+z['moment']+'-420.png'))
  g=Image.open(gif)
  measure={'clip':name,'source_commit':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),'version':'0.8.0','fixture':True,'recorded':__import__('datetime').date.today().isoformat(),'gif':{'bytes':gif.stat().st_size,'width':g.width,'height':g.height,'frame_count':g.n_frames,'duration':sum((g.seek(i) or g.info.get('duration',0))/1000 for i in range(g.n_frames))},'mp4':{'bytes':mp4.stat().st_size,'width':s['width'],'height':s['height'],'duration':duration,'frame_count':len(files),'fps':fps},'moment_derivation':{'method':('Match named tape snapshots to raw frames, transform indices through declared cuts, and sample full-zoom payoff frames; see timeline.json.' if os.environ.get('REC_TIMELINE') else 'Match each named VHS Screenshot step to encoded frames by mean RGB error at 132x76 after excluding the caption strip. Every strip contains all consecutive encoded frames of one second.'),'moments':moments}}
+ if (out/'source-capture.json').exists():measure['source_capture']=json.loads((out/'source-capture.json').read_text())
  measure['gif']['encoding']=gif_encoding
  measure['gif']['fps']=measure['gif']['frame_count']/measure['gif']['duration']
  (out/'measure.json').write_text(json.dumps(measure,indent=2)+'\n')

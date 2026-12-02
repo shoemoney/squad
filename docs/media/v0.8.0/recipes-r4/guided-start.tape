@@ -3,11 +3,11 @@
 Output "{{MEDIA}}/guided-start.mp4"
 Set Shell "bash"
 Set FontFamily "DejaVu Sans Mono"
-Set FontSize 32
+Set FontSize 26
 Set LetterSpacing 0
 Set Width 1320
-Set Height 1120
-Set Padding 48
+Set Height 900
+Set Padding 40
 Set Theme "Catppuccin Mocha"
 Set TypingSpeed 45ms
 Set Framerate 10

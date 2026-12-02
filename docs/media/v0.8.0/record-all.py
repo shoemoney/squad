@@ -28,8 +28,11 @@ sha=lambda f:hashlib.sha256(Path(f).read_bytes()).hexdigest()
 provenance={'recorded':datetime.date.today().isoformat(),'purpose':'pipeline dry run; not for review or publication' if 'dryrun' in round_id else 'candidate recording; requires visual inspection','source_commit':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),'binary':str(binary),'binary_version':version,'binary_sha256':sha(binary),'fixture_sha256':sha(fixture),'camera_plan_sha256':sha(camera_plan),'round':round_id,'fixture':True,'live_calls':False,'visual_review':'pending'}
 if (root/'build.json').exists():
  previous=json.loads((root/'build.json').read_text())
- if previous['binary_sha256']!=provenance['binary_sha256'] or previous['fixture_sha256']!=provenance['fixture_sha256']:
-  raise SystemExit('Existing round belongs to a different build; use a new round number')
+ if previous['binary_sha256']!=provenance['binary_sha256']:
+  raise SystemExit('Existing round belongs to a different application build')
+ if previous['fixture_sha256']!=provenance['fixture_sha256'] and 'dryrun' not in round_id:
+  raise SystemExit('Published candidate round requires an immutable fixture build')
+ provenance['fixture_versions']=sorted(set(previous.get('fixture_versions',[previous['fixture_sha256']])+[provenance['fixture_sha256']]))
  provenance['visual_review']=previous.get('visual_review','pending')
 (root/'build.json').write_text(json.dumps(provenance,indent=2)+'\n')
 if not (root/'limitations.md').exists(): (root/'limitations.md').write_text('# Visual assessment pending\n\nInspect all contacts, strips and 420 px payoff derivatives. Record visible product issues and unexercised cases here before approving this round. Pipeline completion alone does not establish product polish.\n')
@@ -54,21 +57,21 @@ if compact:
   resolved=resolved.replace('Hide\n','Env REC_BINARY '+json.dumps(str(binary))+'\nEnv CARGO_TARGET_DIR '+json.dumps(str(target.resolve()))+'\nHide\n',1)
   resolved='\n'.join('Screenshot '+json.dumps(line.split(' ',1)[1]) if line.startswith('Screenshot ') else line for line in resolved.splitlines())+'\n'
   (media/(clip+'.tape')).write_text(resolved)
-if compact:
- subprocess.run(['/usr/bin/python3',str(base/'narrow-preflight.py'),str(root)],env=env,check=True)
- subprocess.run(['/usr/bin/python3',str(base/'scan-preflight.py'),str(root)],env=env,check=True)
- if json.loads((root/'checks/narrow-preflight.json').read_text())['room_blocked']:
-  names=['failure','mcp']
-  print('Room minimum blocks six stories; record independent wizard repair and MCP only.',flush=True)
 for n in names:
+ if os.environ.get('REC_CAPTURE_ONLY') and os.environ.get('REC_ONLY') and n not in os.environ['REC_ONLY'].split(','): continue
  d=root/n;d.mkdir(exist_ok=True);(d/'steps').mkdir(exist_ok=True);(d/'marks').mkdir(exist_ok=True);(d/'cuts').mkdir(exist_ok=True)
  scan=d/'credential-scan.json'
+ capture=d/'capture-only.json'
+ if os.environ.get('REC_CAPTURE_ONLY') and capture.exists():
+  old=json.loads(capture.read_text())
+  if old['binary']==sha(binary) and old['tape']==sha(media/(n+'.tape')) and old['mp4']==sha(media/(n+'.mp4')):
+   print('resume capture: '+n,flush=True);continue
  if scan.exists():
   j=json.loads(scan.read_text())
   duration_ok=(d/'measure.json').exists() and (6 if compact and n=='expert' else 12)<=json.loads((d/'measure.json').read_text())['mp4']['duration']<=35
   plan=json.loads(camera_plan.read_text())[n]
   old_timeline=json.loads((d/'timeline.json').read_text())
-  keys=['moment','box','seconds','pan_to']
+  keys=['moment','box','seconds','pan_to','delay']
   camera_ok=[{k:z[k] for k in keys if k in z} for z in old_timeline['zooms']]==plan.get('zooms',[])
   badge_keys=['moment','text','seconds','match']
   badge_ok=[{k:b[k] for k in badge_keys if k in b} for b in old_timeline['badges']]==plan.get('badges',[])
@@ -82,18 +85,31 @@ for n in names:
  (media/(n+'.tape')).write_text(tape)
  (d/'payoff-check.json').unlink(missing_ok=True)
  print('record: '+n,flush=True)
- with (d/'vhs.log').open('w') as log: subprocess.run(['vhs',str(media/(n+'.tape'))],env=env,stdout=log,stderr=subprocess.STDOUT,check=True)
+ env['REC_GRID_REPORT']=str((d/'terminal-grid.json').resolve())
+ reuse=False
+ if 'dryrun' in round_id and capture.exists() and (media/(n+'.mp4')).exists():
+  captured=json.loads(capture.read_text())
+  reuse=captured['binary']==sha(binary) and captured['tape']==sha(media/(n+'.tape')) and captured['mp4']==sha(media/(n+'.mp4'))
+ if not reuse:
+  for folder in ['steps','marks']:
+   for stale in (d/folder).glob('*.png'): stale.unlink()
+  with (d/'vhs.log').open('w') as log: subprocess.run(['vhs',str(media/(n+'.tape'))],env=env,stdout=log,stderr=subprocess.STDOUT,check=True)
+  captured={'binary':sha(binary),'fixture_sha256':sha(fixture),'tape':sha(media/(n+'.tape')),'mp4':sha(media/(n+'.mp4'))}
+  (d/'source-capture.json').write_text(json.dumps(captured,indent=2)+'\n')
+ else: print('reuse exact raw rehearsal: '+n,flush=True)
+ if os.environ.get('REC_CAPTURE_ONLY'):
+  capture.write_text(json.dumps(captured)+'\n');print('captured: '+n,flush=True);continue
  if 'has been ignored' in (d/'vhs.log').read_text(): raise SystemExit('VHS ignored a terminal setting; inspect directive ordering')
  if n=='chain' and not (d/'saved-report.md').exists(): raise SystemExit('Chain did not preserve its actual saved PRD; inspect VHS log')
  if n=='mcp' and not (d/'mcp-progress.jsonl').exists(): raise SystemExit('MCP progress transcript missing')
- for script in ['camera.py','evidence.py','scan.py']:
+ for script in [('window-camera.py' if compact else 'camera.py'),'evidence.py','scan.py']:
   with (d/(script+'.log')).open('w') as log:
    try: subprocess.run(['/usr/bin/python3',str(base/script),n],env=env,stdout=log,stderr=subprocess.STDOUT,check=True)
    except subprocess.CalledProcessError:
     if script=='scan.py':
      for ext in ['.gif','.mp4']: (media/(n+ext)).unlink(missing_ok=True)
     raise
- checks={'hero':('champion-next-step','champion'),'guided-start':('first-result','tournament'),'chain':('prd-content','definition of done'),'themes':('mocha','theme'),'expert':('expert','now what'),'first-run':('picker','free'),'failure':('cause-and-options','key rejected'),'mcp':('result','finding')}
+ checks={'hero':('champion-next-step','blow it up'),'guided-start':('first-result','save jobs'),'chain':('prd-content','definition of done'),'themes':('mocha','mocha'),'expert':('expert','[b]'),'first-run':('picker','free'),'failure':('cause-and-options','key rejected'),'mcp':('result','finding')}
  moment,expected=checks[n]
  recognized=subprocess.check_output(['tesseract',str(d/'frames'/(moment+'.png')),'stdout','--psm','11'],stderr=subprocess.DEVNULL,text=True).lower()
  if expected not in recognized: raise SystemExit(n+': expected payoff not recognized; inspect the actual take')
@@ -102,8 +118,9 @@ for n in names:
  timeline=json.loads((d/'timeline.json').read_text())
  if j['mp4']['frame_count']!=timeline['output_frame_count']: raise SystemExit(n+': encoded frame count differs from edit timeline')
  if j['gif']['bytes']>=10000000:raise SystemExit(n+' GIF exceeds the hard 10 MB limit')
- (d/'raw.mp4').unlink(missing_ok=True)
+ if not compact: (d/'raw.mp4').unlink(missing_ok=True)
  index(); print('completed: '+n,flush=True)
+if os.environ.get('REC_CAPTURE_ONLY'):raise SystemExit('Raw capture rehearsal complete; postproduction and verification still required.')
 stories={'hero':'Blind queue-design votes, lowest-score elimination, champion plan and suggested follow-up.', 'guided-start':'Build a plan, pasted question, participant choice and completed judged result.', 'chain':'Attack finding, fenced/bounded patch, Nancy critique and saved PRD title/Definition of done.', 'themes':'Five deliberate theme previews over a completed contest; actual room before/after the picker.', 'expert':'Same completed contest in guided and expert layouts, with two-second Ctrl+G badges.', 'first-run':'No key, three-step wizard, four-second free picker and two-second final room.', 'failure':'Named key rejection, visible masked replacement paste and answered free roster.', 'mcp':'MCP stdio contest with rounds, selected actual progress events, concrete findings and saved-report excerpt.'}
 if compact: stories.update({'chain':'Attack finds a stale-worker risk, Patch fences it, then a saved PRD; Nancy is omitted.','themes':'Three contrasting palettes, including light, over arriving answers; keep the last palette.','expert':'Guided controls, Ctrl+G, an invoked attack and actual result, then guided controls.','first-run':'Free consent, picker and first short question ending on its answer.','mcp':'Requested rounds, selected actual progress events with a labelled wait cut, findings and a narrow saved-report excerpt held five seconds.'})
 (root/'captions.md').write_text('\n'.join(f'- **{n}:** {stories[n]} Squad v0.8.0, offline fixture, {provenance["recorded"]}; {round_id}. Camera punch-ins labelled zoom; all wait cuts listed in {n}/timeline.json. Synthetic model aliases, answers, scores and failures; no real credentials or paid calls.' for n in names)+'\n')

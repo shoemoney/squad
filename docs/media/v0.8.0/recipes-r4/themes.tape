@@ -3,11 +3,11 @@
 Output "{{MEDIA}}/themes.mp4"
 Set Shell "bash"
 Set FontFamily "DejaVu Sans Mono"
-Set FontSize 32
+Set FontSize 26
 Set LetterSpacing 0
 Set Width 1320
-Set Height 1120
-Set Padding 48
+Set Height 900
+Set Padding 40
 Set Theme "Catppuccin Mocha"
 Set TypingSpeed 45ms
 Set Framerate 10
@@ -33,10 +33,9 @@ Sleep 2s
 Down@30ms 3
 Sleep 200ms
 Sleep 200ms
-Screenshot {{EVIDENCE}}/themes/steps/everforest.png
+Screenshot {{EVIDENCE}}/themes/marks/everforest.png
 Sleep 2s
-End
-Up@30ms 3
+Down@30ms 12
 Sleep 200ms
 Sleep 200ms
 Screenshot {{EVIDENCE}}/themes/steps/light.png
