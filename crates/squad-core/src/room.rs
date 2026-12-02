@@ -558,8 +558,7 @@ impl RoomHandle {
     }
     pub fn storage_errors(&self) -> Option<std::sync::Arc<std::sync::Mutex<Option<String>>>> {
         self.resources
-            .lock()
-            .expect("room resources")
+            .lock().unwrap_or_else(std::sync::PoisonError::into_inner)
             .as_ref()
             .map(|resources| resources.store.errors())
     }
@@ -628,8 +627,7 @@ impl RoomHandle {
         }
         let Some((bus, store)) = self
             .resources
-            .lock()
-            .expect("room resources")
+            .lock().unwrap_or_else(std::sync::PoisonError::into_inner)
             .as_ref()
             .map(|r| (r.bus.clone(), r.store.clone()))
         else {
@@ -649,10 +647,10 @@ impl RoomHandle {
             .unwrap_or(true);
         let clear = matches!(request, Request::Clear { .. });
         if clear && !duplicate {
-            let resources = self.resources.lock().expect("room resources").take();
+            let resources = self.resources.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take();
             if let Some(mut resources) = resources {
                 let stopped = resources.runtime.pause().await;
-                *self.resources.lock().expect("room resources") = Some(resources);
+                *self.resources.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(resources);
                 if let Err(error) = stopped {
                     return RequestResult::Rejected {
                         request_id: id,
@@ -663,10 +661,10 @@ impl RoomHandle {
         }
         let result = bus.send(request).await;
         if clear && !duplicate {
-            let resources = self.resources.lock().expect("room resources").take();
+            let resources = self.resources.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take();
             if let Some(mut resources) = resources {
                 let restarted = resources.runtime.reset().await;
-                *self.resources.lock().expect("room resources") = Some(resources);
+                *self.resources.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(resources);
                 if let Err(error) = restarted {
                     return RequestResult::Rejected {
                         request_id: id,
@@ -715,7 +713,7 @@ impl RoomHandle {
                 Ok(ids)
             });
             if let Ok(ids) = work
-                && let Some(resources) = self.resources.lock().expect("room resources").as_ref()
+                && let Some(resources) = self.resources.lock().unwrap_or_else(std::sync::PoisonError::into_inner).as_ref()
             {
                 resources.runtime.wake(&ids);
             }
@@ -723,7 +721,7 @@ impl RoomHandle {
         result
     }
     pub fn subscribe(&self) -> FeedReceiver {
-        if let Some(resources) = self.resources.lock().expect("room resources").as_ref() {
+        if let Some(resources) = self.resources.lock().unwrap_or_else(std::sync::PoisonError::into_inner).as_ref() {
             return resources.bus.subscribe();
         }
         let (sender, receiver) = tokio::sync::broadcast::channel(1);
@@ -732,8 +730,7 @@ impl RoomHandle {
     }
     fn store(&self) -> Result<Store, RoomError> {
         self.resources
-            .lock()
-            .expect("room resources")
+            .lock().unwrap_or_else(std::sync::PoisonError::into_inner)
             .as_ref()
             .map(|r| r.store.clone())
             .ok_or_else(|| RoomError::new(ErrorCode::NOT_READY, "Room is shut down"))
@@ -763,7 +760,7 @@ impl RoomHandle {
     pub async fn try_state(&self) -> Result<RoomState, RoomError> {
         let _guard = self.gate.read().await;
         let presence = {
-            let mut observations = self.observations.lock().expect("room observations");
+            let mut observations = self.observations.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
             loop {
                 match observations.0.try_recv() {
                     Ok(FeedItem::Presence(event)) => {
@@ -791,7 +788,7 @@ impl RoomHandle {
             let tx = db.transaction()?;
             crate::state::snapshot(&tx, &roster, &presence, &local_day(), max)
         })?;
-        *self.cached.lock().expect("room state") = state.clone();
+        *self.cached.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = state.clone();
         Ok(state)
     }
     pub async fn state(&self) -> RoomState {
@@ -799,7 +796,7 @@ impl RoomHandle {
             Ok(state) => state,
             Err(error) => {
                 tracing::error!(code=?error.code,"Room state unavailable; retaining last valid snapshot");
-                self.cached.lock().expect("room state").clone()
+                self.cached.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone()
             }
         }
     }
@@ -839,7 +836,7 @@ impl RoomHandle {
     }
     pub async fn shutdown(&self) -> Result<(), RoomError> {
         let _guard = self.gate.write().await;
-        let resources = self.resources.lock().expect("room resources").take();
+        let resources = self.resources.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take();
         if let Some(resources) = resources {
             let Resources {
                 runtime,

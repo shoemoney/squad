@@ -21,13 +21,13 @@ pub fn apply(
         ));
     }
     if let Some(failure) = &record.error
-        && matches!(failure.provider_status, Some(400 | 404 | 413 | 422))
+        && let Some(status @ (400 | 404 | 413 | 422)) = failure.provider_status
     {
         return Err(StoreError::DomainOwned(
             ErrorCode::INVALID_COMMAND,
             format!(
                 "This request was rejected by the provider (HTTP {}): {}. Edit the draft and send a changed request, choose a different model with /models, or cancel; retrying the same request cannot fix it.",
-                failure.provider_status.unwrap(),
+                status,
                 failure.text
             ),
         ));
@@ -125,7 +125,7 @@ pub fn apply(
             source,
             original_message.to_string(),
             member.as_str(),
-            work.in_reply_to_message_id.unwrap().to_string(),
+            work.in_reply_to_message_id.ok_or(StoreError::Unavailable)?.to_string(),
             work.work_id.to_string(),
             work.message_id.to_string(),
             marker_seq.get()

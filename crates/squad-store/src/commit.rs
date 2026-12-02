@@ -17,6 +17,7 @@ pub struct CommitGroup {
     pub epoch: i64,
     start: i64,
     ids: Vec<EventId>,
+    last_cursor: Option<Cursor>,
 }
 impl CommitGroup {
     /// A speculative group is only used inside a transaction that is rolled back.
@@ -30,6 +31,7 @@ impl CommitGroup {
             epoch,
             start,
             ids: Vec::new(),
+            last_cursor: None,
         })
     }
 
@@ -40,19 +42,22 @@ impl CommitGroup {
         if !envelope.content.is_durable() {
             return Err(invalid("Ephemeral event cannot be committed"));
         }
-        let seq = self.start + self.ids.len() as i64;
+        let index = i64::try_from(self.ids.len()).map_err(|_| invalid("Commit size overflow"))?;
+        let seq = self.start.checked_add(index).ok_or_else(|| invalid("Event sequence exhausted"))?;
+        let cursor = Cursor::new(seq).map_err(|_| invalid("Invalid stored event sequence"))?;
+        // Keep the next sequence representable before inserting any event.
+        seq.checked_add(1).ok_or_else(|| invalid("Event sequence exhausted"))?;
         let content = serde_json::to_value(&envelope.content)?;
-        tx.execute("INSERT INTO events(seq,id,room_id,epoch,version,kind,correlation_id,causation_id,sender,recipients,payload,created_at,accepted_at,commit_start_seq,commit_index,commit_size) VALUES (?1,?2,'main',?3,1,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14)", params![seq,envelope.base.id.to_string(),self.epoch,content["kind"].as_str(),envelope.base.correlation_id.to_string(),envelope.base.causation_id.map(|id|id.to_string()),envelope.base.sender.to_string(),encode(&envelope.base.recipients)?,encode(&content["payload"])?,envelope.base.created_at.to_rfc3339(),self.accepted_at.to_rfc3339(),self.start,self.ids.len() as i64,self.ids.len() as i64+1])?;
+        tx.execute("INSERT INTO events(seq,id,room_id,epoch,version,kind,correlation_id,causation_id,sender,recipients,payload,created_at,accepted_at,commit_start_seq,commit_index,commit_size) VALUES (?1,?2,'main',?3,1,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14)", params![seq,envelope.base.id.to_string(),self.epoch,content["kind"].as_str(),envelope.base.correlation_id.to_string(),envelope.base.causation_id.map(|id|id.to_string()),envelope.base.sender.to_string(),encode(&envelope.base.recipients)?,encode(&content["payload"])?,envelope.base.created_at.to_rfc3339(),self.accepted_at.to_rfc3339(),self.start,index,index.checked_add(1).ok_or_else(|| invalid("Commit size overflow"))?])?;
         self.ids.push(envelope.base.id);
-        Ok(Cursor::new(seq).expect("positive sequence"))
+        self.last_cursor = Some(cursor);
+        Ok(cursor)
     }
     pub fn accepted(&self, request_id: EventId) -> RequestResult {
         RequestResult::Accepted {
             request_id,
             event_ids: self.ids.clone(),
-            cursor: self.ids.last().map(|_| {
-                Cursor::new(self.start + self.ids.len() as i64 - 1).expect("positive sequence")
-            }),
+            cursor: self.last_cursor,
         }
     }
 }
@@ -102,14 +107,17 @@ pub fn commit(
         epoch,
         start,
         ids: Vec::new(),
+            last_cursor: None,
     };
     let result = operation(&tx, &mut group)?;
-    let size = group.ids.len() as i64;
+    let size = i64::try_from(group.ids.len()).map_err(|_| invalid("Commit size overflow"))?;
+    let next = start.checked_add(size).filter(|v| *v > 0)
+        .ok_or_else(|| invalid("Invalid or exhausted stored event sequence"))?;
     tx.execute(
         "UPDATE events SET commit_size=? WHERE commit_start_seq=?",
         params![size, start],
     )?;
-    tx.execute("UPDATE room_meta SET next_event_seq=?", [start + size])?;
+    tx.execute("UPDATE room_meta SET next_event_seq=?", [next])?;
     tx.execute(
         "INSERT INTO receipts VALUES (?1,?2,?3,?4,?5,?6)",
         params![
@@ -121,11 +129,11 @@ pub fn commit(
             if size == 0 {
                 None
             } else {
-                Some(start + size - 1)
+                Some(next - 1)
             }
         ],
     )?;
-    let events = (start..start + size)
+    let events = (start..next)
         .map(|seq| crate::events::at(&tx, seq))
         .collect::<Result<Vec<_>>>()?;
     tx.commit()?;

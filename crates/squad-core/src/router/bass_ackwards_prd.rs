@@ -299,7 +299,7 @@ pub fn prepare(
             reserved_usd: priced.reserved_usd(),
             remaining_usd: a
                 .daily_max
-                .saturating_sub(daily.spent_micros + daily.reserved_micros)
+                .saturating_sub(daily.spent_micros.saturating_add(daily.reserved_micros))
                 as f64
                 / 1e6,
             model_calls: calls,
@@ -354,7 +354,7 @@ pub fn prepare(
     tx.execute("UPDATE contests SET plan_id=?,plan_json=?,expires_at=?,pending_request_json=? WHERE contest_id=?",params![plan.plan_id.to_string(),serde_json::to_string(&plan)?,plan.expires_at.to_rfc3339(),json!({"input":input,"preconfirmed":a.preconfirmed,"max":a.daily_max}).to_string(),contest.to_string()])?;
     if priced.reserved_micros
         > a.daily_max
-            .saturating_sub(daily.spent_micros + daily.reserved_micros)
+            .saturating_sub(daily.spent_micros.saturating_add(daily.reserved_micros))
     {
         let mut state = s;
         advance(

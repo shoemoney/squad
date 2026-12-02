@@ -367,7 +367,7 @@ pub fn prepare(
         estimate: DebateEstimate {
             estimated_usd: normal,
             reserved_usd: reserved,
-            remaining_usd: max.saturating_sub(daily.spent_micros + daily.reserved_micros) as f64
+            remaining_usd: max.saturating_sub(daily.spent_micros.saturating_add(daily.reserved_micros)) as f64
                 / 1e6,
             model_calls: setup.normal_calls(),
         },
@@ -396,8 +396,8 @@ pub fn prepare(
         EnvelopePayload::ContestPreflight(plan.clone()),
     )?;
     tx.execute("UPDATE contests SET plan_id=?,plan_json=?,expires_at=?,pending_request_json=? WHERE contest_id=?",params![plan.plan_id.to_string(),serde_json::to_string(&plan)?,plan.expires_at.to_rfc3339(),serde_json::json!({"input":input,"preconfirmed":preconfirmed,"max":max,"threshold":threshold}).to_string(),contest.to_string()])?;
-    if max <= daily.spent_micros + daily.reserved_micros
-        || reserved * 1e6 > max.saturating_sub(daily.spent_micros + daily.reserved_micros) as f64
+    if max <= daily.spent_micros.saturating_add(daily.reserved_micros)
+        || reserved * 1e6 > max.saturating_sub(daily.spent_micros.saturating_add(daily.reserved_micros)) as f64
     {
         state.status = CensusStatus::Failed;
         state.terminal_reason = Some(Text::new("daily_max_reached").expect("reason"));

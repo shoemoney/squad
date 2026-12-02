@@ -601,7 +601,7 @@ pub fn prepare(
             estimate: DebateEstimate {
                 estimated_usd: estimated,
                 reserved_usd: reserve,
-                remaining_usd: (max - used.spent_micros - used.reserved_micros).max(0) as f64 / 1e6,
+                remaining_usd: (max.saturating_sub(used.spent_micros).saturating_sub(used.reserved_micros)).max(0) as f64 / 1e6,
                 model_calls: normal,
             },
             participants: entrants.to_vec(),

@@ -52,7 +52,7 @@ impl InProcessBus {
                                     }
                                     if changed {
                                         for (_, sender) in
-                                            mailboxes.lock().expect("mailbox lock").iter()
+                                            mailboxes.lock().unwrap_or_else(std::sync::PoisonError::into_inner).iter()
                                         {
                                             let _ = sender.try_send(Wakeup);
                                         }
@@ -104,7 +104,7 @@ impl InProcessBus {
                                 let _ = feed.send(item);
                             }
                             if notify {
-                                let boxes = mailboxes.lock().expect("mailbox lock");
+                                let boxes = mailboxes.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
                                 for (key, sender) in boxes.iter() {
                                     let result = sender.try_send(Wakeup);
                                     super::diagnostics::mailbox(key, result.is_err());
@@ -125,7 +125,7 @@ impl InProcessBus {
     }
     pub fn register(&self, key: ExecutorKey) -> mpsc::Receiver<Wakeup> {
         let (sender, receiver) = mpsc::channel(constants::MAILBOX_CAPACITY);
-        let mut boxes = self.mailboxes.lock().expect("mailbox lock");
+        let mut boxes = self.mailboxes.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         boxes.retain(|(old, _)| *old != key);
         boxes.push((key, sender));
         receiver
@@ -164,7 +164,7 @@ impl Bus for InProcessBus {
         self.feed.subscribe()
     }
     fn wake_mailbox(&self, key: &ExecutorKey) {
-        let boxes = self.mailboxes.lock().expect("mailbox lock");
+        let boxes = self.mailboxes.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         if let Some((_, sender)) = boxes.iter().find(|(k, _)| k == key) {
             let result = sender.try_send(Wakeup);
             super::diagnostics::mailbox(key, result.is_err());

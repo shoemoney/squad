@@ -35,13 +35,15 @@ pub fn project(db: &Connection, projection: &HistoryProjection) -> Result<Option
         return Ok(None);
     }
     let pos: i64 = db.query_row("SELECT next_history_pos FROM room_meta", [], |r| r.get(0))?;
+    let position = HistoryPosition::new(pos).map_err(|_| invalid("Invalid stored history position"))?;
+    let next = pos.checked_add(1).ok_or_else(|| invalid("History position exhausted"))?;
     let role = serde_json::to_value(&projection.role)?;
     db.execute("INSERT INTO history(pos,context_id,event_seq,origin_event_id,projection_key,role,name,content,meta) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9)",params![pos,projection.context_id.0,seq,projection.origin_event_id.to_string(),projection.projection_key.as_str(),role.as_str(),projection.name,projection.content,encode(&projection.meta)?])?;
     db.execute(
-        "UPDATE room_meta SET next_history_pos=next_history_pos+1",
-        [],
+        "UPDATE room_meta SET next_history_pos=?",
+        [next],
     )?;
-    Ok(Some(HistoryPosition::new(pos).expect("positive position")))
+    Ok(Some(position))
 }
 pub fn read(
     db: &Connection,
@@ -61,7 +63,7 @@ pub fn read(
     rows.map(|row| {
         let (pos, role, name, content, meta) = row?;
         Ok(HistoryEntry {
-            position: HistoryPosition::new(pos).expect("positive position"),
+            position: HistoryPosition::new(pos).map_err(|_| invalid("Invalid stored history position"))?,
             role: decode(format!("\"{role}\""))?,
             name,
             content,

@@ -834,7 +834,7 @@ fn consume(
                     let scores = math::scores(&sheet, &run.maps);
                     let holdout = s.state == TuneStatus::HoldoutScoring;
                     if holdout {
-                        let original = &run.candidates[0].id;
+                        let original = &run.candidates.first().ok_or_else(|| StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Saved Tune candidates are missing"))?.id;
                         let chronological: Vec<_> = run
                             .champions
                             .iter()
@@ -845,7 +845,7 @@ fn consume(
                         let dropped = run
                             .suite
                             .as_ref()
-                            .expect("suite")
+                            .ok_or_else(|| StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Saved Tune state is incomplete; start a new Tune run"))?
                             .holdout
                             .iter()
                             .filter(|c| !sheet.cases.iter().any(|s| s.case_label == c.label))
@@ -896,7 +896,7 @@ fn consume(
                             &sheet,
                             &run.maps,
                             &run.champion,
-                            &run.suite.as_ref().expect("suite").train,
+                            &run.suite.as_ref().ok_or_else(|| StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Saved Tune state is incomplete; start a new Tune run"))?.train,
                         );
                         app_artifact(tx, g, id, s, step, "tune.digest", serde_json::to_value(&d)?)?;
                         run.digests.push(d);
@@ -1092,7 +1092,7 @@ fn allocate(
         let case_id = (target == Target::Judge).then(CaseId::new);
         let context_id = match &target {
             Target::Member(n) => ContextId(format!("contest:{}:{step_id}:{n}", s.contest_id)),
-            Target::Judge => ContextId(format!("judge:{}", case_id.expect("case"))),
+            Target::Judge => ContextId(format!("judge:{}", case_id.ok_or_else(|| StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Saved Tune state is incomplete; start a new Tune run"))?)),
         };
         let binding = if kind.is_executor() {
             run.setup.executor.clone()
@@ -1380,7 +1380,7 @@ pub fn advance(
                     if holdout {
                         s.state = TuneStatus::HoldoutScoring;
                     } else if run.generation == 0 {
-                        let suite = run.suite.as_mut().expect("suite");
+                        let suite = run.suite.as_mut().ok_or_else(|| StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Saved Tune state is incomplete; start a new Tune run"))?;
                         let mut train = vec![];
                         for c in &suite.train {
                             if squad_store::tune::execution(tx, contest, &run.champion, &c.label)?
@@ -1401,7 +1401,7 @@ pub fn advance(
                             s.state = TuneStatus::Scoring;
                         }
                     } else {
-                        let suite = run.suite.as_ref().expect("suite");
+                        let suite = run.suite.as_ref().ok_or_else(|| StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Saved Tune state is incomplete; start a new Tune run"))?;
                         for c in run
                             .candidates
                             .iter_mut()
@@ -1507,10 +1507,10 @@ fn finish(
         .clone();
     let result_line = match reason.as_str() {
         "tuned" => {
-            let h = run.holdout.as_ref().expect("holdout");
+            let h = run.holdout.as_ref().ok_or_else(|| StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Saved Tune state is incomplete; start a new Tune run"))?;
             format!(
                 "Tuned: {:.2} to {:.2} on held-out cases.",
-                h.scores[&run.candidates[0].id], h.scores[&winner]
+                h.scores[&run.candidates.first().ok_or_else(|| StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Saved Tune candidates are missing"))?.id], h.scores[&winner]
             )
         }
         "original_kept" => {

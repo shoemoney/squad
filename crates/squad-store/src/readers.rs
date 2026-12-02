@@ -314,7 +314,7 @@ impl WorkReader for ScopedReaders {
             }
             if work.kind==WorkKind::JudgeTournament {
                 crate::tournaments::validate_execution(db,&work).map_err(map_error)?;
-                let raw:String=db.query_row("SELECT state_json FROM tournament_rounds WHERE contest_id=? AND round=? AND replay=? AND judge_work_id=?",rusqlite::params![work.contest_id.unwrap().to_string(),work.round,work.replay,work.work_id.to_string()],|r|r.get(0)).map_err(|_|ReaderError::Forbidden)?;
+                let raw:String=db.query_row("SELECT state_json FROM tournament_rounds WHERE contest_id=? AND round=? AND replay=? AND judge_work_id=?",rusqlite::params![work.contest_id.ok_or(ReaderError::Forbidden)?.to_string(),work.round,work.replay,work.work_id.to_string()],|r|r.get(0)).map_err(|_|ReaderError::Forbidden)?;
                 values.insert("tournament_frozen_judge".into(),raw);
             }
             if let Some(debate) = work.debate_id {

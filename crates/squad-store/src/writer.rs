@@ -134,7 +134,7 @@ impl Store {
             .map_err(|error| {
                 let error = error.at_path(&self.path);
                 if matches!(error, StoreError::AtPath(..)) {
-                    *self.errors.lock().expect("storage diagnostic") = Some(error.to_string());
+                    *self.errors.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(error.to_string());
                 }
                 error
             })

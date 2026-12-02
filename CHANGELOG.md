@@ -15,6 +15,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Reject damaged history/event positions and overflowing ledger balances; retain usable room state when a worker lock is poisoned and reject incomplete Tune replay material.
+
 - Keep plain/quiet JSON behavior consistent, retain typed partial results in exit codes, and report plan destination errors as storage failures with the completed PRD retained.
 
 - Explain the standalone separator line in guided Negotiate input.
