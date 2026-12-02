@@ -1758,6 +1758,14 @@ fn empty_enter_waits_without_validating_or_submitting_during_provider_work() {
         error_code: None,
         observed_at: chrono_now(),
     });
+    app.session.followup_cards.insert(
+        MessageId::new(),
+        FollowupDisplay {
+            message: "A previous saved task".into(),
+            attachment: "Retained source".into(),
+            rows: vec![],
+        },
+    );
     app.notice = Some("Keep watching the reply".into());
     assert!(
         app.session
@@ -1770,6 +1778,10 @@ fn empty_enter_waits_without_validating_or_submitting_during_provider_work() {
         Duration::ZERO,
     );
     assert!(app.pending.is_none());
+    assert!(
+        app.transient.is_none(),
+        "Wait must not open old saved-material details"
+    );
     assert!(!app.awaiting_ack);
     assert_eq!(app.notice.as_deref(), Some("Keep watching the reply"));
     assert!(app.input.text().is_empty());

@@ -2315,9 +2315,9 @@ impl App {
         {
             if action == EditorAction::Submit {
                 if self.input.text().trim().is_empty()
-                    && (self.open_followup_details()
-                        || (self.session.execution_in_flight()
-                            && self.session.snapshot.context.pending_human.is_none()))
+                    && ((self.session.execution_in_flight()
+                        && self.session.snapshot.context.pending_human.is_none())
+                        || self.open_followup_details())
                 {
                     return;
                 }
