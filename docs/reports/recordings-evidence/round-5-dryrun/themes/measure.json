@@ -1,0 +1,78 @@
+{
+  "clip": "themes",
+  "source_commit": "aa6e6eed966e2f3f77ec9867a6708d6cdc3df1ef",
+  "version": "0.8.0",
+  "fixture": true,
+  "recorded": "2026-12-02",
+  "gif": {
+    "bytes": 1642349,
+    "width": 1320,
+    "height": 964,
+    "frame_count": 151,
+    "duration": 15.100000000000001,
+    "encoding": {
+      "optimizer": "gifsicle -O3",
+      "lossy": 60,
+      "colors": 128,
+      "sample_fps": 10
+    },
+    "fps": 9.999999999999998,
+    "payoff_derivative": {
+      "moment": "light",
+      "tape_derived_seconds": 10.0,
+      "decoded_gif_frame": 100,
+      "path": "gif-light-420.png"
+    }
+  },
+  "mp4": {
+    "bytes": 686095,
+    "width": 1320,
+    "height": 964,
+    "duration": 15.1,
+    "frame_count": 151,
+    "fps": 10.0
+  },
+  "moment_derivation": {
+    "method": "Match named tape snapshots to raw frames, transform indices through declared cuts, and sample full-zoom payoff frames; see timeline.json.",
+    "moments": [
+      {
+        "name": "mocha",
+        "tape_line": 35,
+        "matched_frame": 18,
+        "mean_rgb_error": 0.4053030303030303,
+        "start_frame": 18,
+        "seconds": 1.8
+      },
+      {
+        "name": "everforest",
+        "tape_line": 42,
+        "matched_frame": 58,
+        "mean_rgb_error": 0.49594155844155846,
+        "start_frame": 58,
+        "seconds": 5.8
+      },
+      {
+        "name": "light",
+        "tape_line": 49,
+        "matched_frame": 100,
+        "mean_rgb_error": 0.5556457431457431,
+        "start_frame": 100,
+        "seconds": 10.0
+      },
+      {
+        "name": "kept-theme",
+        "tape_line": 54,
+        "matched_frame": 139,
+        "mean_rgb_error": 0.45878427128427124,
+        "start_frame": 139,
+        "seconds": 13.9
+      }
+    ]
+  },
+  "source_capture": {
+    "binary": "eb1feac8ef5232cfd60f7e5c2c63abea9a6e0f48bc978962d7b228e5456d5d46",
+    "fixture_sha256": "af7fc079d9ad382219746bd094b153ea992b81e681880e3d86ac2c390f6e99ca",
+    "tape": "d4e5a31b31d8ad49ab117ef12b4ac734e0a3a95b4e34e4317615e58437874d59",
+    "mp4": "41f8b71c1e56c3a97fcfd91d7ca98d4748445958571c8a4afaf08dacbf719623"
+  }
+}
