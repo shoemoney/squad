@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Offline 80x24 setup handoff and faithful cell rendering. Requires Pillow, pyte."""
-import argparse, codecs, fcntl, json, os, pty, re, select, struct, subprocess, tempfile, termios, time
+"""Rasterize actual Ratatui cell captures at 80 and 82 columns. Requires Pillow."""
+import json, re
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 

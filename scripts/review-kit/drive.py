@@ -249,6 +249,15 @@ class Capture:
                 self.emit({'type':'fault','action':'app killed after dropped provider connection; resume same data'})
                 self.launch(resume=True)
                 self.wait(decision_ready)
+        if scenario == 'auth-401':
+            # Read the disabled Retry detail, then restore the recommended repair
+            # before the final decision capture. No retry is dispatched.
+            self.send('Up', label='retry-unavailable')
+            detail = self.pane()
+            assert 'Unavailable:' in detail and 'key' in detail.lower(), detail
+            assert any(line.lstrip().startswith('>') and '[r]' in line for line in detail.splitlines()), detail
+            self.send('Down', label='key-repair-restored')
+            assert any(line.lstrip().startswith('>') and 'Check the OpenRouter key' in line for line in self.pane().splitlines())
         self.shot('final',None,time.monotonic())
 
     def close(self):

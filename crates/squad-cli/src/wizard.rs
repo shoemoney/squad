@@ -311,7 +311,7 @@ async fn run_inner(
                     0,
                     "Checking saved key…",
                     Tone::Working,
-                    &squad_tui::startup::tidy_path(&path),
+                    &squad_tui::startup::path_line(&path, 48),
                 )
             })
             .map_err(|_| "Cannot draw setup.")?;
@@ -342,7 +342,7 @@ async fn run_inner(
                         key.chars().count(),
                         &status,
                         tone,
-                        &squad_tui::startup::tidy_path(&path),
+                        &squad_tui::startup::path_line(&path, 48),
                     )
                 })
                 .map_err(|_| "Cannot draw setup.")?;
@@ -381,7 +381,7 @@ async fn run_inner(
                                     key.chars().count(),
                                     "Checking your key with OpenRouter… Esc quits",
                                     Tone::Working,
-                                    &squad_tui::startup::tidy_path(&path),
+                                    &squad_tui::startup::path_line(&path, 48),
                                 )
                             })
                             .map_err(|_| "Cannot draw setup.")?;

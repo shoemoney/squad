@@ -1461,7 +1461,7 @@ async fn modes_stdio_nancy_progress_report_chain_and_refusals() {
         "All requests are accepted without authentication.",
     )
     .unwrap();
-    let args = json!({"path":"plan.md","members":["member0","member1","member2"],"rounds":1,"max_usd":100});
+    let args = json!({"path":"plan.md","members":["member0","member1","member2"],"rounds":2,"max_usd":100});
     let response = session
         .call("tools/call", mode_call("squad_negative_nancy", args))
         .await;
@@ -1480,6 +1480,31 @@ async fn modes_stdio_nancy_progress_report_chain_and_refusals() {
             .unwrap()
             .contains("Member answered")
     }));
+    let messages = session
+        .progress
+        .iter()
+        .filter_map(|p| p["params"]["message"].as_str())
+        .collect::<Vec<_>>();
+    for stage in ["Attack 1 of 2", "Attack 2 of 2", "Revision"] {
+        assert!(
+            messages.iter().any(|m| m.contains(stage)),
+            "missing {stage}: {messages:?}"
+        );
+    }
+    assert!(
+        messages
+            .iter()
+            .all(|m| !m.contains("Round ") && !m.contains("Attack 3")),
+        "{messages:?}"
+    );
+    if let Ok(dir) = std::env::var("POLISH_F_CAPTURE") {
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            format!("{dir}/mcp-progress.json"),
+            serde_json::to_vec_pretty(&messages).unwrap(),
+        )
+        .unwrap();
+    }
     let path = &response["structuredContent"]["report_path"];
     let chained=session.call("tools/call",mode_call("squad_negative_nancy",json!({"path":path,"members":["member0","member1","member2"],"rounds":1,"max_usd":100}))).await;
     assert_review(root.path(), &chained);

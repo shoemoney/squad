@@ -544,14 +544,8 @@ async fn accepted_interim_results_survive_interruptions_without_a_final_report()
                             .values()
                             .find(|a| a.artifact_kind.as_str() == "bass_ackwards_prd.saved")
                             .unwrap();
-                        let canonical =
-                            squad_tui::widgets::contest_status::terminal_report_details(
-                                &EnvelopePayload::ContestArtifact(saved.clone()),
-                                true,
-                            )
-                            .unwrap();
-                        assert!(canonical.contains("/tmp/spec.md"), "{canonical}");
-                        "spec.md"
+                        assert_eq!(saved.body.as_ref().unwrap()["path"], "/tmp/spec.md");
+                        "PRD saved to spec.md · in this session's folder"
                     }
                     _ => expected,
                 };

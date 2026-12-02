@@ -355,6 +355,7 @@ fn result_palette_keeps_its_context_and_reopens_prd_confirmation_without_approva
             matches!(&a.pending,Some(Request::FollowupQuote {source,..}) if source.mode==squad_protocol::FollowupMode::Prd),
             "opening a confirmation may only request a read-only quote"
         );
+        assert!(a.now_what.quote_pending);
         assert_eq!(a.input.text(), DRAFT);
         assert!(
             a.now_what
@@ -441,7 +442,11 @@ fn custom_theme_inheritance_diagnostics_and_starter_roundtrip() {
     assert!(data::starter("../outside", "nord", temp.path()).is_err());
     std::fs::write(&path, "inherits = \"dracula\"\naccent = \"bad\"\n").unwrap();
     let error = data::load("my-theme", temp.path()).unwrap_err();
-    assert!(error.contains(&format!("{}:2:", path.display())), "{error}");
+    assert!(error.contains("my-theme.toml:2:"), "{error}");
+    assert!(
+        !error.contains(&temp.path().display().to_string()),
+        "{error}"
+    );
     assert!(error.contains("accent") && error.contains("#RRGGBB"));
     assert!(
         data::parse("test", "inherits = \"unknown\"", &path)

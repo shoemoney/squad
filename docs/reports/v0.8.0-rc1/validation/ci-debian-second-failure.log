@@ -1,0 +1,26 @@
+﻿2026-12-02T11:07:35.2306159Z Current runner version: '2.338.2'
+2026-12-02T11:07:35.2311206Z Runner name: 'squad-ci-linux'
+2026-12-02T11:07:35.2311826Z Runner group name: 'Default'
+2026-12-02T11:07:35.2312560Z Machine name: 'a138f53819e3'
+2026-12-02T11:07:35.2314681Z ##[group]GITHUB_TOKEN Permissions
+2026-12-02T11:07:35.2316323Z Contents: read
+2026-12-02T11:07:35.2316847Z Metadata: read
+2026-12-02T11:07:35.2317359Z ##[endgroup]
+2026-12-02T11:07:35.2318887Z Secret source: Actions
+2026-12-02T11:07:35.2319794Z Cache mode: write
+2026-12-02T11:07:35.2320339Z Prepare workflow directory
+2026-12-02T11:07:35.2761584Z Prepare all required actions
+2026-12-02T11:07:35.2798935Z Getting action download info
+2026-12-02T11:07:35.6563840Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-02T11:07:36.2744832Z Complete job name: setup-containers (debian:stable-slim)
+2026-12-02T11:07:36.3165145Z A job started hook has been configured by the self-hosted runner administrator
+2026-12-02T11:07:36.3275188Z ##[group]Run '/usr/local/bin/squad-ci-job-start.sh'
+2026-12-02T11:07:36.3290031Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-02T11:07:36.3291525Z ##[endgroup]
+2026-12-02T11:07:36.4080586Z ##[group]Checking docker version
+2026-12-02T11:07:36.4088965Z ##[command]/usr/bin/docker version --format '{{.Server.APIVersion}}'
+2026-12-02T11:07:36.7965667Z Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?
+2026-12-02T11:07:36.7967680Z '
+2026-12-02T11:07:36.8140307Z ##[error]Exit code 1 returned from process: file name '/usr/bin/docker', arguments 'version --format '{{.Server.APIVersion}}''.
+2026-12-02T11:07:36.8259927Z ##[error]Value cannot be null. (Parameter 'network')
+2026-12-02T11:07:36.8319238Z Cleaning up orphan processes

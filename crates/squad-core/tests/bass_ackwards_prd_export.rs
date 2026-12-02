@@ -79,7 +79,11 @@ fn house_style_includes_check_findings_and_positions_not_keys() {
     );
     let opening = shareable.lines().take(20).collect::<Vec<_>>().join("\n");
     assert!(
-        !opening.contains('{') && !opening.contains("<!--") && !opening.contains("01900000-0000")
+        !opening.contains('{')
+            && !opening.contains("<!--")
+            && !regex::Regex::new(r"(?i)[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
+                .unwrap()
+                .is_match(&opening)
     );
     assert!(shareable.contains("## Risks still open") && shareable.contains("<details>"));
     if let Ok(dir) = std::env::var("POLISH_E_CAPTURE") {

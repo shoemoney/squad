@@ -848,7 +848,21 @@ pub fn without_comments(text: &str) -> String {
 pub fn plain_summary(text: &str) -> String {
     text.lines()
         .filter(|l| l.trim() != ".")
-        .map(|line| line.trim_start().trim_start_matches('#').trim_start())
+        .map(|line| {
+            let mut text = line
+                .trim_start()
+                .trim_start_matches('#')
+                .trim_start()
+                .to_owned();
+            // Compact summaries often prefix the model's heading with an owner label.
+            for level in (1..=6).rev() {
+                let marker = "#".repeat(level);
+                for separator in [": ", " · "] {
+                    text = text.replace(&format!("{separator}{marker} "), separator);
+                }
+            }
+            text
+        })
         .collect::<Vec<_>>()
         .join("\n")
 }

@@ -57,7 +57,7 @@ fn registered_result_wraps_every_row_at_80_columns() {
 }
 
 #[test]
-fn saved_report_preserves_canonical_path_and_shows_human_locator() {
+fn saved_report_locator_hides_internal_uuid_directories_in_compact_view() {
     use squad_protocol::*;
     use squad_tui::{
         composed::Composed,
@@ -74,9 +74,15 @@ fn saved_report_preserves_canonical_path_and_shows_human_locator() {
     {
         a.body.as_mut().unwrap()["finished"]["savedResultPath"] = serde_json::json!(path);
     }
-    let canonical =
-        squad_tui::widgets::negative_nancy::render(&session.contests[&id].negative_nancy)
-            .join("\n");
+    let artifact = session.contests[&id]
+        .negative_nancy
+        .artifacts
+        .values()
+        .next()
+        .unwrap();
+    let report: squad_protocol::negative_nancy::NegativeNancyReport =
+        serde_json::from_value(artifact.body.clone().unwrap()).unwrap();
+    let canonical = squad_core::export::negative_nancy::report_text(&report, false);
     assert!(canonical.contains(path), "{canonical}");
     let compact_report = squad_tui::widgets::contest_status::compact_report(&canonical);
     assert!(compact_report.contains(path), "{compact_report}");
@@ -93,9 +99,14 @@ fn saved_report_preserves_canonical_path_and_shows_human_locator() {
         .map(|row| row.to_string().trim_end().to_owned())
         .collect::<Vec<_>>()
         .join("");
+    let locator = squad_tui::startup::path_line(std::path::Path::new(path), 40);
     assert!(
-        compact.contains("01900000-0000-7000-8000-000000000010-nancy.md"),
+        compact.contains(&format!("Saved report: {locator}")),
         "{compact}"
     );
     assert!(!compact.contains("/tmp/sessions/"), "{compact}");
+    assert!(
+        !compact.contains("01900000-0000-7000-8000-000000000009"),
+        "{compact}"
+    );
 }
