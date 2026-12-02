@@ -65,3 +65,5 @@ De-duplicated from what each reviewer said was missing.
 - **A disposable Kubernetes context** for k9s, which reached only its startup banner ([look](round-5-look.md#tools-needed)).
 - **A separately authorized optimized build** for comparative latency profiling ([journey](round-5-journey.md#could-not-assess--tools-missing)).
 - **Already installed during review.** `btop` and `python3-pyatspi` were installed with apt; the look report lists them as the only tools it found missing ([look](round-5-look.md#tools-needed)).
+
+First-run rounds: [On-ramp summary](round-5-onramp.md).
