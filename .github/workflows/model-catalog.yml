@@ -18,6 +18,7 @@ jobs:
           ref: ${{ github.event.repository.default_branch }}
       - name: Test offline comparison
         run: python3 scripts/test-model-catalog.py
+      # PR denial is handled by the script; fetch, validation and push errors still fail.
       - name: Fetch public list and propose changes
         env:
           GH_TOKEN: ${{ github.token }}
