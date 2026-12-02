@@ -42,6 +42,7 @@ fn list_cli_names_every_scenario() {
         scenario_list().lines().collect::<Vec<_>>(),
         [
             "happy",
+            "mcp-free",
             "ping-all-pass",
             "ping-member-failed",
             "ping-rate-limited",

@@ -5,7 +5,7 @@
 [![Release](https://img.shields.io/github/v/release/shoemoney/squad?style=flat-square&label=release&color=8b9cf0&labelColor=1e1e2e)](https://github.com/shoemoney/squad/releases)
 [![License](https://img.shields.io/badge/license-Apache--2.0-e0916f?style=flat-square&labelColor=1e1e2e)](LICENSE)
 [![Rust](https://img.shields.io/badge/Rust-Ratatui%20TUI-e57f84?style=flat-square&logo=rust&logoColor=white&labelColor=1e1e2e)](rust-toolchain.toml)
-![Modes](https://img.shields.io/badge/contest%20modes-18%20shipping-4fae82?style=flat-square&labelColor=1e1e2e)
+![Modes](https://img.shields.io/badge/contest%20modes-19%20available-4fae82?style=flat-square&labelColor=1e1e2e)
 ![Models](https://img.shields.io/badge/models-1%20to%2012-8b9cf0?style=flat-square&labelColor=1e1e2e)
 ![Status](https://img.shields.io/badge/status-early%20beta%200.7.x-e0916f?style=flat-square&labelColor=1e1e2e)
 
@@ -187,7 +187,7 @@ curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh \
 
 </details>
 
-> 🚧 **Honest status:** Squad is an **early beta** (**released behavior is v0.7.0; guided mode and Negative Nancy describe v0.8.0 development**). The original **eighteen** contest modes run end to end against OpenRouter; Negative Nancy is verified with the offline fixture. You need your own [OpenRouter key](https://openrouter.ai/keys); it needs credit only for paid models, and free models work without it. Every cost is measured and sourced in [docs/costs.md](docs/costs.md).
+> 🚧 **Honest status:** Squad is an **early beta** (**released behavior is v0.7.0; guided mode and Negative Nancy describe v0.8.0 development**). There are **nineteen** contest modes. The original modes run end to end against OpenRouter; Negative Nancy is verified with the offline fixture. You need your own [OpenRouter key](https://openrouter.ai/keys); it needs credit only for paid models, and free models work without it. Every cost is measured and sourced in [docs/costs.md](docs/costs.md).
 
 **Jump to:** [Install](#-quick-start) · [Contest modes](#-the-arena-nineteen-contest-modes) · [New modes](#-new-modes-in-v020) · [The room](#-the-room) · [Costs](#-costs-and-the-safety-net) · [MCP](#-mcp-server) · [CLI](#-cli-one-shot-use) · [Config](#-configuration) · [Architecture](#-architecture) · [Manual](#-reference-manual) · [Troubleshooting](#-troubleshooting) · [Known limitations](#-known-limitations-beta) · [Roadmap](#-roadmap)
 
@@ -1274,7 +1274,7 @@ Census, crosscheck, survey and probe set their own judge effort. Every judge cal
 
 > 📱 **On a phone?** Wide commands and tables scroll sideways in this part: swipe → to read the whole line.
 
-> ✅ **Shipped in v0.2.0** (2026-11-27). Together with the seven modes above, Squad has **eighteen** contest modes. Every clip was recorded live with the default six-model roster on the v0.2.0 or v0.2.1 release binary (both released 2026-11-27; each caption says which). They are **not** fixture output and were not re-recorded for v0.5.0, so the screens differ from the current UI; costs are the measured per-run figures in [docs/costs.md](docs/costs.md). Each mode has its own guide in [docs/modes](docs/modes/).
+> ✅ **Shipped in v0.2.0** (2026-11-27). Together with the seven modes above, Squad now has **nineteen** contest modes, including v0.8.0’s Negative Nancy. Every clip was recorded live with the default six-model roster on the v0.2.0 or v0.2.1 release binary (both released 2026-11-27; each caption says which). They are **not** fixture output and were not re-recorded for v0.5.0, so the screens differ from the current UI; costs are the measured per-run figures in [docs/costs.md](docs/costs.md). Each mode has its own guide in [docs/modes](docs/modes/).
 
 Each mode has one GIF (25 s or less, 1.5 MB or less, every sped-up wait labelled `TIME CUT`), one starter command and its measured cost. All eleven clips are finished runs. `$tune` and `$blow_it_up` end with a labelled offline export, because the live room stays on "awaiting ruling" after those contests are already complete. Every clip except the first sits in a collapsible so the page loads lighter: open the ones you want.
 
@@ -1482,7 +1482,7 @@ A participants list on the left, the conversation on the right. Everything below
 
 <p align="center"><sub><i>Scripted rehearsal (<a href="docs/demo/typeahead.tape"><code>docs/demo/typeahead.tape</code></a>); no API calls. Recorded before v0.3.0 (2026-11-26 or earlier); the live room now also has the <code>Ctrl+P</code> palette below.</i></sub></p>
 
-- **Opens automatically** after `@` (live roster), `$` (18 contest modes), or `/` at the start (supported slash commands).
+- **Opens automatically** after `@` (live roster), `$` (19 contest modes), or `/` at the start (supported slash commands).
 - **`Tab` always opens suggestions**, including a starter menu in an empty draft, or matches for an unmarked word (`gro` → `@grok`, `deb` → `$debate`).
 - **Accept** with `Tab` again, which inserts the selection and a space. `Up`/`Down` and `Shift+Tab` choose entries; `Esc` dismisses.
 - **`Enter` inserts the selection only** after you picked one with `Tab` or the arrows, or while the word under the cursor is a partial prefix (`gro`). A fully typed command always sends.
@@ -1947,6 +1947,67 @@ still settle every actual charge against the daily cap.
 
 <p align="center"><img src="docs/media/divider.svg" alt="" width="100%"></p>
 
+## Use Squad from your coding agent
+
+Ask Squad to attack a plan, apply the fixes in your repository, then attack the saved result again.
+The five review tools run the same engines and reports as the terminal:
+`squad_negative_nancy`, `squad_blow_it_up`, `squad_tournament` (peer voting),
+`squad_grill`, and `squad_forge` (use the plan as a design brief).
+
+Pin model settings to explicit IDs from `squad catalog`; MCP refuses `~` aliases
+whose discovery probes have unquoted costs. Register a stdio server with your private Squad configuration. Launch from the repository
+whose files you want reviewed; file access defaults to that working directory.
+Replace the absolute paths below with your installation paths.
+
+```sh
+claude mcp add --transport stdio squad -- \
+  /absolute/path/squad --env-file /absolute/path/squad.env --data-dir /absolute/path/squad-room mcp
+codex mcp add squad -- \
+  /absolute/path/squad --env-file /absolute/path/squad.env --data-dir /absolute/path/squad-room mcp
+```
+
+Or run authenticated Streamable HTTP:
+
+```sh
+squad --env-file /absolute/path/squad.env --data-dir /absolute/path/squad-room \
+  --mcp-http 127.0.0.1:8790
+```
+
+Connect to `http://127.0.0.1:8790/mcp` with `Authorization: Bearer <token>`.
+Squad generates a private token file in the session directory and prints its value once
+on stderr at first creation. Subsequent starts reuse it. `mcp --http ADDR --token-file FILE`
+accepts an existing private token. Non-loopback listeners require `mcp --allow-remote`
+and an HTTPS `--public-url`; keep TLS at the reverse proxy.
+
+A worked tool loop (JSON arguments for `tools/call`):
+
+```json
+{"name":"squad_negative_nancy","arguments":{"path":"docs/plan.md","rounds":3}}
+```
+
+With `max_usd` absent, only verified free members can run, including any required judge.
+To authorize a paid roster, add a ceiling such as `"max_usd": 2.0`; the complete
+worst-case run including retries must fit, and the daily cap still applies.
+The result contains ranked findings, who raised them, whether the revision fixed them
+or they survived, the full `revised_plan`, ledger cost, warnings, and `report_path`.
+“Fixed by revision” is the author's claim unless later attacks raise the reason again.
+
+Apply the changes to `docs/plan.md` and the implementation, then review the updated file.
+To attack Squad's full saved result instead, use the exact `report_path` returned above:
+
+```json
+{"name":"squad_negative_nancy","arguments":{"path":"/your/repo/.squad/mcp-reports/<contest-id>.md","rounds":3}}
+```
+
+The caller can also inspect prices with `squad_roster`, or finish without another call.
+Supply `_meta.progressToken` for step notifications. Task-capable clients receive a task
+and poll `tasks/get`; other clients keep the call open. Cancel with `tasks/cancel` or
+`notifications/cancelled`. See [MCP details and schemas](docs/mcp.md).
+
+Squad ships the official stdio and Streamable HTTP transports. WebSocket is not an
+official MCP transport and its proposal is dormant. Squad will follow the specification
+as it evolves; no custom WebSocket transport is provided.
+
 ## 🔌 MCP server
 
 > 📱 **On a phone?** Wide commands and tables scroll sideways in this part: swipe → to read the whole line.
@@ -2000,7 +2061,7 @@ Local clients use stdio. Remote clients use Streamable HTTP through an HTTPS pro
 | `squad_contest_cancel` | Cancels a run. Provider requests already started can still incur charges. |
 | `squad_contests_list` | Run summaries in this room. |
 
-> 🔐 **Locked down by default.** An MCP client cannot approve spend: `confirm: true` returns a fixed error until a human confirms in the TUI, or you restart `squad mcp` with `--allow-self-confirm`. The daily cap always applies. Full setup for Claude Code, Codex, HTTP, the OpenAI Responses API and ChatGPT OAuth, plus a Supabase product-planning brief, is in [docs/mcp.md](docs/mcp.md).
+> 🔐 **Legacy start/confirm policy.** An MCP client cannot approve pending legacy estimates: `confirm: true` returns a fixed error until a human confirms in the TUI, or you restart `squad mcp` with `--allow-self-confirm`. The daily cap always applies. Full setup for Claude Code, Codex, HTTP, the OpenAI Responses API and ChatGPT OAuth, plus a Supabase product-planning brief, is in [docs/mcp.md](docs/mcp.md).
 
 <p align="center"><img src="docs/media/divider.svg" alt="" width="100%"></p>
 
@@ -2784,7 +2845,7 @@ Reviewed against v0.7.0 on 2026-11-30. The first three are the ones most likely 
 | ✅ | **v0.2.2** | `/save`, a working indicator, composer clears on send, daily-cap and stuck "awaiting ruling" fixes | 2026-11-29 |
 | ✅ | **v0.3.0** | Context help (`F1`, `?`, `/help`), **breaking:** a bare `squad` starts a new session and `squad -r` resumes, per-session stores, offline fixture | 2026-11-29 |
 | ✅ | **v0.4.0** | Retryable failed-reply cards, pinned outcome bar, `squad sessions`, readline keys, typed recovery text, paste to the focused field | 2026-11-29 |
-| ✅ | **v0.5.0** | `Ctrl+P` command palette, help that answers first, `SQUAD_THEME` (auto, dark, light, mono) with colour-depth and `NO_COLOR` handling, a composer that grows with its draft, one lifecycle per contest, answer-first `/save` files for all eighteen modes | 2026-11-29 |
+| ✅ | **v0.5.0** | `Ctrl+P` command palette, help that answers first, `SQUAD_THEME` (auto, dark, light, mono) with colour-depth and `NO_COLOR` handling, a composer that grows with its draft, one lifecycle per contest, answer-first `/save` files for all modes available in that release | 2026-11-29 |
 | ✅ | **v0.6.0** | `@perplexity` as the seventh default member with search-aware budgets and cited sources, one panel frame for every screen, retry and recovery fixes, versioned CLI JSON records, private exports | 2026-11-30 |
 | ✅ | **v0.7.0** | Guided free first run, model checks before the room opens, a live free-model catalog, peer-voted tournaments, `squad_ask` over MCP, an in-room session picker, and the fix for a vanished terminal leaving Squad spinning | 2026-12-01 |
 
@@ -2824,6 +2885,21 @@ The workspace denies `unsafe` code and treats Clippy warnings as errors.
 ## 🤝 Contributing
 
 Squad is built in public at [github.com/shoemoney/squad](https://github.com/shoemoney/squad). Before you open a pull request, run the [development checks](#-development-checks) above from the repository root with the pinned toolchain.
+
+### Testing on macOS
+
+macOS arm64 is supported. From a dev box, run the offline gate on hueb with:
+
+```bash
+ssh shoemoney@192.168.1.3 '~/squad-runner/run-gate.sh fix/v0.8.0-macos-gate'
+```
+
+Push the ref first. The runner fetches it and runs formatting, Clippy and the
+full suite with default test parallelism. It prints totals, elapsed seconds and
+its log directory (`~/squad-runner/logs/`). It raises the file limit and disables
+incremental output; one target directory is reused and pruned below 60 GiB free.
+For local testing, use the development checks above; if Squad warns about a low
+file limit, run `ulimit -n 1024` before starting it again.
 
 ## 📜 Notices
 
