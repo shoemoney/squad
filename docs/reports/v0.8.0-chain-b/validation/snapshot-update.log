@@ -1,0 +1,18 @@
+   Compiling squad-tui v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.8.0-chain-b-75f29bc1245b7593/crates/squad-tui)
+    Finished `test` profile [unoptimized] target(s) in 6.84s
+     Running tests/tournament.rs (/data/cache/targets/chain-b/debug/deps/tournament-c5cdfa9a58b346a1)
+
+running 1 test
+updated snapshot /home/shoemoney/.t3/worktrees/Squad/fix-v0.8.0-chain-b-75f29bc1245b7593/crates/squad-tui/tests/snapshots/tournament__stopped_120.snap
+updated snapshot /home/shoemoney/.t3/worktrees/Squad/fix-v0.8.0-chain-b-75f29bc1245b7593/crates/squad-tui/tests/snapshots/tournament__stopped_80.snap
+updated snapshot /home/shoemoney/.t3/worktrees/Squad/fix-v0.8.0-chain-b-75f29bc1245b7593/crates/squad-tui/tests/snapshots/tournament__stopped_40.snap
+updated snapshot /home/shoemoney/.t3/worktrees/Squad/fix-v0.8.0-chain-b-75f29bc1245b7593/crates/squad-tui/tests/snapshots/tournament__failed_120.snap
+updated snapshot /home/shoemoney/.t3/worktrees/Squad/fix-v0.8.0-chain-b-75f29bc1245b7593/crates/squad-tui/tests/snapshots/tournament__failed_80.snap
+updated snapshot /home/shoemoney/.t3/worktrees/Squad/fix-v0.8.0-chain-b-75f29bc1245b7593/crates/squad-tui/tests/snapshots/tournament__failed_40.snap
+updated snapshot /home/shoemoney/.t3/worktrees/Squad/fix-v0.8.0-chain-b-75f29bc1245b7593/crates/squad-tui/tests/snapshots/tournament__champion_120.snap
+updated snapshot /home/shoemoney/.t3/worktrees/Squad/fix-v0.8.0-chain-b-75f29bc1245b7593/crates/squad-tui/tests/snapshots/tournament__champion_80.snap
+updated snapshot /home/shoemoney/.t3/worktrees/Squad/fix-v0.8.0-chain-b-75f29bc1245b7593/crates/squad-tui/tests/snapshots/tournament__champion_40.snap
+test committed_states_snapshot_and_replay_cues ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+
