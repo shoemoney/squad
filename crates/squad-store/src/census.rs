@@ -69,7 +69,12 @@ pub fn validate_output(db: &Connection, work: &Work, output: &serde_json::Value)
     let data: serde_json::Value =
         serde_json::from_str(values.get("mode_data_json").ok_or_else(invalid)?)?;
     if census_prose_words(output)
-        > values["step_word_limit"]
+        > values
+            .get("step_word_limit")
+            .ok_or(StoreError::Domain(
+                ErrorCode::INVALID_STATE_TRANSITION,
+                "Saved Census input lacks a step word limit",
+            ))?
             .parse::<usize>()
             .map_err(|_| invalid())?
     {

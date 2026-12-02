@@ -362,19 +362,18 @@ pub fn input(kind: &WorkKind, setup: &TraceSetup, run: &Run, target: &Target) ->
 }
 /// Deduplicate verified evidence within a provider request. Validation keeps the
 /// complete typed ledger; models receive lossless quote references and one pool.
-pub fn provider_projection(kind: &WorkKind, data: &Value) -> Value {
+pub fn provider_projection(kind: &WorkKind, data: &Value) -> Result<Value> {
     let mut out = data.clone();
     let claims = match kind {
         WorkKind::TraceVerify => out.get_mut("claims"),
         WorkKind::TraceAssemble => out.get_mut("ledger").and_then(|l| l.get_mut("claims")),
-        _ => return out,
+        _ => return Ok(out),
     };
-    let Some(claims) = claims.and_then(Value::as_array_mut) else {
-        return out;
-    };
+    let claims = claims.and_then(Value::as_array_mut).ok_or_else(invalid)?;
     let mut pool = serde_json::Map::new();
     let mut ids = BTreeMap::<String, String>::new();
     for claim in claims {
+        let claim = claim.as_object_mut().ok_or_else(invalid)?;
         // Verdicts are keyed by verifier nick in the typed ledger. The blind judge
         // only needs the verdicts themselves: drop the keys and order by content, so
         // neither a nick nor roster order reaches the prompt. Nicks stay in the
@@ -382,22 +381,25 @@ pub fn provider_projection(kind: &WorkKind, data: &Value) -> Value {
         if let Some(map) = claim.get("verdicts").and_then(Value::as_object) {
             let mut anonymous = map.values().cloned().collect::<Vec<_>>();
             anonymous.sort_by_key(Value::to_string);
-            claim["verdicts"] = Value::Array(anonymous);
+            claim.insert("verdicts".into(), Value::Array(anonymous));
         }
-        let quotes = claim
-            .as_object_mut()
-            .and_then(|c| c.remove("quotes"))
-            .unwrap_or(json!([]));
+        let quotes = claim.remove("quotes").ok_or_else(invalid)?;
         let refs = quotes
             .as_array()
-            .into_iter()
-            .flatten()
+            .ok_or_else(invalid)?
+            .iter()
             .map(|q| {
+                if !q.is_object() {
+                    return Err(invalid());
+                }
                 let (source, text) = if q["quote"].is_object() {
                     (&q["quote"]["sourceId"], &q["quote"]["quote"])
                 } else {
                     (&q["sourceId"], &q["quote"])
                 };
+                if source.as_str().is_none() || text.as_str().is_none() || !q["span"].is_object() {
+                    return Err(invalid());
+                }
                 let evidence = json!({"sourceId":source,"quote":text,"span":q["span"]});
                 let key = evidence.to_string();
                 let id = if let Some(id) = ids.get(&key) {
@@ -408,31 +410,39 @@ pub fn provider_projection(kind: &WorkKind, data: &Value) -> Value {
                     pool.insert(id.clone(), evidence);
                     id
                 };
-                json!({"quoteId":id,"counter":q["counter"]})
+                Ok(json!({"quoteId":id,"counter":q["counter"]}))
             })
-            .collect::<Vec<_>>();
-        claim["quoteRefs"] = json!(refs);
+            .collect::<Result<Vec<_>>>()?;
+        claim.insert("quoteRefs".into(), json!(refs));
     }
-    out["quotePool"] = Value::Object(pool);
-    out
+    out.as_object_mut()
+        .ok_or_else(invalid)?
+        .insert("quotePool".into(), Value::Object(pool));
+    Ok(out)
 }
 /// Identity information is excluded from the blind judge header entirely.
-pub fn blind_input(mut data: Value, tokens: &[String]) -> Value {
-    if let Some(extractions) = data["extractions"].as_object_mut() {
-        for e in extractions.values_mut() {
-            if let Some(claims) = e["claims"].as_array_mut() {
-                for c in claims {
-                    for key in ["claim", "scopeNote"] {
-                        if let Some(s) = c[key].as_str() {
-                            c[key] = super::tournament::redact(s, tokens).into();
-                        }
-                    }
-                }
+pub fn blind_input(mut data: Value, tokens: &[String]) -> Result<Value> {
+    let extractions = data
+        .get_mut("extractions")
+        .and_then(Value::as_object_mut)
+        .ok_or_else(invalid)?;
+    for extraction in extractions.values_mut() {
+        let claims = extraction
+            .get_mut("claims")
+            .and_then(Value::as_array_mut)
+            .ok_or_else(invalid)?;
+        for claim in claims {
+            let claim = claim.as_object_mut().ok_or_else(invalid)?;
+            for key in ["claim", "scopeNote"] {
+                let text = claim.get(key).and_then(Value::as_str).ok_or_else(invalid)?;
+                let redacted = super::tournament::redact(text, tokens);
+                claim.insert(key.into(), redacted.into());
             }
         }
     }
-    data
+    Ok(data)
 }
+
 pub fn drive(router: &mut Router) -> Result<Vec<CommitOutcome>> {
     let ids = router.store.call(|db| {
         let mut q =
@@ -566,7 +576,9 @@ mod tests {
             },
         );
         let data = json!({"question":"q","ledger":l});
-        let projected = provider_projection(&WorkKind::TraceAssemble, &data).to_string();
+        let projected = provider_projection(&WorkKind::TraceAssemble, &data)
+            .unwrap()
+            .to_string();
         assert!(!projected.contains("zebra"), "{projected}");
         assert!(projected.contains("\"verdicts\":[{"));
     }

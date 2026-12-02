@@ -783,7 +783,7 @@ fn mode_result(
                         out["report"] = body.clone();
                         out["champion_answer"] = body["body"].clone();
                         let skipped = body.get("skipped").and_then(Value::as_array).ok_or_else(||
-                            BackendError::new(ErrorCode::INVALID_REFERENCE, "Saved Forge report has invalid skipped entries; cannot render report."))?;
+                            BackendError::new(ErrorCode::INVALID_REFERENCE, "Could not export report. Saved Forge report has invalid skipped entries."))?;
                         out["warnings"] = json!(skipped);
                     }
                     _ => {}
@@ -820,7 +820,7 @@ fn mode_result(
                     .ok_or_else(|| {
                         BackendError::new(
                             ErrorCode::INVALID_REFERENCE,
-                            "Saved contest warnings must be an array.",
+                            "Could not export report. Saved contest warnings must be an array.",
                         )
                     })?
                     .push(json!(format!(

@@ -41,6 +41,9 @@ fn value(name: &VariableName, value: &str, span: Span) -> Result<u8, ParseError>
 
 /// Parse human text. All external facts are supplied by the caller; no I/O occurs.
 #[allow(clippy::unwrap_used)] // has_judge comes from the token search; pick_candidate requires pending_pick.is_some().
+// All token positions originate in lexing this same raw string. Recipient,
+// argument and quote indexing below follows explicit arity/length guards;
+// separator ranges come from enumerate() on the same immutable token vector.
 pub(crate) fn parse_snapshot(raw: &str, ctx: &ParserSnapshot) -> ParseResult {
     if raw.trim().is_empty() {
         return Err(Rule::Empty.error(whole(raw), &[]));
@@ -744,7 +747,7 @@ fn slash(raw: &str, ctx: &ParserSnapshot) -> Result<SlashAction, ParseError> {
             Span { start, end: offset }
         })
         .collect::<Vec<_>>();
-    let arg_span = |index: usize| spans[index].clone();
+    let arg_span = |index: usize| spans.get(index).cloned().unwrap_or_else(|| whole(raw));
     let invalid_id = |argument: &str, value: &str| {
         Rule::InvalidIdentifier.error(
             arg_span(if argument == "id" { 1 } else { 0 }),
@@ -1116,6 +1119,8 @@ fn new_mode(
         let mut removals = vec![];
         let mut cutoff = first.len();
         while let Some(word) = words.next() {
+            // words iterates this unchanged first string in order, and cursor
+            // advances to the preceding word's UTF-8 boundary.
             let start = cursor + first[cursor..].find(word).expect("word span");
             cursor = start + word.len();
             if protected_ranges.iter().any(|range| range.contains(&start)) {

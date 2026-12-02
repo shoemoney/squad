@@ -534,6 +534,8 @@ impl VariableName {
             .find(|v| v.name.as_str() == name)
             .map(|v| v.name.clone())
     }
+    // VARIABLE_INVENTORY has one entry for each of the eight VariableName
+    // variants above; process/config values cannot alter the static registry.
     pub fn spec(&self) -> &'static VariableSpec {
         VARIABLE_INVENTORY
             .iter()

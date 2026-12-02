@@ -667,6 +667,8 @@ async fn resolve_inner<S: ResolutionStore>(
     }))
     .await;
     let mut members = results.into_iter().collect::<Result<Vec<_>, _>>()?;
+    // selections always appends the judge; join_all preserves its length, and
+    // collect propagated every failed result before reaching this pop.
     let judge = members.pop().expect("judge selection");
     let mut diagnostics = Vec::new();
     if cached {

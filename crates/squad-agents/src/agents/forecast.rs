@@ -91,7 +91,16 @@ impl WorkExecutor for ForecastExecutor {
                     return failed_with(context, &grant, ErrorCode::PROVIDER_ERROR, Some(&e)).await;
                 }
             };
-            let word_limit = data["wordLimit"].as_u64().unwrap_or(500) as usize;
+            let word_limit = data
+                .get("wordLimit")
+                .map(|value| {
+                    value
+                        .as_u64()
+                        .and_then(|n| usize::try_from(n).ok())
+                        .ok_or(ReaderError::NotRunnable)
+                })
+                .transpose()?
+                .unwrap_or(500);
             let mut reason = String::from(
                 "Response schema, references, citations or dispositions failed validation",
             );

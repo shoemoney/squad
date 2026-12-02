@@ -368,6 +368,7 @@ pub struct Export {
 }
 
 impl Export {
+    // ExportScope is a derived unit enum: serialization always yields a string.
     fn scopes() -> impl Iterator<Item = (ExportScope, String)> {
         [
             ExportScope::Room,
@@ -450,10 +451,20 @@ impl Args for Export {
 
 impl FromArgMatches for Export {
     fn from_arg_matches(matches: &clap::ArgMatches) -> Result<Self, clap::Error> {
-        let (name, args) = matches.subcommand().expect("required export scope");
+        let (name, args) = matches.subcommand().ok_or_else(|| {
+            clap::Error::raw(
+                clap::error::ErrorKind::MissingSubcommand,
+                "An export scope is required",
+            )
+        })?;
         let scope = Self::scopes()
             .find(|(_, candidate)| candidate == name)
-            .expect("clap validated scope")
+            .ok_or_else(|| {
+                clap::Error::raw(
+                    clap::error::ErrorKind::InvalidSubcommand,
+                    "Unknown export scope",
+                )
+            })?
             .0;
         let id = if scope == ExportScope::Room {
             None
@@ -860,4 +871,21 @@ pub struct Plan {
     /// Emit schemaVersion 1 JSON lines
     #[arg(skip)]
     pub json: bool,
+}
+
+#[cfg(test)]
+mod malformed_export_matches {
+    use super::*;
+    #[test]
+    fn missing_and_unrecognized_export_scopes_return_clap_errors() {
+        let error = Export::from_arg_matches(&clap::ArgMatches::default()).unwrap_err();
+        assert_eq!(error.kind(), clap::error::ErrorKind::MissingSubcommand);
+        let matches = clap::Command::new("export")
+            .subcommand(clap::Command::new("unknown"))
+            .try_get_matches_from(["export", "unknown"])
+            .unwrap();
+        let error = Export::from_arg_matches(&matches).unwrap_err();
+        assert_eq!(error.kind(), clap::error::ErrorKind::InvalidSubcommand);
+        assert!(error.to_string().contains("export scope"));
+    }
 }

@@ -200,7 +200,7 @@ fn oversized_packet_is_rejected_by_structure_derived_pricing() {
 #[test]
 fn blind_projections_remove_identity_prose_without_changing_evidence() {
     let input = json!({"sources":[{"sourceId":"S1","text":"Fable wrote this evidence."}],"extractions":{"Reader 1":{"claims":[{"localId":"Fable1","claim":"FABLE says retention is conditional","scopeNote":"From fable","quotes":[{"sourceId":"S1","quote":"Fable wrote this evidence."}],"counterQuotes":[]}]}}});
-    let out = blind_input(input.clone(), &["fable".into()]);
+    let out = blind_input(input.clone(), &["fable".into()]).unwrap();
     assert_eq!(out["sources"], input["sources"]);
     assert_eq!(
         out["extractions"]["Reader 1"]["claims"][0]["quotes"],
@@ -290,7 +290,7 @@ fn shared_quote_pools_bound_repeated_claim_evidence_without_dropping_quotes() {
         } else {
             json!({"ledger":{"claims":claims}})
         };
-        let projected = provider_projection(&kind, &input);
+        let projected = provider_projection(&kind, &input).unwrap();
         assert_eq!(projected["quotePool"].as_object().unwrap().len(), 1);
         assert_eq!(projected["quotePool"]["Q1"]["quote"], text);
         let claims = if kind == WorkKind::TraceVerify {

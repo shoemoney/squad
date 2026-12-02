@@ -8,6 +8,9 @@ pub fn nearest<'a>(query: &str, names: &[&'a str]) -> &'a str {
         .min_by_key(|name| distance(&query.to_lowercase(), &name.to_lowercase()))
         .unwrap_or("help")
 }
+// row has b.chars().count() + 1 entries, matching the inner enumerate range.
+// Distances are at most max(a.chars().count(), b.chars().count()); adding one
+// stays within usize because each string allocation is bounded by isize::MAX.
 fn distance(a: &str, b: &str) -> usize {
     let mut row: Vec<usize> = (0..=b.chars().count()).collect();
     for (i, x) in a.chars().enumerate() {

@@ -1,7 +1,7 @@
 //! Forge policy: mean normalized Borda, private ties, and an immutable winner.
 use squad_protocol::forge::*;
 use squad_protocol::*;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 pub fn prepare(parsed: &ParsedInput) -> Result<(), crate::prompts::PromptError> {
     if matches!(parsed, ParsedInput::Forge { .. }) {
         Ok(())
@@ -34,7 +34,44 @@ pub fn tally(
     drafts: &BTreeMap<MemberNick, ForgeDraft>,
     ballots: &[AcceptedBallot],
     ties: &BTreeMap<MemberNick, String>,
-) -> ForgeTally {
+) -> squad_store::Result<ForgeTally> {
+    let damaged = || {
+        squad_store::StoreError::Domain(
+            ErrorCode::INVALID_STATE_TRANSITION,
+            "Invalid saved Forge tally inputs",
+        )
+    };
+    if !(3..=constants::MAX_MEMBERS).contains(&drafts.len())
+        || drafts.keys().any(|author| !ties.contains_key(author))
+        || ballots.len() > drafts.len()
+    {
+        return Err(damaged());
+    }
+    let mut voters = BTreeSet::new();
+    for (voter, ballot, labels) in ballots {
+        let authors = ballot
+            .ranking
+            .iter()
+            .map(|label| labels.get(label))
+            .collect::<Option<BTreeSet<_>>>()
+            .ok_or_else(damaged)?;
+        if !drafts.contains_key(voter)
+            || !voters.insert(voter)
+            || ballot.ranking.len() != drafts.len() - 1
+            || authors.len() != ballot.ranking.len()
+            || authors
+                .iter()
+                .any(|author| *author == voter || !drafts.contains_key(*author))
+            || ballot
+                .notes
+                .iter()
+                .any(|note| !ballot.ranking.contains(&note.label))
+        {
+            return Err(damaged());
+        }
+    }
+    // At most twelve admitted drafts/ballots; every ballot has 2..=11 entries.
+    // Thus denominators are 1..=10, points <= 12*2520 and cross-products fit u64.
     let mut scores = vec![];
     let mut totals = BTreeMap::new();
     for author in drafts.keys() {
@@ -83,12 +120,12 @@ pub fn tally(
             .then(a.flaw_voters.cmp(&b.flaw_voters))
             .then(a.tie_key.cmp(&b.tie_key))
     });
-    ForgeTally {
-        best_original: scores[0].author.clone(),
+    Ok(ForgeTally {
+        best_original: scores.first().ok_or_else(damaged)?.author.clone(),
         fusers: scores.iter().take(2).map(|s| s.author.clone()).collect(),
         max_words: drafts.values().map(|d| words(&d.body)).max().unwrap_or(0),
         scores,
-    }
+    })
 }
 /// Draw once, persist the result before any work can run.
 pub fn labels(authors: impl IntoIterator<Item = MemberNick>) -> BTreeMap<String, MemberNick> {

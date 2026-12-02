@@ -244,6 +244,9 @@ pub fn schema<T: JsonSchema>() -> Value {
     strict(&mut schema);
     schema
 }
+// Only schemars-generated schemas enter this private traversal: object
+// properties and tagged-union required lists have the generator's fixed shapes.
+// Properties additionally has an is_object guard before its conversion below.
 fn strict(value: &mut Value) {
     if let Value::Object(object) = value {
         // Schemars flattens tagged enums into a oneOf beside common properties.

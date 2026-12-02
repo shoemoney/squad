@@ -899,7 +899,7 @@ fn allocate(
     for target in targets {
         let data = script::input(&kind, setup, run, &target)?;
         let data = if kind == WorkKind::TraceMerge {
-            script::blind_input(data, &tokens)
+            script::blind_input(data, &tokens)?
         } else {
             data
         };
@@ -971,7 +971,7 @@ fn allocate(
         ]);
         values.insert(
             "mode_data_json".into(),
-            serde_json::json!({"input":script::provider_projection(&kind,&data),"proseWordLimit":words}).to_string(),
+            serde_json::json!({"input":script::provider_projection(&kind,&data)?,"proseWordLimit":words}).to_string(),
         );
         let source = &frozen["compositions"][name];
         let render = |key: &str| -> Result<String> {

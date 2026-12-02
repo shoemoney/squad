@@ -634,7 +634,7 @@ pub(crate) fn advance(
                 return finish(tx, g, id, &mut s, "insufficient_ballots");
             }
             let ties = serde_json::from_value(storage::get(tx, s.contest_id, "ties")?)?;
-            let t = policy::tally(&drafts(tx, s.contest_id)?, &b, &ties);
+            let t = policy::tally(&drafts(tx, s.contest_id)?, &b, &ties)?;
             let v = serde_json::to_value(&t)?;
             storage::put(tx, s.contest_id, "tally", &v)?;
             own_artifact(tx, g, id, &s, "forge.tally", v)?;

@@ -241,7 +241,8 @@ fn projection(mode: &str, db: &rusqlite::Connection, c: ContestId, text: &str) -
             let v = orchestrator::trace::blind_input(
                 json!({"extractions": {"a": {"claims": [{"claim": text, "scopeNote": text}]}}}),
                 &frozen_tokens(db, c),
-            );
+            )
+            .unwrap();
             let claim = &v["extractions"]["a"]["claims"][0];
             assert_eq!(
                 claim["claim"], claim["scopeNote"],

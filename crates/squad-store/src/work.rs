@@ -138,9 +138,16 @@ pub fn insert(
                 (
                     plan.plan_id,
                     plan.estimate.reserved_usd,
-                    plan.settings["reservedCalls"]
-                        .as_u64()
-                        .map(|v| v as u32)
+                    plan.settings
+                        .get("reservedCalls")
+                        .map(|value| {
+                            value
+                                .as_u64()
+                                .and_then(|v| u32::try_from(v).ok())
+                                .filter(|n| *n > 0)
+                                .ok_or_else(|| invalid("Invalid saved Census call count"))
+                        })
+                        .transpose()?
                         .unwrap_or_else(|| setup.reserved_calls()),
                 )
             } else if work.kind.new_mode_kind().is_some() {

@@ -204,3 +204,78 @@ fn empty_error_messages_still_reach_the_failure_payload() {
     }
     assert!(squad_protocol::Text::new("").is_err());
 }
+
+#[test]
+fn corrupted_forge_ballots_and_tie_maps_return_errors() {
+    use squad_core::orchestrator::forge::tally;
+    use squad_protocol::{forge::*, *};
+    let a: MemberNick = "a".parse().unwrap();
+    let b: MemberNick = "b".parse().unwrap();
+    let c: MemberNick = "c".parse().unwrap();
+    let drafts = [a.clone(), b.clone(), c.clone()]
+        .into_iter()
+        .map(|n| {
+            (
+                n,
+                ForgeDraft {
+                    body: "Draft".into(),
+                },
+            )
+        })
+        .collect::<BTreeMap<_, _>>();
+    let ties = [a.clone(), b.clone(), c.clone()]
+        .into_iter()
+        .map(|n| (n, "tie".into()))
+        .collect::<BTreeMap<_, _>>();
+    assert!(
+        tally(&BTreeMap::new(), &[], &ties)
+            .unwrap_err()
+            .to_string()
+            .contains("Forge")
+    );
+    assert!(tally(&drafts, &[], &BTreeMap::new()).is_err());
+    for ranking in [
+        vec![],
+        vec!["B".into()],
+        vec!["B".into(), "missing".into()],
+        vec!["B".into(), "B".into()],
+    ] {
+        let ballot = (
+            a.clone(),
+            ForgeBallot {
+                ranking,
+                notes: vec![],
+            },
+            BTreeMap::from([("B".into(), b.clone()), ("C".into(), c.clone())]),
+        );
+        assert!(
+            tally(&drafts, &[ballot], &ties)
+                .unwrap_err()
+                .to_string()
+                .contains("Forge")
+        );
+    }
+}
+
+#[test]
+fn corrupted_trace_projection_shapes_return_errors() {
+    use squad_core::orchestrator::trace::{blind_input, provider_projection};
+    use squad_protocol::WorkKind;
+    for value in [
+        serde_json::Value::Null,
+        serde_json::json!("wrong shape"),
+        serde_json::json!([]),
+        serde_json::json!({"claims":[null]}),
+        serde_json::json!({"claims":[{"quotes":"wrong"}]}),
+        serde_json::json!({"ledger":{"claims":[null]}}),
+        serde_json::json!({"extractions":{"Reader 1":false}}),
+        serde_json::json!({"extractions":{"Reader 1":{"claims":[42]}}}),
+    ] {
+        for kind in [WorkKind::TraceVerify, WorkKind::TraceAssemble] {
+            let error = provider_projection(&kind, &value).unwrap_err();
+            assert!(error.to_string().to_lowercase().contains("trace"));
+        }
+        let error = blind_input(value, &[]).unwrap_err();
+        assert!(error.to_string().to_lowercase().contains("trace"));
+    }
+}

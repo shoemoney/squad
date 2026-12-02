@@ -202,6 +202,7 @@ fn script_question(setup: &ContestSetup) -> Option<String> {
         ContestKind::Negotiate => &[("ourSide", ""), ("counterpart", "Counterpart")],
         _ => return None,
     };
+    // Every admitted match arm above is a nonempty static field list.
     let mut question = setup.settings.get(fields[0].0)?.as_str()?.to_owned();
     if question.trim().is_empty() {
         return None;

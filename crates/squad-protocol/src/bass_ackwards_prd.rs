@@ -737,6 +737,8 @@ impl BassAckwardsPrdDocument {
             .flat_map(|p| &p.line_items)
             .collect()
     }
+    // These derived structs contain strings, primitive fields and string-keyed
+    // maps; their JSON serialization cannot produce a serializer error.
     pub fn entities(&self) -> std::collections::BTreeMap<String, serde_json::Value> {
         let mut out = std::collections::BTreeMap::new();
         out.insert("$document".into(), serde_json::json!({"title": self.title, "overview": self.overview, "overviewProvenance": self.overview_provenance, "openQuestions": self.open_questions}));

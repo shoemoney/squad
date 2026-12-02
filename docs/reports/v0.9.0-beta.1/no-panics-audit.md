@@ -4,7 +4,7 @@ Scope: squad-protocol, squad-store, squad-agents, squad-core, and non-screen squ
 
 ## Status
 
-This is a hardening patch, **not a completed exhaustive no-panic certification**. The machine inventory contains 1,720 original library candidates: 663 cases with recorded invariants, 217 rewritten expressions, and 840 pending individual classifications. Rewritten expression counts are not independent vulnerability counts. Binary/example-only code, byte/string slicing and arithmetic require additional source-level classification beyond these four Clippy diagnostics. See [the inventory](no-panics-inventory.json) for original locations, expressions and the limits of the automated classification.
+This is a hardening patch, **not a completed exhaustive no-panic certification**. The machine inventory contains 1,720 original library candidates: 1,000 cases with recorded invariants, 234 rewritten expressions, and 486 pending individual classifications. Rewritten expression counts are not independent vulnerability counts. Binary/example-only code, byte/string slicing and arithmetic require additional source-level classification beyond these four Clippy diagnostics. See [the inventory](no-panics-inventory.json) for original locations, expressions and the limits of the automated classification.
 
 ## Implemented
 
@@ -15,9 +15,10 @@ This is a hardening patch, **not a completed exhaustive no-panic certification**
 - Validate Rank dimensions, endpoints and complete win totals before fitting; check report dimensions before rendering. Preserve existing `design`/`fit`/`aggregate` callers through compatibility helpers while runtime admission/tallying uses `try_design`/`try_fit`/`try_aggregate`.
 - Reject malformed mutable JSON provenance containers, missing frozen prompts/models, and malformed Decide/Forge replay references. The known Tune failover jobs-array check was already present at the starting revision; the replacement metadata object now has a shape check too.
 - Validate numbered human answers at UTF-8 boundaries, apply choice batches atomically, and check saved note counts.
-- Reject malformed PRD proposal arrays, missing rotation participants, empty readback milestone sets and exhausted saved key counters. Check Tune/PRD persisted reservation products and totals, pricing call counts and context-size sums. Reject nonpositive saved catalog contexts.
+- Reject malformed PRD proposal arrays, missing rotation participants, empty readback milestone sets and exhausted saved key counters. Forge tallies now reject malformed ballot dimensions/mappings and missing tie seeds before division, scoring and winner selection. Trace provider/blind projections reject scalar or malformed saved containers before mutation. Check Tune/PRD persisted reservation products and totals, pricing call counts and context-size sums. Reject nonpositive saved catalog contexts.
 - Preserve raw export evidence when damaged/reordered headings cannot form a valid range. Use a typed MCP error for malformed saved Forge warning arrays. Supply visible fallback diagnostics when a provider omits its message.
 - Bound model-derived nickname suffix searches with an ASCII prefix and guaranteed suffix headroom; long/numeric model names cannot create an endless invalid-name search.
+- Decode fallback history projections as object maps and reject missing Census input limits/overflowing saved call counts. Check streamed chunk indices and saturate message-size estimates. Reject unsupported typed catalog versions and missing/unknown export scopes with typed errors.
 - Fall back to withholding an entire passage when an oversized configured identity pattern exceeds regex limits. Preserve UTF-8 boundaries when restoring quotes. Handle non-Unicode OS arguments without calling the panicking `env::args` iterator.
 
 ## Remaining source audit
@@ -32,19 +33,23 @@ Accounting, history, round-score, human-answer, PRD orchestration and provider S
 
 ## Validation
 
-- 302 protocol integration tests passed, exercising 300 schema-bearing provider/contest structs with empty/truncated JSON, wrong types, invalid UTF-8 and oversized Unicode fields, plus JSON extraction properties and corrupted object containers.
+- 304 protocol integration tests passed, exercising 300 schema-bearing provider/contest structs with empty/truncated JSON, wrong types, invalid UTF-8 and oversized Unicode fields, plus JSON extraction properties and corrupted object containers.
 - Targeted core replay tests passed for malformed Rank designs/tallies, missing Tune rotations/scores, oversized identity redaction and Unicode quote restoration.
 - Targeted store tests passed for corrupted mode/Tune rows and invalid sequence/history positions.
 - Additional unit tests cover ledger overflow/underflow, zero and adjacent micro-dollar admission boundaries, hostile configuration, SSE invalid UTF-8 at every chunk boundary, oversized events and call-count overflow.
-- Workspace Clippy passed at `f7aa35f3`. Its subsequent full workspace tests are still running while the final source-review additions await their own focused checks.
-- The exact required gate after merging `aa4b02e0` stopped at `cargo fmt --all --check`: `crates/squad-cli/src/wizard.rs:838` requires formatting. That file belongs to the screen owner and was not changed here. The remainder of the gate is being run independently to expose additional failures.
+- Workspace Clippy with `--all-targets -- -D warnings` passed after the latest Forge/Trace and store/agent changes.
+- The independent complete workspace test run finished with one failing target: `squad-tui --test help_coverage`, because the two new MCP diagnostics lacked approved help contracts. Every other target passed. The messages now use the existing export-report repair category, preserving their specific saved-data diagnostics; the two new contracts were added without removing existing contracts or changing any test assertion. The focused `checked_in_audit_covers_the_runtime_help_inventory` test now passes.
+- All workspace library tests and the focused protocol, PRD, Forge, Trace, Tune, Forecast, isolation, store visibility/readers and malformed-data tests passed after the latest source changes. The first focused chain stopped only at the help contract assertion just described; its independent recheck passed after routing the diagnostics through the existing repair.
+- The exact required gate after merging `aa4b02e0` stopped at `cargo fmt --all --check`: `crates/squad-cli/src/wizard.rs:838` requires formatting. That file belongs to the screen owner and was not changed here. The remainder of the gate was run independently, with the results above.
 - Focused regression checks passed for contest watchdog cleanup, raw recovery/fencing, partial Rank exports, all 13 Tune workflow tests under their unchanged deadlines, damaged dispatch rejection, timestamp limits, enormous Retry-After handling and all 30 terminal-state tests.
-- Final source-review additions cover export heading reorderings and Unicode, PRD key exhaustion, malformed PRD rotations/proposals, signed reservation products, size/call/context extremes, corrupt Forge warnings, empty diagnostics and hostile model-derived nicknames. Final results are recorded below after execution.
+- Final source-review additions cover export heading reorderings and Unicode, PRD key exhaustion, malformed PRD rotations/proposals, signed reservation products, size/call/context extremes, corrupt Forge warnings, empty diagnostics and hostile model-derived nicknames. The completed focused checks above include these additions.
 
 ## Findings for screen owners
 
 The initial non-test library lint inventory observed 459 TUI candidates: 72 unwraps, 94 expects, 3 explicit panic diagnostics and 290 indexing diagnostics. These are candidates, not a claim that every site is reachable. Highest counts were `session.rs` (79), `widgets/preflight.rs` (30), `now_what.rs` (28), `widgets/transcript.rs` (25), `ui_fx.rs` (21), `help/bindings.rs` (20), `theme/data.rs` (18) and `app.rs` (13).
 
-The wizard had `debate_judge(&picker).expect("valid picker")` around its original line 1075 and the scan-session expectation around line 1105. CLI screen lifecycle code also retains startup/session assumptions. These files and drawing paths were not edited. Integration's screen changes were brought in only through the required merge.
+The wizard had `debate_judge(&picker).expect("valid picker")` at current line 1081 and the scan-session expectation at line 1111. CLI screen lifecycle code also retains startup/session assumptions. These files and drawing paths were not edited. Integration's screen changes were brought in only through the required merge.
 
 The latest integration also introduced the formatter failure at `crates/squad-cli/src/wizard.rs:838` (`observe_setup("setup.scan", ...)` needs multiline formatting). Both committed and working-tree diffs for `squad-tui` and `wizard.rs` against the merged integration revision are empty.
+
+The existing CLI output/drawing module was read without modification. Its generic `Output::record(Value)` assumes an object; current CLI call sites construct objects. No claim is made about arbitrary external callers or future drawing changes.
