@@ -846,6 +846,9 @@ async fn serve(
                     scenario,
                     "ping-free"
                         | "mcp-free"
+                        | "chaos-chain"
+                        | "nancy-all-format"
+                        | "singleton-429"
                         | "patch-champion-429"
                         | "patch-format"
                         | "patch-length"

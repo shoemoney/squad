@@ -360,6 +360,30 @@ pub fn rendered_lines(source: &str, width: usize) -> Vec<Line<'static>> {
 
 /// Render report Markdown while retaining semantic severity colours on headings.
 pub fn rendered_report_lines(source: &[Line<'_>], width: usize) -> Vec<Line<'static>> {
+    // Semantic report rows (for example eliminated hypotheses) must retain
+    // their style and their boundary. Parsing their text together as a single
+    // Markdown paragraph discards the style and joins live and eliminated rows.
+    let mut out = Vec::new();
+    let mut start = 0;
+    for (index, line) in source.iter().enumerate() {
+        if line.style.fg.is_none() || line.to_string().trim_start().starts_with('#') {
+            continue;
+        }
+        out.extend(render_report_chunk(&source[start..index], width));
+        let mut rows = rendered_lines(&line.to_string(), width);
+        for row in &mut rows {
+            for span in &mut row.spans {
+                span.style = span.style.patch(line.style);
+            }
+        }
+        out.extend(rows);
+        start = index + 1;
+    }
+    out.extend(render_report_chunk(&source[start..], width));
+    out
+}
+
+fn render_report_chunk(source: &[Line<'_>], width: usize) -> Vec<Line<'static>> {
     let text = source
         .iter()
         .map(ToString::to_string)

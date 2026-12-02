@@ -556,17 +556,31 @@ singleton_smoke_test!(
 );
 
 #[tokio::test]
-async fn a_single_nancy_critique_cutoff_repairs_then_replaces_instead_of_becoming_a_nonanswer() {
+async fn nancy_critique_cutoffs_exhaust_repair_instead_of_becoming_nonanswers() {
     let f = Fixture::open("chaos-chain").await;
     f.command("@member0 $negative_nancy ```A bounded local service.``` --rounds 1")
         .await;
     f.finished("negative_nancy", "COMPLETE").await;
-    let failed:i64=f.db.query_row("SELECT COUNT(*) FROM work WHERE kind='negative_nancy.attack' AND status='failed' AND attempt=2 AND json_extract(scheduling_meta,'$.replacedBy') IS NOT NULL",[],|r|r.get(0)).unwrap();
+    // @member0 selects the author; Nancy still critiques with the whole room.
+    // Its two cut-off critique seats must forfeit after repair, while the
+    // other four critics finish. A parallel seat is not a single-seat step.
+    let failed:i64=f.db.query_row("SELECT COUNT(*) FROM work WHERE kind='negative_nancy.attack' AND target='member0' AND status='failed' AND attempt=2",[],|r|r.get(0)).unwrap();
     assert_eq!(
         failed, 2,
-        "both critique rounds must exhaust repair and switch models"
+        "both critique rounds must exhaust repair instead of accepting a cut-off nonanswer"
     );
-    let completed:i64=f.db.query_row("SELECT COUNT(*) FROM work WHERE kind='negative_nancy.attack' AND status='completed' AND json_extract(scheduling_meta,'$.failedModels') IS NOT NULL",[],|r|r.get(0)).unwrap();
-    assert_eq!(completed, 2);
+    let invalid_completions:i64=f.db.query_row("SELECT COUNT(*) FROM work WHERE kind='negative_nancy.attack' AND target='member0' AND status='completed'",[],|r|r.get(0)).unwrap();
+    assert_eq!(
+        invalid_completions, 0,
+        "a cut-off critique cannot become an accepted off-task answer"
+    );
+    let completed: i64 =
+        f.db.query_row(
+            "SELECT COUNT(*) FROM work WHERE kind='negative_nancy.attack' AND status='completed'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(completed, 8, "the other four critics finish both phases");
     f.room.shutdown().await.unwrap();
 }
