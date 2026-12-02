@@ -19,6 +19,6 @@ keep-jobs-in-a-bound-partial-1.md · in this session's folder
   • Off task: Did not supply only failure reasons after reminder: {"offTask":"
   Malformed member response","reasons":[]}
   • Reasons:
-  negative_nancy.attack · perplexity
+  negative_nancy.attack · member1
   • Off task: —
 Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
