@@ -72,7 +72,12 @@ pub fn report_text_with_details(report: &CensusReport, details: bool) -> String 
         );
     }
     for missing in &report.missing {
-        let _ = writeln!(out, "Missing: @{} · {}", missing.member, missing.step);
+        let phase = match missing.step.as_str() {
+            "census.hunt" => "gap search".into(),
+            "census.rate" => "gap review".into(),
+            other => squad_protocol::human::humanize(other.trim_start_matches("census.")),
+        };
+        let _ = writeln!(out, "Missing: @{} · {phase}", missing.member);
     }
     if details {
         let _ = writeln!(
