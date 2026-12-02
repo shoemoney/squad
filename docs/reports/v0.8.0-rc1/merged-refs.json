@@ -86,5 +86,15 @@
     "included": true,
     "conflicts": [],
     "integration_fix": "Preserve full paths in compact_report, shorten only with actual transcript width; unchanged exact-path assertion plus display/filename checks."
+  },
+  {
+    "branch": "fix/v0.8.0-chain-a",
+    "fetched_head": "5f2859896c5ee27474f4205310029882f533efa1",
+    "merge_commit": "2b6ab9660844f50a3f831363a611f1d1d952920f",
+    "included": true,
+    "phase": "Early oversized-plan repair/rejection push; remaining chain fixes pending.",
+    "conflicts": [
+      "CHANGELOG.md: retain both chain entries under release lead"
+    ]
   }
 ]
