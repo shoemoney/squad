@@ -69,12 +69,22 @@ pub fn render(view: &View) -> Vec<String> {
             squad_core::export::negative_nancy::report_text(&report, view.details_expanded)
                 .lines()
                 .skip_while(|line| *line != "Reasons this will fail")
-                .map(str::to_owned),
+                .map(report_line),
         );
     }
     out.into_iter()
         .map(|line| crate::markdown::sanitize(&line))
         .collect()
+}
+fn report_line(text: &str) -> String {
+    if let Some(path) = text.strip_prefix("Saved report: ") {
+        format!(
+            "Saved report: {}",
+            crate::startup::path_line(std::path::Path::new(path), 40)
+        )
+    } else {
+        text.to_owned()
+    }
 }
 pub fn severity_color(severity: squad_protocol::negative_nancy::Severity) -> ratatui::style::Color {
     severity_color_with_palette(severity, super::survey::palette())
@@ -102,7 +112,7 @@ pub fn terminal_report(view: &View) -> Vec<ratatui::text::Line<'static>> {
     squad_core::export::negative_nancy::report_text(&report, view.details_expanded)
         .lines()
         .skip_while(|line| *line != "Reasons this will fail")
-        .map(|text| style_line(text.to_owned()))
+        .map(|text| style_line(report_line(text)))
         .collect()
 }
 pub fn styled_lines(view: &View) -> Vec<ratatui::text::Line<'static>> {

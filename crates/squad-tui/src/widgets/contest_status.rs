@@ -831,9 +831,7 @@ pub fn owned_summary(kind: ContestKind, text: &str) -> String {
 
 /// Clip by terminal cells, retaining whole words where possible and marking omission.
 pub fn fit_summary(text: &str, width: usize) -> String {
-    let plain = crate::markdown::plain_summary(text)
-        .replace(" · ## ", " · ")
-        .replace(" · # ", " · ");
+    let plain = crate::markdown::plain_summary(text);
     let text = plain.as_str();
     use unicode_segmentation::UnicodeSegmentation;
     use unicode_width::UnicodeWidthStr;
@@ -1193,6 +1191,15 @@ pub(crate) fn presentation_report_for(owner: Option<ContestKind>, text: &str) ->
             continue;
         }
         let mut row = (*line).to_owned();
+        for prefix in ["PRD saved to ", "Saved report: "] {
+            if let Some(path) = line.strip_prefix(prefix) {
+                row = format!(
+                    "{prefix}{}",
+                    crate::startup::path_line(std::path::Path::new(path), 40)
+                );
+                break;
+            }
+        }
         if owner.is_none_or(|kind| kind == ContestKind::Rank) {
             let ranked_row = row
                 .split_once('.')

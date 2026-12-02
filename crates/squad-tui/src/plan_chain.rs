@@ -38,12 +38,12 @@ pub struct PlanChain {
 impl PlanChain {
     pub fn verify_files(&self) -> Result<(), String> {
         for file in &self.files {
-            let actual = std::fs::read_to_string(&file.path).map_err(|_| format!("Missing saved {}. Restore {} and retry; Esc: leave; start a new plan from a file.", file.label, file.path.display()))?;
+            let actual = std::fs::read_to_string(&file.path).map_err(|_| format!("Missing saved {}. Restore {} and retry; Esc: leave; start a new plan from a file.", file.label, crate::startup::path_line(&file.path, 32)))?;
             if actual != file.markdown {
                 return Err(format!(
                     "Saved {} changed. Restore {} and retry, or Esc: leave and start a new plan from the edited file.",
                     file.label,
-                    file.path.display()
+                    crate::startup::path_line(&file.path, 32)
                 ));
             }
         }
@@ -266,13 +266,14 @@ pub fn record(
             }
             if !f.fixed
                 && !f.handling.starts_with("accepted:")
-                && !f
-                    .handling
-                    .contains(&format!("Review the revision in {}", saved.path.display()))
+                && !f.handling.contains(&format!(
+                    "Review the revision in {}",
+                    crate::startup::path_line(&saved.path, 32)
+                ))
             {
                 f.handling = format!(
                     "Review the revision in {}; no explicit fixed/accepted disposition was supplied. Previous evidence: {}",
-                    saved.path.display(),
+                    crate::startup::path_line(&saved.path, 32),
                     f.handling
                 );
             }
@@ -406,7 +407,7 @@ impl App {
                 }
                 self.notice = Some(format!(
                     "Previous chain preserved at {}. Choose a follow-up or leave.",
-                    bad.display()
+                    crate::startup::path_line(&bad, 36)
                 ));
                 if let Err(error) = self.persist_plan_chains() {
                     self.notice = Some(error);

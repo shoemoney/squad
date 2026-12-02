@@ -538,6 +538,7 @@ impl Composed {
                         verdict.judge_model = format!("{judge_name} ({})", value.completed.model);
                     }
                     verdict.show_criterion_reasons = self.verdict_expanded;
+                    verdict.show_hints = !self.completion_footer;
                     verdict.prepare_banner(body_width.saturating_sub(2), &mut self.banners);
                     verdict.round_scores = session.contests[id].scores.values().cloned().collect();
                     let rect = scratch.area;
@@ -1220,7 +1221,6 @@ impl Composed {
                     }
                 }
                 if self.completion_footer
-                    && !expanded
                     && widgets::contest_status::outcome(state)
                         == widgets::contest_status::RunOutcome::Complete
                 {
@@ -1258,12 +1258,19 @@ impl Composed {
                         .collect();
                 }
                 let action = widgets::contest_status::action_row(session, state);
-                let show_action = expanded
-                    || !self.completion_footer
+                let show_action = !self.completion_footer
                     || widgets::contest_status::outcome(state)
                         != widgets::contest_status::RunOutcome::Complete;
                 if show_action {
                     lines.push(action.clone());
+                }
+                if self.completion_footer && !show_action {
+                    styled_report.retain(|line| {
+                        let text = line.to_string();
+                        !text.contains("F7 Expand scores")
+                            && !text.contains("F7 Collapse details")
+                            && !text.trim_start().starts_with("Next:")
+                    });
                 }
                 let mut model = TranscriptMessage::new(key, title, lines.join("\n"));
                 model.presentation.report_revision = self.terminal_exports as u64;

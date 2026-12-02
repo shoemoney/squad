@@ -14,7 +14,7 @@ Squad started as a room where models debate. In 0.8.0 it helps you finish a plan
 
 ### Added and changed
 
-- Hide internal cache roots in result locators, avoid repeated PRD overviews, distinguish free scan consent from paid estimates, and reflow live theme previews with concise result summaries and consolidated completion hints.
+- Hide internal cache roots in result locators, avoid repeated PRD overviews, distinguish free scan consent from paid estimates, and reflow live theme previews with concise result summaries and one scoped completion hint row. Name MCP attack, revision and ruling stages without inflating the requested round count.
 
 - Show committed tournament judging results, scope footer actors and clocks to current work, restore settled Patch recovery menus on resume, and keep retry hints executable. Retire waiting rows when debates, replays and votes end.
 - Preserve failed judge calls as billable history while allowing an explicit replacement to take the unique judging slot; current and completed judge slots remain unique.

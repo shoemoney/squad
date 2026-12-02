@@ -88,7 +88,10 @@ pub fn render(view: &View) -> Vec<String> {
                     if a.artifact_kind.as_str() == "bass_ackwards_prd.saved"
                         && let Some(path) = a.body.as_ref().and_then(|b| b["path"].as_str())
                     {
-                        out.push(format!("PRD saved to {path}"));
+                        out.push(format!(
+                            "PRD saved to {}",
+                            crate::startup::path_line(std::path::Path::new(path), 40)
+                        ));
                     }
                 }
             }

@@ -193,5 +193,25 @@
       "Plan-chain harness: explicitly resolve read-only quote; verify request before resolution and no provider work after it"
     ],
     "schema": 26
+  },
+  {
+    "branch": "fix/v0.8.0-polish-f",
+    "fetched_head": "21763480dbb9aee77b72b31957e24a52ec9f0bf2",
+    "included": true,
+    "conflicts": [
+      "PTY: retain full free/billed/explicit opt-in assertions",
+      "ui.rs: use incoming width-aware scoped completion hints, retaining End back-to-live and exit",
+      "help/palette: retain read-only quote assertions",
+      "Nancy: exact core-export path retained, human display locator required",
+      "polish-D: preserve same-geometry recolour test and clone exact picker state",
+      "PRD interim: assert exact stored path and readable human locator",
+      "Four verdict snapshots: regenerate from parent baseline and inspect all differences"
+    ],
+    "integration_fix": "Explicit Open folder path recovery retains full requested path; routine locators remain compact",
+    "focused_totals": {
+      "passed": 289,
+      "failed": 0,
+      "ignored": 0
+    }
   }
 ]

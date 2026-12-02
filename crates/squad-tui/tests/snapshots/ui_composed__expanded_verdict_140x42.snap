@@ -37,10 +37,10 @@ ready                ││Feasibility                            8/10          
                      ││Round 3                                                                                                             │
                      ││@claude: 8/10 · Clear durability contract                                                                           │
                      ││@openai: 7/10 · Strong responsiveness argument                                                                      │
-                     ││F7 Collapse details · Follow up with @judge                                                                         │
                      │╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
 
 
 ─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 > @all your question…  ·  F1 help
-End: back to live · /save · /export · F7 details · Esc dismiss · Ctrl+C quit
+End: back to live · /save · /export debate · F7 details · Esc back · Ctrl+C quit

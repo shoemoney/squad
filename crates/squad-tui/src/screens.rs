@@ -27,7 +27,7 @@ pub fn missing_key(area: Rect, buffer: &mut Buffer, env_path: &Path) {
         buffer,
         &format!(
             "Squad — missing API key\n\nOPENROUTER_API_KEY is required. Add it to .env or the process environment.\n\nSelected .env: {}\nRun squad doctor to check configuration.\n\n{}",
-            env_path.display(),
+            crate::startup::path_line(env_path, 48),
             crate::help::next_action_line(crate::help::DeadEnd::MissingKey)
         ),
     );
