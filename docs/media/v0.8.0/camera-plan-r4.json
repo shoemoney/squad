@@ -6,7 +6,7 @@
         "box": [
           310,
           527,
-          760,
+          720,
           215
         ],
         "seconds": 2
@@ -16,7 +16,7 @@
         "box": [
           310,
           191,
-          760,
+          720,
           246
         ],
         "seconds": 2
@@ -26,7 +26,7 @@
         "box": [
           310,
           465,
-          800,
+          730,
           124
         ],
         "seconds": 1.9
@@ -36,7 +36,7 @@
         "box": [
           30,
           314,
-          760,
+          700,
           194
         ],
         "seconds": 4
@@ -46,7 +46,7 @@
         "box": [
           30,
           65,
-          760,
+          720,
           130
         ],
         "seconds": 2
@@ -56,7 +56,7 @@
         "box": [
           30,
           248,
-          800,
+          740,
           410
         ],
         "seconds": 3
@@ -92,7 +92,7 @@
         "box": [
           60,
           223,
-          820,
+          760,
           31
         ],
         "seconds": 2.5
@@ -102,7 +102,7 @@
         "box": [
           30,
           284,
-          760,
+          700,
           196
         ],
         "seconds": 5
@@ -122,40 +122,40 @@
         "box": [
           30,
           580,
-          760,
+          720,
           170
         ],
-        "seconds": 3
+        "seconds": 4
       },
       {
         "moment": "patched-plan",
         "box": [
           30,
           156,
-          760,
+          700,
           226
         ],
-        "seconds": 4
+        "seconds": 5
       },
       {
         "moment": "prd-title",
         "box": [
           30,
           100,
-          760,
+          700,
           216
         ],
-        "seconds": 2
+        "seconds": 3
       },
       {
         "moment": "prd-content",
         "box": [
           30,
           156,
-          760,
+          710,
           258
         ],
-        "seconds": 5
+        "seconds": 6
       }
     ]
   },
@@ -208,7 +208,7 @@
     "badges": [
       {
         "moment": "kept-theme",
-        "text": "GitHub Light kept",
+        "text": "Light theme kept",
         "seconds": 3
       }
     ]
@@ -220,7 +220,7 @@
         "box": [
           30,
           235,
-          800,
+          780,
           32
         ],
         "seconds": 1.4
@@ -228,9 +228,9 @@
       {
         "moment": "attack-result",
         "box": [
-          30,
-          600,
-          760,
+          310,
+          300,
+          720,
           160
         ],
         "seconds": 0.9
@@ -241,6 +241,11 @@
         "moment": "expert",
         "text": "Ctrl+G",
         "seconds": 2
+      },
+      {
+        "moment": "attack-result",
+        "text": "Esc \u00b7 result in room",
+        "seconds": 0.9
       },
       {
         "moment": "guided-restored",
@@ -259,14 +264,14 @@
           650,
           276
         ],
-        "seconds": 2.5
+        "seconds": 3
       },
       {
         "moment": "first-answer",
         "box": [
           310,
           218,
-          720,
+          700,
           270
         ],
         "seconds": 4
@@ -287,7 +292,7 @@
         "box": [
           60,
           365,
-          760,
+          730,
           54
         ],
         "seconds": 3
@@ -324,7 +329,7 @@
         "box": [
           30,
           278,
-          760,
+          720,
           160
         ],
         "seconds": 3
@@ -334,7 +339,7 @@
         "box": [
           30,
           65,
-          760,
+          730,
           312
         ],
         "seconds": 5

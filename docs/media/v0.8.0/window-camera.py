@@ -28,7 +28,7 @@ with tempfile.TemporaryDirectory(prefix='squad-camera-') as tmp:
    for step in tape_lines[previous['tape_line']:lineno-1]:
     match=re.fullmatch(r'Sleep ([0-9.]+)(ms|s|m)',step.strip())
     if match: elapsed+=float(match[1])*{'ms':.001,'s':1,'m':60}[match[2]]
-   lower=max(lower,previous['raw_frame']+max(0,round(elapsed*10)-2))
+   lower=max(lower,previous['raw_frame']+max(0,round(elapsed*10)))
   target=Image.open(source).convert('RGB').resize((132,84))
   errors=[sum(ImageStat.Stat(ImageChops.difference(target,im)).mean) if i>=lower else float('inf') for i,im in enumerate(thumbs)]
   tolerance=.02 if source.stem in ('paste','paste-command') else .6
@@ -49,7 +49,7 @@ with tempfile.TemporaryDirectory(prefix='squad-camera-') as tmp:
  for z in plan.get('zooms',[]):
   z=dict(z); z['start']=anchors[z['moment']]['output_frame']/10+z.get('delay',0); z['end']=min(nframes/10,z['start']+z['seconds']); zooms.append(z)
  for left,right in zip(zooms,zooms[1:]):
-  assert left['end']<=right['start']+.01, 'Overlapping payoff windows; inspect tape holds and matching'
+  assert left['end']<=right['start']+.01, f'Overlapping windows: {left["moment"]} / {right["moment"]}; inspect tape sleeps'
  for b in plan.get('badges',[]):
   b=dict(b); b['start']=anchors[b['moment']]['output_frame']/10; b['end']=b['start']+b['seconds']; badges.append(b)
  timeline={'source_width':source_width,'source_height':source_height,'fps':10,'raw_frame_count':len(files),'output_frame_count':nframes,'anchors':anchors,'cuts':cuts,'zooms':zooms,'badges':badges,'camera':'Whole-line isolated window on a matte; 0.4 s cosine scale ease; no retiming; caption unzoomed'}
@@ -60,7 +60,7 @@ with tempfile.TemporaryDirectory(prefix='squad-camera-') as tmp:
  rendered=Path(tmp)/'rendered';rendered.mkdir()
  source_cell=26*.6021
  for z in zooms:
-  x,y,w,h=z['box'];assert 0<=x<x+w<=source_width and 0<=y<y+h<=source_height, 'ROI outside source';z['max_scale']=min((source_width-128)/w,(source_height-96)/h)
+  x,y,w,h=z['box'];assert 0<=x<x+w<=source_width and 0<=y<y+h<=source_height, 'ROI outside source';z['max_scale']=min((source_width-64)/w,(source_height-96)/h)
   z['source_cell_px']=source_cell;z['render_cell_px']=source_cell*z['max_scale']
   if z['max_scale']<=1:raise SystemExit('Window is not a punch-in')
  kept=[i for i in range(len(files)) if not any(c['start_frame']<=i<c['end_frame'] for c in cuts)]
@@ -94,6 +94,7 @@ with tempfile.TemporaryDirectory(prefix='squad-camera-') as tmp:
  run('ffmpeg','-v','error','-framerate','10','-i',str(rendered/'%05d.png'),'-c:v','libx264','-preset','fast','-crf','18','-pix_fmt','yuv420p','-y',str(mp4))
  # Keep the raw named snapshot for validating the source window boundaries.
  checks=out/'window-sources';checks.mkdir(exist_ok=True)
+ for stale in checks.glob('*.png'): stale.unlink()
  for z in zooms:
   a=anchors[z['moment']]; idx=min(nframes-1,round((z['start']+min(1,(z['end']-z['start'])/2))*10))
   a['output_frame']=idx;a['render_cell_px']=z['render_cell_px']

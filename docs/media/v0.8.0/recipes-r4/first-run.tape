@@ -31,7 +31,7 @@ Type "f"
 Wait+Screen@20s /Choose models/
 Sleep 200ms
 Screenshot {{EVIDENCE}}/first-run/steps/picker.png
-Sleep 2500ms
+Sleep 4s
 Enter
 Wait+Screen@30s /Build a plan/
 Sleep 200ms

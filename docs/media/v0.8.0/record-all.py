@@ -62,7 +62,7 @@ for n in names:
  d=root/n;d.mkdir(exist_ok=True);(d/'steps').mkdir(exist_ok=True);(d/'marks').mkdir(exist_ok=True);(d/'cuts').mkdir(exist_ok=True)
  scan=d/'credential-scan.json'
  capture=d/'capture-only.json'
- if os.environ.get('REC_CAPTURE_ONLY') and capture.exists():
+ if os.environ.get('REC_CAPTURE_ONLY') and capture.exists() and (media/(n+'.mp4')).exists():
   old=json.loads(capture.read_text())
   if old['binary']==sha(binary) and old['tape']==sha(media/(n+'.tape')) and old['mp4']==sha(media/(n+'.mp4')):
    print('resume capture: '+n,flush=True);continue
@@ -86,10 +86,14 @@ for n in names:
  (d/'payoff-check.json').unlink(missing_ok=True)
  print('record: '+n,flush=True)
  env['REC_GRID_REPORT']=str((d/'terminal-grid.json').resolve())
- reuse=False
+ reuse=False; reuse_raw=False
+ if (d/'raw.mp4').exists() and (d/'source-capture.json').exists():
+  captured=json.loads((d/'source-capture.json').read_text())
+  reuse_raw=captured['binary']==sha(binary) and captured['tape']==sha(media/(n+'.tape')) and captured['mp4']==sha(d/'raw.mp4')
+  reuse=reuse_raw
  if 'dryrun' in round_id and capture.exists() and (media/(n+'.mp4')).exists():
   captured=json.loads(capture.read_text())
-  reuse=captured['binary']==sha(binary) and captured['tape']==sha(media/(n+'.tape')) and captured['mp4']==sha(media/(n+'.mp4'))
+  reuse=reuse or (captured['binary']==sha(binary) and captured['tape']==sha(media/(n+'.tape')) and captured['mp4']==sha(media/(n+'.mp4')))
  if not reuse:
   for folder in ['steps','marks']:
    for stale in (d/folder).glob('*.png'): stale.unlink()
@@ -104,7 +108,9 @@ for n in names:
  if n=='mcp' and not (d/'mcp-progress.jsonl').exists(): raise SystemExit('MCP progress transcript missing')
  for script in [('window-camera.py' if compact else 'camera.py'),'evidence.py','scan.py']:
   with (d/(script+'.log')).open('w') as log:
-   try: subprocess.run(['/usr/bin/python3',str(base/script),n],env=env,stdout=log,stderr=subprocess.STDOUT,check=True)
+   step_env=env.copy()
+   if reuse_raw and script in ['window-camera.py','camera.py']: step_env['REC_REPROCESS']='1'
+   try: subprocess.run(['/usr/bin/python3',str(base/script),n],env=step_env,stdout=log,stderr=subprocess.STDOUT,check=True)
    except subprocess.CalledProcessError:
     if script=='scan.py':
      for ext in ['.gif','.mp4']: (media/(n+ext)).unlink(missing_ok=True)

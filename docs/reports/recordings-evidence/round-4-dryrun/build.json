@@ -1,0 +1,20 @@
+{
+  "recorded": "2026-12-02",
+  "purpose": "pipeline dry run; not for review or publication",
+  "source_commit": "5b2c06c1c963c98bf9c216ad0c99191cbea2b7e6",
+  "binary": "/data/cache/targets/recordings/release/squad",
+  "binary_version": "squad 0.8.0",
+  "binary_sha256": "145a21f11ed6c748df9b6475c6fcb5e03b7844561bd3996b8623e2db855cb4a5",
+  "fixture_sha256": "7dd2fadc9dcc40805064bacca19365a16ae8bc70bd612e15ab78cabd4d7967da",
+  "camera_plan_sha256": "5fe3ff650faad0e7c9b77dcfe4a4669c57fc831b2afa5ac6b31a5a4f971bef9b",
+  "round": "round-4-dryrun",
+  "fixture": true,
+  "live_calls": false,
+  "visual_review": "pending",
+  "fixture_versions": [
+    "1d2bc35274623d52bfb62713ef46598c2c23f30f9d7e576485266c05af425665",
+    "4e3e37392935ce163d7efeee30530fd3ff88e0e8b2f01f3e3eabe6c659f65698",
+    "70b813237f1c30f3674c0825830002d3eac33e4b651bfb7490781763c3772dab",
+    "7dd2fadc9dcc40805064bacca19365a16ae8bc70bd612e15ab78cabd4d7967da"
+  ]
+}

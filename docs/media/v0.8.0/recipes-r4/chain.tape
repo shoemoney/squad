@@ -32,7 +32,7 @@ Type "v"
 Sleep 300ms
 Sleep 200ms
 Screenshot {{EVIDENCE}}/chain/steps/findings.png
-Sleep 3s
+Sleep 4s
 Escape
 Type "p"
 Wait+Screen@15s /Continue to admission/
@@ -42,7 +42,7 @@ Type "v"
 Sleep 300ms
 Sleep 200ms
 Screenshot {{EVIDENCE}}/chain/steps/patched-plan.png
-Sleep 4s
+Sleep 5s
 Escape
 Type "w"
 Wait+Screen@15s /Continue to admission/
@@ -55,12 +55,12 @@ Type "v"
 Sleep 300ms
 Sleep 200ms
 Screenshot {{EVIDENCE}}/chain/marks/prd-title.png
-Sleep 2s
+Sleep 3s
 Ctrl+Y
 Sleep 1s
 Sleep 200ms
 Screenshot {{EVIDENCE}}/chain/steps/prd-content.png
-Sleep 5s
+Sleep 6s
 Hide
 Ctrl+C
 Sleep 500ms

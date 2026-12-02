@@ -1,0 +1,64 @@
+{
+  "clip": "expert",
+  "source_commit": "5b2c06c1c963c98bf9c216ad0c99191cbea2b7e6",
+  "version": "0.8.0",
+  "fixture": true,
+  "recorded": "2026-12-02",
+  "gif": {
+    "bytes": 1466930,
+    "width": 1320,
+    "height": 964,
+    "frame_count": 73,
+    "duration": 7.4,
+    "encoding": {
+      "optimizer": "gifsicle -O3",
+      "lossy": 60,
+      "colors": 128,
+      "sample_fps": 10
+    },
+    "fps": 9.864864864864865
+  },
+  "mp4": {
+    "bytes": 743039,
+    "width": 1320,
+    "height": 964,
+    "duration": 7.4,
+    "frame_count": 74,
+    "fps": 10.0
+  },
+  "moment_derivation": {
+    "method": "Match named tape snapshots to raw frames, transform indices through declared cuts, and sample full-zoom payoff frames; see timeline.json.",
+    "moments": [
+      {
+        "name": "guided",
+        "tape_line": 32,
+        "matched_frame": 0,
+        "mean_rgb_error": 0.30672799422799424,
+        "start_frame": 0,
+        "seconds": 0.0
+      },
+      {
+        "name": "expert",
+        "tape_line": 37,
+        "matched_frame": 20,
+        "mean_rgb_error": 0.1828102453102453,
+        "start_frame": 20,
+        "seconds": 2.0
+      },
+      {
+        "name": "attack-result",
+        "tape_line": 45,
+        "matched_frame": 42,
+        "mean_rgb_error": 0.2895021645021645,
+        "start_frame": 42,
+        "seconds": 4.2
+      }
+    ]
+  },
+  "source_capture": {
+    "binary": "145a21f11ed6c748df9b6475c6fcb5e03b7844561bd3996b8623e2db855cb4a5",
+    "fixture_sha256": "7dd2fadc9dcc40805064bacca19365a16ae8bc70bd612e15ab78cabd4d7967da",
+    "tape": "de6d4bc4f4fdb44388cca17faeda394361762b30c0f73f55f6d48e4875654bba",
+    "mp4": "56323514a3e83936d4c71c3b2e221c8c5b0ca5bc5764b1775ec2f3533e7393e3"
+  }
+}

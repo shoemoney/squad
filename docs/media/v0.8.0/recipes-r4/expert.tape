@@ -36,12 +36,10 @@ Type "b"
 Wait+Screen@15s /Continue to admission/
 Enter
 Wait+Screen@30s /Blow it up tested the plan/
-Type "v"
-Sleep 200ms
+Escape
 Sleep 200ms
 Screenshot {{EVIDENCE}}/expert/steps/attack-result.png
 Sleep 900ms
-Escape
 Ctrl+G
 Sleep 300ms
 Sleep 200ms
