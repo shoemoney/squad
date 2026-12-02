@@ -56,6 +56,7 @@ if compact:
   (media/(clip+'.tape')).write_text(resolved)
 if compact:
  subprocess.run(['/usr/bin/python3',str(base/'narrow-preflight.py'),str(root)],env=env,check=True)
+ subprocess.run(['/usr/bin/python3',str(base/'scan-preflight.py'),str(root)],env=env,check=True)
  if json.loads((root/'checks/narrow-preflight.json').read_text())['room_blocked']:
   names=['failure','mcp']
   print('Room minimum blocks six stories; record independent wizard repair and MCP only.',flush=True)
