@@ -39,3 +39,14 @@ The first full gate recorded 2,808 passed, 2 failed and 15 ignored (exit 101). I
 The exact full gate passed on Rust source `b99d6bdd` with exit 0: formatting, all-target workspace Clippy with warnings denied, and Cargo test summaries of **2,811 passed, 0 failed, 15 ignored** (385 summaries). The three setup scripts and shellcheck also exited 0 before serial CI Nextest began. The exact serial CI Nextest command also exited 0: **2,809 passed, 0 failed, 15 skipped**, in **1,702.471 seconds**. Scenario captures remain in progress. Commands, full logs and persisted exits are under `validation/`.
 
 Cargo's summary total includes two extra supervised child successes: one each in `wal_connection_lifecycle` and `event_loop_shell`. The raw 2,811 passes therefore represent **2,809 distinct tests**; documentation tests add no passes. CI Nextest reports distinct test cases separately.
+
+
+## Merge-first steering
+
+The required review-engine, review-MCP, review-TUI and proven-models branches were merged in order and pushed after focused checks: 15, 19, 48 and 32 passes respectively. Their merge commits are `71120df2`, `5c9dfe09`, `0dfa377d` and `9ae9e6a2`. Changelog conflicts retain every entry beneath the release lead. The proven-model module conflict retains both modules; its admission overlay renders before the final untrusted-cell sanitization.
+
+The green render-path branch was included at `e8ad6381` after its published full gate (2,814/0/15, exit 0). Three focused render/security checks passed after merging. Markdown retains the sanitization function plus the borrowed-painter equality test. `polish-d` at `99bb3edc` had no published gate report at its turn; event-loop at `d1294432` still reported its full gate being rerun. Both are skipped under the explicit green-gate condition; see `optional-merge-decisions.json`.
+
+No scenario or guided capture walk ran during this merge wave. The next full gate, serial CI run and regenerated captures target the final union. The interrupted 55e3 gate is retained under `validation/superseded-55e3/` with exit 143 and is not passing evidence.
+
+The large fixture audit also caught quota-forfeited answers in the first walk. The corrected fixture preserves the production 32 KiB entry limit, uses bounded valid plans and valid one-line ranking critiques, then checks the actual saved report is at least the named 74 KiB before follow-ups. It records accepted entry sizes, saved report bytes and zero forfeitures in `large-result-proof.json`; it does not claim a single 74 KiB tournament entry fits the 32 KiB limit.

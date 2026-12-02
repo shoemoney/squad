@@ -1,0 +1,67 @@
+   Compiling squad-store v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-store)
+   Compiling squad-agents v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-agents)
+   Compiling squad-core v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-core)
+   Compiling squad-tui v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 17.53s
+     Running tests/dead_end.rs (/data/cache/targets/v080-rc1/debug/deps/dead_end-3b282dc621da343c)
+
+running 23 tests
+test escape_hints_follow_the_handler ... ok
+test dead_end_accounting_is_dismissible_and_current_error_wins ... ok
+test dead_end_missing_key_and_locked_screens_offer_next_action ... ok
+test dead_end_outcome_is_cached_until_state_version_changes ... ok
+test dismissed_contest_recovery_does_not_reappear ... ok
+test expired_idle_confirmation_does_not_offer_stop ... ok
+test typed_recovery_distinguishes_credentials_rate_provider_output_and_cost ... ok
+test saved_line_says_where_and_who_can_read_it ... ok
+test accounting_wait_is_only_offered_after_provider_execution_ends ... ok
+test session_picker_empty_and_listing_failure_keep_a_way_back ... ok
+test wizard_key_and_empty_picker_show_recovery_at_both_sizes ... ok
+test theme_picker_shows_keep_restore_and_exit_without_work ... ok
+test dead_end_terminal_and_offline_states_render_real_room ... ok
+test dead_end_nancy_complete_failed_stopped_show_options_and_exit ... ok
+test room_ping_table_shows_all_thirteen_roles_and_close_control ... ok
+test dead_end_room_empty_error_cap_unknown_render_real_footer ... ok
+test nothing_answered_says_so_and_offers_only_what_can_help_in_every_theme ... ok
+test dead_end_recovery_states_render_with_help_and_exit ... ok
+test first_run_screens_stay_readable_and_honest_in_mono_and_at_both_sizes ... ok
+test first_run_screens_never_panic_in_tiny_or_odd_terminals ... ok
+test ping_recovery_always_names_a_way_forward_at_both_sizes ... ok
+test dead_end_guided_screens_always_show_next_back_and_exit ... ok
+test dead_end_every_protocol_error_has_visible_recovery ... ok
+
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+
+     Running tests/proven_models.rs (/data/cache/targets/v080-rc1/debug/deps/proven_models-8f99cafeeaaec2c1)
+
+running 4 tests
+test ready_defaults_shaky_warning_expert_fold_and_low_ready_choices ... ok
+test typed_contest_commands_warn_and_swap_but_typed_chat_does_not ... ok
+test admission_defaults_to_swap_and_chat_stays_open ... ok
+test captures_every_requested_screen_at_both_sizes ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+   Compiling squad-agents v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-agents)
+   Compiling squad-store v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-store)
+   Compiling squad-core v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-core)
+   Compiling squad-tui v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-tui)
+   Compiling squad-cli v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 20.78s
+     Running tests/free_judge.rs (/data/cache/targets/v080-rc1/debug/deps/free_judge-e134d9294097e7a6)
+
+running 2 tests
+test wizard_two_member_roster_reaches_verdict_with_unticked_judge ... ok
+test shipped_free_config_reaches_a_verdict_for_every_member_pair ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.42s
+
+     Running tests/models.rs (/data/cache/targets/v080-rc1/debug/deps/models-c1b0fc6dd334d060)
+
+running 3 tests
+test missing_cache_does_not_create_a_database_or_runtime_lock ... ok
+test malformed_database_errors_are_sanitized ... ok
+test cache_order_and_concrete_judge_are_read_without_room_lock ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+

@@ -40,7 +40,7 @@ from pathlib import Path
 import shutil,sys
 source,destination=map(Path,sys.argv[1:])
 for path in source.iterdir():
-    if path.is_file() and (path.suffix in {'.png','.txt','.ansi','.cast'} or path.name in {'events.jsonl','requests.json'}):
+    if path.is_file() and (path.suffix in {'.png','.txt','.ansi','.cast'} or path.name in {'events.jsonl','requests.json','large-result-proof.json'}):
         shutil.copy2(path,destination/path.name)
 PY
         check_status=0
