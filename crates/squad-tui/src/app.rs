@@ -1582,20 +1582,28 @@ impl App {
         }
     }
     fn handle_filtered(&mut self, event: Event, now: Duration) {
+        if self.quit_confirmation && !matches!(&event, Event::Key(_) | Event::Resize(..)) {
+            return;
+        }
         if let Event::Key(key) = &event
             && key.kind != KeyEventKind::Release
         {
             if self.quit_confirmation {
-                if bindings::matches(key, Action::Confirm) {
-                    self.quit = true;
+                if key.kind == KeyEventKind::Press {
+                    if bindings::matches(key, Action::Confirm) {
+                        self.quit = true;
+                    }
+                    self.quit_confirmation = false;
+                    self.notice = None;
+                    self.dirty = true;
                 }
-                self.quit_confirmation = false;
-                self.notice = None;
-                self.dirty = true;
                 return;
             }
             if bindings::matches(key, Action::Quit) {
-                self.interrupt();
+                if key.kind == KeyEventKind::Press {
+                    self.interrupt();
+                }
+                // A held key cannot fall through to a modal's legacy quit path.
                 return;
             }
         }

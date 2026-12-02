@@ -739,6 +739,17 @@ fn keyboard_contract_capture_80x24() {
     key(&mut a, KeyCode::Esc);
     assert_eq!(a.guided.selected, forge);
     capture(&mut a, "forge-row-restored");
+    a.session_id = Some("offline-keyboard-session".into());
+    for (code, name) in [
+        (KeyCode::F(7), "forge-status-drawer"),
+        (KeyCode::F(8), "forge-model-drawer"),
+        (KeyCode::F(12), "forge-diagnostics-drawer"),
+    ] {
+        key(&mut a, code);
+        capture(&mut a, name);
+        key(&mut a, KeyCode::Esc);
+        assert_eq!(a.guided.selected, forge);
+    }
     a.guided.screen = None;
     a.palette = Some(squad_tui::palette::Palette::from_app(&a));
     key(&mut a, KeyCode::Char('?'));
@@ -763,6 +774,15 @@ fn keyboard_contract_drawers_return_to_the_same_guided_row_and_step() {
             assert!(!a.composer_active());
             assert_eq!(a.guided.screen, Some(screen.clone()));
             assert!(a.participant_details || a.debug_open);
+            let visible = frame(&mut a, 80, 24);
+            assert!(
+                visible.contains(if code == KeyCode::F(8) {
+                    "Model details"
+                } else {
+                    "Diagnostics"
+                }),
+                "{screen:?} {code:?}: {visible}"
+            );
             key(&mut a, KeyCode::Esc);
             assert!(!a.participant_details && !a.debug_open);
             assert_eq!(a.guided.screen, Some(screen.clone()));
@@ -908,6 +928,10 @@ fn repeated_interrupt_does_not_bypass_cancellation() {
     let mut a = app();
     a.awaiting_ack = true;
     a.handle(
+        Event::Key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL)),
+        Duration::ZERO,
+    );
+    a.handle(
         Event::Key(KeyEvent::new_with_kind(
             KeyCode::Char('c'),
             KeyModifiers::CONTROL,
@@ -922,4 +946,72 @@ fn repeated_interrupt_does_not_bypass_cancellation() {
         cursor: None,
     });
     assert!(matches!(a.pending, Some(Request::Stop { .. })));
+    a.pending = None;
+    a.awaiting_ack = false;
+    a.handle(
+        Event::Key(KeyEvent::new_with_kind(
+            KeyCode::Char('c'),
+            KeyModifiers::CONTROL,
+            crossterm::event::KeyEventKind::Repeat,
+        )),
+        Duration::ZERO,
+    );
+    assert!(
+        !a.quit,
+        "a held interrupt stays safe after cancellation settles"
+    );
+}
+
+#[test]
+fn status_drawer_is_visible_above_the_preserved_guided_menu() {
+    let mut a = app();
+    a.guided.screen = Some(Screen::Modes(Door::Build));
+    a.guided.selected = 1;
+    a.session_id = Some("offline-session-identity".into());
+    key(&mut a, KeyCode::F(7));
+    assert!(a.transient.is_some());
+    assert!(frame(&mut a, 80, 24).contains("offline-session-identity"));
+    key(&mut a, KeyCode::Esc);
+    assert_eq!(a.guided.screen, Some(Screen::Modes(Door::Build)));
+    assert_eq!(a.guided.selected, 1);
+}
+
+#[test]
+fn focus_shortcut_still_opens_the_normal_transcript_from_guided_steps() {
+    for screen in keyboard_journey() {
+        let mut a = app();
+        a.guided.screen = Some(screen);
+        let _ = a
+            .input
+            .apply(squad_tui::widgets::input::EditorAction::Insert(
+                "Retained draft".into(),
+            ));
+        key(&mut a, KeyCode::F(6));
+        assert!(a.guided.screen.is_none() && !a.focus_input);
+        assert_eq!(a.input.text(), "Retained draft");
+        assert!(!a.quit);
+    }
+}
+
+#[test]
+fn discard_dialog_owns_paste_and_requires_a_fresh_confirmation_press() {
+    let mut a = app();
+    a.guided.screen = None;
+    paste(&mut a, "Retained draft");
+    a.request_quit();
+    paste(&mut a, "must not reach the draft");
+    assert_eq!(a.input.text(), "Retained draft");
+    assert!(a.quit_confirmation && !a.quit);
+    a.handle(
+        Event::Key(KeyEvent::new_with_kind(
+            KeyCode::Char('y'),
+            KeyModifiers::NONE,
+            crossterm::event::KeyEventKind::Repeat,
+        )),
+        Duration::ZERO,
+    );
+    assert!(a.quit_confirmation && !a.quit);
+    key(&mut a, KeyCode::Esc);
+    assert!(!a.quit_confirmation && !a.quit);
+    assert_eq!(a.input.text(), "Retained draft");
 }

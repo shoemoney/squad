@@ -735,6 +735,16 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     if app.session.active_contest() || app.session.execution_in_flight() {
         footer = footer.replace("Ctrl+C quit", "Ctrl+C stop");
     }
+    if app.quit_confirmation {
+        use crate::help::bindings::{Action, key};
+        footer = format!(
+            "DIALOG · {} / {} / {} keep editing · {} discard and quit",
+            key(Action::Enter),
+            key(Action::Escape),
+            key(Action::Cancel),
+            key(Action::Confirm)
+        );
+    }
     // The back-to-live prefix is part of the line, so the optional "commands" tail is
     // only added when everything still fits; it is never what gets clipped.
     let prefix = if app.session.transcript.follow {
@@ -749,9 +759,9 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     } else {
         format!("{prefix}{footer}")
     };
-    let footer = if app.theme_picker.is_some() {
+    let footer = if app.theme_picker.is_some() && !app.quit_confirmation {
         String::new()
-    } else if complete_room {
+    } else if complete_room && !app.quit_confirmation {
         completion_hints(
             app.session
                 .latest_lifecycle()
@@ -1031,7 +1041,11 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     {
         theme.dim_outside(frame.buffer_mut(), area, rect);
     }
-    if let Some(menu) = &app.now_what.menu {
+    if let Some(menu) = &app.now_what.menu
+        && !app.read_only_surface()
+        && app.export_path.is_none()
+        && !app.search_open
+    {
         if app.now_what.reading {
             Clear.render(area, frame.buffer_mut());
             if let Some(saved) = app.now_what.result.as_ref().and_then(|r| r.saved.as_ref()) {
@@ -1084,7 +1098,11 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     if let Some(picker) = &app.session_picker {
         crate::session_picker::render(picker, area, frame.buffer_mut());
     }
-    if app.guided.screen.is_some() {
+    if app.guided.screen.is_some()
+        && !app.read_only_surface()
+        && app.export_path.is_none()
+        && !app.search_open
+    {
         crate::guided::render(
             app,
             compact_start_area.unwrap_or(Rect::new(

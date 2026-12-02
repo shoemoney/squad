@@ -277,6 +277,9 @@ impl App {
             self.guided.selections[i] = self.guided.selected;
         }
         self.guided.selected = slot(&screen).map_or(0, |i| self.guided.selections[i]);
+        if matches!(&screen, Some(Screen::Input(..) | Screen::Participants(..))) {
+            self.focus_input = true;
+        }
         self.guided.screen = screen;
         self.completion_open = false;
     }
@@ -331,6 +334,10 @@ impl App {
         }
         let Event::Key(key) = event else { return false };
         if key.kind != KeyEventKind::Press {
+            return false;
+        }
+        if bindings::matches(key, Action::Focus) {
+            self.menu_screen(None);
             return false;
         }
         if matches!(key.code, KeyCode::F(_))

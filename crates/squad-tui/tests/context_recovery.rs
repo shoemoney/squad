@@ -440,3 +440,18 @@ fn keyboard_contract_refusal_menu_owns_focus_and_back_keys() {
         }
     }
 }
+
+#[test]
+fn explicit_palette_insert_leaves_the_refusal_owner() {
+    let mut a = app();
+    let entry = squad_tui::palette::Palette::from_app(&a)
+        .entries
+        .into_iter()
+        .find(|e| e.effect == squad_tui::palette::Effect::Insert("@all $forge ".into()))
+        .unwrap();
+    a.run_palette_entry(&entry, Duration::ZERO).unwrap();
+    assert_eq!(a.input.text(), "@all $forge ");
+    assert!(recovery::decision(&a).is_none());
+    assert!(a.composer_active());
+    assert!(a.pending.is_none());
+}

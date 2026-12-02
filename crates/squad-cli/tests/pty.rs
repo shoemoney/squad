@@ -627,6 +627,12 @@ async fn at_all_hello_streams_replies_and_ctrl_c_restores_the_terminal() {
         s.contains("fixture answer") && s.matches("fixture answer").count() >= 2
     });
     assert!(!pty.contents().contains("PRIVATE REASONING"));
+    pty.wait_for("both replies settled before idle quit", |s| {
+        let statuses = work_statuses(root.path());
+        statuses.len() == 2
+            && statuses.iter().all(|(_, state)| state == "completed")
+            && s.contains("Ctrl+C quit")
+    });
     pty.send(b"\x03");
     let status = pty.wait_exit();
     // A normal TUI quit is exit 0 (PRD 05); 130 is reserved for SIGINT, tested below.
@@ -1098,6 +1104,10 @@ async fn a_silent_terminal_neither_hangs_startup_nor_leaks_probe_bytes_into_the_
     pty.send(b"a");
     pty.wait_for("typed text alone in the composer", |s| s.contains("> a"));
     pty.send(b"\x03");
+    pty.wait_for("typed draft needs explicit discard", |s| {
+        s.contains("Discard unsaved draft?")
+    });
+    pty.send(b"y");
     assert_eq!(pty.wait_exit().exit_code(), 0);
     assert_restored(&pty);
 }
@@ -1150,7 +1160,11 @@ async fn a_terminal_reporting_a_white_background_gets_the_light_theme_unless_ove
         let root = tempfile::tempdir().unwrap();
         let mut pty = Pty::spawn_answering(root.path(), Some(&server), &extra, 100, 32, white);
         pty.wait_for("the room to render", ready_screen);
-        pty.wait_for("the divider", |s| s.contains("Input"));
+        // The guided root owns focus, so its composer is deliberately muted.
+        pty.send(b"\x1b");
+        pty.wait_for("focused plain-chat composer", |s| {
+            s.contains("Input") && !s.contains("What are you here to do?")
+        });
         // The background reply is read asynchronously, so an auto theme settles
         // after the first frame; an explicit override never probes and is exact.
         let overridden = extra.iter().any(|(key, _)| *key == "SQUAD_THEME");
@@ -1981,4 +1995,45 @@ fn keyboard_contract_setup_root_routes_and_terminal_restoration() {
         assert_restored(&pty);
         assert!(!wizard_config_path(root.path()).exists());
     }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn startup_picker_back_returns_to_recovery_instead_of_exiting() {
+    if pty_deadline::run_test("startup_picker_back_returns_to_recovery_instead_of_exiting") {
+        return;
+    }
+    let server = onramp_provider::OfflineServer::start("ping-member-failed", 0, 0)
+        .await
+        .unwrap();
+    let root = tempfile::tempdir().unwrap();
+    let mut owned = server
+        .environment()
+        .lines()
+        .filter_map(|s| s.strip_prefix("export ")?.split_once('='))
+        .map(|(k, v)| (k.to_owned(), v.trim_matches('\'').to_owned()))
+        .collect::<Vec<_>>();
+    owned.push(("SQUAD_PING".into(), "on".into()));
+    let extra = owned
+        .iter()
+        .map(|(k, v)| (k.as_str(), v.as_str()))
+        .collect::<Vec<_>>();
+    let mut pty = Pty::spawn_sized(root.path(), None, &extra, 80, 24);
+    pty.wait_for("startup recovery", |s| {
+        s.contains("Model check needs attention")
+    });
+    pty.send(b"m");
+    pty.wait_for("startup failed-model picker", |s| {
+        s.contains("No models answered") && s.contains("Esc Back to change key")
+    });
+    pty.send(b"\x1b");
+    pty.wait_for("picker returns to startup recovery", |s| {
+        s.contains("Model check needs attention")
+            && s.contains("q Quit")
+            && s.contains("7 models answered; 1 did not.")
+    });
+    assert!(pty.child.try_wait().unwrap().is_none());
+    guided_pty::capture(&pty, "startup-recovery-after-picker-back");
+    pty.send(b"q");
+    assert_eq!(pty.wait_exit().exit_code(), 0);
+    assert_restored(&pty);
 }

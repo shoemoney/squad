@@ -43,6 +43,12 @@ fn q_edits_in_input_and_quits_outside_it() {
     assert!(!app.quit);
     app.handle(key(KeyCode::F(6)), Duration::ZERO);
     app.handle(key(KeyCode::Char('q')), Duration::ZERO);
+    assert!(app.quit_confirmation && !app.quit);
+    app.handle(key(KeyCode::Enter), Duration::ZERO);
+    assert_eq!(app.input.text(), "q");
+    assert!(!app.quit);
+    app.handle(key(KeyCode::Char('q')), Duration::ZERO);
+    app.handle(key(KeyCode::Char('y')), Duration::ZERO);
     assert!(app.quit);
 }
 #[test]

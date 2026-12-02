@@ -571,6 +571,8 @@ impl App {
                 }
                 self.help = None;
                 self.guided.screen = None;
+                self.guided.admission_origin = None;
+                self.session.dismiss_error();
                 self.now_what.menu = None;
                 self.now_what.confirmation = None;
                 self.now_what.reading = false;

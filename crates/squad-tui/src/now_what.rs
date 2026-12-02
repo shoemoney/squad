@@ -1348,6 +1348,14 @@ impl App {
         if key.kind == KeyEventKind::Release {
             return true;
         }
+        if crate::help::bindings::matches(key, crate::help::bindings::Action::Focus) {
+            self.now_what.menu = None;
+            self.now_what.confirmation = None;
+            self.now_what.reading = false;
+            self.focus_input = true;
+            self.dirty = true;
+            return false;
+        }
         if matches!(key.code, KeyCode::F(_)) || !key.modifiers.is_empty() {
             return false;
         }

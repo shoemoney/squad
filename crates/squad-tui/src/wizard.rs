@@ -631,7 +631,7 @@ impl Picker {
                     ("e", "Expert picker"),
                     ("s", "Include shaky"),
                     ("a", "Add paid key"),
-                    ("Esc/q", "Leave"),
+                    ("Esc/q", "Back"),
                 ],
             );
             Paragraph::new(vec![
