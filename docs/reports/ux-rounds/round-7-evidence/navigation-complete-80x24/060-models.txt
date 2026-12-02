@@ -1,0 +1,24 @@
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+                 ╭ Model details ──────────────────────────────────────────────╮
+                 │ ↑/↓ choose · Esc / q / F8 close                             │
+                 │ member0 · 0                                                 │
+                 │ ready                                                       │
+                 │ 0-0 · trophies 0                                            │
+                 │ rate n/a                                                    │
+                 │ model fixture/member0                                       │
+                 │ n/a tok · n/a                                               │
+                 │                                                             │
+                 │                                                             │
+                 │                                                             │
+                 ╰─────────────────────────────────────────────────────────────╯
+
+
+
+
+
+
+Next: Write @all and a question, then press Enter. · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> Design a synthetic bounded offline queue
+TRANSCRIPT · Ctrl+F search · F6 focus · ? help · Ctrl+C quit · Ctrl+P commands

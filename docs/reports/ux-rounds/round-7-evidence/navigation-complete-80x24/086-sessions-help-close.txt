@@ -1,0 +1,24 @@
+
+  ┌Sessions · Esc / q close──────────────────────────────────────────────────┐
+  │Drafts stay with their sessions while this app is open.                   │
+  │> New room · 2026-12-02T14:20:20Z · 0 msgs                                │
+  │Selected: New room · 2026-12-02T14:20:20Z · 0 msgs                        │
+  │Session ID: 01a23720-b54a-7310-875d-c35218f53e54                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  └↑/↓ choose · PgUp/PgDn page · Enter switch · F1 help · Ctrl+C exit────────┘
+

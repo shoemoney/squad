@@ -1,0 +1,24 @@
+  Statu┏Help: all commands━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  […]4/
+ ──────┃-- Diff --                                                     █───────
+┌Unstag┃>Add hunk [⏎]                                                  ║───────┐
+│+ note┃  adds selected hunk to stage                                  ║       │
+│  ▾src┃ Copy [y]                                                      ║       │
+│M   ma┃ Jump up/down [⤒,⤓,↑,↓]                                        ║       │
+│      ┃ Next hunk [n]                                                 ║       │
+│      ┃ Prev hunk [p]                                                 ║       │
+│      ┃ Remove hunk [⏎]                                               ║       │
+│      ┃ Reset hunk [⇧D]                                               ║       │
+│      ┃ Reset lines [d]                                               ║       │
+│      ┃ Stage lines [s]                                               ║       │
+│      ┃ Unstage lines [s]                                             ║       │
+│      ┃-- Stashing --                                                 ║       │
+└──────┃ Save [s]                                                      ║       │
+┌Staged┃ Stash [⏎]                                                     ║       │
+│  ▾src┃ Toggle Staged [i]                                             ║       │
+│M   li┃ Toggle Untracked [u]                                          ║       │
+│      ┃-- Branches --                                                 ║       │
+│      ┃ Branches [b]                                                  ║       │
+│      ┃ Checkout [⏎]                                                  ║       │
+│      ┃ Compare [⇧C]                                                  ║       │
+└──────┃                                                   gitui 0.28.1║───────┘
+Scroll ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

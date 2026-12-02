@@ -1,0 +1,36 @@
+The connection dropped
+0 findings remain · 0 fixed
+No result produced · retry, change models or leave
+Check the connection, then try again; your draft is kept.
+Now what?
+No partial tournament result is available for ‘Design a synthetic bounded offline queue’. Try /export tournament to insp
+[38;2;255;210;63mSuggested path: Recover → Review result → Write the PRD[39m
+
+[1m[38;2;255;210;63mKeep going[0m
+[38;2;145;149;157m  1. [b] 💣 Blow it up · quote at start[39m
+[38;2;145;149;157m  2. [n] !  Negative Nancy · quote at start[39m
+[38;2;145;149;157m  3. [p] ✎  Patch the holes · priced when you start[39m
+[38;2;145;149;157m  4. [g] ♨  Grill the plan · priced when you start[39m
+[38;2;145;149;157m  5. [f] ⚒  Forge it · quote at start[39m
+[1m[38;2;255;210;63m> 6. [r] ↻  Retry · priced when you start[0m
+  7. [m] [38;2;255;210;63m⚙  [39mChange models
+[38;2;145;149;157m  8. [a] ?  Ask the champion · priced when you start[39m
+
+[1m[38;2;255;210;63mFinish[0m
+  9. [w] [38;2;255;210;63m▤  [39mWrite the PRD (build spec) · quote at start
+     [q] [38;2;255;210;63m→  [39mBack to the room · free
+
+
+
+
+
+
+
+
+
+
+
+
+    [38;2;145;149;157mSame prompt, same models, run it again
+[39m↑/↓ choose · Enter select · q/Esc: back to the room · Ctrl+C: exit Squad
+Ctrl+P palette · $ modes / @ model / F1 help: normal prompt; result kept

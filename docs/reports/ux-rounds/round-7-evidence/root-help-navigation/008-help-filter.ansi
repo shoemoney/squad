@@ -1,0 +1,24 @@
+[38;2;145;149;157m SQUAD / New room
+[1m[38;2;255;210;63m┏ Help · Esc / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃[0m [1m[38;2;255;210;63mGuided menus and expert mode[0m                                                 [1m[38;2;255;210;63m┃
+┃[0m $: Every mode, grouped by purpose                                            [1m[38;2;255;210;63m┃
+┃[0m normal prompt: Type @ for recipients                                         [1m[38;2;255;210;63m┃
+┃[0m --expert / --guided: Override the saved menu preference                      [1m[38;2;255;210;63m┃
+┃[0m Choose Build a plan, Break something or Just chat. Arrows and Enter select;  [1m[38;2;255;210;63m┃
+┃[0m numbers and displayed letters choose directly. Enter the requested material, [1m[38;2;255;210;63m┃
+┃[0m then choose everyone or type member names. Normal cost approval still        [1m[38;2;255;210;63m┃
+┃[0m applies. Esc goes back at each step, and opens plain chat at the first       [1m[38;2;255;210;63m┃
+┃[0m screen. After every contest, Now what? saves the result and offers           [1m[38;2;255;210;63m┃
+┃[0m follow-ups in fresh context. Its leave option returns to the start menu      [1m[38;2;255;210;63m┃
+┃[0m (guided) or prompt (expert). Ctrl+G controls both menu forms.                [1m[38;2;255;210;63m┃
+┃[0m Tip: Now what? groups Keep going and Finish. Its displayed w choice writes   [1m[38;2;255;210;63m┃
+┃[0m or revises the PRD, with the original question, current plan and fixed,      [1m[38;2;255;210;63m┃
+┃[0m All topics · 1/55 · / filter:                                                [1m[38;2;255;210;63m┃
+┃[0m > Guided menus and expert mode                                               [1m[38;2;255;210;63m┃
+┃[0m   Command palette                                                            [1m[38;2;255;210;63m┃
+┃[0m   Startup checklist                                                          [1m[38;2;255;210;63m┃
+┃[0m   Model reachability                                                         [1m[38;2;255;210;63m┃
+┃[0m   OpenRouter key                                                             [1m[38;2;255;210;63m┃
+┃[0m [38;2;145;149;157m1-13 of 25 · PgDn more                                                      [39m [1m[38;2;255;210;63m┃
+┗[38;2;145;149;157m Type to search · Backspace edit · Enter open topic · Tab reader [38;2;255;210;63m━━━━━━━━━━━━━┛
+[0m[38;2;145;149;157mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

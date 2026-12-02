@@ -1,0 +1,24 @@
+[38;2;145;149;157m SQUAD / Design a synthetic bounded offline queue · Resumed: 1 message
+[39m$0.00 [38;2;255;210;63m▱▱▱▱▱▱▱▱[39m $200.00 · pending $0.00 · remaining $199.99
+[1m[38;2;224;130;90mmember0 · 0     [0m [38;2;224;130;90m│[39m  Run it again: Enter for Retry in the result menu · m:
+[2mready           [0m [38;2;224;130;90m│[39m  change models · q: back to room.
+[1m[38;2;167;139;250mmember1 · 1     [0m [38;2;224;130;90m│[39m  @member0: member0 is out of this round: the connection to
+[2mready           [0m [38;2;224;130;90m│[39m  its provider failed; its last 1 retry did not get through.
+[1m[38;2;25;195;154mmember2 · 2     [0m [38;2;224;130;90m│[39m  The tournament continues with 3 other entries.
+[2mready           [0m [38;2;224;130;90m│[39m  @member1: member1 is out of this round: the connection to
+[1m[38;2;172;214;76mperplexity · 3  [0m [38;2;224;130;90m│[39m  its provider failed; its last 1 retry did not get through.
+[2mready           [0m [38;2;224;130;90m│[39m  The tournament continues with 1 other entry.
+                 [38;2;224;130;90m│[39m  @member2: member2 is out of this round: the connection to
+                 [38;2;224;130;90m│[39m  its provider failed; its last 1 retry did not get through.
+                 [38;2;224;130;90m│[39m  The tournament continues with 0 other entries.
+                 [38;2;224;130;90m│[39m  @perplexity: perplexity is out of this round: the
+                 [38;2;224;130;90m│[39m  connection to its provider failed; its last 1 retry did
+                 [38;2;224;130;90m│[39m  not get through. The tournament continues with 2 other
+                 [38;2;224;130;90m│[39m  entries.
+                 [38;2;224;130;90m│[39m  @member0: member0 is out of this round: the connection to
+                 [38;2;224;130;90m│[39m  its provider failed; its last 1 retry did not get through.
+[1m[38;2;255;210;63mtournament · Failed · No champion selected[0m
+[38;2;255;210;63m/export tournament · F7 details · Esc dismiss[39m
+[1m[38;2;255;210;63m─ Input · To squad [0;2m─────────────────────────────────────────────────────────────
+[0m> [2m@all your question…  ·  F1 help[0m
+[38;2;145;149;157mEnd: back to live · INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit
