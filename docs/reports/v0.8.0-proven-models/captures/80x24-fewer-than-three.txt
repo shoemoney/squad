@@ -5,6 +5,7 @@
 ┃ > Enter/u Use the ones that are ready (default)                              ┃
 ┃   s       Include shaky ones; they may fumble contests                       ┃
 ┃   a       Add a key for paid models                                          ┃
+┃   e       Expert: choose not-ready models                                    ┃
 ┃   Esc/q  Leave setup                                                         ┃
 ┃                                                                              ┃
 ┃                                                                              ┃
@@ -18,7 +19,6 @@
 ┃                                                                              ┃
 ┃                                                                              ┃
 ┃                                                                              ┃
-┃                                                                              ┃
-┃                                                                              ┃
-┃ Enter Use default · s Include shaky · a Add paid key · Esc/q Leave           ┃
+┃ Enter Use default · e Expert picker · s Include shaky · a Add paid key       ┃
+┃ Esc/q Leave                                                                  ┃
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
