@@ -782,11 +782,15 @@ pub enum CatalogCommand {
         after_help = "Examples:\n  squad catalog prove --free\n  squad catalog prove --cheap --max-usd 0.25\n  squad catalog prove vendor/model --max-usd 0.05\nCheap means input + output prices total at most $2 per million tokens. Paid proof requires --max-usd. No catalog file is changed."
     )]
     Prove {
+        /// Prove current free models without paid generations
         #[arg(long, conflicts_with = "cheap")]
         free: bool,
+        /// Include models with combined input/output text cost at most $2 per million tokens
         #[arg(long)]
         cheap: bool,
+        /// Exact provider model IDs to prove instead of an inventory selector
         model_ids: Vec<String>,
+        /// Maximum paid proof spend in USD; paid models require this option
         #[arg(long)]
         max_usd: Option<f64>,
     },

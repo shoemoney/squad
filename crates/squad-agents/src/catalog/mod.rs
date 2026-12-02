@@ -336,7 +336,7 @@ pub fn parse_catalog(bytes: &[u8]) -> Result<Catalog, &'static str> {
         return Err("file too large");
     }
     // Read the version before the entries: future shapes are ignored as a whole.
-    let value: serde_json::Value =
+    let mut value: serde_json::Value =
         serde_json::from_slice(bytes).map_err(|_| "invalid catalog JSON")?;
     if value
         .get("schema_version")
@@ -344,6 +344,24 @@ pub fn parse_catalog(bytes: &[u8]) -> Result<Catalog, &'static str> {
         != Some(1)
     {
         return Err("unsupported schema");
+    }
+    // Future proof shapes must not prevent use of the unchanged presentation hints.
+    if value
+        .get("proof_version")
+        .is_some_and(|v| v.as_u64() != Some(1))
+    {
+        if let Some(models) = value
+            .get_mut("models")
+            .and_then(serde_json::Value::as_object_mut)
+        {
+            for hint in models
+                .values_mut()
+                .filter_map(serde_json::Value::as_object_mut)
+            {
+                hint.remove("proven");
+            }
+        }
+        value["proof_version"] = serde_json::json!(1);
     }
     let mut catalog: Catalog =
         serde_json::from_value(value).map_err(|_| "invalid catalog entries")?;

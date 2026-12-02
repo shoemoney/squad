@@ -328,6 +328,7 @@ async fn run_inner(
         }
     }
     let mut scan_session: Option<crate::sessions::Session> = None;
+    let mut force_scan = false;
     'setup: loop {
         while !validated {
             let theme = setup_theme(guard.capabilities().background);
@@ -502,6 +503,7 @@ async fn run_inner(
         env.insert("OPENROUTER_API_KEY".into(), key.clone());
         env.insert("OPENROUTER_BASE_URL".into(), base.clone());
         let mut scan = accepted_scan_config(options, &env, existing)?;
+        scan.ping.force |= force_scan;
         scan.judge.model = catalog
             .candidates
             .iter()
@@ -673,6 +675,11 @@ async fn run_inner(
             {
                 if picker.low_ready() {
                     let choice = match event.code {
+                        KeyCode::Char('e') => {
+                            picker.expert = true;
+                            picker.low_ready_ack = true;
+                            continue;
+                        }
                         KeyCode::Enter => picker.low_ready_default(),
                         KeyCode::Char('u') if picker.ready_count() > 0 => 0,
                         KeyCode::Char('s') => 1,
@@ -693,7 +700,7 @@ async fn run_inner(
                 match event.code {
                     KeyCode::Char('e')=>{picker.toggle_expert();},
                     KeyCode::Char('q')=>return Ok(None),
-                    KeyCode::Char('r')=>continue 'setup,
+                    KeyCode::Char('r')=>{force_scan=true; continue 'setup;},
                     KeyCode::Up|KeyCode::Char('k')=>picker.move_row(false),
                     KeyCode::Down|KeyCode::Char('j')=>picker.move_row(true),
                     KeyCode::Char(' ')=>picker.toggle(),
@@ -1270,11 +1277,11 @@ mod scan_price_tests {
             {"id":"unrelated/expensive", "context_length":4096, "pricing":{"prompt":"100", "completion":"100"}}
         ]})).unwrap();
         // Optional web-search prices do not make a text-only candidate unpriceable.
-        assert_eq!(scan_estimate(&catalog, 2.0), Some((0.01, 2, 5)));
+        assert_eq!(scan_estimate(&catalog, 2.0), Some((0.03, 2, 5)));
     }
 
     #[test]
-    fn estimate_covers_identity_retry_ping_and_fixed_fees() {
+    fn estimate_covers_identity_retry_ping_ballot_repair_and_fixed_fees() {
         let model = squad_agents::resolver::Model {
             id: "anthropic/claude-opus-latest".into(),
             context_length: 10000,
@@ -1284,7 +1291,9 @@ mod scan_price_tests {
             pricing: serde_json::json!({"prompt":"0.000001","completion":"0.000002","request":"0.001"}),
         };
         let catalog = BTreeMap::from([(model.id.clone(), model)]);
-        let expected = 96.0 * 0.000001 + 4112.0 * 0.000002 + 0.003;
+        // Existing alias retry + ping, plus a 1024-input/512-output ballot and repair.
+        // Every one of the five requests also incurs its fixed fee.
+        let expected = (96.0 + 2.0 * 1024.0) * 0.000001 + (4112.0 + 2.0 * 512.0) * 0.000002 + 0.005;
         assert!((scan_estimate(&catalog, 150.0).unwrap().0 - expected).abs() < 1e-9);
         assert_eq!(scan_estimate(&catalog, 0.01), Some((0.01, 1, 6)));
         assert_eq!(scan_estimate(&BTreeMap::new(), 150.0), None);

@@ -5,7 +5,7 @@ use ratatui::{
     buffer::Buffer,
     layout::Rect,
     text::Line,
-    widgets::{Paragraph, Widget, Wrap},
+    widgets::{Clear, Paragraph, Widget, Wrap},
 };
 use squad_core::ping::readiness::{Check, Readiness};
 use squad_protocol::*;
@@ -239,6 +239,7 @@ fn replace_nicks(value: &mut serde_json::Value, map: &BTreeMap<String, String>) 
     }
 }
 pub fn render(admission: &Admission, theme: &crate::theme::Theme, area: Rect, buffer: &mut Buffer) {
+    Clear.render(area, buffer);
     let body = crate::wizard::frame(
         theme,
         area,

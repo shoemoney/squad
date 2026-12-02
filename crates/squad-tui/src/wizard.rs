@@ -620,6 +620,7 @@ impl Picker {
                 "Fewer than three ready models",
                 &[
                     ("Enter", "Use default"),
+                    ("e", "Expert picker"),
                     ("s", "Include shaky"),
                     ("a", "Add paid key"),
                     ("Esc/q", "Leave"),
@@ -647,6 +648,7 @@ impl Picker {
                 } else {
                     "  a       Add a key for paid models"
                 }),
+                Line::raw("  e       Expert: choose not-ready models"),
                 Line::raw("  Esc/q  Leave setup"),
             ])
             .wrap(Wrap { trim: false })

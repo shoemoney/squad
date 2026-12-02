@@ -454,4 +454,20 @@ fn proof_extension_accepts_old_catalogs_and_requires_all_contracts_and_valid_dat
             .iter()
             .any(|m| m.proven.as_ref().is_some_and(|p| p.complete()))
     );
+    let id = merge(models, &old).unwrap()[0].model_id.clone();
+    let future = parse_catalog(
+        &serde_json::to_vec(&serde_json::json!({
+            "schema_version":1,"proof_version":2,
+            "models":{id:{"note":"Retained note","proven":{"futureShape":true}}}
+        }))
+        .unwrap(),
+    )
+    .unwrap();
+    let candidates = merge(models, &future).unwrap();
+    assert!(candidates.iter().all(|c| c.proven.is_none()));
+    assert!(
+        candidates
+            .iter()
+            .any(|c| c.note.as_deref() == Some("Retained note"))
+    );
 }

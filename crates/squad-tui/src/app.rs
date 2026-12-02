@@ -383,7 +383,7 @@ impl App {
         self.clock.now()
     }
     pub fn queue(&mut self, mut request: Request) {
-        if !self.palette_replay && self.readiness_intercept(&request) {
+        if !self.awaiting_ack && !self.palette_replay && self.readiness_intercept(&request) {
             return;
         }
         if let Request::UserMessage {

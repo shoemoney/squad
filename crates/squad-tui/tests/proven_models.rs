@@ -172,6 +172,25 @@ fn ready_defaults_shaky_warning_expert_fold_and_low_ready_choices() {
         2,
         "offer a paid key when no ready or shaky model exists"
     );
+    let mut empty = Buffer::empty(Rect::new(0, 0, 80, 24));
+    none_ready.render(empty.area, &mut empty);
+    assert!(
+        text(&empty).contains("Expert: choose not-ready models"),
+        "not-ready-only rosters retain a visible expert path"
+    );
+    let mut proven = picker(true, 0);
+    proven.apply_proven(["fixture/model3".to_owned(), "fixture/model4".to_owned()].into());
+    assert_eq!(
+        proven.candidates[0].id, "fixture/model3",
+        "catalog proof sorts ahead of shaky models"
+    );
+    assert!(proven.checked[0], "complete proof can preselect a model");
+    assert_eq!(
+        proven.count(),
+        1,
+        "current not-ready results still require expert mode despite older proof"
+    );
+    assert_eq!(proven.ready_count(), 1);
     let paid = picker(true, 3);
     assert_eq!(
         paid.count(),
@@ -181,6 +200,13 @@ fn ready_defaults_shaky_warning_expert_fold_and_low_ready_choices() {
 }
 #[test]
 fn admission_defaults_to_swap_and_chat_stays_open() {
+    let mut busy = make_app();
+    busy.awaiting_ack = true;
+    busy.queue(request(FollowupMode::Patch));
+    assert!(
+        busy.pending.is_none() && busy.readiness_admission.pending.is_none(),
+        "an ignored busy queue request must not open a confirmation"
+    );
     for mode in [
         FollowupMode::TournamentRematch,
         FollowupMode::DebateRematch,
@@ -250,6 +276,12 @@ fn captures_every_requested_screen_at_both_sizes() {
         let mut a = make_app();
         a.queue(request(FollowupMode::Patch));
         let mut buf = Buffer::empty(Rect::new(0, 0, w, h));
+        buf.set_string(
+            1,
+            15,
+            "OLD BACKGROUND CONTROL",
+            ratatui::style::Style::default(),
+        );
         squad_tui::readiness_admission::render(
             &a.readiness_admission,
             &a.theme,
@@ -265,6 +297,10 @@ fn captures_every_requested_screen_at_both_sizes() {
         ] {
             assert!(t.contains(label), "{t}");
         }
+        assert!(
+            !t.contains("OLD BACKGROUND CONTROL"),
+            "confirmation must hide underlying controls"
+        );
         capture("admission-confirmation", &buf);
     }
 }

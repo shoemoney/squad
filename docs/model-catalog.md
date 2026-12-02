@@ -28,7 +28,8 @@ An unsupported proof version hides proof without discarding ordinary catalog hin
 Startup checks a tiny two-entry ballot against the real tournament schema. Strict
 JSON with the exact labels, integer scores and one-line critiques is ready; JSON
 extraction or a successful single repair is shaky; unusable output is not ready.
-Results share `model-ping.db`, scoped by endpoint, credential digest, concrete model
+Explicit Retry scan bypasses cached ping and readiness results; paid scans require
+renewed approval. Results share `model-ping.db`, scoped by endpoint, credential digest, concrete model
 and catalog/probe version, with a timestamp and seven-day expiry. Paid readiness
 requests run only in an approved scan; ordinary startup reuses existing paid results.
 Models and doctor inspect this cache without sending generations.
