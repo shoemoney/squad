@@ -146,6 +146,9 @@ def lifecycle(r,kind):
         end=time.monotonic()+5
         while not (r.out/'exit-code').exists() and time.monotonic()<end: time.sleep(.03)
         require((r.out/'exit-code').exists(),kind+' did not exit')
+        status=int((r.out/'exit-code').read_text().strip())
+        if kind=='error-after-init': require(status!=0, 'Post-init fault unexpectedly exited successfully')
+        (r.out/'lifecycle.json').write_text(json.dumps({'kind':kind,'exit_code':status},indent=2))
     r.shot('exit'); r.restore()
 
 def transcript(r):

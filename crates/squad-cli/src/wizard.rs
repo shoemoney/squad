@@ -436,19 +436,13 @@ async fn run_inner(
     'setup: loop {
         let mut key_help: Option<squad_tui::widgets::help::HelpState> = None;
         while !validated {
-            #[cfg(feature = "review-state")]
-            squad_tui::review_state::setup(
-                "setup.key",
-                0,
-                tone == Tone::Problem,
-                key_help.is_some(),
-            );
             let theme = setup_theme(guard.capabilities().background);
             squad_tui::review_state::observe_setup(
                 "setup.key",
                 key_help.as_ref(),
                 0,
                 key.chars().count(),
+                tone == Tone::Problem,
                 &[],
             );
             terminal
@@ -566,6 +560,7 @@ async fn run_inner(
                                 checking_help.as_ref(),
                                 0,
                                 key.chars().count(),
+                                false,
                                 &[],
                             );
                             terminal
@@ -675,17 +670,11 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                     scan_help.as_ref(),
                     0,
                     0,
+                    false,
                     &[],
                 );
                 terminal
                     .draw(|f| {
-                        #[cfg(feature = "review-state")]
-                        squad_tui::review_state::setup(
-                            "setup.consent",
-                            0,
-                            false,
-                            scan_help.is_some(),
-                        );
                         squad_tui::wizard::render_scan_consent(
                             &theme,
                             f.area(),
@@ -849,7 +838,7 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
             }
             let theme = setup_theme(guard.capabilities().background);
             screen.set_background(guard.capabilities().background);
-            squad_tui::review_state::observe_setup("setup.scan", scan_help.as_ref(), 0, 0, &[]);
+            squad_tui::review_state::observe_setup("setup.scan", scan_help.as_ref(), 0, 0, false, &[]);
             terminal
                 .draw(|f| {
                     if let Some(help) = &scan_help {
@@ -981,21 +970,15 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                 (None, judge) => judge,
             };
             squad_tui::review_state::observe_setup(
-                "setup.roster",
+                "setup.picker",
                 picker_help.as_ref(),
                 picker.selected,
                 0,
+                picker.ready_count() == 0,
                 &picker.checked,
             );
             terminal
                 .draw(|f| {
-                    #[cfg(feature = "review-state")]
-                    squad_tui::review_state::setup(
-                        "setup.picker",
-                        picker.selected,
-                        picker.ready_count() == 0,
-                        picker_help.is_some(),
-                    );
                     picker.render_themed_with_judge(
                         &theme,
                         f.area(),

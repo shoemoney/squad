@@ -11,27 +11,31 @@ ROOT=HERE.parents[2]
 class Fixture:
     def __init__(self,binary,root,scenario="happy",members=4):
         self.binary,self.root,self.members=Path(binary),root,members
-        self.port=0; self.start(scenario)
+        self.port=0; self.proc=None; self.log=None; self.proxy=None; self.start(scenario)
     def start(self,scenario):
         if not self.binary.is_file(): raise FileNotFoundError("Missing fixture executable: "+str(self.binary))
         self.scenario=scenario
         self.proxy=None
         backend_scenario='happy' if scenario=='auth-401' else scenario
-        self.log=open(self.root/"fixture-exports.private","w+")
-        self.proc=sp.Popen([str(self.binary),"--scenario",backend_scenario,"--members",str(self.members),"--delay-ms","50","--port",str(self.port)],stdout=self.log,stderr=sp.DEVNULL,env={"PATH":os.environ["PATH"]})
-        end=time.monotonic()+10
-        while time.monotonic()<end:
-            self.log.seek(0); text=self.log.read()
-            if match:=re.search(r"http://127.0.0.1:(\d+)/api/v1/",text):
-                self.port=int(match[1]); self.env={}
-                for line in text.splitlines():
-                    if line.startswith("export "):
-                        key,value=line[7:].split("=",1); self.env[key]=shlex.split(value)[0]
-                if scenario=='auth-401': self.credential_gate()
-                return
-            if self.proc.poll() is not None: raise RuntimeError("Fixture exited: "+scenario)
-            time.sleep(.02)
-        raise TimeoutError("Fixture startup: "+scenario)
+        try:
+            self.log=open(self.root/"fixture-exports.private","w+")
+            self.proc=sp.Popen([str(self.binary),"--scenario",backend_scenario,"--members",str(self.members),"--delay-ms","50","--port",str(self.port)],stdout=self.log,stderr=sp.DEVNULL,env={"PATH":os.environ["PATH"]})
+            end=time.monotonic()+10
+            while time.monotonic()<end:
+                self.log.seek(0); text=self.log.read()
+                if match:=re.search(r"http://127.0.0.1:(\d+)/api/v1/",text):
+                    self.port=int(match[1]); self.env={}
+                    for line in text.splitlines():
+                        if line.startswith("export "):
+                            key,value=line[7:].split("=",1); self.env[key]=shlex.split(value)[0]
+                    if scenario=='auth-401': self.credential_gate()
+                    return
+                if self.proc.poll() is not None: raise RuntimeError("Fixture exited: "+scenario)
+                time.sleep(.02)
+            raise TimeoutError("Fixture startup: "+scenario)
+        except BaseException:
+            self.close()
+            raise
     def credential_gate(self):
         owner=self; backend=self.port; self.credential_statuses=[]
         class Gate(http.server.BaseHTTPRequestHandler):
@@ -58,16 +62,31 @@ class Fixture:
     def restart(self,scenario):
         self.close(); self.start(scenario)
     def close(self):
-        if self.proxy is not None:
-            self.proxy.shutdown();self.proxy.server_close();self.proxy_thread.join();self.proxy=None
-        if self.proc.poll() is None: self.proc.terminate()
-        self.proc.wait(timeout=5); self.log.close()
+        try:
+            if self.proxy is not None:
+                thread=getattr(self, "proxy_thread", None)
+                if thread is not None and thread.is_alive():
+                    self.proxy.shutdown(); thread.join()
+                self.proxy.server_close()
+                self.proxy=None
+        finally:
+            try:
+                if self.proc is not None:
+                    if self.proc.poll() is None: self.proc.terminate()
+                    try: self.proc.wait(timeout=5)
+                    except sp.TimeoutExpired:
+                        self.proc.kill(); self.proc.wait(timeout=5)
+            finally:
+                if self.log is not None: self.log.close()
 
 COLORS=dict(zip(['black','red','green','brown','blue','magenta','cyan','white','brightblack','brightred','brightgreen','brightbrown','brightblue','brightmagenta','brightcyan','brightwhite'],['000000','aa0000','00aa00','aa5500','0000aa','aa00aa','00aaaa','dddddd','555555','ff5555','55ff55','ffff55','5555ff','ff55ff','55ffff','ffffff']))
 def raster(ansi,path,w,h):
     screen=pyte.Screen(w,h); pyte.Stream(screen).feed(ansi.rstrip("\n").replace("\n","\r\n"))
     im=Image.new("RGB",(w*9,h*19+24),"#10141c"); draw=ImageDraw.Draw(im)
-    font=ImageFont.truetype("/System/Library/Fonts/Menlo.ttc",14)
+    fonts=("/System/Library/Fonts/Menlo.ttc", "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf", "/usr/share/fonts/truetype/liberation/LiberationMono-Regular.ttf")
+    font_path=next((font for font in fonts if Path(font).is_file()), None)
+    if font_path is None: raise FileNotFoundError("Raster capture needs Menlo, DejaVu Sans Mono or Liberation Mono")
+    font=ImageFont.truetype(font_path,14)
     draw.text((3,1),"RASTERISED PTY — NOT A NATIVE SCREENSHOT",font=font,fill="#ffffff")
     def color(c,default): return '#'+(default if c=='default' else COLORS.get(c,c))
     for y in range(h):
@@ -80,19 +99,25 @@ def raster(ansi,path,w,h):
 
 class Run:
     def __init__(self,binary,out,size,scenario="happy",setup=False,extra=None,members=4,capture_backend="rasterised"):
-        self.capture_backend=capture_backend; self.window=None
-        self.binary=Path(binary).resolve(); self.out=Path(out); self.out.mkdir(parents=True,exist_ok=False)
-        self.state_dir=self.out/"private"; self.state_dir.mkdir(mode=0o700)
-        self.results=self.state_dir/"results"; self.results.mkdir()
-        self.home=self.state_dir/"home"; self.home.mkdir()
-        self.fixture=Fixture(self.binary.parent/"examples/mock_openrouter",self.state_dir,scenario,members)
-        self.w,self.h=size; self.socket="kit3-"+str(os.getpid())+'-'+str(time.monotonic_ns()); self.n=0
-        self.journal=Journal(self.out/"events.jsonl"); self.segments=Segments(self.journal,self.out,self.tm,self.w,self.h)
-        self.env={"PATH":os.environ["PATH"],"HOME":str(self.home),"XDG_CONFIG_HOME":str(self.home/"config"),"XDG_DATA_HOME":str(self.home/"data"),"TERM":"xterm-256color","LANG":"en_US.UTF-8","COLORTERM":"truecolor","SQUAD_REVIEW_STATE":str(self.out/"states.jsonl"),"SQUAD_FX":"off",**self.fixture.env,**(extra or {})}
-        if setup: self.env.pop("OPENROUTER_API_KEY",None)
-        self.setup=setup
-        self.tm("new-session","-d","-s","review","-x",str(self.w),"-y",str(self.h),"sleep 86400")
-        self.tm("set-option","-g","status","off"); self.tm("set-option","-g","remain-on-exit","on")
+        self.fixture=None; self.journal=None; self.window=None
+        self.socket="kit3-"+str(os.getpid())+'-'+str(time.monotonic_ns())
+        try:
+            self.capture_backend=capture_backend; self.window=None
+            self.binary=Path(binary).resolve(); self.out=Path(out); self.out.mkdir(parents=True,exist_ok=False)
+            self.state_dir=self.out/"private"; self.state_dir.mkdir(mode=0o700)
+            self.results=self.state_dir/"results"; self.results.mkdir()
+            self.home=self.state_dir/"home"; self.home.mkdir()
+            self.fixture=Fixture(self.binary.parent/"examples/mock_openrouter",self.state_dir,scenario,members)
+            self.w,self.h=size; self.n=0
+            self.journal=Journal(self.out/"events.jsonl"); self.segments=Segments(self.journal,self.out,self.tm,self.w,self.h)
+            self.env={"PATH":os.environ["PATH"],"HOME":str(self.home),"XDG_CONFIG_HOME":str(self.home/"config"),"XDG_DATA_HOME":str(self.home/"data"),"TERM":"xterm-256color","LANG":"en_US.UTF-8","COLORTERM":"truecolor","SQUAD_REVIEW_STATE":str(self.out/"states.jsonl"),"SQUAD_FX":"off",**self.fixture.env,**(extra or {})}
+            if setup: self.env.pop("OPENROUTER_API_KEY",None)
+            self.setup=setup
+            self.tm("new-session","-d","-s","review","-x",str(self.w),"-y",str(self.h),"sleep 86400")
+            self.tm("set-option","-g","status","off"); self.tm("set-option","-g","remain-on-exit","on")
+        except BaseException:
+            self.close()
+            raise
     def tm(self,*args): return sp.check_output(["tmux","-L",self.socket,*args],text=True,stderr=sp.DEVNULL)
     def launch(self,resume=False,extra_args=()):
         for name in ('exit-code','stty-after'):
@@ -187,5 +212,8 @@ class Run:
         try:
             if self.window is not None: mac_capture.close(self.window)
         finally:
-            self.fixture.close(); self.journal.close()
-        self.results.chmod(0o700)
+            try:
+                if self.fixture is not None: self.fixture.close()
+            finally:
+                if self.journal is not None: self.journal.close()
+        if hasattr(self, "results"): self.results.chmod(0o700)

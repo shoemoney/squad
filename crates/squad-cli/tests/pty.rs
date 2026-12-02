@@ -2532,7 +2532,7 @@ async fn help_coverage_live_setup_topics_and_origin_roundtrip() {
     );
     pty.send(b"a");
     pty.wait_for("model roster", |_| {
-        review_latest(&channel)["id"] == "setup.roster"
+        review_latest(&channel)["id"] == "setup.picker"
     });
     pty.send(b"\x1b[B");
     pty.wait_for("roster selection", |_| {

@@ -63,7 +63,9 @@ pub fn snapshot(app: &App) -> Value {
             None => ("room.ready", None),
         }
     };
-    if app.quit_confirmation { id = "quit.confirmation"; }
+    if app.quit_confirmation {
+        id = "quit.confirmation";
+    }
     let help = help_snapshot(app.help.as_ref());
     let action = app
         .now_what
@@ -104,7 +106,10 @@ static CHANNEL: OnceLock<Option<Mutex<Channel>>> = OnceLock::new();
 
 pub fn observe(app: &App, input_origin: Option<&'static str>) {
     record(snapshot(app), input_origin);
-    if cfg!(feature = "review-state") && std::env::var_os("SQUAD_REVIEW_FAULT").as_deref() == Some(std::ffi::OsStr::new("after-init")) {
+    if cfg!(feature = "review-state")
+        && std::env::var_os("SQUAD_REVIEW_FAULT").as_deref()
+            == Some(std::ffi::OsStr::new("after-init"))
+    {
         panic!("synthetic review fault after terminal initialization");
     }
 }
@@ -115,18 +120,22 @@ pub fn observe_setup(
     help: Option<&crate::widgets::help::HelpState>,
     selected: usize,
     input_length: usize,
+    problem: bool,
     checked: &[bool],
 ) {
     if cfg!(feature = "review-state") {
         record(
-            json!({"schema":1,"id":id,"selected":selected,"input_length":input_length,"checked":checked,"help":help_snapshot(help)}),
+            json!({"schema":1,"id":id,"selected":selected,"input_length":input_length,"checked":checked,"help":help_snapshot(help),"problem":problem,"help_open":help.is_some(),"surface":"setup"}),
             None,
         );
     }
 }
 
 pub fn setup(id: &'static str, selected: usize, problem: bool, help: bool) {
-    record(json!({"schema":1,"id":id,"selected":selected,"problem":problem,"help_open":help,"surface":"setup"}), None);
+    record(
+        json!({"schema":1,"id":id,"selected":selected,"problem":problem,"help_open":help,"surface":"setup"}),
+        None,
+    );
 }
 
 fn record(state: Value, input_origin: Option<&'static str>) {

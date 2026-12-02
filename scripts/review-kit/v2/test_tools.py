@@ -86,4 +86,68 @@ class Tools(unittest.TestCase):
         from journeys import SCENARIOS
         self.assertTrue(set(rows).issubset(SCENARIOS))
         self.assertTrue(all(callable(SCENARIOS[name][1]) for name in rows))
+    def test_post_init_fault_rejects_success_and_records_failure_status(self):
+        import journeys
+        for status in (0, 101):
+            with tempfile.TemporaryDirectory() as d:
+                class Run:
+                    out=Path(d)
+                    env={}
+                    def launch(self): (self.out/'exit-code').write_text(str(status))
+                    def shot(self,label): pass
+                    def restore(self): pass
+                if status==0:
+                    with self.assertRaisesRegex(journeys.AppDefect, 'unexpectedly exited successfully'):
+                        journeys.lifecycle(Run(), 'error-after-init')
+                else:
+                    journeys.lifecycle(Run(), 'error-after-init')
+                    receipt=json.loads((Path(d)/'lifecycle.json').read_text())
+                    self.assertEqual(receipt, {'kind':'error-after-init','exit_code':101})
+
+    def test_fixture_startup_timeout_reaps_process_and_closes_log(self):
+        from harness import Fixture
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d); binary=root/'silent-fixture'
+            binary.write_text('#!/usr/bin/env python3\nimport time\ntime.sleep(60)\n')
+            binary.chmod(0o700)
+            fixture=Fixture.__new__(Fixture)
+            with patch('harness.time.monotonic', side_effect=(0,20)):
+                with self.assertRaisesRegex(TimeoutError, 'Fixture startup'):
+                    fixture.__init__(binary,root)
+            self.assertIsNotNone(fixture.proc.poll())
+            self.assertTrue(fixture.log.closed)
+            fixture.close()  # Cleanup remains safe if invoked again.
+
+    def test_fixture_spawn_failure_closes_open_log(self):
+        from harness import Fixture
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d); binary=root/'fixture'; binary.touch()
+            fixture=Fixture.__new__(Fixture)
+            with patch('harness.sp.Popen',side_effect=OSError('spawn failed')):
+                with self.assertRaisesRegex(OSError,'spawn failed'):
+                    fixture.__init__(binary,root)
+            self.assertTrue(fixture.log.closed)
+            self.assertIsNone(fixture.proc)
+
+    def test_run_constructor_failure_closes_owned_server_fixture_and_journal(self):
+        from harness import Run
+        from unittest.mock import Mock
+        with tempfile.TemporaryDirectory() as d:
+            owned={'server':False}; calls=[]
+            fixture=Mock(env={})
+            def tm(run,*args):
+                calls.append(args)
+                if args[0]=='new-session': owned['server']=True
+                elif args[0]=='set-option': raise RuntimeError('configuration failed')
+                elif args[0]=='kill-server': owned['server']=False
+                return ''
+            run=Run.__new__(Run)
+            with patch('harness.Fixture',return_value=fixture), patch.object(Run,'tm',tm):
+                with self.assertRaisesRegex(RuntimeError,'configuration failed'):
+                    run.__init__(Path(d)/'squad',Path(d)/'run',(80,24))
+            self.assertIn(('kill-server',),calls)
+            self.assertFalse(owned['server'])
+            fixture.close.assert_called_once()
+            self.assertTrue(run.journal.file.closed)
+
 if __name__=="__main__": unittest.main()
