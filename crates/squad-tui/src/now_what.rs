@@ -1432,10 +1432,20 @@ impl App {
             }
         }
         if action == Action::Back {
+            let origin = self.now_what.confirmation.or(self.now_what.blocked_action);
             self.now_what.blocked_action = None;
             self.now_what.overrides = None;
             self.now_what.confirmation = None;
             self.rebuild_now_what();
+            if let Some(origin) = origin
+                && let Some(menu) = &mut self.now_what.menu
+                && let Some(index) = menu
+                    .options
+                    .iter()
+                    .position(|option| option.action == origin)
+            {
+                menu.selected = index;
+            }
             return;
         }
         if action == Action::Leave {
