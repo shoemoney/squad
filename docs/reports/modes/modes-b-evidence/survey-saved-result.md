@@ -2,7 +2,7 @@
 
 ## Result
 
-4 members answered and voted. Claim map: 1 consensus · 0 contested · 1 lone insight · 0 lone dissents. Strongest consensus: “Testing catches regressions.”.
+4 members on the survey roster. COMPLETE · all required survey participation accepted. Claim map: 1 consensus · 0 contested · 1 lone insight · 0 lone dissents. Strongest consensus: “Testing catches regressions.”
 
 ## Full result
 
@@ -50,26 +50,26 @@ Limitations: Models share blind spots; missing answers, votes and revotes remain
 <details>
 <summary>Evidence and provenance</summary>
 
-- **Contest ID:** `01a2380b-809d-70c3-a6f5-12e4ee15d87a`
-- **Complete transcript and evidence:** in the original room, run `/export survey 01a2380b-809d-70c3-a6f5-12e4ee15d87a`.
+- **Contest ID:** `01a23864-5514-702a-ba56-d34eb8366fbd`
+- **Complete transcript and evidence:** in the original room, run `/export survey 01a23864-5514-702a-ba56-d34eb8366fbd`.
 
 ### Claims and their IDs
 
-- `d485f969-ff78-4b52-b02c-2ed631672f37` — Testing catches regressions.
+- `94482b6a-a90a-4b40-9c41-56898a103e42` — Testing catches regressions.
 
-### Source @member0 · 01a2380b-80bb-7324-90d7-824d7e778228
-
-Keep jobs in a bounded queue. Authenticate requests, retry failed jobs, and retain a daily backup.
-
-### Source @member1 · 01a2380b-80bb-7324-90d7-824f19d5c158
+### Source @member0 · 01a23864-552f-7260-9563-2ba4557e04e5
 
 Keep jobs in a bounded queue. Authenticate requests, retry failed jobs, and retain a daily backup.
 
-### Source @member2 · 01a2380b-80bb-7324-90d7-8251cb67e465
+### Source @member1 · 01a23864-552f-7260-9563-2ba6fd36dcb1
 
 Keep jobs in a bounded queue. Authenticate requests, retry failed jobs, and retain a daily backup.
 
-### Source @perplexity · 01a2380b-80bc-73d9-92ef-372e94cb2c7a
+### Source @member2 · 01a23864-552f-7260-9563-2ba8c333192c
+
+Keep jobs in a bounded queue. Authenticate requests, retry failed jobs, and retain a daily backup.
+
+### Source @perplexity · 01a23864-5530-7282-b88a-07da2a932bad
 
 Keep jobs in a bounded queue. Authenticate requests, retry failed jobs, and retain a daily backup.
 

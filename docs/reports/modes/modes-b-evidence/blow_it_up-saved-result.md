@@ -38,8 +38,8 @@ Status: complete
 <details>
 <summary>Evidence and provenance</summary>
 
-- **Contest ID:** `01a2380c-a56a-7680-b4ff-c1417343b0e9`
-- **Complete transcript and evidence:** in the original room, run `/export blow_it_up 01a2380c-a56a-7680-b4ff-c1417343b0e9`.
+- **Contest ID:** `01a23835-a818-76ec-b0a0-cf27823f89a4`
+- **Complete transcript and evidence:** in the original room, run `/export blow_it_up 01a23835-a818-76ec-b0a0-cf27823f89a4`.
 
 ## Target snapshot
 
@@ -50,8 +50,8 @@ Scope:
 ## Private lens draw
 
 - @member0: outside attacker
-- @member1: malicious insider or abusive user
-- @member2: operator error and operations failure
-- @perplexity: dependency and supply-chain failure
+- @member1: dependency and supply-chain failure
+- @member2: malicious insider or abusive user
+- @perplexity: operator error and operations failure
 
 </details>

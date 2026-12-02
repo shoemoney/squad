@@ -30,8 +30,8 @@ Require authenticated requests, staged rollout, capacity checks and a named oper
 <details>
 <summary>Evidence and provenance</summary>
 
-- **Contest ID:** `01a2380d-aee3-71f7-9c97-7ee62cb64790`
-- **Complete transcript and evidence:** in the original room, run `/export negative_nancy 01a2380d-aee3-71f7-9c97-7ee62cb64790`.
+- **Contest ID:** `01a23836-887c-7774-a7de-92c654928eaa`
+- **Complete transcript and evidence:** in the original room, run `/export negative_nancy 01a23836-887c-7774-a7de-92c654928eaa`.
 
 ## Target snapshot
 

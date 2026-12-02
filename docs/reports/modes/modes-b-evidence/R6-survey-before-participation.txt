@@ -1,0 +1,24 @@
+keep-jobs-in-a-bound-1.md · in this session's folder
+  Survey: Keep jobs in a bounded queue. Authenticate requests. Retry failed
+  jobs and retain a daily backup.
+  Result
+  4 members answered and voted. Claim map: 0 consensus · 0 contested · 0 lone
+  insights · 0 lone dissents.
+  Full result
+  DEGRADED · missing answers: member0; missing first votes: member0; missing
+  revotes (first ballot retained when available): member0
+  Consensus
+  None
+  Contested
+  None
+  Lone insights
+  None
+  Lone dissents
+  None
+  Rejected outliers · likely errors, verify
+  None
+  “Testing catches regressions.” · unresolved
+  First: AGREE 3 · DISAGREE 0 · UNSURE 0 · MISSING 1
+  Final: AGREE 3 · DISAGREE 0 · UNSURE 0 · MISSING 1
+  Not re-voted (retained first ballot): member0
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

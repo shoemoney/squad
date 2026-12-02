@@ -589,6 +589,7 @@ async fn compact_report_names_findings_instead_of_internal_reason_ids() {
     for reason in &report.reasons {
         assert!(compact.contains(reason.title.as_str()));
         assert!(!compact.contains(reason.reason_id.as_str()));
+        assert_eq!(compact.matches(reason.title.as_str()).count(), 1);
         assert!(full.contains(reason.reason_id.as_str()));
     }
     for disposition in &report.revision.dispositions {
