@@ -1,11 +1,8 @@
-# Squad v0.8.0 release current integration merge (see round-2/build.json). Run from repository root.
-# Requires /data/cache/targets/recordings/release/{squad,examples/mock_openrouter}.
-# Built once with CARGO_TARGET_DIR=/data/cache/targets/recordings CARGO_BUILD_JOBS=8 cargo build --release -p squad-cli --bin squad --example mock_openrouter
-# recording-showcase loopback offline fixture; pace-fixture.py delays replies without rewriting them.
-# vhs docs/media/v0.8.0/chain.tape; /usr/bin/python3 docs/media/v0.8.0/evidence.py chain
-# evidence.py adds the persistent fixture/version caption, encodes GIF and generates evidence.
-# Champion is pre-roll. All visible workflow steps run at original speed.
-Output docs/media/v0.8.0/chain.mp4
+# Binary: /data/cache/targets/recordings/release/squad sha256 cf29e82d525b7cc3469e78400ddbc2c1dbf6a2685779e1559b85cdfa1f46cb1a
+# Fixture: /data/cache/targets/recordings/release/examples/mock_openrouter
+# Prepared recipe: supplied release binary via REC_BINARY, loopback fixture example via CARGO_TARGET_DIR.
+# Render with record-all.sh; camera/cut annotations are in camera-plan.json. No real credentials.
+Output "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-3/media/chain.mp4"
 Set Shell "bash"
 Set FontFamily "DejaVu Sans Mono"
 Set FontSize 26
@@ -17,67 +14,69 @@ Set Theme "Catppuccin Mocha"
 Set TypingSpeed 45ms
 Set Framerate 10
 Set WindowBar Colorful
+Env REC_BINARY "/data/cache/targets/recordings/release/squad"
+Env CARGO_TARGET_DIR "/data/cache/targets/recordings"
 Hide
 Type `REC_PACE=0.18 source docs/media/v0.8.0/fixture-shell.sh recording-showcase`
 Enter
 Sleep 1s
-Type "squad"
+Type `python3 "$REC_REPO/docs/media/v0.8.0/reader-driver.py" squad`
 Enter
-Sleep 2s
+Wait+Screen@30s /Build a plan/
 Type "@all $tournament Design a job queue that survives a crash"
 Escape
 Enter
 Sleep 250ms
 Wait+Screen@20s /Now what\?/
 Show
-Sleep 1s
+Sleep 300ms
 Type "b"
-Sleep 1100ms
+Sleep 1s
 Enter
 Sleep 250ms
 Wait+Screen@30s /Now what\?/
 Sleep 1s
 Type "v"
 Sleep 1s
-Screenshot docs/reports/recordings-evidence/round-2/chain/steps/findings.png
-Sleep 1s
+Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-3/chain/steps/findings.png"
+Sleep 2s
 Escape
 Type "p"
-Sleep 1100ms
+Sleep 1s
 Enter
 Sleep 250ms
 Wait+Screen@30s /Now what\?/
 Sleep 1s
 Type "v"
 Sleep 1s
-Screenshot docs/reports/recordings-evidence/round-2/chain/steps/patched-plan.png
-Sleep 1s
+Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-3/chain/steps/patched-plan.png"
+Sleep 3s
 Escape
 Type "n"
-Sleep 1100ms
+Sleep 1s
 Enter
 Sleep 250ms
 Wait+Screen@30s /Now what\?/
 Sleep 1s
 Type "w"
-Sleep 1100ms
+Sleep 1s
 Enter
 Sleep 250ms
 Wait+Screen@30s /Now what\?/
 Sleep 1s
-Screenshot docs/reports/recordings-evidence/round-2/chain/cuts/saved-prd.png
+Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-3/chain/cuts/saved-prd.png"
 Type "v"
-Sleep 1s
-PageDown
-Sleep 1s
-PageDown 8
-Sleep 1s
-Screenshot docs/reports/recordings-evidence/round-2/chain/steps/prd-content.png
-Sleep 3s
+Sleep 700ms
+Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-3/chain/marks/prd-title.png"
+Sleep 2200ms
+Ctrl+Y
+Sleep 2s
+Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-3/chain/steps/prd-content.png"
+Sleep 4s
 # Preserve the actual saved PRD for reviewers after the visible story ends.
 Hide
 Ctrl+C
 Sleep 500ms
-Type `cp design-a-job-queue-t-1-prd.md "$REC_REPO/docs/reports/recordings-evidence/round-2/chain/saved-report.md"`
+Type `cp design-a-job-queue-t-1-prd.md "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-3/chain/saved-report.md"`
 Enter
 Sleep 500ms

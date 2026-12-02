@@ -32,7 +32,7 @@ Sleep 200ms
 Screenshot {{EVIDENCE}}/first-run/steps/free-scan.png
 Sleep 2700ms
 Enter
-Wait+Screen@20s /3 of 3/
+Wait+Screen@20s /Choose models/
 # moment: picker
 Sleep 200ms
 Screenshot {{EVIDENCE}}/first-run/steps/picker.png

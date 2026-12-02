@@ -39,7 +39,7 @@ def index():
   f=root/n/'measure.json'
   if not f.exists():continue
   j=json.loads(f.read_text());s+=f'| [{n}](media/{n}.gif) | {j["gif"]["bytes"]:,} | {j["mp4"]["bytes"]:,} | {j["mp4"]["width"]} × {j["mp4"]["height"]} | {j["gif"]["duration"]:.2f} / {j["mp4"]["duration"]:.2f} | {j["gif"]["frame_count"]} / {j["mp4"]["frame_count"]} | {j["mp4"]["fps"]:g} | [contact]({n}/contact.png), [measure]({n}/measure.json), [edits]({n}/timeline.json), [scan]({n}/credential-scan.json) |\n'
- s+='\nPhone checks: full-size key PNGs and 420 px derivatives accompany each clip. Inspect those and every contact/strip before marking visual review complete. The old integration UI is deliberately retained in a dry run; see [known limitations](limitations.md).\n'
+ s+='\nPhone checks: full-size key PNGs and 420 px derivatives accompany each clip. Inspect those and every contact/strip before marking visual review complete. See [known limitations](limitations.md) for the observed build behavior and unexercised cases.\n'
  for file,label in [('captions.md','Captions'),('preparation.md','Reviewer finding response'),('product-bugs.md','Retained product issues'),('verification.json','Artifact verification'),('visual-review.md','Visual inspection record')]:
   if (root/file).exists(): s+='\n['+label+']('+file+').\n'
  if (root/'mcp/mcp-progress.jsonl').exists(): s+='\nMCP: [all progress events](mcp/mcp-progress.jsonl), [actual saved report](mcp/job-queue-review.md).\n'
@@ -57,13 +57,15 @@ for n in names:
   camera_ok=[{k:z[k] for k in keys if k in z} for z in old_timeline['zooms']]==plan.get('zooms',[])
   badge_keys=['moment','text','seconds','match']
   badge_ok=[{k:b[k] for k in badge_keys if k in b} for b in old_timeline['badges']]==plan.get('badges',[])
-  extras=badge_ok and camera_ok and duration_ok and (n!='chain' or (d/'saved-report.md').exists()) and (n!='mcp' or (d/'mcp-progress.jsonl').exists())
+  payoff_ok=(d/'payoff-check.json').exists() and json.loads((d/'payoff-check.json').read_text()).get('recognized') is True
+  extras=payoff_ok and badge_ok and camera_ok and duration_ok and (n!='chain' or (d/'saved-report.md').exists()) and (n!='mcp' or (d/'mcp-progress.jsonl').exists())
   if extras and all((media/(n+ext)).exists() and sha(media/(n+ext))==v for ext,v in j['sha256'].items()): print('resume: verified '+n,flush=True);continue
  tape=(base/'recipes'/(n+'.tape')).read_text().replace('{{MEDIA}}',str(media.resolve())).replace('{{EVIDENCE}}',str(root.resolve()))
  tape='# Binary: '+str(binary)+' sha256 '+sha(binary)+'\n# Fixture: '+str(fixture.resolve())+'\n'+tape
  tape=tape.replace('Hide\n','Env REC_BINARY '+json.dumps(str(binary))+'\nEnv CARGO_TARGET_DIR '+json.dumps(str(target.resolve()))+'\nHide\n',1)
  tape='\n'.join('Screenshot '+json.dumps(line.split(' ',1)[1]) if line.startswith('Screenshot ') else line for line in tape.splitlines())+'\n'
  (media/(n+'.tape')).write_text(tape)
+ (d/'payoff-check.json').unlink(missing_ok=True)
  print('record: '+n,flush=True)
  with (d/'vhs.log').open('w') as log: subprocess.run(['vhs',str(media/(n+'.tape'))],env=env,stdout=log,stderr=subprocess.STDOUT,check=True)
  if 'has been ignored' in (d/'vhs.log').read_text(): raise SystemExit('VHS ignored a terminal setting; inspect directive ordering')

@@ -2,7 +2,7 @@
 """Camera-only postproduction. Match tape snapshots before any edit, record every
 cut and zoom, then use ffmpeg zoompan at unchanged 10 fps. Caption is added last.
 """
-import json, math, os, subprocess, sys, tempfile
+import json, math, os, re, subprocess, sys, tempfile
 from pathlib import Path
 from PIL import Image, ImageChops, ImageStat
 name=sys.argv[1]; media=Path(os.environ['REC_MEDIA_DIR']); out=Path(os.environ['REC_EVIDENCE_ROOT'])/name
@@ -15,9 +15,19 @@ with tempfile.TemporaryDirectory(prefix='squad-camera-') as tmp:
  run('ffmpeg','-v','error','-i',str(raw),'-vf','fps=10',tmp+'/%05d.png')
  files=sorted(Path(tmp).glob('*.png')); thumbs=[Image.open(f).convert('RGB').resize((132,84)) for f in files]
  anchors={}; lower=0
- for lineno,line in enumerate((media/(name+'.tape')).read_text().splitlines(),1):
+ tape_lines=(media/(name+'.tape')).read_text().splitlines()
+ for lineno,line in enumerate(tape_lines,1):
   if not line.startswith('Screenshot '): continue
-  source=Path(line.split(' ',1)[1].strip('"')); target=Image.open(source).convert('RGB').resize((132,84))
+  source=Path(line.split(' ',1)[1].strip('"'))
+  if name=='chain' and source.stem=='prd-content' and 'prd-title' in anchors:
+   # A polished PRD may already show DoD: two identical snapshots must retain
+   # their chronological separation. Derive the lower bound from tape sleeps.
+   previous=anchors['prd-title']; elapsed=0
+   for step in tape_lines[previous['tape_line']:lineno-1]:
+    match=re.fullmatch(r'Sleep ([0-9.]+)(ms|s|m)',step.strip())
+    if match: elapsed+=float(match[1])*{'ms':.001,'s':1,'m':60}[match[2]]
+   lower=max(lower,previous['raw_frame']+max(1,round(elapsed*10)-2))
+  target=Image.open(source).convert('RGB').resize((132,84))
   errors=[sum(ImageStat.Stat(ImageChops.difference(target,im)).mean) if i>=lower else float('inf') for i,im in enumerate(thumbs)]
   tolerance=.02 if source.stem in ('paste','paste-command') else .6
   if name=='failure' and source.stem=='paste':
