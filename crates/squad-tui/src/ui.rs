@@ -705,7 +705,11 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     let footer = if app.theme_picker.is_some() {
         String::new()
     } else if complete_room {
-        "/save · /export · F7 details · Esc dismiss · Ctrl+G guidance · Ctrl+C quit".to_owned()
+        if app.session.transcript.follow {
+            "/save · /export · F7 details · Esc dismiss · Ctrl+G guidance · Ctrl+C quit".to_owned()
+        } else {
+            format!("{prefix}/save · /export · F7 details · Esc dismiss · Ctrl+C quit")
+        }
     } else {
         footer
     };

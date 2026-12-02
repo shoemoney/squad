@@ -57,7 +57,7 @@ fn registered_result_wraps_every_row_at_80_columns() {
 }
 
 #[test]
-fn saved_report_path_preserves_uuid_directories_in_compact_view() {
+fn saved_report_preserves_canonical_path_and_shows_human_locator() {
     use squad_protocol::*;
     use squad_tui::{
         composed::Composed,
@@ -74,6 +74,12 @@ fn saved_report_path_preserves_uuid_directories_in_compact_view() {
     {
         a.body.as_mut().unwrap()["finished"]["savedResultPath"] = serde_json::json!(path);
     }
+    let canonical =
+        squad_tui::widgets::negative_nancy::render(&session.contests[&id].negative_nancy)
+            .join("\n");
+    assert!(canonical.contains(path), "{canonical}");
+    let compact_report = squad_tui::widgets::contest_status::compact_report(&canonical);
+    assert!(compact_report.contains(path), "{compact_report}");
     let mut composed = Composed::default();
     composed.prepare(&session, 80, &Palette::new(ColorTier::TrueColor));
     let card = composed
@@ -87,5 +93,9 @@ fn saved_report_path_preserves_uuid_directories_in_compact_view() {
         .map(|row| row.to_string().trim_end().to_owned())
         .collect::<Vec<_>>()
         .join("");
-    assert!(compact.contains(path), "{compact}");
+    assert!(
+        compact.contains("01900000-0000-7000-8000-000000000010-nancy.md"),
+        "{compact}"
+    );
+    assert!(!compact.contains("/tmp/sessions/"), "{compact}");
 }

@@ -517,8 +517,12 @@ fn model_picker_footer_is_one_row_with_help_and_exit_at_every_supported_width() 
         assert_eq!(rows.iter().filter(|r| r.contains("Space Tick")).count(), 1);
         assert!(rows[help].contains("Space Tick"));
         assert!(!rows[help - 1].contains("↑/↓ Move"));
+        assert!(
+            rows[help].contains("r Retry scan"),
+            "recovery must stay visible at {width} columns: {}",
+            rows[help]
+        );
         if width == 98 {
-            assert!(!rows[help].contains("r Retry scan"));
             save_buffer(&b, width, 24, "model-picker-footer");
         }
     }
