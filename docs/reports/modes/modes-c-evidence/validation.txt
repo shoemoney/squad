@@ -10,3 +10,10 @@ All 100 acceptance/recheck journeys passed; report links resolve.
 postfix: 16/16 passed; captures=1320; changed PTY frames=2004; raw JSON object hits=0; all contests inactive and matching requested mode.
 postfix-open: 2/2 passed; captures=139; changed PTY frames=187; raw JSON object hits=0; all contests inactive and matching requested mode.
 118 accepted journeys passed; one failed exit-observation attempt retained separately. All report links resolve.
+
+Canonical final source 9b0b2ad6:
+current: 48/48 passed; actual exit status 0, matching inactive contest, export/title-first result, fresh resume; captures=3512; PTY frames=4974; raw JSON object hits=0.
+current-wrong: 6/6 passed; actual exit status 0, matching inactive contest, export/title-first result, fresh resume; captures=499; PTY frames=746; raw JSON object hits=0.
+current-open: 2/2 passed; actual exit status 0, matching inactive contest, export/title-first result, fresh resume; captures=135; PTY frames=186; raw JSON object hits=0.
+current-wait: 12/12 passed; actual exit status 0, matching inactive contest, export/title-first result, fresh resume; captures=695; PTY frames=924; raw JSON object hits=0.
+{"journeys": 68, "states": {"STOPPED": 24, "COMPLETE": 44}, "readers": 56, "documents": 180, "captures": 4841, "pty_frames": 6830}
