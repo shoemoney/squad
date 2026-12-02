@@ -1,0 +1,42 @@
+ SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, nano, gemma_26b
+Free models: no charge · 3 replies in progress
+ernie · FREE         │me · complete
+thinking             │  Compare designs
+super · FREE
+thinking             │▾ TOURNAMENT · ANSWERING
+ultra · FREE         │Compare designs
+thinking             │Peer voting · entrants score each other blind · round 1 · survivors ernie, super, ultra
+lightning · FREE     │▸ ROUND 1 · 3 REMAIN
+ready                │@ernie · waiting
+gemma · FREE         │@super · waiting
+ready                │@ultra · waiting
+particle · FREE
+ready
+flint · FREE
+ready
+nano · FREE
+ready
+gemma_26b · FREE
+ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ANSWERING: super: this attempt 0:00 / 10 min · ▶ Wait · /stop cancels
+Cost unknown · Esc dismiss · F7: reserves and pending calls · +1 notices · F7
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

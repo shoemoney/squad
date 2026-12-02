@@ -171,7 +171,8 @@ fn mono_focus_is_bold_and_reverse_is_reserved_for_selected_rows() {
     );
     let unfocused = draw(&mut app);
     assert!(!unfocused[(2, y)].modifier.contains(Modifier::REVERSED));
-    assert!(unfocused[(2, y)].modifier.contains(Modifier::DIM));
+    assert!(unfocused[(2, y)].modifier.contains(Modifier::ITALIC));
+    assert!(!unfocused[(2, y)].modifier.contains(Modifier::DIM));
 }
 
 #[test]

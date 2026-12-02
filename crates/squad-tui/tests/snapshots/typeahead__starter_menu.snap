@@ -16,13 +16,13 @@ ready            ╰────────────────────
 
 
 
-
   @all  Every room member
   @grok  vendor/grok-resolved
-Ne@deepseek  vendor/deepseek-resolved
+  @deepseek  vendor/deepseek-resolved
   @deborah  vendor/deborah-resolved
   $tournament  Elimination rounds to choose a winner
-Es$debate  Head-to-head arguments and a judge
+  $debate  Head-to-head arguments and a judge
+Next: Write @all and a question, then press Enter. · F7 details · Esc close
 ─ Input · To squad ─────────────────────────────────────────────────────────────
 > @all your question…  ·  F1 help
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

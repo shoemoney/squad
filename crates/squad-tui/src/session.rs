@@ -1029,6 +1029,7 @@ impl Session {
         {
             match notice.code.as_str() {
                 "PROVIDER_LIMITS" => {
+                    self.work_started.insert(work, base.created_at);
                     self.provider_limits.insert(work, notice.text.to_string());
                     self.provider_retry.remove(&work);
                 }
@@ -1042,9 +1043,13 @@ impl Session {
             && let EnvelopePayload::WorkState(w) = content
         {
             if matches!(w.status, WorkStatus::Queued | WorkStatus::Running) {
-                self.work_started
-                    .entry(w.work_id)
-                    .or_insert(base.created_at);
+                if self
+                    .work_states
+                    .get(&w.work_id)
+                    .is_none_or(|(_, old)| old.attempt != w.attempt || old.status != w.status)
+                {
+                    self.work_started.insert(w.work_id, base.created_at);
+                }
             } else {
                 self.work_started.remove(&w.work_id);
                 self.provider_limits.remove(&w.work_id);
@@ -3350,69 +3355,124 @@ impl RoomPort for FakeRoom {
 }
 
 impl Session {
-    pub fn provider_wait_hint(&self, now: DateTime) -> Option<String> {
-        // Terminal contests may receive their final presence update after their result.
-        // Their stale clocks must never advertise work that has already finished.
-        let running = |id: &WorkId| {
-            self.work_states
-                .get(id)
-                .and_then(|(_, work)| work.contest_id)
-                .and_then(|id| self.contest_lifecycle(id))
-                .is_none_or(|lifecycle| !lifecycle.status.is_terminal())
-        };
-        // Only active starts are retained, so a frame never scans historical work.
-        let since =
-            self.work_started
-                .iter()
-                .filter(|(id, _)| running(id))
-                .map(|(_, at)| at)
-                .chain(
-                    self.snapshot
-                        .participants
-                        .iter()
-                        .filter(|presence| {
-                            matches!(
-                                presence.status,
-                                PresenceStatus::Thinking | PresenceStatus::Streaming
-                            )
-                        })
-                        .filter_map(|presence| {
-                            presence.work_id.filter(|id| running(id)).map(|id| {
-                                self.work_started.get(&id).unwrap_or(&presence.observed_at)
-                            })
-                        }),
-                )
-                .min()?;
-        let elapsed = now.signed_duration_since(*since).num_seconds().max(0);
-        let active = |id: &&WorkId| self.work_started.contains_key(id) && running(id);
-        let limits = self
-            .provider_limits
-            .iter()
-            .filter(|(id, _)| active(id))
-            .map(|(_, text)| text.lines().next().unwrap_or("waiting for provider"))
-            .min_by_key(|text| {
-                !(text.contains(": no response for ") || text.contains(": silent for "))
-            })
-            .unwrap_or("waiting for provider");
-        let line = if limits.contains(": no response for ") || limits.contains(": silent for ") {
-            format!("{limits} · /stop cancels")
-        } else {
-            format!(
-                "Working {}:{:02} · {limits} · ▶ Wait · /stop cancels",
-                elapsed / 60,
-                elapsed % 60
-            )
-        };
-        let retry = self
-            .provider_retry
-            .iter()
-            .filter(|(id, _)| active(id))
-            .map(|(_, text)| text.as_str())
-            .next();
-        Some(match retry {
-            Some(_) => "Retrying the model · ▶ Wait · /stop cancels · F7 details".into(),
-            None => line,
+    fn work_contest_id(&self, work: &WorkStateEvent) -> Option<ContestId> {
+        work.contest_id.or(work.debate_id).or_else(|| {
+            work.case_id
+                .and_then(|id| self.cases.get(&id))
+                .and_then(|case| case.opened.contest_id)
         })
+    }
+    /// Billing can settle after execution ends; it must never imply running work.
+    pub fn work_in_flight(&self, id: WorkId) -> bool {
+        if let Some((_, work)) = self.work_states.get(&id) {
+            if !matches!(work.status, WorkStatus::Queued | WorkStatus::Running) {
+                return false;
+            }
+            if let Some(contest) = self.work_contest_id(work)
+                && self
+                    .contest_lifecycle(contest)
+                    .is_some_and(|s| s.status.is_terminal())
+            {
+                return false;
+            }
+        }
+        self.work_started.contains_key(&id)
+            || (!self.work_states.contains_key(&id)
+                && self.snapshot.participants.iter().any(|p| {
+                    p.work_id == Some(id)
+                        && matches!(
+                            p.status,
+                            PresenceStatus::Thinking | PresenceStatus::Streaming
+                        )
+                }))
+    }
+    pub fn execution_in_flight(&self) -> bool {
+        self.work_started.keys().any(|id| self.work_in_flight(*id))
+    }
+    pub fn provider_failure_summary(&self, id: ContestId) -> Option<(String, String)> {
+        let errors: Vec<_> = self
+            .work_states
+            .values()
+            .filter(|(_, w)| self.work_contest_id(w) == Some(id))
+            .filter_map(|(_, w)| w.error.as_ref())
+            .collect();
+        if errors.iter().any(|e| {
+            matches!(e.provider_status, Some(401 | 403)) || e.code == ErrorCode::CREDENTIALS_MISSING
+        }) {
+            return Some(("OpenRouter rejected the key (401)".into(), "Check the OpenRouter key with squad doctor; correct the key before starting again. Your draft is kept.".into()));
+        }
+        if errors
+            .iter()
+            .any(|e| e.provider_status == Some(504) || e.code == ErrorCode::PROVIDER_TIMEOUT)
+        {
+            return Some(("The model timed out (504)".into(), "The provider did not finish in time. Try again later or choose another model; your draft is kept.".into()));
+        }
+        if errors.iter().any(|e| {
+            e.code == ErrorCode::PROVIDER_NETWORK_ERROR
+                || (e.code == ErrorCode::PROVIDER_ERROR && e.provider_status.is_none())
+        }) {
+            return Some((
+                "The connection dropped".into(),
+                "Check the connection, then try again; your draft is kept.".into(),
+            ));
+        }
+        None
+    }
+    pub fn provider_wait_hint(&self, now: DateTime) -> Option<String> {
+        let (work, since) = self
+            .work_started
+            .iter()
+            .filter(|(id, _)| self.work_in_flight(**id))
+            .min_by_key(|(_, since)| *since)?;
+        let elapsed = now.signed_duration_since(*since).num_seconds().max(0);
+        let who = self
+            .work_states
+            .get(work)
+            .map(|(_, w)| w.target.to_string())
+            .unwrap_or_else(|| "model".into());
+        let limit = self
+            .provider_limits
+            .get(work)
+            .and_then(|s| s.lines().next())
+            .and_then(|s| s.strip_prefix("each model has up to "))
+            .map(|s| format!(" / {s}"))
+            .unwrap_or_default();
+        if let Some(id) = self
+            .work_states
+            .get(work)
+            .and_then(|(_, w)| self.work_contest_id(w))
+            && let Some(mut view) = self.tournaments.get(&id).cloned()
+        {
+            crate::widgets::tournament::progress::prepare(&mut view, self, false);
+            if let Some(progress) = view
+                .rounds
+                .iter()
+                .find(|r| r.number == view.current_round)
+                .and_then(|r| r.peer_progress.as_ref())
+            {
+                let count = progress
+                    .split(" · ")
+                    .nth(1)
+                    .unwrap_or(progress)
+                    .replace(" ballots received", " in");
+                return Some(format!(
+                    "Voting: {count} · this vote {}:{:02}{limit} · /stop cancels",
+                    elapsed / 60,
+                    elapsed % 60
+                ));
+            }
+        }
+        let phase = "";
+        let retry = if self.provider_retry.contains_key(work) {
+            "Retrying the model"
+        } else {
+            &who
+        };
+        Some(format!(
+            "{phase}{retry}: this attempt {}:{:02}{limit} · ▶ Wait · /stop cancels",
+            elapsed / 60,
+            elapsed % 60
+        ))
     }
 }
 

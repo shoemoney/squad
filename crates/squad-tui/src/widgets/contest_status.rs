@@ -216,6 +216,12 @@ pub fn terminal_lines(state: &ContestState) -> Option<Vec<String>> {
     let explanation = match reason {
         // The core refuses a debate with this reason only when no model outside it can judge.
         _ if no_judge => "A debate needs a judge that is not debating.".into(),
+        "JUDGE_INVALID_VERDICT" | "JUDGE_INVALID_MODE_OUTPUT" => {
+            "The judge could not return a usable decision.".into()
+        }
+        "PROVIDER_ERROR" => "The model provider could not finish the request.".into(),
+        "PROVIDER_TIMEOUT" => "The model timed out.".into(),
+        "PROVIDER_NETWORK_ERROR" => "The connection dropped.".into(),
         "insufficient_comparisons" => {
             "Too few valid comparisons were returned to rank the items.".into()
         }
@@ -232,7 +238,7 @@ pub fn terminal_lines(state: &ContestState) -> Option<Vec<String>> {
         format!("Save the result: {}", command("/save"))
     } else if no_judge {
         format!(
-            "Draft kept for editing.\n▶ Enter: send the edited draft as chat.\nModels: type {}, press Enter, then r to retry.\nCredits: open openrouter.ai/credits.\nEsc: dismiss · Ctrl+C: quit",
+            "Draft kept for editing.\n\n▶ Enter: send the edited draft as chat.\n\nModels: type {}, press Enter, then r to retry.\n\nCredits: open openrouter.ai/credits.\n\nEsc: dismiss · Ctrl+C: quit",
             command("/models")
         )
     } else {

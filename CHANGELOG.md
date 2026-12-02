@@ -10,6 +10,9 @@ All notable changes to Squad will be documented in this file, following
 
 - Show remaining findings and saved reports above every result menu, with a local report reader and the same actions in guided and expert forms. Follow the suggested plan trail, keep guidance preselected at the expert offer, and name the room/exit controls consistently.
 - Stop showing provider working clocks for completed contests, even while the final presence update is pending.
+- Consolidate voting counts with the current vote clock; make F7 status details scrollable. Explain provider authentication, timeout and connection failures in result summaries. Raise dark and mono quiet-text contrast without terminal DIM.
+
+- Label provider clocks per attempt, reset them on attempt changes and exclude terminal execution from activity while billing settles. Compact room notices into one exceptional row with F7 details. Paid admission defaults to Cancel (Enter/Esc); literal Y approves. Preserve separate recovery paragraphs.
 
 - Keep next steps ready after standalone Forge, Forecast, Decide, Rank, Readback and Negotiate runs: write the PRD from the saved result, or run the original task again with its inputs and models.
 - Keep all next-step options visible for large plans. Follow-ups load the champion’s final plan from storage; Forge loads all final entries. Confirmations name the source and word count. Unavailable actions explain why and offer model selection, a labelled summary or back.

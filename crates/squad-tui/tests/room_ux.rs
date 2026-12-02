@@ -137,10 +137,14 @@ fn long_error_wraps_above_permanent_keys_at_80_columns() {
     let mut a = app();
     a.session.last_error=Some("Invalid request: choose a supported contest mode and provide all required arguments. Try: @all $survey Which approach should we choose for the next release?".into());
     let s = screen(&mut a);
-    assert!(s.contains("Try:"));
+    assert!(s.contains("F7"));
+    key(&mut a, KeyCode::F(7));
+    let details = a.transient.as_deref().expect("F7 opens full recovery");
+    assert!(
+        details.contains("Try:") && details.contains("required") && details.contains("arguments")
+    );
     assert!(s.contains("Esc close"));
     assert!(s.lines().last().unwrap().contains("F1 help · Ctrl+C quit"));
-    assert!(s.contains("required") && s.contains("arguments"));
 }
 #[test]
 fn empty_room_teaches_live_roster_and_clear_and_resume() {

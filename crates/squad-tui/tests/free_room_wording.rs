@@ -75,7 +75,13 @@ fn mixed_room_keeps_existing_budget_and_accounting_wording() {
         "{text}"
     );
     // Check the complete advice across its wrapping at 80 columns.
-    let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(text.contains("F7"));
+    let flat = app
+        .status_notices
+        .join(" ")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
     assert!(
         flat.contains(
             "Cost unknown: pending is a held reserve, unknown counts calls without a final cost."

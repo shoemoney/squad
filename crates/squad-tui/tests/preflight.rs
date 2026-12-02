@@ -204,7 +204,10 @@ fn probe_shows_adjusted_participant_count_and_estimate() {
 #[test]
 fn controls_bind_to_plan_identity_and_pending_state_blocks_them() {
     let view = debate(3, true, false, false, 10);
-    assert!(view.text().ends_with("Y Confirm · N Cancel"));
+    assert!(
+        view.text()
+            .ends_with("▶ [N Cancel] · [Y Confirm] · Enter/Esc cancel; Y approves")
+    );
     let Request::DebateConfirm { plan_id, .. } = actions::preflight(&view.plan, true) else {
         panic!()
     };
@@ -290,5 +293,37 @@ fn zero_cost_debate_preflight_reads_free_at_zero_or_positive_paid_cap() {
             assert!(frame.contains("Free"), "{frame}");
             assert!(!frame.contains('$'), "{frame}");
         }
+    }
+}
+
+#[test]
+fn paid_confirmation_defaults_to_cancel_and_requires_literal_y() {
+    use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
+    use squad_tui::{app::App, fx::TerminalCaps};
+    for (code, approve) in [
+        (KeyCode::Enter, false),
+        (KeyCode::Esc, false),
+        (KeyCode::Char('n'), false),
+        (KeyCode::Char('y'), true),
+    ] {
+        let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+        app.guided.screen = None;
+        app.session
+            .snapshot
+            .preflights
+            .push(debate(3, true, false, false, 10).plan);
+        app.handle(
+            Event::Key(KeyEvent::new(code, KeyModifiers::NONE)),
+            std::time::Duration::ZERO,
+        );
+        assert!(
+            if approve {
+                matches!(app.pending, Some(Request::DebateConfirm { .. }))
+            } else {
+                matches!(app.pending, Some(Request::DebateCancel { .. }))
+            },
+            "{code:?}: {:?}",
+            app.pending
+        );
     }
 }

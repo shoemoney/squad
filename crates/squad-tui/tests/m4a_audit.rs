@@ -328,10 +328,16 @@ fn source_references_and_shared_script_progress_reach_the_ui() {
         modal.contains("Authoritative") && modal.contains("queue source"),
         "{modal}"
     );
-    assert!(modal.contains("Y Confirm · N Cancel"), "{modal}");
+    assert!(
+        modal.contains("▶ [N Cancel] · [Y Confirm] · Enter/Esc cancel; Y approves"),
+        "{modal}"
+    );
     app.input
         .apply(EditorAction::Insert("draft\n".repeat(10)))
         .unwrap();
     let expanded = draw(&mut app, 80, 24);
-    assert!(expanded.contains("Y Confirm · N Cancel"), "{expanded}");
+    assert!(
+        expanded.contains("▶ [N Cancel] · [Y Confirm] · Enter/Esc cancel; Y approves"),
+        "{expanded}"
+    );
 }

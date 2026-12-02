@@ -61,7 +61,7 @@ impl Theme {
                     // No grey meets text contrast in the 16-colour light tier: quiet is slanted.
                     Style::default().add_modifier(Modifier::ITALIC)
                 } else {
-                    Style::default().add_modifier(Modifier::DIM)
+                    Style::default().add_modifier(Modifier::ITALIC)
                 }
             }
             muted => Style::default().fg(muted),
@@ -218,7 +218,10 @@ impl Theme {
                     };
                     cell.modifier.remove(Modifier::BOLD);
                 } else {
-                    cell.modifier.insert(Modifier::DIM);
+                    let style = self.quiet_chrome();
+                    cell.fg = style.fg.unwrap_or(ratatui::style::Color::Reset);
+                    cell.modifier.remove(Modifier::DIM | Modifier::BOLD);
+                    cell.modifier.insert(style.add_modifier);
                 }
             }
         }

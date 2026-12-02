@@ -765,7 +765,12 @@ impl App {
             && (result.action == Some(Action::Prd)
                 || (result.kind == ContestKind::BassAckwardsPrd
                     && !matches!(result.action, Some(Action::Patch | Action::Ask))));
-        let headline = if good && is_prd {
+        let failure_summary = (!good)
+            .then(|| self.session.provider_failure_summary(result.id))
+            .flatten();
+        let headline = if let Some((cause, _)) = &failure_summary {
+            cause.clone()
+        } else if good && is_prd {
             format!(
                 "PRD saved: {}",
                 result
@@ -881,16 +886,17 @@ impl App {
                 .and_then(|v| v.state.as_ref())
             && let Some(lines) = crate::widgets::contest_status::terminal_lines(state)
         {
-            // This decision screen owns its controls; the room card's controls do not apply here.
-            title.extend(lines.into_iter().skip(1).take(1).map(|line| {
-                line.replace(
-                    "JUDGE_INVALID_VERDICT",
-                    "The judge returned an invalid verdict.",
-                )
-                .chars()
-                .take(120)
-                .collect::<String>()
-            }));
+            if let Some((_, recovery)) = &failure_summary {
+                title.push(recovery.clone());
+            } else {
+                title.extend(lines.into_iter().skip(1).take(1).map(|line| {
+                    if line.chars().all(|c| !c.is_ascii_lowercase()) {
+                        line.replace('_', " ").to_lowercase()
+                    } else {
+                        line
+                    }
+                }));
+            }
             if !self.input.text().is_empty() {
                 let draft = self
                     .input

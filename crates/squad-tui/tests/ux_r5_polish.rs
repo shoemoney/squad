@@ -247,5 +247,5 @@ fn preflight_is_an_aligned_table_that_never_cuts_a_figure_in_half() {
         );
         assert!(row.len() > value_column);
     }
-    assert!(text.contains("Y Confirm · N Cancel"));
+    assert!(text.contains("▶ [N Cancel] · [Y Confirm] · Enter/Esc cancel; Y approves"));
 }

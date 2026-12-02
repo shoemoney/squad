@@ -105,44 +105,50 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             app.session.transcript.new_activity()
         ));
     }
-    if notice.is_none() {
-        notice = app.working.clone().or_else(|| {
-            app.awaiting_ack
-                .then(|| "Waiting for acknowledgement…".into())
-        });
-    }
-    if let Some(wait) = app
+    let primary = app
         .session
         .provider_wait_hint(squad_protocol::DateTime::from(std::time::SystemTime::now()))
-    {
-        notice = Some(match notice {
-            Some(text) => format!("{wait}\n{text}"),
-            None => wait,
+        .or_else(|| {
+            app.awaiting_ack.then(|| {
+                app.working
+                    .clone()
+                    .unwrap_or_else(|| "Waiting for acknowledgement…".into())
+            })
         });
-    }
-    notice = with_waiting_notice(notice, waits);
+    let mut notices: Vec<String> = notice.into_iter().collect();
+    notices.extend(waits.iter().cloned());
     if app.search_open {
-        notice = Some(format!("{} · {}", app.search.status(), app.search.hint()));
+        notices.insert(
+            0,
+            format!("{} · {}", app.search.status(), app.search.hint()),
+        );
     }
-    // Notice text has a bounded, stable height while visible.
-    let rows = notice.as_ref().map_or(0, |text| {
-        let measured = Paragraph::new(text.as_str())
-            .wrap(Wrap { trim: false })
-            .line_count(area.width) as u16
-            + 1;
-        if matches!(
-            app.guided.screen,
-            Some(
-                crate::guided::Screen::Start
-                    | crate::guided::Screen::Modes(_)
-                    | crate::guided::Screen::Offer
-            )
-        ) {
-            measured.clamp(2, 3)
+    app.status_notices.clone_from(&notices);
+    let exceptional = notices.first().map(|text| {
+        let mut suffix = if notices.len() > 1 {
+            format!(" · +{} notices · F7", notices.len() - 1)
         } else {
-            measured.clamp(4, area.height.saturating_sub(12).max(4))
+            " · F7 details".into()
+        };
+        let escape = app.escape_action(now).hint();
+        if !escape.is_empty() {
+            suffix.push_str(&format!(" · {escape}"));
         }
+        let summary = if text.contains("Cost unknown: pending is a held reserve") {
+            "Cost unknown · Esc dismiss · F7: reserves and pending calls".to_owned()
+        } else if let Some(storage) = text.strip_prefix("Storage operation failed: ") {
+            storage
+                .split(" [store:")
+                .next()
+                .unwrap_or(storage)
+                .to_owned()
+        } else {
+            text.clone()
+        };
+        compact_notice(&summary, area.width, &suffix)
     });
+    let notice = primary.into_iter().chain(exceptional).collect::<Vec<_>>();
+    let rows = notice.len() as u16;
     geometry.transcript.height = geometry.transcript.height.saturating_sub(rows);
     geometry.participants.height = geometry.participants.height.saturating_sub(rows);
     geometry.divider.height = geometry.divider.height.saturating_sub(rows);
@@ -627,35 +633,8 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     {
         frame.set_cursor_position((x, y));
     }
-    if let Some(text) = notice {
-        let details = Rect {
-            height: notice_area.height.saturating_sub(1),
-            ..notice_area
-        };
-        let paragraph = Paragraph::new(text).wrap(Wrap { trim: false });
-        let clipped = paragraph.line_count(details.width) > usize::from(details.height);
-        paragraph.render(details, frame.buffer_mut());
-        let hint = if app.guided.screen.is_some() {
-            "Esc: back / plain chat · Ctrl+C: exit"
-        } else {
-            app.escape_action(now).hint()
-        };
-        let hint = if hint.is_empty() && !app.session.transcript.follow {
-            "End: back to live"
-        } else {
-            hint
-        };
-        Paragraph::new(if clipped {
-            format!("… F1 for details · {hint}")
-        } else {
-            hint.into()
-        })
-        .style(theme.accent())
-        .render(
-            Rect::new(notice_area.x, details.bottom(), notice_area.width, 1),
-            frame.buffer_mut(),
-        );
-    }
+    Paragraph::new(notice.into_iter().map(Line::raw).collect::<Vec<_>>())
+        .render(notice_area, frame.buffer_mut());
     let footer = crate::help::bindings::key_strip(app.text_entry_focused());
     // The back-to-live prefix is part of the line, so the optional "commands" tail is
     // only added when everything still fits; it is never what gets clipped.
@@ -714,7 +693,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             .min(geometry.transcript.height);
         let rect = Rect::new(
             geometry.transcript.x,
-            geometry.input.y - height,
+            geometry.transcript.bottom() - height,
             geometry.transcript.width,
             height,
         );
@@ -738,7 +717,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             &app.completion,
             Rect::new(
                 geometry.input.x + 2,
-                geometry.input.y - height,
+                geometry.transcript.bottom() - height,
                 geometry.input.width.saturating_sub(2),
                 height,
             ),
@@ -783,9 +762,20 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         } else {
             crate::markdown::rendered_lines(&content, usize::from(target.width.saturating_sub(4)))
         };
-        Paragraph::new(rendered)
-            .wrap(Wrap { trim: false })
-            .block(theme.overlay(if ping {
+        let status = text.starts_with("Status details\n");
+        let paragraph = Paragraph::new(rendered).wrap(Wrap { trim: false });
+        if status {
+            let max = paragraph
+                .line_count(target.width.saturating_sub(2))
+                .saturating_sub(usize::from(target.height.saturating_sub(2)))
+                .min(usize::from(u16::MAX)) as u16;
+            app.status_scroll = app.status_scroll.min(max);
+        }
+        paragraph
+            .scroll((if status { app.status_scroll } else { 0 }, 0))
+            .block(theme.overlay(if status {
+                "↑/↓ PgUp/PgDn Home/End scroll · F7/Esc/q close"
+            } else if ping {
                 "Model ping · Esc Close · ? Help"
             } else {
                 "Esc / q close"
@@ -1336,14 +1326,23 @@ mod free_header_tests {
     }
 }
 
-// Keep the existing error, admission and preflight text first. Pacing feedback
-// occupies one additional line and the notice region wraps at the viewport.
-fn with_waiting_notice(notice: Option<String>, waits: &[String]) -> Option<String> {
-    match (notice, waits.first()) {
-        (Some(text), Some(wait)) => Some(format!("{text}\n{wait}")),
-        (None, Some(wait)) => Some(wait.clone()),
-        (notice, None) => notice,
+/// Keep one exceptional row; the full wrapped text remains available through F7.
+fn compact_notice(text: &str, width: u16, suffix: &str) -> String {
+    let budget = usize::from(width).saturating_sub(Line::raw(suffix).width());
+    let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    let mut head = String::new();
+    for ch in flat.chars() {
+        let mut next = head.clone();
+        next.push(ch);
+        if Line::raw(next.as_str()).width() + 1 > budget {
+            break;
+        }
+        head.push(ch);
     }
+    if head.len() < flat.len() {
+        head.push('…');
+    }
+    format!("{head}{suffix}")
 }
 
 #[cfg(test)]
@@ -1353,46 +1352,43 @@ mod waiting_tests {
     use ratatui::{Terminal, backend::TestBackend, layout::Size};
 
     #[test]
-    fn waits_and_errors_render_completely_at_80_columns() {
-        for (models, error) in [(1, false), (3, false), (1, true)] {
-            let mut app =
-                App::new(TerminalCaps::resolve(|_| None, false, Size::new(80, 24)).unwrap());
-            app.notice = Some("Admission hint stays visible.".into());
-            if error {
-                app.session.last_error = Some("Provider error: please retry.".into());
-            }
-            let subject = if models == 1 {
-                "1 model is"
-            } else {
-                "3 models are"
-            };
-            let wait = format!("{subject} rate limited. Next retry in 12 s. Esc twice to cancel.");
-            let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
-            terminal
-                .draw(|frame| {
-                    render_with_waits(&mut app, frame, Duration::ZERO, std::slice::from_ref(&wait))
-                })
-                .unwrap();
-            let screen = terminal
-                .backend()
-                .buffer()
-                .content
-                .chunks(80)
-                .map(|row| row.iter().map(|cell| cell.symbol()).collect::<String>())
-                .collect::<Vec<_>>()
-                .join("\n");
-            assert!(screen.contains(&wait), "{screen}");
-            let primary = if error {
-                "Provider error: please retry."
-            } else {
-                "Admission hint stays visible."
-            };
-            assert!(screen.contains(primary), "{screen}");
-            assert!(
-                screen.find(primary).unwrap() < screen.find(&wait).unwrap(),
-                "{screen}"
-            );
-            assert!(!screen.contains("F1 for details"), "{screen}");
-        }
+    fn nine_members_retain_fourteen_transcript_rows_with_recovery_and_waits() {
+        let mut app = App::new(TerminalCaps::resolve(|_| None, false, Size::new(80, 24)).unwrap());
+        app.guided.screen = None;
+        app.notice = Some("Recovery: change models before retrying.".into());
+        app.session.snapshot.participants = (0..9)
+            .map(|i| squad_protocol::Presence {
+                nick: format!("member{i}").parse().unwrap(),
+                status: squad_protocol::PresenceStatus::Idle,
+                work_id: None,
+                queue_depth: 0,
+                error_code: None,
+                observed_at: std::time::SystemTime::now().into(),
+            })
+            .collect();
+        let waits = vec![
+            "Rate limited: next retry in 12 s.".into(),
+            "Reserve held until settlement.".into(),
+        ];
+        let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+        terminal
+            .draw(|frame| render_with_waits(&mut app, frame, Duration::ZERO, &waits))
+            .unwrap();
+        assert!(
+            app.composed.viewport.height >= 14,
+            "{:?}",
+            app.composed.viewport
+        );
+        let screen = terminal
+            .backend()
+            .buffer()
+            .content
+            .chunks(80)
+            .map(|row| row.iter().map(|c| c.symbol()).collect::<String>())
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(screen.contains("Recovery: change models"), "{screen}");
+        assert!(screen.contains("+2 notices · F7"), "{screen}");
+        assert_eq!(app.status_notices.len(), 3);
     }
 }
