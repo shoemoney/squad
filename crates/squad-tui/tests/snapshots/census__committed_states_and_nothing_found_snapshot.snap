@@ -11,8 +11,8 @@ CENSUS · pass 1 · plan version 1
 Nothing found yet.
 Models share blind spots; the true number still unfound is at least this estimate.
 Missing: @member0 · census.hunt
-Chao1 provenance: f1=0, f2=0, branch=zero_doubletons, unrounded U=0; found=0,
-estimateLow=null, estimateHigh=null; input gaps:
+Chao1 provenance: f1=0, f2=0, branch=zero_doubletons, unrounded U=0; found=0, estimate
+lower bound=null, estimate upper bound=null; input gaps:
 Discovery curve
 Pass 1 · plan 1: new 0, cumulative 0, singletons 0
 Send singletons to $grill.
@@ -25,8 +25,8 @@ CENSUS · pass 1 · plan version 1
 Nothing found yet.
 Models share blind spots; the true number still unfound is at least this estimate.
 Missing: @member0 · census.hunt
-Chao1 provenance: f1=0, f2=0, branch=zero_doubletons, unrounded U=0; found=0,
-estimateLow=null, estimateHigh=null; input gaps:
+Chao1 provenance: f1=0, f2=0, branch=zero_doubletons, unrounded U=0; found=0, estimate
+lower bound=null, estimate upper bound=null; input gaps:
 Discovery curve
 Pass 1 · plan 1: new 0, cumulative 0, singletons 0
 Send singletons to $grill.
@@ -39,8 +39,8 @@ CENSUS · pass 1 · plan version 1
 Nothing found yet.
 Models share blind spots; the true number still unfound is at least this estimate.
 Missing: @member0 · census.hunt
-Chao1 provenance: f1=0, f2=0, branch=zero_doubletons, unrounded U=0; found=0,
-estimateLow=null, estimateHigh=null; input gaps:
+Chao1 provenance: f1=0, f2=0, branch=zero_doubletons, unrounded U=0; found=0, estimate
+lower bound=null, estimate upper bound=null; input gaps:
 Discovery curve
 Pass 1 · plan 1: new 0, cumulative 0, singletons 0
 Send singletons to $grill.
@@ -55,8 +55,8 @@ CENSUS · pass 1 · plan version 1
 Nothing found yet.
 Models share blind spots; the true number still unfound is at least this estimate.
 Missing: @member0 · census.hunt
-Chao1 provenance: f1=0, f2=0, branch=zero_doubletons, unrounded U=0; found=0,
-estimateLow=null, estimateHigh=null; input gaps:
+Chao1 provenance: f1=0, f2=0, branch=zero_doubletons, unrounded U=0; found=0, estimate
+lower bound=null, estimate upper bound=null; input gaps:
 Discovery curve
 Pass 1 · plan 1: new 0, cumulative 0, singletons 0
 Send singletons to $grill.
@@ -69,8 +69,8 @@ CENSUS · pass 1 · plan version 1
 Nothing found yet.
 Models share blind spots; the true number still unfound is at least this estimate.
 Missing: @member0 · census.hunt
-Chao1 provenance: f1=0, f2=0, branch=zero_doubletons, unrounded U=0; found=0,
-estimateLow=null, estimateHigh=null; input gaps:
+Chao1 provenance: f1=0, f2=0, branch=zero_doubletons, unrounded U=0; found=0, estimate
+lower bound=null, estimate upper bound=null; input gaps:
 Discovery curve
 Pass 1 · plan 1: new 0, cumulative 0, singletons 0
 Send singletons to $grill.
@@ -84,8 +84,8 @@ CENSUS · pass 1 · plan version 1
 Nothing found yet.
 Models share blind spots; the true number still unfound is at least this estimate.
 Missing: @member0 · census.hunt
-Chao1 provenance: f1=0, f2=0, branch=zero_doubletons, unrounded U=0; found=0,
-estimateLow=null, estimateHigh=null; input gaps:
+Chao1 provenance: f1=0, f2=0, branch=zero_doubletons, unrounded U=0; found=0, estimate
+lower bound=null, estimate upper bound=null; input gaps:
 Discovery curve
 Pass 1 · plan 1: new 0, cumulative 0, singletons 0
 Send singletons to $grill.

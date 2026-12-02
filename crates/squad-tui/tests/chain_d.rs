@@ -192,6 +192,17 @@ fn saved_nancy_and_prd_defaults_advance_even_with_open_findings() {
         let mut a = app();
         let mut r = result(ContestId::new(), kind, action, LifecycleStatus::Complete);
         saved_followups::attach(&mut a, &mut r);
+        r.chain
+            .as_mut()
+            .unwrap()
+            .findings
+            .push(squad_tui::plan_chain::ChainFinding {
+                id: "F1".into(),
+                source: "findings.md".into(),
+                detail: "Capacity needs verification".into(),
+                fixed: false,
+                handling: "retain as a release check".into(),
+            });
         a.now_what.result = Some(r);
         a.rebuild_now_what();
         let menu = a.now_what.menu.as_ref().unwrap();
@@ -312,5 +323,47 @@ fn structured_reply_stream_and_completion_keep_machine_fields_in_f7() {
         );
         let text = screen(&mut a, "12-structured-reply-details");
         assert!(text.contains("executiveSummary"), "{text}");
+    }
+}
+
+#[test]
+fn completed_chain_steps_are_not_preselected_again_but_failed_attempts_are_retryable() {
+    for (label, next) in [
+        ("patched plan", Action::Nancy),
+        ("nancy", Action::Prd),
+        ("PRD", Action::Read),
+    ] {
+        for status in [
+            LifecycleStatus::Complete,
+            LifecycleStatus::Failed,
+            LifecycleStatus::Stopped,
+            LifecycleStatus::Cancelled,
+        ] {
+            let mut a = app();
+            let mut r = result(
+                ContestId::new(),
+                ContestKind::BlowItUp,
+                Action::BlowUp,
+                status,
+            );
+            saved_followups::attach(&mut a, &mut r);
+            r.chain
+                .as_mut()
+                .unwrap()
+                .files
+                .push(squad_tui::plan_chain::ChainFile {
+                    markdown: "Earlier saved work".into(),
+                    path: "prior.md".into(),
+                    label: label.into(),
+                });
+            a.now_what.result = Some(r);
+            a.rebuild_now_what();
+            let menu = a.now_what.menu.as_ref().unwrap();
+            if status == LifecycleStatus::Complete {
+                assert_eq!(menu.options[menu.selected].action, next, "{label}");
+            } else {
+                assert_eq!(menu.options[menu.selected].key, 'r', "{label}/{status:?}");
+            }
+        }
     }
 }
