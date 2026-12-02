@@ -154,7 +154,7 @@
           ],
           "character_cell_px": 6.969,
           "required_right_margin_px": 14,
-          "recognized_words": 17,
+          "recognized_words": 18,
           "edge_boxes": [],
           "pass": true
         },
@@ -180,7 +180,7 @@
           ],
           "character_cell_px": 8.053,
           "required_right_margin_px": 17,
-          "recognized_words": 5,
+          "recognized_words": 4,
           "edge_boxes": [],
           "pass": true
         }
@@ -278,7 +278,7 @@
           ],
           "character_cell_px": 7.835,
           "required_right_margin_px": 16,
-          "recognized_words": 23,
+          "recognized_words": 22,
           "edge_boxes": [],
           "pass": true
         },
@@ -291,7 +291,7 @@
           ],
           "character_cell_px": 6.168,
           "required_right_margin_px": 13,
-          "recognized_words": 18,
+          "recognized_words": 16,
           "edge_boxes": [],
           "pass": true
         },
@@ -317,7 +317,7 @@
           ],
           "character_cell_px": 4.53,
           "required_right_margin_px": 10,
-          "recognized_words": 18,
+          "recognized_words": 21,
           "edge_boxes": [],
           "pass": true
         },
@@ -330,7 +330,7 @@
           ],
           "character_cell_px": 4.53,
           "required_right_margin_px": 10,
-          "recognized_words": 42,
+          "recognized_words": 46,
           "edge_boxes": [],
           "pass": true
         }
