@@ -10,7 +10,7 @@ Each caption identifies its recording round. Round-three clips use integration 6
 
 - **failure:** Round 2. Squad v0.8.0, offline fixture, 2026-12-02. A pre-pasted synthetic key is rejected with a named cause and Check key / Quit controls. A single masked replacement entry repairs it; choose the free scan and reach answered free models with paid rows unchecked. Enter badges mark the transitions. No cuts or real credentials.
 
-- **themes:** Round 2. Squad v0.8.0, offline fixture, 2026-12-02. A completed queue contest frames `/theme`: preview five dark palettes, visit light palettes, then keep GitHub Dark and return to the champion plan. Keystroke badges identify the picker and confirmation. The picker covers the conversation while open on this build; content is visible before and after. No cuts.
+- **themes:** Round 3. Squad v0.8.0, offline fixture, 2026-12-02, integration 6b9cbadf. Five themes each preview for about 1.5 seconds over the populated live room; keep GitHub Dark. The camera closes in on the resulting room. Enter keep / Esc restore is labelled. No removed waits. No playback acceleration.
 
 - **first-run:** Round 2. Squad v0.8.0, offline fixture, 2026-12-02. No key → three-step wizard → free scan → answered free models, unchecked paid rows and a free judge → Enter Save and open → ready room. No picker backtracking. This build shows catalog order rather than a separate proven-model ranking. Enter badges mark key transitions. No cuts.
 
