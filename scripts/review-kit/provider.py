@@ -18,6 +18,44 @@ def fixture_reply(text):
                                'usage':{'prompt_tokens':10,'completion_tokens':len(text)//4,'cost':0.00001}})+'\n\ndata: [DONE]\n\n').encode()
 
 
+def review_prose(data):
+    """Replace test-only prose sentinels, preserving structured contract keys/refs."""
+    chunks = []
+    for line in data.decode().splitlines():
+        if line.startswith('data: ') and line != 'data: [DONE]':
+            for choice in json.loads(line[6:]).get('choices', []):
+                chunks.append(choice.get('delta', {}).get('content', ''))
+    if not chunks:
+        return data
+    def prose(value):
+        if isinstance(value, dict):
+            return {key: prose(item) for key, item in value.items()}
+        if isinstance(value, list):
+            return [prose(item) for item in value]
+        if not isinstance(value, str):
+            return value
+        if value.startswith('SOURCE_'):
+            return 'Deploy a public status page with a bounded request queue, outage alerts and persistent history. Verify recovery with a simulated outage before launch.'
+        if value.startswith('CURRENT_TURN_'):
+            return 'Use SQLite for a small team: keep operations simple, test backups and revisit PostgreSQL when concurrent writes require it.'
+        if re.fullmatch(r'TABLE_\d+_ONLY round \d+', value):
+            return 'Offer predictable payment in exchange for reliable delivery.'
+        if re.fullmatch(r'SECRET_BRIEF_\d+', value):
+            return 'Supplier representative'
+        if re.fullmatch(r'HIDDEN_CONSTRAINT_\d+', value):
+            return 'Payment must cover operating costs'
+        return {'PRIVATE_BATNA_42': 'Use another supplier',
+                'PRIVATE_LIMIT_17': '120',
+                'STRATEGY_ONLY protect fallback': 'Protect the fallback supplier option',
+                'PRIVATE_SCORE_REASON': 'The argument addresses feasibility and tradeoffs'}.get(value, value)
+    text = ''.join(chunks)
+    try:
+        text = json.dumps(prose(json.loads(text)))
+    except ValueError:
+        text = prose(text)
+    return fixture_reply(text)
+
+
 def large_plan(scenario):
     size = scenario.removeprefix('large-')
     limit = {'32k':15872, '64k':32000, '74k':32700}[size]
@@ -98,10 +136,16 @@ class Provider:
                     self.connection.close()
                     stamp['status'] = 'connection-dropped'
                     return
+                member_fault = stream and value.get('model') == 'fixture/member0'
                 status = int(owner.mode) if stream and owner.mode in ('401', '429', '504') else 200
+                if member_fault and owner.mode == 'member-429':
+                    status = 429
                 content_type = 'application/json'
                 if status != 200:
                     data = json.dumps({'error': {'code': status, 'message': f'Synthetic offline HTTP {status}'}}).encode()
+                elif member_fault and owner.mode == 'member-format':
+                    content_type = 'text/event-stream'
+                    data = fixture_reply('This response does not match the requested format.')
                 elif self.path.endswith('/models'):
                     name = 'refused' if owner.scenario == 'context-refused' else 'fits'
                     data = (FIXTURES/f'roster-{name}.json').read_bytes()
@@ -111,6 +155,8 @@ class Provider:
                     response = connection.getresponse()
                     status, content_type, data = response.status, response.getheader('Content-Type'), response.read()
                     connection.close()
+                    if stream and status == 200 and owner.scenario == 'modes-a':
+                        data = review_prose(data)
                     # Valid bounded plans plus long valid ranking critiques make
                     # a genuinely large saved result without relaxing app limits.
                     if stream and status == 200 and owner.scenario.startswith('large-'):

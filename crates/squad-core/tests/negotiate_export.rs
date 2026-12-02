@@ -66,3 +66,30 @@ fn partial_stopped_export_keeps_committed_transcripts() {
     assert!(text.contains("\"table\": 2"));
     assert!(!text.contains("COMPLETE"));
 }
+
+#[test]
+fn human_report_renders_maps_packages_and_exchanges_as_document_prose() {
+    let report: negotiate::NegotiateReport = serde_json::from_value(serde_json::json!({
+        "setup":{"packVersion":"fixture","ourSide":"Reliable delivery","counterpart":"Predictable payment","participants":["a","b","c","d"],"models":{},"prompts":{},"rounds":1,"tables":[],"roomWords":500,"planWords":1200,"redactionTokens":[]},
+        "maps":{"a":{"ourInterests":["Reliable delivery"],"ourBatna":"Use another supplier","counterpartInterests":[{"text":"Steady cash","basis":"inferred"}],"counterpartBatna":"Other buyers","zopa":[{"issue":"price","ourLimit":"120","theirLikelyLimit":"100"}],"tactics":["Ask first"]}},
+        "brief":null,"packages":{"a":{"opener":"Ask for schedule","gives":["Earlier payment"],"gets":["Delivery guarantee"],"walkAway":"Prefer fallback"}},
+        "tables":[{"table":1,"negotiator":"a","counterpart":"b","roundsUsed":1,"outcome":"no_deal","turns":[{"table":1,"round":1,"actor":"b","counterpart":true,"body":{"message":"Discuss delivery","response":"counter","counterOffer":"110 on delivery","violatedInterest":null}}]}],
+        "playbook":null,"counts":{"no_deal":1},"skipped":[],"noRehearsalEvidence":false
+    })).unwrap();
+    let text = squad_core::export::negotiate::report(&report);
+    for evidence in [
+        "Use another supplier",
+        "Earlier payment",
+        "Delivery guarantee",
+        "Discuss delivery",
+        "110 on delivery",
+        "inferred",
+        "no deal",
+    ] {
+        assert!(text.contains(evidence), "missing {evidence}: {text}");
+    }
+    assert!(text.starts_with("# NEGOTIATE\n"));
+    assert!(!text.contains("```json"));
+    assert!(!text.contains("\"counterOffer\""));
+    assert!(!text.contains("no_deal"));
+}

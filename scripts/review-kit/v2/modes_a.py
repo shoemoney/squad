@@ -1,0 +1,241 @@
+"""Text-only, structural-state journeys for the seven modes-a review modes.
+
+Run under drive.sh's loopback-only namespace (see modes-a report). Uses only
+synthetic fixture exports, a private HOME and --env-file /dev/null.
+"""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import shlex
+import subprocess
+import sys
+import time
+
+from core import Journal, Segments
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from provider import Provider
+
+MODES = ['tournament', 'forge', 'debate', 'decide', 'forecast',
+         'bass_ackwards_prd', 'negotiate']
+MATERIAL = {
+    'tournament': 'Plan a public status page with bounded queues and outage alerts.',
+    'forge': 'Write a launch plan for a public status page with outage alerts.',
+    'debate': 'Should a small team use SQLite rather than PostgreSQL?',
+    'decide': 'Build or buy a status-page service\n--\nBuild\nBuy',
+    'forecast': 'Will the public status page ship by December 31, 2027?',
+    'bass_ackwards_prd': 'The public status page is deployed with outage alerts and persistent history.',
+    'negotiate': 'Agree reliable supplier delivery\n--\nThe supplier wants predictable payment and scope.',
+}
+
+
+class Journey:
+    def __init__(self, args, mode, case, size):
+        self.args, self.mode, self.case = args, mode, case
+        self.cols, self.rows = map(int, size.split('x'))
+        self.out = Path(args.output).resolve() / f'{mode}-{case}-{size}'
+        self.out.mkdir(parents=True, exist_ok=False)
+        for name in ('home', 'data', 'results'):
+            (self.out/name).mkdir()
+        self.journal = Journal(self.out/'events.jsonl')
+        self.provider = Provider(Path(args.provider).resolve(), self.out, 'modes-a')
+        self.socket = f'modes-a-{os.getpid()}'
+        self.n, self.previous, self.offset, self.state = 0, None, 0, {}
+        self.picked = False
+        self.segments = Segments(self.journal, self.out, self.tm, self.cols, self.rows)
+
+    def tm(self, *args):
+        return subprocess.check_output(['tmux', '-L', self.socket, *map(str, args)],
+                                       text=True, stderr=subprocess.DEVNULL)
+
+    def capture(self, label, force=False):
+        text = self.tm('capture-pane', '-p', '-t', 'review')
+        if text != self.previous or force:
+            self.n += 1
+            stem = f'{self.n:04d}-{label}'
+            (self.out/f'{stem}.txt').write_text(text)
+            self.journal.emit('capture', frame=stem, state=self.state)
+            self.previous = text
+        return text
+
+    def observe(self):
+        path = self.out/'state.jsonl'
+        if path.exists():
+            with path.open() as f:
+                f.seek(self.offset)
+                while True:
+                    start = f.tell()
+                    line = f.readline()
+                    if not line.endswith('\n'):
+                        self.offset = start
+                        break
+                    self.state = json.loads(line)['state']
+                    self.offset = f.tell()
+        return self.state
+
+    def wait(self, predicate, label, timeout=90):
+        deadline = time.monotonic()+timeout
+        while time.monotonic() < deadline:
+            state = self.observe()
+            text = self.capture(label)
+            if 'CHOOSE YOUR DEBATE BROS' in text and not self.picked:
+                self.picked = True
+                self.send('Enter', label='pick-default')
+                self.send('Escape', label='dismiss-empty-pick')
+                self.send('C-u', label='clear-restored-draft')
+                self.command('@member0 @member1')
+            if predicate(state, text):
+                time.sleep(.15)
+                return self.capture(label, True)
+            time.sleep(.08)
+        self.capture('TIMEOUT', True)
+        raise TimeoutError(f'{self.mode}/{self.case}: {label}: {self.state}')
+
+    def send(self, key=None, text=None, label='key'):
+        self.journal.emit('dispatch', key=key, text=text)
+        self.tm('send-keys', '-t', 'review', *(['-l', text] if text is not None else [key]))
+        time.sleep(.15)
+        self.observe()
+        return self.capture(label, True)
+
+    def launch(self, resume=False):
+        env = {'PATH': os.environ['PATH'], 'HOME': str(self.out/'home'),
+               'XDG_CONFIG_HOME': str(self.out/'home/config'),
+               'XDG_DATA_HOME': str(self.out/'home/data'), 'TERM': 'xterm-256color',
+               'LANG': 'C.UTF-8', 'SQUAD_REVIEW_STATE': str(self.out/'state.jsonl'),
+               **self.provider.exports}
+        command = ['env', '-i', *[f'{k}={v}' for k,v in env.items()],
+                   str(Path(self.args.binary).resolve()), '--env-file', '/dev/null',
+                   '--data-dir', str(self.out/'data')]
+        if resume:
+            command += ['-r']
+        else:
+            self.tm('new-session', '-d', '-s', 'review', '-x', self.cols, '-y', self.rows,
+                    '-c', self.out/'results', 'sleep infinity')
+            self.tm('set-option', '-g', 'status', 'off')
+            self.tm('set-option', '-g', 'remain-on-exit', 'on')
+        self.tm('respawn-pane', '-k', '-t', 'review', '-c', self.out/'results', shlex.join(command))
+        self.segments.attach('review', Path(__file__).resolve().parents[1]/'record.py', sys.executable)
+        self.journal.emit('launch', resume=resume)
+
+    def command(self, text):
+        self.tm('set-buffer', text)
+        self.tm('paste-buffer', '-p', '-t', 'review')
+        time.sleep(.15)
+        self.capture('command', True)
+        return self.send('Enter', label='command-submit')
+
+    def run(self):
+        result = {'mode': self.mode, 'case': self.case,
+                  'size': f'{self.cols}x{self.rows}', 'completed': False}
+        try:
+            self.launch()
+            self.wait(lambda s,t: s.get('id') == 'wizard.start', 'start')
+            self.send('Enter', label='build-menu')
+            self.wait(lambda s,t: s.get('id') == 'wizard.modes', 'modes')
+            for _ in range(MODES.index(self.mode)):
+                self.send('Down', label='select-mode')
+            self.send('Enter', label='mode-input')
+            self.wait(lambda s,t: s.get('id') == 'wizard.input', 'input')
+            self.send('F1', label='input-help')
+            result['input_help'] = self.observe().get('help')
+            self.send('Escape', label='close-help')
+            # Literal lines via bracketed paste avoid accidental Enter submits.
+            self.tm('set-buffer', MATERIAL[self.mode])
+            self.tm('paste-buffer', '-p', '-t', 'review')
+            time.sleep(.15)
+            self.capture('material', True)
+            self.send('Enter', label='participants')
+            self.wait(lambda s,t: s.get('id') == 'wizard.participants', 'participants')
+            self.provider.mode = {'rate': 'member-429', 'format': 'member-format',
+                                  'cancel': 'cancelled'}.get(self.case, 'happy')
+            self.send('Enter', label='start-work')
+            if self.case == 'cancel':
+                self.wait(lambda s,t: s.get('id') == 'contest.running', 'running')
+                self.send('C-c', label='cancel-work')
+                self.observe()
+                if self.state.get('surface') == 'cancellation':
+                    self.send('Enter', label='confirm-cancel')
+                self.provider.mode = 'happy'
+            self.wait(lambda s,t: s.get('id') == 'decision.ready' and 'Saving result' not in t,
+                      'result', 150)
+            result['default_action'] = self.state.get('action')
+            result['result'] = self.capture('result-menu', True)
+            self.send('F1', label='result-help')
+            result['result_help'] = self.observe().get('help')
+            self.send('/', label='help-search')
+            query = 'requirements backward' if self.mode == 'bass_ackwards_prd' else self.mode
+            self.send(text=query, label='help-mode-query')
+            self.send('Enter', label='mode-help')
+            result['mode_help'] = self.observe().get('help')
+            for _ in range(4):
+                self.send('NPage', label='mode-help-page')
+            self.send('F1', label='close-result-help')
+            if '[v]' in result['result']:
+                self.send('v', label='read-result')
+            if self.observe().get('surface') == 'reader':
+                for _ in range(60):
+                    before = self.previous
+                    after = self.send('NPage', label='read-page')
+                    if before == after:
+                        break
+                self.send('Escape', label='close-reader')
+                result['read'] = True
+            else:
+                result['read'] = False
+            # Slash leaves the result menu and uses the regular command path.
+            self.command('/save')
+            time.sleep(.4)
+            self.capture('saved', True)
+            self.command(f'/export {self.mode}')
+            time.sleep(.4)
+            self.send('Enter', label='export-save')
+            time.sleep(.4)
+            self.capture('exported', True)
+            self.send('Escape', label='dismiss')
+            quit_screen = self.send('C-c', label='quit-idle')
+            if 'Discard unsaved draft?' in quit_screen:
+                self.send('y', label='confirm-discard')
+            self.wait(lambda s,t: s.get('quit') is True, 'quit', 10)
+            self.launch(True)
+            self.wait(lambda s,t: s.get('id') in ('decision.ready', 'room.ready'), 'resumed', 30)
+            self.capture('resume-session', True)
+            result['completed'] = True
+        except Exception as error:
+            result['error'] = str(error)
+            self.capture('error', True)
+        finally:
+            result['requests'] = self.provider.requests
+            (self.out/'summary.json').write_text(json.dumps(result, indent=2))
+            self.tm('kill-server')
+            self.provider.close()
+            self.journal.close()
+            (self.out/'provider.log').unlink(missing_ok=True)
+        return result
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument('--binary', required=True)
+    p.add_argument('--provider', required=True)
+    p.add_argument('--output', required=True)
+    p.add_argument('--modes', nargs='+', default=MODES)
+    p.add_argument('--cases', nargs='+', default=['happy', 'rate', 'format', 'cancel'])
+    p.add_argument('--sizes', nargs='+', default=['80x24', '120x36'])
+    args = p.parse_args()
+    out = Path(args.output).resolve()
+    out.mkdir(parents=True, exist_ok=False)
+    manifest = {name: hashlib.sha256(Path(getattr(args,name)).read_bytes()).hexdigest()
+                for name in ('binary', 'provider')}
+    manifest['source'] = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
+    (out/'manifest.json').write_text(json.dumps(manifest, indent=2))
+    for mode in args.modes:
+        for size in args.sizes:
+            for case in args.cases:
+                result = Journey(args, mode, case, size).run()
+                print(mode, size, case, result['completed'], result.get('error',''), flush=True)
+
+
+if __name__ == '__main__':
+    main()

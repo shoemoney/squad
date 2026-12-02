@@ -12,6 +12,9 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Show option and criterion names in Decide reports and render Negotiate report sections as prose while retaining audit evidence.
+- Add state-aware offline journeys and readable fixture prose for the seven Modes A review modes.
+
 - Keep private key pastes out of setup help and reject credential-like help searches.
 - Prefer fresh fail-over models and disclose recently failed last resorts; report damaged Tune state without a panic.
 - Dismiss recovery with one Escape, provide safe empty-control fallbacks, and keep read-only price previews from sending Stop.

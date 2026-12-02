@@ -3,16 +3,54 @@ use squad_protocol::negotiate::*;
 use squad_protocol::*;
 use std::fmt::Write;
 fn section(out: &mut String, title: &str, value: &impl serde::Serialize) {
-    let _ = writeln!(
+    let _ = writeln!(out, "\n## {title}\n");
+    fn prose(out: &mut String, value: &serde_json::Value, depth: usize) {
+        let pad = "  ".repeat(depth);
+        match value {
+            serde_json::Value::Object(fields) => {
+                for (key, value) in fields {
+                    let label = squad_protocol::human::humanize(key);
+                    if value.is_object() || value.is_array() {
+                        let _ = writeln!(out, "{pad}- {label}:");
+                        prose(out, value, depth + 1);
+                    } else {
+                        let text = value
+                            .as_str()
+                            .map(str::to_owned)
+                            .unwrap_or_else(|| squad_protocol::human::label(value));
+                        let _ = writeln!(out, "{pad}- {label}: {text}");
+                    }
+                }
+            }
+            serde_json::Value::Array(items) => {
+                for (i, item) in items.iter().enumerate() {
+                    if item.is_object() || item.is_array() {
+                        let _ = writeln!(out, "{pad}- Item {}:", i + 1);
+                        prose(out, item, depth + 1);
+                    } else {
+                        let text = item
+                            .as_str()
+                            .map(str::to_owned)
+                            .unwrap_or_else(|| squad_protocol::human::label(item));
+                        let _ = writeln!(out, "{pad}- {text}");
+                    }
+                }
+            }
+            value => {
+                let _ = writeln!(out, "{pad}{}", squad_protocol::human::label(value));
+            }
+        }
+    }
+    prose(
         out,
-        "\n## {title}\n\n```json\n{}\n```",
-        serde_json::to_string_pretty(value).expect("protocol serialization")
+        &serde_json::to_value(value).expect("protocol serialization"),
+        0,
     );
 }
 pub fn outcome_label(outcome: Option<NegotiateOutcome>) -> &'static str {
     match outcome {
         Some(NegotiateOutcome::Deal) => "deal",
-        Some(NegotiateOutcome::NoDeal) => "no_deal",
+        Some(NegotiateOutcome::NoDeal) => "no deal",
         Some(NegotiateOutcome::Unfinished) => "unfinished",
         Some(NegotiateOutcome::Abandoned) => "abandoned",
         None => "pending",
@@ -78,16 +116,16 @@ pub fn report(r: &NegotiateReport) -> String {
         for turn in &t.turns {
             let _ = writeln!(
                 out,
-                "\nRound {} · {} · @{}\n\n```json\n{}\n```",
+                "\nRound {} · {} · @{}\n",
                 turn.round,
                 if turn.counterpart {
                     "counterpart"
                 } else {
                     "negotiator"
                 },
-                turn.actor,
-                serde_json::to_string_pretty(&turn.body).expect("turn")
+                turn.actor
             );
+            section(&mut out, "Exchange", &turn.body);
         }
     }
     if let Some(p) = &r.playbook {
@@ -137,6 +175,13 @@ pub fn report(r: &NegotiateReport) -> String {
     }
     out
 }
+fn evidence_section(out: &mut String, title: &str, value: &impl serde::Serialize) {
+    let _ = writeln!(
+        out,
+        "\n## {title}\n\n```json\n{}\n```",
+        serde_json::to_string_pretty(value).expect("protocol serialization")
+    );
+}
 pub fn render(
     snapshot: &super::ExportSnapshot,
     id: ContestId,
@@ -151,7 +196,7 @@ pub fn render(
         match &e.content {
             EnvelopePayload::NegotiateSetup(s) if s.contest_id == id => {
                 found = true;
-                section(&mut out, "Setup and role draw", &s.settings);
+                evidence_section(&mut out, "Setup and role draw", &s.settings);
             }
             EnvelopePayload::NegotiateState(s) if s.contest_id == id => {
                 found = true;
@@ -189,7 +234,7 @@ pub fn render(
         if a.artifact_kind.as_str() == "negotiate.roles" {
             continue;
         }
-        section(
+        evidence_section(
             &mut out,
             &format!(
                 "{} · {} · round {}",

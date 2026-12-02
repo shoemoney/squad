@@ -42,6 +42,9 @@ fn list_cli_names_every_scenario() {
         scenario_list().lines().collect::<Vec<_>>(),
         [
             "happy",
+            "chaos-chain",
+            "nancy-all-format",
+            "singleton-429",
             "patch-champion-429",
             "patch-format",
             "patch-length",
@@ -63,6 +66,7 @@ fn list_cli_names_every_scenario() {
             "ping-timeout",
             "ping-timeout-response",
             "wizard-free",
+            "wizard-recording-compact",
             "wizard-paid",
             "wizard-bad-key",
             "wizard-all-fail",
@@ -85,6 +89,8 @@ fn list_cli_names_every_scenario() {
             "large-plans",
             "peer-jury",
             "peer-showcase",
+            "recording-showcase",
+            "recording-compact",
         ]
     );
 }

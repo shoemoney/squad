@@ -86,7 +86,7 @@ pub fn matrix_text(m: &DecideMatrix) -> String {
     }
     s
 }
-pub fn report_text(r: &DecideReport) -> String {
+fn evidence_report_text(r: &DecideReport) -> String {
     let mut s = String::from("DECIDE\n\nOPTIONS\n");
     for o in &r.options {
         writeln!(s, "- {}: {} — {}", o.option_id, o.name, o.description).expect("string");
@@ -165,6 +165,106 @@ pub fn report_text(r: &DecideReport) -> String {
     }
     s
 }
+/// Readable report for the terminal; the export retains the original identifiers.
+pub fn report_text(r: &DecideReport) -> String {
+    let option = |id: &str| {
+        r.options
+            .iter()
+            .find(|o| o.option_id == id)
+            .map_or_else(|| "Unknown option".to_owned(), |o| o.name.clone())
+    };
+    let criterion = |id: &str| {
+        r.rubric
+            .kept
+            .iter()
+            .find(|c| c.criterion.criterion_id == id)
+            .map_or_else(
+                || "Unknown criterion".to_owned(),
+                |c| c.criterion.name.clone(),
+            )
+    };
+    let mut matrix = r.matrix.clone();
+    matrix.winner = matrix.winner.as_deref().map(option);
+    for total in &mut matrix.ranking {
+        total.option_id = option(&total.option_id);
+    }
+    for cell in &mut matrix.cells {
+        cell.option_id = option(&cell.option_id);
+        cell.criterion_id = criterion(&cell.criterion_id);
+    }
+    for row in &mut matrix.leave_one_out {
+        row.criterion_id = criterion(&row.criterion_id);
+        for total in &mut row.ranking {
+            total.option_id = option(&total.option_id);
+        }
+    }
+    for flip in &mut matrix.flips {
+        flip.criterion_id = criterion(&flip.criterion_id);
+        flip.rival_option_id = option(&flip.rival_option_id);
+    }
+    let mut out = String::from("# Decide\n\n## Options\n\n");
+    for o in &r.options {
+        writeln!(out, "- {} — {}", o.name, o.description).expect("string");
+    }
+    out.push_str("\n## Rubric\n\n");
+    for c in &r.rubric.kept {
+        writeln!(
+            out,
+            "- {}: {} (weight {:.0}%; support {})",
+            c.criterion.name,
+            c.criterion.definition,
+            c.weight * 100.0,
+            c.support
+        )
+        .expect("string");
+    }
+    out.push('\n');
+    out.push_str(&matrix_text(&matrix));
+    for c in &r.rubric.dropped {
+        writeln!(
+            out,
+            "\nDropped criterion: {} (support {})",
+            c.criterion.name, c.support
+        )
+        .expect("string");
+    }
+    if let Some(e) = &r.explanation {
+        out.push_str("\n## Flip conditions\n");
+        for f in &e.flip_conditions {
+            writeln!(
+                out,
+                "- {} / {}: {}",
+                criterion(&f.criterion_id),
+                option(&f.rival_option_id),
+                f.text
+            )
+            .expect("string");
+        }
+        out.push_str("\n## Dissents\n");
+        for d in &e.dissents {
+            writeln!(
+                out,
+                "- {}: {} ({})",
+                option(&d.option_id),
+                d.text,
+                d.cell_refs
+                    .iter()
+                    .map(|c| format!("{} / {}", option(&c.option_id), criterion(&c.criterion_id)))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            )
+            .expect("string");
+        }
+        out.push_str("\n## Evidence gaps\n");
+        for gap in &e.evidence_gaps {
+            writeln!(out, "- {gap}").expect("string");
+        }
+    }
+    if !r.skipped.is_empty() {
+        writeln!(out, "\nSkipped members: {}", r.skipped.join(", ")).expect("string");
+    }
+    out
+}
 pub fn render(
     snapshot: &super::ExportSnapshot,
     id: ContestId,
@@ -211,7 +311,7 @@ pub fn render(
         let r: DecideReport =
             serde_json::from_value(a.body.clone().ok_or(super::ExportError::InvalidSnapshot)?)
                 .map_err(|_| super::ExportError::InvalidSnapshot)?;
-        out.push_str(&report_text(&r));
+        out.push_str(&evidence_report_text(&r));
     } else if let Some(a) = artifacts
         .iter()
         .find(|a| a.artifact_kind.as_str() == "decide.matrix")

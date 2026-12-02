@@ -40,3 +40,33 @@ fn close_line_has_no_winner_and_keeps_failed_explanation_arithmetic() {
     assert!(text.contains("6.00*"));
     assert!(text.contains("WHAT FLIPS IT"));
 }
+
+#[test]
+fn terminal_report_names_options_and_criteria_in_every_comparison() {
+    use serde_json::json;
+    let report: DecideReport = serde_json::from_value(json!({
+        "proposers": {},
+        "options": [
+            {"optionId":"internal-option-a","name":"SQLite","description":"Local database"},
+            {"optionId":"internal-option-b","name":"PostgreSQL","description":"Managed database"}
+        ],
+        "rubric": {"kept":[{"criterion":{"criterionId":"internal-criterion","name":"Cost","definition":"Lower running cost is better","sources":[]},"support":3,"meanWeight":100.0,"weight":1.0}],"dropped":[]},
+        "matrix": {
+            "cells":[{"optionId":"internal-option-a","criterionId":"internal-criterion","median":8.0,"contested":false},{"optionId":"internal-option-b","criterionId":"internal-criterion","median":5.0,"contested":true}],
+            "ranking":[{"optionId":"internal-option-a","total":8.0},{"optionId":"internal-option-b","total":5.0}],
+            "margin":3.0,"winner":"internal-option-a","robust":true,"memberSupport":3,
+            "leaveOneOut":[{"criterionId":"internal-criterion","ranking":[{"optionId":"internal-option-b","total":0.0}]}],
+            "flips":[{"criterionId":"internal-criterion","rivalOptionId":"internal-option-b","threshold":0.4,"above":false}]
+        },
+        "explanation":{"flipConditions":[{"criterionId":"internal-criterion","rivalOptionId":"internal-option-b","text":"Lower this weight"}],"dissents":[{"optionId":"internal-option-b","text":"Prefer managed operations","cellRefs":[{"optionId":"internal-option-b","criterionId":"internal-criterion"}]}],"evidenceGaps":["Check hosting costs"]},
+        "skipped":[]
+    })).unwrap();
+    let text = squad_core::export::decide::report_text(&report);
+    assert!(text.starts_with("# Decide\n"));
+    assert!(text.contains("Winner: SQLite"));
+    assert!(text.contains("PostgreSQL / Cost"));
+    assert!(text.contains("Check hosting costs"));
+    assert!(!text.contains("internal-"), "{text}");
+    assert!(text.contains("5.00*"));
+    assert_eq!(report.matrix.winner.as_deref(), Some("internal-option-a"));
+}
