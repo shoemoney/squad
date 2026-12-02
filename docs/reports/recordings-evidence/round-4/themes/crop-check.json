@@ -1,0 +1,152 @@
+{
+  "pass": true,
+  "method": "Original and contrast-normalized Tesseract word-box check with a two-character-cell right margin (source-window bottom: two pixels to exclude cut glyphs); every full-size key frame and every 420 px render. No zoom is exempt. App-level truncation is separately vetoed by visual findings.",
+  "no_silent_speed_changes": true,
+  "checks": [
+    {
+      "image": "themes/frames/camera-everforest.png",
+      "kind": "full-size key frame",
+      "width": 1320,
+      "height": 964,
+      "character_cell_px": 53.141,
+      "required_margin_px": 107,
+      "recognized_words": 14,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "themes/frames/kept-theme.png",
+      "kind": "full-size key frame",
+      "width": 1320,
+      "height": 964,
+      "character_cell_px": 25.871,
+      "required_margin_px": 52,
+      "recognized_words": 81,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "themes/frames/light.png",
+      "kind": "full-size key frame",
+      "width": 1320,
+      "height": 964,
+      "character_cell_px": 53.141,
+      "required_margin_px": 107,
+      "recognized_words": 17,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "themes/frames/mocha.png",
+      "kind": "full-size key frame",
+      "width": 1320,
+      "height": 964,
+      "character_cell_px": 53.141,
+      "required_margin_px": 107,
+      "recognized_words": 13,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "themes/camera-everforest-420.png",
+      "kind": "420 px render",
+      "width": 420,
+      "height": 307,
+      "character_cell_px": 16.909,
+      "required_margin_px": 34,
+      "recognized_words": 12,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "themes/gif-light-420.png",
+      "kind": "420 px render",
+      "width": 420,
+      "height": 307,
+      "character_cell_px": 16.909,
+      "required_margin_px": 34,
+      "recognized_words": 11,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "themes/kept-theme-420.png",
+      "kind": "420 px render",
+      "width": 420,
+      "height": 307,
+      "character_cell_px": 8.232,
+      "required_margin_px": 17,
+      "recognized_words": 82,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "themes/light-420.png",
+      "kind": "420 px render",
+      "width": 420,
+      "height": 307,
+      "character_cell_px": 16.909,
+      "required_margin_px": 34,
+      "recognized_words": 14,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "themes/mocha-420.png",
+      "kind": "420 px render",
+      "width": 420,
+      "height": 307,
+      "character_cell_px": 16.909,
+      "required_margin_px": 34,
+      "recognized_words": 11,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "themes/window-sources/everforest.png",
+      "kind": "source whole-line window",
+      "width": 370,
+      "height": 98,
+      "character_cell_px": 15.655,
+      "required_margin_px": 32,
+      "recognized_words": 5,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "themes/window-sources/kept-theme.png",
+      "kind": "source whole-line window",
+      "width": 760,
+      "height": 260,
+      "character_cell_px": 15.655,
+      "required_margin_px": 32,
+      "recognized_words": 56,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "themes/window-sources/light.png",
+      "kind": "source whole-line window",
+      "width": 370,
+      "height": 92,
+      "character_cell_px": 15.655,
+      "required_margin_px": 32,
+      "recognized_words": 8,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "themes/window-sources/mocha.png",
+      "kind": "source whole-line window",
+      "width": 370,
+      "height": 97,
+      "character_cell_px": 15.655,
+      "required_margin_px": 32,
+      "recognized_words": 7,
+      "edge_boxes": [],
+      "pass": true
+    }
+  ],
+  "failures": [],
+  "visual_review_required": true
+}

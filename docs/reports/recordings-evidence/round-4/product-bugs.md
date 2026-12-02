@@ -1,0 +1,3 @@
+# Still wrong in the app
+
+- **Theme picker covers the wait-status row while replies arrive.** The transcript correctly re-wraps into the remaining width, but the lower wait/status line remains full width and ends behind the picker (the `/stop cancels` hint is partially covered). The source frame and unzoomed portions of the published clip retain it: [Everforest source frame](themes/marks/everforest.png), [every-frame transition strip](themes/strip-mocha.png). This is app overlay occlusion inside the canvas, not an editorial crop; the outer camera boundary gate passes. No application workaround was applied.
