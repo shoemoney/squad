@@ -1,0 +1,2842 @@
+{
+  "gateHead": "ab7c42970ab36992df74185d233307cc20a7f4fe",
+  "integrationHead": "da4339c2cad0ea6034d566b6c0b26cc98270c235",
+  "exitCode": 101,
+  "format": "passed",
+  "clippy": "passed",
+  "totals": {
+    "passed": 3096,
+    "failed": 15,
+    "ignored": 16
+  },
+  "targets": [
+    {
+      "target": "Running unittests src/lib.rs (/data/cache/targets/chain-f/debug/deps/squad_agents-a7eda52d8744c8b2)",
+      "status": "ok",
+      "passed": 24,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/agents_attribution.rs (/data/cache/targets/chain-f/debug/deps/agents_attribution-bb7b17132096201c)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/agents_bass_ackwards_prd.rs (/data/cache/targets/chain-f/debug/deps/agents_bass_ackwards_prd-57da518ad4b7ecee)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/agents_blow_it_up.rs (/data/cache/targets/chain-f/debug/deps/agents_blow_it_up-c98d0c1a020baacd)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/agents_census.rs (/data/cache/targets/chain-f/debug/deps/agents_census-8d4e3116f991cc86)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/agents_context.rs (/data/cache/targets/chain-f/debug/deps/agents_context-0746edcb41c1c913)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/agents_debugging.rs (/data/cache/targets/chain-f/debug/deps/agents_debugging-c1077aa9c23398ce)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/agents_decide.rs (/data/cache/targets/chain-f/debug/deps/agents_decide-1fad110e5eb16fc2)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/agents_forecast.rs (/data/cache/targets/chain-f/debug/deps/agents_forecast-366cd22831733978)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/agents_forge.rs (/data/cache/targets/chain-f/debug/deps/agents_forge-3817c8b3f7249f09)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/agents_integration.rs (/data/cache/targets/chain-f/debug/deps/agents_integration-04eb7f70219a26dd)",
+      "status": "ok",
+      "passed": 36,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/agents_judge.rs (/data/cache/targets/chain-f/debug/deps/agents_judge-9e8ab6cc9685a35c)",
+      "status": "ok",
+      "passed": 11,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/agents_negotiate.rs (/data/cache/targets/chain-f/debug/deps/agents_negotiate-176ffd66522eb1cf)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/agents_openrouter.rs (/data/cache/targets/chain-f/debug/deps/agents_openrouter-24d2bafb3de67fd4)",
+      "status": "ok",
+      "passed": 35,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/agents_rank.rs (/data/cache/targets/chain-f/debug/deps/agents_rank-8d6f2f5e222b1826)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/agents_readback.rs (/data/cache/targets/chain-f/debug/deps/agents_readback-1c0dae2cf6ce78bf)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/agents_registry.rs (/data/cache/targets/chain-f/debug/deps/agents_registry-37f75ab38f7ae604)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/agents_resolver.rs (/data/cache/targets/chain-f/debug/deps/agents_resolver-fa3a02ef9860ab73)",
+      "status": "ok",
+      "passed": 18,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/agents_survey.rs (/data/cache/targets/chain-f/debug/deps/agents_survey-6036fc3adbd7dee5)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/agents_trace.rs (/data/cache/targets/chain-f/debug/deps/agents_trace-6a0b98b852886d1e)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/agents_tune.rs (/data/cache/targets/chain-f/debug/deps/agents_tune-ead7d3b2c50b365f)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/agents_wire_schema.rs (/data/cache/targets/chain-f/debug/deps/agents_wire_schema-c128a69c4907bed8)",
+      "status": "ok",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/agents_worker.rs (/data/cache/targets/chain-f/debug/deps/agents_worker-9c6c71695c225ede)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/attempt_tracing_audit.rs (/data/cache/targets/chain-f/debug/deps/attempt_tracing_audit-1e8cc8463d7e4949)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/catalog.rs (/data/cache/targets/chain-f/debug/deps/catalog-faa8c8209cb96971)",
+      "status": "ok",
+      "passed": 14,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/isolation.rs (/data/cache/targets/chain-f/debug/deps/isolation-d36bafe7915d0a3e)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running unittests src/lib.rs (/data/cache/targets/chain-f/debug/deps/squad_cli-83844294eca38cc6)",
+      "status": "ok",
+      "passed": 73,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running unittests src/main.rs (/data/cache/targets/chain-f/debug/deps/squad-83f5fa942ee3492f)",
+      "status": "ok",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/accessibility_scripting.rs (/data/cache/targets/chain-f/debug/deps/accessibility_scripting-157f3a5c6c3e5c67)",
+      "status": "ok",
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/alias_cache_offline.rs (/data/cache/targets/chain-f/debug/deps/alias_cache_offline-7830f97dd54d1ef2)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/attack_chain.rs (/data/cache/targets/chain-f/debug/deps/attack_chain-b3cecbfaad000720)",
+      "status": "ok",
+      "passed": 22,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/catalog.rs (/data/cache/targets/chain-f/debug/deps/catalog-a8adf617fe265274)",
+      "status": "ok",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/cli_errors.rs (/data/cache/targets/chain-f/debug/deps/cli_errors-d4bbbf699627f039)",
+      "status": "ok",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/commands.rs (/data/cache/targets/chain-f/debug/deps/commands-66294c6c877f44fa)",
+      "status": "ok",
+      "passed": 22,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/configuration.rs (/data/cache/targets/chain-f/debug/deps/configuration-78c3b64741d2eace)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/doctor.rs (/data/cache/targets/chain-f/debug/deps/doctor-f1101a29070b6ca6)",
+      "status": "ok",
+      "passed": 13,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/export.rs (/data/cache/targets/chain-f/debug/deps/export-4398848c8a8671b5)",
+      "status": "ok",
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/foundations_audit.rs (/data/cache/targets/chain-f/debug/deps/foundations_audit-261391c1461416d7)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/free_judge.rs (/data/cache/targets/chain-f/debug/deps/free_judge-19ba496724964d45)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/lifecycle.rs (/data/cache/targets/chain-f/debug/deps/lifecycle-d8484a7338ad9920)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/m3_diagnostics_audit.rs (/data/cache/targets/chain-f/debug/deps/m3_diagnostics_audit-e015c6b6b108d254)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/m3_output_audit.rs (/data/cache/targets/chain-f/debug/deps/m3_output_audit-2cba7351701864df)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/m6_credential_safety.rs (/data/cache/targets/chain-f/debug/deps/m6_credential_safety-f5b67de2c2164dea)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/m6_observability.rs (/data/cache/targets/chain-f/debug/deps/m6_observability-63950461c849471c)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/m6_output_safety.rs (/data/cache/targets/chain-f/debug/deps/m6_output_safety-3c8f5db6294daedb)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/m6_performance.rs (/data/cache/targets/chain-f/debug/deps/m6_performance-a5b57e578c4087db)",
+      "status": "ok",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 1
+    },
+    {
+      "target": "Running tests/m6_setup.rs (/data/cache/targets/chain-f/debug/deps/m6_setup-4ba3af86aec7155e)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/mcp.rs (/data/cache/targets/chain-f/debug/deps/mcp-2ae52293b5ae49b5)",
+      "status": "ok",
+      "passed": 31,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/mcp_shutdown.rs (/data/cache/targets/chain-f/debug/deps/mcp_shutdown-4af7d6ae9c8a5d6f)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/models.rs (/data/cache/targets/chain-f/debug/deps/models-e3302e24f2ceade1)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/offline_fixture.rs (/data/cache/targets/chain-f/debug/deps/offline_fixture-0b5021dc2f16c8f2)",
+      "status": "FAILED",
+      "passed": 62,
+      "failed": 1,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/offline_launcher.rs (/data/cache/targets/chain-f/debug/deps/offline_launcher-9d82954a6b3c5536)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/onboarding.rs (/data/cache/targets/chain-f/debug/deps/onboarding-c50fab4a0dcbc079)",
+      "status": "ok",
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/onramp.rs (/data/cache/targets/chain-f/debug/deps/onramp-de524a45202cc31c)",
+      "status": "ok",
+      "passed": 44,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/output.rs (/data/cache/targets/chain-f/debug/deps/output-34e95c0fbfabb5c6)",
+      "status": "ok",
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/pty.rs (/data/cache/targets/chain-f/debug/deps/pty-55a82de0ffe64baa)",
+      "status": "FAILED",
+      "passed": 45,
+      "failed": 1,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/real_room.rs (/data/cache/targets/chain-f/debug/deps/real_room-3a5bcaed99850ae0)",
+      "status": "ok",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/release.rs (/data/cache/targets/chain-f/debug/deps/release-0faad770a6c0089e)",
+      "status": "ok",
+      "passed": 21,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/save_artifacts.rs (/data/cache/targets/chain-f/debug/deps/save_artifacts-e38bdd4714ac535a)",
+      "status": "ok",
+      "passed": 21,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/send.rs (/data/cache/targets/chain-f/debug/deps/send-23c88b76edaf7849)",
+      "status": "ok",
+      "passed": 22,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/send_commands.rs (/data/cache/targets/chain-f/debug/deps/send_commands-35320805a6d53081)",
+      "status": "ok",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/send_no_wait.rs (/data/cache/targets/chain-f/debug/deps/send_no_wait-597991295189153c)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/sessions.rs (/data/cache/targets/chain-f/debug/deps/sessions-4b16b6ec67107564)",
+      "status": "ok",
+      "passed": 19,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/streaming_memory_audit.rs (/data/cache/targets/chain-f/debug/deps/streaming_memory_audit-b94158f14639d7a4)",
+      "status": "ok",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 1
+    },
+    {
+      "target": "Running tests/themes.rs (/data/cache/targets/chain-f/debug/deps/themes-3b046989ddfb15f0)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/ux_r4_cli.rs (/data/cache/targets/chain-f/debug/deps/ux_r4_cli-79ab7da9d1afc602)",
+      "status": "ok",
+      "passed": 30,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/ux_r4_recovery.rs (/data/cache/targets/chain-f/debug/deps/ux_r4_recovery-3d3b4e9e173150d5)",
+      "status": "ok",
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/ux_r4_setup.rs (/data/cache/targets/chain-f/debug/deps/ux_r4_setup-ede46789be23c907)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/ux_r5_install.rs (/data/cache/targets/chain-f/debug/deps/ux_r5_install-893feea500524892)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running unittests src/lib.rs (/data/cache/targets/chain-f/debug/deps/squad_core-fbf970bd42b75d9d)",
+      "status": "ok",
+      "passed": 59,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/agent_retry_audit.rs (/data/cache/targets/chain-f/debug/deps/agent_retry_audit-df55876c2ca376c7)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/agents_accounting.rs (/data/cache/targets/chain-f/debug/deps/agents_accounting-78e10b3f505cadad)",
+      "status": "ok",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/agents_integration.rs (/data/cache/targets/chain-f/debug/deps/agents_integration-42d226ee02d4af31)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/agents_judge.rs (/data/cache/targets/chain-f/debug/deps/agents_judge-6d92071103d239ac)",
+      "status": "ok",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/agents_worker.rs (/data/cache/targets/chain-f/debug/deps/agents_worker-4aa9e8bc8fe2173c)",
+      "status": "ok",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/banner.rs (/data/cache/targets/chain-f/debug/deps/banner-bda079dcb222b7f1)",
+      "status": "ok",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/bass_ackwards_prd_export.rs (/data/cache/targets/chain-f/debug/deps/bass_ackwards_prd_export-abffd957afe2e4d0)",
+      "status": "ok",
+      "passed": 11,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/bass_ackwards_prd_tallies.rs (/data/cache/targets/chain-f/debug/deps/bass_ackwards_prd_tallies-3bcd173b0f3167ff)",
+      "status": "ok",
+      "passed": 18,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/bass_ackwards_prd_workflows.rs (/data/cache/targets/chain-f/debug/deps/bass_ackwards_prd_workflows-71102d9c81986930)",
+      "status": "ok",
+      "passed": 16,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/blow_it_up_export.rs (/data/cache/targets/chain-f/debug/deps/blow_it_up_export-ef61f6e6380b5cfa)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/blow_it_up_tallies.rs (/data/cache/targets/chain-f/debug/deps/blow_it_up_tallies-dcfe9229129dc07d)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/blow_it_up_workflows.rs (/data/cache/targets/chain-f/debug/deps/blow_it_up_workflows-358a8d590cbe2ce3)",
+      "status": "ok",
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/census_export.rs (/data/cache/targets/chain-f/debug/deps/census_export-f6a232b22094e23d)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/census_tally.rs (/data/cache/targets/chain-f/debug/deps/census_tally-a1eedf14553f2154)",
+      "status": "ok",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/census_workflows.rs (/data/cache/targets/chain-f/debug/deps/census_workflows-b431137cd3defb86)",
+      "status": "FAILED",
+      "passed": 11,
+      "failed": 1,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/contest_engine.rs (/data/cache/targets/chain-f/debug/deps/contest_engine-6fc8b10233ca9dce)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/contest_reservations.rs (/data/cache/targets/chain-f/debug/deps/contest_reservations-4f7f5e9277f535da)",
+      "status": "ok",
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/contest_storage.rs (/data/cache/targets/chain-f/debug/deps/contest_storage-a29b0cbc2b242b0f)",
+      "status": "ok",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/contest_watchdog.rs (/data/cache/targets/chain-f/debug/deps/contest_watchdog-5abeaf97f9bbb213)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/context_fit.rs (/data/cache/targets/chain-f/debug/deps/context_fit-e8857a2d4d7a43df)",
+      "status": "FAILED",
+      "passed": 8,
+      "failed": 1,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/crosscheck_policy.rs (/data/cache/targets/chain-f/debug/deps/crosscheck_policy-a3f7b983adf6bc36)",
+      "status": "ok",
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/crosscheck_room.rs (/data/cache/targets/chain-f/debug/deps/crosscheck_room-27a7edabf0c4c076)",
+      "status": "FAILED",
+      "passed": 10,
+      "failed": 1,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/debugging_export.rs (/data/cache/targets/chain-f/debug/deps/debugging_export-a46c17ba7445aae6)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/debugging_tallies.rs (/data/cache/targets/chain-f/debug/deps/debugging_tallies-2164d1807b9613f1)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/debugging_workflows.rs (/data/cache/targets/chain-f/debug/deps/debugging_workflows-5a0d01fd03c7414b)",
+      "status": "ok",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/decide_export.rs (/data/cache/targets/chain-f/debug/deps/decide_export-a4a25c5f8d53bba5)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/decide_tallies.rs (/data/cache/targets/chain-f/debug/deps/decide_tallies-e28948d0a60b378a)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/decide_workflows.rs (/data/cache/targets/chain-f/debug/deps/decide_workflows-3ab7b8be21d34c43)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/dispatch_reservations.rs (/data/cache/targets/chain-f/debug/deps/dispatch_reservations-48538835926c77e3)",
+      "status": "ok",
+      "passed": 15,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/e2e_room.rs (/data/cache/targets/chain-f/debug/deps/e2e_room-465049fb6f0c007b)",
+      "status": "ok",
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/executor_call.rs (/data/cache/targets/chain-f/debug/deps/executor_call-938649ce0e846858)",
+      "status": "ok",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/export.rs (/data/cache/targets/chain-f/debug/deps/export-5af97de4fab71a10)",
+      "status": "ok",
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/export_file.rs (/data/cache/targets/chain-f/debug/deps/export_file-c9c3b4d273895fad)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/followup_recovery_property.rs (/data/cache/targets/chain-f/debug/deps/followup_recovery_property-aa127dfb060abcc4)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/font_licences_audit.rs (/data/cache/targets/chain-f/debug/deps/font_licences_audit-d07f9357a008638a)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/forecast_export.rs (/data/cache/targets/chain-f/debug/deps/forecast_export-43911a9a5a9b1461)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/forecast_tallies.rs (/data/cache/targets/chain-f/debug/deps/forecast_tallies-733e2ee6709595a4)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/forecast_workflows.rs (/data/cache/targets/chain-f/debug/deps/forecast_workflows-0f381a8f62100430)",
+      "status": "ok",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/forge_export.rs (/data/cache/targets/chain-f/debug/deps/forge_export-936eed6a923027eb)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/forge_tallies.rs (/data/cache/targets/chain-f/debug/deps/forge_tallies-24ad58f3896f3f00)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/forge_workflows.rs (/data/cache/targets/chain-f/debug/deps/forge_workflows-0dbb2fca2383c5c5)",
+      "status": "ok",
+      "passed": 11,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/grill_isolation.rs (/data/cache/targets/chain-f/debug/deps/grill_isolation-0e12b8515f663fc4)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/grill_saved_result.rs (/data/cache/targets/chain-f/debug/deps/grill_saved_result-4058251a62350ecf)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/grill_script.rs (/data/cache/targets/chain-f/debug/deps/grill_script-4c7571f307d37c01)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/grill_workflows.rs (/data/cache/targets/chain-f/debug/deps/grill_workflows-8d757bf642918df9)",
+      "status": "FAILED",
+      "passed": 14,
+      "failed": 2,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/human_step.rs (/data/cache/targets/chain-f/debug/deps/human_step-00fa37b1c98145a2)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/isolation.rs (/data/cache/targets/chain-f/debug/deps/isolation-710184cb7f7c8926)",
+      "status": "ok",
+      "passed": 13,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/judge_case_projection.rs (/data/cache/targets/chain-f/debug/deps/judge_case_projection-369a60b3a4ccb619)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/lease_renewal.rs (/data/cache/targets/chain-f/debug/deps/lease_renewal-95b9dbc3248fcc41)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/limits_new_modes.rs (/data/cache/targets/chain-f/debug/deps/limits_new_modes-2970ef210aecfa18)",
+      "status": "ok",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/m5_debate_audit.rs (/data/cache/targets/chain-f/debug/deps/m5_debate_audit-a39a3101cf1ea846)",
+      "status": "ok",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/m5_judge_fixtures_audit.rs (/data/cache/targets/chain-f/debug/deps/m5_judge_fixtures_audit-72f86ec7063074bb)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/m5b_debate_audit.rs (/data/cache/targets/chain-f/debug/deps/m5b_debate_audit-36ac66171fad7c00)",
+      "status": "ok",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/m5b_replay_audit.rs (/data/cache/targets/chain-f/debug/deps/m5b_replay_audit-6c6104ffb3fac0f3)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/m6_debate_recovery.rs (/data/cache/targets/chain-f/debug/deps/m6_debate_recovery-e529ff18b04c1c54)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/m6_limits.rs (/data/cache/targets/chain-f/debug/deps/m6_limits-7e4b1c22a2811a85)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/m6_operational.rs (/data/cache/targets/chain-f/debug/deps/m6_operational-08a8251cfdcc1f5e)",
+      "status": "ok",
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/mode_recovery.rs (/data/cache/targets/chain-f/debug/deps/mode_recovery-b18dd45231e63a06)",
+      "status": "ok",
+      "passed": 19,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/negative_nancy_workflows.rs (/data/cache/targets/chain-f/debug/deps/negative_nancy_workflows-b747b7a8c49f64e8)",
+      "status": "ok",
+      "passed": 16,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/negotiate_export.rs (/data/cache/targets/chain-f/debug/deps/negotiate_export-f316055a881e5d19)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/negotiate_tallies.rs (/data/cache/targets/chain-f/debug/deps/negotiate_tallies-75a9142817dace34)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/negotiate_workflows.rs (/data/cache/targets/chain-f/debug/deps/negotiate_workflows-165204ab2ce3fc0f)",
+      "status": "ok",
+      "passed": 15,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/new_mode_counts.rs (/data/cache/targets/chain-f/debug/deps/new_mode_counts-a6a756702624a8bc)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/orchestrator.rs (/data/cache/targets/chain-f/debug/deps/orchestrator-6de95dee7da84876)",
+      "status": "ok",
+      "passed": 47,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/pre_provider_release.rs (/data/cache/targets/chain-f/debug/deps/pre_provider_release-7630b0c789744932)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/privacy_injection.rs (/data/cache/targets/chain-f/debug/deps/privacy_injection-bf66c7d20f39a421)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/probe_export.rs (/data/cache/targets/chain-f/debug/deps/probe_export-5de3336a2f53635a)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/probe_workflows.rs (/data/cache/targets/chain-f/debug/deps/probe_workflows-ab2ab3e669a29d03)",
+      "status": "ok",
+      "passed": 15,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/prompt_pack_manifest.rs (/data/cache/targets/chain-f/debug/deps/prompt_pack_manifest-c485824f43106f81)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/prompt_requests.rs (/data/cache/targets/chain-f/debug/deps/prompt_requests-5ec7d6e3b4460e5f)",
+      "status": "ok",
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/prompt_requests_crosscheck.rs (/data/cache/targets/chain-f/debug/deps/prompt_requests_crosscheck-dd4378f18a30ad9b)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/prompt_requests_grill.rs (/data/cache/targets/chain-f/debug/deps/prompt_requests_grill-ad90a6dbf24e6213)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/prompt_requests_modes.rs (/data/cache/targets/chain-f/debug/deps/prompt_requests_modes-865364b5e6f54eda)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/prompt_requests_probe.rs (/data/cache/targets/chain-f/debug/deps/prompt_requests_probe-ffbe0173f871fac9)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/provenance_prompts.rs (/data/cache/targets/chain-f/debug/deps/provenance_prompts-c0ebcae5e3fc1c2c)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/provider_rejections.rs (/data/cache/targets/chain-f/debug/deps/provider_rejections-be1c279648eab9f8)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/rank_export.rs (/data/cache/targets/chain-f/debug/deps/rank_export-31e2415c12644441)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/rank_saved_result.rs (/data/cache/targets/chain-f/debug/deps/rank_saved_result-cd930fcd05c0a267)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/rank_tallies.rs (/data/cache/targets/chain-f/debug/deps/rank_tallies-b2d584bdf28566c3)",
+      "status": "ok",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/rank_workflows.rs (/data/cache/targets/chain-f/debug/deps/rank_workflows-04558e73853d7bcf)",
+      "status": "ok",
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/readback_export.rs (/data/cache/targets/chain-f/debug/deps/readback_export-eb33c741f0cc23d5)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/readback_tallies.rs (/data/cache/targets/chain-f/debug/deps/readback_tallies-66fcf1b7c5366591)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/readback_workflows.rs (/data/cache/targets/chain-f/debug/deps/readback_workflows-22eacb1b1c7aa501)",
+      "status": "ok",
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/recovery.rs (/data/cache/targets/chain-f/debug/deps/recovery-85961dcc77aeaf4f)",
+      "status": "ok",
+      "passed": 13,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/replay.rs (/data/cache/targets/chain-f/debug/deps/replay-9d18ee2a8c2fde0f)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/room_actions.rs (/data/cache/targets/chain-f/debug/deps/room_actions-57b8fdf26ecf13da)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/room_clear.rs (/data/cache/targets/chain-f/debug/deps/room_clear-8b5c9d455392d96b)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/room_export.rs (/data/cache/targets/chain-f/debug/deps/room_export-fc6b5d390b1a7fae)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/room_feed.rs (/data/cache/targets/chain-f/debug/deps/room_feed-dda5a612d91413d0)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/room_history.rs (/data/cache/targets/chain-f/debug/deps/room_history-dc809f98a79b2bd5)",
+      "status": "ok",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/room_judge.rs (/data/cache/targets/chain-f/debug/deps/room_judge-2515df80f57f26b6)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/room_lifecycle.rs (/data/cache/targets/chain-f/debug/deps/room_lifecycle-ad162b170b200ca4)",
+      "status": "ok",
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/room_m3_feed_audit.rs (/data/cache/targets/chain-f/debug/deps/room_m3_feed_audit-70dfa6871d039ab5)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/room_requests.rs (/data/cache/targets/chain-f/debug/deps/room_requests-2818d74f4e0ea665)",
+      "status": "ok",
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/room_state.rs (/data/cache/targets/chain-f/debug/deps/room_state-8ed8ae20c08b1a9b)",
+      "status": "ok",
+      "passed": 15,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/room_support.rs (/data/cache/targets/chain-f/debug/deps/room_support-6d117d44e094e0b0)",
+      "status": "ok",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/router_debates.rs (/data/cache/targets/chain-f/debug/deps/router_debates-f8013800090c2c36)",
+      "status": "ok",
+      "passed": 23,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/router_fencing.rs (/data/cache/targets/chain-f/debug/deps/router_fencing-30b51bc20c9fc547)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/router_store.rs (/data/cache/targets/chain-f/debug/deps/router_store-5c0fb1626374c8a6)",
+      "status": "ok",
+      "passed": 17,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/router_validation.rs (/data/cache/targets/chain-f/debug/deps/router_validation-fc59085d39f89ece)",
+      "status": "ok",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/save_result.rs (/data/cache/targets/chain-f/debug/deps/save_result-97f7c35ffd21089b)",
+      "status": "ok",
+      "passed": 13,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/survey_saved_result.rs (/data/cache/targets/chain-f/debug/deps/survey_saved_result-ca881bef40c3bf00)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/survey_tallies.rs (/data/cache/targets/chain-f/debug/deps/survey_tallies-72d5fbb942dbb607)",
+      "status": "ok",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/survey_workflows.rs (/data/cache/targets/chain-f/debug/deps/survey_workflows-68e64dabaf41c493)",
+      "status": "FAILED",
+      "passed": 15,
+      "failed": 1,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/tournament_deadlines.rs (/data/cache/targets/chain-f/debug/deps/tournament_deadlines-9258567a9254c96d)",
+      "status": "ok",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/tournament_export.rs (/data/cache/targets/chain-f/debug/deps/tournament_export-581f0b28e7d5808b)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/tournament_jury.rs (/data/cache/targets/chain-f/debug/deps/tournament_jury-d34f927b81040e10)",
+      "status": "ok",
+      "passed": 11,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/tournament_scoped_stop.rs (/data/cache/targets/chain-f/debug/deps/tournament_scoped_stop-32ab0420a5623bf5)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/tournament_workflows.rs (/data/cache/targets/chain-f/debug/deps/tournament_workflows-842efbd8a863265d)",
+      "status": "FAILED",
+      "passed": 25,
+      "failed": 5,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/trace_export.rs (/data/cache/targets/chain-f/debug/deps/trace_export-f9a34839acd1c951)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/trace_tallies.rs (/data/cache/targets/chain-f/debug/deps/trace_tallies-49437592ebed90e8)",
+      "status": "ok",
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/trace_workflows.rs (/data/cache/targets/chain-f/debug/deps/trace_workflows-0ad88b91cd47cfad)",
+      "status": "ok",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/tune_export.rs (/data/cache/targets/chain-f/debug/deps/tune_export-d43da8bdf0982d31)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/tune_tallies.rs (/data/cache/targets/chain-f/debug/deps/tune_tallies-e56a3dfd0f5fdfd8)",
+      "status": "ok",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/tune_workflows.rs (/data/cache/targets/chain-f/debug/deps/tune_workflows-f478b4f57d9d0965)",
+      "status": "FAILED",
+      "passed": 11,
+      "failed": 2,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/ux_r4_artifacts.rs (/data/cache/targets/chain-f/debug/deps/ux_r4_artifacts-ec55ac8033aebe17)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/verbatim.rs (/data/cache/targets/chain-f/debug/deps/verbatim-b3d9b515f71aaff4)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running unittests src/lib.rs (/data/cache/targets/chain-f/debug/deps/squad_protocol-d29766acfa77cb38)",
+      "status": "ok",
+      "passed": 75,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/bass_ackwards_prd.rs (/data/cache/targets/chain-f/debug/deps/bass_ackwards_prd-699366d636330b06)",
+      "status": "ok",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/blow_it_up.rs (/data/cache/targets/chain-f/debug/deps/blow_it_up-b984f684c4b048fe)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/census.rs (/data/cache/targets/chain-f/debug/deps/census-4a1a7010da5022ca)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/config.rs (/data/cache/targets/chain-f/debug/deps/config-86c68d78f727ec3d)",
+      "status": "ok",
+      "passed": 27,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/contests.rs (/data/cache/targets/chain-f/debug/deps/contests-a4cdac6426550abe)",
+      "status": "ok",
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/contract_regressions.rs (/data/cache/targets/chain-f/debug/deps/contract_regressions-020b27d4df0b1a71)",
+      "status": "ok",
+      "passed": 11,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/crosscheck.rs (/data/cache/targets/chain-f/debug/deps/crosscheck-e146cbabe3f54ba3)",
+      "status": "ok",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/debugging.rs (/data/cache/targets/chain-f/debug/deps/debugging-00f3c5557cdc13d9)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/decide.rs (/data/cache/targets/chain-f/debug/deps/decide-b61b1714da4941d7)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/envelopes.rs (/data/cache/targets/chain-f/debug/deps/envelopes-fe5e826f3919278b)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/forecast.rs (/data/cache/targets/chain-f/debug/deps/forecast-3d64b7dd0563ed38)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/forge.rs (/data/cache/targets/chain-f/debug/deps/forge-9b84c5bd56117660)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/foundations_audit.rs (/data/cache/targets/chain-f/debug/deps/foundations_audit-95047209653a5bde)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/grill.rs (/data/cache/targets/chain-f/debug/deps/grill-2c436d93123131ce)",
+      "status": "ok",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/identities.rs (/data/cache/targets/chain-f/debug/deps/identities-cff25b9c86ed8984)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/negative_nancy.rs (/data/cache/targets/chain-f/debug/deps/negative_nancy-c53f6a2d95aa1373)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/negotiate.rs (/data/cache/targets/chain-f/debug/deps/negotiate-e76310970a2a9995)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/probe.rs (/data/cache/targets/chain-f/debug/deps/probe-a18fda7805b245bc)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/rank.rs (/data/cache/targets/chain-f/debug/deps/rank-f4cd775737eb0d01)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/readback.rs (/data/cache/targets/chain-f/debug/deps/readback-03329b0a8e7bbbf9)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/reasoning_budget.rs (/data/cache/targets/chain-f/debug/deps/reasoning_budget-60859560a87ee3cf)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/saved_followups.rs (/data/cache/targets/chain-f/debug/deps/saved_followups-57159d0aab8a5695)",
+      "status": "ok",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/survey.rs (/data/cache/targets/chain-f/debug/deps/survey-a4766c5ef0238204)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/tournament.rs (/data/cache/targets/chain-f/debug/deps/tournament-06fa9613cfb43559)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/trace.rs (/data/cache/targets/chain-f/debug/deps/trace-f92703595cfe31d2)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/tune.rs (/data/cache/targets/chain-f/debug/deps/tune-e36be0b4c0ad2ede)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/verdict.rs (/data/cache/targets/chain-f/debug/deps/verdict-c982a9b4d7ba8e35)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/work.rs (/data/cache/targets/chain-f/debug/deps/work-f95106e279bf007d)",
+      "status": "ok",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running unittests src/lib.rs (/data/cache/targets/chain-f/debug/deps/squad_store-3f4f34957f809f8b)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/alias_cache.rs (/data/cache/targets/chain-f/debug/deps/alias_cache-9a79fd7721fbb2b4)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/attempt_recovery.rs (/data/cache/targets/chain-f/debug/deps/attempt_recovery-fa19ebec5dc2fa6b)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/bass_ackwards_prd.rs (/data/cache/targets/chain-f/debug/deps/bass_ackwards_prd-d3db528afff4f334)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/blow_it_up.rs (/data/cache/targets/chain-f/debug/deps/blow_it_up-5e6c9d19f152b0e6)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/census.rs (/data/cache/targets/chain-f/debug/deps/census-95f0f6a2eb25f53f)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/clear.rs (/data/cache/targets/chain-f/debug/deps/clear-6197bf0cd6bc33ab)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/contest_boundaries.rs (/data/cache/targets/chain-f/debug/deps/contest_boundaries-d5399d3442ec0f72)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/crash_recovery.rs (/data/cache/targets/chain-f/debug/deps/crash_recovery-1173bc457308679f)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/crosscheck.rs (/data/cache/targets/chain-f/debug/deps/crosscheck-cde6a5e8f4a39dfa)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/daily_spend.rs (/data/cache/targets/chain-f/debug/deps/daily_spend-1e87868e8c333f03)",
+      "status": "ok",
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/debugging.rs (/data/cache/targets/chain-f/debug/deps/debugging-02cf9a6444ac4880)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/decide.rs (/data/cache/targets/chain-f/debug/deps/decide-aa4a89c1084f6ce0)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/event_pages.rs (/data/cache/targets/chain-f/debug/deps/event_pages-a9b2e2594e87922d)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/followup_migration.rs (/data/cache/targets/chain-f/debug/deps/followup_migration-744a829ab09a6529)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/forecast.rs (/data/cache/targets/chain-f/debug/deps/forecast-ec8a47a42ae9c5cb)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/forge.rs (/data/cache/targets/chain-f/debug/deps/forge-650a6a63d0aa42f3)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/grill.rs (/data/cache/targets/chain-f/debug/deps/grill-cc9e0a5498492795)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/guided_nancy_migration.rs (/data/cache/targets/chain-f/debug/deps/guided_nancy_migration-0b648df8762296a7)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/m6_failures.rs (/data/cache/targets/chain-f/debug/deps/m6_failures-77708713f71110d4)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/mode_migrations.rs (/data/cache/targets/chain-f/debug/deps/mode_migrations-fa6aa8fc4de07c51)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/negotiate.rs (/data/cache/targets/chain-f/debug/deps/negotiate-709693115d38bf35)",
+      "status": "ok",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/new_mode_visibility.rs (/data/cache/targets/chain-f/debug/deps/new_mode_visibility-95ee04bea0b3826b)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/permissions.rs (/data/cache/targets/chain-f/debug/deps/permissions-aa035b4b0ee31cbc)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/probe.rs (/data/cache/targets/chain-f/debug/deps/probe-21f1787dbf458adf)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/rank.rs (/data/cache/targets/chain-f/debug/deps/rank-94f36accc5b52e90)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/readback.rs (/data/cache/targets/chain-f/debug/deps/readback-f500b654c97b5468)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/readers.rs (/data/cache/targets/chain-f/debug/deps/readers-a3969c9e5258b83d)",
+      "status": "ok",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/schema.rs (/data/cache/targets/chain-f/debug/deps/schema-4b38d3b3cb7e4df2)",
+      "status": "ok",
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/storage_lifecycle.rs (/data/cache/targets/chain-f/debug/deps/storage_lifecycle-7606ae1ac93668b4)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/survey.rs (/data/cache/targets/chain-f/debug/deps/survey-b40d64b40adae5a6)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/tournament_migration.rs (/data/cache/targets/chain-f/debug/deps/tournament_migration-4f5f573be8f30cd8)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/trace.rs (/data/cache/targets/chain-f/debug/deps/trace-168037ee6fa82b00)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/tune.rs (/data/cache/targets/chain-f/debug/deps/tune-8b5bd9fb137c71b0)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/ux_r5_storage.rs (/data/cache/targets/chain-f/debug/deps/ux_r5_storage-991a8e583192655d)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/wal_connection_lifecycle.rs (/data/cache/targets/chain-f/debug/deps/wal_connection_lifecycle-3a28db28369678ac)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running unittests src/lib.rs (/data/cache/targets/chain-f/debug/deps/squad_test_support-44ecff4eb2043ea7)",
+      "status": "ok",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/multiplier.rs (/data/cache/targets/chain-f/debug/deps/multiplier-3e4e5aff5830b776)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running unittests src/lib.rs (/data/cache/targets/chain-f/debug/deps/squad_tui-fc737cd79cebef25)",
+      "status": "ok",
+      "passed": 40,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/accessibility.rs (/data/cache/targets/chain-f/debug/deps/accessibility-69dbec9decfff246)",
+      "status": "ok",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/actions_retry_stop.rs (/data/cache/targets/chain-f/debug/deps/actions_retry_stop-7da48bc456e8c27c)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/actions_shell.rs (/data/cache/targets/chain-f/debug/deps/actions_shell-c1c927cfbed026e1)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/app_shell.rs (/data/cache/targets/chain-f/debug/deps/app_shell-c3d9b324bbe06484)",
+      "status": "ok",
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/banners.rs (/data/cache/targets/chain-f/debug/deps/banners-f237ead08b4cf725)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/bass_ackwards_prd_view.rs (/data/cache/targets/chain-f/debug/deps/bass_ackwards_prd_view-06a498fcd8ad4d52)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/blow_it_up_view.rs (/data/cache/targets/chain-f/debug/deps/blow_it_up_view-b875798787850404)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/budget.rs (/data/cache/targets/chain-f/debug/deps/budget-e8ddf8bb27d201b2)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/census.rs (/data/cache/targets/chain-f/debug/deps/census-fc561252d17fcd0a)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/chain_b.rs (/data/cache/targets/chain-f/debug/deps/chain_b-74eedc34a467540c)",
+      "status": "ok",
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/chain_d.rs (/data/cache/targets/chain-f/debug/deps/chain_d-80a1752dad335454)",
+      "status": "ok",
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/clipboard.rs (/data/cache/targets/chain-f/debug/deps/clipboard-63e844ea8d183536)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/composer_editor.rs (/data/cache/targets/chain-f/debug/deps/composer_editor-bc093d9e8305b132)",
+      "status": "ok",
+      "passed": 18,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/composer_grow.rs (/data/cache/targets/chain-f/debug/deps/composer_grow-45202411d047583c)",
+      "status": "ok",
+      "passed": 11,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/contest_actions.rs (/data/cache/targets/chain-f/debug/deps/contest_actions-9113a8fc324297f3)",
+      "status": "ok",
+      "passed": 14,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/contest_completion_runtime.rs (/data/cache/targets/chain-f/debug/deps/contest_completion_runtime-d96ae05f9c20805e)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/context_recovery.rs (/data/cache/targets/chain-f/debug/deps/context_recovery-727b2ba0d094e516)",
+      "status": "ok",
+      "passed": 15,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/crosscheck.rs (/data/cache/targets/chain-f/debug/deps/crosscheck-d4425e2bba431718)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/dead_end.rs (/data/cache/targets/chain-f/debug/deps/dead_end-1173e02d265e9ca6)",
+      "status": "ok",
+      "passed": 28,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/debugging_view.rs (/data/cache/targets/chain-f/debug/deps/debugging_view-eb2284a3eeb8c6e7)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/decide_view.rs (/data/cache/targets/chain-f/debug/deps/decide_view-56a0bbb49e952f4f)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/dirty_cards.rs (/data/cache/targets/chain-f/debug/deps/dirty_cards-815ce09fb8515621)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/event_loop_shell.rs (/data/cache/targets/chain-f/debug/deps/event_loop_shell-1d4e8785ed96b2bf)",
+      "status": "ok",
+      "passed": 9,
+      "failed": 0,
+      "ignored": 2
+    },
+    {
+      "target": "Running tests/failed_work.rs (/data/cache/targets/chain-f/debug/deps/failed_work-2e8aa8f44eb51657)",
+      "status": "ok",
+      "passed": 22,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/forecast_view.rs (/data/cache/targets/chain-f/debug/deps/forecast_view-dcea285e6f47da2f)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/forge_view.rs (/data/cache/targets/chain-f/debug/deps/forge_view-38a5254c7aeec85d)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/frame_scheduling.rs (/data/cache/targets/chain-f/debug/deps/frame_scheduling-93dbfeb2ee332327)",
+      "status": "ok",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 1
+    },
+    {
+      "target": "Running tests/free_room_wording.rs (/data/cache/targets/chain-f/debug/deps/free_room_wording-bc11388b8c290ac4)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/fx_banner.rs (/data/cache/targets/chain-f/debug/deps/fx_banner-f7d5bf71a104f1f4)",
+      "status": "ok",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/fx_bubble.rs (/data/cache/targets/chain-f/debug/deps/fx_bubble-e919cc47adc77593)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/fx_caps.rs (/data/cache/targets/chain-f/debug/deps/fx_caps-175aa92ca07439d6)",
+      "status": "ok",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/fx_census.rs (/data/cache/targets/chain-f/debug/deps/fx_census-48dc9240ffcef0af)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/fx_chrome.rs (/data/cache/targets/chain-f/debug/deps/fx_chrome-b33e689bde823791)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/fx_command.rs (/data/cache/targets/chain-f/debug/deps/fx_command-2a1510414d779d95)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/fx_crosscheck.rs (/data/cache/targets/chain-f/debug/deps/fx_crosscheck-5060ad0728a690ba)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/fx_debate.rs (/data/cache/targets/chain-f/debug/deps/fx_debate-0e9aec088cae22ad)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/fx_dispatch.rs (/data/cache/targets/chain-f/debug/deps/fx_dispatch-38b8437680de8b2b)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/fx_filter.rs (/data/cache/targets/chain-f/debug/deps/fx_filter-221701f5879981ec)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/fx_governor.rs (/data/cache/targets/chain-f/debug/deps/fx_governor-efcc1283bdf7fd11)",
+      "status": "ok",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/fx_grill.rs (/data/cache/targets/chain-f/debug/deps/fx_grill-42a5a56cbb912039)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/fx_invariants.rs (/data/cache/targets/chain-f/debug/deps/fx_invariants-04cfbbb2f9bc5fa0)",
+      "status": "ok",
+      "passed": 30,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/fx_meter.rs (/data/cache/targets/chain-f/debug/deps/fx_meter-d4685eb69fa6d3d7)",
+      "status": "ok",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/fx_palette.rs (/data/cache/targets/chain-f/debug/deps/fx_palette-b3488a447a495afd)",
+      "status": "ok",
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/fx_particles.rs (/data/cache/targets/chain-f/debug/deps/fx_particles-5405a35109cc20f9)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/fx_pick.rs (/data/cache/targets/chain-f/debug/deps/fx_pick-c532ba99a424ada0)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/fx_probe.rs (/data/cache/targets/chain-f/debug/deps/fx_probe-4f8fe4a1b55ea15d)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/fx_status.rs (/data/cache/targets/chain-f/debug/deps/fx_status-7fd93ad3eb75b131)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/fx_survey.rs (/data/cache/targets/chain-f/debug/deps/fx_survey-64b97722730499dc)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/fx_tournament.rs (/data/cache/targets/chain-f/debug/deps/fx_tournament-95f92713693c7f04)",
+      "status": "ok",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/fx_verdict.rs (/data/cache/targets/chain-f/debug/deps/fx_verdict-35c42cb18e80e163)",
+      "status": "ok",
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/grill_runtime.rs (/data/cache/targets/chain-f/debug/deps/grill_runtime-8602e1afc7b41308)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/guided_menus.rs (/data/cache/targets/chain-f/debug/deps/guided_menus-9402fe0da8e9fa80)",
+      "status": "ok",
+      "passed": 29,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/help_coverage.rs (/data/cache/targets/chain-f/debug/deps/help_coverage-107686af65872b5a)",
+      "status": "ok",
+      "passed": 83,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/input.rs (/data/cache/targets/chain-f/debug/deps/input-02a495868d21263d)",
+      "status": "ok",
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/layout.rs (/data/cache/targets/chain-f/debug/deps/layout-b13302c183f7b6cc)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/legacy_theme_snapshot.rs (/data/cache/targets/chain-f/debug/deps/legacy_theme_snapshot-54f23e0c772474d2)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/m4_expansion.rs (/data/cache/targets/chain-f/debug/deps/m4_expansion-32105675a57fd70b)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/m4_incomplete.rs (/data/cache/targets/chain-f/debug/deps/m4_incomplete-715600391e6197b6)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/m4_paging.rs (/data/cache/targets/chain-f/debug/deps/m4_paging-8151abde590b6a65)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/m4_reply_keys.rs (/data/cache/targets/chain-f/debug/deps/m4_reply_keys-3ec6c9e080f943c0)",
+      "status": "ok",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/m4_search_copy.rs (/data/cache/targets/chain-f/debug/deps/m4_search_copy-1d2e15ce9d16865d)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/m4a_audit.rs (/data/cache/targets/chain-f/debug/deps/m4a_audit-29ec319bd6ba2397)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/m4a_conversation_audit.rs (/data/cache/targets/chain-f/debug/deps/m4a_conversation_audit-82e99dcd7f05f3d8)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/m4b_conversation_audit.rs (/data/cache/targets/chain-f/debug/deps/m4b_conversation_audit-8566f24234892359)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/m4b_debate_audit.rs (/data/cache/targets/chain-f/debug/deps/m4b_debate_audit-2b15faf5d771f147)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/m4b_export_audit.rs (/data/cache/targets/chain-f/debug/deps/m4b_export_audit-358a1e04388ea4ec)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/m4b_fx_input_audit.rs (/data/cache/targets/chain-f/debug/deps/m4b_fx_input_audit-ed66cabb8a571bb5)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/m4b_fx_integration_audit.rs (/data/cache/targets/chain-f/debug/deps/m4b_fx_integration_audit-9ccba9c4396581eb)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/m4b_pty_e2e_audit.rs (/data/cache/targets/chain-f/debug/deps/m4b_pty_e2e_audit-14869408d0233ef9)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 1
+    },
+    {
+      "target": "Running tests/m4b_recovery_audit.rs (/data/cache/targets/chain-f/debug/deps/m4b_recovery_audit-bc5477731a38453e)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/m4b_session_audit.rs (/data/cache/targets/chain-f/debug/deps/m4b_session_audit-c252ac5c643a25b6)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/m4b_tournament_runtime_audit.rs (/data/cache/targets/chain-f/debug/deps/m4b_tournament_runtime_audit-62607f58ddf348c1)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/m6_effects.rs (/data/cache/targets/chain-f/debug/deps/m6_effects-ebe5c81dbb44610d)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/m6_terminal_safety.rs (/data/cache/targets/chain-f/debug/deps/m6_terminal_safety-75ca5411c001277d)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/markdown.rs (/data/cache/targets/chain-f/debug/deps/markdown-2a015ea104c39ab4)",
+      "status": "ok",
+      "passed": 16,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/memory_audit.rs (/data/cache/targets/chain-f/debug/deps/memory_audit-68238912a5d0b907)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 1
+    },
+    {
+      "target": "Running tests/negative_nancy_view.rs (/data/cache/targets/chain-f/debug/deps/negative_nancy_view-694112e2301b0880)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/negotiate_view.rs (/data/cache/targets/chain-f/debug/deps/negotiate_view-ccbd28663db86586)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/no_debug_leaks.rs (/data/cache/targets/chain-f/debug/deps/no_debug_leaks-9313a06676a06873)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/now_what.rs (/data/cache/targets/chain-f/debug/deps/now_what-0eae3326cf20f9fb)",
+      "status": "ok",
+      "passed": 45,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/now_what_workflows.rs (/data/cache/targets/chain-f/debug/deps/now_what_workflows-f93de77211502550)",
+      "status": "ok",
+      "passed": 14,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/palette.rs (/data/cache/targets/chain-f/debug/deps/palette-8395f3c7e92f24d8)",
+      "status": "ok",
+      "passed": 22,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/palette_safety.rs (/data/cache/targets/chain-f/debug/deps/palette_safety-fac9ec0b6ea736d9)",
+      "status": "ok",
+      "passed": 15,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/participants.rs (/data/cache/targets/chain-f/debug/deps/participants-c453a83829c373a3)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/peer_display.rs (/data/cache/targets/chain-f/debug/deps/peer_display-db72392c41ce83b8)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/pick_live_roster.rs (/data/cache/targets/chain-f/debug/deps/pick_live_roster-c89bd21fa3ef32bd)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/plan_chains.rs (/data/cache/targets/chain-f/debug/deps/plan_chains-e0a4cd7ea2fc218d)",
+      "status": "ok",
+      "passed": 13,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/polish_d.rs (/data/cache/targets/chain-f/debug/deps/polish_d-67a17d8b1eff1079)",
+      "status": "ok",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/polish_e.rs (/data/cache/targets/chain-f/debug/deps/polish_e-724068aa0243c9a8)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/polish_f.rs (/data/cache/targets/chain-f/debug/deps/polish_f-d58e1ad9069df52c)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/polish_g.rs (/data/cache/targets/chain-f/debug/deps/polish_g-deaa6a186cfdb630)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/preflight.rs (/data/cache/targets/chain-f/debug/deps/preflight-df7d8baa766c8ade)",
+      "status": "ok",
+      "passed": 13,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/probe.rs (/data/cache/targets/chain-f/debug/deps/probe-823ee3e8b61ad3e7)",
+      "status": "ok",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/proven_models.rs (/data/cache/targets/chain-f/debug/deps/proven_models-50e12dd0f06127f7)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/rank_view.rs (/data/cache/targets/chain-f/debug/deps/rank_view-d8d5266e8157240e)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/readback_view.rs (/data/cache/targets/chain-f/debug/deps/readback_view-5c44f0198c2939bd)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/render_budget.rs (/data/cache/targets/chain-f/debug/deps/render_budget-dceb659f697f81d4)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/render_path.rs (/data/cache/targets/chain-f/debug/deps/render_path-f488631ff2e819d2)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/room_adapter.rs (/data/cache/targets/chain-f/debug/deps/room_adapter-af7b65bcfa8468f5)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/room_ux.rs (/data/cache/targets/chain-f/debug/deps/room_ux-697635adc4124fbe)",
+      "status": "ok",
+      "passed": 22,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/round6_status.rs (/data/cache/targets/chain-f/debug/deps/round6_status-27f456eaee592216)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/save.rs (/data/cache/targets/chain-f/debug/deps/save-cee6ceb3278766e5)",
+      "status": "ok",
+      "passed": 19,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/screens.rs (/data/cache/targets/chain-f/debug/deps/screens-44323eb1076443ec)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/search.rs (/data/cache/targets/chain-f/debug/deps/search-cdfd274357269458)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/selection.rs (/data/cache/targets/chain-f/debug/deps/selection-a013f72f06508bc3)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/session_shell.rs (/data/cache/targets/chain-f/debug/deps/session_shell-126cc48e0fa68fd8)",
+      "status": "ok",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/shutdown_signal.rs (/data/cache/targets/chain-f/debug/deps/shutdown_signal-54fc1d7631994e6d)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 1
+    },
+    {
+      "target": "Running tests/snapshots.rs (/data/cache/targets/chain-f/debug/deps/snapshots-2aac3ac52d3d0533)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/startup_cleanup.rs (/data/cache/targets/chain-f/debug/deps/startup_cleanup-6b307583de6db3db)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/survey.rs (/data/cache/targets/chain-f/debug/deps/survey-9854f483806420ef)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/terminal.rs (/data/cache/targets/chain-f/debug/deps/terminal-218bbe8cfaf465b7)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/terminal_states.rs (/data/cache/targets/chain-f/debug/deps/terminal_states-82050f23b5aab652)",
+      "status": "ok",
+      "passed": 30,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/text_cell_columns.rs (/data/cache/targets/chain-f/debug/deps/text_cell_columns-33ed6283dccf95e6)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/text_menu_handoff.rs (/data/cache/targets/chain-f/debug/deps/text_menu_handoff-63f20373dc9a0a86)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/text_safety.rs (/data/cache/targets/chain-f/debug/deps/text_safety-5f4e48ec5a23795f)",
+      "status": "ok",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/text_surfaces.rs (/data/cache/targets/chain-f/debug/deps/text_surfaces-cc27fd6de5ac8b77)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/theme_detection.rs (/data/cache/targets/chain-f/debug/deps/theme_detection-aab44b02ee72c576)",
+      "status": "ok",
+      "passed": 14,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/theme_render.rs (/data/cache/targets/chain-f/debug/deps/theme_render-bec35360fcfdc9a6)",
+      "status": "ok",
+      "passed": 11,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/tournament.rs (/data/cache/targets/chain-f/debug/deps/tournament-f1a84fbfd514aa08)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/trace_view.rs (/data/cache/targets/chain-f/debug/deps/trace_view-87aca519a07df3f5)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/transcript.rs (/data/cache/targets/chain-f/debug/deps/transcript-6db14152bbd98bdf)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/tune_view.rs (/data/cache/targets/chain-f/debug/deps/tune_view-fff9677bf1ea8a44)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/typeahead.rs (/data/cache/targets/chain-f/debug/deps/typeahead-1f59da5e68967df2)",
+      "status": "ok",
+      "passed": 22,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/ui_composed.rs (/data/cache/targets/chain-f/debug/deps/ui_composed-11564ee0a2a99a05)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/untrusted_render_paths.rs (/data/cache/targets/chain-f/debug/deps/untrusted_render_paths-87127264233ab8b7)",
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/ux_c_layout.rs (/data/cache/targets/chain-f/debug/deps/ux_c_layout-0429088412ead12d)",
+      "status": "ok",
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/ux_r4_help.rs (/data/cache/targets/chain-f/debug/deps/ux_r4_help-03d33fc36c90f837)",
+      "status": "ok",
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/ux_r4_interactions.rs (/data/cache/targets/chain-f/debug/deps/ux_r4_interactions-8958b514b054b95e)",
+      "status": "ok",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/ux_r4_modes.rs (/data/cache/targets/chain-f/debug/deps/ux_r4_modes-6e4ed3231f54fcf3)",
+      "status": "ok",
+      "passed": 36,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/ux_r4_outcomes.rs (/data/cache/targets/chain-f/debug/deps/ux_r4_outcomes-3819107348f4092b)",
+      "status": "ok",
+      "passed": 19,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/ux_r4_speed.rs (/data/cache/targets/chain-f/debug/deps/ux_r4_speed-c617cf932cd5b76f)",
+      "status": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 4
+    },
+    {
+      "target": "Running tests/ux_r4_terminal.rs (/data/cache/targets/chain-f/debug/deps/ux_r4_terminal-0408c8d55213eb21)",
+      "status": "ok",
+      "passed": 35,
+      "failed": 0,
+      "ignored": 4
+    },
+    {
+      "target": "Running tests/ux_r5_findings.rs (/data/cache/targets/chain-f/debug/deps/ux_r5_findings-a8423d637693319c)",
+      "status": "ok",
+      "passed": 13,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/ux_r5_polish.rs (/data/cache/targets/chain-f/debug/deps/ux_r5_polish-3e9f18f4f58eeac4)",
+      "status": "ok",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/validation_shell.rs (/data/cache/targets/chain-f/debug/deps/validation_shell-7cd81e292670e063)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/widget_banner.rs (/data/cache/targets/chain-f/debug/deps/widget_banner-c10ccbd72093e2ee)",
+      "status": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/widget_case.rs (/data/cache/targets/chain-f/debug/deps/widget_case-04b38ec2e539977d)",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/widget_debate.rs (/data/cache/targets/chain-f/debug/deps/widget_debate-6d5c5f77c8698fd6)",
+      "status": "ok",
+      "passed": 11,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/widget_grill.rs (/data/cache/targets/chain-f/debug/deps/widget_grill-e8983e767ee82925)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/widget_pick.rs (/data/cache/targets/chain-f/debug/deps/widget_pick-3441c85122baa078)",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/widget_tournament.rs (/data/cache/targets/chain-f/debug/deps/widget_tournament-38f22a6e61095ade)",
+      "status": "ok",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Running tests/widget_verdict.rs (/data/cache/targets/chain-f/debug/deps/widget_verdict-ec03caa9a4bfb1ed)",
+      "status": "ok",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Doc-tests squad_agents",
+      "status": "ok",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Doc-tests squad_cli",
+      "status": "ok",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Doc-tests squad_core",
+      "status": "ok",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Doc-tests squad_protocol",
+      "status": "ok",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Doc-tests squad_store",
+      "status": "ok",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Doc-tests squad_test_support",
+      "status": "ok",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "Doc-tests squad_tui",
+      "status": "ok",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0
+    }
+  ]
+}
