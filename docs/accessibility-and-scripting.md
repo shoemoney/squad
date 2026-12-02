@@ -26,7 +26,9 @@ remain in the transcript. PTY tests exercise real bytes under `NO_COLOR`,
 ## Script input and output
 
 Human text is the default and has no ANSI colour in redirected output. Treat
-human prose as display text; use `--json` for stable field names. Global flags
+human prose as display text; use `--json` for stable field names. An `ack` confirms
+durable input, not successful generation or budget admission: consume the stream
+and exit status. Deferred budget checks can fail inside `work.state` after an ack. Global flags
 may appear before or after a command. `--quiet` suppresses human command output
 and progress; JSON results and failures remain available. Errors still explain
 why a request failed. `send --no-wait` durably commits without dispatching work;
@@ -98,6 +100,9 @@ bare array.
 | 5 | Provider/unavailable failure without useful results. |
 | 6 | Daily budget refusal or unknown cost preventing admission. |
 | 130 | SIGINT cancelled the one-shot command. |
+
+For `send`, a completed reply/result plus a failure exits 1. With no completed
+result, budget refusal exits 6 and other member failures exit 5.
 
 SIGINT is handled during model startup as well as generation and shuts down the
 room before exiting. Real-binary fixture tests verify exit 130, reacquisition of `main.lock`, and no work left `running`. Partial

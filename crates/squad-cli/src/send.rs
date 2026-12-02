@@ -385,6 +385,7 @@ async fn execute<R: RoomApi>(
     let mut seen = BTreeSet::new();
     let mut rounds = std::collections::BTreeMap::<ContestId, u32>::new();
     let mut reported_failure = false;
+    let mut failure = None::<ErrorPayload>;
     let mut produced_result = false;
     loop {
         let state = room.state().await;
@@ -397,6 +398,20 @@ async fn execute<R: RoomApi>(
         for event in events {
             if R::relevant(&state, request_id, &event) && seen.insert(event.base.id) {
                 reported_failure |= matches!(event.content, EnvelopePayload::Error(_));
+                let event_error = match &event.content {
+                    EnvelopePayload::Error(error) => Some(error),
+                    EnvelopePayload::WorkState(work) => work.error.as_ref(),
+                    _ => None,
+                };
+                if let Some(error) = event_error
+                    && (failure.is_none()
+                        || matches!(
+                            error.code,
+                            ErrorCode::DAILY_MAX_REACHED | ErrorCode::COST_UNKNOWN
+                        ))
+                {
+                    failure = Some(error.clone());
+                }
                 produced_result |= matches!(
                     event.content,
                     EnvelopePayload::MessageFinal(_)
@@ -464,18 +479,28 @@ async fn execute<R: RoomApi>(
                     .map_err(io_error)?;
                 }
             }
-            if output.json && progress == Progress::Failed && !reported_failure {
-                output
-                    .error(
-                        Some(request_id),
+            if progress == Progress::Failed && !reported_failure {
+                let (code, message) = failure.as_ref().map_or(
+                    (
                         ErrorCode::PROVIDER_ERROR,
                         "One or more members failed; inspect the committed events for details.",
-                        false,
-                    )
+                    ),
+                    |error| (error.code, error.text.as_str()),
+                );
+                output
+                    .error(Some(request_id), code, message, false)
                     .map_err(io_error)?;
             }
             return Ok(if progress == Progress::Failed {
-                if produced_result { 1 } else { 5 }
+                if produced_result {
+                    1
+                } else {
+                    match failure.as_ref().map(|error| error.code) {
+                        Some(ErrorCode::DAILY_MAX_REACHED | ErrorCode::COST_UNKNOWN) => 6,
+                        Some(ErrorCode::WORK_CANCELLED) => 130,
+                        _ => 5,
+                    }
+                }
             } else if progress == Progress::AwaitingHuman {
                 1
             } else {

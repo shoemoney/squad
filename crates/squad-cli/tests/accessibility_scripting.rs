@@ -315,9 +315,19 @@ async fn real_budget_refusal_exits_6_without_dispatching() {
         String::from_utf8_lossy(&out.stdout),
         String::from_utf8_lossy(&out.stderr)
     );
-    let record: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
-    assert_eq!(record["schemaVersion"], 1);
-    assert_eq!(record["error"]["code"], "DAILY_MAX_REACHED");
+    let records: Vec<serde_json::Value> = String::from_utf8(out.stdout)
+        .unwrap()
+        .lines()
+        .map(|line| serde_json::from_str(line).unwrap())
+        .collect();
+    assert_eq!(records[0]["type"], "ack");
+    assert!(records.iter().all(|record| record["schemaVersion"] == 1));
+    assert!(
+        records
+            .iter()
+            .any(|record| record["type"] == "error"
+                && record["error"]["code"] == "DAILY_MAX_REACHED")
+    );
     assert!(server.chat_bodies().is_empty());
 }
 
@@ -333,7 +343,11 @@ async fn quiet_provider_failure_keeps_diagnostics_and_exits_5() {
         .unwrap();
     assert_eq!(out.status.code(), Some(5));
     assert!(out.stdout.is_empty());
-    assert!(String::from_utf8_lossy(&out.stderr).contains("error"));
+    assert!(
+        String::from_utf8_lossy(&out.stderr).contains("401"),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
 }
 
 #[cfg(unix)]

@@ -114,10 +114,25 @@ async fn wait(room: &RoomHandle, id: EventId) -> Result<crate::adapter::State, R
         match RoomHandle::progress(&state, id) {
             Progress::Succeeded => return Ok(state),
             Progress::Failed => {
-                return Err(failure(
-                    ErrorCode::PROVIDER_ERROR,
-                    "Planning step failed; saved events remain available with squad export room",
-                ));
+                let error = state
+                    .events
+                    .iter()
+                    .rev()
+                    .filter(|event| RoomHandle::relevant(&state, id, event))
+                    .find_map(|event| match &event.content {
+                        EnvelopePayload::Error(error) => Some(error),
+                        EnvelopePayload::WorkState(work) => work.error.as_ref(),
+                        _ => None,
+                    });
+                let code = match error.map(|error| error.code) {
+                    Some(
+                        code @ (ErrorCode::DAILY_MAX_REACHED
+                        | ErrorCode::COST_UNKNOWN
+                        | ErrorCode::WORK_CANCELLED),
+                    ) => code,
+                    _ => ErrorCode::PROVIDER_ERROR,
+                };
+                return Err(failure(code, error.map_or("Planning step failed; saved events remain available with squad export room", |error| error.text.as_str())));
             }
             Progress::AwaitingHuman => {
                 return Err(failure(
