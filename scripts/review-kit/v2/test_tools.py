@@ -45,6 +45,24 @@ class Tools(unittest.TestCase):
         self.assertEqual(validate([{"kind":"collector-ready"},{"address":"127.0.0.1","port":123}],{("127.0.0.1",123)}),[("127.0.0.1",123)])
     def test_inventory_visible_footer_only(self):
         self.assertEqual(visible_controls("Tab index · g globals · Esc close"),[{"key":"Tab"},{"key":"g"},{"key":"Escape"}])
-    def test_matrix_does_not_claim_execution(self):
-        rows=json.loads((Path(__file__).parent/"scenarios.json").read_text()); self.assertEqual(len(rows),10); self.assertFalse(any(r["implemented"] for r in rows.values()))
+    def test_missing_fixture_is_reported_as_failure(self):
+        from journeys import Suite
+        with tempfile.TemporaryDirectory() as d:
+            suite=Suite(Path(__file__),Path(d)/"run")
+            suite.execute("missing-fixture",(80,24),"happy",lambda run:None)
+            self.assertEqual(suite.rows[0]["result"],"kit-error")
+            self.assertEqual(json.loads((suite.out/"summary.json").read_text())["kit_errors"],1)
+    def test_raster_is_explicitly_labelled(self):
+        from harness import raster
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as d:
+            path=Path(d)/"frame.png";raster("hello",path,80,24)
+            with Image.open(path) as im:
+                self.assertEqual(im.size,(720,480))
+                self.assertIsNotNone(im.crop((0,0,720,24)).getbbox())
+    def test_every_matrix_entry_has_an_executable(self):
+        rows=json.loads((Path(__file__).parent/"scenarios.json").read_text()); self.assertEqual(len(rows),10); self.assertTrue(all(r["implemented"] for r in rows.values()))
+        from journeys import SCENARIOS
+        self.assertTrue(set(rows).issubset(SCENARIOS))
+        self.assertTrue(all(callable(SCENARIOS[name][1]) for name in rows))
 if __name__=="__main__": unittest.main()

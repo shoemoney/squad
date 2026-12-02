@@ -1,5 +1,5 @@
 """Owned offline processes, structural waits, explicit rasterized captures."""
-import contextlib, hashlib, json, os, re, shlex, signal, sqlite3, subprocess as sp, sys, time
+import contextlib, hashlib, http.client, http.server, json, os, re, shlex, signal, sqlite3, subprocess as sp, sys, threading, time
 from pathlib import Path
 import pyte
 from PIL import Image, ImageDraw, ImageFont
@@ -12,9 +12,12 @@ class Fixture:
         self.binary,self.root,self.members=Path(binary),root,members
         self.port=0; self.start(scenario)
     def start(self,scenario):
+        if not self.binary.is_file(): raise FileNotFoundError("Missing fixture executable: "+str(self.binary))
         self.scenario=scenario
+        self.proxy=None
+        backend_scenario='happy' if scenario=='auth-401' else scenario
         self.log=open(self.root/"fixture-exports.private","w+")
-        self.proc=sp.Popen([str(self.binary),"--scenario",scenario,"--members",str(self.members),"--delay-ms","50","--port",str(self.port)],stdout=self.log,stderr=sp.DEVNULL,env={"PATH":os.environ["PATH"]})
+        self.proc=sp.Popen([str(self.binary),"--scenario",backend_scenario,"--members",str(self.members),"--delay-ms","50","--port",str(self.port)],stdout=self.log,stderr=sp.DEVNULL,env={"PATH":os.environ["PATH"]})
         end=time.monotonic()+10
         while time.monotonic()<end:
             self.log.seek(0); text=self.log.read()
@@ -23,13 +26,39 @@ class Fixture:
                 for line in text.splitlines():
                     if line.startswith("export "):
                         key,value=line[7:].split("=",1); self.env[key]=shlex.split(value)[0]
+                if scenario=='auth-401': self.credential_gate()
                 return
             if self.proc.poll() is not None: raise RuntimeError("Fixture exited: "+scenario)
             time.sleep(.02)
         raise TimeoutError("Fixture startup: "+scenario)
+    def credential_gate(self):
+        owner=self; backend=self.port; self.credential_statuses=[]
+        class Gate(http.server.BaseHTTPRequestHandler):
+            def log_message(self,*args): pass
+            def do_GET(self): self.reply()
+            def do_POST(self): self.reply()
+            def reply(self):
+                body=self.rfile.read(int(self.headers.get('Content-Length',0)))
+                protected=self.path.endswith('/chat/completions') or self.path.endswith('/key')
+                accepted=self.headers.get('Authorization')=='Bearer repaired-fixture-credential'
+                if protected and not accepted:
+                    status=401; content='application/json'; data=b'{"error":{"code":401,"message":"Synthetic credential rejected"}}'
+                else:
+                    connection=http.client.HTTPConnection('127.0.0.1',backend,timeout=20)
+                    connection.request(self.command,self.path,body,{'Content-Type':'application/json'})
+                    response=connection.getresponse();status=response.status;content=response.getheader('Content-Type');data=response.read();connection.close()
+                if protected: owner.credential_statuses.append(status)
+                try:
+                    self.send_response(status);self.send_header('Content-Type',content);self.send_header('Content-Length',str(len(data)));self.end_headers();self.wfile.write(data)
+                except (BrokenPipeError,ConnectionResetError): pass
+        self.proxy=http.server.ThreadingHTTPServer(('127.0.0.1',0),Gate); self.proxy.daemon_threads=True
+        self.proxy_thread=threading.Thread(target=self.proxy.serve_forever,daemon=True);self.proxy_thread.start()
+        self.env['OPENROUTER_BASE_URL']=f'http://127.0.0.1:{self.proxy.server_port}/api/v1/'
     def restart(self,scenario):
         self.close(); self.start(scenario)
     def close(self):
+        if self.proxy is not None:
+            self.proxy.shutdown();self.proxy.server_close();self.proxy_thread.join();self.proxy=None
         if self.proc.poll() is None: self.proc.terminate()
         self.proc.wait(timeout=5); self.log.close()
 
@@ -64,6 +93,9 @@ class Run:
         self.tm("set-option","-g","status","off"); self.tm("set-option","-g","remain-on-exit","on")
     def tm(self,*args): return sp.check_output(["tmux","-L",self.socket,*args],text=True,stderr=sp.DEVNULL)
     def launch(self,resume=False,extra_args=()):
+        for name in ('exit-code','stty-after'):
+            (self.out/name).unlink(missing_ok=True)
+        state_path=self.out/'states.jsonl'; mark=state_path.stat().st_size if state_path.exists() else 0
         command=['env','-i',*[f'{k}={v}' for k,v in self.env.items()],str(self.binary),'--env-file',str(self.home/'review.settings') if self.setup else '/dev/null','--data-dir',str(self.state_dir/'data'),*extra_args]
         if not self.setup: command.append('--no-ping')
         if resume: command.append('-r')
@@ -72,7 +104,7 @@ class Run:
         wrapper.chmod(0o700)
         self.tm('respawn-pane','-k','-t','review','-c',str(self.results),str(wrapper))
         self.segments.attach('review',HERE.parent/'record.py',sys.executable)
-        self.wait(lambda s:bool(s),15)
+        self.wait(lambda s:bool(s) and state_path.exists() and state_path.stat().st_size>mark,15)
     def state(self):
         path=self.out/'states.jsonl'
         if not path.exists(): return {}
@@ -112,8 +144,9 @@ class Run:
         end=time.monotonic()+35
         while time.monotonic()<end:
             state=self.state()
-            if state.get('id') in ('decision.ready','failure.ready'): self.shot('decision'); return state
-            if state.get('id') in ('decision.admission','cost.confirmation'): self.send('Enter',label='admit')
+            if state.get('id') in ('decision.ready','failure.ready') and not state.get('saving'): self.shot('decision'); return state
+            if state.get('id')=='decision.admission': self.send('Enter',label='admit')
+            elif state.get('id')=='cost.confirmation': self.send('y',label='authorize-preflight')
             time.sleep(.03)
         raise TimeoutError('Contest did not reach structural decision: '+json.dumps(self.state()))
     def quit(self):

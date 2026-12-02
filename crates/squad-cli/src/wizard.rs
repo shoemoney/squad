@@ -226,7 +226,7 @@ async fn confirm_quit_setup(
     menu.hint = "↑/↓ choose · Enter selects · Esc / n continue · q Quit setup".into();
     loop {
         #[cfg(feature = "review-state")]
-        squad_tui::review_state::setup("setup.quit", 0, false, false);
+        squad_tui::review_state::setup("setup.quit", menu.selected, false, false);
         let theme = setup_theme(guard.capabilities().background);
         terminal
             .draw(|f| menu.render(f.area(), f.buffer_mut(), &theme, false))

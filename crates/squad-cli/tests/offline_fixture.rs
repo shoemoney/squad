@@ -235,7 +235,12 @@ mode!(
 
 #[test]
 fn list_names_every_scenario() {
-    assert_eq!(offline::SCENARIOS.len(), 47);
+    let unique: std::collections::BTreeSet<_> = offline::SCENARIOS.iter().collect();
+    assert_eq!(
+        unique.len(),
+        offline::SCENARIOS.len(),
+        "fixture names must be unique"
+    );
     for name in [
         "chaos-chain",
         "nancy-all-format",

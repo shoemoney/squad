@@ -1,5 +1,5 @@
 """Executable offline review suite. No screen-prose waits or silent skips."""
-import contextlib, json, os, signal, sqlite3, subprocess as sp, sys, time, traceback
+import contextlib, hashlib, json, os, signal, sqlite3, subprocess as sp, sys, time, traceback
 from pathlib import Path
 from harness import Run
 from core import acknowledge
@@ -29,11 +29,19 @@ def setup_ready(r,bad=False,paid=False,all_fail=False):
         if r.state().get('problem'):
             r.send('a',label='change-key'); r.wait('setup.key'); r.send('Enter',label='validate-retained-key')
         r.wait(lambda s:s.get('id')=='setup.picker' and not s.get('problem'),35)
+    if paid:
+        with sqlite3.connect(r.state_dir/'data/model-ping.db') as db:
+            checked=[row[0] for row in db.execute('SELECT model FROM model_ping')]
+        paid_checked=[model for model in checked if not model.endswith(':free') and model!='openrouter/free']
+        require(bool(paid_checked),'Paid approval did not establish any paid model reachability')
+        (r.out/'paid-scan-proof.json').write_text(json.dumps(dict(paid_models_checked=paid_checked,total_checked=len(checked),explicit_approval=True),indent=2))
     r.send('Enter',label='save-roster'); r.wait('wizard.start',35); r.shot('ready-room')
 
 def no_judge(r):
+    r.env={k:v for k,v in r.env.items() if not k.startswith('SQUAD_MODEL_')}
+    r.env.update(SQUAD_MODEL_MEMBER0='fixture/member0',SQUAD_MODEL_MEMBER1='fixture/member1',SQUAD_JUDGE_FALLBACKS='')
     ready(r); r.send('c',label='chat'); r.command('@member0 @member1 $debate Compare bounded queues @judge')
-    s=r.wait('failure.ready'); require(s.get('error'),'No-judge input did not produce a recoverable refusal'); r.shot('no-judge-recovery')
+    s=r.wait(lambda s:s.get('id') in ('failure.ready','decision.ready')); require(s.get('error') or s.get('outcome')=='Failed','No-judge input did not produce a recoverable refusal'); r.shot('no-judge-recovery')
 
 def one_member(r):
     ready(r); r.send('c',label='chat'); r.command('@all $debate Compare bounded queues @judge')
@@ -57,8 +65,18 @@ def save_repair(r):
 
 def credential_repair(r):
     ready(r); s=r.contest(); require(s.get('error') or s.get('outcome')=='Failed','401 fixture was not exposed')
-    r.fixture.restart('happy'); r.send('r',label='retry-after-credential-repair'); s=r.settled()
-    require(s.get('outcome') in ('Complete','Complete with open items','Complete · unjudged'),'Credential repair retry did not succeed')
+    r.send('c',label='credential-repair-instructions'); r.shot('repair-path')
+    r.quit(); r.env['OPENROUTER_API_KEY']='repaired-fixture-credential'
+    r.launch(resume=True); r.wait(lambda s:s.get('id') in ('decision.ready','room.ready','wizard.start'))
+    # Resume keeps the failed result. Follow its explicit route back to the draft,
+    # then resubmit under the repaired credential instead of bypassing a disabled retry.
+    r.send('Escape',label='return-to-draft')
+    if r.state().get('id')=='wizard.start': r.send('c',label='chat')
+    r.command('@all $tournament Design a synthetic bounded queue'); s=r.settled()
+    require(s.get('outcome') in ('Complete','Complete with open items','Complete · unjudged'),'Credential repair resubmission did not succeed')
+    statuses=r.fixture.credential_statuses
+    require(401 in statuses and 200 in statuses,'Credential gate did not observe rejection and acceptance')
+    (r.out/'credential-proof.json').write_text(json.dumps({'completion_statuses':statuses,'same_endpoint':True,'credential_rotated':True},indent=2))
 
 def cost_confirmation(r):
     ready(r); r.send('c',label='chat'); r.command('@all $tournament Design a synthetic bounded queue')
@@ -86,7 +104,24 @@ def chaos(r):
         else: raise TimeoutError('Chaos step did not settle')
     require(s.get('id')=='reader.ready','Enter-only chaos chain did not reach the PRD reader')
     require(any(p.stat().st_size for p in r.results.glob('*prd*.md')),'Chaos chain did not save a PRD')
-    (r.out/'chain-trail.json').write_text(json.dumps(trail,indent=2)); r.send('Enter',label='default-leave-reader')
+    (r.out/'chain-trail.json').write_text(json.dumps(trail,indent=2))
+    databases=list((r.state_dir/'data').glob('sessions/*/squad.db')); assert len(databases)==1
+    groups={}
+    with sqlite3.connect(databases[0]) as db:
+        for (raw,) in db.execute("SELECT payload FROM events WHERE kind='work.state' ORDER BY seq"):
+            work=json.loads(raw)
+            if work.get('status')=='failed': groups.setdefault(work.get('contestId','patch-reply'),set()).add(work['target'])
+    def matching(rows,used=()):
+        if not rows: return list(used)
+        for nick in sorted(rows[0]-set(used)):
+            if result:=matching(rows[1:],(*used,nick)): return result
+        return None
+    distinct=matching(list(groups.values()))
+    require(len(groups)>=5 and distinct is not None,'Chaos fixture did not establish distinct failing models across five chain steps')
+    dispatch=[json.loads(line) for line in (r.out/'events.jsonl').read_text().splitlines() if json.loads(line)['kind']=='dispatch']
+    require(all(row.get('key') in (None,'Enter') for row in dispatch),'Chaos chain used a shortcut other than Enter')
+    (r.out/'chaos-proof.json').write_text(json.dumps(dict(failing_targets_by_step=[sorted(v) for v in groups.values()],distinct_assignment=distinct,enter_only=True),indent=2))
+    r.send('Enter',label='default-leave-reader')
 
 def lifecycle(r,kind):
     if kind=='error-after-init':
@@ -155,7 +190,13 @@ def matrix_case(r,kind,key):
     prepare(r,kind); before=r.shot('before-key'); after=r.send(key,label='after-key')
     exited=(r.out/'exit-code').exists()
     row=dict(kind=kind,key=key,before=before,after=after,exited=exited)
-    (r.out/'key-result.json').write_text(json.dumps(row,indent=2)); return row
+    (r.out/'key-result.json').write_text(json.dumps(row,indent=2))
+    if key=='F1':
+        opened=after.get('help_open') if kind.startswith('setup-') else after.get('help') is not None
+        require(not opened if kind=='help' else opened,'F1 did not '+('close' if kind=='help' else 'open')+' help in '+kind)
+    if kind=='help' and key in ('q','Escape','?'):
+        require(after.get('help') is None,'Help close binding did not close help: '+key)
+    return row
 
 SCENARIOS={
  'no-judge':('happy',no_judge,{'SQUAD_JUDGE_MODEL':'fixture/member0'}),
@@ -177,6 +218,8 @@ class Suite:
     def __init__(self,binary,out):
         self.binary=binary; self.out=Path(out); self.out.mkdir(parents=True,exist_ok=False)
         self.rows=[]; self.keys=[]; self.started=time.monotonic()
+        manifest=dict(binary_sha256=hashlib.sha256(Path(binary).read_bytes()).hexdigest(),source_commit=sp.check_output(['git','rev-parse','HEAD'],cwd=Path(__file__).resolve().parents[3],text=True).strip(),capture_backend='rasterised real PTY',font='Menlo 14; 9x19 cells; labelled image header',native_capture='unavailable: Screen Recording denied on wick',started_utc=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()))
+        (self.out/'manifest.json').write_text(json.dumps(manifest,indent=2))
     def execute(self,name,size,scenario,fn,extra=None,setup=False,members=4):
         folder=self.out/(f'{size[0]}x{size[1]}')/name; r=None; row=dict(journey=name,size=list(size),path=str(folder.relative_to(self.out)))
         try:
@@ -185,18 +228,23 @@ class Suite:
             if name=='one-member':
                 r.env={k:v for k,v in r.env.items() if not k.startswith('SQUAD_MODEL_')}; r.env['SQUAD_MODEL_MEMBER0']='fixture/member0'
             result=fn(r)
-            if name.startswith('key-'): self.keys.append(dict(size=list(size),**result))
+            if name.startswith('key-'): self.keys.append(dict(size=list(size),case_path=row['path'],**result))
             row['result']='pass'
         except AppDefect as error: row.update(result='app-defect',error=str(error))
         except Exception as error: row.update(result='kit-error',error=str(error)); folder.mkdir(parents=True,exist_ok=True); (folder/'traceback.txt').write_text(traceback.format_exc())
         finally:
             if r:
                 with contextlib.suppress(Exception): r.shot('final')
-                r.close()
+                try: r.close()
+                except Exception as error: row.update(result='kit-error',error='Cleanup failed: '+str(error))
+            if name.startswith('key-') and not any(k.get('case_path')==row['path'] for k in self.keys):
+                result_file=folder/'key-result.json'
+                if result_file.exists(): self.keys.append(dict(size=list(size),case_path=row['path'],**json.loads(result_file.read_text())))
         self.rows.append(row); self.index()
         print(json.dumps(row),flush=True)
     def index(self):
         (self.out/'results.json').write_text(json.dumps(self.rows,indent=2))
+        (self.out/'summary.json').write_text(json.dumps(dict(elapsed_seconds=time.monotonic()-self.started,journeys=len(self.rows),passed=sum(r['result']=='pass' for r in self.rows),app_defects=sum(r['result']=='app-defect' for r in self.rows),kit_errors=sum(r['result']=='kit-error' for r in self.rows)),indent=2))
         (self.out/'key-matrix.json').write_text(json.dumps(self.keys,indent=2))
         lines=['# Offline review kit run','', '**Capture backend: RASTERISED real PTY; no native screenshots.**','', '## App defects for fixers','']
         lines += [f"- {r['journey']} ({r['size']}): {r['error']}" for r in self.rows if r['result']=='app-defect'] or ['None established by completed assertions.']

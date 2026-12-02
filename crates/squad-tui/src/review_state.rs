@@ -9,7 +9,9 @@ use std::{
 };
 
 pub fn surface(app: &App) -> &'static str {
-    if app.help.is_some() {
+    if app.quit_confirmation {
+        "quit-confirmation"
+    } else if app.help.is_some() {
         "help"
     } else if app.palette.is_some() {
         "palette"
@@ -33,7 +35,7 @@ pub fn surface(app: &App) -> &'static str {
 }
 
 pub fn snapshot(app: &App) -> Value {
-    let (id, mode) = match &app.guided.screen {
+    let (mut id, mode) = match &app.guided.screen {
         Some(Screen::Start) => ("wizard.start", None),
         Some(Screen::Modes(_)) => ("wizard.modes", None),
         Some(Screen::Input(_, mode)) => ("wizard.input", Some(mode.as_str())),
@@ -47,9 +49,13 @@ pub fn snapshot(app: &App) -> Value {
         None if app.session.last_error.is_some() => ("failure.ready", None),
         None => ("room.ready", None),
     };
+    if app.quit_confirmation {
+        id = "quit.confirmation";
+    }
     let help = app.help.as_ref().map(|h| {
         json!({
-            "topic": crate::help::topic(h.context).id, "index": h.index_open,
+            "topic": crate::help::topic(h.display_context()).id,
+            "origin": crate::help::topic(h.opened_from()).id, "index": h.index_open,
             "filtering": h.filtering, "globals": h.globals,
             "selected": h.selected, "scroll": h.scroll,
             "filter_length": h.filter.chars().count()
@@ -115,7 +121,7 @@ fn publish(state: Value, input_origin: Option<&'static str>) {
         return;
     }
     channel.previous = state.clone();
-    let record = json!({"elapsed_ns":channel.clock.elapsed().as_nanos(),
+    let record = json!({"process_id":std::process::id(),"elapsed_ns":channel.clock.elapsed().as_nanos(),
         "state":state,"input_origin":input_origin});
     let _ = writeln!(channel.file, "{record}");
 }
