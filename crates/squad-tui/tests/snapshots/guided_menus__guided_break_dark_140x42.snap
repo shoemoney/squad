@@ -25,7 +25,7 @@ Free · paid requests disabled · request limits apply
 │     Find ambiguity in a specification                                                                                                    │
 │   9. [i] tune · quote at start                                                                                                           │
 │     Improve a prompt against test cases                                                                                                  │
-│   -. [q] Back                                                                                                                            │
+│      [q] Back                                                                                                                            │
 │                                                                                                                                          │
 │ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                                                                                     │
 │ $ / @ / Ctrl+P / F1: normal prompt · Ctrl+G: expert/guided                                                                               │

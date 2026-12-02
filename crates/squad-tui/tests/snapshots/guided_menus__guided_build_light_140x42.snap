@@ -25,9 +25,9 @@ Free · paid requests disabled · request limits apply
 │     Put a list in priority order                                                                                                         │
 │   9. [i] survey · quote at start                                                                                                         │
 │     Compare independent answers                                                                                                          │
-│   -. [l] census · quote at start                                                                                                         │
+│      [l] census · quote at start                                                                                                         │
 │     Collect and refine independent plans                                                                                                 │
-│   -. [q] Back                                                                                                                            │
+│      [q] Back                                                                                                                            │
 │                                                                                                                                          │
 │ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                                                                                     │
 │ $ / @ / Ctrl+P / F1: normal prompt · Ctrl+G: expert/guided                                                                               │

@@ -16,7 +16,7 @@ Each passing merge was pushed. Round-six and attack-engine tests had two old `Wo
 
 ## Release fixes
 
-- Deterministic result errors select model repair for missing judges/context limits and key repair for rejected credentials. The unchanged Retry row carries its unavailability reason; its letter key cannot start another attempt.
+- Deterministic result errors select model repair for missing judges/context limits and key repair for rejected credentials. The unchanged Retry row explicitly says unavailable with its reason in guided and expert forms; its letter key cannot start another attempt.
 - Save recovery requires a failed save job or failed chain persistence. A failed contest with already-saved material does not create a Save recovery row.
 - The shared menu leaves the numeric column blank from row ten onward, aligning the letter keys in grouped, icon and plain menus.
 - Active provider work receives working/stop guidance, even if billing has unknown costs. Accounting-only wait guidance appears after execution ends.
@@ -27,5 +27,7 @@ Each passing merge was pushed. Round-six and attack-engine tests had two old `Wo
 The draft was checked against guided start and MCP mode code: three start choices, five direct review tools alongside the legacy tools, and default three rounds only for Nancy and Grill. Leave is labelled Back to the room in current code, so the draft's proposed friendly leave quotation was corrected. Release-facing README and changelog contain no em dashes.
 
 ## Validation
+
+The first full gate found the fixture inventory test still expecting 30 scenarios after the attack branch added five. Its exact count is updated to 35, and all five new names are asserted explicitly. The guided menu golden files also required the requested blank numeric column above nine; their only changes replace `-.` with aligned spaces. The initial failed log is retained; it is not passing evidence.
 
 Pending final gate and scenario captures. The commands and persisted exits are under `validation/`.

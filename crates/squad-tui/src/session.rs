@@ -3455,6 +3455,15 @@ impl Session {
         let (work, since) = self
             .work_started
             .iter()
+            .chain(self.snapshot.participants.iter().filter_map(|presence| {
+                let id = presence.work_id.as_ref()?;
+                (!self.work_started.contains_key(id)
+                    && matches!(
+                        presence.status,
+                        PresenceStatus::Thinking | PresenceStatus::Streaming
+                    ))
+                .then_some((id, &presence.observed_at))
+            }))
             .filter(|(id, _)| self.work_in_flight(**id))
             .min_by_key(|(_, since)| *since)?;
         let elapsed = now.signed_duration_since(*since).num_seconds().max(0);

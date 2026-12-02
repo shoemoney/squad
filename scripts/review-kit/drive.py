@@ -47,7 +47,8 @@ class Capture:
                    'origin_seconds':self.origin, 'cast_origin':'same origin_seconds; times are relative seconds',
                    'scenario':args.scenario, 'size':args.size, 'theme':args.theme,
                    'binary':str(args.binary), 'binary_sha256':hashlib.sha256(args.binary.read_bytes()).hexdigest(),
-                   'source_commit':(HERE/'pin.json').read_text(), 'network':'private network namespace; loopback only',
+                   'source_commit':args.source_commit or json.loads((HERE/'pin.json').read_text())['commit'],
+                   'provider_sha256':hashlib.sha256(args.provider.read_bytes()).hexdigest(), 'network':'private network namespace; loopback only',
                    'capture':'tmux capture-pane + ImageMagick import of owned xterm, as onramp-evidence.py',
                    'settle':'identical text+SGR pane for 0.4s; cap 15s; animation/timers may prevent settling',
                    'display':os.environ.get('DISPLAY'), 'font':'DejaVu Sans Mono 10pt'})
@@ -155,7 +156,7 @@ class Capture:
         self.send('Enter',label='submit')
 
     def result(self):
-        self.wait(lambda t: 'Now what?' in t or 'Esc twice to cancel' in t or 'Request cannot start' in t, 120)
+        self.wait(lambda t: 'Now what?' in t or 'Request cannot start' in t, 120)
         self.shot('decision',None,time.monotonic())
 
     def tournament(self):
@@ -214,7 +215,7 @@ class Capture:
                                   'disconnect-resume':'dropped','cancelled-contest':'cancelled'}[scenario]
             self.command('@all $tournament Design a synthetic bounded offline queue')
             if scenario == 'cancelled-contest':
-                self.wait(lambda t: 'Working' in t or 'working' in t)
+                self.wait(lambda t: 'Working' in t or 'working' in t or 'this attempt' in t or '/stop cancels' in t)
                 self.command('/stop')
             self.result()
             if scenario == 'disconnect-resume':
@@ -224,7 +225,7 @@ class Capture:
                 self.provider.mode = 'happy'
                 self.emit({'type':'fault','action':'app killed after dropped provider connection; resume same data'})
                 self.launch(resume=True)
-                self.wait(lambda t: 'Now what?' in t or 'resume' in t.lower() or 'What are you here to do?' in t)
+                self.wait(lambda t: 'Now what?' in t)
         self.shot('final',None,time.monotonic())
 
     def close(self):
@@ -251,6 +252,7 @@ def main():
     parser.add_argument('--binary',type=Path,default=os.environ.get('REVIEW_KIT_BINARY',pin['binary']))
     parser.add_argument('--provider',type=Path,default=os.environ.get('REVIEW_KIT_PROVIDER',pin['provider']))
     parser.add_argument('--output',type=Path)
+    parser.add_argument('--source-commit',help='Source commit of an explicitly supplied candidate binary')
     args = parser.parse_args()
     if args.list:
         print('\n'.join(SCENARIOS))

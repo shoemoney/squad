@@ -16,8 +16,8 @@ Free · paid requests disabled · request limits apply
 │   7. [g] negotiate · quote at start: Prepare and rehearse a negotiation      │
 │   8. [h] rank · quote at start: Put a list in priority order                 │
 │   9. [i] survey · quote at start: Compare independent answers                │
-│   -. [l] census · quote at start: Collect and refine independent plans       │
-│   -. [q] Back                                                                │
+│      [l] census · quote at start: Collect and refine independent plans       │
+│      [q] Back                                                                │
 │                                                                              │
 │ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                         │
 │ $ / @ / Ctrl+P / F1: normal prompt · Ctrl+G: expert/guided                   │

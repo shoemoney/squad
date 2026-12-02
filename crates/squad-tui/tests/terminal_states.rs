@@ -1618,3 +1618,27 @@ async fn resumed_work_clock_excludes_the_offline_gap_and_keeps_live_catchup_time
         before
     );
 }
+
+#[test]
+fn presence_only_work_retains_scoped_clock_and_execution_activity() {
+    let mut session = Session::default();
+    let now = chrono_now();
+    session.snapshot.participants.push(Presence {
+        nick: "openai".parse().unwrap(),
+        status: PresenceStatus::Streaming,
+        work_id: Some(WorkId::new()),
+        queue_depth: 0,
+        error_code: None,
+        observed_at: now - std::time::Duration::from_secs(8),
+    });
+    assert!(session.execution_in_flight());
+    assert!(
+        session
+            .provider_wait_hint(now)
+            .unwrap()
+            .starts_with("model: this attempt 0:08")
+    );
+    session.snapshot.participants[0].status = PresenceStatus::Idle;
+    assert!(!session.execution_in_flight());
+    assert!(session.provider_wait_hint(now).is_none());
+}

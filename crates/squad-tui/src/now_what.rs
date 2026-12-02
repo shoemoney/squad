@@ -1064,6 +1064,10 @@ impl App {
             price(retry),
             retry,
         ));
+        if let Some((_, reason)) = deterministic {
+            options.last_mut().expect("retry row").compact_label =
+                Some(format!("Retry unavailable: {reason}"));
+        }
         if deterministic.is_some_and(|(action, _)| action == Action::CheckKey) {
             options.push(row(
                 'c',
@@ -1231,7 +1235,8 @@ impl App {
             if option.key == 'r'
                 && let Some((_, reason)) = deterministic
             {
-                menu.unavailable.insert(index, reason.into());
+                menu.unavailable
+                    .insert(index, format!("Unavailable: {reason}"));
                 continue;
             }
             if option.action == Action::Rematch {

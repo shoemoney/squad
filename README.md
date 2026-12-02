@@ -27,7 +27,7 @@ When a contest ends, **Now what?** suggests the next step and keeps the rest a k
 |:--:|:--|:--|
 | 1 | **Tournament** `[a]` | Models compete to choose the best plan. |
 | 2 | **Blow it up** `[b]` | Everyone attacks the plan, and the holes that survive stay on the list. |
-| 3 | **Patch the holes** `[p]` | The plan is rewritten against the findings so far. It appears once findings exist. |
+| 3 | **Patch the holes** `[p]` | The plan is rewritten against the findings so far. Enabled once findings exist. |
 | 4 | **Negative Nancy** `[n]` | Every model lists why the plan will fail, the plan is revised, then attacked again. |
 | 5 | **Write the PRD** `[w]` | Everything so far becomes a build spec, saved as a file. It is available at any step. |
 
@@ -1670,7 +1670,7 @@ Commands start with `$` (contests) or `/` (room controls). `$` commands are only
 | `/regen [messageId]` | Regenerates a reply; see [Regeneration](#-regeneration). |
 | `/accept <cellId…> -- <reason>` | Accepts residual crosscheck risks on purpose. |
 | `/export <scope> [id]` | Writes the complete transcript and evidence as Markdown; its first line says so and points at `/save` for the shareable result. Scopes: `room`, `debate`, `grill`, `tournament`, `census`, `crosscheck`, `survey`, `probe`, `forge`, `forecast`, `decide`, `negotiate`, `blow_it_up`, `negative_nancy`, `readback`, `debug`, `trace`, `rank`, `tune`, `bass_ackwards_prd`. |
-| `/save [path]` | Saves the headline result of the newest finished contest, not the evidence, as a shareable Markdown file in the folder squad was launched from. Every one of the nineteen modes uses the same layout: a title (the mode and your topic), a one-paragraph result, the full deliverable, a *How this was produced* section (members, judge, rounds, cost, date, session), then an appendix with the evidence and IDs. No raw JSON appears in the body, structured data is rendered as tables and lists, and no ID appears before the appendix. A contest that stopped, failed or was cancelled is saved with `PARTIAL ,  stopped before completion` at the top and what exists rendered in plain terms. The first line of the file says it is the `/save` result and how to get the complete `/export`. With no contest it saves the last reply, or the focused message. The name is the first 20 characters of the contest's own topic (mentions and `$mode` dropped) as a slug plus a number, e.g. `write-a-full-plan-fo-1.md`, with `-partial` added for a partial; the number is one past the highest already there. The acknowledgement says what was saved: `Saved Survey result (38 lines) → /abs/path`. Never overwrites, and an existing explicit path is refused with the next free name suggested; file mode `0600`. |
+| `/save [path]` | Saves the headline result of the newest finished contest, not the evidence, as a shareable Markdown file in the folder squad was launched from. Every one of the nineteen modes uses the same layout: a title (the mode and your topic), a one-paragraph result, the full deliverable, a *How this was produced* section (members, judge, rounds, cost, date, session), then an appendix with the evidence and IDs. No raw JSON appears in the body, structured data is rendered as tables and lists, and no ID appears before the appendix. A contest that stopped, failed or was cancelled is saved with a partial-result warning at the top and what exists rendered in plain terms. The first line of the file says it is the `/save` result and how to get the complete `/export`. With no contest it saves the last reply, or the focused message. The name is the first 20 characters of the contest's own topic (mentions and `$mode` dropped) as a slug plus a number, e.g. `write-a-full-plan-fo-1.md`, with `-partial` added for a partial; the number is one past the highest already there. The acknowledgement says what was saved: `Saved Survey result (38 lines) → /abs/path`. Never overwrites, and an existing explicit path is refused with the next free name suggested; file mode `0600`. |
 | `/clear` | **Wipes the stored room.** It is not a display-only action. |
 
 Each mode has its own rules and cost preview. Those are covered in the mode sections of this README.
@@ -3035,11 +3035,11 @@ New room members say “ready”; zero scores, quotes and unused usage counters 
 hidden. On a later failed model check, the screen groups affected member names by reason
 and shows the available actions:
 
-- **Enter/r ,  Retry** (selected by default).
-- **m ,  Choose different models** in setup here; quitting setup exits directly.
-- **c ,  Continue without failed members**, when enough working models remain.
-- **a ,  Show the credits link**, when OpenRouter reports a credits failure; Enter/Esc returns.
-- **q/Esc ,  Quit**; `?` opens help.
+- **Enter/r: Retry** (selected by default).
+- **m: Choose different models** in setup here; quitting setup exits directly.
+- **c: Continue without failed members**, when enough working models remain.
+- **a: Show the credits link**, when OpenRouter reports a credits failure; Enter/Esc returns.
+- **q/Esc: Quit**; `?` opens help.
 
 Scan failures distinguish overloaded, unavailable, rejected, timed-out and
 unreadable responses. Only an explicit negative-balance response says the account

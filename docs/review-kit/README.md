@@ -6,7 +6,7 @@ The release binary and Rust fixture provider were built once from commit
 Their paths and SHA-256 hashes are in `scripts/review-kit/pin.json`.
 They live in `/data/review-kit/bin/`; keep those files when cleaning Cargo output.
 Another machine needs copies of both binaries (Linux x86-64), or a separate native build.
-Use `--binary PATH --provider PATH` or `REVIEW_KIT_BINARY` and `REVIEW_KIT_PROVIDER` to override.
+For a candidate, pass `--source-commit SHA --binary PATH --provider PATH`; the manifest records that source and both binary hashes. Use `REVIEW_KIT_BINARY` and `REVIEW_KIT_PROVIDER` to override.
 
 ## Commands
 

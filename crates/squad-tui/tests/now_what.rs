@@ -1415,6 +1415,25 @@ fn deterministic_failures_select_repair_and_disable_unchanged_retry() {
         assert!(menu.title[0].contains(cause));
         let retry = menu.options.iter().position(|o| o.key == 'r').unwrap();
         assert!(menu.unavailable[&retry].contains(cause));
+        for expert in [false, true] {
+            let area = Rect::new(0, 0, 140, 42);
+            let mut buffer = Buffer::empty(area);
+            menu.render(
+                area,
+                &mut buffer,
+                &squad_tui::theme::Theme::with_mode(ColorTier::TrueColor, ThemeMode::Dark),
+                expert,
+            );
+            let text: String = buffer.content.iter().map(|cell| cell.symbol()).collect();
+            assert!(
+                text.to_lowercase().contains("unavailable:"),
+                "expert={expert}: {text}"
+            );
+            assert!(
+                text.contains("Ctrl+C: exit Squad"),
+                "expert={expert}: {text}"
+            );
+        }
         assert!(menu.options.iter().all(|o| o.action != Action::Save));
         assert_eq!(menu.options[menu.exit].action, Action::Leave);
         app.handle(key(KeyCode::Char('r')), std::time::Duration::ZERO);
