@@ -217,9 +217,31 @@ async fn canonical_flow_commands_quotes_recall_search_regeneration_export_stop_a
     });
     let latest: String = rusqlite::Connection::open(super::session_dir(root.path()).join("squad.db")).unwrap()
         .query_row("SELECT json_extract(payload,'$.content') FROM events WHERE kind='message.final' ORDER BY seq DESC LIMIT 1", [], |row| row.get(0)).unwrap();
-    pty.wait_for("ordinary reply rendered", |screen| screen.contains(&latest));
-    // F6, Up focuses the newest reply; Space selects it; Enter opens then quotes.
-    pty.send(b"\x1b[17~\x1b[A \r");
+    pty.wait_for("ordinary reply rendered complete", |screen| {
+        screen
+            .lines()
+            .zip(screen.lines().skip(1))
+            .any(|(header, body)| header.contains("a · complete") && body.contains(&latest))
+    });
+    // F6 preserves a previous focus (or initializes the newest row). Clamp
+    // forward to the completed member reply, rather than assuming an offset
+    // from the earlier search. Exercise queued navigation before quoting.
+    let records = scalar(
+        root.path(),
+        "SELECT COUNT(*) FROM events WHERE kind IN ('user.message','message.final','verdict')",
+    );
+    let mut focus_latest = b"\x1b[17~".to_vec();
+    for _ in 0..records {
+        focus_latest.extend_from_slice(b"\x1b[B");
+    }
+    pty.send(&focus_latest);
+    pty.wait_for("ordinary member reply focused before quoting", |screen| {
+        screen
+            .lines()
+            .any(|line| line.contains(&latest) && line.contains("r Regen"))
+    });
+    // Space selects the verified member reply; Enter opens then quotes.
+    pty.send(b" \r");
     pty.wait_for("quote action menu", |screen| {
         screen.contains("Actions") && screen.contains("Quote")
     });

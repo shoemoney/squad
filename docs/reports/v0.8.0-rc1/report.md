@@ -1,6 +1,6 @@
 # v0.8.0 release candidate
 
-The current pushed integration is `b4081aa0` on `integration/v0.8.0-rc1`. The final gate and native evidence are pending completion of the remaining chain-A work, final polish-E corrections and the event-loop worker. No release tag, Squad main push or force push was performed.
+The event-loop integration is `f536350c` on `integration/v0.8.0-rc1`. The final gate and native evidence are pending completion of the remaining chain-A work, final polish-E corrections and their worker corrections. No release tag, Squad main push or force push was performed.
 
 ## Integration and conflicts
 
@@ -22,6 +22,7 @@ The current pushed integration is `b4081aa0` on `integration/v0.8.0-rc1`. The fi
 | review-TUI | `81d2edea` | `0dfa377d` | CHANGELOG upgrade note follows the corrected lead | 48 passed |
 | proven-models | `112a801e` | `9ae9e6a2` | CHANGELOG retains all entries; lib keeps both modules; readiness overlay renders before final buffer sanitization | 32 passed |
 | render-path | `419ac982` | `e8ad6381` | CHANGELOG retains all entries; Markdown retains sanitization and borrowed-painter equality tests | 3 passed |
+| event-loop | `a19c5636` | `f536350c` | CHANGELOG retains entries; startup/CLI keep live handoff with buffered backend; colliding raw logs are both preserved under distinct names | Focused TUI and CLI checks passed; totals below |
 | polish-D | `56bc8c06` | `2a81bafc` | No conflicts; regenerated affected snapshots with no differences | 265 passed |
 | README flare | `6b8118d1` | `c67b39db` | Keep reviewed layout; reapply all 13 newer semantic edits across the moved-section conflict | Static release-claim checks passed |
 | polish-E, early push | `1f85c55e` | `2573b204` | CHANGELOG retains both polish entries | 118 passed |
@@ -31,7 +32,7 @@ The current pushed integration is `b4081aa0` on `integration/v0.8.0-rc1`. The fi
 
 Every passing merge was pushed. [Pinned merge parents](merged-refs.json) record what was included; later remote updates do not change those records. The [historical log](integration-history.md) retains intermediate decisions. No golden snapshot was hand-merged.
 
-The initial optional decision skipped polish-D and event-loop when neither had a published completed green gate. Later explicit steering included polish-D, polish-E, the README layout and two chain branches as they landed. Event-loop retains a 2026-12-02 09:29 UTC cutoff. Both chain fixes must finish before the final gate; v0.9 help-everywhere is excluded. See [remaining merge conditions](remaining-merge-window.json).
+The initial optional decision skipped polish-D and event-loop when neither had a published completed green gate. Later explicit steering included polish-D, polish-E, the README layout and two chain branches as they landed. Event-loop met its 2026-12-02 09:29 UTC cutoff: its worker reported a green full gate at 08:40 UTC. Both chain fixes must finish before the final gate; v0.9 help-everywhere is excluded. See [remaining merge conditions](remaining-merge-window.json).
 
 ## Requested release fixes and proof
 
@@ -71,6 +72,10 @@ All capture apps/providers run inside private loopback-only namespaces, clean en
 
 While waiting for chain workers, binaries were retained outside Cargo output and `cargo clean` removed **19,090 files / 274.7 GiB**, exit 0. [Cleanup receipt](validation/pre-chain-clean.log) and [retained-binary hashes](validation/pre-chain-retained-binaries.json). Subsequent focused checks rebuilt only their required targets. The final source will be built and captured afresh, then cleaned again.
 
-Open: finish chain-A reservation/member-failover/model-recovery work; incorporate worker corrections; include event-loop if ready by its cutoff; complete final gates/captures and cleanup. Live provider tests and broad native terminal/screen-reader certification are outside this offline RC assignment. No release publication was performed.
+Open: finish chain-A reservation/member-failover/model-recovery work; incorporate worker corrections; complete final gates/captures and cleanup. Live provider tests and broad native terminal/screen-reader certification are outside this offline RC assignment. No release publication was performed.
+
+Event-loop integration checks passed: TUI raw summaries (87, 0, 7) (one supervised child pass is included), and CLI library/MCP/PTY (128, 0, 0). Initial PTY failure was a setup assumption: F6 initialized the newest reply, then Up selected the user row. A temporary navigation trace proved both later Down keys were delivered. The test now requires a completed member row, clamps forward from retained search focus, and verifies that exact row before quoting; original two-Down and exact regeneration assertions remain. Diagnostic code was removed from production. Initial logs/trace are retained.
+
+The event-loop branch's last heavy 10,000-card benchmark missed its 33 ms inclusive-resize target. It has not been remeasured on this combined render-path/event-loop tree; no merged-tree resize-budget success is claimed.
 
 unverified

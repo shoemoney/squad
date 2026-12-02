@@ -104,5 +104,17 @@
     "included": true,
     "phase": "Visible-hint execution and stable resume reminder update",
     "conflicts": []
+  },
+  {
+    "branch": "perf/v0.8.0-event-loop",
+    "fetched_head": "a19c5636e5434badde4fffe29c5497dbb7801d4e",
+    "merge_commit": "f536350c1a6cbbb70cb255a9a469b090c6d65d6b",
+    "included": true,
+    "eligibility": "Worker reported green full gate at 08:40 UTC, before 09:29 cutoff.",
+    "conflicts": [
+      "CHANGELOG.md: retain all entries under corrected lead",
+      "startup.rs: retain live setup handoff using FrameBackend and default buffered TerminalOutput; adapt CLI wizard to same backend",
+      "after.log add/add: retain render-path after.log and event-loop bytes as event-loop-after.log; update chart input"
+    ]
   }
 ]
