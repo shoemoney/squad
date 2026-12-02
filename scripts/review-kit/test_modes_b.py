@@ -4,6 +4,7 @@ import json
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
+from modes_b import Journey
 from modes_b_provider import ModeProvider
 from provider import fixture_reply
 
@@ -60,5 +61,22 @@ class FaultTests(unittest.TestCase):
             healthy=Handler('fixture/member1');provider.server.RequestHandlerClass.reply(healthy)
         self.assertNotIn(b'SOURCE_',healthy.wfile.getvalue())
         self.assertIn(b'Authenticate requests',healthy.wfile.getvalue())
+
+class StateJourneyTests(unittest.TestCase):
+    def test_census_pause_is_answered_once_even_while_the_old_screen_remains(self):
+        class Paused:
+            count=0
+            sent=[]
+            def capture(self,label):
+                self.count+=1
+                return '/continue keeps this plan' if self.count<4 else 'Now what?'
+            def state(self):
+                return {'id':'contest.running','surface':'composer'} if self.count<4 else {'id':'decision.ready','surface':'decision'}
+            def text(self,text):self.sent.append(text)
+            def key(self,*keys):pass
+        paused=Paused()
+        Journey.finish(paused)
+        self.assertEqual(paused.sent,['/continue'])
+        self.assertEqual(paused.count,4)
 
 if __name__=='__main__':unittest.main()

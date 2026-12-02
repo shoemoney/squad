@@ -59,7 +59,7 @@ class Journey:
         time.sleep(.15); self.capture('input')
     def launch(self,resume=False):
         env={'PATH':os.environ['PATH'],'HOME':str(self.home),'XDG_CONFIG_HOME':str(self.home/'config'),'XDG_DATA_HOME':str(self.home/'data'),'TERM':'xterm-256color','SQUAD_FX':'off','SQUAD_REVIEW_STATE':str(self.out/'state.jsonl'),**self.p.exports}
-        cmd=['env','-i',*[f'{k}={v}' for k,v in env.items()],str(Path(self.a.binary).resolve()),'--env-file','/dev/null','--data-dir',str(self.out/'data')]
+        cmd=['env','-i',*[f'{k}={v}' for k,v in env.items()],str(Path(self.a.binary).resolve()),'--env-file','/dev/null','--data-dir',str(getattr(self,'resume_data',self.out/'data'))]
         if resume:cmd+=['-r']
         else:
             w,h=self.a.size.split('x'); self.tm('new-session','-d','-s','review','-x',w,'-y',h,'-c',str(self.out),'sleep infinity');self.tm('set-option','-g','status','off');self.tm('set-option','-g','remain-on-exit','on')
@@ -78,15 +78,15 @@ class Journey:
         self.p.fault=self.a.fault if not self.a.followup else 'none'
         self.key('Enter')
     def finish(self):
-        deadline=time.monotonic()+90; last_enter=0
+        deadline=time.monotonic()+90; last_enter=0; continued=False
         while time.monotonic()<deadline:
             t=self.capture('running');s=self.state()
             if s.get('id')=='decision.ready' and s.get('surface')=='decision' and 'Saving result' not in t and ('Now what?' in t or 'Suggested path:' in t):return
             # Telemetry has no pause/preflight IDs. Use only explicit visible default controls.
             if time.monotonic()-last_enter>1 and any(x in t for x in ['Enter approves','Enter: approve','Enter confirms','Enter: continue','Enter chooses','Enter: choose','Enter accepts']):
                 self.key('Enter');last_enter=time.monotonic()
-            elif '/continue keeps this plan' in t:
-                self.text('/continue');self.key('Enter');last_enter=time.monotonic()
+            elif '/continue keeps this plan' in t and not continued:
+                self.text('/continue');self.key('Enter');last_enter=time.monotonic();continued=True
             elif 'Choose 1 @names' in t and time.monotonic()-last_enter>1:
                 pick=re.search(r'▸ (@[A-Za-z0-9_]+) · answered · eligible',t)
                 if not pick:raise RuntimeError('No eligible Grill leader is visible')
@@ -99,7 +99,7 @@ class Journey:
             self.finish(); self.p.fault=self.a.fault;self.key({'blow_it_up':'b','negative_nancy':'n','grill':'g'}[self.a.mode]);self.key('Enter')
         if self.a.fault=='cancel':
             self.p.fault='cancel'
-            self.wait(lambda s,t:s.get('id')=='contest.running',10);self.key('C-c');self.finish();self.p.fault='none'
+            self.wait(lambda s,t:s.get('id')=='contest.running' and any(r.get('fault')=='cancel' for r in self.p.requests),10);self.key('C-c');self.finish();self.p.fault='none'
         else:self.finish()
         self.emit('result-menu',state=self.state())
         if self.a.fault!='cancel':
@@ -107,6 +107,7 @@ class Journey:
         self.key('F1');self.key('NPage');self.key('Escape')
         # Read result via its labelled action; retain the initial default in telemetry.
         can_read='Read the result' in self.tm('capture-pane','-p','-t','review')
+        if self.a.fault=='none':assert can_read, 'Finished result has no reader action'
         if can_read:
             self.key('v');self.wait(lambda s,t:s.get('surface')=='reader',5)
             self.capture('reader-title')
@@ -116,12 +117,16 @@ class Journey:
             self.key('Escape')
         else:self.emit('no-readable-result',reason='No partial result offered after interruption or failure')
         self.key('Escape');self.text('/save');self.key('Enter');time.sleep(.4);self.capture('save')
-        self.key('Escape');self.text(f'/export {self.a.mode}');self.key('Enter');self.key('Enter');time.sleep(.4);self.capture('export')
+        self.key('Escape');self.text(f'/export {self.a.mode}');self.key('Enter');self.key('Enter');self.wait(lambda s,t:(self.out/'squad-export.md').exists(),5);self.capture('export')
         assert (self.out/'squad-export.md').exists(), 'Export did not save a file'
         saved=[p for p in self.out.glob('*.md') if p.name!='squad-export.md']
         assert saved or not can_read, 'No saved result'
         assert all(p.read_text().startswith('# ') for p in saved), 'Saved result has no title'
-        self.key('Escape');self.text('/quit');self.key('Enter');time.sleep(.4);self.capture('quit')
+        self.key('Escape');self.key('C-c')
+        self.wait(lambda s,t:self.tm('display-message','-p','-t','review','#{pane_dead}').strip()=='1',10)
+        exit_status=self.tm('display-message','-p','-t','review','#{pane_dead_status}').strip()
+        assert exit_status=='0', f'App did not quit cleanly: {exit_status}'
+        self.emit('clean-quit',exit_status=exit_status)
         self.launch(True);self.wait(lambda s,t:s.get('id') in ('room.ready','decision.ready','wizard.start') and 'Opening your room' not in t and ('SQUAD' in t or s.get('surface')=='decision'),10);self.capture('resumed')
         if self.a.fault in ('rate','format'):
             injected=[r for r in self.p.requests if r.get('fault')==self.a.fault]

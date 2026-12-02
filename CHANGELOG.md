@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Documentation
 
+- Record the Rank, Survey, Census, Blow it up, Negative Nancy, and Grill offline journey matrix at two terminal sizes, with per-member failures, cancellation, clean resume, and shared UI handoffs.
+
 - Lead the README with eight reviewed v0.8.0 offline-fixture recordings, retaining their exact captions and round-seven evidence.
 
 ### Fixed
