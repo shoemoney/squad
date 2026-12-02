@@ -29,6 +29,8 @@ pub struct Menu<A> {
     pub trail: Option<String>,
     pub icons: Vec<(char, String)>,
     pub full_list: bool,
+    /// Stable primary and three likely actions; remaining keys stay directly usable.
+    pub folded_primary: Option<usize>,
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Choice<A> {
@@ -58,10 +60,52 @@ impl<A: Clone> Menu<A> {
             trail: None,
             icons: vec![],
             full_list: false,
+            folded_primary: None,
             selected: 0,
             exit,
             hint: "↑/↓ j/k · number/letter · Enter choose · Esc leave".into(),
         }
+    }
+    fn visible_indices(&self) -> Vec<usize> {
+        let mut indices = (0..self.options.len()).collect::<Vec<_>>();
+        if let Some(primary) = self.folded_primary
+            && !self.full_list
+            && indices.len() > 4
+        {
+            indices.retain(|&i| i != primary && i != self.exit);
+            indices.truncate(2);
+            indices.insert(0, primary);
+            if self.exit != primary {
+                indices.push(self.exit);
+            }
+            indices.push(self.options.len()); // More actions, presentation only.
+        }
+        indices
+    }
+    pub(crate) fn reveal_selection(&mut self) {
+        if !self.visible_indices().contains(&self.selected) {
+            self.full_list = true;
+        }
+    }
+    pub fn content_height(&self, width: u16) -> u16 {
+        let title = self
+            .title
+            .iter()
+            .map(|s| wrapped_text(s, usize::from(width.max(1))).len())
+            .sum::<usize>();
+        let details = self.options.get(self.selected).map_or(0, |o| {
+            Paragraph::new(o.description.as_str())
+                .wrap(Wrap { trim: true })
+                .line_count(width.saturating_sub(4).max(1))
+        });
+        (title
+            + self.visible_indices().len()
+            + self.groups.len() * 2
+            + details
+            + 2
+            + self.hint.lines().count()
+            + usize::from(self.trail.is_some()))
+        .min(u16::MAX as usize) as u16
     }
     pub fn key(&mut self, key: KeyEvent) -> Choice<A> {
         if key
@@ -72,14 +116,28 @@ impl<A: Clone> Menu<A> {
         }
         if key.code == crate::help::bindings::COMPLETE {
             self.full_list = !self.full_list;
+            if !self.visible_indices().contains(&self.selected) {
+                self.selected = self.folded_primary.unwrap_or(0);
+            }
             return Choice::Pending;
         }
+        let visible = self.visible_indices();
+        let position = visible
+            .iter()
+            .position(|&i| i == self.selected)
+            .unwrap_or(0);
         match key.code {
             KeyCode::Up | KeyCode::Char('k') => {
-                self.selected = (self.selected + self.options.len() - 1) % self.options.len()
+                self.selected = visible[(position + visible.len() - 1) % visible.len()];
             }
             KeyCode::Down | KeyCode::Char('j') => {
-                self.selected = (self.selected + 1) % self.options.len()
+                self.selected = visible[(position + 1) % visible.len()];
+            }
+            KeyCode::Enter if self.selected == self.options.len() => {
+                self.full_list = true;
+                self.selected = (0..self.options.len())
+                    .find(|i| !visible.contains(i))
+                    .unwrap_or(0);
             }
             KeyCode::Enter => {
                 return if self.unavailable.contains_key(&self.selected) {
@@ -102,6 +160,7 @@ impl<A: Clone> Menu<A> {
                     });
                 if let Some(i) = index {
                     self.selected = i;
+                    self.reveal_selection();
                     return if self.unavailable.contains_key(&i) {
                         Choice::Pending
                     } else {
@@ -144,16 +203,20 @@ impl<A: Clone> Menu<A> {
         } else {
             theme.body()
         };
-        let prefix = format!(
-            "{}{} [{}] ",
-            if selected { "> " } else { "  " },
-            if i < 9 {
-                format!("{}.", i + 1)
-            } else {
-                "  ".into()
-            },
-            option.key
-        );
+        let prefix = if self.folded_primary.is_some() && !self.full_list {
+            format!("{}[{}] ", if selected { "> " } else { "  " }, option.key)
+        } else {
+            format!(
+                "{}{} [{}] ",
+                if selected { "> " } else { "  " },
+                if i < 9 {
+                    format!("{}.", i + 1)
+                } else {
+                    "  ".into()
+                },
+                option.key
+            )
+        };
         let icon = self
             .icons
             .iter()
@@ -179,13 +242,15 @@ impl<A: Clone> Menu<A> {
                 .map(|p| format!(" · {p}"))
                 .unwrap_or_default()
         };
-        let tail = format!("{}{price}", option.label);
-        let tail = compact_text(
-            &tail,
-            width.saturating_sub(
-                crate::text::display_width(&prefix) + crate::text::display_width(&icon),
-            ),
+        let available = width.saturating_sub(
+            crate::text::display_width(&prefix) + crate::text::display_width(&icon),
         );
+        let price = compact_text(&price, available);
+        let label = compact_text(
+            &option.label,
+            available.saturating_sub(crate::text::display_width(&price)),
+        );
+        let tail = format!("{label}{price}");
         let padding = width.saturating_sub(
             crate::text::display_width(&prefix)
                 + crate::text::display_width(&icon)
@@ -228,12 +293,15 @@ impl<A: Clone> Menu<A> {
                 .line_count(area.width.saturating_sub(4).max(1))
                 + 1
         };
-        let list_rows = self.options.len().min(12)
-            + self.groups.len()
+        let visible = self.visible_indices();
+        let folded = visible.contains(&self.options.len());
+        let groups = if folded { &[][..] } else { &self.groups[..] };
+        let list_rows = visible.len().min(12)
+            + groups.len()
             + if list_only {
                 0
             } else {
-                self.groups.len().saturating_sub(1)
+                groups.len().saturating_sub(1)
             };
         let title_limit = usize::from(area.height)
             .saturating_sub(
@@ -270,12 +338,12 @@ impl<A: Clone> Menu<A> {
                 .min(usize::from(body_height.saturating_sub(3))) as u16
         };
         let list_height = body_height.saturating_sub(detail_rows + u16::from(detail_rows > 0));
-        let minimum_rows = self.options.len()
-            + self.groups.len()
+        let minimum_rows = visible.len()
+            + groups.len()
             + if list_only {
                 0
             } else {
-                self.groups.len().saturating_sub(1)
+                groups.len().saturating_sub(1)
             };
         let mut lines = if !list_only && usize::from(list_height) > minimum_rows {
             vec![Line::from("")]
@@ -283,8 +351,29 @@ impl<A: Clone> Menu<A> {
             vec![]
         };
         let mut selected_row = 0;
-        for (i, o) in self.options.iter().enumerate() {
-            if let Some((_, name)) = self.groups.iter().find(|(start, _)| *start == i) {
+        for i in visible {
+            if i == self.options.len() {
+                if i == self.selected {
+                    selected_row = lines.len();
+                }
+                lines.push(Line::styled(
+                    format!(
+                        "{:<width$}",
+                        format!(
+                            "{}More actions · Enter expands · Tab folds",
+                            if i == self.selected { "> " } else { "  " }
+                        )
+                    ),
+                    if i == self.selected {
+                        theme.selected().patch(theme.focus_label())
+                    } else {
+                        theme.body()
+                    },
+                ));
+                continue;
+            }
+            let o = &self.options[i];
+            if let Some((_, name)) = groups.iter().find(|(start, _)| *start == i) {
                 if i > 0 && !list_only {
                     lines.push(Line::from(""));
                 }
@@ -319,6 +408,14 @@ impl<A: Clone> Menu<A> {
                 o.key,
                 o.label
             );
+            if folded {
+                label = format!(
+                    "{}[{}] {}{price}",
+                    if i == self.selected { "> " } else { "  " },
+                    o.key,
+                    o.label
+                );
+            }
             if list_only {
                 label = format!(
                     "{}{}",
@@ -513,13 +610,14 @@ impl<A: Clone> Menu<A> {
     }
     fn render_clean(&self, area: Rect, buf: &mut Buffer, theme: &Theme, expert: bool) {
         Clear.render(area, buf);
-        if expert && !self.full_list {
+        if expert && !self.full_list && self.folded_primary.is_none() {
             Paragraph::new(crate::markdown::wrap_chrome_lines(
                 &self.expert_lines(Some(theme), area.width),
                 usize::from(area.width),
             ))
             .style(theme.body())
             .render(area, buf);
+
             return;
         }
         self.render_grouped(area, buf, theme);
@@ -618,6 +716,38 @@ fn wrapped_text(text: &str, width: usize) -> Vec<String> {
 #[cfg(test)]
 mod layout_tests {
     use super::*;
+    #[test]
+    fn folded_actions_preserve_default_shortcuts_and_expand_in_place() {
+        let mut menu = Menu::new(
+            vec!["Result".into()],
+            (0..9)
+                .map(|i| OptionRow {
+                    key: char::from(b'a' + i),
+                    label: format!("Action {i}"),
+                    compact_label: None,
+                    description: String::new(),
+                    price: None,
+                    action: i,
+                })
+                .collect(),
+            8,
+        );
+        menu.selected = 6;
+        menu.folded_primary = Some(6);
+        let key = |code| KeyEvent::new(code, KeyModifiers::NONE);
+        assert_eq!(menu.key(key(KeyCode::Enter)), Choice::Selected(6));
+        assert_eq!(menu.visible_indices(), vec![6, 0, 1, 8, 9]);
+        for _ in 0..4 {
+            menu.key(key(KeyCode::Down));
+        }
+        assert_eq!(menu.key(key(KeyCode::Enter)), Choice::Pending);
+        assert!(menu.full_list);
+        assert_eq!(menu.selected, 2);
+        menu.key(key(KeyCode::Tab));
+        assert_eq!(menu.selected, 6);
+        assert_eq!(menu.key(key(KeyCode::Char('h'))), Choice::Selected(7));
+        assert_eq!(menu.key(key(KeyCode::Esc)), Choice::Selected(8));
+    }
     #[test]
     fn shortened_cells_advertise_every_removed_suffix_and_respect_wide_clusters() {
         use unicode_width::UnicodeWidthStr;

@@ -37,6 +37,9 @@ pub fn render_document(
         "# {}\n\n## Overview\n{}\n\n## Requirements\n",
         d.title, d.overview
     );
+    if s.end_result.contains("[Context-sized extractive summary:") {
+        out.push_str("\nInput coverage: partial coverage from an extractive summary. Complete original plan and findings remain saved; verify omitted evidence before implementation.\n\n");
+    }
     for item in &done.items {
         let _ = writeln!(out, "- {}", item.test);
     }

@@ -180,7 +180,7 @@ fn request(config: &SquadConfig, text: &str) -> squad_protocol::Request {
     .unwrap()
 }
 
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 enum Scenario {
     Happy,
     Perfect,
@@ -452,7 +452,7 @@ async fn early_ends_and_failures_are_explicit() {
     ] {
         let (f, room, id) = run(scenario).await;
         let run = squad_store::tune::load(&f.db(), id).unwrap();
-        assert_eq!(run.report.as_ref().unwrap().reason, reason);
+        assert_eq!(run.report.as_ref().unwrap().reason, reason, "{scenario:?}");
         if scenario == Scenario::HoldoutMissing {
             let report = squad_core::export::tune::report(&run);
             for c in &run.suite.as_ref().unwrap().holdout {

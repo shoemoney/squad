@@ -569,7 +569,7 @@ impl Router {
             let max = self.daily_max;
             let estimate = self.store.call(move |db| {
                 let tx = db.transaction()?;
-                let resolved = followups::resolve(&tx, request_id, source, &roster)?;
+                let resolved = followups::resolve(&tx, request_id, source, &roster, &bindings)?;
                 let parsed = resolved.parsed.ok_or(StoreError::Unavailable)?;
                 let kind = new_mode_parsed_kind(&parsed).ok_or(StoreError::Domain(
                     ErrorCode::INVALID_COMMAND,
@@ -656,7 +656,7 @@ impl Router {
             let mut patch_validation = None;
             let (request,fresh,stored_reference) = match request {
                 Request::FollowupStart {request_id,source} => {
-                    let resolved=followups::resolve(tx,request_id,source,&roster)?;
+                    let resolved=followups::resolve(tx,request_id,source,&roster,&bindings)?;
                     patch_validation = resolved.patch_validation;
                     if let Some(setup)=resolved.grill {
                         return grill::prepare(tx,group,id,resolved.input,setup,&bindings,max,threshold,false,engine_config.as_ref().ok_or(StoreError::Unavailable)?,false);
@@ -764,7 +764,7 @@ impl Router {
                 Request::ContestConfirm {contest_id,plan_id,..} if squad_store::schema::validate_contest_kind(tx,contest_id,ContestKind::Probe)? => return probe::resolve(tx,group,id,contest_id,plan_id,false,max),
                 Request::ContestCancel {contest_id,plan_id,..} if squad_store::schema::validate_contest_kind(tx,contest_id,ContestKind::Probe)? => return probe::resolve(tx,group,id,contest_id,plan_id,true,max),
                 Request::ContestExpire {contest_id,plan_id,..} => return tournaments::expire(tx,group,id,contest_id,plan_id),
-                Request::ContestStop {contest_id,..}=>stop::tournament(tx,group,id,contest_id)?,
+                Request::ContestStop {contest_id,..}=>stop::contest(tx,group,id,contest_id)?,
                 Request::CrosscheckAccept {contest_id,expected_state_version,plan_event_id,grid_event_id,cell_ids,reason,..}=>crosscheck::accept(tx,group,id,contest_id,expected_state_version,plan_event_id,grid_event_id,cell_ids,reason)?,
                 Request::DebateConfirm {debate_id,plan_id,..}|Request::ContestConfirm {contest_id:debate_id,plan_id,..}=>{
                     if squad_store::schema::validate_contest_kind(tx,debate_id,ContestKind::Tournament)? { return tournaments::resolve(tx,group,id,debate_id,plan_id,false,max); }

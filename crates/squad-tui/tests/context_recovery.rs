@@ -503,3 +503,33 @@ fn empty_recovery_controls_get_a_safe_usable_exit_without_panicking() {
     assert!(recovery::decision(&app).is_none());
     assert!(!app.quit && app.pending.is_none());
 }
+
+#[test]
+fn guided_enter_on_checked_shorter_plan_confirms_the_selected_allowance() {
+    let mut app = app();
+    app.session.snapshot.context.roster = ["a", "b", "c"].map(|n| n.parse().unwrap()).into();
+    app.guided.enabled = true;
+    app.guided.admission_origin = Some((
+        squad_tui::guided::Door::Build,
+        "$tournament".into(),
+        "Design a bridge".into(),
+        "@all @peers".into(),
+    ));
+    app.handle(
+        crossterm::event::Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    let Some(Request::UserMessage {
+        input,
+        preconfirmed,
+        ..
+    }) = app.pending
+    else {
+        panic!("guided recovery must submit its checked plan")
+    };
+    assert_eq!(input.tournament_entry_tokens, Some(5888));
+    assert!(
+        preconfirmed,
+        "the priced recovery choice must not open another cancellation default"
+    );
+}

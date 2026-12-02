@@ -50,6 +50,31 @@ fn complete_cost_quote(app: &mut App) {
     }));
 }
 
+fn assert_menu_selection_is_visible(menu: &Menu<Action>) {
+    let shortcut = format!("[{}]", menu.options[menu.selected].key);
+    for expert in [false, true] {
+        let area = Rect::new(0, 0, 80, 24);
+        let mut buffer = Buffer::empty(area);
+        menu.render(
+            area,
+            &mut buffer,
+            &squad_tui::theme::Theme::new(ColorTier::NoColor),
+            expert,
+        );
+        let rows = buffer
+            .content
+            .chunks(80)
+            .map(|row| row.iter().map(|cell| cell.symbol()).collect::<String>())
+            .collect::<Vec<_>>();
+        assert!(
+            rows.iter()
+                .any(|row| row.trim_start().starts_with('>') && row.contains(&shortcut)),
+            "selected {shortcut} is hidden: {}",
+            rows.join("\n")
+        );
+    }
+}
+
 #[test]
 fn menu_keys_preselection_and_escape_exit() {
     let mut menu = Menu::new(
@@ -192,6 +217,7 @@ fn review_results_default_to_read_with_their_own_trail_and_failure_recovery() {
                 assert!(app.transient.is_none());
                 let menu = app.now_what.menu.as_ref().unwrap();
                 assert_eq!(menu.options[menu.selected].key, 'e');
+                assert_menu_selection_is_visible(menu);
             }
         }
     }
@@ -922,9 +948,9 @@ fn startup_defers_paid_prices_until_material_admission() {
             .collect::<String>();
         assert!(
             text.contains(if free {
-                "Who takes part in tournament? · free"
+                "Who takes part in Tournament? · free"
             } else {
-                "Who takes part in tournament? · priced when you start"
+                "Who takes part in Tournament? · priced when you start"
             }),
             "{text}"
         );
@@ -1295,6 +1321,11 @@ fn icons_and_expert_choices_preserve_unavailable_style_and_reason() {
     app.now_what.result = Some(result);
     app.rebuild_now_what();
     let menu = app.now_what.menu.as_mut().unwrap();
+    assert_eq!(
+        menu.key(KeyEvent::new(KeyCode::Tab, KeyModifiers::NONE)),
+        Choice::Pending
+    );
+    assert!(menu.full_list);
     assert!(!menu.icons.is_empty());
     let patch = menu
         .options
@@ -1335,7 +1366,7 @@ fn icons_and_expert_choices_preserve_unavailable_style_and_reason() {
             text.contains("Unavailable: No surviving findings"),
             "{text}"
         );
-        assert!(text.contains("q/Esc: back to the room"), "{text}");
+        assert!(text.contains("[q]/Esc"), "{text}");
     }
 }
 
@@ -1399,6 +1430,8 @@ fn every_result_kind_has_identical_visible_actions_in_both_forms_at_both_sizes()
                 saved_followups::attach(&mut app, &mut result);
                 app.now_what.result = Some(result);
                 app.rebuild_now_what();
+                app.handle(key(KeyCode::Tab), std::time::Duration::ZERO);
+                assert!(app.now_what.menu.as_ref().unwrap().full_list);
                 let expected: std::collections::BTreeSet<char> = app
                     .now_what
                     .menu
@@ -1433,11 +1466,7 @@ fn every_result_kind_has_identical_visible_actions_in_both_forms_at_both_sizes()
                         visible, expected,
                         "{kind:?} {status:?} {width} expert={expert}\n{text}"
                     );
-                    assert_eq!(
-                        text.matches("Ctrl+C: cancel work / idle quit").count(),
-                        1,
-                        "{text}"
-                    );
+                    assert_eq!(text.matches("Ctrl+C quit").count(), 1, "{text}");
                     assert!(
                         !text.contains("Working") && !text.contains("/export"),
                         "{text}"
@@ -1573,6 +1602,11 @@ fn selected_details_do_not_move_action_rows_and_icons_are_single_code_points() {
     app.now_what.result = Some(plan(ContestKind::Tournament, LifecycleStatus::Complete));
     app.rebuild_now_what();
     let menu = app.now_what.menu.as_mut().unwrap();
+    assert_eq!(
+        menu.key(KeyEvent::new(KeyCode::Tab, KeyModifiers::NONE)),
+        Choice::Pending
+    );
+    assert!(menu.full_list);
     menu.unavailable.clear();
     for (_, icon) in &menu.icons {
         assert_eq!(icon.chars().count(), 1);
@@ -1672,10 +1706,7 @@ fn deterministic_failures_select_repair_and_disable_unchanged_retry() {
                     && detail.to_lowercase().contains(cause),
                 "expert={expert}: {detail}"
             );
-            assert!(
-                text.contains("Ctrl+C: cancel work / idle quit"),
-                "expert={expert}: {text}"
-            );
+            assert!(text.contains("Ctrl+C quit"), "expert={expert}: {text}");
         }
         assert!(menu.options.iter().all(|o| o.action != Action::Save));
         assert_eq!(menu.options[menu.exit].action, Action::Leave);
@@ -1780,6 +1811,8 @@ fn visible_result_menu_hints_execute_in_every_terminal_state_and_mode() {
                 saved_followups::attach(&mut a, &mut r);
                 a.now_what.result = Some(r);
                 a.rebuild_now_what();
+                a.handle(key(KeyCode::Tab), std::time::Duration::ZERO);
+                assert!(a.now_what.menu.as_ref().unwrap().full_list);
                 a
             };
             let a = make();
@@ -1834,7 +1867,7 @@ fn failed_cost_quote_keeps_the_cause_and_model_repair_choices() {
             .iter()
             .any(|line| line.contains("No eligible judge"))
     );
-    assert_eq!(menu.options[menu.selected].action, Action::Back);
+    assert_eq!(menu.options[menu.selected].action, Action::Models);
     assert!(menu.options.iter().any(|o| o.action == Action::Models));
     assert_eq!(menu.options[menu.exit].action, Action::Back);
     assert!(!menu.options.iter().any(
@@ -2187,6 +2220,7 @@ fn keyboard_contract_cost_dialog_returns_to_the_chosen_nondefault_action() {
             app.now_what.menu.as_ref().unwrap().options[origin].action,
             Action::Prd
         );
+        assert_menu_selection_is_visible(app.now_what.menu.as_ref().unwrap());
         if code == KeyCode::Esc {
             capture_keyboard_dialog(&mut app, "cost-dialog-back-prd-selected");
         }
@@ -2266,5 +2300,71 @@ fn interrupting_an_idle_cost_quote_never_stops_provider_work_or_defers_a_stop() 
             app.pending.is_none(),
             "late quote acknowledgement cannot produce Stop"
         );
+    }
+}
+
+#[test]
+fn layout_review_captures() {
+    if std::env::var_os("SQUAD_KEYBOARD_CAPTURE_DIR").is_none() {
+        return;
+    }
+    let mut a = app();
+    a.session.snapshot.models = catalog(model());
+    a.guided.screen = None;
+    capture_keyboard_dialog(&mut a, "room");
+    a.guided.screen = Some(squad_tui::guided::Screen::Start);
+    capture_keyboard_dialog(&mut a, "start");
+    a.guided.screen = Some(squad_tui::guided::Screen::Modes(
+        squad_tui::guided::Door::Build,
+    ));
+    capture_keyboard_dialog(&mut a, "build");
+    a.guided.screen = Some(squad_tui::guided::Screen::Modes(
+        squad_tui::guided::Door::Break,
+    ));
+    capture_keyboard_dialog(&mut a, "break");
+    let mut r = plan(ContestKind::BassAckwardsPrd, LifecycleStatus::Complete);
+    saved_followups::attach(&mut a, &mut r);
+    a.now_what.result = Some(r);
+    a.rebuild_now_what();
+    capture_keyboard_dialog(&mut a, "result");
+    a.now_what.reading = true;
+    capture_keyboard_dialog(&mut a, "reader");
+    a.now_what.reading = false;
+    a.handle(key(KeyCode::Char('b')), std::time::Duration::ZERO);
+    complete_cost_quote(&mut a);
+    capture_keyboard_dialog(&mut a, "paid");
+}
+
+#[test]
+fn folded_result_help_lists_direct_keys_and_context_notice_wraps() {
+    let mut a = app();
+    let mut result = plan(ContestKind::Tournament, LifecycleStatus::Failed);
+    result.error = Some(format!(
+        "The model context limit cannot fit this material. {} Choose fewer models or a shorter summary. NOTICE_END",
+        "Keep the saved result. ".repeat(5)
+    ));
+    saved_followups::attach(&mut a, &mut result);
+    a.now_what.result = Some(result);
+    a.rebuild_now_what();
+    let menu = a.now_what.menu.as_ref().unwrap();
+    let keys: Vec<_> = menu
+        .options
+        .iter()
+        .map(|o| format!("[{}]", o.key))
+        .collect();
+    let mut buffer = Buffer::empty(Rect::new(0, 0, 80, 24));
+    menu.render(
+        buffer.area,
+        &mut buffer,
+        &squad_tui::theme::Theme::new(ColorTier::NoColor),
+        false,
+    );
+    let text: String = buffer.content.iter().map(|c| c.symbol()).collect();
+    assert!(text.contains("NOTICE_END"), "{text}");
+    assert!(text.contains("More actions"));
+    a.handle(key(KeyCode::F(1)), std::time::Duration::ZERO);
+    let help = a.help.as_ref().unwrap().notice.as_ref().unwrap();
+    for offered in keys {
+        assert!(help.contains(&offered), "{offered}: {help}");
     }
 }

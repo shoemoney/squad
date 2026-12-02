@@ -327,6 +327,28 @@ fn calls(f: &Fixture, kind: &str) -> i64 {
         )
         .unwrap()
 }
+// Each paid logical step exhausts the original two attempts, then an
+// affordable replacement; its next repair may be refused by the frozen cap.
+fn assert_bounded_replacements(f: &Fixture, kind: &str, logical_steps: i64) {
+    let db = f.db();
+    let unbounded: i64 = db
+        .query_row(
+            "SELECT COUNT(*) FROM work WHERE kind=? AND attempt>2",
+            [kind],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(unbounded, 0);
+    let replacements: i64 = db.query_row("SELECT COUNT(*) FROM work WHERE kind=? AND json_type(scheduling_meta,'$.replacedBy') IS NOT NULL", [kind], |r|r.get(0)).unwrap();
+    assert_eq!(replacements, logical_steps);
+    let changed_inputs: i64 = db.query_row("SELECT COUNT(*) FROM work original JOIN work replacement ON replacement.work_id=json_extract(original.scheduling_meta,'$.replacedBy') WHERE original.kind=? AND (original.context_id<>replacement.context_id OR original.history_through<>replacement.history_through OR json_extract(original.scheduling_meta,'$.binding.model')=json_extract(replacement.scheduling_meta,'$.binding.model'))", [kind], |r|r.get(0)).unwrap();
+    assert_eq!(
+        changed_inputs, 0,
+        "replacement changes model while preserving frozen inputs"
+    );
+    let repeated_model: i64 = db.query_row("SELECT COUNT(*) FROM (SELECT w.step_id,a.model,COUNT(*) n FROM attempts a JOIN work w USING(work_id) WHERE w.kind=? GROUP BY w.step_id,a.model HAVING n>2)", [kind], |r|r.get(0)).unwrap();
+    assert_eq!(repeated_model, 0);
+}
 fn no_reservation(f: &Fixture) {
     let held: i64 = f
         .db()
@@ -370,7 +392,8 @@ async fn invalid_pass_is_retried_and_skipped_without_survival() {
     seed(&f, &room).await;
     send(&f, &room, "@member0 $grill").await;
     f.wait(|| terminal(&f)).await;
-    assert_eq!(calls(&f, "grill.question"), 8);
+    assert_eq!(calls(&f, "grill.question"), 12);
+    assert_bounded_replacements(&f, "grill.question", 4);
     assert_eq!(f.count("grill.pass"), 4);
     assert_eq!(f.count("grill.plan"), 1);
     assert_eq!(status(&f), "COMPLETE");
@@ -387,7 +410,8 @@ async fn leader_exhaustion_preserves_last_plan() {
     send(&f, &room, "@member0 $grill").await;
     f.wait(|| terminal(&f)).await;
     assert_eq!(status(&f), "FAILED");
-    assert_eq!(calls(&f, "grill.answer"), 2);
+    assert_eq!(calls(&f, "grill.answer"), 3);
+    assert_bounded_replacements(&f, "grill.answer", 1);
     assert_eq!(f.count("grill.plan"), 1);
     assert_eq!(f.count("grill.answer"), 0);
     let export = room

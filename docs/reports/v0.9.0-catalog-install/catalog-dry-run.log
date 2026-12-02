@@ -1,0 +1,12 @@
+--- a/catalog.json
++++ b/catalog.json
+@@ -75,6 +75,9 @@
+     },
+     "perplexity/sonar-pro-search": {
+       "note": "searches the web"
++    },
++    "scaledown/toolcall:free": {
++      "note": "Needs a note: newly discovered free tool-capable model."
+     }
+   },
+   "proof_version": 1

@@ -229,331 +229,337 @@
   },
   {
     "key": "mcp/backend/01f79811b38d46bc",
-    "state": "mcp/backend/126",
+    "state": "mcp/backend/130",
     "cause": "MCP self-confirmation is disabled. Restart with --allow-self-confirm only after operator authorization. A human can also confirm tournament previews in the TUI.",
     "sites": 1
   },
   {
     "key": "mcp/backend/0b4206a83855da32",
-    "state": "mcp/backend/243",
+    "state": "mcp/backend/247",
     "cause": "Could not read questions.",
     "sites": 1
   },
   {
     "key": "mcp/backend/1752ddecb48e317d",
-    "state": "mcp/backend/698",
+    "state": "mcp/backend/709",
     "cause": "Unexpected tournament receipt.",
     "sites": 1
   },
   {
     "key": "mcp/backend/1e5420adc3302e22",
-    "state": "mcp/backend/555",
+    "state": "mcp/backend/566",
     "cause": "jury must be judge or peers",
     "sites": 1
   },
   {
     "key": "mcp/backend/2146db04c7b4fdf9",
-    "state": "mcp/backend/595",
+    "state": "mcp/backend/606",
     "cause": "Selected {} participants; at least {} {} required. Edit the participant list and retry, or cancel.",
     "sites": 1
   },
   {
     "key": "mcp/backend/28f2c08fac0009e1",
-    "state": "mcp/backend/644",
+    "state": "mcp/backend/655",
     "cause": "Invalid tournament request.",
     "sites": 1
   },
   {
     "key": "mcp/backend/2c7bd78cf27be4bf",
-    "state": "mcp/backend/505",
+    "state": "mcp/backend/516",
     "cause": "Could not shut down the room.",
     "sites": 1
   },
   {
     "key": "mcp/backend/3424ef9ebd5682a4",
-    "state": "mcp/backend/587",
+    "state": "mcp/backend/598",
     "cause": "Participant nicknames must be distinct.",
     "sites": 1
   },
   {
     "key": "mcp/backend/38c54b7b5e5b5c19",
-    "state": "mcp/backend/638",
+    "state": "mcp/backend/649",
     "cause": "Invalid tournament brief.",
     "sites": 1
   },
   {
     "key": "mcp/backend/4c74a998a0876d60",
-    "state": "mcp/backend/281",
+    "state": "mcp/backend/285",
     "cause": "Invalid ordinary question.",
     "sites": 2
   },
   {
     "key": "mcp/backend/5515c75aeaffacbb",
-    "state": "mcp/backend/890",
+    "state": "mcp/backend/901",
     "cause": "Could not read question.",
     "sites": 1
   },
   {
     "key": "mcp/backend/5d27065d12680dad",
-    "state": "mcp/backend/146",
+    "state": "mcp/backend/150",
     "cause": "The MCP room has shut down.",
     "sites": 1
   },
   {
     "key": "mcp/backend/5fae651c844f30b5",
-    "state": "mcp/backend/540",
+    "state": "mcp/backend/551",
     "cause": "Could not create run ID.",
     "sites": 2
   },
   {
     "key": "mcp/backend/6acfc57fe68bcee2",
-    "state": "mcp/backend/581",
+    "state": "mcp/backend/592",
     "cause": "Invalid participant nickname.",
     "sites": 1
   },
   {
+    "key": "mcp/backend/820b919267287553",
+    "state": "mcp/backend/511",
+    "cause": "MCP shutdown timed out",
+    "sites": 1
+  },
+  {
     "key": "mcp/backend/895e4015f11e0fa0",
-    "state": "mcp/backend/545",
+    "state": "mcp/backend/556",
     "cause": "run_id must be a Squad run ID.",
     "sites": 1
   },
   {
     "key": "mcp/backend/918ef43e62a1e546",
-    "state": "mcp/backend/745",
+    "state": "mcp/backend/756",
     "cause": "Could not read tournament activity.",
     "sites": 1
   },
   {
     "key": "mcp/backend/a63d6c652091e632",
-    "state": "mcp/backend/711",
+    "state": "mcp/backend/722",
     "cause": "Tournament cost estimate is unavailable.",
     "sites": 1
   },
   {
     "key": "mcp/backend/aa02a243a39886f4",
-    "state": "mcp/backend/485",
+    "state": "mcp/backend/489",
     "cause": "Could not export the tournament.",
     "sites": 1
   },
   {
     "key": "mcp/backend/aacd96afd4bbb0ca",
-    "state": "mcp/backend/686",
+    "state": "mcp/backend/697",
     "cause": "Could not read tournament history.",
     "sites": 1
   },
   {
     "key": "mcp/backend/ad9a16649382ae0c",
-    "state": "mcp/backend/522",
+    "state": "mcp/backend/533",
     "cause": "request_id must be a UUID.",
     "sites": 2
   },
   {
     "key": "mcp/backend/c643a10080ca79f3",
-    "state": "mcp/backend/447",
+    "state": "mcp/backend/451",
     "cause": "The question is still in progress.",
     "sites": 1
   },
   {
     "key": "mcp/backend/d52e559059a868bb",
-    "state": "mcp/backend/175",
+    "state": "mcp/backend/179",
     "cause": "{ALIAS_PIN_REQUIRED}: {} unpriced selector(s) in {}. Alias identity requires generation probes whose price cannot be bounded before resolution. Run squad catalog and pin these variables to explicit model IDs, then restart. 0 provider calls started.",
     "sites": 1
   },
   {
     "key": "mcp/backend/e29c842b54cd394b",
-    "state": "mcp/backend/272",
+    "state": "mcp/backend/276",
     "cause": "An ordinary question is required.",
     "sites": 1
   },
   {
     "key": "mcp/backend/e7bb9747cd756cff",
-    "state": "mcp/backend/458",
+    "state": "mcp/backend/462",
     "cause": "The tournament is still in progress.",
     "sites": 1
   },
   {
     "key": "mcp/backend/ee022848806e7e2b",
-    "state": "mcp/backend/569",
+    "state": "mcp/backend/580",
     "cause": "A brief is required.",
     "sites": 1
   },
   {
     "key": "mcp/backend/f07f321a4d46a25a",
-    "state": "mcp/backend/218",
+    "state": "mcp/backend/222",
     "cause": "Could not read the room roster.",
     "sites": 1
   },
   {
     "key": "mcp/backend/fbea316d8c3d33cb",
-    "state": "mcp/backend/270",
+    "state": "mcp/backend/274",
     "cause": "Invalid ordinary question or participant.",
     "sites": 1
   },
   {
     "key": "mcp/http/1bd2597bce322e7d",
-    "state": "mcp/http/394",
+    "state": "mcp/http/441",
     "cause": "Cannot create private HTTP token file",
     "sites": 1
   },
   {
     "key": "mcp/http/2e549c5c51c308b4",
-    "state": "mcp/http/73",
+    "state": "mcp/http/119",
     "cause": "could not read MCP HTTP listener address: {}",
     "sites": 1
   },
   {
     "key": "mcp/http/347f5da0c02c7ff3",
-    "state": "mcp/http/171",
+    "state": "mcp/http/218",
     "cause": "Non-loopback HTTP requires an HTTPS --public-url and --allow-remote; use loopback, configure a TLS proxy, or stop the server",
     "sites": 1
   },
   {
     "key": "mcp/http/3a57fc88e7342e87",
-    "state": "mcp/http/344",
+    "state": "mcp/http/391",
     "cause": "MCP bearer token file must contain one valid bearer token of at least 32 bytes",
     "sites": 1
   },
   {
     "key": "mcp/http/553b1cb3f05f3586",
-    "state": "mcp/http/80",
+    "state": "mcp/http/126",
     "cause": "could not set the MCP HTTP listener port",
     "sites": 1
   },
   {
     "key": "mcp/http/55e0f0ef73010833",
-    "state": "mcp/http/378",
+    "state": "mcp/http/425",
     "cause": "Cannot create token directory",
     "sites": 1
   },
   {
     "key": "mcp/http/650996c05558bcd2",
-    "state": "mcp/http/165",
+    "state": "mcp/http/212",
     "cause": "MCP public URL must be an HTTPS /mcp URL (HTTP is allowed for loopback bearer mode)",
     "sites": 1
   },
   {
     "key": "mcp/http/70c8864dd02953b7",
-    "state": "mcp/http/338",
+    "state": "mcp/http/385",
     "cause": "could not read MCP bearer token file",
     "sites": 1
   },
   {
     "key": "mcp/http/8870c0c12ca317e2",
-    "state": "mcp/http/174",
+    "state": "mcp/http/221",
     "cause": "MCP HTTP must listen on loopback; --allow-remote explicitly permits other interfaces behind an HTTPS reverse proxy",
     "sites": 1
   },
   {
     "key": "mcp/http/8c9aee06bb710889",
-    "state": "mcp/http/177",
+    "state": "mcp/http/224",
     "cause": "loopback MCP public URL port must match the listener",
     "sites": 1
   },
   {
     "key": "mcp/http/8f2611a1ef657f84",
-    "state": "mcp/http/383",
+    "state": "mcp/http/430",
     "cause": "Cannot obtain secure randomness for HTTP token",
     "sites": 1
   },
   {
     "key": "mcp/http/953da5b543dc619e",
-    "state": "mcp/http/118",
+    "state": "mcp/http/164",
     "cause": "invalid MCP resource metadata URL",
     "sites": 1
   },
   {
     "key": "mcp/http/9a43a117c52b4945",
-    "state": "mcp/http/101",
+    "state": "mcp/http/147",
     "cause": "MCP HTTP server failed: {}",
     "sites": 1
   },
   {
     "key": "mcp/http/a04f3cfa6a9654db",
-    "state": "mcp/http/331",
+    "state": "mcp/http/378",
     "cause": "could not inspect MCP bearer token file",
     "sites": 1
   },
   {
     "key": "mcp/http/b76350a14ee07f1d",
-    "state": "mcp/http/212",
+    "state": "mcp/http/259",
     "cause": "missing MCP public URL hostname",
     "sites": 1
   },
   {
     "key": "mcp/http/c98d80b39d443139",
-    "state": "mcp/http/328",
+    "state": "mcp/http/375",
     "cause": "could not open MCP bearer token file",
     "sites": 1
   },
   {
     "key": "mcp/http/d7fa3c327ce9fd37",
-    "state": "mcp/http/397",
+    "state": "mcp/http/444",
     "cause": "Cannot save HTTP token",
     "sites": 1
   },
   {
     "key": "mcp/http/e66b4f59f156091b",
-    "state": "mcp/http/70",
+    "state": "mcp/http/116",
     "cause": "could not bind MCP HTTP listener: {}",
     "sites": 1
   },
   {
     "key": "mcp/http/f6516ab2320f9ab8",
-    "state": "mcp/http/333",
+    "state": "mcp/http/380",
     "cause": "MCP bearer token file must be a private regular file (chmod 600)",
     "sites": 1
   },
   {
     "key": "mcp/mod/37073e67b3f0a968",
-    "state": "mcp/mod/477",
+    "state": "mcp/mod/533",
     "cause": "MCP protocol startup failed",
     "sites": 1
   },
   {
     "key": "mcp/mod/820b919267287553",
-    "state": "mcp/mod/491",
+    "state": "mcp/mod/547",
     "cause": "MCP shutdown timed out",
     "sites": 1
   },
   {
     "key": "mcp/mod/9d92a3227acf27b0",
-    "state": "mcp/mod/139/json",
+    "state": "mcp/mod/188/json",
     "cause": "Contest worker stopped unexpectedly",
     "sites": 1
   },
   {
     "key": "mcp/mod/ab509deeed742901",
-    "state": "mcp/mod/440",
+    "state": "mcp/mod/496",
     "cause": "OAuth requires an audience",
     "sites": 1
   },
   {
     "key": "mcp/mod/ca34bc95abc7b376",
-    "state": "mcp/mod/482",
+    "state": "mcp/mod/538",
     "cause": "MCP service task failed",
     "sites": 1
   },
   {
     "key": "mcp/mod/ddbe25410ca3c4ee",
-    "state": "mcp/mod/439",
+    "state": "mcp/mod/495",
     "cause": "HTTP requires bearer or OAuth authentication",
     "sites": 1
   },
   {
     "key": "mcp/mod/ec319df9903cfea3",
-    "state": "mcp/mod/431",
+    "state": "mcp/mod/487",
     "cause": "Invalid MCP listener URL",
     "sites": 1
   },
   {
     "key": "mcp/mod/f1c7401df391f948",
-    "state": "mcp/mod/443",
+    "state": "mcp/mod/499",
     "cause": "OAuth requires the allowed owner subject",
     "sites": 1
   },
   {
     "key": "mcp/mod/f7f3343e0d98b5d9",
-    "state": "mcp/mod/446",
+    "state": "mcp/mod/502",
     "cause": "HTTP token generation requires valid configuration; pass --token-file or run squad setup",
     "sites": 1
   },
@@ -571,7 +577,7 @@
   },
   {
     "key": "mcp/modes/1616f31f132d65a7",
-    "state": "mcp/modes/346",
+    "state": "mcp/modes/374",
     "cause": "Invalid member nickname.",
     "sites": 1
   },
@@ -589,13 +595,13 @@
   },
   {
     "key": "mcp/modes/2d14735f09c48890",
-    "state": "mcp/modes/664",
+    "state": "mcp/modes/714",
     "cause": "Configuration unavailable.",
     "sites": 2
   },
   {
     "key": "mcp/modes/4709dd808a3a9b39",
-    "state": "mcp/modes/653",
+    "state": "mcp/modes/703",
     "cause": "Report directory resolves outside working directory.",
     "sites": 1
   },
@@ -607,25 +613,25 @@
   },
   {
     "key": "mcp/modes/4fd7bab0537a0dbf",
-    "state": "mcp/modes/650",
+    "state": "mcp/modes/700",
     "cause": "Cannot resolve report directory.",
     "sites": 1
   },
   {
     "key": "mcp/modes/5ae37a6fe617dd55",
-    "state": "mcp/modes/673",
+    "state": "mcp/modes/723",
     "cause": "Cannot save report; check directory permissions.",
     "sites": 1
   },
   {
     "key": "mcp/modes/682200d6068f758d",
-    "state": "mcp/modes/698",
+    "state": "mcp/modes/749",
     "cause": "Cannot encode redacted result.",
     "sites": 1
   },
   {
     "key": "mcp/modes/6850c9f970c6f3fb",
-    "state": "mcp/modes/644",
+    "state": "mcp/modes/694",
     "cause": "Cannot create squad-mcp-reports; check directory permissions and retry.",
     "sites": 1
   },
@@ -637,19 +643,19 @@
   },
   {
     "key": "mcp/modes/776f33873e388fcb",
-    "state": "mcp/modes/618",
+    "state": "mcp/modes/660",
     "cause": "Could not export report.",
     "sites": 1
   },
   {
     "key": "mcp/modes/7861fdc9cdb26b3f",
-    "state": "mcp/modes/799",
+    "state": "mcp/modes/883",
     "cause": "Could not export report. Saved Forge report has invalid skipped entries.",
     "sites": 1
   },
   {
     "key": "mcp/modes/799e48e1a0b144e0",
-    "state": "mcp/modes/680",
+    "state": "mcp/modes/730",
     "cause": "Could not finish saving report.",
     "sites": 1
   },
@@ -661,37 +667,43 @@
   },
   {
     "key": "mcp/modes/8dc4b5c0f394f0f9",
-    "state": "mcp/modes/378",
+    "state": "mcp/modes/406",
     "cause": "{} eligible selected members; {min} distinct configured members required.",
     "sites": 1
   },
   {
     "key": "mcp/modes/a22fc065a894fce2",
-    "state": "mcp/modes/527",
+    "state": "mcp/modes/569",
     "cause": "Cancelled; unstarted reservations released. Already started provider calls may remain billable.",
     "sites": 1
   },
   {
     "key": "mcp/modes/a3b574ff85eaa9be",
-    "state": "mcp/modes/318",
+    "state": "mcp/modes/346",
     "cause": "max_usd must be finite and at least 0 USD.",
     "sites": 1
   },
   {
-    "key": "mcp/modes/b35d3d936b8a07f7",
-    "state": "mcp/modes/459",
-    "cause": "Cancelled before admission; 0 calls started.",
+    "key": "mcp/modes/aacd96afd4bbb0ca",
+    "state": "mcp/modes/552",
+    "cause": "Could not read tournament history.",
     "sites": 1
   },
   {
+    "key": "mcp/modes/b35d3d936b8a07f7",
+    "state": "mcp/modes/528",
+    "cause": "Cancelled before admission; 0 calls started.",
+    "sites": 2
+  },
+  {
     "key": "mcp/modes/bb3accf58105098f",
-    "state": "mcp/modes/471",
+    "state": "mcp/modes/499",
     "cause": "Expected a preview before dispatch (0 USD authorized).",
     "sites": 1
   },
   {
     "key": "mcp/modes/c17e9d64f869e292",
-    "state": "mcp/modes/305",
+    "state": "mcp/modes/333",
     "cause": "Working directory is unavailable.",
     "sites": 1
   },
@@ -703,19 +715,19 @@
   },
   {
     "key": "mcp/modes/cb51b53d9d69a395",
-    "state": "mcp/modes/361",
+    "state": "mcp/modes/389",
     "cause": "max_usd is absent (0 USD authorized); {} selected members have paid, unknown or unavailable pricing.",
     "sites": 1
   },
   {
     "key": "mcp/modes/d393dca69ef03524",
-    "state": "mcp/modes/327",
+    "state": "mcp/modes/355",
     "cause": "Nancy accepts 1 to 5 rounds; Grill accepts 1 to 10 (default 3); other modes determine their own steps.",
     "sites": 1
   },
   {
     "key": "mcp/modes/d743f86618acb04d",
-    "state": "mcp/modes/431",
+    "state": "mcp/modes/459",
     "cause": "Material exceeds the room input limit.",
     "sites": 1
   },
@@ -727,19 +739,19 @@
   },
   {
     "key": "mcp/modes/ea98368d108b670c",
-    "state": "mcp/modes/398",
+    "state": "mcp/modes/426",
     "cause": "max_usd is absent (0 USD authorized), but this mode's judge/fallback judge is paid or has unknown pricing.",
     "sites": 1
   },
   {
     "key": "mcp/modes/f581d53b82696611",
-    "state": "mcp/modes/834",
+    "state": "mcp/modes/918",
     "cause": "Could not export report. Saved contest warnings must be an array.",
     "sites": 1
   },
   {
     "key": "mcp/modes/f86c77aef74855cb",
-    "state": "mcp/modes/498",
+    "state": "mcp/modes/533",
     "cause": "Bounded cost {bound:.6} USD exceeds authorized max_usd {:.6} USD, or call was cancelled. 0 provider calls started.",
     "sites": 1
   },
@@ -2863,7 +2875,7 @@
   },
   {
     "key": "setup/wizard/102718789218e5e3",
-    "state": "setup/wizard/997/Cannot draw model picker.",
+    "state": "setup/wizard/1022/Cannot draw model picker.",
     "cause": "Cannot draw model picker.",
     "sites": 1
   },
@@ -2887,19 +2899,19 @@
   },
   {
     "key": "setup/wizard/2ca9522a04820dd3",
-    "state": "setup/wizard/935/Cannot read price-check input.",
+    "state": "setup/wizard/959/Cannot read price-check input.",
     "cause": "Cannot read price-check input.",
     "sites": 1
   },
   {
     "key": "setup/wizard/2d2741b634dd8fe9",
-    "state": "setup/wizard/693/Cannot draw setup.",
+    "state": "setup/wizard/697/Cannot draw setup.",
     "cause": "Cannot draw setup.",
     "sites": 5
   },
   {
     "key": "setup/wizard/2f8a22d85bc1667c",
-    "state": "setup/wizard/789/No free models available; retr",
+    "state": "setup/wizard/802/No free models available; retr",
     "cause": "No free models available; retry catalog update.",
     "sites": 1
   },
@@ -2929,7 +2941,7 @@
   },
   {
     "key": "setup/wizard/4bcff3e260eafabd",
-    "state": "setup/wizard/696/Cannot read setup input.",
+    "state": "setup/wizard/700/Cannot read setup input.",
     "cause": "Cannot read setup input.",
     "sites": 4
   },
@@ -2953,7 +2965,7 @@
   },
   {
     "key": "setup/wizard/6555307454610583",
-    "state": "setup/wizard/1335/Existing settings need repair.",
+    "state": "setup/wizard/1496/Existing settings need repair.",
     "cause": "Existing settings need repair. Run squad setup --env-file with a new writable file path.",
     "sites": 1
   },
@@ -2965,25 +2977,25 @@
   },
   {
     "key": "setup/wizard/66f732d739a6098e",
-    "state": "setup/wizard/1000/Cannot read picker input.",
+    "state": "setup/wizard/1025/Cannot read picker input.",
     "cause": "Cannot read picker input.",
     "sites": 1
   },
   {
     "key": "setup/wizard/798e2d29ceb3a2da",
-    "state": "setup/wizard/1306/Cannot read existing settings;",
+    "state": "setup/wizard/1467/Cannot read existing settings;",
     "cause": "Cannot read existing settings; choose a new --env-file for setup.",
     "sites": 1
   },
   {
     "key": "setup/wizard/7d490bafb69a4ffa",
-    "state": "setup/wizard/758/Cannot draw catalog update.",
+    "state": "setup/wizard/771/Cannot draw catalog update.",
     "cause": "Cannot draw catalog update.",
     "sites": 1
   },
   {
     "key": "setup/wizard/89c24d0123c0d7a7",
-    "state": "setup/wizard/866/Cannot read scan input.",
+    "state": "setup/wizard/889/Cannot read scan input.",
     "cause": "Cannot read scan input.",
     "sites": 1
   },
@@ -3001,7 +3013,7 @@
   },
   {
     "key": "setup/wizard/9d2e55957307db16",
-    "state": "setup/wizard/796/Invalid candidate nick.",
+    "state": "setup/wizard/812/Invalid candidate nick.",
     "cause": "Invalid candidate nick.",
     "sites": 1
   },
@@ -3019,7 +3031,7 @@
   },
   {
     "key": "setup/wizard/bdc9f43a66eb0ec1",
-    "state": "setup/wizard/368/Cannot start setup terminal.",
+    "state": "setup/wizard/371/Cannot start setup terminal.",
     "cause": "Cannot start setup terminal.",
     "sites": 1
   },
@@ -3031,13 +3043,13 @@
   },
   {
     "key": "setup/wizard/d1f583c202b3d906",
-    "state": "setup/wizard/372/Cannot start setup screen.",
+    "state": "setup/wizard/375/Cannot start setup screen.",
     "cause": "Cannot start setup screen.",
     "sites": 1
   },
   {
     "key": "setup/wizard/e66af207b24a6737",
-    "state": "setup/wizard/1333/Cannot prepare existing settin",
+    "state": "setup/wizard/1494/Cannot prepare existing settin",
     "cause": "Cannot prepare existing settings privately.",
     "sites": 1
   },
@@ -3049,7 +3061,7 @@
   },
   {
     "key": "setup/wizard/f621f36efdab5397",
-    "state": "setup/wizard/855/Cannot draw setup scan.",
+    "state": "setup/wizard/878/Cannot draw setup scan.",
     "cause": "Cannot draw setup scan.",
     "sites": 1
   },
@@ -3061,7 +3073,7 @@
   },
   {
     "key": "setup/wizard/ff6b4ac4daedbdab",
-    "state": "setup/wizard/769/Cannot read catalog input.",
+    "state": "setup/wizard/782/Cannot read catalog input.",
     "cause": "Cannot read catalog input.",
     "sites": 1
   },
@@ -3505,37 +3517,37 @@
   },
   {
     "key": "terminal-call/bass_ackwards_prd/daily_max_reached",
-    "state": "terminal-call/bass_ackwards_prd/357/daily_max_reached",
+    "state": "terminal-call/bass_ackwards_prd/406/daily_max_reached",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/bass_ackwards_prd/insufficient_done",
-    "state": "terminal-call/bass_ackwards_prd/1001/insufficient_done",
+    "state": "terminal-call/bass_ackwards_prd/1050/insufficient_done",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/bass_ackwards_prd/insufficient_trees",
-    "state": "terminal-call/bass_ackwards_prd/1054/insufficient_trees",
+    "state": "terminal-call/bass_ackwards_prd/1103/insufficient_trees",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/bass_ackwards_prd/judge_failed",
-    "state": "terminal-call/bass_ackwards_prd/991/judge_failed",
+    "state": "terminal-call/bass_ackwards_prd/1040/judge_failed",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/bass_ackwards_prd/no_shared_done",
-    "state": "terminal-call/bass_ackwards_prd/1047/no_shared_done",
+    "state": "terminal-call/bass_ackwards_prd/1096/no_shared_done",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/bass_ackwards_prd/stopped",
-    "state": "terminal-call/bass_ackwards_prd/1293/stopped",
+    "state": "terminal-call/bass_ackwards_prd/1343/stopped",
     "cause": "",
     "sites": 1
   },
@@ -3649,37 +3661,37 @@
   },
   {
     "key": "terminal-call/readback/converged",
-    "state": "terminal-call/readback/794/converged",
+    "state": "terminal-call/readback/799/converged",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/readback/insufficient_readings",
-    "state": "terminal-call/readback/766/insufficient_readings",
+    "state": "terminal-call/readback/771/insufficient_readings",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/readback/judge_attempts_exhausted",
-    "state": "terminal-call/readback/706/judge_attempts_exhausted",
+    "state": "terminal-call/readback/711/judge_attempts_exhausted",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/readback/no_readings_chosen",
-    "state": "terminal-call/readback/665/no_readings_chosen",
+    "state": "terminal-call/readback/670/no_readings_chosen",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/readback/rounds_complete",
-    "state": "terminal-call/readback/818/rounds_complete",
+    "state": "terminal-call/readback/823/rounds_complete",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/readback/stopped",
-    "state": "terminal-call/readback/525/stopped",
+    "state": "terminal-call/readback/530/stopped",
     "cause": "",
     "sites": 1
   },
@@ -3739,7 +3751,7 @@
   },
   {
     "key": "terminal/bass_ackwards_prd/cancelled",
-    "state": "terminal/bass_ackwards_prd/409/cancelled",
+    "state": "terminal/bass_ackwards_prd/458/cancelled",
     "cause": "",
     "sites": 1
   },
@@ -3751,7 +3763,7 @@
   },
   {
     "key": "terminal/bass_ackwards_prd/expired",
-    "state": "terminal/bass_ackwards_prd/409/expired",
+    "state": "terminal/bass_ackwards_prd/458/expired",
     "cause": "",
     "sites": 1
   },
@@ -3787,55 +3799,55 @@
   },
   {
     "key": "terminal/census/cancelled",
-    "state": "terminal/census/464/cancelled",
+    "state": "terminal/census/466/cancelled",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/census/daily_max_reached",
-    "state": "terminal/census/403/daily_max_reached",
+    "state": "terminal/census/405/daily_max_reached",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/census/dynamic reason (inspect assignment)",
-    "state": "terminal/census/710/dynamic reason (inspect assignment)",
+    "state": "terminal/census/712/dynamic reason (inspect assignment)",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/census/expired",
-    "state": "terminal/census/464/expired",
+    "state": "terminal/census/466/expired",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/census/failed",
-    "state": "terminal/census/1432/failed",
+    "state": "terminal/census/1434/failed",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/census/judge_attempts_exhausted",
-    "state": "terminal/census/750/judge_attempts_exhausted",
+    "state": "terminal/census/752/judge_attempts_exhausted",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/census/no_hunts",
-    "state": "terminal/census/801/no_hunts",
+    "state": "terminal/census/803/no_hunts",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/census/no_ratings",
-    "state": "terminal/census/972/no_ratings",
+    "state": "terminal/census/974/no_ratings",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/census/stopped",
-    "state": "terminal/census/1432/stopped",
+    "state": "terminal/census/1434/stopped",
     "cause": "",
     "sites": 1
   },
@@ -3871,49 +3883,49 @@
   },
   {
     "key": "terminal/decide/cancelled",
-    "state": "terminal/decide/373/cancelled",
+    "state": "terminal/decide/384/cancelled",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/decide/complete",
-    "state": "terminal/decide/903/complete",
+    "state": "terminal/decide/908/complete",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/decide/daily_max_reached",
-    "state": "terminal/decide/317/daily_max_reached",
+    "state": "terminal/decide/328/daily_max_reached",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/decide/dynamic reason (inspect assignment)",
-    "state": "terminal/decide/981/dynamic reason (inspect assignment)",
+    "state": "terminal/decide/986/dynamic reason (inspect assignment)",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/decide/expired",
-    "state": "terminal/decide/373/expired",
+    "state": "terminal/decide/384/expired",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/decide/judge_failed",
-    "state": "terminal/decide/971/judge_failed",
+    "state": "terminal/decide/976/judge_failed",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/decide/no_shared_rubric",
-    "state": "terminal/decide/1052/no_shared_rubric",
+    "state": "terminal/decide/1057/no_shared_rubric",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/decide/stopped",
-    "state": "terminal/decide/434/stopped",
+    "state": "terminal/decide/445/stopped",
     "cause": "",
     "sites": 1
   },
@@ -4057,7 +4069,7 @@
   },
   {
     "key": "terminal/readback/dynamic reason (inspect assignment)",
-    "state": "terminal/readback/621/dynamic reason (inspect assignment)",
+    "state": "terminal/readback/626/dynamic reason (inspect assignment)",
     "cause": "",
     "sites": 1
   },
@@ -4075,9 +4087,9 @@
   },
   {
     "key": "terminal/stop/stopped",
-    "state": "terminal/stop/222/stopped",
+    "state": "terminal/stop/246/stopped",
     "cause": "",
-    "sites": 5
+    "sites": 6
   },
   {
     "key": "terminal/survey/dynamic reason (inspect assignment)",
@@ -4093,7 +4105,7 @@
   },
   {
     "key": "terminal/tournaments/dynamic reason (inspect assignment)",
-    "state": "terminal/tournaments/830/dynamic reason (inspect assignment)",
+    "state": "terminal/tournaments/850/dynamic reason (inspect assignment)",
     "cause": "",
     "sites": 2
   },
@@ -4123,7 +4135,7 @@
   },
   {
     "key": "terminal/tune/dynamic reason (inspect assignment)",
-    "state": "terminal/tune/1638/dynamic reason (inspect assignment)",
+    "state": "terminal/tune/1636/dynamic reason (inspect assignment)",
     "cause": "",
     "sites": 2
   },

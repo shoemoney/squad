@@ -3,6 +3,14 @@ use super::*;
 pub struct Answers;
 impl Respond for Answers {
     fn respond(&self, r: &HttpRequest) -> ResponseTemplate {
+        self.respond_variant(r, false)
+    }
+}
+impl Answers {
+    pub(super) fn respond_paid(&self, r: &HttpRequest) -> ResponseTemplate {
+        self.respond_variant(r, true)
+    }
+    fn respond_variant(&self, r: &HttpRequest, large: bool) -> ResponseTemplate {
         let body: Value = serde_json::from_slice(&r.body).unwrap();
         let prompt = body["messages"][1]["content"].as_str().unwrap();
         let start = prompt.find("Authorized input: ").unwrap() + "Authorized input: ".len();
@@ -18,14 +26,25 @@ impl Respond for Answers {
             return streaming("Not a usable revision", "stop");
         }
         let output = if prompt.contains("Rewrite the WHOLE") {
-            json!({"plan":"Require authenticated requests, staged rollout, capacity checks and a named operator before release.","dispositions":d["reasons"].as_array().unwrap().iter().map(|r|json!({"reasonId":r["reasonId"],"addressed":true,"why":"The full revision now requires an explicit release check."})).collect::<Vec<_>>()})
+            json!({"plan":if large { format!("Require authenticated requests, staged rollout, capacity checks and a named operator before release.\n\n{}", "bounded ".repeat(3600)) } else { "Require authenticated requests, staged rollout, capacity checks and a named operator before release.".to_owned() },"dispositions":d["reasons"].as_array().unwrap().iter().map(|r|json!({"reasonId":r["reasonId"],"addressed":true,"why":"The full revision now requires an explicit release check."})).collect::<Vec<_>>()})
         } else {
             let title = if d["afterRevision"] == true {
                 "Capacity can still fail under bursts"
             } else {
                 "Unauthenticated requests expose records"
             };
-            json!({"reasons":[{"title":title,"evidence":"The supplied plan does not bound demand or prove its release checks under load.","severity":"high","duplicateOf":null}],"offTask":null})
+            let reasons = if large {
+                (0..6).map(|i| json!({
+                    "title":format!("{title} {i} {}", body["model"].as_str().unwrap()),
+                    "evidence":"The supplied plan does not bound demand or prove its release checks under load. Capacity tests must include a named operator and explicit rollback verification.",
+                    "severity":"high", "duplicateOf":null
+                })).collect::<Vec<_>>()
+            } else {
+                vec![
+                    json!({"title":title,"evidence":"The supplied plan does not bound demand or prove its release checks under load.","severity":"high","duplicateOf":null}),
+                ]
+            };
+            json!({"reasons":reasons,"offTask":null})
         };
         streaming(&output.to_string(), "stop")
     }

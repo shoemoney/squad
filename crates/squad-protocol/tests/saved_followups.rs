@@ -167,3 +167,20 @@ fn attack_provenance_survives_patch_and_prd_ledgers() {
         assert!(!content.findings[0].contains("unrelated"));
     }
 }
+
+#[test]
+fn context_summary_bounds_all_material_and_preserves_valid_ledger_dispositions() {
+    let content = FollowupContent {
+        question: "Original goal 🦀 ".repeat(500), plan: "Plan paragraph 🦀.\n\n".repeat(3000), final_entries: vec![],
+        findings: (0..100).map(|i| serde_json::json!({"id": format!("F{i}"), "status": "accepted", "detail": {"title": format!("Risk {i}")}, "handling": "Verify retained rationale. ".repeat(100)}).to_string()).collect(),
+    };
+    for budget in [512, 2048, 4096, 8192] {
+        let summary = content.context_summary(FollowupMode::Prd, budget);
+        assert!(summary.len() <= budget, "{} > {budget}", summary.len());
+        assert!(summary.contains("partial coverage"));
+        assert!(!summary.contains(&"Verify retained rationale. ".repeat(10)));
+    }
+    let summary = content.context_summary(FollowupMode::Prd, 8192);
+    assert!(summary.contains("accepted"));
+    assert!(summary.contains("\"id\":\"F0\""));
+}

@@ -40,6 +40,46 @@ pub struct FollowupContent {
     pub findings: Vec<String>,
 }
 impl FollowupContent {
+    /// Explicit partial-coverage input, bounded across the question, plan and ledger.
+    /// Whole stored artifacts remain available; no model-generated summary is needed.
+    pub fn context_summary(&self, mode: FollowupMode, byte_budget: usize) -> String {
+        fn clip(text: &str, limit: usize) -> String {
+            let mut end = text.len().min(limit);
+            while !text.is_char_boundary(end) {
+                end -= 1;
+            }
+            text[..end].to_owned()
+        }
+        let budget = byte_budget.saturating_sub(1024);
+        let plan = clip(&extractive_summary(&self.plan), budget / 3);
+        let question = clip(&self.question, budget / 8);
+        let mut remaining = budget / 2;
+        let findings = self.findings.iter().filter_map(|text| {
+            // Keep each retained ledger row valid JSON for deterministic exports.
+            let compact = serde_json::from_str::<serde_json::Value>(text).ok().map(|v| {
+                serde_json::json!({
+                    "id": v["id"], "status": v["status"],
+                    "detail": {"title": clip(v["detail"]["title"].as_str().unwrap_or("Saved risk"), 64)},
+                    "handling": clip(v["handling"].as_str().unwrap_or("Verify the complete saved evidence"), 96)
+                }).to_string()
+            }).unwrap_or_else(|| clip(&extractive_summary(text), 192));
+            let cost = compact.len() + 40;
+            if cost > remaining { return None; }
+            remaining -= cost;
+            Some(compact)
+        }).collect();
+        let bounded = Self {
+            question,
+            plan,
+            findings,
+            final_entries: vec![],
+        };
+        let material = bounded.material(mode, false);
+        format!(
+            "[Context-sized extractive summary: partial coverage of question, plan and finding ledger. Complete originals remain stored. Verify omitted evidence before implementation.]\n{}",
+            clip(&material, byte_budget.saturating_sub(200))
+        )
+    }
     pub fn material(&self, mode: FollowupMode, summary: bool) -> String {
         let plan = if summary {
             extractive_summary(&self.plan)

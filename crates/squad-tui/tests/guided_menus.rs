@@ -87,6 +87,39 @@ fn pasted_cr_material_keeps_negotiate_sections_separate_through_admission() {
     }
 }
 #[test]
+fn crosscheck_guidance_preserves_plan_then_goal_at_admission() {
+    for width in [80, 120] {
+        let mut a = app();
+        a.guided.screen = Some(Screen::Input(Door::Break, "$crosscheck".into()));
+        let shown = frame(&mut a, width, 24);
+        let plan_hint = shown.find("Plan to audit").expect("plan hint is visible");
+        let goal_hint = shown.find("your goal").expect("goal hint is visible");
+        assert!(plan_hint < goal_hint, "{shown}");
+        paste(
+            &mut a,
+            "Retry failed requests twice.\n--\nKeep latency under one second.",
+        );
+        key(&mut a, KeyCode::Enter);
+        assert!(matches!(a.guided.screen, Some(Screen::Participants(..))));
+        key(&mut a, KeyCode::Enter);
+        let Some(Request::UserMessage {
+            parsed:
+                squad_protocol::parser::ParsedInput::Crosscheck {
+                    plan: squad_protocol::parser::PlanSource::Pasted { text },
+                    goal_constraints: Some(goal),
+                    ..
+                },
+            ..
+        }) = a.pending
+        else {
+            panic!("Crosscheck request missing");
+        };
+        assert_eq!(text.as_str(), "Retry failed requests twice.");
+        assert_eq!(goal.as_str(), "Keep latency under one second.");
+    }
+}
+
+#[test]
 fn every_mode_appears_once_and_can_submit_valid_input() {
     let build = squad_tui::guided::modes(Door::Build);
     let break_modes = squad_tui::guided::modes(Door::Break);
@@ -438,7 +471,7 @@ fn back_from_long_material_keeps_mode_choices_and_exit_visible_at_eighty_columns
     key(&mut a, KeyCode::Esc);
     let text = frame(&mut a, 80, 24);
     assert!(
-        text.contains("census") && text.contains("0/[q] Back") && text.contains("normal prompt")
+        text.contains("Census") && text.contains("0/[q] Back") && text.contains("normal prompt")
     );
     assert_eq!(a.input.text(), material);
     key(&mut a, KeyCode::Enter);

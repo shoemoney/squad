@@ -659,7 +659,7 @@ fn complete_stage(
             &Target::Member(n.parse().map_err(|_| invalid())?),
             Some(&super::error(
                 ErrorCode::PROVIDER_ERROR,
-                "This member could not finish before its attempts or time ran out. Other members continue; /stop leaves the run.",
+                "This member could not finish before its attempts or time ran out. Completed critiques are retained; /save keeps evidence; /stop leaves the run.",
             )),
         )?;
     }
@@ -673,7 +673,7 @@ fn complete_stage(
         .is_empty()
     {
         s.state = NegativeNancyStatus::Failed;
-        s.terminal_reason=Some(Text::new("The author could not finish the rewrite. /save keeps partial evidence; start Nancy again to retry; /quit leaves.").map_err(|_| invalid())?);
+        s.terminal_reason=Some(Text::new("The rewrite could not be completed within the admitted attempts and budget. /save keeps partial evidence; start Nancy again to retry; /quit leaves.").map_err(|_| invalid())?);
     } else if s.round == 2 * u32::from(setup.rounds) + 1 {
         let mut report = script::report(tx, &setup)?;
         if publish(&report).is_err() {

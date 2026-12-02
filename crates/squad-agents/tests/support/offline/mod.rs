@@ -36,6 +36,7 @@ mod tune;
 pub const SCENARIOS: &[&str] = &[
     "happy",
     "chaos-chain",
+    "chaos-chain-paid",
     "nancy-all-format",
     "singleton-429",
     "patch-champion-429",
@@ -376,7 +377,7 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
     if scenario == "nancy-all-format" && prompt.contains("Rewrite the WHOLE") {
         return streaming("Invalid rewrite after repair", "stop");
     }
-    if scenario == "chaos-chain" {
+    if matches!(scenario, "chaos-chain" | "chaos-chain-paid") {
         let model = v["model"].as_str().unwrap_or("");
         let all_text = v["messages"].to_string();
         if prompt.contains("Tournament prompt and anonymized answers") && model == "fixture/judge" {
@@ -502,6 +503,14 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
     {
         return reply;
     }
+    if scenario == "chaos-chain-paid" && prompt.contains("Rewrite the WHOLE") {
+        return negative_nancy::Answers.respond_paid(&req);
+    }
+    if scenario == "chaos-chain-paid"
+        && prompt.contains("Negative Nancy: give ONLY concrete reasons")
+    {
+        return negative_nancy::Answers.respond_paid(&req);
+    }
     if let Some(reply) = tournament::respond(&v, scenario) {
         return reply;
     }
@@ -589,13 +598,16 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
             let reply = debate::Answers.respond(&req);
             let ordinary_answer =
                 reply.body.contains("SOURCE_") || reply.body.contains("CURRENT_TURN_");
-            if scenario == "chaos-chain"
+            if matches!(scenario, "chaos-chain" | "chaos-chain-paid")
                 && v["model"] == "perplexity/sonar-pro-search"
                 && ordinary_answer
             {
                 return provider_error(503);
             }
-            if scenario == "chaos-chain" && v["model"] == "fixture/member3" && ordinary_answer {
+            if matches!(scenario, "chaos-chain" | "chaos-chain-paid")
+                && v["model"] == "fixture/member3"
+                && ordinary_answer
+            {
                 streaming(
                     "CHAOS_PREFERRED_PLAN: use bounded queues, authenticated requests and measurable recovery checks.",
                     "stop",
@@ -749,6 +761,13 @@ async fn serve(
                         model["pricing"] =
                             json!({"prompt":"0","completion":"0","request":"0","web_search":"0"});
                     }
+                }
+            }
+            if scenario == "chaos-chain-paid" {
+                for model in catalog["data"].as_array_mut().unwrap() {
+                    model["context_length"] = json!(128000);
+                    model["top_provider"] = json!({"max_completion_tokens":65536});
+                    model["pricing"] = json!({"prompt":"0.0000001","completion":"0.0000002"});
                 }
             }
             if scenario == "proof-cheap" {

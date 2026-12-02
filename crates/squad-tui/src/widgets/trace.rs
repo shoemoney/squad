@@ -17,7 +17,7 @@ pub fn lines(s: &TraceState) -> Vec<String> {
             squad_protocol::human::label(&s.state),
             s.terminal_reason
                 .as_ref()
-                .map(|r| format!(" · {r}"))
+                .map(|r| format!(" · {}", squad_protocol::human::humanize(r.as_str())))
                 .unwrap_or_default()
         ),
     ]

@@ -357,6 +357,7 @@ pub async fn prove(
             model.id, passed[0], passed[1], passed[2], passed[3]
         );
         let proof = squad_agents::catalog::Proof {
+            squad_version: Some(env!("CARGO_PKG_VERSION").into()),
             ballot: passed[0],
             attack: passed[1],
             ruling: passed[2],

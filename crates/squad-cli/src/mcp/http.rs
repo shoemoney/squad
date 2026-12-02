@@ -32,6 +32,52 @@ const MAX_TOKEN_BYTES: usize = 16 * 1024;
 const MAX_REQUEST_BYTES: usize = 1024 * 1024;
 const SHUTDOWN_GRACE: Duration = Duration::from_secs(5);
 
+/// Only blocking direct contests use the lifetime of their POST response.
+/// Durable run tools and negotiated tasks retain their explicit lifetimes.
+#[derive(Clone)]
+pub(crate) struct RequestLifetime(pub tokio_util::sync::CancellationToken);
+
+struct ResponseLifetime {
+    body: axum::body::Body,
+    lifetime: RequestLifetime,
+}
+
+impl Drop for ResponseLifetime {
+    fn drop(&mut self) {
+        self.lifetime.0.cancel();
+    }
+}
+
+impl http_body::Body for ResponseLifetime {
+    type Data = axum::body::Bytes;
+    type Error = axum::Error;
+
+    fn poll_frame(
+        mut self: std::pin::Pin<&mut Self>,
+        cx: &mut std::task::Context<'_>,
+    ) -> std::task::Poll<Option<Result<http_body::Frame<Self::Data>, Self::Error>>> {
+        std::pin::Pin::new(&mut self.body).poll_frame(cx)
+    }
+
+    fn is_end_stream(&self) -> bool {
+        self.body.is_end_stream()
+    }
+    fn size_hint(&self) -> http_body::SizeHint {
+        self.body.size_hint()
+    }
+}
+
+async fn request_lifetime(mut request: Request, next: Next) -> Response {
+    let lifetime = RequestLifetime(tokio_util::sync::CancellationToken::new());
+    request.extensions_mut().insert(lifetime.clone());
+    let response = next.run(request).await;
+    let (parts, body) = response.into_parts();
+    Response::from_parts(
+        parts,
+        axum::body::Body::new(ResponseLifetime { body, lifetime }),
+    )
+}
+
 pub struct HttpOptions {
     pub listen: SocketAddr,
     pub allow_remote: bool,
@@ -149,6 +195,7 @@ fn authenticated_router(
         StreamableHttpService::new(move || Ok(server.new_session()), Arc::default(), config);
     let mcp = Router::new()
         .route_service(MCP_PATH, service)
+        .route_layer(middleware::from_fn(request_lifetime))
         .route_layer(middleware::from_fn_with_state(Arc::new(auth), authorize));
 
     Ok(app

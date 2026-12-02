@@ -398,12 +398,62 @@ async fn skipped_member_and_judge_repair_preserve_missing_evidence() {
 #[tokio::test]
 async fn judge_exhaustion_and_daily_refusal() {
     let f = Fixture::new().await;
-    f.judge_fault(3).await;
+    // Paid failover can now reach the member roster after the judge exhausts
+    // its repair. Make every eligible replacement fail the same merge contract.
+    #[derive(Clone)]
+    struct ExhaustAllJudges;
+    impl Respond for ExhaustAllJudges {
+        fn respond(&self, request: &HttpRequest) -> ResponseTemplate {
+            let body: serde_json::Value = serde_json::from_slice(&request.body).unwrap();
+            if body["messages"][1]["content"]
+                .as_str()
+                .unwrap()
+                .contains("Merge the independent findings")
+            {
+                streaming("{\"unseen\":0}", "stop")
+            } else {
+                Answers.respond(request)
+            }
+        }
+    }
+    Mock::given(method("POST"))
+        .and(path("/api/v1/chat/completions"))
+        .and(wiremock::matchers::body_partial_json(serde_json::json!({
+            "response_format":{"json_schema":{"name":"census_response"}}
+        })))
+        .respond_with(ExhaustAllJudges)
+        .with_priority(1)
+        .mount(&f.fake.server)
+        .await;
     let room = f.open(OpenMode::Interactive).await;
     room.submit(request(&f.config, "@all $census Build a database service."))
         .await;
     f.wait(|| f.status() == "FAILED").await;
-    assert_eq!(f.fake.captured_bodies().await.len(), 8);
+    let bodies = f.fake.captured_bodies().await;
+    let merge_calls = bodies
+        .iter()
+        .filter(|body| {
+            body["messages"][1]["content"]
+                .as_str()
+                .unwrap()
+                .contains("Merge the independent findings")
+        })
+        .collect::<Vec<_>>();
+    // The paid step admits an alternate's first attempt after the original
+    // repair. Its unknown-size next repair is still refused by the frozen cap.
+    assert_eq!(bodies.len(), 9);
+    assert_eq!(merge_calls.len(), 3);
+    let mut per_model = std::collections::BTreeMap::new();
+    for body in merge_calls {
+        *per_model
+            .entry(body["model"].as_str().unwrap())
+            .or_insert(0) += 1;
+    }
+    assert_eq!(per_model.len(), 2);
+    assert_eq!(per_model[f.config.judge.model.as_str()], 2);
+    assert!(per_model.values().all(|calls| *calls <= 2));
+    let replacements: i64 = f.db().query_row("SELECT COUNT(*) FROM work WHERE kind='census.merge' AND json_type(scheduling_meta,'$.replacedBy') IS NOT NULL", [], |r| r.get(0)).unwrap();
+    assert_eq!(replacements, 1);
     assert_eq!(f.count("census.report"), 0);
     room.shutdown().await.unwrap();
     let mut f = Fixture::new().await;

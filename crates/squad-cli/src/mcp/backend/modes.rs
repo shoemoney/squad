@@ -220,6 +220,18 @@ pub fn alias_options() -> Value {
 // ModeArgs derives struct serialization with scalar/string/vector fields, so
 // to_value produces an object; clones retain that shape until the removals.
 pub fn options(tool: &str, args: &ModeArgs, code: Option<ErrorCode>) -> Value {
+    // Recovery is a small control message, independent of accepted material size.
+    // Bound the complete argument object, including vectors and JSON escaping.
+    let mut safe_args = args.clone();
+    if serde_json::to_vec(&safe_args).map_or(true, |bytes| bytes.len() > 2048) {
+        safe_args.subject = Some(
+            "Replace this placeholder with review material, or use a permitted file path.".into(),
+        );
+        safe_args.focus = None;
+        safe_args.path = None;
+        safe_args.members = None;
+    }
+    let args = &safe_args;
     let mut retry = serde_json::to_value(args).unwrap_or_default();
     retry.as_object_mut().expect("arguments").remove("max_usd");
     let spending = "Costs up to a newly chosen ceiling; needs max_usd for paid models. Without max_usd, uses verified free models only.";
@@ -299,6 +311,22 @@ impl Backend {
         args: ModeArgs,
         ctx: RequestContext<RoleServer>,
     ) -> Result<Value, BackendError> {
+        let disconnected = || {
+            ctx.ct.is_cancelled()
+                || self.stopping.is_cancelled()
+                || ctx.peer.is_transport_closed()
+                || (!ctx
+                    .meta
+                    .client_capabilities()
+                    .is_some_and(|c| c.supports_tasks())
+                    && ctx
+                        .extensions
+                        .get::<axum::http::request::Parts>()
+                        .and_then(|parts| {
+                            parts.extensions.get::<crate::mcp::http::RequestLifetime>()
+                        })
+                        .is_some_and(|lifetime| lifetime.0.is_cancelled()))
+        };
         let cwd = std::env::current_dir()
             .and_then(|p| p.canonicalize())
             .map_err(|_| {
@@ -455,7 +483,7 @@ impl Backend {
                 focus: args.focus.clone(),
             }
         };
-        if ctx.ct.is_cancelled() {
+        if disconnected() {
             return Err(BackendError::new(
                 ErrorCode::NOT_READY,
                 "Cancelled before admission; 0 calls started.",
@@ -480,13 +508,14 @@ impl Backend {
             contest,
             plan: Some(preflight.plan_id),
             armed: true,
+            workers: self.mode_workers.clone(),
         };
         let bound = preflight
             .settings
             .get("worstCaseUsd")
             .and_then(Value::as_f64)
             .unwrap_or(preflight.estimate.reserved_usd);
-        if bound > args.max_usd.unwrap_or(0.) || ctx.ct.is_cancelled() {
+        if bound > args.max_usd.unwrap_or(0.) || disconnected() {
             mode_submission(
                 room.submit(Request::ContestCancel {
                     request_id: EventId::new(),
@@ -495,6 +524,12 @@ impl Backend {
                 })
                 .await,
             )?;
+            if disconnected() {
+                return Err(BackendError::new(
+                    ErrorCode::NOT_READY,
+                    "Cancelled before admission; 0 calls started.",
+                ));
+            }
             return Err(BackendError::new(
                 ErrorCode::DAILY_MAX_REACHED,
                 format!(
@@ -512,11 +547,18 @@ impl Backend {
             .await,
         )?;
         cleanup.plan = None;
+        #[cfg(feature = "review-state")]
+        if std::env::var_os("SQUAD_REVIEW_MCP_ADMISSION_ERROR").is_some() {
+            return Err(BackendError::new(
+                ErrorCode::UNAVAILABLE,
+                "Could not read tournament history.",
+            ));
+        }
         let mut count = 0;
         let mut cursor = state.events.last().map(|e| e.commit.seq.get()).unwrap_or(0);
         let mut last_round = String::new();
         let final_state = loop {
-            if ctx.ct.is_cancelled() {
+            if disconnected() {
                 mode_submission(
                     room.submit(Request::ContestStop {
                         request_id: EventId::new(),
@@ -617,6 +659,15 @@ impl Backend {
             .await
             .map_err(|e| BackendError::new(e.code, "Could not export report."))?;
         let mut output = mode_result(&final_state.events, contest, tool)?;
+        // The core's expanded local report may name its private cache. The MCP
+        // report is a public chaining input, so remove that locator before disk I/O.
+        let markdown = output["report"]["finished"]["savedResultPath"]
+            .as_str()
+            .filter(|path| !path.is_empty())
+            .map_or_else(
+                || markdown.clone(),
+                |path| markdown.replace(path, "session report (private locator omitted)"),
+            );
         let markdown = if output["status"] != "COMPLETE" {
             format!(
                 "# {}\n\n{}",
@@ -633,7 +684,6 @@ impl Backend {
         output["cost"] = json!(activity.usage);
         output["max_usd"] = json!(args.max_usd.unwrap_or(0.));
         output["worst_case_usd"] = json!(bound);
-        output["contest_id"] = json!(contest);
         output["options"] = json!([
             {"label":if tool=="squad_grill" {"Cross-examine this result again"} else {"Review this result again"},"selected":true,"description":"Costs up to a newly chosen ceiling; needs max_usd for paid models. Without max_usd, uses verified free models only.","call":{"name":if tool=="squad_grill" {"squad_grill"} else {"squad_negative_nancy"},"arguments":{"path":"REPORT_PATH"}}},
             {"label":"Inspect roster","call":{"name":"squad_roster","arguments":{}}},
@@ -680,6 +730,7 @@ impl Backend {
                 BackendError::new(ErrorCode::UNAVAILABLE, "Could not finish saving report.")
             })?;
         output["report_path"] = json!(path_text);
+        public_evidence(&mut output, &mut BTreeMap::new());
         output["options"][0]["call"]["arguments"]["path"] = json!(path_text);
         if let Some(members) = &args.members {
             output["options"][0]["call"]["arguments"]["members"] = json!(members);
@@ -697,6 +748,39 @@ impl Backend {
         serde_json::from_str(&clean).map_err(|_| {
             BackendError::new(ErrorCode::INTERNAL_ERROR, "Cannot encode redacted result.")
         })
+    }
+}
+
+/// Preserve evidence links with report-local labels, without exposing core event
+/// IDs, tie-break seeds or private cache locators. The saved file is the locator.
+fn public_evidence(value: &mut Value, labels: &mut BTreeMap<String, String>) {
+    fn label(value: &mut Value, labels: &mut BTreeMap<String, String>) {
+        if let Some(id) = value.as_str() {
+            let next = format!("source-{}", labels.len() + 1);
+            *value = json!(labels.entry(id.to_owned()).or_insert(next));
+        }
+    }
+    match value {
+        Value::Object(object) => {
+            for key in ["savedResultPath", "questionEventId", "tieKey"] {
+                object.remove(key);
+            }
+            for (key, child) in object {
+                match key.as_str() {
+                    "vectorId" => label(child, labels),
+                    "sourceVectorIds" => {
+                        if let Some(ids) = child.as_array_mut() {
+                            for id in ids {
+                                label(id, labels);
+                            }
+                        }
+                    }
+                    _ => public_evidence(child, labels),
+                }
+            }
+        }
+        Value::Array(array) => array.iter_mut().for_each(|v| public_evidence(v, labels)),
+        _ => {}
     }
 }
 
@@ -894,6 +978,19 @@ fn mode_result(
                 .as_str()
                 .unwrap_or("No terminal reason was recorded.")
         ));
+    } else {
+        out["summary"] = json!(
+            out["report"]["summary"]
+                .as_str()
+                .filter(|s| !s.trim().is_empty())
+                .unwrap_or(match tool {
+                    "squad_blow_it_up" => "Attack and challenge complete. Review the ranked surviving findings and saved report.",
+                    "squad_tournament" => "Peer tournament complete. Review the champion plan, placements and saved report.",
+                    "squad_grill" => "Cross-examination complete. Review the revised plan, questions and saved report.",
+                    "squad_forge" => "Drafting, critique and fusion complete. Review the champion plan and saved report.",
+                    _ => "Contest complete. Review the findings and saved report before using the plan."
+                })
+        );
     }
     Ok(out)
 }
@@ -904,6 +1001,7 @@ struct Cleanup {
     contest: ContestId,
     plan: Option<PlanId>,
     armed: bool,
+    workers: tokio_util::task::TaskTracker,
 }
 impl Drop for Cleanup {
     fn drop(&mut self) {
@@ -917,7 +1015,7 @@ impl Drop for Cleanup {
             // Without a runtime the durable work is left for startup recovery.
             return;
         };
-        runtime.spawn(async move {
+        runtime.spawn(self.workers.track_future(async move {
             let request = match plan {
                 Some(plan_id) => Request::ContestCancel {
                     request_id: EventId::new(),
@@ -930,7 +1028,7 @@ impl Drop for Cleanup {
                 },
             };
             let _ = room.submit(request).await;
-        });
+        }));
     }
 }
 

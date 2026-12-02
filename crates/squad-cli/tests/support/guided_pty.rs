@@ -1,13 +1,8 @@
 use super::*;
-fn saved_result_screen(screen: &str, expert: bool) -> bool {
-    screen.contains("Saved to")
-        && if expert {
-            screen
-                .lines()
-                .any(|line| line.contains("[v]") && line.contains("[q]"))
-        } else {
-            screen.contains("[v]")
-        }
+fn saved_result_screen(screen: &str, _expert: bool) -> bool {
+    (screen.contains("Saved to") || screen.contains("PRD saved:"))
+        && screen.contains("[q]")
+        && screen.contains("More actions")
 }
 pub(super) fn environment(url: &str) -> Vec<(&str, &str)> {
     vec![
@@ -39,7 +34,7 @@ async fn guided_pty_each_door_starts_a_real_offline_contest() {
         return;
     }
     for (door, mode, input) in [
-        (b"p".as_slice(), "tournament", "Propose a service"),
+        (b"p".as_slice(), "Tournament", "Propose a service"),
         (
             b"b".as_slice(),
             "Blow it up",
@@ -185,11 +180,14 @@ async fn guided_and_expert_pty_chain_from_start_to_result_and_back() {
         );
         if expert {
             let contents = pty.contents();
-            let row = contents.lines().find(|line| line.contains("[b]")).unwrap();
-            for key in ['b', 'n', 'p', 'g', 'f', 'r', 'a', 'w', 'v', 'q'] {
-                assert!(row.contains(&format!("[{key}]")), "{row}");
-            }
-            assert!(row.contains("Tab more"));
+            assert!(contents.contains("More actions") && contents.contains("Tab more"));
+            assert_eq!(
+                ['b', 'n', 'p', 'g', 'f', 'r', 'a', 'w', 'v', 'q']
+                    .iter()
+                    .filter(|key| contents.contains(&format!("[{key}]")))
+                    .count(),
+                4
+            );
             pty.send(b"\t");
             pty.wait_for("full expert action list", |s| {
                 s.contains("Blow it up")
@@ -197,11 +195,13 @@ async fn guided_and_expert_pty_chain_from_start_to_result_and_back() {
                     && s.contains("Write the PRD")
                     && s.contains("Back to the room")
             });
+            let contents = pty.contents();
+            for key in ['b', 'n', 'p', 'g', 'f', 'r', 'a', 'w', 'v', 'q'] {
+                assert!(contents.contains(&format!("[{key}]")), "{contents}");
+            }
             pty.send(b"\t");
-            pty.wait_for("compact expert action row", |s| {
-                s.lines().any(|line| {
-                    line.contains("[b]") && line.contains("[q]") && line.contains("Tab more")
-                })
+            pty.wait_for("folded expert actions", |s| {
+                s.contains("[b]") && s.contains("[q]") && s.contains("More actions")
             });
         }
         pty.send(b"b");
@@ -240,13 +240,18 @@ async fn guided_and_expert_pty_chain_from_start_to_result_and_back() {
         pty.wait_for("saved Nancy decision", |s| {
             if expert {
                 s.to_lowercase().contains("negative nancy")
-                    && s.contains("[p]")
                     && s.contains("[w]")
                     && saved_result_screen(s, expert)
             } else {
                 s.contains("Now what?") && s.contains("-nancy.md")
             }
         });
+        if expert {
+            pty.send(b"\t");
+            pty.wait_for("expanded Nancy actions", |s| {
+                s.contains("[p]") && s.contains("[w]")
+            });
+        }
         capture(
             &pty,
             if expert {
@@ -282,7 +287,7 @@ async fn guided_and_expert_pty_chain_from_start_to_result_and_back() {
         assert!(pty.contents().contains("patched plan"));
         pty.send(b"y");
         pty.wait_for("saved PRD decision", |s| {
-            s.contains("PRD saved:") && s.contains("-prd.md") && s.contains("[w]")
+            s.contains("PRD saved:") && s.contains("-prd.md") && s.contains("[v]")
         });
         capture(
             &pty,
@@ -292,6 +297,10 @@ async fn guided_and_expert_pty_chain_from_start_to_result_and_back() {
                 "integration-guided-prd"
             },
         );
+        pty.send(b"\t");
+        pty.wait_for("expanded PRD actions", |s| {
+            s.contains("[w]") && s.contains("Revise the PRD")
+        });
         if !expert {
             assert!(pty.contents().contains("Revise the PRD"));
         }
@@ -354,10 +363,11 @@ async fn guided_and_expert_pty_short_prd_path_survives_quit_and_resume() {
                         std::fs::metadata(path).is_ok_and(|m| m.is_file() && m.len() > 0)
                     })
                 });
-            s.contains("Congratulations!")
-                && s.contains("[w]")
-                && saved
-                && saved_result_screen(s, expert)
+            s.contains("Congratulations!") && saved && saved_result_screen(s, expert)
+        });
+        pty.send(b"\t");
+        pty.wait_for("expanded tournament PRD action", |s| {
+            s.contains("[w]") && s.contains("Write the PRD")
         });
         pty.send(b"w");
         pty.wait_for("PRD confirmation", |s| {
@@ -365,7 +375,7 @@ async fn guided_and_expert_pty_short_prd_path_survives_quit_and_resume() {
         });
         pty.send(b"y");
         pty.wait_for("short path PRD saved", |s| {
-            s.contains("PRD saved:") && s.contains("-prd.md") && s.contains("[w]")
+            s.contains("PRD saved:") && s.contains("-prd.md") && s.contains("[v]")
         });
         capture(
             &pty,
@@ -381,7 +391,11 @@ async fn guided_and_expert_pty_short_prd_path_survives_quit_and_resume() {
         let mut resumed =
             Pty::spawn_sized(root.path(), None, &environment(&server.base_url), 80, 24);
         resumed.wait_for("resumed PRD chain decision", |s| {
-            s.contains("PRD saved:") && s.contains("-prd.md") && s.contains("[w]")
+            s.contains("PRD saved:") && s.contains("-prd.md") && s.contains("[v]")
+        });
+        resumed.send(b"\t");
+        resumed.wait_for("expanded resumed PRD actions", |s| {
+            s.contains("[w]") && s.contains("Revise the PRD")
         });
         if !expert {
             assert!(resumed.contents().contains("[PRD]"));
@@ -431,7 +445,9 @@ async fn enter_only_guided_chain_saves_prd_reads_and_leaves() {
         ("enter-06-prd", "PRD saved:"),
     ] {
         pty.wait_for(name, |s| {
-            s.contains(saved) && s.contains("Saved to") && s.contains("Now what?")
+            s.contains(saved)
+                && (s.contains("Saved to") || s.contains("PRD saved:"))
+                && s.contains("Now what?")
         });
         capture(&pty, name);
         if name == "enter-06-prd" {
@@ -491,7 +507,24 @@ async fn enter_only_chaos_chain_is_the_v090_release_bar() {
     if pty_deadline::run_test("guided_pty::enter_only_chaos_chain_is_the_v090_release_bar") {
         return;
     }
-    let server = guided_offline::OfflineServer::start("chaos-chain", 0, 0)
+    run_enter_only_chaos_chain(false).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn enter_only_paid_small_context_chaos_chain_saves_prd() {
+    if pty_deadline::run_test("guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd") {
+        return;
+    }
+    run_enter_only_chaos_chain(true).await;
+}
+
+async fn run_enter_only_chaos_chain(paid_small_context: bool) {
+    let scenario = if paid_small_context {
+        "chaos-chain-paid"
+    } else {
+        "chaos-chain"
+    };
+    let server = guided_offline::OfflineServer::start(scenario, 0, 0)
         .await
         .unwrap();
     let root = tempfile::tempdir().unwrap();
@@ -501,7 +534,7 @@ async fn enter_only_chaos_chain_is_the_v090_release_bar() {
     env.iter_mut()
         .find(|(key, _)| *key == "SQUAD_DAILY_MAX_USD")
         .unwrap()
-        .1 = "0";
+        .1 = if paid_small_context { "200" } else { "0" };
     let mut pty = Pty::spawn_sized(root.path(), None, &env, 80, 24);
     pty.wait_for("start", |s| s.contains("What are you here to do?"));
     pty.send(b"\r");
@@ -511,6 +544,15 @@ async fn enter_only_chaos_chain_is_the_v090_release_bar() {
     pty.send(b"NO_CONSENSUS Design a bounded offline marketplace\r");
     pty.wait_for("participants", |s| s.contains("Who takes part"));
     pty.send(b"\r");
+    if paid_small_context {
+        pty.wait_for("computed tournament context recovery", |s| {
+            s.contains("Shorter plans for all 4 entrants")
+                && s.contains("Currently selected:")
+                && s.contains("forecast $")
+        });
+        capture(&pty, "chaos-paid-tournament-context-recovery");
+        pty.send(b"\r");
+    }
     for (stage, saved) in [
         ("tournament", "Congratulations!"),
         ("attack", "-blown-up.md"),
@@ -519,13 +561,57 @@ async fn enter_only_chaos_chain_is_the_v090_release_bar() {
         ("prd", "PRD saved:"),
     ] {
         pty.wait_for(stage, |s| {
-            s.contains(saved) && s.contains("Saved to") && s.contains("Now what?")
+            s.contains(saved)
+                && (s.contains("Saved to") || s.contains("PRD saved:"))
+                && s.contains("Now what?")
         });
-        capture(&pty, &format!("chaos-{stage}"));
+        capture(&pty, &format!("{scenario}-{stage}"));
         if stage != "prd" {
             pty.send(b"\r");
-            pty.wait_for("quoted next step", |s| s.contains("Continue to admission"));
-            pty.send(b"\r");
+            pty.wait_for("quoted next step or computed context recovery", |s| {
+                s.contains("Continue to admission")
+                    || (paid_small_context
+                        && stage == "nancy"
+                        && s.contains("Use an extractive summary")
+                        && s.contains("selected"))
+            });
+            if pty.contents().contains("Continue to admission") {
+                pty.send(b"\r");
+            }
+            if paid_small_context && stage == "nancy" {
+                pty.wait_for("computed PRD context recovery", |s| {
+                    s.contains("Use an extractive summary") && s.contains("selected")
+                });
+                capture(&pty, "chaos-paid-context-recovery");
+                pty.send(b"\r");
+                // The selected recovery already carries an authoritative quote
+                // and submits directly; no second estimate screen is required.
+                pty.wait_for("summary PRD admission", |s| {
+                    s.contains("Build spec")
+                        || s.contains("PRD saved:")
+                        || s.contains("BASS_ACKWARDS_PRD")
+                });
+                if pty.contents().contains("Build spec · Failed") {
+                    let db = rusqlite::Connection::open(
+                        super::session_dir(root.path()).join("squad.db"),
+                    )
+                    .unwrap();
+                    let mut q = db.prepare("SELECT kind,target,status,error_json FROM work WHERE kind LIKE 'bass_ackwards_prd.%'").unwrap();
+                    let rows = q
+                        .query_map([], |r| {
+                            Ok((
+                                r.get::<_, String>(0)?,
+                                r.get::<_, String>(1)?,
+                                r.get::<_, String>(2)?,
+                                r.get::<_, Option<String>>(3)?,
+                            ))
+                        })
+                        .unwrap()
+                        .collect::<Result<Vec<_>, _>>()
+                        .unwrap();
+                    panic!("paid PRD must recover its failed members: {rows:?}");
+                }
+            }
         }
     }
     let session = super::session_dir(root.path());
@@ -554,6 +640,41 @@ async fn enter_only_chaos_chain_is_the_v090_release_bar() {
         attack_failures, 1,
         "the attack must actually exhaust the injected bad-format member"
     );
+    if paid_small_context {
+        let contexts: i64 = db.query_row(
+            "SELECT COUNT(*) FROM catalog WHERE slug LIKE 'fixture/%' AND context_length=128000",
+            [], |r| r.get(0),
+        ).unwrap();
+        assert!(
+            contexts >= 4,
+            "paid run must retain its small-context catalog"
+        );
+        let paid_models: i64 = db.query_row(
+            "SELECT COUNT(*) FROM catalog WHERE slug LIKE 'fixture/%' AND CAST(json_extract(pricing_json,'$.prompt') AS REAL)>0",
+            [], |r| r.get(0),
+        ).unwrap();
+        assert!(paid_models >= 4, "fixture must actually use priced models");
+        let spent: i64 = db
+            .query_row("SELECT SUM(spent_micros) FROM spend_daily", [], |r| {
+                r.get(0)
+            })
+            .unwrap();
+        assert!(spent > 0, "paid accounting must record fixture spend");
+        let requests = server.chat_bodies();
+        assert!(
+            requests.iter().any(|request| {
+                let text = request["messages"].to_string();
+                text.contains("isolated backward PRD")
+                    && text.contains("extractive summary")
+                    && text.contains("Finding ledger")
+            }),
+            "PRD requests must carry the explicitly selected summary"
+        );
+        assert!(
+            prd.contains("partial coverage"),
+            "summary coverage must remain visible"
+        );
+    }
     let contests: i64 = db
         .query_row(
             "SELECT COUNT(*) FROM contests WHERE kind='bass_ackwards_prd'",
@@ -567,6 +688,26 @@ async fn enter_only_chaos_chain_is_the_v090_release_bar() {
     );
     assert!(server.chat_log().iter().any(|(_, status)| *status == 429));
     assert!(server.chat_log().iter().any(|(_, status)| *status == 400));
+    pty.send(b"\r");
+    pty.wait_for("PRD reader", |s| {
+        s.contains("back to room (selected)") && !s.contains("Now what?")
+    });
+    capture(&pty, &format!("{scenario}-reader"));
+    pty.send(b"\r");
+    pty.wait_for("room or guidance preference", |s| {
+        s.contains("Switch to expert mode?") || s.contains("What are you here to do?")
+    });
+    if pty.contents().contains("Switch to expert mode?") {
+        pty.send(b"\r");
+        pty.wait_for("back to start", |s| s.contains("What are you here to do?"));
+    }
+    capture(&pty, &format!("{scenario}-left"));
+    assert!(
+        work_statuses(root.path())
+            .iter()
+            .all(|(_, status)| { matches!(status.as_str(), "completed" | "failed" | "cancelled") }),
+        "every injected failure and replacement must settle"
+    );
     pty.send(b"\x03");
     assert_eq!(pty.wait_exit().exit_code(), 0);
     assert_restored(&pty);

@@ -6,20 +6,35 @@ All notable changes to Squad will be documented in this file, following
 
 ## [0.9.0-beta.1] - Unreleased
 
+- Explain Tune failures without internal reason codes; preserve Trace audit fields, Readback recap-first transcripts, and title-first saved documents.
+- Use readable explanation/check labels in Probe and preserve selected meanings in the offline Readback fixture.
+- Clarify Debug, Trace, Probe, Crosscheck, Readback and Tune input/help; render report reasons as readable text and keep Readback titles before open-item recaps.
+
 ### Documentation
 
 - Record round-eight UX findings and offline capture evidence, including remaining review limits.
 - Record the Rank, Survey, Census, Blow it up, Negative Nancy, and Grill offline journey matrix at two terminal sizes, with per-member failures, cancellation, clean resume, and shared UI handoffs.
+- Verify v0.8.0 Linux Homebrew, archive and installer paths in clean containers; fix manual destination/PATH setup and document observed prerequisite errors.
 
 - Lead the README with eight reviewed v0.8.0 offline-fixture recordings, retaining their exact captions and round-seven evidence.
 
 ### Fixed
+
+- Omit private Nancy cache locators from public MCP reports, bound refusal recovery payloads, and drain scoped contest cleanup before shutdown, including error exits.
 
 - Reject damaged replay positions and commit groups, overflowing ledger balances and mode counts, invalid saved mode artifacts, non-Unicode MCP report paths and out-of-range deadlines; validate dispatch without blocking watchdog recovery and retain room state after a poisoned worker lock.
 - Lead analytical results with Read and their own mode trail, preserve recovery instructions, show Census plan pauses explicitly, and keep empty Enter waiting during provider work.
 - Derive plain room titles from fenced material and use readable Rank explanations in terminal cards.
 - Preserve carriage-return paste sections and block credential-like help input with invisible separators.
 - Require nonzero panic receipts in the review kit, close resources after constructor failures, and unify setup telemetry without copying private text.
+- Admit small-context PRD follow-ups with an explicitly selected, context-sized extractive summary of the question, plan and findings, and bounded staged document generation. Check larger-context room replacements, select a forward recovery action, and explain unavailable alternatives.
+- Keep peer ballots attached to their assigned voter during model recovery, while allowing the separate quorum judge to fail over.
+- Automatically replace paid Nancy rewrite authors after invalid output while retaining completed critiques, and describe exhausted rewrites without claiming other members are still working.
+- Restore a resumed room's own roster and paid scan class, preserving working saved model selections during recovery and keeping fresh setup's confirmed roster separate from provisional scans.
+- Carry a guided shorter-tournament recovery choice through confirmation so Enter does not cancel it.
+- Exercise the Enter-only chaos chain with a priced, small-context roster through a saved complete PRD and reader exit.
+- Fold result and failure actions behind More actions, preview guided choices, disclose paid continuation on the selected row, and keep retry notices clear of replacement progress.
+- Validate MCP input/output contracts with official clients; retain structured refusals for strict SDKs, return concise summaries and public report locators, hide internal evidence IDs, opt into tasks per call, and stop direct contests on cancellation or transport loss before closing their room. Add an offline Rust matrix and opt-in Python/TypeScript/Inspector scripts with sourced client configuration examples.
 
 - Keep plain/quiet JSON behavior consistent, retain typed partial results in exit codes, and report plan destination errors as storage failures with the completed PRD retained.
 
@@ -42,12 +57,15 @@ All notable changes to Squad will be documented in this file, following
 - Bound finding deduplication on oversized prose and disclose rematches that switch to the current room roster.
 - Report the displayed help topic in the review channel and verify live help routes and return state through PTYs, including setup. Keep help available just below the terminal minimum and preserve overlay-specific introductions.
 - Redraw theme previews without competing with the input reader for cursor replies.
+- Preserve curated catalog entries and notes during automated additions; report vanished IDs separately, guard mass disappearance, and retain proposal branches with a compare link when Actions cannot create a PR.
 
 - Replace failed single-member steps across modes, including Nancy rewrites, and recover PRD trees before giving up on the first attempt.
 - Retry the durably admitted material with the current room roster. Check recovery alternatives against member, context and budget rules before selecting a default.
 - Preserve dimming for eliminated debugging rows when rendering saved reports.
 
 ### Changed
+
+- Seed dated v0.8.0 model proofs from live provider checks; ship three proven free entrants and a separate proven judge, and keep free picker defaults and fallbacks within the proven set.
 
 - Ctrl+C cancels active work in place, retaining partial output and the recovery menu; idle quit confirms unsaved drafts only.
 - Esc backs out one step and never exits setup. The first setup screen offers explicit Quit setup choices with Continue setup selected.

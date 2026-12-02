@@ -1078,7 +1078,9 @@ impl App {
         } else if good {
             title.push("Result ready · no unresolved findings recorded.".into());
         }
-        title.push(save_line);
+        if !is_prd {
+            title.push(save_line);
+        }
         if !good
             && let Some(state) = self
                 .session
@@ -1109,24 +1111,8 @@ impl App {
         title.push("Now what?".into());
         if let Some(error) = &result.error {
             let first = error.lines().next().unwrap_or(error);
-            let mut summary = String::new();
-            for word in first.split_whitespace() {
-                let candidate = if summary.is_empty() {
-                    word.to_owned()
-                } else {
-                    format!("{summary} {word}")
-                };
-                if crate::text::display_width(&candidate) > 100 {
-                    break;
-                }
-                summary = candidate;
-            }
-            if summary.is_empty() {
-                summary = crate::widgets::menu::compact_text(first, 100);
-            }
-            if summary != first {
-                summary.push_str(&format!("… Read full error: {ERROR_DETAILS_KEY}."));
-            }
+            title.push(format!("Read full error: {ERROR_DETAILS_KEY}."));
+            let summary = first.to_owned();
             title.push(
                 summary
                     .replace(
@@ -1496,7 +1482,10 @@ impl App {
                 })
                 .unwrap_or(menu.exit);
         }
-        menu.hint = "↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit\nF7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept".into();
+        menu.folded_primary = Some(menu.selected);
+        menu.hint =
+            "↓ Enter · Tab more · [q]/Esc · Ctrl+C quit · F1 · $/@ normal prompt; result kept"
+                .into();
         self.guided.screen = None;
         self.now_what.menu = Some(menu);
         self.dirty = true;
@@ -1639,6 +1628,7 @@ impl App {
                 && !menu.unavailable.contains_key(&index)
             {
                 menu.selected = index;
+                menu.reveal_selection();
             }
             return;
         }
@@ -1868,6 +1858,26 @@ impl App {
                 ],
                 1,
             ));
+            self.now_what.menu.as_mut().unwrap().title.insert(
+                0,
+                format!("For: {}", crate::help::menus::action_label(action)),
+            );
+            if !self.now_what.quote_pending {
+                let free = self.free_room();
+                let remaining = self.session.snapshot.daily_spend.limit_usd
+                    - self.session.snapshot.daily_spend.spent_usd
+                    - self.session.snapshot.daily_spend.reserved_usd;
+                let menu = self.now_what.menu.as_mut().unwrap();
+                menu.options[0].label = if free {
+                    "Continue to admission · free"
+                } else {
+                    "Continue to admission · Enter starts paid work"
+                }
+                .into();
+                menu.options[0].compact_label = Some(menu.options[0].label.clone());
+                menu.title
+                    .push(format!("Remaining today: ${:.2}.", remaining.max(0.0)));
+            }
             self.now_what.menu.as_mut().unwrap().hint =
                 "Enter choose · y admission · q/Esc result · F1 help · Ctrl+C exit".into();
             self.now_what.menu.as_mut().unwrap().options[0].compact_label =

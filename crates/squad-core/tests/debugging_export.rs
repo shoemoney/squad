@@ -62,6 +62,8 @@ fn report_retains_raw_results_and_unanchored_quotes() {
         narrative: None,
     };
     let out = report_text(&r, true);
+    assert!(out.contains("Result: rounds complete"));
+    assert!(!out.contains("rounds_complete"));
     for text in [
         "DIFFERENTIAL",
         "RAW OBSERVATION",

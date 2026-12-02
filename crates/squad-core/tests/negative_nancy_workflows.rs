@@ -24,10 +24,13 @@ enum Scenario {
     RateLimit,
     LongNonAnswer,
     SmallContext,
+    InvalidAuthor,
+    InvalidAllAuthors,
 }
 struct Answers {
     scenario: Scenario,
     counts: Arc<Mutex<BTreeMap<String, usize>>>,
+    inputs: Mutex<BTreeMap<String, Value>>,
 }
 fn input(body: &Value) -> Value {
     let user = body["messages"][1]["content"].as_str().unwrap();
@@ -41,18 +44,60 @@ fn input(body: &Value) -> Value {
 impl Respond for Answers {
     fn respond(&self, r: &HttpRequest) -> ResponseTemplate {
         let body: Value = serde_json::from_slice(&r.body).unwrap();
-        let d = input(&body);
-        let revision = body["messages"][1]["content"]
-            .as_str()
-            .unwrap()
-            .contains("Rewrite the WHOLE");
+        if body["stream"] == false {
+            let prompt = body["messages"][0]["content"].as_str().unwrap();
+            let probe = squad_agents::readiness::Probe::ALL
+                .into_iter()
+                .find(|probe| prompt.contains(probe.prompt()))
+                .unwrap_or_else(|| panic!("Unexpected offline proof request: {body}"));
+            let canonical = probe.prompt();
+            let answer = &canonical[canonical.find('{').unwrap()..=canonical.rfind('}').unwrap()];
+            assert!(probe.valid(answer));
+            return ResponseTemplate::new(200).set_body_json(json!({
+                "choices":[{"message":{"content":answer}}],
+                "usage":{"prompt_tokens":8,"completion_tokens":2,"total_tokens":10,"cost":0.0}
+            }));
+        }
         let model = body["model"].as_str().unwrap();
+        let prompt = body["messages"][1]["content"]
+            .as_str()
+            .unwrap_or_else(|| panic!("Unexpected offline Nancy request: {body}"));
+        // Generic repair prompts carry rejected output and diagnostics instead
+        // of repeating the original authorized-input block.
+        let mut inputs = self.inputs.lock().unwrap();
+        let d = if prompt.contains("Authorized input: ") {
+            let d = input(&body);
+            inputs.insert(model.to_owned(), d.clone());
+            d
+        } else {
+            inputs
+                .get(model)
+                .expect("repair follows an original request")
+                .clone()
+        };
+        drop(inputs);
+        let revision =
+            prompt.contains("Rewrite the WHOLE") || prompt.contains("negative_nancy.revision");
         let key = format!("{model}:{}", d["round"]);
         let mut counts = self.counts.lock().unwrap();
         let count = counts.entry(key).or_default();
         *count += 1;
         let count = *count;
         drop(counts);
+        if (matches!(self.scenario, Scenario::InvalidAuthor) && model.ends_with("member0")
+            || matches!(self.scenario, Scenario::InvalidAllAuthors))
+            && revision
+        {
+            let output = "{\"plan\":\"Incomplete rewrite\",\"dispositions\":[]}";
+            return if matches!(self.scenario, Scenario::InvalidAllAuthors) {
+                raw_sse(
+                    stream_body(output, "stop")
+                        .replace(&format!("\"cost\":{}", json!(0.000045)), "\"cost\":0"),
+                )
+            } else {
+                streaming(output, "stop")
+            };
+        }
         if matches!(self.scenario, Scenario::RateLimit) && model.ends_with("member0") && count == 1
         {
             return ResponseTemplate::new(429)
@@ -80,7 +125,7 @@ impl Respond for Answers {
             };
             json!({"reasons":[{"title":title,"evidence":"The frozen plan leaves an explicit operational failure unbounded.","severity":"high","duplicateOf":null}],"offTask":null})
         };
-        let response = if matches!(self.scenario, Scenario::Free) {
+        let response = if matches!(self.scenario, Scenario::Free | Scenario::InvalidAllAuthors) {
             raw_sse(
                 stream_body(&output.to_string(), "stop")
                     .replace(&format!("\"cost\":{}", json!(0.000045)), "\"cost\":0"),
@@ -134,7 +179,7 @@ impl Fixture {
                 model["context_length"] = json!(131072);
             }
         }
-        if matches!(scenario, Scenario::Free) {
+        if matches!(scenario, Scenario::Free | Scenario::InvalidAllAuthors) {
             for model in &mut models {
                 model["pricing"] = json!({"prompt":"0","completion":"0"});
             }
@@ -145,6 +190,7 @@ impl Fixture {
             .respond_with(Answers {
                 scenario,
                 counts: Arc::new(Mutex::new(BTreeMap::new())),
+                inputs: Mutex::new(BTreeMap::new()),
             })
             .mount(&fake.server)
             .await;
@@ -233,7 +279,26 @@ async fn run(rounds: u8, scenario: Scenario) -> (Fixture, RoomHandle, NegativeNa
     );
     f.wait(|| f.state().is_some_and(|s| s.state.is_terminal()))
         .await;
-    assert_eq!(f.state().unwrap().state, NegativeNancyStatus::Complete);
+    if f.state().unwrap().state != NegativeNancyStatus::Complete {
+        let db = f.db();
+        let mut q = db
+            .prepare("SELECT kind,status,attempt,scheduling_meta,error_json FROM work")
+            .unwrap();
+        let rows = q
+            .query_map([], |r| {
+                Ok((
+                    r.get::<_, String>(0)?,
+                    r.get::<_, String>(1)?,
+                    r.get::<_, i64>(2)?,
+                    r.get::<_, String>(3)?,
+                    r.get::<_, Option<String>>(4)?,
+                ))
+            })
+            .unwrap()
+            .collect::<Result<Vec<_>, _>>()
+            .unwrap();
+        panic!("Nancy did not complete: {:?}; work: {rows:?}", f.state());
+    }
     let report = f
         .db()
         .query_row(
@@ -306,6 +371,111 @@ async fn rounds_1_3_5_complete_dedupe_export_and_settle_below_reservation() {
         assert_eq!(state.finished, Some(report.finished));
         room.shutdown().await.unwrap();
     }
+}
+#[tokio::test]
+async fn exhausted_revision_roster_stops_honestly_and_keeps_critiques() {
+    let f = Fixture::new(Scenario::InvalidAllAuthors).await;
+    let room = f.open().await;
+    let result = room
+        .submit(f.request(
+            "@all $negative_nancy --rounds 1 All requests are accepted without authentication.",
+        ))
+        .await;
+    assert!(
+        matches!(result, RequestResult::Accepted { .. }),
+        "{result:?}"
+    );
+    f.wait(|| f.state().is_some_and(|s| s.state.is_terminal()))
+        .await;
+    let state = f.state().unwrap();
+    assert_eq!(state.state, NegativeNancyStatus::Failed);
+    assert!(state.terminal_reason.unwrap().as_str().contains("/save"));
+    let db = f.db();
+    let critiques: i64 = db
+        .query_row(
+            "SELECT COUNT(*) FROM work WHERE kind='negative_nancy.attack' AND status='completed'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(critiques, 3);
+    let revisions: i64 = db
+        .query_row(
+            "SELECT COUNT(*) FROM work WHERE kind='negative_nancy.revision'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(revisions, 3, "each eligible model is used at most once");
+    let misleading: i64 = db
+        .query_row(
+            "SELECT COUNT(*) FROM events WHERE payload LIKE '%Other members continue%'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(misleading, 0);
+    let bodies = f.fake.captured_bodies().await;
+    assert_eq!(
+        bodies.iter().filter(|body| body["stream"] == true).count(),
+        9
+    );
+    room.shutdown().await.unwrap();
+}
+#[tokio::test]
+async fn exhausted_revision_author_fails_over_and_preserves_completed_critiques() {
+    let (f, room, report) = run(1, Scenario::InvalidAuthor).await;
+    let captured = f.fake.captured_bodies().await;
+    let bodies = captured
+        .iter()
+        .filter(|body| body["stream"] == true)
+        .collect::<Vec<_>>();
+    let revisions = bodies
+        .iter()
+        .filter(|b| {
+            b["messages"][1]["content"]
+                .as_str()
+                .unwrap()
+                .contains("Rewrite the WHOLE")
+                || b["messages"][1]["content"]
+                    .as_str()
+                    .unwrap()
+                    .contains("negative_nancy.revision")
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(
+        revisions.len(),
+        3,
+        "two invalid author attempts, then one replacement"
+    );
+    assert_eq!(revisions[0]["model"], "fixture/member0");
+    assert_eq!(revisions[1]["model"], "fixture/member0");
+    assert_eq!(revisions[2]["model"], "fixture/member1");
+    assert_eq!(
+        input(revisions[0]),
+        input(revisions[2]),
+        "the replacement receives the exact collected critiques"
+    );
+    assert_eq!(
+        bodies.len(),
+        9,
+        "completed attack rounds are never replayed"
+    );
+    assert_eq!(
+        report
+            .reasons
+            .iter()
+            .find(|r| r.title.as_str() == "Unauthenticated requests")
+            .unwrap()
+            .member_count,
+        3
+    );
+    let db = f.db();
+    let failures: i64 = db.query_row("SELECT COUNT(*) FROM work WHERE kind='negative_nancy.revision' AND status='failed' AND json_extract(error_json,'$.code')='MODE_INVALID_OUTPUT'", [], |r|r.get(0)).unwrap();
+    assert_eq!(failures, 1);
+    let notices: i64 = db.query_row("SELECT COUNT(*) FROM events WHERE kind='system.notice' AND json_extract(payload,'$.code')='MODEL_FAILOVER'", [], |r|r.get(0)).unwrap();
+    assert_eq!(notices, 1);
+    room.shutdown().await.unwrap();
 }
 #[tokio::test]
 async fn one_reminder_goes_through_real_router_and_retains_labelled_reply() {

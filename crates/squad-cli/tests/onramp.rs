@@ -1034,6 +1034,7 @@ fn a_judge_outside_the_room_is_named_on_the_picker_at_both_sizes() {
             true,
         );
         // Two ticked, one left over to judge.
+        picker.proven = picker.results.iter().map(|r| r.model.clone()).collect();
         picker.checked = vec![false, true, true];
         let (judge, notice) = squad_cli::wizard::debate_judge(&picker).unwrap();
         assert!(judge.contains(nick));
@@ -1666,7 +1667,16 @@ fn two_model_warning_counts_concrete_models_instead_of_alias_rows() {
 
 #[test]
 fn paid_scan_picker_refuses_a_thirteenth_tick_with_an_explanation() {
-    let candidates = squad_protocol::roster::picker_candidates();
+    let candidates = (0..13)
+        .map(|i| squad_protocol::roster::PickerCandidate {
+            id: format!("fixture/limit-{i}"),
+            nick: format!("member{i}"),
+            free: i < 4,
+            note: None,
+            order: i,
+            hidden: false,
+        })
+        .collect::<Vec<_>>();
     let models = candidates
         .iter()
         .map(|c| PingResult {

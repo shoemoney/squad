@@ -1,0 +1,190 @@
++ docker run -d --name squad-proof-homebrew --cpus=1 --memory=1536m homebrew/brew:latest sleep infinity
+f3257c7ff0e2f4618a22433ccf3e753894f057354fee40eeadcf1046aac73006
++ trap 'docker rm -f "$name"' EXIT
++ docker exec squad-proof-homebrew bash -c 'id; if command -v rustc; then exit 1; fi; brew --version; brew install shoemoney/tap/squad; squad --version; squad --help'
+uid=1000(linuxbrew) gid=1000(linuxbrew) groups=1000(linuxbrew)
+Homebrew 4.6.20
+Homebrew/homebrew-core (git revision ca889ec7d9f; last commit 2025-11-03)
+==> Auto-updating Homebrew...
+Adjust how often this is run with `$HOMEBREW_AUTO_UPDATE_SECS` or disable with
+`$HOMEBREW_NO_AUTO_UPDATE=1`. Hide these hints with `$HOMEBREW_NO_ENV_HINTS=1` (see `man brew`).
+==> Downloading https://ghcr.io/v2/homebrew/core/portable-ruby/blobs/sha256:de39ccc6459a91489fbf5e34d4b556e6bfd20a53a0c8104d17ee84e7ab34334f
+#=#=#                                                                         ##O#-#                                                                                                                                                   0.4%#########################                                                 35.7%######################################################################## 100.0%
+==> Pouring portable-ruby-4.0.10.x86_64_linux.bottle.tar.gz
+==> Downloading Homebrew API data
+✔︎ JSON API packages.x86_64_linux.jws.json
+==> Homebrew collects anonymous analytics.
+Read the analytics documentation (and how to opt-out) here:
+  https://docs.brew.sh/Analytics
+No analytics have been recorded yet (nor will be during this `brew` run).
+
+==> Homebrew is run entirely by unpaid volunteers. Please consider donating:
+  https://github.com/Homebrew/brew#-donations
+
+==> Tapping shoemoney/tap
+Cloning into '/home/linuxbrew/.linuxbrew/Homebrew/Library/Taps/shoemoney/homebrew-tap'...
+Tapped 1 formula (16 files, 96.5KB).
+==> Trusted formula shoemoney/tap/squad
+==> Would install 1 formula:
+shoemoney/tap/squad 0.8.0
+==> Would install 12 dependencies for squad:
+xz                 5.8.4
+linux-headers@6.8  6.8.12_1
+glibc              2.39_2
+gmp                6.3.0
+isl                0.28
+mpfr               4.2.2
+libmpc             1.4.1
+lz4                1.11.1
+zlib-ng-compat     2.3.3_1
+zstd               1.6.0
+binutils           2.47
+gcc                16.2.0
+==> Fetching downloads for: squad
+✔︎ Bottle Manifest xz (5.8.4)
+✔︎ Bottle Manifest linux-headers@6.8 (6.8.12_1)
+✔︎ Bottle Manifest glibc (2.39_2)
+✔︎ Bottle Manifest lz4 (1.11.1)
+✔︎ Bottle Manifest libmpc (1.4.1)
+✔︎ Bottle Manifest zstd (1.6.0)
+✔︎ Bottle Manifest isl (0.28)
+Warning: Landlock ABI 10 or later is required to deny all network access; found ABI 8. Applying the network restrictions supported by this kernel.
+✔︎ Bottle Manifest gmp (6.3.0)
+✔︎ Bottle Manifest gcc (16.2.0)
+✔︎ Bottle Manifest binutils (2.47)
+✔︎ Bottle Manifest zlib-ng-compat (2.3.3_1)
+✔︎ Bottle Manifest mpfr (4.2.2)
+✔︎ Formula squad (0.8.0)
+✔︎ Bottle lz4 (1.11.1)
+✔︎ Bottle gmp (6.3.0)
+✔︎ Bottle xz (5.8.4)
+✔︎ Bottle zstd (1.6.0)
+✔︎ Bottle isl (0.28)
+✔︎ Bottle zlib-ng-compat (2.3.3_1)
+✔︎ Bottle libmpc (1.4.1)
+✔︎ Bottle linux-headers@6.8 (6.8.12_1)
+✔︎ Bottle glibc (2.39_2)
+✔︎ Bottle mpfr (4.2.2)
+✔︎ Bottle binutils (2.47)
+✔︎ Bottle gcc (16.2.0)
+==> Installing squad from shoemoney/tap
+==> Installing dependencies for shoemoney/tap/squad: xz, linux-headers@6.8, glibc, gmp, isl, mpfr, libmpc, lz4, zlib-ng-compat, zstd, binutils and gcc
+==> Installing shoemoney/tap/squad dependency: xz (5.8.4)
+==> Pouring xz--5.8.4.x86_64_linux.bottle.tar.gz
+🍺  /home/linuxbrew/.linuxbrew/Cellar/xz/5.8.4: 97 files, 2.9MB
+==> Installing shoemoney/tap/squad dependency: linux-headers@6.8 (6.8.12_1)
+==> Pouring linux-headers@6.8--6.8.12_1.x86_64_linux.bottle.tar.gz
+🍺  /home/linuxbrew/.linuxbrew/Cellar/linux-headers@6.8/6.8.12_1: 992 files, 6.8MB
+==> Installing shoemoney/tap/squad dependency: glibc (2.39_2)
+==> Pouring glibc--2.39_2.x86_64_linux.bottle.tar.gz
+[34m==>[0m [1mInstalling locale data for C.utf8 en_US.UTF-8[0m
+🍺  /home/linuxbrew/.linuxbrew/Cellar/glibc/2.39_2: 1,426 files, 49.3MB
+==> Installing shoemoney/tap/squad dependency: gmp (6.3.0)
+==> Pouring gmp--6.3.0.x86_64_linux.bottle.1.tar.gz
+🍺  /home/linuxbrew/.linuxbrew/Cellar/gmp/6.3.0: 24 files, 4.1MB
+==> Installing shoemoney/tap/squad dependency: isl (0.28)
+==> Pouring isl--0.28.x86_64_linux.bottle.tar.gz
+🍺  /home/linuxbrew/.linuxbrew/Cellar/isl/0.28: 81 files, 10.4MB
+==> Installing shoemoney/tap/squad dependency: mpfr (4.2.2)
+==> Pouring mpfr--4.2.2.x86_64_linux.bottle.tar.gz
+🍺  /home/linuxbrew/.linuxbrew/Cellar/mpfr/4.2.2: 32 files, 4.2MB
+==> Installing shoemoney/tap/squad dependency: libmpc (1.4.1)
+==> Pouring libmpc--1.4.1.x86_64_linux.bottle.tar.gz
+🍺  /home/linuxbrew/.linuxbrew/Cellar/libmpc/1.4.1: 15 files, 704.3KB
+==> Installing shoemoney/tap/squad dependency: lz4 (1.11.1)
+==> Pouring lz4--1.11.1.x86_64_linux.bottle.tar.gz
+🍺  /home/linuxbrew/.linuxbrew/Cellar/lz4/1.11.1: 28 files, 962.7KB
+==> Installing shoemoney/tap/squad dependency: zlib-ng-compat (2.3.3_1)
+==> Pouring zlib-ng-compat--2.3.3_1.x86_64_linux.bottle.1.tar.gz
+🍺  /home/linuxbrew/.linuxbrew/Cellar/zlib-ng-compat/2.3.3_1: 17 files, 629.2KB
+==> Installing shoemoney/tap/squad dependency: zstd (1.6.0)
+==> Pouring zstd--1.6.0.x86_64_linux.bottle.tar.gz
+🍺  /home/linuxbrew/.linuxbrew/Cellar/zstd/1.6.0: 35 files, 3.6MB
+==> Installing shoemoney/tap/squad dependency: binutils (2.47)
+==> Pouring binutils--2.47.x86_64_linux.bottle.tar.gz
+🍺  /home/linuxbrew/.linuxbrew/Cellar/binutils/2.47: 6,283 files, 135.2MB
+==> Installing shoemoney/tap/squad dependency: gcc (16.2.0)
+==> Pouring gcc--16.2.0.x86_64_linux.bottle.1.tar.gz
+[34m==>[0m [1mCreating the GCC specs file: /home/linuxbrew/.linuxbrew/Cellar/gcc/16.2.0/bi[0m
+🍺  /home/linuxbrew/.linuxbrew/Cellar/gcc/16.2.0: 2,266 files, 463.1MB
+==> Installing shoemoney/tap/squad
+🍺  /home/linuxbrew/.linuxbrew/Cellar/squad/0.8.0: 8 files, 106.3MB, built in 1 second
+squad 0.8.0
+Start a new session and run the TUI
+
+Usage: squad [OPTIONS] [COMMAND]
+
+Commands:
+  theme     List themes or create a custom TOML theme
+  setup     Set up an OpenRouter key and choose a roster interactively
+  mcp       Serve Squad tools over MCP (stdio by default, authenticated HTTP optionally)
+  send      Open the room headless and submit one message through RoomHandle
+  export    Export saved conversation or contest results without starting model calls
+  catalog   List free tool-capable models; public OpenRouter/repo GETs send no user data
+  models    Print the resolved roster in roster order
+  sessions  List your sessions, newest first, with the id to resume each one
+  doctor    Run independent checks and print one labeled result per check
+  help      Print this message or the help of the given subcommand(s)
+
+Options:
+      --theme <THEME>          Colour theme (squad theme list shows available names)
+      --expert                 Use compact decision menus (preference persists when toggled in the room)
+      --guided                 Show guided decision menus
+      --no-ping                Skip startup reachability requests
+      --ping                   Check every model even if it passed recently
+  -r, --resume [<session-id>]  Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix
+      --env-file <path>        Select the environment file explicitly
+      --data-dir <path>        Override the effective data directory
+      --bus-log <file>         Write request, commit, and mailbox wake-up diagnostics as JSON lines
+      --bus-log-bodies         Include human-visible message bodies in bus diagnostics; requires --bus-log
+      --no-catalog-update      Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)
+      --mcp-http <ADDR>        Serve MCP over authenticated Streamable HTTP (shortcut for mcp --http ADDR)
+  -h, --help                   Print help
+  -V, --version                Print version
+
+Examples:
+  squad                     Start a new interactive session
+  squad -r                  Resume the newest session
+  squad -r <session-id>     Resume a selected session
+  squad sessions            List sessions and their ids
+  squad send '@all hello'   Send to the newest session
+  squad doctor              Check setup without opening a room
+
+Exit codes: 0 success; 1 operation failed; 2 usage; 3 configuration/credentials; 4 storage/session; 5 unavailable/provider; 130 interrupted
++ status=0
++ echo 'Homebrew install and commands exit: 0'
+Homebrew install and commands exit: 0
++ '[' 0 = 0 ']'
++ docker cp /home/shoemoney/.t3/worktrees/Squad/fix-v0.9.0-catalog-and--40e26a86c602a82b/docs/reports/v0.9.0-catalog-install/first-run-probe.py squad-proof-homebrew:/tmp/probe.py
++ docker exec -u root squad-proof-homebrew bash -c 'apt-get update && apt-get install -y --no-install-recommends python3'
+Get:1 https://cli.github.com/packages stable InRelease [3917 B]
+Err:1 https://cli.github.com/packages stable InRelease
+  The following signatures couldn't be verified because the public key is not available: NO_PUBKEY 5612B36462313325
+Get:2 http://archive.ubuntu.com/ubuntu jammy InRelease [270 kB]
+Get:3 http://security.ubuntu.com/ubuntu jammy-security InRelease [129 kB]
+Get:4 http://security.ubuntu.com/ubuntu jammy-security/multiverse amd64 Packages [96.7 kB]
+Get:5 http://archive.ubuntu.com/ubuntu jammy-updates InRelease [128 kB]
+Get:6 http://archive.ubuntu.com/ubuntu jammy-backports InRelease [127 kB]
+Get:7 http://security.ubuntu.com/ubuntu jammy-security/restricted amd64 Packages [8184 kB]
+Get:8 http://archive.ubuntu.com/ubuntu jammy/multiverse amd64 Packages [266 kB]
+Get:9 http://archive.ubuntu.com/ubuntu jammy/restricted amd64 Packages [164 kB]
+Get:10 http://archive.ubuntu.com/ubuntu jammy/universe amd64 Packages [17.5 MB]
+Get:11 http://security.ubuntu.com/ubuntu jammy-security/main amd64 Packages [4590 kB]
+Get:12 https://ppa.launchpadcontent.net/git-core/ppa/ubuntu jammy InRelease [24.6 kB]
+Get:13 http://security.ubuntu.com/ubuntu jammy-security/universe amd64 Packages [1349 kB]
+Get:14 http://archive.ubuntu.com/ubuntu jammy/main amd64 Packages [1792 kB]
+Get:15 http://archive.ubuntu.com/ubuntu jammy-updates/restricted amd64 Packages [8527 kB]
+Get:16 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 Packages [4922 kB]
+Get:17 http://archive.ubuntu.com/ubuntu jammy-updates/multiverse amd64 Packages [117 kB]
+Get:18 http://archive.ubuntu.com/ubuntu jammy-updates/universe amd64 Packages [1648 kB]
+Get:19 http://archive.ubuntu.com/ubuntu jammy-backports/main amd64 Packages [82.9 kB]
+Get:20 http://archive.ubuntu.com/ubuntu jammy-backports/universe amd64 Packages [35.6 kB]
+Get:21 https://ppa.launchpadcontent.net/git-core/ppa/ubuntu jammy/main amd64 Packages [5784 B]
+Reading package lists...
+W: GPG error: https://cli.github.com/packages stable InRelease: The following signatures couldn't be verified because the public key is not available: NO_PUBKEY 5612B36462313325
+E: The repository 'https://cli.github.com/packages stable InRelease' is not signed.
++ docker network disconnect bridge squad-proof-homebrew
++ docker exec squad-proof-homebrew python3 /tmp/probe.py
+OCI runtime exec failed: exec failed: unable to start container process: exec: "python3": executable file not found in $PATH
++ docker rm -f squad-proof-homebrew
+squad-proof-homebrew

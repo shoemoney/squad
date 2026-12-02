@@ -1,0 +1,24 @@
+shoe-marketplace-plan.md
+  Use a bounded queue. @member3 can document $tournament.
+  ```rust
+  let capacity = 10;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

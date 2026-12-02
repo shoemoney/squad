@@ -354,3 +354,83 @@ selection. Tune's delimiter hint and human-review cancellation wording match
 actual dispatch. Larger shared reader/evidence, human-choice controls, typed
 partial Nancy/Probe exports, Crosscheck typed selection, pasted-plan Grill and
 interactive plain-controller handoffs remain outstanding.
+
+## Chain F integration
+
+Source e5c9192c merged e3a9932d. The worker's initial gate recorded3096 passes,
+15 failures and16 ignored, followed by125 passing repair checks. It repaired
+source while later targets ran; no immutable final-repair-head gate is claimed.
+Parent rechecks pass128 core workflow/recovery/Nancy tests, three single-seat
+failover audit tests,74 CLI library tests, fixture inventory,91 affected TUI
+checks, three fixture-example tests and all50 PTY-harness cases after targeted
+repair. Strict CLI/TUI all-target Clippy and formatting pass.
+
+The paid chaos check exposed two integration issues. Its expected three seats
+contradicted the explicit four-member fixture. The recovery UI also cut off its
+forecast. Rows now reserve price cells and show the full selected description;
+the test requires four entrants, selection and a visible forecast. A later
+assertion then correctly caught paid chaos skipping reply failure: preferred
+plan selection and associated reply-failure rules covered only the free
+scenario. Both now cover free and paid cases, and existing fixture tests run
+both domains. The complete Enter-only PRD run and all actual failure/replacement,
+price, accounting, disclosure and terminal-restoration assertions pass without
+weaker deadlines or assertions. Initial failures and final receipts are retained.
+The full merged-union gate/CI and complete design score remain outstanding.
+
+## Catalog and installation integration
+
+Source e959f2f9 merged a2cf1a0d. The install matrix now exits nonzero after failed cases and cleanup; proposal discovery paginates open PRs so an older catalog branch cannot be missed. All12 Python checks and ShellCheck pass against the merged tooling, with two regression failures demonstrated against the original scripts. Every external operation is mocked. The worker seven install receipts cover stable v0.8.0 Linux, not beta or macOS; stable install pins and recording captions remain unchanged.
+
+## Proven model data integration
+
+Source03a1c305 merged24b4401a. Historical proof is preserved for missing IDs,
+while only live endpoint IDs qualify for live free candidates. The shipped
+three entrants and separate judge have complete recorded contracts; only two
+providers qualify, and no third is claimed. Real-model receipts remain labelled
+v0.8.0. Parent checks are entirely offline.
+
+All202 focused test instances pass after targeted fixture repairs:13 Python,
+14 catalog,5 proven-picker,74 CLI library,46 onramp and50 PTY-harness tests.
+Strict agents/CLI/TUI all-target Clippy passes. The capacity test now explicitly
+supplies13 visible synthetic models, retaining every12-seat/refusal/untick
+assertion. The help test checks Super before moving to Ultra under the new
+proven order; exact return frame, input, no-rescan/no-spend/no-save and exit
+checks remain. Checked judge failure preserves Chain F's saved paid roster.
+No provider call was made by the integrator. Full merged gate/CI remain pending.
+
+## Second merged-batch checkpoint
+
+The exact immutable sweep on a92a6685 passed formatting and strict workspace
+Clippy, then finished all406 harness summaries with3138 raw passes, two failures
+and16 existing ignores; aggregate exit101. Both failures were obsolete fixtures
+in free_judge. The repaired target passes allthree tests. Actual shipped pairs
+remain exhaustive; a separate seven-member fixture preserves every one of the
+old21 pair verdicts, zero spend and distinct-judge assertions. The1/2/3/12-seat
+and ticked/unticked/offline judge domains remain; fixtures now first reject
+unproven candidates, then explicitly seed synthetic proof. No production guard,
+timeout or test domain was relaxed. Fresh strict workspace all-target Clippy
+passes. Setup, setup-doctor, Homebrew updater and ShellCheck each exit0.
+
+This checkpoint retains the failed aggregate receipt separately from the passing
+repairs. A new aggregate workspace exit0 is not claimed. Independent checkpoint
+CI will run the repaired head; the final all-lane gate and CI remain required.
+
+## Modes C integration
+
+Source b9b17b5b merged75d50f28 cleanly. Its worker gate at9b0b2ad6 passed3121 tests, zero failures and16 existing ignores across406 targets. Parent checks pass283 cases:74 core workflows/exports,182 TUI contracts/views,24 saved-artifact goldens and3 Python utilities. Formatting and help audit pass. Parent already repairs the shared Read-first trail, Enter-Wait, Tune syntax and cancellation wording handoffs; larger reader/evidence, typed Probe export, Crosscheck selection and human-choice controller gaps remain. Worker execution receipts and gate are accurately separated from shared UI acceptance.
+
+## Round-eight layout integration
+
+Source b15d6e3c merged aa11e3ce. Parent checks pass227 TUI cases and52 physical PTY cases, including free and paid Enter-only chaos chains; four existing manual benchmarks remain ignored. Strict CLI/TUI all-target Clippy passes. Full error wrapping retains the local scrollable details action, and folded result actions reveal restored focus after returning from details or a cost dialog. Recovery retains both dispatch reset and shorter-plan confirmation, full selected descriptions and reserved forecast prices. No assertion or deadline was relaxed. Native capture receipts remain worker evidence; final aggregate gate/CI and complete design score remain outstanding.
+
+## Engine hardening integration
+
+Source3369aa7a merged25bb7f3a. All479 parent focused cases pass, including304 protocol hostile-input checks, checked ledger/store cases, malformed replay and Rank/Nancy workflows,86 help contracts, three single-seat fail-over cases and the paid Enter-only chaos chain. Formatting and strict workspace all-target Clippy pass. The audit matches740 source sites and690 contracts. Paid frozen input bounds and fixed Tune/peer-voter identities remain intact; conflicting Nancy text retains the integration's material/budget explanation with typed failures. An initial empty test filter is explicitly excluded from counts. This lane is hardening, with486 audit candidates still unclassified; exhaustive no-panic certification is not claimed.
+
+## MCP conformance integration
+
+Source b64a4c0c merged37fb8332. Parent validation passes169 focused instances:39 MCP tests,129 help/dead-end/palette cases and a strengthened transport/error-cleanup case covering allfive direct engines. Strict workspace all-target Clippy with review-state passes. Three review P2s are fixed: public Nancy report bytes and chained inputs omit its private cache locator; recovery arguments are bounded independently of material limits; tracked armed cleanup drains before room shutdown. The new regression exposed tournament-only ContestStop dispatch; scoped stop now handles allfive direct engines and cancels only target-contest work. The HTTP session test now uses the child's actual bound address. Initial two failures and a private-helper compile error remain in separate logs; no assertions or deadlines were relaxed. All integration checks use offline fixtures. Worker SDK/Inspector receipts remain separately scoped; Inspector one-shot cancellation, live OAuth/TLS and real billing are unverified.
+
+## Final shared-handoff review
+
+All21 requested lane heads are integrated, including final Modes B docs918531f8. A static all-lane review found one small definite defect: Crosscheck's input hint reversed the parser's plan/goal order. The hint is corrected and a new80/120-column rendered-to-admission regression passes with exact typed plan and goal assertions. The first final sweep on47242d12 was deliberately interrupted before this source edit (exit-2), and is not a gate pass; the exact command will run again on the repaired head. The queued extra contracts/doctor command was cancelled before starting. [Substantial remaining handoffs](remaining-shared-handoffs.md) are explicitly retained for the owner, including plain interactive wiring, typed evidence/results and human-choice controllers. A complete design score remains outstanding.

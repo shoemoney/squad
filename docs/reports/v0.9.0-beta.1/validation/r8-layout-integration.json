@@ -1,0 +1,15 @@
+{
+  "source": "b15d6e3c8c402441fdd5bdcf5d3177b7e8b7ea5f",
+  "merge": "aa11e3ce",
+  "tui_passed": 227,
+  "pty_passed": 52,
+  "failed": 0,
+  "existing_ignored": 4,
+  "strict_cli_tui_clippy_exit": 0,
+  "notes": [
+    "Initial focused sweep had one full-error wrapping failure; repaired without changing its assertion.",
+    "Returning from hidden direct actions and cost dialogs reveals the restored selected row in guided and expert views.",
+    "Both free and paid Enter-only chaos chains pass.",
+    "Worker native capture receipts are not reproduced by these checks."
+  ]
+}

@@ -4,42 +4,42 @@ expression: text
 ---
  SQUAD / New room
 Free · paid requests disabled · request limits apply
-╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+╭ Start here · Ctrl+G: expert/guided ──────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │ Build a plan                                                                                                                             │
 │                                                                                                                                          │
-│ > 1. [a] tournament · quote at start                                                                                                     │
-│   2. [b] forge · quote at start                                                                                                          │
-│   3. [c] debate · quote at start                                                                                                         │
-│   4. [d] decide · quote at start                                                                                                         │
-│   5. [e] forecast · quote at start                                                                                                       │
-│   6. [f] Write the PRD (build spec) · quote at start                                                                                     │
-│   7. [g] negotiate · quote at start                                                                                                      │
-│   8. [h] rank · quote at start                                                                                                           │
-│   9. [i] survey · quote at start                                                                                                         │
-│      [l] census · quote at start                                                                                                         │
+│ > 1. [a] Tournament                                                                                                                      │
+│   2. [b] Forge                                                                                                                           │
+│   3. [c] Debate                                                                                                                          │
+│   4. [d] Decide                                                                                                                          │
+│   5. [e] Forecast                                                                                                                        │
+│   6. [f] Write the PRD (build spec)                                                                                                      │
+│   7. [g] Negotiate                                                                                                                       │
+│   8. [h] Rank                                                                                                                            │
+│   9. [i] Survey                                                                                                                          │
+│      [l] Census                                                                                                                          │
 │      [q] Back                                                                                                                            │
 │                                                                                                                                          │
 │     Compete to choose the best plan                                                                                                      │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                                                                                     │
-│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided                                                               │
+│     You provide: Enter the question or goal, paste a plan, or file:<path>.                                                               │
+│     You get: a winning plan and the comparison behind it.                                                                                │
+│     Cost: priced when you start.                                                                                                         │
+│ ↑/↓ Enter · 0/[q] Back · Esc · Ctrl+C quit · F1/? help · $/@ normal prompt                                                               │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 ─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 > @all your question…

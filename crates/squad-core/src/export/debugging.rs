@@ -6,7 +6,9 @@ pub const NO_PATCH: &str = "No patch: the evidence does not yet isolate a cause.
 pub fn report_text(r: &DebuggingReport, details: bool) -> String {
     let mut out = format!(
         "# DEBUG\n\nResult: {}\n\n## Brief\n\n{}\n\nLimits: {}\n\n## DIFFERENTIAL\n\n| ID | Cause | Status | Consistent results | Failed prediction |\n| --- | --- | --- | --- | --- |\n",
-        r.reason, r.brief, r.limits
+        squad_protocol::human::humanize(&r.reason),
+        r.brief,
+        r.limits
     );
     for h in &r.differential {
         let _ = writeln!(

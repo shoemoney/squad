@@ -13,6 +13,196 @@ pub struct Session {
     pub notices: Vec<String>,
 }
 
+#[derive(serde::Serialize, serde::Deserialize)]
+struct SavedMember {
+    nick: String,
+    model: String,
+    effort: Option<squad_protocol::config::ReasoningEffort>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+struct SavedRoster {
+    members: Vec<SavedMember>,
+    judge: String,
+    judge_effort: squad_protocol::config::ReasoningEffort,
+    paid: bool,
+}
+
+fn saved_roster(directory: &Path) -> Result<Option<SavedRoster>, RoomError> {
+    match std::fs::read(directory.join("session-roster.json")) {
+        Ok(bytes) => serde_json::from_slice(&bytes).map(Some).map_err(|_| unavailable("Saved session roster is unreadable. Choose another session or run squad to start a new one.")),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(unavailable(error)),
+    }
+}
+
+pub(crate) fn saved_paid_class(config: &squad_protocol::SquadConfig) -> Option<bool> {
+    saved_roster(&config.data_dir)
+        .ok()
+        .flatten()
+        .map(|roster| roster.paid)
+}
+
+/// The scan snapshot is provisional. Keep the active roster separately so
+/// cancelling a model scan cannot turn its candidates into the resumed room.
+pub(crate) fn remember_config(config: &squad_protocol::SquadConfig) -> Result<(), RoomError> {
+    use std::io::Write;
+    let snapshot = saved_resolution(&config.data_dir)?;
+    if snapshot.is_none() && !config.data_dir.join("session-roster.json").exists() {
+        return Ok(());
+    }
+    let previous = saved_roster(&config.data_dir)?;
+    let unchanged = previous.as_ref().filter(|roster| {
+        roster.judge == config.judge.model
+            && roster.members.len() == config.agents.len()
+            && roster
+                .members
+                .iter()
+                .zip(&config.agents)
+                .all(|(member, agent)| {
+                    member.nick == agent.nick.as_str() && member.model == agent.model
+                })
+    });
+    let paid = unchanged
+        .map(|roster| roster.paid)
+        .or_else(|| {
+            snapshot.as_ref().map(|snapshot| {
+                snapshot
+                    .members
+                    .iter()
+                    .chain(std::iter::once(&snapshot.judge))
+                    .any(|seat| {
+                        (config
+                            .agents
+                            .iter()
+                            .any(|agent| agent.model == seat.configured)
+                            || config.judge.model == seat.configured)
+                            && seat.model.as_ref().is_some_and(|model| !model.is_free())
+                    })
+            })
+        })
+        .unwrap_or(false);
+    let roster = SavedRoster {
+        members: config
+            .agents
+            .iter()
+            .map(|agent| SavedMember {
+                nick: agent.nick.to_string(),
+                model: agent.model.clone(),
+                effort: agent.reasoning_effort,
+            })
+            .collect(),
+        judge: config.judge.model.clone(),
+        judge_effort: config.judge.reasoning_effort,
+        paid,
+    };
+    let bytes = serde_json::to_vec(&roster).map_err(unavailable)?;
+    let temp = config
+        .data_dir
+        .join(format!(".session-roster-{}", uuid::Uuid::new_v4()));
+    let result = (|| {
+        let mut options = std::fs::OpenOptions::new();
+        options.write(true).create_new(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            options.mode(0o600);
+        }
+        let mut file = options.open(&temp).map_err(unavailable)?;
+        file.write_all(&bytes)
+            .and_then(|()| file.sync_all())
+            .map_err(unavailable)?;
+        std::fs::rename(&temp, config.data_dir.join("session-roster.json")).map_err(unavailable)
+    })();
+    if result.is_err() {
+        let _ = std::fs::remove_file(temp);
+    }
+    result
+}
+
+/// Resume the selected room's bindings before startup checks. Credentials,
+/// limits and presentation preferences still come from the current launch.
+pub fn restore_config(config: &mut squad_protocol::SquadConfig) -> Result<(), RoomError> {
+    if let Some(roster) = saved_roster(&config.data_dir)? {
+        let agents = roster
+            .members
+            .into_iter()
+            .map(|member| {
+                let nick = member.nick.parse().map_err(|_| {
+                    unavailable(
+                        "Invalid saved member name; choose another session or start a new one.",
+                    )
+                })?;
+                let persona = config
+                    .agents
+                    .iter()
+                    .find(|agent| agent.nick == nick)
+                    .map(|agent| agent.persona.clone())
+                    .unwrap_or_default();
+                Ok(squad_protocol::config::AgentConfig {
+                    nick,
+                    model: member.model,
+                    persona,
+                    reasoning_effort: member.effort,
+                })
+            })
+            .collect::<Result<Vec<_>, RoomError>>()?;
+        config.agents = agents;
+        config.judge.model = roster.judge;
+        config.judge.reasoning_effort = roster.judge_effort;
+        config
+            .judge
+            .conflict_fallbacks
+            .retain(|nick| config.agents.iter().any(|agent| &agent.nick == nick));
+        return Ok(());
+    }
+    let Some(snapshot) = saved_resolution(&config.data_dir)? else {
+        return Ok(());
+    };
+    let agents = snapshot.members.iter().map(|seat| {
+        let nick = seat.nick.parse().map_err(|_| unavailable("Saved session has an invalid member name. Choose another session or run squad to start a new one."))?;
+        let previous = config.agents.iter().find(|agent| agent.nick == nick);
+        Ok(squad_protocol::config::AgentConfig {
+            nick,
+            model: seat.configured.clone(),
+            persona: previous.map(|agent| agent.persona.clone()).unwrap_or_default(),
+            reasoning_effort: previous.and_then(|agent| agent.reasoning_effort),
+        })
+    }).collect::<Result<Vec<_>, RoomError>>()?;
+    if !agents.is_empty() {
+        config.agents = agents;
+        config.judge.model = snapshot.judge.configured;
+        config
+            .judge
+            .conflict_fallbacks
+            .retain(|nick| config.agents.iter().any(|agent| &agent.nick == nick));
+    }
+    Ok(())
+}
+
+pub(crate) fn saved_resolution(
+    directory: &Path,
+) -> Result<Option<squad_agents::resolver::ResolutionSnapshot>, RoomError> {
+    let path = directory.join("squad.db");
+    if !path.exists() {
+        return Ok(None);
+    }
+    let db = Connection::open_with_flags(path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
+        .map_err(unavailable)?;
+    let exists: bool = db.query_row("SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='startup_resolution')", [], |row| row.get(0)).map_err(unavailable)?;
+    if !exists {
+        return Ok(None);
+    }
+    let json: Option<String> = db
+        .query_row(
+            "SELECT snapshot_json FROM startup_resolution WHERE id=1",
+            [],
+            |row| row.get(0),
+        )
+        .optional()
+        .map_err(unavailable)?;
+    json.map(|json| serde_json::from_str(&json).map_err(|_| unavailable("Saved session model settings are unreadable. Choose another session or run squad to start a new one."))).transpose()
+}
+
 fn data_error(path: &Path, error: impl std::fmt::Display) -> RoomError {
     RoomError::new(
         ErrorCode::DATA_DIR_NOT_WRITABLE,
@@ -946,6 +1136,7 @@ impl squad_tui::session_picker::SessionNavigation for Navigation {
             let session = select(&self.root, Some(&id), false).map_err(|e| e.message)?;
             let mut config = self.config.clone();
             config.data_dir = session.data_dir;
+            restore_config(&mut config).map_err(|e| e.message)?;
             let room = squad_core::room::RoomHandle::open(
                 config.clone(),
                 "main",
@@ -953,6 +1144,10 @@ impl squad_tui::session_picker::SessionNavigation for Navigation {
             )
             .await
             .map_err(|e| e.message)?;
+            if let Err(error) = remember_config(&config) {
+                let _ = room.shutdown().await;
+                return Err(error.message);
+            }
             if let Err(error) = select(&self.root, Some(&id), true) {
                 let _ = room.shutdown().await;
                 return Err(error.message);
