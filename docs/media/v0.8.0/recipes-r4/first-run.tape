@@ -1,5 +1,5 @@
 # Prepared recipe: supplied release binary via REC_BINARY, loopback fixture example via CARGO_TARGET_DIR.
-# Render with record-all.sh; camera/cut annotations are in camera-plan.json. No real credentials.
+# Render with record-all.sh; camera/cut annotations are in camera-plan-r4.json. No real credentials.
 Output "{{MEDIA}}/first-run.mp4"
 Set Shell "bash"
 Set FontFamily "DejaVu Sans Mono"
@@ -24,19 +24,23 @@ Sleep 700ms
 Type@1ms "fixture-key"
 Enter
 Wait+Screen@15s /2 of 3/
+Sleep 200ms
 Screenshot {{EVIDENCE}}/first-run/steps/free-scan.png
 Sleep 2s
 Type "f"
 Wait+Screen@20s /Choose models/
+Sleep 200ms
 Screenshot {{EVIDENCE}}/first-run/steps/picker.png
 Sleep 2500ms
 Enter
 Wait+Screen@30s /Build a plan/
+Sleep 200ms
 Screenshot {{EVIDENCE}}/first-run/marks/room-open.png
 Sleep 300ms
 Escape
 Type@35ms "@ernie Save a job safely"
 Enter
 Wait+Screen@20s /LedgerQueue/
+Sleep 200ms
 Screenshot {{EVIDENCE}}/first-run/steps/first-answer.png
 Sleep 4s

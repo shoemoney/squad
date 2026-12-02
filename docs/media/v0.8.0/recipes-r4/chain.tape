@@ -1,5 +1,5 @@
 # Prepared recipe: supplied release binary via REC_BINARY, loopback fixture example via CARGO_TARGET_DIR.
-# Render with record-all.sh; camera/cut annotations are in camera-plan.json. No real credentials.
+# Render with record-all.sh; camera/cut annotations are in camera-plan-r4.json. No real credentials.
 Output "{{MEDIA}}/chain.mp4"
 Set Shell "bash"
 Set FontFamily "DejaVu Sans Mono"
@@ -25,35 +25,40 @@ Enter
 Wait+Screen@30s /Now what\?/
 Show
 Type "b"
-Sleep 300ms
+Wait+Screen@15s /Continue to admission/
 Enter
 Wait+Screen@30s /Now what\?/
 Type "v"
 Sleep 300ms
+Sleep 200ms
 Screenshot {{EVIDENCE}}/chain/steps/findings.png
 Sleep 3s
 Escape
 Type "p"
-Sleep 300ms
+Wait+Screen@15s /Continue to admission/
 Enter
 Wait+Screen@30s /Now what\?/
 Type "v"
 Sleep 300ms
+Sleep 200ms
 Screenshot {{EVIDENCE}}/chain/steps/patched-plan.png
 Sleep 4s
 Escape
 Type "w"
-Sleep 300ms
+Wait+Screen@15s /Continue to admission/
 Enter
 Wait+Screen@30s /Now what\?/
+Sleep 200ms
 Screenshot {{EVIDENCE}}/chain/marks/saved-prd.png
 Sleep 1s
 Type "v"
 Sleep 300ms
+Sleep 200ms
 Screenshot {{EVIDENCE}}/chain/marks/prd-title.png
 Sleep 2s
 Ctrl+Y
 Sleep 1s
+Sleep 200ms
 Screenshot {{EVIDENCE}}/chain/steps/prd-content.png
 Sleep 5s
 Hide

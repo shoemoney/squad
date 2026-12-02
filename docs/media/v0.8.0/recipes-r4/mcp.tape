@@ -1,5 +1,5 @@
 # Prepared recipe: supplied release binary via REC_BINARY, loopback fixture example via CARGO_TARGET_DIR.
-# Render with record-all.sh; camera/cut annotations are in camera-plan.json. No real credentials.
+# Render with record-all.sh; camera/cut annotations are in camera-plan-r4.json. No real credentials.
 Output "{{MEDIA}}/mcp.mp4"
 Set Shell "bash"
 Set FontFamily "DejaVu Sans Mono"
@@ -24,18 +24,23 @@ Show
 Sleep 700ms
 Enter
 Wait+Screen@20s /progress:/
+Sleep 200ms
 Screenshot {{EVIDENCE}}/mcp/steps/progress.png
-Sleep 100ms
+Sleep 1200ms
+Sleep 200ms
 Screenshot {{EVIDENCE}}/mcp/marks/wait-start.png
 Wait+Screen@40s /RESULT COMPLETE/
+Sleep 200ms
 Screenshot {{EVIDENCE}}/mcp/marks/wait-end.png
-Sleep 100ms
+Sleep 300ms
+Sleep 200ms
 Screenshot {{EVIDENCE}}/mcp/steps/result.png
-Sleep 3s
+Sleep 4s
 Type@1ms "python3 mcp-contest.py --read-report"
-Sleep 500ms
+Sleep 1s
 Enter
 Sleep 500ms
+Sleep 200ms
 Screenshot {{EVIDENCE}}/mcp/steps/report.png
 Sleep 5s
 Hide

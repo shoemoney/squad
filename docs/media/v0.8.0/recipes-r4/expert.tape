@@ -1,5 +1,5 @@
 # Prepared recipe: supplied release binary via REC_BINARY, loopback fixture example via CARGO_TARGET_DIR.
-# Render with record-all.sh; camera/cut annotations are in camera-plan.json. No real credentials.
+# Render with record-all.sh; camera/cut annotations are in camera-plan-r4.json. No real credentials.
 Output "{{MEDIA}}/expert.mp4"
 Set Shell "bash"
 Set FontFamily "DejaVu Sans Mono"
@@ -24,22 +24,26 @@ Escape
 Enter
 Wait+Screen@30s /Now what\?/
 Show
+Sleep 200ms
 Screenshot {{EVIDENCE}}/expert/steps/guided.png
 Sleep 800ms
 Ctrl+G
-Sleep 100ms
+Sleep 300ms
+Sleep 200ms
 Screenshot {{EVIDENCE}}/expert/steps/expert.png
 Sleep 1400ms
 Type "b"
-Sleep 200ms
+Wait+Screen@15s /Continue to admission/
 Enter
 Wait+Screen@30s /Now what\?/
 Type "v"
+Sleep 200ms
 Sleep 200ms
 Screenshot {{EVIDENCE}}/expert/steps/attack-result.png
 Sleep 900ms
 Escape
 Ctrl+G
-Sleep 100ms
+Sleep 300ms
+Sleep 200ms
 Screenshot {{EVIDENCE}}/expert/steps/guided-restored.png
 Sleep 1500ms

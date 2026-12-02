@@ -1,5 +1,5 @@
 # Prepared recipe: supplied release binary via REC_BINARY, loopback fixture example via CARGO_TARGET_DIR.
-# Render with record-all.sh; camera/cut annotations are in camera-plan.json. No real credentials.
+# Render with record-all.sh; camera/cut annotations are in camera-plan-r4.json. No real credentials.
 Output "{{MEDIA}}/themes.mp4"
 Set Shell "bash"
 Set FontFamily "DejaVu Sans Mono"
@@ -27,18 +27,22 @@ Sleep 500ms
 Type "/theme"
 Enter
 Sleep 200ms
+Sleep 200ms
 Screenshot {{EVIDENCE}}/themes/steps/mocha.png
 Sleep 2s
 Down@30ms 3
+Sleep 200ms
 Sleep 200ms
 Screenshot {{EVIDENCE}}/themes/steps/everforest.png
 Sleep 2s
 End
 Up@30ms 3
 Sleep 200ms
+Sleep 200ms
 Screenshot {{EVIDENCE}}/themes/steps/light.png
 Sleep 2s
 Enter
+Sleep 200ms
 Sleep 200ms
 Screenshot {{EVIDENCE}}/themes/steps/kept-theme.png
 Sleep 3500ms

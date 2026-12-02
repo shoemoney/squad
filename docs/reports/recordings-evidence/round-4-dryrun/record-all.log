@@ -1,0 +1,7 @@
+Resume: verified narrow preflight for this binary
+Diagnostic credential scan: 98 frames; zero matches
+Room minimum blocks six stories; record independent wizard repair and MCP only.
+resume: verified failure
+resume: verified mcp
+Crop check: 10 images, 8 failures; FAIL
+Recording acceptance failed; see docs/reports/recordings-evidence/round-4-dryrun/checks/crop-check.json and docs/reports/recordings-evidence/round-4-dryrun/index.md

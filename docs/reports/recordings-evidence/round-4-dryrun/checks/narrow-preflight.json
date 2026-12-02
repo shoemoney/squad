@@ -22,6 +22,6 @@
   "room_blocked": true,
   "binary": "/data/cache/targets/recordings/release/squad",
   "production_code_modified": false,
-  "binary_sha256": "cf29e82d525b7cc3469e78400ddbc2c1dbf6a2685779e1559b85cdfa1f46cb1a",
+  "binary_sha256": "b922db5118f0ddb8cf615a8b2a0c3b3d0272f8852cfd193f1be91545790b5a63",
   "recipe_revision": 3
 }

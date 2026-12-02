@@ -110,5 +110,6 @@ if compact: stories.update({'chain':'Attack finds a stale-worker risk, Patch fen
 if len(names)==8: subprocess.run(['/usr/bin/python3',str(base/'verify-round.py'),str(root)],check=True)
 else: (root/'verification.json').write_text(json.dumps({'pipeline_verified':False,'reason':'Candidate rejects 63 and 66 columns; six required stories cannot run.','recorded':names,'blocked':[n for n in all_names if n not in names]},indent=2)+'\n')
 index()
-subprocess.run(['/usr/bin/python3',str(base/('crop-check.py' if compact else 'fix-evidence.py')),str(root)],check=True)
+gate=subprocess.run(['/usr/bin/python3',str(base/('crop-check.py' if compact else 'fix-evidence.py')),str(root)])
+if gate.returncode: raise SystemExit('Recording acceptance failed; see '+str(root/'checks/crop-check.json')+' and '+str(root/'index.md'))
 index();print('Complete: '+str(root/'index.md')+'; inspect contacts and strips before committing.',flush=True)

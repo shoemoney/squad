@@ -1,5 +1,5 @@
 # Prepared recipe: supplied release binary via REC_BINARY, loopback fixture example via CARGO_TARGET_DIR.
-# Render with record-all.sh; camera/cut annotations are in camera-plan.json. No real credentials.
+# Render with record-all.sh; camera/cut annotations are in camera-plan-r4.json. No real credentials.
 Output "{{MEDIA}}/hero.mp4"
 Set Shell "bash"
 Set FontFamily "DejaVu Sans Mono"
@@ -27,21 +27,26 @@ Enter
 Sleep 1s
 Ctrl+T
 Sleep 1s
+Sleep 200ms
 Screenshot {{EVIDENCE}}/hero/steps/entry-a.png
 Sleep 2s
 PageDown
 Sleep 200ms
+Sleep 200ms
 Screenshot {{EVIDENCE}}/hero/steps/entry-b.png
 Sleep 2s
 Wait+Screen@30s /ELIMINATED/
+Sleep 200ms
 Screenshot {{EVIDENCE}}/hero/steps/elimination.png
 Sleep 2s
 Wait+Screen@30s /Now what\?/
 Type "v"
 Sleep 300ms
+Sleep 200ms
 Screenshot {{EVIDENCE}}/hero/steps/entry-and-scores.png
 Sleep 4s
 Escape
 Up@30ms 8
+Sleep 200ms
 Screenshot {{EVIDENCE}}/hero/steps/champion-next-step.png
 Sleep 3s
