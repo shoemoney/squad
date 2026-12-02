@@ -1,0 +1,24 @@
+ SQUAD   / Resumed session 01a22b81-e6db-7761-a729-debd1e981f30 · 1 messages
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $1.91 · remaining $198.08 · 2 unknown
+member0 · 0     ┃│me · complete
+think W0 L0     ┃│  Why test software?
+member1 · 1     ┃
+think W0 L0     ┃
+member2 · 2     ┃
+idle W0 L0      ┃
+member3 · 3     ┃
+idle W0 L0      ┃
+member4 · 4     ┃
+idle W0 L0      ┃
+member5 · 5     ┃
+idle W0 L0      ┃
+perplexity · son┃
+idle W0 L0      ┃
+                ┃
+[ ] me · Why test software? · ↑/↓ Move · Space Select · Enter Actions
+
+
+Esc close
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+TRANSCRIPT · Ctrl+F search · F6 focus · ? help · Ctrl+C quit · Ctrl+P commands

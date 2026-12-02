@@ -1,0 +1,24 @@
+ SQUAD   /   01a22b84-ff46-763d-9a45-99ac72911936
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $200.00
+member0 · 0
+idle W0 L0       │member4 · incomplete · failed
+member1 · 1      │  Error: PROVIDER_ERROR (HTTP 500): Synthetic fixture
+idle W0 L0       │  failure
+member2 · 2      │  Temporary provider problem. F6, then ↑/↓ to this reply,
+idle W0 L0       │  then t to retry, or ask another @member.
+member3 · 3      │  — Output stopped: this reply did not finish.
+idle W0 L0
+member4 · 4      │member3 · incomplete · failed
+idle W0 L0       │  Error: PROVIDER_ERROR (HTTP 500): Synthetic fixture
+member5 · 5      │  failure
+idle W0 L0       │  Temporary provider problem. F6, then ↑/↓ to this reply,
+perplexity · son │  then t to retry, or ask another @member.
+idle W0 L0       │  — Output stopped: this reply did not finish.
+
+@member3 failed: PROVIDER_ERROR (HTTP 500): Synthetic fixture failure
+Next: Temporary provider problem. F6, then ↑/↓ to this reply, then t to retry,
+or ask another @member.
+Esc close
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

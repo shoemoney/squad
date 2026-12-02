@@ -1,0 +1,1 @@
+CompletedProcess(args=['xdotool', 'windowactivate', '--sync', '56623116', 'key', '--clearmodifiers', 'ctrl+p'], returncode=0, stdout='', stderr='')

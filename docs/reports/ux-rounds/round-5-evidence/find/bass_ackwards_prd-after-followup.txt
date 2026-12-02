@@ -1,0 +1,42 @@
+think W0 L0/a
+member4 · 4                          33                  66
+idle W0 L0           │  BACKWARD TREES
+idle W0 L0 /a        │  5 trees (collapsed)
+member5 · 5
+idle W0 L0
+idle W0 L0 /a           6
+perplexity · sonar-p
+idle W0 L0
+idle W0 L0 /a
+
+
+idle W0 L0
+
+
+idle W0 L0
+
+
+idle W0 L0
+
+
+think W0 L0
+Waiting for acknowledgement…
+
+
+
+                            0       ─  ─     ─   ─  ─       ─    ─       ─    ─        ─       ─  ─ ─    ─        ─       ─      ─     ─────
+       y u     s          F  h
+INthread 'tokio-rt-worker' (2058744) panicked at crates/squad-cli/examples/../../squad-agents/tests/support/offline/bass_ackwards_prd.rs:48:
+Nothing is waiting; /continue resumes a paused plan or review.
+Try: @all $census Draft a(plann a `None` value
+Next: Correct the input using the error details,tthenupresshEnter._BACKTRACE=1` environment variable to display a backtrace
+Eschclose'tokio-rt-worker' (2058746) panicked at crates/squad-cli/examples/../../squad-agents/tests/support/offline/bass_ackwards_prd.rs:48:
+58:
+  /continue                       `None` value
+           thread 'tokio-rt-worker' (2058744) panicked at crates/squad-cli/examples/../../squad-agents/tests/support/offline/bass_ackwards_p
+rd.rs:48:58:
+            called `Option::unwrap()` on a `None` value
+           thread 'tokio-rt-worker' (2058746) panicked at crates/squad-cli/examples/../../squad-agents/tests/support/offline/bass_ackwards_p
+rd.rs:48:58:
+            called `Option::unwrap()` on a `None` value
+

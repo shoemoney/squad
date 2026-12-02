@@ -1,0 +1,194 @@
+Platform: Linux/x86_64; package manager: apt-get
+Build prerequisites ready.
+info: syncing channel updates for 1.99.1-x86_64-unknown-linux-gnu
+info: latest update on 2026-10-15 for version 1.99.1 (58cf8f9c3 2026-10-13)
+info: component clippy is up to date
+info: component rustfmt is up to date
+
+  1.99.1-x86_64-unknown-linux-gnu unchanged - rustc 1.99.1 (58cf8f9c3 2026-10-13)
+
+info: checking for self-update (current version: 1.29.3)
+Rust toolchain ready: 1.99.1 (clippy, rustfmt).
+Skipping development tools (--runtime-only).
+OS config file: /tmp/tmp.Y53OulyRyO/config/squad/.env (select with --config-dir).
+Created /tmp/tmp.Y53OulyRyO/config/squad/.env with mode 0600.
+OPENROUTER_API_KEY is required. Add it to /tmp/tmp.Y53OulyRyO/config/squad/.env or the process environment.
+   Compiling ring v0.17.14
+   Compiling squad-test-support v0.7.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-merg-458fa905a808e0a3/crates/squad-test-support)
+   Compiling rustls v0.23.46
+   Compiling rustls-webpki v0.103.17
+   Compiling tokio-rustls v0.26.6
+   Compiling hyper-rustls v0.27.10
+   Compiling reqwest v0.12.28
+   Compiling squad-agents v0.7.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-merg-458fa905a808e0a3/crates/squad-agents)
+   Compiling squad-core v0.7.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-merg-458fa905a808e0a3/crates/squad-core)
+   Compiling squad-tui v0.7.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-merg-458fa905a808e0a3/crates/squad-tui)
+   Compiling squad-cli v0.7.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-merg-458fa905a808e0a3/crates/squad-cli)
+    Finished `release` profile [optimized] target(s) in 1m 01s
+Install complete: set your key, then run squad doctor.
+Configuration: FAIL - OPENROUTER_API_KEY is required. Add it to .env or the process environment.
+Fix: set OPENROUTER_API_KEY using the setup instructions.
+Run `squad setup` in an interactive terminal for guided setup.
+Get a key: https://openrouter.ai/keys
+OS config file: /tmp/tmp.Y53OulyRyO/config/squad/.env
+--env-file: /tmp/tmp.Y53OulyRyO/config/squad/.env
+Setup file: /tmp/tmp.Y53OulyRyO/config/squad/.env
+Replace your-key-here below with your key. Existing files are kept; edit OPENROUTER_API_KEY there if needed.
+KEY='your-key-here'
+K='/tmp/tmp.Y53OulyRyO/config/squad/.env'
+mkdir -p '/tmp/tmp.Y53OulyRyO/config/squad'
+if [ -e "$K" ]; then echo 'Kept existing file'; else ( umask 077; set -C; printf '%s\n' "OPENROUTER_API_KEY=$KEY" > "$K" ); fi
+Process environment overrides file values; unset an empty OPENROUTER_API_KEY before checking.
+Check: squad doctor --env-file '/tmp/tmp.Y53OulyRyO/config/squad/.env'
+Credential presence: missing
+Online checks not run (use --online).
+Data directory: writable - /tmp/tmp.Y53OulyRyO/data
+Data directory mode: 0700
+Terminal capabilities: unsuitable for TUI (noninteractive commands remain usable); colour: none; size: unavailable
+Store integrity: no store yet.
+Daily accounting: 2026-12-01; actual $0.00; reserved $0.00; effective max $150.00; unknown-cost calls: 0 (no ledger yet)
+Model identity: no recorded attempts.
+Storage: 0.0 MiB used of 1024.0 MiB (0.0%)
+CENSUS_PASSES: effective unavailable (configuration invalid); source built-in default; SQUAD_CENSUS_PASSES seed unavailable; default 2; range 1..=5; persisted room value takes precedence.
+Cached model resolution:
+No startup snapshot. Open the room to resolve models.
+
+Model catalog: 9 free models available locally (updates not checked)
+Catalog network check not run; use squad catalog --refresh.
+Overall: FAIL
+Most important next step: set OPENROUTER_API_KEY using the setup instructions. Then rerun `squad doctor`.
+SQUAD_DOCTOR_STATUS=missing_api_key
+Next command: ./target/release/squad
+missing-key setup exit: 0
+Platform: Linux/x86_64; package manager: apt-get
+Build prerequisites ready.
+info: syncing channel updates for 1.99.1-x86_64-unknown-linux-gnu
+info: latest update on 2026-10-15 for version 1.99.1 (58cf8f9c3 2026-10-13)
+info: component clippy is up to date
+info: component rustfmt is up to date
+
+  1.99.1-x86_64-unknown-linux-gnu unchanged - rustc 1.99.1 (58cf8f9c3 2026-10-13)
+
+info: checking for self-update (current version: 1.29.3)
+Rust toolchain ready: 1.99.1 (clippy, rustfmt).
+Skipping development tools (--runtime-only).
+OS config file: /tmp/tmp.Y53OulyRyO/config/squad/.env (select with --config-dir).
+Preserving existing /tmp/tmp.Y53OulyRyO/config/squad/.env.
+OPENROUTER_API_KEY is required. Add it to /tmp/tmp.Y53OulyRyO/config/squad/.env or the process environment.
+    Finished `release` profile [optimized] target(s) in 0.22s
+squad doctor failed (exit 1).
+Configuration: FAIL - OPENROUTER_API_KEY is required. Add it to .env or the process environment.
+Fix: set OPENROUTER_API_KEY using the setup instructions.
+Run `squad setup` in an interactive terminal for guided setup.
+Get a key: https://openrouter.ai/keys
+OS config file: /tmp/tmp.Y53OulyRyO/config/squad/.env
+--env-file: /tmp/tmp.Y53OulyRyO/config/squad/.env
+Setup file: /tmp/tmp.Y53OulyRyO/config/squad/.env
+Replace your-key-here below with your key. Existing files are kept; edit OPENROUTER_API_KEY there if needed.
+KEY='your-key-here'
+K='/tmp/tmp.Y53OulyRyO/config/squad/.env'
+mkdir -p '/tmp/tmp.Y53OulyRyO/config/squad'
+if [ -e "$K" ]; then echo 'Kept existing file'; else ( umask 077; set -C; printf '%s\n' "OPENROUTER_API_KEY=$KEY" > "$K" ); fi
+Process environment overrides file values; unset an empty OPENROUTER_API_KEY before checking.
+Check: squad doctor --env-file '/tmp/tmp.Y53OulyRyO/config/squad/.env'
+Credential presence: missing
+Online checks not run (use --online).
+Data directory: FAIL - Data directory is not writable: /tmp/tmp.Y53OulyRyO/blocked/data. Cause: Not a directory (os error 20)
+Fix: use squad --data-dir <writable-directory> (choose a directory owned by your user).
+Terminal capabilities: unsuitable for TUI (noninteractive commands remain usable); colour: none; size: unavailable
+Store integrity: no store yet.
+Daily accounting: 2026-12-01; actual $0.00; reserved $0.00; effective max $150.00; unknown-cost calls: 0 (no ledger yet)
+Model identity: no recorded attempts.
+Storage: 0.0 MiB used of 1024.0 MiB (0.0%)
+CENSUS_PASSES: effective unavailable (configuration invalid); source built-in default; SQUAD_CENSUS_PASSES seed unavailable; default 2; range 1..=5; persisted room value takes precedence.
+Cached model resolution:
+No startup snapshot. Open the room to resolve models.
+
+Model catalog: 9 free models available locally (updates not checked)
+Catalog network check not run; use squad catalog --refresh.
+Overall: FAIL
+Most important next step: set OPENROUTER_API_KEY using the setup instructions. Then rerun `squad doctor`.
+SQUAD_DOCTOR_STATUS=failed
+Next command: ./target/release/squad
+broken-data setup exit: 1
+Platform: Linux/x86_64; package manager: apt-get
+Build prerequisites ready.
+info: syncing channel updates for 1.99.1-x86_64-unknown-linux-gnu
+info: latest update on 2026-10-15 for version 1.99.1 (58cf8f9c3 2026-10-13)
+info: component clippy is up to date
+info: component rustfmt is up to date
+
+  1.99.1-x86_64-unknown-linux-gnu unchanged - rustc 1.99.1 (58cf8f9c3 2026-10-13)
+
+info: checking for self-update (current version: 1.29.3)
+Rust toolchain ready: 1.99.1 (clippy, rustfmt).
+Skipping development tools (--runtime-only).
+OS config file: /tmp/tmp.Y53OulyRyO/config/squad/.env (select with --config-dir).
+Preserving existing /tmp/tmp.Y53OulyRyO/config/squad/.env.
+OPENROUTER_API_KEY is set.
+    Finished `release` profile [optimized] target(s) in 0.12s
+squad doctor failed (exit 1).
+Configuration: PASS - /tmp/tmp.Y53OulyRyO/config/squad/.env; process environment overrides file values; parsing and references validated
+  claude: ~anthropic/claude-opus-latest
+  fable: ~anthropic/claude-fable-latest
+  openai: ~openai/gpt-sol-latest
+  gemini: google/gemini-4-neon
+  grok: ~x-ai/grok-latest
+  muse: meta/muse-wonder
+  perplexity: perplexity/sonar-pro-search
+  rounds: 10; grill rounds: 2; daily max USD: 150; judge model: ~anthropic/claude-fable-latest
+SQUAD_PING: effective on; source environment file /tmp/tmp.Y53OulyRyO/config/squad/.env; default on; accepted on, off, force
+SQUAD_PING_CACHE_TTL_SECONDS: effective 900; default 900
+SQUAD_PING_TIMEOUT_SECONDS: effective 15; default 15; accepted 1..=60
+SQUAD_CATALOG: effective on; source built-in default; default on; accepted on, off (0/false also disable)
+SQUAD_BANNERS: effective on; source built-in default; default on; accepted on, compact, off
+SQUAD_FX: effective full; source built-in default; default full; accepted full, lite, off
+SQUAD_TIPS: effective on; source built-in default; default on; accepted on, off
+SQUAD_DAILY_MAX_USD: effective 150; source environment file /tmp/tmp.Y53OulyRyO/config/squad/.env; default 150; accepted nonnegative finite number
+SQUAD_PLAN_WORDS: effective 1200; source built-in default; default 1200; accepted positive integer
+SQUAD_FX_DEBUG: effective unset; source built-in default; default unset; accepted 1 shows the effects-grade tag
+SQUAD_ROUNDS seed: 10 (default 10, range 1..=20; stored ROUNDS takes precedence) — Debate argument rounds
+SQUAD_ROUNDS: effective 10; source environment file /tmp/tmp.Y53OulyRyO/config/squad/.env; default 10; accepted 1..=20
+SQUAD_GRILL_ROUNDS seed: 2 (default 2, range 1..=10; stored GRILL_ROUNDS takes precedence) — Grill questioning rounds
+SQUAD_GRILL_ROUNDS: effective 2; source environment file /tmp/tmp.Y53OulyRyO/config/squad/.env; default 2; accepted 1..=10
+SQUAD_CENSUS_PASSES seed: 2 (default 2, range 1..=5; stored CENSUS_PASSES takes precedence) — Census refinement passes
+SQUAD_CENSUS_PASSES: effective 2; source built-in default; default 2; accepted 1..=5
+SQUAD_NEGOTIATE_ROUNDS seed: 3 (default 3, range 1..=6; stored NEGOTIATE_ROUNDS takes precedence) — Negotiation rehearsal rounds
+SQUAD_NEGOTIATE_ROUNDS: effective 3; source built-in default; default 3; accepted 1..=6
+SQUAD_READBACK_ROUNDS seed: 2 (default 2, range 1..=4; stored READBACK_ROUNDS takes precedence) — Spec clarification rounds
+SQUAD_READBACK_ROUNDS: effective 2; source built-in default; default 2; accepted 1..=4
+SQUAD_DEBUG_ROUNDS seed: 3 (default 3, range 1..=6; stored DEBUG_ROUNDS takes precedence) — Debugging experiment rounds
+SQUAD_DEBUG_ROUNDS: effective 3; source built-in default; default 3; accepted 1..=6
+SQUAD_TUNE_GENERATIONS seed: 3 (default 3, range 1..=6; stored TUNE_GENERATIONS takes precedence) — Prompt evolution generations
+SQUAD_TUNE_GENERATIONS: effective 3; source built-in default; default 3; accepted 1..=6
+SQUAD_PRD_HUMAN_REVIEW seed: 0 (default 0, range 0..=1; stored PRD_HUMAN_REVIEW takes precedence) — Pause PRD for human review (1 enables)
+SQUAD_PRD_HUMAN_REVIEW: effective 0; source built-in default; default 0; accepted 0..=1
+SQUAD_REASONING_EFFORT_CLAUDE: effective unset; source built-in default; default unset; accepted low, medium, high
+SQUAD_REASONING_EFFORT_FABLE: effective unset; source built-in default; default unset; accepted low, medium, high
+SQUAD_REASONING_EFFORT_OPENAI: effective unset; source built-in default; default unset; accepted low, medium, high
+SQUAD_REASONING_EFFORT_GEMINI: effective unset; source built-in default; default unset; accepted low, medium, high
+SQUAD_REASONING_EFFORT_GROK: effective unset; source built-in default; default unset; accepted low, medium, high
+SQUAD_REASONING_EFFORT_MUSE: effective unset; source built-in default; default unset; accepted low, medium, high
+SQUAD_REASONING_EFFORT_PERPLEXITY: effective unset; source built-in default; default unset; accepted low, medium, high
+Credential presence: present
+Credential format: WARN - key lacks the usual sk-or- prefix; squad doctor --online tests whether it is accepted.
+Online checks not run (use --online).
+Data directory: FAIL - Data directory is not writable: /tmp/tmp.Y53OulyRyO/blocked/data. Cause: Not a directory (os error 20)
+Fix: use squad --data-dir <writable-directory> (choose a directory owned by your user).
+Terminal capabilities: unsuitable for TUI (noninteractive commands remain usable); colour: none; size: unavailable
+Store integrity: no store yet.
+Daily accounting: 2026-12-01; actual $0.00; reserved $0.00; effective max $150.00; unknown-cost calls: 0 (no ledger yet)
+Model identity: no recorded attempts.
+Storage: 0.0 MiB used of 1024.0 MiB (0.0%)
+CENSUS_PASSES: effective 2; source built-in default; SQUAD_CENSUS_PASSES seed 2; default 2; range 1..=5; persisted room value takes precedence.
+Cached model resolution:
+No startup snapshot. Open the room to resolve models.
+
+Model catalog: 9 free models available locally (updates not checked)
+Catalog network check not run; use squad catalog --refresh.
+Overall: FAIL
+Most important next step: use squad --data-dir <writable-directory> (choose a directory owned by your user). Then rerun `squad doctor`.
+SQUAD_DOCTOR_STATUS=failed
+Next command: ./target/release/squad
+broken-data setup exit: 1
+Real doctor setup checks passed.

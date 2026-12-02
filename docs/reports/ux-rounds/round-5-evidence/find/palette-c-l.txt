@@ -1,0 +1,24 @@
+
+
+  ┌Commands──────────────────────────────────────────────────────────────────┐
+  │Filter: C-l                                                               │
+  │> Clear and repaint the screen                                runs Ctrl+L │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │Clear and repaint the screen                                              │
+  │Up / Down move · PgUp / PgDn page                                         │
+  │Enter run / insert · Esc close · 1 of 1                                   │
+  │                                                                          │
+  └──────────────────────────────────────────────────────────────────────────┘
+
+

@@ -1,0 +1,30 @@
+SQUAD   /   01a22b84-408d-74dd-b911-0c4ceeab0da5
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $11.47 · remaining $188.52 · 3 unknown
+member0 · 0      │  │ Quoted evidence line 0.1.
+error W0 L0      │  Point 2. Soak marker SOAK-0-2: the fixture answers at length so the transcript
+member1 · 1      │  has real wrapping, paging and search work to do. Latency budgets are only
+error W0 L0      │  honest when each message carries enough words to fill several screen rows,
+member10 · 10    │  with inline code, a list and a quote.
+error W0 L0      │  • first item 0.2
+member11 · 11    │  • second item with a longer clause that wraps across the narrow 80-column
+error W0 L0      │  layout
+member2 · 2      │  │ Quoted evidence line 0.2.
+error W0 L0      │  Point 3. Soak marker SOAK-0-3: the fixture answers at length so the transcript
+member3 · 3      │  has real wrapping, paging and search work to do. Latency budgets are only
+off W0 L0        │  honest when each message carries enough words to fill several screen rows,
+member4 · 4      │  with inline code, a list and a quote.
+error W0 L0      │  • first item 0.3
+member5 · 5      │  • second item with a longer clause that wraps across the narrow 80-column
+off W0 L0        │  layout
+member6 · 6      │  │ Quoted evidence line 0.3.
+error W0 L0      │  ```text
+member7 · 7      │  soak block
+error W0 L0      ▌    indented line
++2 more · scroll
+F5 opens the Crosscheck grid · run $crosscheck first
+Next: Check model configuration with squad doctor or choose another @member.
+
+Esc close
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

@@ -1,0 +1,42 @@
+ SQUAD   /   01a22b80-cf22-71d1-ad3b-34813a83cfea
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $8.06 · remaining $191.93
+member0 · 0          │  Finders (6): F7: member-by-gap details · lens: dependencies and sequencing, external and legal factors, failure
+idle W0 L0           │modes, hidden assumptions, stakeholders · accepted ratings: 6 (covered 0, trivial 0)
+n/a tok · n/a        │  Priority: Prevent permanent loss
+member1 · 1          │Missing: @perplexity · census.hunt
+idle W0 L0           │Missing: @perplexity · census.rate
+n/a tok · n/a        │
+member2 · 2          │Chao1 provenance: f1=0, f2=0, branch=zero_doubletons, unrounded U=0; found=0, estimateLow=null, estimateHigh=null;
+idle W0 L0           │input gaps:
+n/a tok · n/a        │
+member3 · 3          │Discovery curve
+idle W0 L0           │Pass 1 · plan 1: new 0, cumulative 0, singletons 0
+n/a tok · n/a        │
+member4 · 4          │Send singletons to $grill.
+idle W0 L0           │/continue keeps this plan; /continue "replacement plan" patches it. /stop releases the contest claim.
+n/a tok · n/a        │Report in progress · skipped: perplexity
+member5 · 5          │Step 4 · judge · 1 assignment
+idle W0 L0           │member0 · done
+n/a tok · n/a        │member1 · done
+perplexity · sonar-p │member2 · done
+idle W0 L0           │member3 · done
+n/a tok · n/a        │member4 · done
+                     │member5 · done
+                     │perplexity · failed · retry 1 · Invalid census response
+                     │judge · done
+                     │member0 · done
+                     │member1 · done
+                     │member2 · done
+                     │member3 · done
+                     │member4 · done
+                     │member5 · done
+                     │perplexity · failed · retry 1 · Invalid census response
+                     │judge · done
+
+@perplexity failed: Invalid census response
+Next: Rerun the contest.
+
+Esc close
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

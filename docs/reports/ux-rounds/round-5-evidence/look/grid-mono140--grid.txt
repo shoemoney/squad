@@ -1,0 +1,42 @@
+SQUAD   /   01a22b84-1a46-746b-ab51-f359d784d763
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $200.00
+member0 · 0          ╭ Start here ──────────────────────────────────────────────────────────────╮
+idle W0 L0           │ Ask everyone: @all <question>                                            │
+n/a tok · n/a        │ Ask one: @member0 …                                                      │
+member1 · 1          │ Run a contest: type $ to see 18 modes                                    │
+idle W0 L0           │ Ctrl+P commands · F1 help · Ctrl+C quit                                  │
+n/a tok · n/a        ╰──────────────────────────────────────────────────────────────────────────╯
+member10 · 10
+idle W0 L0
+n/a tok · n/a
+member11 · 11
+idle W0 L0
+n/a tok · n/a
+member2 · 2
+idle W0 L0
+n/a tok · n/a
+member3 · 3
+idle W0 L0
+n/a tok · n/a
+member4 · 4
+idle W0 L0
+n/a tok · n/a
+member5 · 5
+idle W0 L0
+n/a tok · n/a
+member6 · 6
+idle W0 L0
+n/a tok · n/a
+member7 · 7
+idle W0 L0
+n/a tok · n/a
+
+
++2 more · scroll
+F5 opens the Crosscheck grid · run $crosscheck first
+Next: Read the error details; use /help for available actions.
+
+Esc close
+─ Input · To @member0 @member1 @member10 @member11 @member2 @member3 @member4 @member5 @member6 @member7 @member8 @member9 · quotes 0 ──────
+> @all answer
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

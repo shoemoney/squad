@@ -1,0 +1,42 @@
+ SQUAD   /   01a22b7e-93c4-77fc-a154-00e6e9539eee
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0          │╭────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+idle W1 L0           ││VERDICT                                                                                                             │
+28 tok · $0.000      ││Tie on score · judge picked @member0                                                                                │
+member1 · 1          ││Weighted score                                                                                                      │
+idle W0 L1           ││member0 5.00 : 5.00 member1                                                                                         │
+28 tok · $0.000      ││Round tally 7 : 7 · Judge fixture/judge                                                                             │
+member10 · 10        ││Decision                                                                                                            │
+idle W0 L0           ││Tie breaker                                                                                                         │
+28 tok · $0.000      ││Takeaway · What to steal from the loser                                                                             │
+member11 · 11        ││F7 Expand scores & reasons · Follow up with @judge                                                                  │
+idle W0 L0           │╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+28 tok · $0.000
+member2 · 2          │me · complete
+idle W0 L0           │  Propose a service
+28 tok · $0.000
+member3 · 3          │TOURNAMENT
+idle W0 L0           │  Complete
+28 tok · $0.000      │  The contest has finished.
+member4 · 4          │  Save the result: /save
+idle W0 L0           │  Champion: @member1
+28 tok · $0.000      │  Final placements
+member5 · 5          │  1. @member1
+idle W0 L0           │  2. @member0
+28 tok · $0.000      │  3. @member2
+member6 · 6          │  4. @member3
+idle W0 L0           │  5. @member10
+28 tok · $0.000      │  6. @member8
+member7 · 7          │  7. @member4
+idle W0 L0           │  8. @member9
+28 tok · $0.000      │  9. @member7
+member8 · 8          │  10. @member5
+idle W0 L0           │  11. @member11
+28 tok · $0.000      │  12. @member6
+                     │  /save · /export tournament · F7 details
++1 more · scroll
+tournament · Complete · Champion: @member1
+/save · /export tournament · F7 details · Esc dismiss
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> /export tournament
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

@@ -1,0 +1,30 @@
+{
+  "debate_exploration": {
+    "zero_based_events_inclusive": [
+      20,
+      45
+    ],
+    "key_units": 43
+  },
+  "save_debate": {
+    "zero_based_events_inclusive": [
+      46,
+      48
+    ],
+    "key_units": 6
+  },
+  "tournament_from_saved_debate": {
+    "zero_based_events_inclusive": [
+      49,
+      57
+    ],
+    "key_units": 32
+  },
+  "save_tournament": {
+    "zero_based_events_inclusive": [
+      58,
+      60
+    ],
+    "key_units": 6
+  }
+}
