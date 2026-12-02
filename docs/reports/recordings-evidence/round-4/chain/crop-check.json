@@ -1,0 +1,152 @@
+{
+  "pass": true,
+  "method": "Original and contrast-normalized Tesseract word-box check with a two-character-cell right margin (source-window bottom: two pixels to exclude cut glyphs); every full-size key frame and every 420 px render. No zoom is exempt. App-level truncation is separately vetoed by visual findings.",
+  "no_silent_speed_changes": true,
+  "checks": [
+    {
+      "image": "chain/frames/camera-prd-title.png",
+      "kind": "full-size key frame",
+      "width": 1320,
+      "height": 964,
+      "character_cell_px": 28.089,
+      "required_margin_px": 57,
+      "recognized_words": 25,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "chain/frames/findings.png",
+      "kind": "full-size key frame",
+      "width": 1320,
+      "height": 964,
+      "character_cell_px": 27.309,
+      "required_margin_px": 55,
+      "recognized_words": 30,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "chain/frames/patched-plan.png",
+      "kind": "full-size key frame",
+      "width": 1320,
+      "height": 964,
+      "character_cell_px": 28.089,
+      "required_margin_px": 57,
+      "recognized_words": 68,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "chain/frames/prd-content.png",
+      "kind": "full-size key frame",
+      "width": 1320,
+      "height": 964,
+      "character_cell_px": 27.693,
+      "required_margin_px": 56,
+      "recognized_words": 79,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "chain/camera-prd-title-420.png",
+      "kind": "420 px render",
+      "width": 420,
+      "height": 307,
+      "character_cell_px": 8.937,
+      "required_margin_px": 18,
+      "recognized_words": 23,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "chain/findings-420.png",
+      "kind": "420 px render",
+      "width": 420,
+      "height": 307,
+      "character_cell_px": 8.689,
+      "required_margin_px": 18,
+      "recognized_words": 23,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "chain/gif-prd-content-420.png",
+      "kind": "420 px render",
+      "width": 420,
+      "height": 307,
+      "character_cell_px": 8.811,
+      "required_margin_px": 18,
+      "recognized_words": 70,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "chain/patched-plan-420.png",
+      "kind": "420 px render",
+      "width": 420,
+      "height": 307,
+      "character_cell_px": 8.937,
+      "required_margin_px": 18,
+      "recognized_words": 53,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "chain/prd-content-420.png",
+      "kind": "420 px render",
+      "width": 420,
+      "height": 307,
+      "character_cell_px": 8.811,
+      "required_margin_px": 18,
+      "recognized_words": 71,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "chain/window-sources/findings.png",
+      "kind": "source whole-line window",
+      "width": 720,
+      "height": 170,
+      "character_cell_px": 15.655,
+      "required_margin_px": 32,
+      "recognized_words": 20,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "chain/window-sources/patched-plan.png",
+      "kind": "source whole-line window",
+      "width": 700,
+      "height": 226,
+      "character_cell_px": 15.655,
+      "required_margin_px": 32,
+      "recognized_words": 58,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "chain/window-sources/prd-content.png",
+      "kind": "source whole-line window",
+      "width": 710,
+      "height": 258,
+      "character_cell_px": 15.655,
+      "required_margin_px": 32,
+      "recognized_words": 59,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "chain/window-sources/prd-title.png",
+      "kind": "source whole-line window",
+      "width": 700,
+      "height": 214,
+      "character_cell_px": 15.655,
+      "required_margin_px": 32,
+      "recognized_words": 19,
+      "edge_boxes": [],
+      "pass": true
+    }
+  ],
+  "failures": [],
+  "visual_review_required": true
+}
