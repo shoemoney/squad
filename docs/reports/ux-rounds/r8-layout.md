@@ -74,6 +74,15 @@ The room and reader retain their existing hierarchy: content leads, controls sta
 - New offline regression checks one failed assignment out of four, simultaneous replacement and failure notices, and clearing errors on retry.
 - Snapshots updated only after reading the initial diffs; matrices cover 80×24/140×42 and dark/light/mono.
 - The first workspace gate caught a missing Ctrl+C hint in start chrome and PTY assumptions about the old unfolded lists. Quit discovery is restored. PTY checks expand before asserting every action; the Enter-only journeys and saved-file/content assertions remain intact.
-- Final integration merge and workspace gate: pending.
+- Final gate passed at `990b43fefbb6bc894862b21cd051c9fd17597ec9`, after merging integration `da4339c2cad0ea6034d566b6c0b26cc98270c235`: formatting, workspace Clippy with warnings denied, and `cargo test --workspace --no-fail-fast`. [Final gate log](r8-layout-evidence/final-gate.log.gz) · [first gate diagnostics](r8-layout-evidence/first-gate.log.gz).
+- All 45 native PTY tests passed, including the Enter-only happy and chaos chains and terminal restoration. The after captures were refreshed with the gated test executable.
+
+The final gate used `CARGO_TARGET_DIR="$HOME/squad-targets/r8-layout"` and `CARGO_BUILD_JOBS=8`, with one build invocation at a time:
+
+```sh
+env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG bash -c 'cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast'
+```
+
+The assigned target directory was removed after validation. Services were left running.
 
 Reproduce captures with `SQUAD_KEYBOARD_CAPTURE_DIR=<absolute-directory> cargo test -p squad-tui --test now_what layout_review_captures -- --exact`. Run `python3 docs/reports/ux-rounds/r8-layout-evidence/render.py` after generating before/after directories. The renderer requires Pillow and macOS Menlo.
