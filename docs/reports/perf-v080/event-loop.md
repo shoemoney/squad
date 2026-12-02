@@ -199,15 +199,16 @@ Baseline recorded before production changes; the complete five-run series is
 `baseline.log`. Focused release tests passed: 137 outer tests, with seven
 pre-existing/manual ignored tests (the new resize threshold was then run
 explicitly and passed). Logs are `focused.log` and `resize-budget.log`.
-The six-reply release resize budget measured 0.882 ms out and 0.650 ms back,
-both below the unchanged 33 ms threshold.
+The final six-reply release resize budget measured 0.939 ms out and 0.737 ms
+back, both below the unchanged 33 ms threshold (`final-resize.log`). This app-only
+guard does not replace the end-to-end measurements or failing heavy benchmark.
 
 The first counted-backend run failed because stock Crossterm flushes three
 times per frame. The adapter resolves that behavior; the tests retain their
 one-flush expectations. The adapter's emitted bytes match stock Crossterm
 exactly through normal draw and the resize round trip. No snapshots have been
-accepted or updated. After measurements, full workspace gate, final head and
-disk reclamation follow in subsequent commits.
+accepted or updated. Final workspace results and disk reclamation are recorded
+below.
 
 ## Implementation
 
@@ -305,3 +306,36 @@ native `openpty` failed with OS error -6 before either app started. The complete
 The allocation-failure run and focused pass are retained. Final verification
 bounds test parallelism at eight to reduce host resource competition; it does
 not remove tests, assertions or deadlines. No service or kernel limit was changed.
+
+## Final gate and disk reclamation
+
+Tested head: `a19c5636e5434badde4fffe29c5497dbb7801d4e`.
+The final gate exited **0**: formatting and Clippy with `-D warnings` passed;
+**2,817 tests passed, zero failed, 14 manual tests ignored, zero filtered out**
+across 384 Cargo test/doc-test targets. Counts use the last result per Cargo
+target section so nested subprocess result records are not counted twice.
+The ignored release resize guard was run explicitly and passed. Existing
+snapshot files are byte-identical to the baseline; none were accepted or edited.
+
+```sh
+CARGO_TARGET_DIR="$HOME/squad-targets/perf-event-loop" \
+CARGO_BUILD_JOBS=8 RUST_TEST_THREADS=8 \
+env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG bash -c \
+  'cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast'
+```
+
+Full output: `gate.log.gz`; target-level counts and tested head:
+`gate-summary.json`. Only documentation/evidence changes follow the tested head;
+the TUI production source remains identical to the measured `9df83f95` source.
+
+Deleted `/Users/shoemoney/squad-targets/perf-event-loop` and verified it no longer
+exists. `du` measured **49,021,419,520 allocated bytes (45.65 GiB)** removed.
+Available volume space increased by **48,648,306,688 bytes (45.31 GiB)** during
+the 10.75-second deletion. These are distinct measurements on the shared APFS
+volume; `cleanup.json` retains both. No model server or CI service was stopped.
+
+The idle repaint/write goal is met in every measured quiet window. CPU is lower;
+typing latency is broadly unchanged. The overall resize goal remains unmet,
+including the 33.632 ms small-room outlier and the 514–526 ms heavy frames.
+
+Overall result: **unverified**.
