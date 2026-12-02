@@ -27,7 +27,13 @@
     "expert/attack-result-420.png": "a34b62ca7f7068976b6c0c657f9da65e2a2e111355c22e5b72b5d74ab8c4bf27",
     "expert/expert-420.png": "8d38ca9a2a0e3a056b7ba966399124c34b4387c07a526c2add9d9d0daa50c468",
     "expert/guided-420.png": "bceb0e4fe22c75eec32e32fadbc814ebbf4e318ce728d42021785d8542226f38",
-    "expert/gif-expert-420.png": "6e3041a1cc58a4151c7156a458739459d21da2d1e4d6057e0a9ba528e208389b"
+    "expert/gif-expert-420.png": "6e3041a1cc58a4151c7156a458739459d21da2d1e4d6057e0a9ba528e208389b",
+    "failure/contact.png": "866ae5e1120ca2d9fc910a0e6ffb439c9ee2b044f240f2ccae0e90c1d691c86e",
+    "failure/strip-cause-and-options.png": "ee6d3816c2b53d070f101b5019b94bd3bc1be11b41032e6315df61ac59b96271",
+    "failure/strip-repair.png": "5c7a6d50c976e4cddf0ffa05a70bd3bb30253a1cd9554789d86fe4084b2ecf2a",
+    "failure/cause-and-options-420.png": "3a909c10ae3d82e395067d3fd863a61e8d560ba6b3e14a0530c10ac10afab528",
+    "failure/repair-420.png": "24ac778be656d761f262f4cfc4f470439961b4bba2ce4c5acb819028be3cd9e3",
+    "failure/gif-cause-and-options-420.png": "d32a9d1524bdb83a299da1bc25cc3263ec32a201c7b84672f714acd60cbe6617"
   },
   "method": "Every contact, strip and 420 px render viewed before publication; SHA256 binds inspected pixels."
 }

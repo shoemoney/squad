@@ -1,0 +1,62 @@
+{
+  "clip": "failure",
+  "source_commit": "cf17432086f367f41e491c45ce78a872211dd57b",
+  "version": "0.8.0",
+  "fixture": true,
+  "recorded": "2026-12-02",
+  "gif": {
+    "bytes": 2568838,
+    "width": 1320,
+    "height": 964,
+    "frame_count": 103,
+    "duration": 11.0,
+    "encoding": {
+      "optimizer": "gifsicle -O3",
+      "lossy": 60,
+      "colors": 128,
+      "sample_fps": 10
+    },
+    "fps": 9.363636363636363,
+    "payoff_derivative": {
+      "moment": "cause-and-options",
+      "tape_derived_seconds": 1.4,
+      "decoded_gif_frame": 13,
+      "path": "gif-cause-and-options-420.png"
+    }
+  },
+  "mp4": {
+    "bytes": 1012252,
+    "width": 1320,
+    "height": 964,
+    "duration": 11.0,
+    "frame_count": 110,
+    "fps": 10.0
+  },
+  "moment_derivation": {
+    "method": "Match named tape snapshots to raw frames, transform indices through declared cuts, and sample full-zoom payoff frames; see timeline.json.",
+    "moments": [
+      {
+        "name": "cause-and-options",
+        "tape_line": 32,
+        "matched_frame": 14,
+        "mean_rgb_error": 0.25126262626262624,
+        "start_frame": 14,
+        "seconds": 1.4
+      },
+      {
+        "name": "repair",
+        "tape_line": 51,
+        "matched_frame": 80,
+        "mean_rgb_error": 0.4402958152958153,
+        "start_frame": 80,
+        "seconds": 8.0
+      }
+    ]
+  },
+  "source_capture": {
+    "binary": "004dfde50b021abbbfb65d6599b863fb5c2241b97a5b00bc3a45694938945036",
+    "fixture_sha256": "b281f191cde6ea3edd64d7f655d63685ce149f41d3fd178c7f1559356acfda5e",
+    "tape": "7a29795761bbf5333f07ba26281e5135b5bc7f3eb3ad2111065b723b4b8bd36a",
+    "mp4": "33cded6b8d2a5e054384398a2cbfca45919038eb8f64f98b0c54878279252d84"
+  }
+}
