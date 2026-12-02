@@ -2,7 +2,7 @@
 # Fixture: /data/cache/targets/recordings/release/examples/mock_openrouter
 # Prepared recipe: supplied release binary via REC_BINARY, loopback fixture example via CARGO_TARGET_DIR.
 # Render with record-all.sh; camera/cut annotations are in camera-plan-r4.json. No real credentials.
-Output "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-4/media/chain.mp4"
+Output "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-4b/media/chain.mp4"
 Set Shell "bash"
 Set FontFamily "DejaVu Sans Mono"
 Set FontSize 26
@@ -35,7 +35,7 @@ Wait+Screen@30s /Blow it up tested the plan/
 Type "v"
 Sleep 300ms
 Sleep 200ms
-Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-4/chain/steps/findings.png"
+Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-4b/chain/steps/findings.png"
 Sleep 4s
 Escape
 Type "p"
@@ -45,7 +45,7 @@ Wait+Screen@30s /Champion patched the plan/
 Type "v"
 Sleep 300ms
 Sleep 200ms
-Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-4/chain/steps/patched-plan.png"
+Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-4b/chain/steps/patched-plan.png"
 Sleep 5s
 Escape
 Type "w"
@@ -53,21 +53,23 @@ Wait+Screen@15s /Continue to admission/
 Enter
 Wait+Screen@30s /PRD saved:/
 Sleep 200ms
-Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-4/chain/marks/saved-prd.png"
+Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-4b/chain/marks/saved-prd.png"
 Sleep 1s
 Type "v"
 Sleep 300ms
 Sleep 200ms
-Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-4/chain/marks/prd-title.png"
+Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-4b/chain/marks/prd-title.png"
 Sleep 3s
 Ctrl+Y
 Sleep 1s
 Sleep 200ms
-Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-4/chain/steps/prd-content.png"
+Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-4b/chain/steps/prd-content.png"
 Sleep 6s
 Hide
 Ctrl+C
 Sleep 500ms
-Type `cp design-a-job-queue-t-1-prd.md "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-4/chain/saved-report.md"`
+Type `cp design-a-job-queue-t-1-prd.md "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-4b/chain/saved-report.md"`
 Enter
 Sleep 500ms
+
+# round-4b edit: run edit-round.sh 4 4b after capture; spotlight plan camera-plan-r4b.json.

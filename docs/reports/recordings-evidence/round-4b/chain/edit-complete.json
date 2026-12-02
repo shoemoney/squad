@@ -1,0 +1,75 @@
+{
+  "plan": {
+    "zooms": [
+      {
+        "moment": "findings",
+        "box": [
+          30,
+          580,
+          720,
+          170
+        ],
+        "seconds": 4,
+        "panels": [
+          [
+            30,
+            526,
+            980,
+            36
+          ],
+          [
+            30,
+            580,
+            720,
+            170
+          ],
+          [
+            30,
+            770,
+            1040,
+            36
+          ]
+        ],
+        "primary_panel": 1
+      },
+      {
+        "moment": "patched-plan",
+        "box": [
+          30,
+          156,
+          700,
+          226
+        ],
+        "seconds": 5
+      },
+      {
+        "moment": "prd-title",
+        "box": [
+          30,
+          102,
+          700,
+          214
+        ],
+        "seconds": 3
+      },
+      {
+        "moment": "prd-content",
+        "box": [
+          30,
+          156,
+          710,
+          258
+        ],
+        "seconds": 6,
+        "hold_end": true
+      }
+    ],
+    "style": "spotlight",
+    "width_fraction": 0.9,
+    "min_height_fraction": 0.4
+  },
+  "camera": "b67285a6939a8efae3d5bc782e89ed157976e763b26fb833b839d0333740b6a0",
+  "evidence": "222d756919831e3ef905d148e6b35b3039d53966563893495d3d2432db9a4324",
+  "scan": "e686daf7532433564707e07f4edfe78eabe81f41c3fb4b107fae242ece74985d",
+  "tape": "e1b63bdbd527fd9c7f756f937075d79d1197927e800b2f23a5b8711d96d7de97"
+}
