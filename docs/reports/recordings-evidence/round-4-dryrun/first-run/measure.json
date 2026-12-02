@@ -16,7 +16,13 @@
       "colors": 128,
       "sample_fps": 10
     },
-    "fps": 9.794520547945204
+    "fps": 9.794520547945204,
+    "payoff_derivative": {
+      "moment": "picker",
+      "tape_derived_seconds": 4.6,
+      "decoded_gif_frame": 46,
+      "path": "gif-picker-420.png"
+    }
   },
   "mp4": {
     "bytes": 1304669,

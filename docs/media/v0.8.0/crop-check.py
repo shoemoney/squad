@@ -36,7 +36,7 @@ for name in clips:
   moment=p.stem.removeprefix('camera-'); cell=timeline['anchors'].get(moment,{}).get('render_cell_px',26*.6021)
   check(p,'full-size key frame',cell)
  for p in sorted(d.glob('*-420.png')):
-  moment=p.stem.removesuffix('-420').removeprefix('camera-');cell=timeline['anchors'].get(moment,{}).get('render_cell_px',26*.6021)
+  moment=p.stem.removesuffix('-420').removeprefix('gif-').removeprefix('camera-');cell=timeline['anchors'].get(moment,{}).get('render_cell_px',26*.6021)
   check(p,'420 px render',cell)
  for p in sorted((d/'window-sources').glob('*.png')):
   # Source-window check must run before any outer matte can conceal clipping.

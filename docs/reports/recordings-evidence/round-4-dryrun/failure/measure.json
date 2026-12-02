@@ -16,7 +16,13 @@
       "colors": 128,
       "sample_fps": 10
     },
-    "fps": 9.865771812080537
+    "fps": 9.865771812080537,
+    "payoff_derivative": {
+      "moment": "cause-and-options",
+      "tape_derived_seconds": 1.7,
+      "decoded_gif_frame": 16,
+      "path": "gif-cause-and-options-420.png"
+    }
   },
   "mp4": {
     "bytes": 955964,

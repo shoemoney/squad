@@ -16,7 +16,13 @@
       "colors": 128,
       "sample_fps": 10
     },
-    "fps": 10.0
+    "fps": 10.0,
+    "payoff_derivative": {
+      "moment": "light",
+      "tape_derived_seconds": 7.8,
+      "decoded_gif_frame": 78,
+      "path": "gif-light-420.png"
+    }
   },
   "mp4": {
     "bytes": 1964940,

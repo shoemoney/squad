@@ -16,7 +16,13 @@
       "colors": 128,
       "sample_fps": 10
     },
-    "fps": 9.864864864864865
+    "fps": 9.864864864864865,
+    "payoff_derivative": {
+      "moment": "expert",
+      "tape_derived_seconds": 2.0,
+      "decoded_gif_frame": 19,
+      "path": "gif-expert-420.png"
+    }
   },
   "mp4": {
     "bytes": 743039,

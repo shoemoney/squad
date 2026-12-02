@@ -89,3 +89,5 @@ with tempfile.TemporaryDirectory(prefix='squad-evidence-') as tmp:
  measure['gif']['fps']=measure['gif']['frame_count']/measure['gif']['duration']
  (out/'measure.json').write_text(json.dumps(measure,indent=2)+'\n')
  print(json.dumps(measure))
+
+subprocess.run(['/usr/bin/python3',str(Path(__file__).with_name('gif-payoff.py')),name],check=True)
