@@ -23,11 +23,11 @@ mod grill;
 mod negative_nancy;
 mod negotiate;
 mod peer_showcase;
-mod recording_showcase;
-mod recording_compact;
 mod probe;
 mod rank;
 mod readback;
+mod recording_compact;
+mod recording_showcase;
 mod survey;
 mod tournament;
 mod trace;
@@ -320,14 +320,28 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
     let Ok(v) = serde_json::from_slice::<Value>(body) else {
         return ResponseTemplate::new(400);
     };
-    if scenario == "wizard-recording-compact" && v["messages"].as_array().is_some_and(|m| m.iter().any(|m| m["content"].as_str().is_some_and(|t| t.contains("Save a job safely")))) {
-        if let Some(reply) = recording_compact::respond(&v) { return reply; }
+    if scenario == "wizard-recording-compact"
+        && v["messages"].as_array().is_some_and(|m| {
+            m.iter().any(|m| {
+                m["content"]
+                    .as_str()
+                    .is_some_and(|t| t.contains("Save a job safely"))
+            })
+        })
+    {
+        if let Some(reply) = recording_compact::respond(&v) {
+            return reply;
+        }
     }
     if scenario == "recording-compact" {
-        if let Some(reply) = recording_compact::respond(&v) { return reply; }
+        if let Some(reply) = recording_compact::respond(&v) {
+            return reply;
+        }
     }
     if scenario == "recording-showcase" {
-        if let Some(reply) = recording_showcase::respond(&v) { return reply; }
+        if let Some(reply) = recording_showcase::respond(&v) {
+            return reply;
+        }
     }
     let req = HttpRequest {
         body: body.to_vec(),
@@ -637,8 +651,8 @@ async fn serve(
                             | "patch-length"
                             | "patch-all-429"
                             | "recording-showcase"
-                    | "recording-compact"
-                    | "judge-429"
+                            | "recording-compact"
+                            | "judge-429"
                     ) || model["id"] == "fixture/member0"
                     {
                         model["pricing"] =
@@ -722,8 +736,10 @@ async fn serve(
                 "Ping!"
             };
             let mut ping_usage = usage();
-            if matches!(scenario, "ping-free" | "mcp-free" | "recording-showcase" | "recording-compact")
-                || (scenario == "ping-mixed" && target)
+            if matches!(
+                scenario,
+                "ping-free" | "mcp-free" | "recording-showcase" | "recording-compact"
+            ) || (scenario == "ping-mixed" && target)
                 || model.ends_with(":free")
                 || model == "openrouter/free"
             {
@@ -795,8 +811,8 @@ async fn serve(
                         | "patch-length"
                         | "patch-all-429"
                         | "recording-showcase"
-                    | "recording-compact"
-                    | "judge-429"
+                        | "recording-compact"
+                        | "judge-429"
                 ) || (scenario == "ping-mixed" && m == "fixture/member0")
                     || m.ends_with(":free")
                     || m == "openrouter/free"

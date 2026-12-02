@@ -90,7 +90,13 @@ pub(super) fn respond(v: &Value) -> Option<ResponseTemplate> {
             match v {
                 Value::String(s) => {
                     let text = s.trim_end();
-                    if ["Accepted jobs survive a crash", "Stale leases cannot commit", "Poison jobs stop after five retries"].contains(&text) {
+                    if [
+                        "Accepted jobs survive a crash",
+                        "Stale leases cannot commit",
+                        "Poison jobs stop after five retries",
+                    ]
+                    .contains(&text)
+                    {
                         *s = format!("{text}\n  ");
                     }
                 }
@@ -99,17 +105,27 @@ pub(super) fn respond(v: &Value) -> Option<ResponseTemplate> {
                 _ => {}
             }
         }
-        reply.body = reply.body.lines().map(|line| {
-            let Some(data) = line.strip_prefix("data: ") else { return line.to_owned(); };
-            let Ok(mut outer) = serde_json::from_str::<Value>(data) else { return line.to_owned(); };
-            if let Some(content) = outer["choices"][0]["delta"]["content"].as_str() {
-                if let Ok(mut inner) = serde_json::from_str::<Value>(content) {
-                    wrap(&mut inner);
-                    outer["choices"][0]["delta"]["content"] = json!(inner.to_string());
+        reply.body = reply
+            .body
+            .lines()
+            .map(|line| {
+                let Some(data) = line.strip_prefix("data: ") else {
+                    return line.to_owned();
+                };
+                let Ok(mut outer) = serde_json::from_str::<Value>(data) else {
+                    return line.to_owned();
+                };
+                if let Some(content) = outer["choices"][0]["delta"]["content"].as_str() {
+                    if let Ok(mut inner) = serde_json::from_str::<Value>(content) {
+                        wrap(&mut inner);
+                        outer["choices"][0]["delta"]["content"] = json!(inner.to_string());
+                    }
                 }
-            }
-            format!("data: {outer}")
-        }).collect::<Vec<_>>().join("\r\n") + "\r\n";
+                format!("data: {outer}")
+            })
+            .collect::<Vec<_>>()
+            .join("\r\n")
+            + "\r\n";
         return Some(reply);
     }
     let member = v["model"]
@@ -119,8 +135,13 @@ pub(super) fn respond(v: &Value) -> Option<ResponseTemplate> {
         .unwrap_or(0)
         .min(2);
     if last.contains("Save a job safely: compare storage") {
-        let choices: Vec<String> = serde_json::from_str(include_str!("recording_onboarding.json")).ok()?;
-        let index = if v["model"].as_str()?.contains("nemotron") { 1 } else { 0 };
+        let choices: Vec<String> =
+            serde_json::from_str(include_str!("recording_onboarding.json")).ok()?;
+        let index = if v["model"].as_str()?.contains("nemotron") {
+            1
+        } else {
+            0
+        };
         return Some(streaming(&choices[index], "stop"));
     }
     if let Some(d) = data(
