@@ -1,0 +1,15 @@
+{
+  "complete": false,
+  "reviewed": {
+    "hero/contact.png": "7e01e76565e9effc928b0f3d3ee2807fe9e8d5dcecf66436ea40307c30519f55",
+    "hero/strip-champion-next-step.png": "44e3edbf8249533c2733391196512db641c7103a01b5db18180cc7bdef993654",
+    "hero/strip-elimination.png": "12738df3b93f05521013fbccb1faccde4b0ee71264136bd72225dc6ad823e671",
+    "hero/gif-champion-next-step-420.png": "47fb97f8d8e53b872814adcb26f8611a8869dbe30e3c806e9304fa1a89d68097",
+    "hero/champion-next-step-420.png": "636dbc0f72a0a055686782715e46eb03ecd1145c508193ad6e1c12dcb449be57",
+    "hero/camera-entry-b-420.png": "9c656de1c50017742d1dba20fbad44b89b657170919754fae4e9c8848b83d50a",
+    "hero/camera-entry-a-420.png": "4bd53be0f54fcba7d7dca997fdf6837b6f7bfcbc805ae236dc401b34704cf1f4",
+    "hero/camera-champion-420.png": "e16781b4b6f9599ad78247cb4f1e2b6245898240157c1fe5b4f6ed29cabcc3bf",
+    "hero/elimination-420.png": "81b9c3e7e5e3b2467913f84e9a923ea47caef58aba83cb11f9b1538f0aba6ea3"
+  },
+  "method": "Every contact, strip and 420 px render viewed before publication; SHA256 binds inspected pixels."
+}
