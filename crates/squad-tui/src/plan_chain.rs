@@ -243,8 +243,10 @@ pub fn record(
                 continue;
             }
             let prefix = format!("[{}]", f.id);
-            if let Some(line) = saved
-                .markdown
+            if let Some(line) = result
+                .plan
+                .as_deref()
+                .unwrap_or(&saved.markdown)
                 .lines()
                 .find(|l| l.trim_start().starts_with(&prefix))
             {
@@ -541,4 +543,46 @@ impl App {
         self.now_what.unavailable_actions.clear();
         true
     }
+}
+
+/// The model's disposition tags remain in the room evidence; the saved patch
+/// presents each risk once by title instead of exposing its internal ledger ID.
+pub fn patch_document(text: &str, chain: Option<&PlanChain>) -> String {
+    let mut body = Vec::new();
+    let mut ledger = String::new();
+    let mut dispositions = BTreeMap::new();
+    for line in text.lines() {
+        if let Some((id, handling)) = line
+            .trim()
+            .strip_prefix('[')
+            .and_then(|l| l.split_once(']'))
+            && id
+                .strip_prefix('F')
+                .is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()))
+            && (handling.trim().starts_with("fixed:") || handling.trim().starts_with("accepted:"))
+        {
+            dispositions.insert(id.to_owned(), handling.trim().to_owned());
+        } else {
+            body.push(line);
+        }
+    }
+    if let Some(chain) = chain {
+        for (index, finding) in chain.findings.iter().enumerate() {
+            let detail = serde_json::from_str::<serde_json::Value>(&finding.detail)
+                .unwrap_or_else(|_| serde_json::json!({"title":finding.detail}));
+            let handling = dispositions.get(&finding.id).unwrap_or(&finding.handling);
+            let record = serde_json::json!({"detail":detail,"status":if finding.fixed || handling.starts_with("fixed:") {"fixed"} else {"surviving"},"handling":handling});
+            ledger.push_str(&format!("\nSaved evidence {index}:\n{record}\n"));
+        }
+    } else {
+        for (index, handling) in dispositions.values().enumerate() {
+            let record = serde_json::json!({"detail":{"title":"Retained risk"},"status":if handling.starts_with("fixed:") {"fixed"} else {"surviving"},"handling":handling});
+            ledger.push_str(&format!("\nSaved evidence {index}:\n{record}\n"));
+        }
+    }
+    format!(
+        "# Patched plan\n\n{}\n{}",
+        body.join("\n").trim(),
+        squad_core::export::bass_ackwards_prd::readable_risks(&ledger)
+    )
 }

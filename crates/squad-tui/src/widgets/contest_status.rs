@@ -595,7 +595,14 @@ fn compact_rows(text: &str) -> Vec<CompactRow> {
         if line.starts_with("PRD saved to ") || line.starts_with("Saved report: ") {
             visible.push(CompactRow {
                 source,
-                text: line.to_owned(),
+                text: if let Some((prefix, path)) = line.split_once(": ") {
+                    format!(
+                        "{prefix}: {}",
+                        crate::startup::path_line(std::path::Path::new(path), 36)
+                    )
+                } else {
+                    crate::startup::shorten_middle(line, 52)
+                },
                 redactions: vec![],
             });
             continue;

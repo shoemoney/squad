@@ -39,7 +39,9 @@ fn main() -> ExitCode {
     resource_limits::warn_if_low();
     let json = matches!(&cli.command, Some(Command::Send(args)) if args.json)
         || matches!(&cli.command, Some(Command::Sessions { json: true }));
-    match run(cli) {
+    let result = run(cli);
+    squad_tui::startup::discard_handoff();
+    match result {
         Ok(code) => ExitCode::from(code),
         Err(error) => {
             if json {

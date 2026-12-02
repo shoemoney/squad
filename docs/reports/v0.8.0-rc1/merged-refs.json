@@ -60,5 +60,14 @@
     "merge_commit": "2a81bafc1ed86f608b050e6f09cd92186add3c48",
     "included": true,
     "conflicts": []
+  },
+  {
+    "branch": "docs/v0.8.0-readme-flare",
+    "fetched_head": "6b8118d1f72eaa29157a5e7febb34b6d1b09d36d",
+    "merge_commit": "c67b39dbfe04701f790a0ef0dbbef875bb1e8d17",
+    "included": true,
+    "conflicts": [
+      "README.md: retain reviewed layout and reapply all 13 newer semantic edits"
+    ]
   }
 ]
