@@ -27,15 +27,15 @@ Sleep 2s
 Show
 # moment: no-key
 Sleep 200ms
-Screenshot docs/reports/recordings-evidence/round-2/first-run/steps/no-key.png
-Sleep 1300ms
+# No-key stage is included in the contact sheet.
+Sleep 1500ms
 Type "fixture-key"
 Enter
 Wait+Screen@15s /2 of 3/
 # moment: free-scan
 Sleep 200ms
 Screenshot docs/reports/recordings-evidence/round-2/first-run/steps/free-scan.png
-Sleep 1300ms
+Sleep 1500ms
 Enter
 Wait+Screen@20s /3 of 3/
 # moment: picker
@@ -45,4 +45,4 @@ Sleep 1300ms
 Enter
 Sleep 2s
 Screenshot docs/reports/recordings-evidence/round-2/first-run/steps/room-open.png
-Sleep 3s
+Sleep 4s
