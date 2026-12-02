@@ -130,6 +130,12 @@ class Journey:
         self.segments.attach('review', Path(__file__).resolve().parents[1]/'record.py', sys.executable)
         self.journal.emit('launch', resume=resume)
 
+    def wait_for_exit(self):
+        self.wait(lambda state, text: state.get('quit') is True and
+                  self.tm('display-message', '-p', '-t', 'review', '#{pane_dead}').strip() == '1',
+                  'quit', 10)
+        return self.tm('display-message', '-p', '-t', 'review', '#{pane_dead_status}').strip()
+
     def command(self, text):
         if self.observe().get('surface') == 'decision':
             self.send('Escape', label='command-from-room')
@@ -241,8 +247,8 @@ class Journey:
             quit_screen = self.send('C-c', label='quit-idle')
             if 'Discard unsaved draft?' in quit_screen:
                 self.send('y', label='confirm-discard')
-            self.wait(lambda s,t: s.get('quit') is True, 'quit', 10)
-            assert self.tm('display-message', '-p', '-t', 'review', '#{pane_dead_status}').strip() == '0', 'Quit failed'
+            result['quit_status'] = self.wait_for_exit()
+            assert result['quit_status'] == '0', f'Quit failed: {result["quit_status"]}'
             before_resume = sum(bool(r.get('stream')) for r in self.provider.requests)
             self.launch(True)
             self.wait(lambda s,t: s.get('id') in ('decision.ready', 'room.ready') and not s.get('quit'), 'resumed', 30)
