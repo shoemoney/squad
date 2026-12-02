@@ -4,3 +4,5 @@ Recorded 2026-12-02 from the release build at `b99d6bdd`. All clips use a loopba
 
 - **guided-start:** Squad v0.8.0, offline fixture, 2026-12-02. Start here → Build a plan → Tournament → enter a question → choose participants by number. Ends with the contest running and participants visible.
 - **themes:** Squad v0.8.0, offline fixture, 2026-12-02. `/theme` previews five themes using the arrow keys, then Enter keeps GitHub Dark.
+- **hero:** Squad v0.8.0, offline fixture, 2026-12-02. From Start here, the documented `@` shortcut starts a free-roster peer-voted tournament. Anonymous ballots, an elimination (including the judge tie-break on canned equal scores), the champion and the recommended “Blow it up” next step. The alias labels do not claim live responses from those vendors.
+- **chain:** Squad v0.8.0, offline fixture, 2026-12-02. Starts at a champion created in pre-roll, then follows Blow it up → retained finding → Patch the holes → Negative Nancy → Write the PRD, including each admission confirmation. Ends on `PRD saved: design-a-job-queue-1-prd.md`; one finding still remains for review.
