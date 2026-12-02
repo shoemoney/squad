@@ -45,4 +45,4 @@ Screenshot {{EVIDENCE}}/failure/marks/wait-end.png
 Sleep 300ms
 Sleep 200ms
 Screenshot {{EVIDENCE}}/failure/steps/repair.png
-Sleep 3400ms
+Sleep 3600ms

@@ -42,6 +42,7 @@ Wait+Screen@15s /Now what\?/
 Escape
 Sleep 200ms
 Screenshot {{EVIDENCE}}/expert/marks/wait-end.png
+Sleep 200ms
 Screenshot {{EVIDENCE}}/expert/steps/attack-result.png
 Sleep 4s
 Ctrl+G

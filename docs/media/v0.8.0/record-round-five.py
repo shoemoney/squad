@@ -7,6 +7,9 @@ assert round_id in ['5','5-dryrun'];r=Path('docs/reports/recordings-evidence')/(
 sha=lambda p:hashlib.sha256(Path(p).read_bytes()).hexdigest()
 plan=b/'camera-plan-r5.json';names=list(json.loads(plan.read_text()));fixture=Path('/data/cache/targets/recordings/release/examples/mock_openrouter')
 env=os.environ.copy();env.update(REC_BINARY=str(binary),REC_MEDIA_DIR=str(media.resolve()),REC_EVIDENCE_ROOT=str(r.resolve()),REC_CAMERA_PLAN=str(plan.resolve()),REC_TIMELINE='1',REC_CAPTION_HEIGHT='64',REC_COMPACT='1',REC_SCAN_RAW='1',CARGO_TARGET_DIR='/data/cache/targets/recordings',CARGO_BUILD_JOBS='8',TMPDIR='/data/cache/targets/recordings',OMP_THREAD_LIMIT='1')
+if not fixture.exists():
+ with (r/'fixture-build.log').open('w') as log:
+  subprocess.run(['flock','/data/cache/targets/recordings/build.lock','cargo','build','--release','-p','squad-cli','--example','mock_openrouter'],env=env,stdout=log,stderr=subprocess.STDOUT,check=True)
 build=dict(recorded=datetime.date.today().isoformat(),purpose='pipeline dry run; not for review' if 'dryrun' in round_id else 'candidate recordings',application_candidate=subprocess.check_output(['git','rev-parse','origin/integration/v0.8.0-rc1'],text=True).strip(),source_commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),binary=str(binary),binary_version=subprocess.check_output([str(binary),'--version'],text=True).strip(),binary_sha256=sha(binary),fixture_sha256=sha(fixture),camera_plan_sha256=sha(plan),fixture=True,live_calls=False,visual_review='pending')
 if (r/'build.json').exists():
  old=json.loads((r/'build.json').read_text());assert old['binary_sha256']==build['binary_sha256'],'Use a new evidence round for a changed binary';build['source_commit']=old['source_commit'];build['application_candidate']=old['application_candidate']
@@ -42,12 +45,19 @@ for n in names:
  if done.exists() and json.loads(done.read_text())==stamp:
   scan=json.loads((d/'credential-scan.json').read_text())
   if all(sha(media/(n+e))==h for e,h in scan['sha256'].items()):print('resume: '+n,flush=True);continue
- for script in ['match-capture.py','spotlight-camera-r5.py','evidence.py','scan.py']:
-  print(script+': '+n,flush=True)
-  with (d/(script+'.log')).open('w') as log:subprocess.run(['/usr/bin/python3',str(b/script),n],env=env,stdout=log,stderr=subprocess.STDOUT,check=True)
+ rendered=d/'render-complete.json'
+ render_ok=False
+ if rendered.exists() and json.loads(rendered.read_text())==stamp and (d/'credential-scan.json').exists():
+  scan=json.loads((d/'credential-scan.json').read_text());render_ok=all(sha(media/(n+e))==h for e,h in scan['sha256'].items())
+ if not render_ok:
+  for script in ['match-capture.py','spotlight-camera-r5.py','evidence.py','scan.py']:
+   print(script+': '+n,flush=True)
+   with (d/(script+'.log')).open('w') as log:subprocess.run(['/usr/bin/python3',str(b/script),n],env=env,stdout=log,stderr=subprocess.STDOUT,check=True)
+  rendered.write_text(json.dumps(stamp,indent=2)+'\n')
  subprocess.run(['/usr/bin/python3',str(b/'crop-check.py'),str(r),'--clip',n],check=True)
- subprocess.run(['/usr/bin/python3',str(b/'hold-check.py'),str(r)],check=True)
- assert json.loads((d/'measure.json').read_text())['gif']['bytes']<8000000
+ subprocess.run(['/usr/bin/python3',str(b/'hold-check.py'),str(r),'--clip',n],check=True)
+ measured=json.loads((d/'measure.json').read_text());assert measured['gif']['bytes']<8000000
+ if n=='expert':assert measured['mp4']['duration']<=12,'Expert clip exceeds 12 seconds'
  done.write_text(json.dumps(stamp,indent=2)+'\n');index();print('completed: '+n,flush=True)
 index()
 if os.environ.get('REC_CAPTURE_ONLY'):print('All requested fresh raw captures retained.',flush=True);raise SystemExit(0)

@@ -45,7 +45,7 @@ Enter
 Sleep 500ms
 Sleep 200ms
 Screenshot {{EVIDENCE}}/mcp/steps/report.png
-Sleep 3400ms
+Sleep 3600ms
 Hide
 Type `cp mcp-progress.jsonl job-queue-review.md "{{EVIDENCE}}/mcp/"`
 Enter

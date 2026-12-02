@@ -48,12 +48,14 @@ for z in plan['zooms']:
 for a,b in zip(zooms,zooms[1:]):assert a['end']<=b['start']+.01
 badges=[]
 for b in plan.get('badges',[]):
- b=dict(b);b['start']=anchors[b['moment']]['output_frame']/fps;b['end']=b['start']+b['seconds'];badges.append(b)
+ b=dict(b);b['start']=anchors[b['moment']]['output_frame']/fps;b['end']=anchors[b['until']]['output_frame']/fps if b.get('until') else b['start']+b['seconds'];badges.append(b)
 for z in zooms:
  anchors[z['moment']]['output_frame']=min(nframes-1,round((z['start']+min(1,(z['end']-z['start'])/2))*fps))
 for a in anchors.values():
  active=next((z for z in zooms if z['start']<=a['output_frame']/fps<=z['end']),None)
  if active:
+  if a.get('key_moment'):
+   a['source_output_frame']=a['output_frame'];a['output_frame']=min(nframes-1,round((active['start']+.8)*fps))
   a['render_cell_px']=active['render_cell_px'];x,y,w,h=active['card_box'];a['spotlight_box']=[x,y+64,w,h]
   a['spotlight_panels']=[dict(box=[x+pad,y+64+p['top'],w-2*pad,p['height']],render_cell_px=p['render_cell_px']) for p in active['panel_layout']]
 timeline=dict(source_width=source_width,source_height=source_height,fps=fps,raw_frame_count=old['raw_frame_count'],output_frame_count=nframes,anchors=anchors,cuts=cuts,zooms=zooms,badges=badges,camera='Opaque cards throughout motion; live source frame at 30% brightness, Gaussian blur 1.2 px; whole-raster spotlight panels, 90% frame width, >=40% frame height; 0.4 s cosine ease from source to card; border and shadow; caption unzoomed.',source_capture_sha256=capture['mp4'])

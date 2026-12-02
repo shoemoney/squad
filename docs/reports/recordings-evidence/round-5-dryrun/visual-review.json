@@ -1,0 +1,15 @@
+{
+  "complete": false,
+  "reviewed": {
+    "hero/contact.png": "f0e0c91389a36609e96f1ba47d71829c26743f8c747fa1a81108b0655a49eaaa",
+    "hero/strip-champion-next-step.png": "c44462b3ec2acc3c322aa25b4111454ec67a77db3e05090fa9ee9a5b2d601791",
+    "hero/strip-elimination.png": "e92352e26499ca383db8de7051301f13e4dc1ae6a0302ce3e38ac9c05a0dbf3e",
+    "hero/gif-champion-next-step-420.png": "25357a7d21ad8fa90353e2e93cdacf539f99b389e814f7b1734e7c193ce94621",
+    "hero/champion-next-step-420.png": "acd9b92f12964b8e0cb067a61e81ae3fe1ffb4b56663ab01a231ffa2625b8f4d",
+    "hero/camera-entry-b-420.png": "d83959befe7fc1d579b90d74396ae94279abac68c34edd50e4293313beec2ab3",
+    "hero/camera-entry-a-420.png": "810ddae313ebea985ee4ff3c1aabaa6bfaba7da823bf374cb8dfad2444119f7e",
+    "hero/camera-champion-420.png": "a6a5efa54099b7cac59fa114f65f130b77233e2675d79e80a02aae45157601a8",
+    "hero/elimination-420.png": "9c24a207692d502f4b4622543d286cde30d811d734a20e1204cf5ac3179e3be1"
+  },
+  "method": "Image viewer: contacts, every-frame strips and native 420 px PNG/GIF payoff derivatives; whole lines, full-size holds, opaque motion and live context checked."
+}

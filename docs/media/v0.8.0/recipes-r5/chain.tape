@@ -24,14 +24,16 @@ Escape
 Enter
 Wait+Screen@30s /Now what\?/
 Show
-Sleep 500ms
-Screenshot {{EVIDENCE}}/chain/marks/attack-action.png
 Type "b"
-Screenshot {{EVIDENCE}}/chain/marks/attack-wait-start.png
 Wait+Screen@15s /Continue to admission/
+Sleep 200ms
+Screenshot {{EVIDENCE}}/chain/marks/attack-action.png
+Sleep 500ms
 Enter
+Screenshot {{EVIDENCE}}/chain/marks/attack-wait-start.png
 Wait+Screen@30s /Blow it up tested the plan/
 Wait+Screen@15s /Now what\?/
+Sleep 200ms
 Screenshot {{EVIDENCE}}/chain/marks/attack-wait-end.png
 Type "v"
 Sleep 200ms
@@ -39,44 +41,46 @@ Screenshot {{EVIDENCE}}/chain/steps/findings.png
 Sleep 4s
 Escape
 Wait+Screen@15s /Now what\?/
-Sleep 500ms
-Screenshot {{EVIDENCE}}/chain/marks/patch-action.png
 Type "p"
-Screenshot {{EVIDENCE}}/chain/marks/patch-wait-start.png
 Wait+Screen@15s /Continue to admission/
+Sleep 200ms
+Screenshot {{EVIDENCE}}/chain/marks/patch-action.png
+Sleep 500ms
 Enter
+Screenshot {{EVIDENCE}}/chain/marks/patch-wait-start.png
 Wait+Screen@30s /Champion patched the plan/
 Wait+Screen@15s /Now what\?/
+Sleep 200ms
 Screenshot {{EVIDENCE}}/chain/marks/patch-wait-end.png
 Type "v"
-Sleep 300ms
 Sleep 200ms
 Screenshot {{EVIDENCE}}/chain/steps/patched-plan.png
 Sleep 4s
 Escape
 Wait+Screen@15s /Now what\?/
-Sleep 500ms
-Screenshot {{EVIDENCE}}/chain/marks/prd-action.png
 Type "w"
-Screenshot {{EVIDENCE}}/chain/marks/prd-wait-start.png
 Wait+Screen@15s /Continue to admission/
+Sleep 200ms
+Screenshot {{EVIDENCE}}/chain/marks/prd-action.png
+Sleep 500ms
 Enter
+Screenshot {{EVIDENCE}}/chain/marks/prd-wait-start.png
 Wait+Screen@30s /PRD saved:/
 Wait+Screen@15s /Now what\?/
+Sleep 200ms
 Screenshot {{EVIDENCE}}/chain/marks/prd-wait-end.png
 Sleep 200ms
 Screenshot {{EVIDENCE}}/chain/marks/saved-prd.png
-Sleep 1s
+Sleep 500ms
 Type "v"
-Sleep 300ms
 Sleep 200ms
 Screenshot {{EVIDENCE}}/chain/marks/prd-title.png
 Sleep 4s
 Ctrl+Y
-Sleep 1s
+Wait+Screen@15s /Definition of done/
 Sleep 200ms
 Screenshot {{EVIDENCE}}/chain/steps/prd-content.png
-Sleep 3400ms
+Sleep 3600ms
 Hide
 Ctrl+C
 Sleep 500ms

@@ -1,0 +1,56 @@
+{
+  "pass": true,
+  "method": "timeline end-start minus 0.4 s entrance and 0.4 s exit; no exit deducted for final held cards. Five or more source text lines require 3 s, other cards 2.5 s. Theme insets also satisfy this bound.",
+  "checks": [
+    {
+      "clip": "hero",
+      "moment": "entry-a",
+      "lines": 8,
+      "stable_seconds": 3.0,
+      "required_seconds": 3,
+      "opaque": true,
+      "pass_": true
+    },
+    {
+      "clip": "hero",
+      "moment": "entry-b",
+      "lines": 8,
+      "stable_seconds": 3.0,
+      "required_seconds": 3,
+      "opaque": true,
+      "pass_": true
+    },
+    {
+      "clip": "hero",
+      "moment": "elimination",
+      "lines": 12,
+      "stable_seconds": 3.0,
+      "required_seconds": 3,
+      "opaque": true,
+      "pass_": true
+    },
+    {
+      "clip": "hero",
+      "moment": "champion",
+      "lines": 8,
+      "stable_seconds": 3.9,
+      "required_seconds": 3,
+      "opaque": true,
+      "pass_": true
+    }
+  ],
+  "key_strip_samples": [
+    {
+      "clip": "hero",
+      "moment": "elimination",
+      "seconds": 12.7,
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "hero",
+      "moment": "champion-next-step",
+      "seconds": 16.8,
+      "whole_strip_in_full_size_hold": true
+    }
+  ]
+}

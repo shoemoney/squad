@@ -192,7 +192,7 @@
             30,
             65,
             850,
-            66
+            68
           ],
           [
             60,
@@ -292,7 +292,7 @@
           720,
           170
         ],
-        "seconds": 4,
+        "seconds": 3.8,
         "panels": [
           [
             30,
@@ -324,7 +324,7 @@
           700,
           226
         ],
-        "seconds": 5,
+        "seconds": 3.8,
         "line_count": 8
       },
       {
@@ -375,24 +375,21 @@
     },
     "badges": [
       {
-        "moment": "findings",
+        "moment": "attack-action",
+        "until": "patch-action",
         "text": "Attack",
-        "seconds": 4
+        "seconds": 7
       },
       {
-        "moment": "patched-plan",
+        "moment": "patch-action",
+        "until": "prd-action",
         "text": "Patch",
-        "seconds": 5
+        "seconds": 7
       },
       {
-        "moment": "prd-title",
+        "moment": "prd-action",
         "text": "Saved PRD",
-        "seconds": 3.8
-      },
-      {
-        "moment": "prd-content",
-        "text": "Saved PRD",
-        "seconds": 6
+        "seconds": 15
       }
     ]
   },
@@ -404,7 +401,7 @@
           880,
           222,
           370,
-          31
+          34
         ],
         "seconds": 3.3,
         "line_count": 1,
@@ -584,8 +581,8 @@
           [
             60,
             65,
-            1180,
-            62
+            1190,
+            69
           ],
           [
             60,
@@ -603,7 +600,7 @@
             60,
             254,
             1180,
-            119
+            123
           ],
           [
             60,
@@ -631,7 +628,7 @@
           310,
           218,
           700,
-          270
+          282
         ],
         "seconds": 4,
         "hold_end": true,
@@ -738,7 +735,7 @@
           30,
           132,
           720,
-          300
+          306
         ],
         "seconds": 4.9,
         "line_count": 8
@@ -749,7 +746,7 @@
           30,
           65,
           730,
-          310
+          312
         ],
         "seconds": 3.4,
         "hold_end": true,
