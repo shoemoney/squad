@@ -1,0 +1,47 @@
+{
+  "full_gate": {
+    "source": "0fb8c10fee82566a2b2ce5f8b82e8c6be418c9bc",
+    "suites": 387,
+    "passed": 2847,
+    "failed": 2,
+    "ignored": 15,
+    "failed_suites": [
+      {
+        "suite": "Running tests/onramp.rs (/data/cache/targets/polish-d/debug/deps/onramp-ae3a53522776cc48)",
+        "passed": 42,
+        "failed": 2,
+        "ignored": 0
+      }
+    ],
+    "exit": 101
+  },
+  "focused": {
+    "source": "144ba9da470a7833ffa0a5968f6e4b77f988b05f",
+    "passed": 224,
+    "failed": 0,
+    "ignored": 0,
+    "suites": 9,
+    "exit": 0,
+    "fmt": "passed",
+    "clippy_workspace_all_targets_deny_warnings": "passed"
+  },
+  "full_sweep_repeated_after_fixes": false,
+  "captures": {
+    "width": 98,
+    "height": 24,
+    "inspected": [
+      "guided-menu-rows-98.png",
+      "model-picker-footer-98.png",
+      "theme-single-paint-98.png"
+    ],
+    "source": "focused.source",
+    "method": "Product renderer, TestBackend, offline fixtures; unmasked cell grids rasterized with DejaVu Sans Mono"
+  },
+  "cleanup": {
+    "target_dir": "/data/cache/targets/polish-d",
+    "exit": 0,
+    "files_removed": 15853,
+    "size_removed": "147.3 GiB",
+    "target_directory_exists": false
+  }
+}

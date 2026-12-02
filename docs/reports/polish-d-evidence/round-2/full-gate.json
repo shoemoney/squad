@@ -1,0 +1,16 @@
+{
+  "source": "0fb8c10fee82566a2b2ce5f8b82e8c6be418c9bc",
+  "suites": 387,
+  "passed": 2847,
+  "failed": 2,
+  "ignored": 15,
+  "failed_suites": [
+    {
+      "suite": "Running tests/onramp.rs (/data/cache/targets/polish-d/debug/deps/onramp-ae3a53522776cc48)",
+      "passed": 42,
+      "failed": 2,
+      "ignored": 0
+    }
+  ],
+  "exit": 101
+}
