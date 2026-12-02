@@ -16,8 +16,19 @@ def capture(window_id, output):
 
 def launch(command, columns, rows):
     # JSON strings are also AppleScript string literals for ordinary paths.
-    script='tell application "Terminal"\nset t to do script '+json.dumps(command)+'\nset custom title of t to '+json.dumps('Squad review kit '+uuid.uuid4().hex)+'\nset font name of t to "Menlo"\nset font size of t to 12\nset number of columns of t to '+str(int(columns))+'\nset number of rows of t to '+str(int(rows))+'\nset ownedTTY to tty of t\nrepeat with w in windows\nrepeat with candidate in tabs of w\nif tty of candidate is ownedTTY then return id of w\nend repeat\nend repeat\nerror "Owned Terminal window not found"\nend tell'
-    return int(subprocess.check_output(["osascript","-e",script],text=True,timeout=15).strip())
+    title="Squad review kit "+uuid.uuid4().hex
+    script='tell application "Terminal"\nset t to do script '+json.dumps(command)+'\nset custom title of t to '+json.dumps(title)+'\nset font name of t to "Menlo"\nset font size of t to 12\nset number of columns of t to '+str(int(columns))+'\nset number of rows of t to '+str(int(rows))+'\nset ownedTTY to tty of t\nrepeat with w in windows\nrepeat with candidate in tabs of w\nif tty of candidate is ownedTTY then return id of w\nend repeat\nend repeat\nerror "Owned Terminal window not found"\nend tell'
+    try:
+        return int(subprocess.check_output(["osascript","-e",script],text=True,timeout=15).strip())
+    except Exception:
+        # Geometry/ownership failure can occur after Terminal created the window.
+        # Close only the UUID-tagged window from this launch, never a front window.
+        cleanup='tell application "Terminal"\nrepeat with w in windows\nif custom title of selected tab of w is '+json.dumps(title)+' then close w saving no\nend repeat\nend tell'
+        try:
+            subprocess.run(["osascript","-e",cleanup],check=True,timeout=15,capture_output=True)
+        except Exception as cleanup_error:
+            print("Owned Terminal launch cleanup failed: "+str(cleanup_error),file=sys.stderr)
+        raise
 
 if __name__=="__main__":
     permission(); print("Native screen capture permission granted")

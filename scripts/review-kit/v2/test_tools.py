@@ -39,6 +39,13 @@ class Tools(unittest.TestCase):
         with patch.object(mac_capture,"permission",side_effect=PermissionError("missing")),patch.object(mac_capture.subprocess,"run") as run:
             with self.assertRaises(PermissionError): mac_capture.capture(1,"out.png")
             run.assert_not_called()
+    def test_native_launch_failure_closes_only_owned_title(self):
+        with patch.object(mac_capture.subprocess,"check_output",side_effect=TimeoutError("launch")),patch.object(mac_capture.subprocess,"run") as cleanup:
+            with self.assertRaisesRegex(TimeoutError,"launch"): mac_capture.launch("true",80,24)
+            script=cleanup.call_args.args[0][2]
+            self.assertIn("Squad review kit ",script)
+            self.assertIn("custom title",script)
+            self.assertNotIn("front window",script)
     def test_egress_closed(self):
         with self.assertRaises(RuntimeError): validate([],set())
         with self.assertRaises(RuntimeError): validate([{"kind":"collector-ready"},{"address":"8.8.8.8","port":443}],set())
