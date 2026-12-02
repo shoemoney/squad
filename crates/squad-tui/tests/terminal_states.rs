@@ -671,6 +671,18 @@ fn compact_report_hides_diagnostics_but_preserves_answer() {
         squad_tui::widgets::contest_status::compact_report(&path),
         path
     );
+    let saved = format!("Saved report: /tmp/sessions/{stable_id}/exports/queue-prd.md");
+    assert_eq!(
+        squad_tui::widgets::contest_status::compact_report(&saved),
+        saved
+    );
+    let display = squad_tui::widgets::contest_status::compact_report_for_width(&saved, 60);
+    assert!(
+        unicode_width::UnicodeWidthStr::width(display.as_str()) <= 60,
+        "{display}"
+    );
+    assert!(display.ends_with("queue-prd.md"), "{display}");
+    assert!(!display.contains(stable_id), "{display}");
     let census = squad_tui::widgets::contest_status::compact_report(
         "Findings\nChao1 provenance: raw counts\nDiscovery curve\nPass 1: one finding",
     );

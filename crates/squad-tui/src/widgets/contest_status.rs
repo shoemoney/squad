@@ -586,6 +586,28 @@ pub fn compact_report(text: &str) -> String {
         .collect::<Vec<_>>()
         .join("\n")
 }
+/// Fit file locators only when painting; the report retains its usable path.
+pub fn compact_report_for_width(text: &str, width: usize) -> String {
+    compact_report(text)
+        .lines()
+        .map(|line| {
+            for prefix in ["PRD saved to ", "Saved report: "] {
+                if let Some(path) = line.strip_prefix(prefix) {
+                    return format!(
+                        "{prefix}{}",
+                        crate::startup::path_line(
+                            std::path::Path::new(path),
+                            width.saturating_sub(prefix.len()),
+                        )
+                    );
+                }
+            }
+            line.to_owned()
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
 struct CompactRow {
     source: usize,
     text: String,
@@ -599,14 +621,7 @@ fn compact_rows(text: &str) -> Vec<CompactRow> {
         if line.starts_with("PRD saved to ") || line.starts_with("Saved report: ") {
             visible.push(CompactRow {
                 source,
-                text: if let Some((prefix, path)) = line.split_once(": ") {
-                    format!(
-                        "{prefix}: {}",
-                        crate::startup::path_line(std::path::Path::new(path), 36)
-                    )
-                } else {
-                    crate::startup::shorten_middle(line, 52)
-                },
+                text: line.to_owned(),
                 redactions: vec![],
             });
             continue;

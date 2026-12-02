@@ -1229,7 +1229,12 @@ impl Composed {
                 if !expanded {
                     lines = lines
                         .into_iter()
-                        .map(|s| widgets::contest_status::compact_report(&s))
+                        .map(|s| {
+                            widgets::contest_status::compact_report_for_width(
+                                &s,
+                                usize::from(body_width),
+                            )
+                        })
                         .collect();
                 }
                 let action = widgets::contest_status::action_row(session, state);

@@ -78,5 +78,13 @@
     "conflicts": [
       "CHANGELOG.md: retain both polish entries beneath release lead"
     ]
+  },
+  {
+    "branch": "fix/v0.8.0-chain-b",
+    "fetched_head": "78441820cf5e304bf33cc32890c8f53b35b7406d",
+    "merge_commit": "a8928f63484e8729de16c082e1d9a0dc361e967c",
+    "included": true,
+    "conflicts": [],
+    "integration_fix": "Preserve full paths in compact_report, shorten only with actual transcript width; unchanged exact-path assertion plus display/filename checks."
   }
 ]
