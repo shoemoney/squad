@@ -169,7 +169,7 @@ fn prd_failure_explains_consensus_and_offers_the_selected_retry() {
     a.rebuild_now_what();
     let text = screen(&mut a, "07-prd-failed");
     assert!(
-        text.contains("could not agree on shared completion criteria"),
+        text.contains("The squad did not agree on completion criteria."),
         "{text}"
     );
     assert!(

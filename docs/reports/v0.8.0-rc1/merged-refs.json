@@ -213,5 +213,29 @@
       "failed": 0,
       "ignored": 0
     }
+  },
+  {
+    "branch": "fix/v0.8.0-chain-c",
+    "fetched_head": "b6b2dba22f5ffd351445a5a87e28ec85f12c059e",
+    "merge_commit": "f8ad7146a0c5bef89982a2be593bad1ba758b02d",
+    "included": true,
+    "conflicts": []
+  },
+  {
+    "branch": "fix/v0.8.0-chain-d",
+    "fetched_head": "17ef93ae941ec4499d03f66ac9d05f6b012bfd69",
+    "merge_commit": "58e619ba8069627fa273ecf21c11a25ecd982708",
+    "included": true,
+    "conflicts": [
+      "CHANGELOG: retain all chain-C and chain-D bullets below lead"
+    ],
+    "integration_fixes": [
+      "Share protocol PRD failure wording with TUI; retain exact cause and no-code assertions",
+      "Require the Enter-only PTY to read a finished -prd.md with Markdown requirements",
+      "Require no numeric price field on any paid pre-quote menu option",
+      "Update exact 44-scenario example inventory",
+      "Allow explicit canonical/spelled root aliases with both safety checks; reject credential aliases",
+      "Control only backend size in ANSI fixture; preserve exact byte and flush assertions"
+    ]
   }
 ]

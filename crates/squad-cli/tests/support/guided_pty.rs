@@ -416,6 +416,28 @@ async fn enter_only_guided_chain_saves_prd_reads_and_leaves() {
             s.contains(saved) && s.contains("Saved to") && s.contains("Now what?")
         });
         capture(&pty, name);
+        if name == "enter-06-prd" {
+            let manifest = super::session_dir(root.path()).join("plan-chains.json");
+            let chain: serde_json::Value =
+                serde_json::from_slice(&std::fs::read(manifest).unwrap()).unwrap();
+            let path = chain["result"]["saved"]["path"].as_str().unwrap();
+            assert!(path.ends_with("-prd.md"), "{path}");
+            let filename = std::path::Path::new(path)
+                .file_name()
+                .unwrap()
+                .to_str()
+                .unwrap();
+            assert!(
+                !filename.contains("rematch") && !filename.contains("partial"),
+                "{filename}"
+            );
+            let document = std::fs::read_to_string(path).unwrap();
+            assert!(
+                document.starts_with("# "),
+                "saved PRD must be readable Markdown: {document}"
+            );
+            assert!(document.contains("## Requirements"), "{document}");
+        }
         pty.send(b"\r");
         if name != "enter-06-prd" {
             pty.wait_for("quoted next step", |s| s.contains("Continue to admission"));

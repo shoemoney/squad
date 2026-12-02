@@ -603,16 +603,16 @@ When a contest ends, **Now what?** suggests the next step and keeps the rest a k
 | 4 | 💁 **Negative Nancy** `[n]` | Every model lists why the plan will fail, the plan is revised, then attacked again. |
 | 5 | 📋 **Write the PRD** `[w]` | Everything so far becomes a build spec, saved as a file. It is available at any step. |
 
-Choose **Back to the room** `[q]` or Esc to keep the result and return; Ctrl+C exits Squad.
+Choose **Back to the room** `[q]` or Esc to keep the result and return; Ctrl+C exits Squad. The suggested Enter default advances from the tournament through attack, Patch and Nancy to the saved PRD, then opens the PRD reader. The reader preselects the way back to the room. Paid spending still follows the displayed approval step.
 
 - ⌨️ **Expert mode:** press **Ctrl+G** to switch guidance off. Decisions then take one line each, and every existing command, `$` mode, `@` member and palette entry still works. `squad --expert` and `squad --guided` override the saved choice for one run.
 - 💁 **Negative Nancy:** `$negative_nancy`, or its plain alias `$why_it_fails`. Three attack-only rounds, one full revision, then three more. Choose one to five rounds per half with `--rounds`.
 - 🎨 **Themes:** 19 built-in palettes, from dark, light and mono to editor themes such as Dracula, Nord and Tokyo Night. Preview them with `/theme`; Enter keeps one and Esc goes back.
-- 🛟 **Member fail-over:** a failed single-member step tries another eligible room model, preserves the failed call's accounting, and keeps paid replacements within the approved maximum.
-- 💸 **Honest cost preview:** saved follow-ups show likely and maximum cost from the same planner used to admit the step. Continue waits for the quote; budget recovery offers a fitting roster or an explicit increase for today.
-- 📋 **Readable saved PRD:** the deliverable leads with its title and plan, summarizes risks once, and folds input provenance into evidence. The local reader keeps long filenames readable without exposing internal cache folders.
+- 🛟 **Member fail-over:** a single-member step with provider or exhausted format failures tries another eligible room model, preserves the failed call's accounting, and keeps paid replacements within the approved maximum.
+- 💸 **Honest cost preview:** menus defer paid prices until the material is quoted. Saved follow-ups show likely and maximum cost from the same planner used to admit the step. Continue waits for the quote; budget recovery offers a fitting roster or an explicit increase for today.
+- 📋 **Readable saved PRD:** the deliverable leads with its title and plan, summarizes risks once, and folds input provenance into evidence. The local reader keeps long filenames readable without exposing internal cache folders. Finished files end in `-prd.md`; recovery labels completion criteria that were not agreed by the squad.
 - 🎨 **Live theme preview:** the populated room stays visible and re-wraps behind the picker. Enter keeps the preview; Esc restores the room's palette and width.
-- ❓ **Help and recovery:** context help, labelled next-step menus, an expert `?` action list and visible back/exit keys explain how to continue. Failed steps name the cause and recommend a repair.
+- ❓ **Help and recovery:** context help, labelled next-step menus, an expert `?` action list and visible back/exit keys explain how to continue. Failed steps name the cause and recommend a repair; rejected ballots and machine evidence stay in F7 details.
 - 🔌 **MCP tools:** the same contests are available to coding agents. Five direct review tools take a plan or a file path and an optional `max_usd` cap. Only Negative Nancy and Grill accept `rounds`.
 
 | MCP tool | What it does | `rounds` |
@@ -627,7 +627,7 @@ Without a `max_usd` cap, MCP runs use verified free members only. Paid runs need
 
 ## 🧭 Guided mode
 
-Opening an idle room asks **What are you here to do?** Choose **Build a plan**, **Break something**, or **Just chat**. The first option is selected: arrows and Enter work, as do the displayed numbers and letters. Resumed rooms preserve their transcript with the same three choices on a compact line; incoming work dismisses it. Each door lists its modes with a short description and a rough catalog-price preview. The preview updates with the material entered and is shown again before Enter starts the contest. Enter the requested question or material, then press Enter for everyone or type member names (without `@`) to select participants. Normal admission, budget checks and cost approval still apply; free rooms say FREE.
+Opening an idle room asks **What are you here to do?** Choose **Build a plan**, **Break something**, or **Just chat**. The first option is selected: arrows and Enter work, as do the displayed numbers and letters. Resumed rooms preserve their transcript with the same three choices on a compact line; incoming work dismisses it. Each door lists its modes with a short description and a free or priced-when-you-start label. Paid prices are calculated for the material at admission, rather than showing a generic catalog maximum. Enter the requested question or material, then press Enter for everyone or type member names (without `@`) to select participants. Normal admission, budget checks and cost approval still apply; free rooms say FREE.
 
 Paste material directly, or enter `file:/path/to/plan.md` to load a UTF-8 file up to 64 KiB. Modes that need multiple sections explain the `--` separator; Ctrl+J inserts a newline. Esc goes back at each step and opens plain chat at the first screen. `$`, `@`, `/`, Ctrl+P and F1 leave any menu for normal commands or help. `$` retains every registered mode and groups suggestions under the same doors.
 

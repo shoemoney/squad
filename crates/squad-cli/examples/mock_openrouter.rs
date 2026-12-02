@@ -43,6 +43,8 @@ fn list_cli_names_every_scenario() {
         [
             "happy",
             "patch-champion-429",
+            "patch-format",
+            "patch-length",
             "judge-429",
             "patch-all-429",
             "attack-degraded",

@@ -86,5 +86,15 @@
     "branch": "fix/v0.8.0-chain-b",
     "included_head": "ea8ac0c0fc1a541e5eb1cc9ba599ae677fc40b14",
     "included": true
+  },
+  {
+    "branch": "fix/v0.8.0-chain-c",
+    "included_head": "b6b2dba22f5ffd351445a5a87e28ec85f12c059e",
+    "included": true
+  },
+  {
+    "branch": "fix/v0.8.0-chain-d",
+    "included_head": "17ef93ae941ec4499d03f66ac9d05f6b012bfd69",
+    "included": true
   }
 ]

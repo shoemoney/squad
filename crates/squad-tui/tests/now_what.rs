@@ -212,6 +212,15 @@ fn cost_is_visible_before_a_paid_followup_and_confirmation_can_back_out() {
             .unwrap()
             .starts_with("quote at start")
     );
+    for option in &app.now_what.menu.as_ref().unwrap().options {
+        if let Some(price) = &option.price {
+            assert!(
+                !price.contains('$'),
+                "{} shows a numeric price before its material quote: {price}",
+                option.label
+            );
+        }
+    }
     app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
     complete_cost_quote(&mut app);
     assert!(

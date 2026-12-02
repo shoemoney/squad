@@ -1,0 +1,147 @@
+{
+  "targets": {
+    "Running unittests src/lib.rs": {
+      "log": "release-union-focus.log",
+      "passed": 32,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/attack_chain.rs": {
+      "log": "release-union-focus.log",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/offline_fixture.rs": {
+      "log": "release-union-focus.log",
+      "passed": 63,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/onramp.rs": {
+      "log": "release-union-focus.log",
+      "passed": 44,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/pty.rs": {
+      "log": "release-union-focus.log",
+      "passed": 33,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running unittests examples/mock_openrouter.rs": {
+      "log": "release-union-focus.log",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/bass_ackwards_prd_export.rs": {
+      "log": "release-union-focus.log",
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/blow_it_up_export.rs": {
+      "log": "release-union-focus.log",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/census_workflows.rs": {
+      "log": "release-union-focus.log",
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/contest_reservations.rs": {
+      "log": "release-union-focus.log",
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/bass_ackwards_prd_view.rs": {
+      "log": "release-union-cause-corrected.log",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/chain_d.rs": {
+      "log": "release-union-cause-corrected.log",
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/frame_scheduling.rs": {
+      "log": "release-union-focus.log",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 1
+    },
+    "Running tests/help_coverage.rs": {
+      "log": "release-union-focus.log",
+      "passed": 46,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/negative_nancy_view.rs": {
+      "log": "release-union-focus.log",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/now_what.rs": {
+      "log": "release-union-cause-corrected.log",
+      "passed": 39,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/now_what_workflows.rs": {
+      "log": "release-union-focus.log",
+      "passed": 13,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/palette_safety.rs": {
+      "log": "release-union-focus.log",
+      "passed": 14,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/plan_chains.rs": {
+      "log": "release-union-focus.log",
+      "passed": 13,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/polish_f.rs": {
+      "log": "release-union-focus.log",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/terminal_states.rs": {
+      "log": "release-union-focus.log",
+      "passed": 30,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/ui_composed.rs": {
+      "log": "release-union-focus.log",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/ux_r4_outcomes.rs": {
+      "log": "release-union-cause-corrected.log",
+      "passed": 19,
+      "failed": 0,
+      "ignored": 0
+    }
+  },
+  "totals": {
+    "passed": 414,
+    "failed": 0,
+    "ignored": 1
+  }
+}
