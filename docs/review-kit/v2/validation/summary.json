@@ -1,0 +1,13 @@
+{
+  "affected_crate_passed": 1022,
+  "feature": "review-state",
+  "full_workspace_gate": false,
+  "python_tests": 10,
+  "native_capture": "permission denied",
+  "egress_canary": "allowed loopback, blocked TEST-NET",
+  "fmt": "pass",
+  "clippy_feature": "pass",
+  "clippy_default": "pass",
+  "native_binary_smoke": "pass",
+  "toolkit_complete": false
+}

@@ -7,6 +7,9 @@ license.workspace = true
 repository.workspace = true
 rust-version.workspace = true
 
+[features]
+review-state = []
+
 [dependencies]
 serde.workspace = true
 squad-protocol = { workspace = true }

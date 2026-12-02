@@ -1,0 +1,52 @@
+{
+  "no-judge": {
+    "implemented": false,
+    "requires": "roster without judge",
+    "wait": "decision.ready"
+  },
+  "one-member": {
+    "implemented": false,
+    "requires": "roster with one member",
+    "wait": "decision.ready"
+  },
+  "malformed": {
+    "implemented": false,
+    "requires": "mock malformed",
+    "wait": "decision.ready"
+  },
+  "setup-all-fail": {
+    "implemented": false,
+    "requires": "setup scan HTTP 503",
+    "wait": "decision.ready"
+  },
+  "paid-scan": {
+    "implemented": false,
+    "requires": "paid catalog and explicit approval",
+    "wait": "decision.ready"
+  },
+  "save-repair": {
+    "implemented": false,
+    "requires": "deny save then choose writable path",
+    "wait": "decision.ready"
+  },
+  "credential-repair": {
+    "implemented": false,
+    "requires": "401 then replacement fixture credential",
+    "wait": "decision.ready"
+  },
+  "cost-confirmation": {
+    "implemented": false,
+    "requires": "confirmation threshold below fixture quote",
+    "wait": "decision.ready"
+  },
+  "post-init-panic": {
+    "implemented": false,
+    "requires": "fixture-only external fault injection",
+    "wait": "decision.ready"
+  },
+  "chaos-chain": {
+    "implemented": false,
+    "requires": "per-step rotating member failure",
+    "wait": "decision.ready"
+  }
+}

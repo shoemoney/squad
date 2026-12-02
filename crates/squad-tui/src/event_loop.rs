@@ -314,6 +314,8 @@ where
     let mut result_save: Option<tokio::task::JoinHandle<crate::save::GuidedSave>> = None;
     let result = async {
         while !app.quit {
+            #[cfg(feature = "review-state")]
+            crate::review_state::observe(app, None);
             let now = app.now(); app.expire(now);
             if result_save.is_none() && ack.is_none() && let Some((id,job))=app.prepare_now_what() {
                 let room=room.clone();

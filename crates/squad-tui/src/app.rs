@@ -1484,6 +1484,13 @@ impl App {
             && self.viewport_size.height >= crate::layout::MIN_HEIGHT
     }
     pub fn handle(&mut self, event: Event, now: Duration) {
+        #[cfg(feature = "review-state")]
+        let origin = crate::review_state::surface(self);
+        self.handle_review_inner(event, now);
+        #[cfg(feature = "review-state")]
+        crate::review_state::observe(self, Some(origin));
+    }
+    fn handle_review_inner(&mut self, event: Event, now: Duration) {
         let events = self.terminal_replies.push(event);
         let mut caps = self.fx.caps().clone();
         caps.apply_background(self.terminal_replies.background);
