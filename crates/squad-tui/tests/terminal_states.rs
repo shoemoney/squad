@@ -683,6 +683,11 @@ fn compact_report_hides_diagnostics_but_preserves_answer() {
     );
     assert!(display.ends_with("queue-prd.md"), "{display}");
     assert!(!display.contains(stable_id), "{display}");
+    let shown = squad_tui::widgets::contest_status::compact_report_for_width(&path, 52);
+    assert!(shown.starts_with("PRD saved to /tmp/") && shown.ends_with(".md"));
+    assert!(shown.contains('…') && shown.lines().count() == 1);
+    assert!(unicode_width::UnicodeWidthStr::width(shown.as_str()) <= 52);
+    assert_ne!(shown, path, "long locators are shortened in the middle");
     let census = squad_tui::widgets::contest_status::compact_report(
         "Findings\nChao1 provenance: raw counts\nDiscovery curve\nPass 1: one finding",
     );

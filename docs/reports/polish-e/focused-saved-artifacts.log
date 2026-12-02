@@ -1,0 +1,41 @@
+warning: `package.homepage` is redundant with `package.repository`
+  --> crates/squad-cli/Cargo.toml:10:12
+   |
+ 7 | repository.workspace = true
+   | ----------
+...
+10 | homepage = "https://github.com/shoemoney/squad"
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `squad-cli` (manifest) generated 1 warning
+   Compiling squad-cli v0.8.0 (/Users/shoemoney/.t3/worktrees/Squad/fix-v0.8.0-polish-e-2feae9c6facf34c3/crates/squad-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.82s
+     Running tests/save_artifacts.rs (/Users/shoemoney/squad-targets/polish-e/debug/build/squad-cli/2f5392b2b589d525/out/save_artifacts-2f5392b2b589d525)
+
+running 21 tests
+test partial_forecast ... ok
+test golden_readback ... ok
+test golden_rank ... ok
+test partial_rank ... ok
+test golden_probe ... ok
+test partial_survey ... ok
+test golden_debate ... ok
+test golden_blow_it_up ... ok
+test golden_trace ... ok
+test golden_forecast ... ok
+test golden_debug ... ok
+test golden_survey ... ok
+test golden_crosscheck ... ok
+test golden_decide ... ok
+test golden_forge ... ok
+test golden_tournament ... ok
+test golden_tune ... ok
+test golden_census ... ok
+test golden_grill ... ok
+test golden_bass_ackwards_prd ... ok
+test golden_negotiate ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.19s
+

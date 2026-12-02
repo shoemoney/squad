@@ -1440,6 +1440,22 @@ impl App {
                 return;
             }
         }
+        if let Some(chain) = self
+            .now_what
+            .result
+            .as_ref()
+            .and_then(|result| result.chain.as_ref())
+            && let Err(message) = chain.verify_files()
+        {
+            self.now_what.result.as_mut().unwrap().error = Some(message);
+            self.now_what.confirmation = None;
+            self.now_what.quote_pending = false;
+            if matches!(self.pending, Some(Request::FollowupQuote { .. })) {
+                self.pending = None;
+            }
+            self.rebuild_now_what();
+            return;
+        }
         if self.now_what.quote_pending && self.now_what.confirmation == Some(action) {
             self.notice = Some("Calculating likely and maximum cost. Choose Back to cancel, or wait for the quote.".into());
             self.dirty = true;
@@ -1571,14 +1587,6 @@ impl App {
             return;
         }
         let result = self.now_what.result.as_ref().unwrap().clone();
-        if let Some(chain) = &result.chain
-            && let Err(message) = chain.verify_files()
-        {
-            self.now_what.result.as_mut().unwrap().error = Some(message);
-            self.now_what.confirmation = None;
-            self.rebuild_now_what();
-            return;
-        }
         match followup_request(&result, action, &self.session.snapshot.context) {
             Ok(mut request) => {
                 if let Request::FollowupStart { source, .. } = &mut request {

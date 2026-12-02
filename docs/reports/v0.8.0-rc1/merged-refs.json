@@ -140,5 +140,27 @@
       "Exact fixture inventory now41 with both added names",
       "Continue remains unavailable until its asynchronous quote is ready; rejected quotes expose repair choices"
     ]
+  },
+  {
+    "branch": "fix/v0.8.0-polish-e",
+    "fetched_head": "8a5713a55b1df471d0b5a55b1ac1ce7698afaf79",
+    "merge_commit": "32456424120c1a2bd079a677a6863595f8373b3f",
+    "included": true,
+    "phase": "Full evidence preservation and long-file locator update",
+    "conflicts": [
+      "terminal_states.rs: retain exact canonical-path assertions and all display width/prefix/suffix checks through the width-aware presentation helper"
+    ],
+    "integration_corrections": [
+      "Verify chain files before read-only pricing as well as admission",
+      "Unit harness completes read-only quotes without admitting work; successful-save fixture writes a real temporary file; stale confirmation key still cannot queue work"
+    ]
+  },
+  {
+    "branch": "fix/v0.8.0-chain-b",
+    "fetched_head": "ea8ac0c0fc1a541e5eb1cc9ba599ae677fc40b14",
+    "merge_commit": "f81b94abc7babb422787d5cf44c38750efd76ed9",
+    "included": true,
+    "phase": "Final captures, gate report and F6 navigation behavior",
+    "conflicts": []
   }
 ]

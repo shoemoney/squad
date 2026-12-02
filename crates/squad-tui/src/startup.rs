@@ -1072,6 +1072,24 @@ pub fn shorten_middle(text: &str, width: usize) -> String {
     format!("{prefix}…{suffix}")
 }
 
+/// A filename and home-relative location share one row without clipping either field.
+pub fn result_header(path: &std::path::Path, width: usize) -> String {
+    let name = path
+        .file_name()
+        .unwrap_or_default()
+        .to_string_lossy()
+        .replace(['\n', '\r'], " ");
+    if width < 8 {
+        return shorten_middle(&name, width);
+    }
+    let name = shorten_middle(&name, name.width().min(width * 2 / 3));
+    let location = shorten_middle(
+        &tidy_path(path).replace(['\n', '\r'], " "),
+        width.saturating_sub(name.width() + 3),
+    );
+    format!("{name} · {location}")
+}
+
 pub fn path_line(path: &std::path::Path, width: usize) -> String {
     let tidy = tidy_path(path).replace(['\n', '\r'], " ");
     if tidy.width() <= width {
@@ -1085,10 +1103,10 @@ pub fn path_line(path: &std::path::Path, width: usize) -> String {
     if name.width() + 2 >= width {
         return shorten_middle(&name, width);
     }
-    let prefix_width = width - name.width() - 2;
+    let prefix_width = width - name.width() - 1;
     let prefix = shorten_middle(
         path.parent().map(tidy_path).as_deref().unwrap_or(""),
         prefix_width,
     );
-    format!("{prefix}…/{name}")
+    format!("{prefix}/{name}")
 }

@@ -223,7 +223,7 @@ async fn canonical_flow_commands_quotes_recall_search_regeneration_export_stop_a
             .zip(screen.lines().skip(1))
             .any(|(header, body)| header.contains("a · complete") && body.contains(&latest))
     });
-    // F6 preserves a previous focus (or initializes the newest row). Clamp
+    // F6 preserves a previous selection or leaves it for navigation. Clamp
     // forward to the completed member reply, rather than assuming an offset
     // from the earlier search. Exercise queued navigation before quoting.
     let records = scalar(

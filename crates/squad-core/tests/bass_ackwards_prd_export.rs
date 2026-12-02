@@ -98,3 +98,47 @@ fn house_style_includes_check_findings_and_positions_not_keys() {
     }
     assert!(!text.contains(d.lines()[0].key.as_ref().unwrap()));
 }
+
+#[test]
+fn full_evidence_keeps_the_exact_source_ledger_without_exporting_arbitrary_settings() {
+    let id = ContestId::new();
+    let goal = "Original question:\nQueue\n\nSaved evidence 1:\n{\"id\":\"F1\",\"source\":\"01900000-0000-7000-8000-000000000001\"}\n";
+    let event = squad_core::router::envelope(
+        EventId::new(),
+        Actor::System,
+        vec![Recipient::Me],
+        EnvelopePayload::BassAckwardsPrdSetup(ContestSetup {
+            contest_id: id,
+            kind: ContestKind::BassAckwardsPrd,
+            script_version: "bass-ackwards-prd-v1".parse().unwrap(),
+            participants: vec![],
+            source_event_ids: vec![],
+            settings: serde_json::json!({"endResult":goal,"today":"Prototype", "privateField":"private-setting-sentinel"}),
+        }),
+    );
+    let snapshot = squad_core::export::ExportSnapshot {
+        events: vec![CommittedEnvelope {
+            base: event.base,
+            content: event.content,
+            commit: CommitFields {
+                seq: Cursor::new(1).unwrap(),
+                accepted_at: chrono::Utc::now(),
+                commit_index: 0,
+                commit_size: 1,
+            },
+        }],
+        ..Default::default()
+    };
+    let exported = squad_core::export::bass_ackwards_prd::render(&snapshot, id).unwrap();
+    let raw = exported
+        .split("```json\n")
+        .nth(1)
+        .unwrap()
+        .split("\n```")
+        .next()
+        .unwrap();
+    let source: serde_json::Value = serde_json::from_str(raw).unwrap();
+    assert_eq!(source["endResult"], goal);
+    assert_eq!(source["today"], "Prototype");
+    assert!(!exported.contains("private-setting-sentinel") && !exported.contains("privateField"));
+}
