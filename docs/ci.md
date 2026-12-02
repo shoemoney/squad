@@ -106,6 +106,17 @@ sudo tail -100 /Users/squad-ci/logs/runner.err
 Stop it with `sudo launchctl bootout system/ai.shoemoney.squad-ci`; start it with
 `sudo launchctl bootstrap system /Library/LaunchDaemons/ai.shoemoney.squad-ci.plist`.
 
+## What a new runner needs
+
+Nothing installed by hand. `setup.sh --yes --no-build` installs the pinned Rust
+toolchain only (it skips cargo-nextest and cargo-insta unless `--dev-tools` is
+given), and the `rust` job then runs `scripts/ci-ensure-nextest.sh`, which
+downloads the pinned cargo-nextest (0.9.152, override with `NEXTEST_VERSION`)
+into `$CARGO_HOME/bin`, or compiles it if the download fails. A runner that
+already has that version skips the install. Tests use the `insta` library, so
+cargo-insta is not needed in CI. The build and Cargo folders must be writable
+by the runner user (uid 1001 in our Linux image).
+
 ## Checks and credentials
 
 All Rust checks use `rust-toolchain.toml` and the committed lockfile: formatting,

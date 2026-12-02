@@ -52,6 +52,9 @@ All notable changes to Squad will be documented in this file, following
   explain missing replies, and resume unfinished reviews after quitting.
 - Patch Nancy’s revised plan against its surviving findings. Keep existing rooms and queued follow-ups when upgrading either v0.8 development database.
 
+### Fixed
+
+- CI: the `rust` job now installs cargo-nextest 0.9.152 itself (prebuilt binary, `cargo install` fallback, skipped when already present), so a brand-new self-hosted runner or a hosted runner no longer fails with "no such command: nextest".
 
 ## [0.7.0] - 2026-12-01
 

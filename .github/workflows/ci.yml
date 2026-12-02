@@ -55,6 +55,8 @@ jobs:
         run: cargo fmt --all -- --check
       - name: Clippy
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Ensure cargo-nextest
+        run: ./scripts/ci-ensure-nextest.sh
       - name: Nextest
         run: cargo nextest run --workspace --locked --profile ci
       - name: Documentation tests
