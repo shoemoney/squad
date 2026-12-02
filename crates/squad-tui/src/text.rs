@@ -31,8 +31,8 @@ pub struct VisualRow {
     pub cells: Vec<CellGrapheme>,
 }
 
-/// Greedy wrapping preserves every source grapheme. A grapheme wider than the
-/// viewport occupies its own row; renderers must clip it rather than split it.
+/// Greedy wrapping preserves source ranges. A grapheme wider than the viewport
+/// is displayed as an ellipsis, without splitting its source range.
 pub fn wrap(text: &str, width: usize) -> Vec<VisualRow> {
     let width = width.max(1);
     let mut rows = vec![VisualRow::default()];
@@ -49,14 +49,14 @@ pub fn wrap(text: &str, width: usize) -> Vec<VisualRow> {
             column = 0;
             continue;
         }
-        let control = grapheme != "\t" && grapheme.chars().any(char::is_control);
+        let control = grapheme != "\t" && grapheme.chars().any(unsafe_control);
         let measured = if control { 1 } else { grapheme.width() };
         let mut cells = if grapheme == "\t" {
             4 - column % 4
         } else {
             measured
         };
-        if column > 0 && column + cells > width {
+        if column > 0 && column.saturating_add(cells) > width {
             rows.push(VisualRow {
                 source_start: start,
                 source_end: start,
@@ -65,8 +65,12 @@ pub fn wrap(text: &str, width: usize) -> Vec<VisualRow> {
             column = 0;
             cells = if grapheme == "\t" { 4 } else { measured };
         }
+        let oversized = cells > width;
+        cells = cells.min(width);
         let display = if grapheme == "\t" {
             " ".repeat(cells)
+        } else if oversized {
+            "…".into()
         } else if control {
             "�".into()
         } else {
@@ -80,7 +84,7 @@ pub fn wrap(text: &str, width: usize) -> Vec<VisualRow> {
             width: cells,
         });
         row.source_end = end;
-        column += cells;
+        column = column.saturating_add(cells);
     }
     // Give the caret its own row when the last row is exactly full.
     if column >= width {
@@ -94,6 +98,9 @@ pub fn wrap(text: &str, width: usize) -> Vec<VisualRow> {
 }
 
 pub fn cursor_position(rows: &[VisualRow], byte: usize) -> (usize, usize) {
+    if rows.is_empty() {
+        return (0, 0);
+    }
     let row_index = rows
         .iter()
         .rposition(|row| row.source_start <= byte)
@@ -103,14 +110,14 @@ pub fn cursor_position(rows: &[VisualRow], byte: usize) -> (usize, usize) {
         .iter()
         .take_while(|cell| cell.source.start < byte)
         .map(|cell| cell.width)
-        .sum();
+        .fold(0usize, usize::saturating_add);
     (row_index, column)
 }
 
 pub fn byte_at_column(row: &VisualRow, column: usize) -> usize {
     row.cells
         .iter()
-        .find(|cell| cell.column + cell.width > column)
+        .find(|cell| cell.column.saturating_add(cell.width) > column)
         .map_or(row.source_end, |cell| cell.source.start)
 }
 
@@ -125,12 +132,26 @@ pub fn is_wrap_delimiter(text: &str) -> bool {
 
 /// Clip a footer prefix by terminal columns, preserving the help suffix.
 pub fn help_prefix(text: &str, width: usize) -> String {
-    use unicode_width::UnicodeWidthChar;
-    let mut used = 0;
-    text.chars()
-        .take_while(|c| {
-            used += c.width().unwrap_or(0);
-            used <= width
+    if text.width() <= width {
+        return text.into();
+    }
+    if width == 0 {
+        return String::new();
+    }
+    let mut used = 0usize;
+    let mut prefix: String = text
+        .graphemes(true)
+        .take_while(|g| {
+            used = used.saturating_add(g.width());
+            used < width
         })
-        .collect()
+        .collect();
+    prefix.push('…');
+    prefix
+}
+
+pub(crate) fn unsafe_control(c: char) -> bool {
+    c.is_control()
+        || matches!(c,
+        '\u{061c}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
 }

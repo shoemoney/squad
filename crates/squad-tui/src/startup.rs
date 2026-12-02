@@ -1137,7 +1137,7 @@ pub async fn recover(
 
 /// Fit one locator line, retaining both ends (especially the filename suffix).
 pub fn shorten_middle(text: &str, width: usize) -> String {
-    use unicode_width::UnicodeWidthChar;
+    use unicode_segmentation::UnicodeSegmentation;
     if text.width() <= width {
         return text.into();
     }
@@ -1146,21 +1146,26 @@ pub fn shorten_middle(text: &str, width: usize) -> String {
     }
     let left = (width - 1) / 2;
     let right = width - 1 - left;
-    let take = |chars: Vec<char>, budget: usize| {
-        let mut used = 0;
-        chars
-            .into_iter()
-            .take_while(|c| {
-                used += c.width().unwrap_or(0);
-                used <= budget
-            })
-            .collect::<String>()
-    };
-    let prefix = take(text.chars().collect(), left);
-    let suffix = take(text.chars().rev().collect(), right)
-        .chars()
-        .rev()
-        .collect::<String>();
+    let mut used = 0usize;
+    let mut prefix_end = 0;
+    for (offset, grapheme) in text.grapheme_indices(true) {
+        used = used.saturating_add(grapheme.width());
+        if used > left {
+            break;
+        }
+        prefix_end = offset + grapheme.len();
+    }
+    let mut used = 0usize;
+    let mut suffix_start = text.len();
+    for (offset, grapheme) in text.grapheme_indices(true).rev() {
+        used = used.saturating_add(grapheme.width());
+        if used > right {
+            break;
+        }
+        suffix_start = offset;
+    }
+    let prefix = &text[..prefix_end];
+    let suffix = &text[suffix_start..];
     format!("{prefix}…{suffix}")
 }
 

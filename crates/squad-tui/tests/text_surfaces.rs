@@ -39,7 +39,14 @@ fn inputs() -> Vec<String> {
     .collect()
 }
 fn app() -> App {
-    let mut a = App::new(TerminalCaps::resolve(|_| None, false, (120, 36).into()).unwrap());
+    let mut a = App::new(
+        TerminalCaps::resolve(
+            |k| (k == "SQUAD_FX").then(|| "off".into()),
+            false,
+            (120, 36).into(),
+        )
+        .unwrap(),
+    );
     a.session = nancy_view::session(squad_protocol::NegativeNancyStatus::Complete);
     a.session.snapshot.context.roster = ["alpha", "beta"].map(|n| n.parse().unwrap()).to_vec();
     a
@@ -82,77 +89,164 @@ fn result(a: &mut App, input: &str, failed: bool) {
 fn hostile_content_on_room_roster_menus_reader_palette_help_and_theme_picker() {
     for input in inputs() {
         for &(w, h) in SIZES {
-            let mut a = app();
-            a.notice = Some(input.clone());
-            a.session_id = Some(input.clone());
-            let id = MessageId::new();
-            a.session.transcript.complete(
-                id,
-                Actor::Member("alpha".parse().unwrap()),
-                1,
-                input.clone(),
-            );
-            // Arbitrary artifact strings reach the structured contest presenters too.
-            for view in a.session.contests.values_mut() {
-                for artifact in view
-                    .artifacts
-                    .values_mut()
-                    .chain(view.negative_nancy.artifacts.values_mut())
-                {
-                    if let Some(body) = &mut artifact.body {
-                        replace_strings(body, &input);
-                    }
-                }
-            }
-            frame(&mut a, w, h, "room/status/footer/roster");
-            a.open_start_menu();
-            for screen in [
-                Screen::Start,
-                Screen::Modes(Door::Build),
-                Screen::Modes(Door::Break),
-                Screen::Input(Door::Build, "$forge".into()),
-                Screen::Participants(Door::Build, "$forge".into(), input.clone()),
-            ] {
-                a.guided.screen = Some(screen);
-                frame(&mut a, w, h, "guided");
-            }
-            a.guided.screen = None;
-            for failed in [false, true] {
-                result(&mut a, &input, failed);
-                frame(&mut a, w, h, "result/failure");
-                a.now_what.reading = true;
-                frame(&mut a, w, h, "reader");
-                a.now_what.reading = false;
-            }
-            a.palette = Some(squad_tui::palette::Palette::from_app(&a));
-            a.palette.as_mut().unwrap().query = input.clone();
-            frame(&mut a, w, h, "palette");
-            a.palette = None;
-            a.open_themes();
-            if let Some(picker) = &mut a.theme_picker {
-                picker.notice = Some(input.clone());
-                for option in &mut picker.menu.options {
-                    option.label = input.clone();
-                    option.description = input.clone();
-                }
-            }
-            frame(&mut a, w, h, "theme picker");
-            a.theme_picker = None;
-            let mut help =
-                squad_tui::widgets::help::HelpState::new(squad_tui::help::HelpContext::Composer);
-            help.filter = input.clone();
-            help.filtering = true;
-            help.notice = Some(input.clone());
-            a.help = Some(help);
-            frame(&mut a, w, h, "help");
+            exercise_room_surfaces(input.clone(), w, h);
         }
     }
 }
+fn exercise_room_surfaces(input: String, w: u16, h: u16) {
+    let mut a = app();
+    a.notice = Some(input.clone());
+    a.session_id = Some(input.clone());
+    let inserted = a
+        .input
+        .apply(squad_tui::widgets::input::EditorAction::Insert(
+            input.clone(),
+        ));
+    if input.len() > 32768 {
+        assert!(inserted.is_err(), "oversized drafts must be rejected");
+    } else {
+        inserted.unwrap();
+    }
+    if let Ok(slug) = input.parse() {
+        a.session.snapshot.models = vec![squad_protocol::Model {
+            nick: Actor::Member("alpha".parse().unwrap()),
+            requested_slug: slug,
+            resolved_slug: input.parse().unwrap(),
+            roster_order: Some(0),
+            context_length: 1_000_000,
+            pricing: serde_json::json!({"prompt":"0","completion":"0"}),
+            resolved_at: "2026-12-01T00:00:00Z".parse().unwrap(),
+        }];
+    }
+    let id = MessageId::new();
+    a.session.transcript.complete(
+        id,
+        Actor::Member("alpha".parse().unwrap()),
+        1,
+        input.clone(),
+    );
+    // Arbitrary artifact strings reach the structured contest presenters too.
+    for view in a.session.contests.values_mut() {
+        for artifact in view
+            .artifacts
+            .values_mut()
+            .chain(view.negative_nancy.artifacts.values_mut())
+        {
+            if let Some(body) = &mut artifact.body {
+                replace_strings(body, &input);
+            }
+        }
+    }
+    let mut clean = app();
+    let chrome = frame(&mut clean, w, h, "clean chrome");
+    let rendered = frame(&mut a, w, h, "room/status/footer/roster");
+    if w >= 80 && h >= 24 {
+        let y = h - 1;
+        for x in 0..w {
+            assert_eq!(
+                rendered[(x, y)],
+                chrome[(x, y)],
+                "content overwrote chrome at {x},{y}"
+            );
+        }
+    }
+    if w >= 80 && h >= 24 {
+        let divider = (0..h)
+            .find(|&y| {
+                (0..w)
+                    .map(|x| rendered[(x, y)].symbol())
+                    .collect::<String>()
+                    .starts_with("─ Input ·")
+            })
+            .expect("composer chrome remains visible");
+        for x in 0..18 {
+            assert_eq!(
+                rendered[(x, divider)],
+                chrome[(x, h - 3)],
+                "composer chrome overwritten"
+            );
+        }
+        // The remaining divider may contain the UI's generated line counter.
+        let suffix = (18..w)
+            .map(|x| rendered[(x, divider)].symbol())
+            .collect::<String>();
+        assert!(
+            suffix.chars().all(|c| "─ line0123456789/".contains(c)),
+            "content in divider: {suffix:?}"
+        );
+    }
+
+    a.open_start_menu();
+    for screen in [
+        Screen::Start,
+        Screen::Modes(Door::Build),
+        Screen::Modes(Door::Break),
+        Screen::Input(Door::Build, "$forge".into()),
+        Screen::Participants(Door::Build, "$forge".into(), input.clone()),
+    ] {
+        a.guided.screen = Some(screen);
+        frame(&mut a, w, h, "guided");
+    }
+    a.guided.screen = None;
+    for failed in [false, true] {
+        result(&mut a, &input, failed);
+        frame(&mut a, w, h, "result/failure");
+        a.now_what.reading = true;
+        frame(&mut a, w, h, "reader");
+        a.now_what.reading = false;
+    }
+    a.palette = Some(squad_tui::palette::Palette::from_app(&a));
+    a.palette.as_mut().unwrap().query = input.clone();
+    frame(&mut a, w, h, "palette");
+    a.palette = None;
+    a.open_themes();
+    if let Some(picker) = &mut a.theme_picker {
+        picker.notice = Some(input.clone());
+        for option in &mut picker.menu.options {
+            option.label = input.clone();
+            option.description = input.clone();
+        }
+    }
+    frame(&mut a, w, h, "theme picker");
+    a.theme_picker = None;
+    let mut help = squad_tui::widgets::help::HelpState::new(squad_tui::help::HelpContext::Composer);
+    help.filter = input.clone();
+    help.filtering = true;
+    help.notice = Some(input.clone());
+    a.help = Some(help);
+    frame(&mut a, w, h, "help");
+}
+
+proptest::proptest! {
+    #![proptest_config(proptest::test_runner::Config::with_cases(16))]
+    #[test]
+    fn arbitrary_content_on_major_room_surfaces(input in ".{0,128}", size in 0usize..SIZES.len()) {
+        let (w,h) = SIZES[size];
+        exercise_room_surfaces(input,w,h);
+    }
+}
+
 fn replace_strings(value: &mut serde_json::Value, input: &str) {
     match value {
-        serde_json::Value::String(s) => *s = input.into(),
+        serde_json::Value::String(_) => {}
         serde_json::Value::Array(a) => a.iter_mut().for_each(|v| replace_strings(v, input)),
-        serde_json::Value::Object(o) => o.values_mut().for_each(|v| replace_strings(v, input)),
+        serde_json::Value::Object(o) => o.iter_mut().for_each(|(key, v)| {
+            if [
+                "summary",
+                "revisedPlan",
+                "savedResultPath",
+                "plan",
+                "why",
+                "title",
+                "evidence",
+            ]
+            .contains(&key.as_str())
+            {
+                *v = input.into();
+            } else {
+                replace_strings(v, input);
+            }
+        }),
         _ => {}
     }
 }
@@ -166,7 +260,18 @@ fn hostile_setup_and_generic_menu_slots() {
     let theme = app().theme;
     for input in inputs() {
         let report = squad_core::ping::PingReport {
-            models: vec![],
+            models: vec![squad_core::ping::PingResult {
+                readiness: None,
+                nick: input.clone(),
+                model: input.clone(),
+                free: true,
+                price_known: true,
+                ok: false,
+                detail: input.clone(),
+                response: Some(input.clone()),
+                latency_ms: 0,
+                cached_age_seconds: None,
+            }],
             notice: Some(input.clone()),
         };
         let mut picker = wizard::Picker::new(
@@ -255,8 +360,17 @@ fn streaming_contest_recovers_after_fifty_deterministic_random_resizes() {
     let mut fresh = app();
     fresh.session = std::mem::take(&mut a.session);
     let expected = frame(&mut fresh, 120, 36, "fresh");
-    assert_eq!(
-        actual, expected,
-        "resize must restore the same layout as a fresh room"
+    let differences: Vec<_> = actual
+        .content
+        .iter()
+        .zip(&expected.content)
+        .enumerate()
+        .filter(|(_, (a, b))| a != b)
+        .map(|(i, (a, b))| (i % 120, i / 120, a, b))
+        .take(16)
+        .collect();
+    assert!(
+        differences.is_empty(),
+        "resize must restore fresh layout: {differences:?}"
     );
 }

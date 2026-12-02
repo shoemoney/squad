@@ -28,15 +28,65 @@ fn footer_prefix_preserves_complete_graphemes() {
         let source = markdown::sanitize(&source).replace(['\n', '\t'], " ");
         for width in 0..32 {
             let prefix = text::help_prefix(&source, width);
+            let prefix = if source.width() > width && width > 0 {
+                prefix.strip_suffix('…').expect("visible omission")
+            } else {
+                &prefix
+            };
             assert!(prefix.width() <= width, "{prefix:?} at {width}");
             assert!(
                 source
                     .grapheme_indices(true)
                     .map(|(i, _)| i)
                     .chain([source.len()])
-                    .any(|end| source[..end] == prefix),
+                    .any(|end| &source[..end] == prefix),
                 "split grapheme: {prefix:?}"
             );
+        }
+    }
+}
+
+#[test]
+fn middle_truncation_marks_omissions_without_splitting_either_end() {
+    for source in hostile() {
+        let source = markdown::sanitize(&source).replace(['\n', '\t'], " ");
+        let boundaries = text::boundaries(&source);
+        for width in 0..32 {
+            let result = squad_tui::startup::shorten_middle(&source, width);
+            assert!(result.width() <= width, "{result:?}");
+            if source.width() <= width {
+                assert_eq!(result, source);
+            } else if width > 0 {
+                let (prefix, suffix) = result.split_once('…').expect("visible omission");
+                assert!(boundaries.contains(&prefix.len()));
+                assert!(boundaries.contains(&(source.len() - suffix.len())));
+                assert!(source.starts_with(prefix) && source.ends_with(suffix));
+            } else {
+                assert!(result.is_empty());
+            }
+        }
+    }
+}
+
+#[test]
+fn editor_rows_preserve_source_ranges_and_safe_bounded_cells() {
+    assert_eq!(text::cursor_position(&[], 0), (0, 0));
+    for source in hostile() {
+        for width in [1, 2, 4, 40, 79, 80, 200, usize::MAX] {
+            let rows = text::wrap(&source, width);
+            let boundaries = text::boundaries(&source);
+            for row in &rows {
+                let mut column = 0;
+                for cell in &row.cells {
+                    assert_eq!(cell.column, column);
+                    assert_eq!(cell.width, cell.display.width());
+                    assert!(boundaries.contains(&cell.source.start));
+                    assert!(boundaries.contains(&cell.source.end));
+                    assert!(!cell.display.chars().any(char::is_control));
+                    column += cell.width;
+                }
+                assert!(column <= width);
+            }
         }
     }
 }
@@ -70,9 +120,12 @@ proptest! {
             prop_assert!(!row.to_string().chars().any(|c| c.is_control()));
         }
         let clean = markdown::sanitize(&source).replace(['\n', '\t'], " ");
-        let prefix = text::help_prefix(&clean, width);
+        let fitted = text::help_prefix(&clean, width);
+        let prefix = if clean.width() > width {
+            fitted.strip_suffix('…').expect("visible omission")
+        } else { &fitted };
         prop_assert!(prefix.width() <= width);
         prop_assert!(clean.grapheme_indices(true).map(|(i, _)| i)
-            .chain([clean.len()]).any(|end| clean[..end] == prefix));
+            .chain([clean.len()]).any(|end| &clean[..end] == prefix));
     }
 }
