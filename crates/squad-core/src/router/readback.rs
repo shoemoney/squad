@@ -489,7 +489,12 @@ pub fn human_answer(db: &Connection, pending: &parser::PendingHuman, complete: b
     for (number, answer) in &pending.answers {
         let entry = ledger
             .entries
-            .get(*number as usize - 1)
+            .get(
+                usize::try_from(*number)
+                    .ok()
+                    .and_then(|n| n.checked_sub(1))
+                    .ok_or_else(invalid)?,
+            )
             .ok_or_else(invalid)?;
         let reading = if literal.get(number) != Some(&true)
             && answer.len() == 1

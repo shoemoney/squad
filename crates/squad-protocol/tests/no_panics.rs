@@ -1073,3 +1073,72 @@ fn tune_work_names_reject_unrelated_saved_kinds() {
         assert!(try_work_name(&kind).unwrap().starts_with("tune."));
     }
 }
+
+#[test]
+fn preflight_call_counts_saturate_at_integer_boundaries() {
+    use squad_protocol::*;
+    for rounds in [0, 1, 2, u32::MAX - 1, u32::MAX] {
+        for opening in [false, true] {
+            for judge in [false, true] {
+                let plan = DebatePreflight {
+                    judge_only: false,
+                    debate_id: ContestId::new(),
+                    plan_id: PlanId::new(),
+                    expires_at: std::time::SystemTime::now().into(),
+                    estimate: DebateEstimate {
+                        estimated_usd: 0.,
+                        reserved_usd: 0.,
+                        remaining_usd: 0.,
+                        model_calls: 0,
+                    },
+                    judge_model: None,
+                    warning: None,
+                    confirmation_required: false,
+                    debaters: ["a".parse().unwrap(), "b".parse().unwrap()],
+                    rounds,
+                    judge_requested: judge,
+                    opening_round_required: opening,
+                };
+                let r = u128::from(rounds);
+                let o = u128::from(opening);
+                let planned = 2 * (r + o) + if judge { r + 1 } else { 0 };
+                let reserved = 4 * (r + o) + if judge { 2 * r + 3 } else { 0 };
+                assert_eq!(
+                    u128::from(plan.planned_calls()),
+                    planned.min(u128::from(u32::MAX))
+                );
+                assert_eq!(
+                    u128::from(plan.reserved_calls()),
+                    reserved.min(u128::from(u32::MAX))
+                );
+            }
+        }
+        let setup = GrillSetup {
+            contest_id: ContestId::new(),
+            leader: "a".parse().unwrap(),
+            grillers: vec!["b".parse().unwrap()],
+            source_message_id: MessageId::new(),
+            initial_plan: "Plan".into(),
+            focus: String::new(),
+            total_rounds: rounds,
+        };
+        assert_eq!(
+            u128::from(setup.normal_calls()),
+            (3 * u128::from(rounds)).min(u128::from(u32::MAX))
+        );
+    }
+    for m in [0, 1, 2, 6, 12, usize::MAX] {
+        for rounds in [0, 1, 3, u32::MAX] {
+            let p = (m / 2).min(3) as u128;
+            let calls = 2 * (m as u128) - p + 2 * p * u128::from(rounds) + 2;
+            assert_eq!(
+                u128::from(negotiate::calls(m, rounds)),
+                calls.min(u128::from(u32::MAX))
+            );
+            assert_eq!(
+                u128::from(negotiate::attempts(m, rounds)),
+                (2 * calls + 2).min(u128::from(u32::MAX))
+            );
+        }
+    }
+}

@@ -65,7 +65,7 @@ fn advance(
     s.state = next;
     s.state_version = s.state_version.saturating_add(1);
     s.step_id = None;
-    s.terminal_reason = reason.map(|s| Text::new(s).expect("reason"));
+    s.terminal_reason = reason.map(Text::diagnostic);
     save(tx, g, id, s, Some(version))
 }
 pub fn artifact(
@@ -1128,10 +1128,11 @@ pub fn drive_move(
             doc.validate().map_err(|_| invalid())?;
             mint_committed(tx, s.contest_id, &mut doc)?;
             let version: u32 = store::get(tx, s.contest_id, "version")?;
+            let next_version = version.checked_add(1).ok_or_else(invalid)?;
             store::put(tx, s.contest_id, "document", &doc)?;
             artifact(tx, g, id, &s, "version", serde_json::to_value(&doc)?)?;
-            store::put(tx, s.contest_id, &format!("version:{}", version + 1), &doc)?;
-            store::put(tx, s.contest_id, "version", &(version + 1))?;
+            store::put(tx, s.contest_id, &format!("version:{}", next_version), &doc)?;
+            store::put(tx, s.contest_id, "version", &next_version)?;
             store::put(
                 tx,
                 s.contest_id,

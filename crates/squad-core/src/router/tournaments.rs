@@ -99,18 +99,18 @@ fn steps_with_limit(
     replays: bool,
 ) -> Result<Vec<super::bounds::Step>> {
     use super::bounds::{Step, artifact, json_text, raw_templates, schema_bytes, template};
-    let k = entrants.len() as u32;
+    let k = u32::try_from(entrants.len()).map_err(|_| invalid())?;
     let reply = visible;
     let judge = constants::FINAL_JUDGE_VISIBLE_TOKENS;
-    let prompt = json_text(prompt) + 512;
+    let prompt = json_text(prompt).saturating_add(512);
     let entry = template(pack, "tournament.entry")?;
     let judge_template = raw_templates(pack, &["judge.system", "tournament.judge"])?;
     let judge_schema = schema_bytes(validation::schema::<TournamentJudgeResponse>());
     let result_frame = pack
         .template("tournament.result")
         .map_err(|_| invalid())?
-        .len() as u64
-        + 512;
+        .len() as u64;
+    let result_frame = result_frame.saturating_add(512);
     let mut out = vec![];
     for round in 1..k {
         let remaining = k - round + 1;
@@ -122,24 +122,31 @@ fn steps_with_limit(
             template: entry,
             schema: 0,
             // Setup history and the final user task both carry the original question.
+            // Saturating bounds deliberately overprice unrepresentable histories;
+            // bounds::price then returns a context/budget refusal.
             data: history
-                + 2 * prompt
-                // A judge round may replay once. Its abandoned first answer
-                // remains in history, including the current round's replay.
-                + (u64::from(round - 1) * if replays { 2 } else { 1 } + u64::from(replays)) * artifact(reply)
-                + if round > 1 { result_frame + 1024 } else { 0 },
+                .saturating_add(prompt.saturating_mul(2))
+                .saturating_add(
+                    (u64::from(round - 1) * if replays { 2 } else { 1 } + u64::from(replays))
+                        .saturating_mul(artifact(reply)),
+                )
+                .saturating_add(if round > 1 {
+                    result_frame.saturating_add(1024)
+                } else {
+                    0
+                }),
             visible: reply,
             calls: remaining,
             attempts: 4,
         });
         out.push(Step {
-            repair_extra: Some(raw_templates(pack, &["tournament.repair"])? + 1025),
+            repair_extra: Some(raw_templates(pack, &["tournament.repair"])?.saturating_add(1025)),
             kind: WorkKind::JudgeTournament,
             target: "judge".into(),
             alternatives: vec![],
             template: judge_template,
             schema: judge_schema,
-            data: prompt + u64::from(remaining) * artifact(reply),
+            data: prompt.saturating_add(u64::from(remaining).saturating_mul(artifact(reply))),
             visible: judge,
             calls: 1,
             attempts: 6,
@@ -185,11 +192,20 @@ fn planned_steps_with_limit(
             step.attempts = 2;
             // The capability retains only the immediately preceding own result;
             // that entry can receive k-1 voter outputs plus an optional judge output.
-            if step.data > history + 2 * super::bounds::json_text(prompt) + 1024 {
+            if step.data
+                > history
+                    .saturating_add(super::bounds::json_text(prompt).saturating_mul(2))
+                    .saturating_add(1024)
+            {
                 // Base steps already allow one 1024-byte critique. Replace
                 // that with k critiques (k-1 voters and a possible judge),
                 // each with up to 64 bytes of labels/separators.
-                step.data += (entrants.len() as u64 - 1) * 1088 + 64;
+                step.data = step.data.saturating_add(
+                    (entrants.len() as u64)
+                        .saturating_sub(1)
+                        .saturating_mul(1088)
+                        .saturating_add(64),
+                );
             }
         }
         for step in planned
@@ -211,12 +227,13 @@ fn planned_steps_with_limit(
                 v.calls = 1;
                 v.attempts = 3;
                 if vote.data == first_vote_data {
-                    v.data -= super::bounds::artifact(visible);
+                    v.data = v.data.saturating_sub(super::bounds::artifact(visible));
                 }
-                v.template += pack
-                    .template("tournament.voter")
-                    .map_err(|_| invalid())?
-                    .len() as u64;
+                v.template = v.template.saturating_add(
+                    pack.template("tournament.voter")
+                        .map_err(|_| invalid())?
+                        .len() as u64,
+                );
                 planned.push(v);
             }
         }
@@ -487,11 +504,11 @@ pub fn prepare(
             visible,
         )?;
         for step in &mut steps {
-            step.data += if step.kind == WorkKind::Reply {
+            step.data = step.data.saturating_add(if step.kind == WorkKind::Reply {
                 system_extra
             } else {
                 blind_extra
-            };
+            });
         }
         Ok(steps)
     };
@@ -754,12 +771,15 @@ fn resolve_preflight(
             .ok_or_else(invalid)?
             .min(current_max);
         let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+        let reserved_micros =
+            squad_store::accounting::reservation_micros(plan.base.estimate.reserved_usd)
+                .map_err(|_| invalid())?;
         if let Err(failure) = squad_store::accounting::reserve(
             tx,
             &format!("plan:{plan_id}"),
             None,
             &day,
-            (plan.base.estimate.reserved_usd * 1e6).ceil() as i64,
+            reserved_micros,
             max,
         ) {
             let (code, message) = match failure {
@@ -770,7 +790,7 @@ fn resolve_preflight(
             let message = if code == ErrorCode::DAILY_MAX_REACHED {
                 squad_store::accounting::preview_refusal_with_held(
                     plan.base.estimate.estimated_usd,
-                    (plan.base.estimate.reserved_usd * 1e6).ceil() as i64,
+                    reserved_micros,
                     max,
                     squad_store::accounting::daily(tx, &day)?.spent_micros,
                     squad_store::accounting::daily(tx, &day)?.reserved_micros,

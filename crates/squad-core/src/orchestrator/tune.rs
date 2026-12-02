@@ -70,14 +70,21 @@ pub fn scores(
         for o in &c.outputs {
             if let Some(id) = maps.get(&c.case_label).and_then(|m| m.get(&o.label)) {
                 let (sum, count) = totals.entry(id.clone()).or_default();
-                *sum += o.scores.iter().map(|s| u64::from(s.score)).sum::<u64>();
-                *count += 4 * o.scores.len() as u64;
+                *sum = o
+                    .scores
+                    .iter()
+                    .fold(*sum, |total, s| total.saturating_add(u64::from(s.score)));
+                *count = count.saturating_add(
+                    u64::try_from(o.scores.len())
+                        .unwrap_or(u64::MAX)
+                        .saturating_mul(4),
+                );
             }
         }
     }
     totals
         .into_iter()
-        .map(|(k, (s, n))| (k, s as f64 / n as f64))
+        .map(|(k, (s, n))| (k, s as f64 / n.max(1) as f64))
         .collect()
 }
 pub fn promotion(

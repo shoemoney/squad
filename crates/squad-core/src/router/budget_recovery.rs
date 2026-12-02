@@ -60,7 +60,10 @@ impl Router {
         let suggested = self
             .daily_max
             .saturating_add(
-                ((quote.reserved_usd - quote.remaining_usd).max(0.) * 1e6).ceil() as i64,
+                squad_store::accounting::reservation_micros(
+                    (quote.reserved_usd - quote.remaining_usd).max(0.),
+                )
+                .unwrap_or(i64::MAX),
             )
             .saturating_add(9_999)
             / 10_000

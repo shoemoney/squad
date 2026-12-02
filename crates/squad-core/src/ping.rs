@@ -358,7 +358,7 @@ async fn check_impl(
                 Ok(()) => {
                     let start = Instant::now();
                     let response = client.ping(&model.id, tokens, model.lowest_reasoning_effort(), Duration::from_secs(config.ping.timeout_seconds)).await;
-                    result.latency_ms = start.elapsed().as_millis() as u64;
+                    result.latency_ms = u64::try_from(start.elapsed().as_millis()).unwrap_or(u64::MAX);
                     let mut attempt = ProbeAttempt::capture(tokens, &response);
                     for value in [&mut attempt.generation_id,&mut attempt.response_model,&mut attempt.error].into_iter().flatten() {
                         *value=config.openrouter_api_key.redact(value);
@@ -535,7 +535,7 @@ pub async fn diagnose_with_progress(
     let snapshot = squad_agents::resolver::resolve_persisted_with_progress(
         &client,
         config,
-        chrono::Utc::now().timestamp() as u64,
+        u64::try_from(chrono::Utc::now().timestamp()).unwrap_or(0),
         &mut persistence,
         progress,
     )

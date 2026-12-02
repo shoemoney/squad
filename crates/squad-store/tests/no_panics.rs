@@ -112,3 +112,137 @@ fn corrupt_sequence_and_history_positions_return_errors_before_writes() {
         assert!(error.to_string().contains("history position"));
     }
 }
+
+#[test]
+fn corrupt_saved_rank_tallies_and_ballot_references_fail_at_load() {
+    use squad_protocol::rank::*;
+    let db = Connection::open_in_memory().unwrap();
+    db.execute_batch("CREATE TABLE rank_runs(contest_id TEXT, setup_json TEXT, run_json TEXT)")
+        .unwrap();
+    let id = ContestId::new();
+    let pairs = vec![
+        RankPair {
+            pair_id: "P1".into(),
+            left: 0,
+            right: 1,
+        },
+        RankPair {
+            pair_id: "P2".into(),
+            left: 0,
+            right: 2,
+        },
+        RankPair {
+            pair_id: "P3".into(),
+            left: 1,
+            right: 2,
+        },
+    ];
+    let participants: Vec<MemberNick> = vec!["alice".parse().unwrap(), "bob".parse().unwrap()];
+    let setup = RankSetup {
+        criterion: "useful".into(),
+        items: (0..3)
+            .map(|i| RankItem {
+                item_id: format!("I{i}"),
+                text: format!("item {i}"),
+            })
+            .collect(),
+        deal: participants
+            .iter()
+            .cloned()
+            .map(|nick| {
+                (
+                    nick,
+                    pairs
+                        .iter()
+                        .map(|p| RankDeal {
+                            pair_id: p.pair_id.clone(),
+                            a: p.left,
+                            b: p.right,
+                        })
+                        .collect(),
+                )
+            })
+            .collect(),
+        participants,
+        pairs,
+        votes_per_pair: 2,
+        models: Default::default(),
+        prompt_refs: Default::default(),
+        room_words: 100,
+    };
+    setup.validate().unwrap();
+    let run = squad_store::rank::Run {
+        case_id: CaseId::new(),
+        batches: Default::default(),
+        tally: None,
+        explanation: None,
+        skipped: vec![],
+    };
+    db.execute(
+        "INSERT INTO rank_runs VALUES (?,?,?)",
+        params![
+            id.to_string(),
+            serde_json::to_string(&setup).unwrap(),
+            serde_json::to_string(&run).unwrap()
+        ],
+    )
+    .unwrap();
+    assert!(squad_store::rank::run(&db, id).is_ok());
+    let good = serde_json::json!({"wins":[[0,0,0],[0,0,0],[0,0,0]],"strengths":[1.,1.,1.],"scores":[0.,0.,0.],"order":[0,1,2],"gaps":[],"cycles":[],"cycleCount":0,"splitPairs":[],"components":[],"judgments":0});
+    for (field, bad) in [
+        ("wins", serde_json::json!([])),
+        ("wins", serde_json::json!([[0], [0], [0]])),
+        (
+            "wins",
+            serde_json::json!([[u32::MAX, 1, 0], [0, 0, 0], [0, 0, 0]]),
+        ),
+        ("order", serde_json::json!([usize::MAX])),
+        (
+            "cycles",
+            serde_json::json!([{"cycleId":"C1","items":[0,1,usize::MAX],"margin":1}]),
+        ),
+        ("components", serde_json::json!([[usize::MAX]])),
+    ] {
+        let mut tally = good.clone();
+        tally[field] = bad;
+        let mut raw = serde_json::to_value(&run).unwrap();
+        raw["tally"] = tally;
+        db.execute("UPDATE rank_runs SET run_json=?", [raw.to_string()])
+            .unwrap();
+        let error = squad_store::rank::run(&db, id).unwrap_err();
+        assert!(error.to_string().contains("Rank run"), "{error}");
+    }
+    let mut raw = serde_json::to_value(run).unwrap();
+    raw["batches"] = serde_json::json!({"outsider":{"choices":[]}});
+    db.execute("UPDATE rank_runs SET run_json=?", [raw.to_string()])
+        .unwrap();
+    assert!(
+        squad_store::rank::run(&db, id)
+            .unwrap_err()
+            .to_string()
+            .contains("Rank run")
+    );
+}
+
+#[test]
+fn replay_pages_reject_corrupt_commit_arithmetic_before_loading_payloads() {
+    let db = Connection::open_in_memory().unwrap();
+    db.execute_batch("CREATE TABLE room_meta(next_event_seq INTEGER,replay_floor INTEGER); INSERT INTO room_meta VALUES(10,NULL); CREATE TABLE events(seq INTEGER,commit_start_seq INTEGER,commit_size INTEGER);").unwrap();
+    for (seq, start, size) in [
+        (1, 1, 0),
+        (1, 1, -1),
+        (1, -1, 3),
+        (1, i64::MAX, 2),
+        (2, 1, i64::MAX),
+        (4, 1, 2),
+    ] {
+        db.execute("DELETE FROM events", []).unwrap();
+        db.execute(
+            "INSERT INTO events VALUES (?,?,?)",
+            params![seq, start, size],
+        )
+        .unwrap();
+        let error = squad_store::events::page(&db, None, 1).unwrap_err();
+        assert!(error.to_string().contains("commit group"), "{error}");
+    }
+}

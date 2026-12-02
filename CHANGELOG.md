@@ -15,7 +15,7 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
-- Reject damaged replay positions, overflowing ledger balances, invalid Tune/Rank/Forge/Trace artifacts and out-of-range saved deadlines; validate dispatch without blocking watchdog recovery and retain room state after a poisoned worker lock.
+- Reject damaged replay positions and commit groups, overflowing ledger balances and mode counts, invalid saved mode artifacts, non-Unicode MCP report paths and out-of-range deadlines; validate dispatch without blocking watchdog recovery and retain room state after a poisoned worker lock.
 - Lead analytical results with Read and their own mode trail, preserve recovery instructions, show Census plan pauses explicitly, and keep empty Enter waiting during provider work.
 - Derive plain room titles from fenced material and use readable Rank explanations in terminal cards.
 - Preserve carriage-return paste sections and block credential-like help input with invisible separators.

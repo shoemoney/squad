@@ -37,7 +37,7 @@ fn fixture(
                     contest_id: setup.contest_id,
                     work_id: WorkId::new(),
                     member: n.clone(),
-                    lens: routing.lens(i),
+                    lens: routing.lens(i).unwrap(),
                     response: CrosscheckInventoryResponse {
                         items: (0..3)
                             .map(|j| CrosscheckInventoryItem {
@@ -459,4 +459,46 @@ fn a_ruling_names_only_challenged_cells_and_the_report_keeps_the_rest() {
         .collect::<Vec<_>>();
     let report = report(&s, &grid, &[], &audits, &ok, &selections);
     assert_eq!(report.ledger.len(), 153);
+}
+
+#[test]
+fn saved_routing_rejects_missing_extra_or_duplicate_lenses() {
+    let valid = PrivateRouting::draw();
+    for size in [0, 1, 5, 7] {
+        let broken = PrivateRouting {
+            lens_order: valid
+                .lens_order
+                .iter()
+                .copied()
+                .cycle()
+                .take(size)
+                .collect(),
+            tie_break_seed: valid.tie_break_seed,
+        };
+        for index in [0, 1, usize::MAX] {
+            assert_eq!(broken.lens(index), Err(ErrorCode::INVALID_STATE_TRANSITION));
+        }
+    }
+    let mut duplicate = valid.clone();
+    duplicate.lens_order[1] = duplicate.lens_order[0];
+    assert!(duplicate.lens(0).is_err());
+    assert!(valid.lens(usize::MAX).is_ok());
+}
+
+#[test]
+fn saved_crosscheck_versions_reject_overflow() {
+    let state = CrosscheckState {
+        contest_id: ContestId::new(),
+        plan_id: PlanId::new(),
+        plan_version: 1,
+        status: CrosscheckStatus::BuildingGrid,
+        state_version: 1,
+        grid_version: u64::MAX,
+        step_id: None,
+        terminal_reason: None,
+    };
+    assert_eq!(
+        advance(&state, &CrosscheckTransition::GridCommitted, false),
+        Err(ErrorCode::INVALID_STATE_TRANSITION)
+    );
 }

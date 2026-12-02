@@ -85,10 +85,20 @@ impl CensusSetup {
         )
     }
     pub fn normal_calls(&self) -> u32 {
-        u32::from(self.passes) * (2 * self.participants.len() as u32 + 2)
+        u32::from(self.passes).saturating_mul(
+            u32::try_from(self.participants.len())
+                .unwrap_or(u32::MAX)
+                .saturating_mul(2)
+                .saturating_add(2),
+        )
     }
     pub fn reserved_calls(&self) -> u32 {
-        u32::from(self.passes) * (4 * self.participants.len() as u32 + 6)
+        u32::from(self.passes).saturating_mul(
+            u32::try_from(self.participants.len())
+                .unwrap_or(u32::MAX)
+                .saturating_mul(4)
+                .saturating_add(6),
+        )
     }
 }
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]

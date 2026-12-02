@@ -617,7 +617,10 @@ impl OpenRouterClient {
             return Err(TransportError::InvalidModel);
         }
         let cancel = CancellationToken::new();
-        tokio::time::timeout(timeout, async {
+        let deadline = Instant::now()
+            .checked_add(timeout)
+            .ok_or(TransportError::Deadline)?;
+        tokio::time::timeout_at(deadline, async {
             self.wait_for_model(model, &cancel, timeout).await?;
             let mut body = json!({"model":model,"messages":[{"role":"user","content":prompt}],"stream":false,"max_tokens":max_tokens,"plugins":[{"id":"web","enabled":false}]});
             if let Some(effort) = effort { body["reasoning"] = json!({"effort":effort}); }
@@ -646,7 +649,9 @@ impl OpenRouterClient {
         rate_limit::wait_probe(
             &(self.endpoint.to_string(), model.to_owned()),
             cancel,
-            Instant::now() + timeout,
+            Instant::now()
+                .checked_add(timeout)
+                .ok_or(TransportError::Deadline)?,
         )
         .await
     }
@@ -1122,6 +1127,21 @@ mod tests {
                 .ping_with_cancel("fixture/idle", 16, None, Duration::from_secs(1), &cancel)
                 .await,
             Err(TransportError::Cancelled)
+        );
+    }
+
+    #[tokio::test]
+    async fn unrepresentable_probe_timeouts_fail_before_transport() {
+        let client = OpenRouterClient::new("http://127.0.0.1:1/", "fixture").unwrap();
+        assert_eq!(
+            client.ping("fixture/model", 16, None, Duration::MAX).await,
+            Err(TransportError::Deadline)
+        );
+        assert_eq!(
+            client
+                .contest_probe("fixture/model", "test", 16, None, Duration::MAX)
+                .await,
+            Err(TransportError::Deadline)
         );
     }
 

@@ -139,10 +139,13 @@ pub fn independent_sources(ids: &[String], groups: &[Vec<String>]) -> u32 {
         components.push(merged);
     }
     let actual = ids.iter().collect::<BTreeSet<_>>();
-    components
-        .iter()
-        .filter(|g| g.iter().any(|s| actual.contains(s)))
-        .count() as u32
+    u32::try_from(
+        components
+            .iter()
+            .filter(|g| g.iter().any(|s| actual.contains(s)))
+            .count(),
+    )
+    .unwrap_or(u32::MAX)
 }
 pub fn ledger(
     claims: &TraceClaims,

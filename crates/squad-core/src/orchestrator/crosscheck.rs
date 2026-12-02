@@ -19,8 +19,23 @@ impl PrivateRouting {
             tie_break_seed,
         }
     }
-    pub fn lens(&self, index: usize) -> CrosscheckLens {
-        self.lens_order[index % 6]
+    pub fn lens(&self, index: usize) -> Result<CrosscheckLens, ErrorCode> {
+        // Routing is deserialized from the store; draw() is not its only source.
+        if self.lens_order.len() != CrosscheckLens::ALL.len()
+            || self
+                .lens_order
+                .iter()
+                .copied()
+                .collect::<BTreeSet<_>>()
+                .len()
+                != CrosscheckLens::ALL.len()
+        {
+            return Err(invalid());
+        }
+        self.lens_order
+            .get(index % CrosscheckLens::ALL.len())
+            .copied()
+            .ok_or_else(invalid)
     }
 }
 fn rank(seed: CellId, value: &impl Serialize) -> String {
@@ -50,7 +65,7 @@ pub fn advance(
         (S::Extracting, T::ExtractionCommitted) => S::Inventorying,
         (S::Inventorying, T::InventoriesCommitted) => S::BuildingGrid,
         (S::BuildingGrid, T::GridCommitted) => {
-            next.grid_version += 1;
+            next.grid_version = next.grid_version.checked_add(1).ok_or_else(invalid)?;
             S::Reviewing
         }
         (S::Reviewing, T::ReviewsCommitted) => S::Auditing,
@@ -645,7 +660,7 @@ impl Router {
                             Target::Member(n.clone()),
                             CrosscheckCaseMaterial::Inventory {
                                 goal: goal.clone().ok_or_else(store_error)?,
-                                lens: routing.lens(i),
+                                lens: routing.lens(i).map_err(|_| store_error())?,
                             },
                         ))
                     })
@@ -849,7 +864,7 @@ pub(crate) fn expected_material(
                 .ok_or_else(store_error)?;
             CrosscheckCaseMaterial::Inventory {
                 goal: setup.goal.ok_or_else(store_error)?,
-                lens: routing.lens(i),
+                lens: routing.lens(i).map_err(|_| store_error())?,
             }
         }
         CrosscheckStatus::BuildingGrid => {

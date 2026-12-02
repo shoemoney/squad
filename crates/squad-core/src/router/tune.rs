@@ -14,7 +14,7 @@ fn invalid() -> StoreError {
     StoreError::Domain(ErrorCode::INVALID_STATE_TRANSITION, "Invalid tune move")
 }
 fn text(s: impl Into<String>) -> Text {
-    Text::new(s).expect("nonempty tune text")
+    Text::diagnostic(s)
 }
 fn carrier(id: EventId, payload: EnvelopePayload) -> ProducerEnvelope {
     super::envelope(id, Actor::System, vec![Recipient::Me], payload)

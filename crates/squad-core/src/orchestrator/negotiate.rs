@@ -64,7 +64,8 @@ pub fn tally(tables: &[NegotiateTable]) -> BTreeMap<String, u32> {
                 .as_str()
                 .expect("string")
                 .to_owned();
-            *counts.entry(key).or_default() += 1;
+            let count: &mut u32 = counts.entry(key).or_default();
+            *count = count.saturating_add(1);
         }
     }
     counts

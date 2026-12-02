@@ -193,7 +193,12 @@ impl GrillSetup {
             .collect()
     }
     pub fn normal_calls(&self) -> u32 {
-        self.total_rounds * (self.grillers.len() as u32 * 2 + 1)
+        self.total_rounds.saturating_mul(
+            u32::try_from(self.grillers.len())
+                .unwrap_or(u32::MAX)
+                .saturating_mul(2)
+                .saturating_add(1),
+        )
     }
 }
 impl GrillState {
