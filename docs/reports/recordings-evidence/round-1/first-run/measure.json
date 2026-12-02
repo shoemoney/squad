@@ -5,19 +5,19 @@
   "fixture": true,
   "recorded": "2026-12-02",
   "gif": {
-    "bytes": 937522,
+    "bytes": 900917,
     "width": 1320,
     "height": 804,
-    "frame_count": 127,
-    "duration": 12.9,
-    "fps": 9.844961240310077
+    "frame_count": 125,
+    "duration": 12.700000000000001,
+    "fps": 9.842519685039369
   },
   "mp4": {
-    "bytes": 479877,
+    "bytes": 520021,
     "width": 1320,
     "height": 804,
-    "duration": 12.9,
-    "frame_count": 129,
+    "duration": 12.7,
+    "frame_count": 127,
     "fps": 10.0
   },
   "moment_derivation": {
@@ -26,26 +26,26 @@
       {
         "name": "no-key",
         "tape_line": 30,
-        "matched_frame": 13,
-        "mean_rgb_error": 0.3376196172248804,
-        "start_frame": 13,
-        "seconds": 1.3
+        "matched_frame": 16,
+        "mean_rgb_error": 0.3317384370015949,
+        "start_frame": 16,
+        "seconds": 1.6
       },
       {
         "name": "free-scan",
         "tape_line": 37,
         "matched_frame": 36,
-        "mean_rgb_error": 0.27731259968102073,
+        "mean_rgb_error": 0.31778309409888356,
         "start_frame": 36,
         "seconds": 3.6
       },
       {
         "name": "picker",
         "tape_line": 43,
-        "matched_frame": 116,
-        "mean_rgb_error": 0.6644736842105263,
-        "start_frame": 116,
-        "seconds": 11.6
+        "matched_frame": 58,
+        "mean_rgb_error": 0.6128389154704944,
+        "start_frame": 58,
+        "seconds": 5.8
       }
     ]
   }
