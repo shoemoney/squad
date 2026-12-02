@@ -1922,6 +1922,24 @@ fn checked_in_audit_covers_the_runtime_help_inventory() {
                     .iter()
                     .find(|context| format!("{context:?}") == parts[1])
                     .expect("audited surface must route to a topic");
+                if context == HelpContext::ThemePicker {
+                    let mut a = app();
+                    a.open_themes();
+                    press(&mut a, KeyCode::F(1));
+                    assert_eq!(
+                        a.help
+                            .as_ref()
+                            .expect("theme picker F1 must open help")
+                            .display_context(),
+                        context,
+                        "Theme picker F1 must open its own answer; excluded owner hook still opens generic Commands help"
+                    );
+                    press(&mut a, KeyCode::Esc);
+                    assert!(
+                        a.theme_picker.is_some(),
+                        "theme picker must retain its preview and selection across help"
+                    );
+                }
                 let reader = HelpState::new(context);
                 assert_eq!(reader.display_context(), context);
                 assert!(!help::topic(context).summary.is_empty());

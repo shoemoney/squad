@@ -1,6 +1,6 @@
 # Help audit result
 
-The sections below preserve the first-pass baseline. The second-pass source inventory currently contains **667 states/source sites** and **633 reviewed semantic contracts**. It adds live detail/setup/MCP repairs, validation/catalog/scan waiting help, visible refusal defaults and exact return navigation. The source scanner checks the reviewed contract list during `help_coverage`; new discovered states cannot be silently regenerated into coverage. A theme-picker F1 gap remains in excluded owner code, so this is **not yet zero gaps**. See the current [handoff status](needs-widget-change.md). Integration was refreshed through `991a3a27` (merge `bc749ce9`). Merged focused tests pass: 66 help, 28 dead-end, 35 result-menu, 22 palette tests and both physical help PTY tests. Ten refreshed 80×24 frames in `pass2-captures/` were inspected. The final workspace gate remains pending.
+The sections below preserve the first-pass baseline. The second-pass source inventory currently contains **668 states/source sites** and **634 reviewed semantic contracts**. It adds live detail/setup/MCP repairs, validation/catalog/scan waiting help, visible refusal defaults and exact return navigation. The source scanner checks the reviewed contract list during `help_coverage`; new discovered states cannot be silently regenerated into coverage. A theme-picker F1 gap remains in excluded owner code, so this is **not yet zero gaps**. See the current [handoff status](needs-widget-change.md). Integration was refreshed through `991a3a27` (merge `bc749ce9`). Merged focused tests pass: 66 help, 28 dead-end, 35 result-menu, 22 palette tests and both physical help PTY tests. Ten refreshed 80×24 frames in `pass2-captures/` were inspected. The final workspace gate remains pending. The last known generic F1 route is now a mandatory failing audit contract (`Commands != ThemePicker`), so passing reference/registry tests cannot hide it.
 
 ## First-pass baseline
 
@@ -37,3 +37,18 @@ Ten 80×24 text framebuffer captures are in `captures/`. They use the existing R
 [needs-widget-change.md](needs-widget-change.md) gives exact text and positions for nine handoffs: guided/event-loop restoration, result restoration, theme picker, setup key, model picker, setup failures, too-small fallback, reason-specific details and headless MCP repairs. Only help, its renderer, the three named test suites, the changelog and audit/help docs were edited.
 
 The test suite cannot yet claim that every possible widget state has a specific F1 route: several originating widgets do not call the help system or discard their state first. Those failures are recorded, not hidden by a passing registry test. Likewise, registered-key tests and real binding dispatch tests are not a proof that every prose key mention works in every possible combination of overlays. The full release bar remains open until the listed owner changes and native-terminal verification land.
+
+## Second-pass accuracy corrections
+
+- Keep guided/result choices, prompt material, masked key entry, checked models and reader scroll across help. Help search/paste cannot approve work or rescan models.
+- Distinguish key validation, catalog/price reads, model scans, paid-scan consent, account-credit information and admission waits. Completed asynchronous work leaves help open until the user closes it.
+- Show the real selected participant count, eligible names, picker feedback, focused member readiness, failure cause and unknown-price restriction.
+- Match serialized `reasonCode` and `rebuttalStatus` fields. Explain the selected trace claim rather than a different focused message or another claim.
+- Preserve dynamic terminal causes and show save/export recovery rather than dropping unrecognized reasons.
+- Give every unscoped refusal a selected safe option, visible exit and cause repair. Fix a clipped exit label at 80 columns. A display-only fallback never offers Submit.
+- Attach specific setup and MCP repairs to actual CLI/wire output. Correct unknown-cost guidance: increasing the cap does not supply missing prices. Replace unsupported one-minute retry claims with the provider retry time.
+- Compare both spelled and canonical project roots for MCP file review on macOS; private-path checks still apply to both spellings and symlink targets.
+- Retire the setup-terminal-restore diagnostic removed by integration's terminal handoff. Use integration's buffered terminal backend for help during catalog reads.
+- Keep the original nineteen-mode cost observations, bounds, aliases and parser examples under executable checks; no new provider prices or unmeasured free/paid totals were invented.
+
+Coverage history: the first-pass audit recorded 569 missing specific answers before and 185 afterward. The expanded second-pass inventory has one known remaining generic route, the explicitly excluded theme picker. Dynamic runtime causes remain open strings; they are handled by preserving the cause and offering repair/exit rather than pretending their possible text is a closed enum.

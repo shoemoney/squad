@@ -6,7 +6,7 @@ F1 before describes the integration base. F1 after describes this branch. A topi
 
 This inventory includes dynamic terminal-reason assignment sites explicitly: their possible values are not closed enums. It does not claim those values are exhaustively enumerable. MCP rows are static error construction sites; propagated runtime messages are represented by protocol refusal rows.
 
-Total source states/sites: 667. surface: 68; phase: 204; selection: 4; refusal: 70; recovery: 25; detail: 38; ping-failure: 13; readiness: 4; setup: 42; terminal: 84; terminal-call: 43; mcp: 72.
+Total source states/sites: 668. surface: 69; phase: 204; selection: 4; refusal: 70; recovery: 25; detail: 38; ping-failure: 13; readiness: 4; setup: 42; terminal: 84; terminal-call: 43; mcp: 72.
 
 | State | How reached / source | F1 before | F1 after | Footer names working keys? | Visible way out? |
 |---|---|---|---|---|---|
@@ -19,6 +19,7 @@ Total source states/sites: 667. surface: 68; phase: 204; selection: 4; refusal: 
 | surface/GuidedOffer | F1 routing or /help guided-offer; help/content/guided.rs | guided-menus (generic) | guided-offer | Context controls listed in topic; F1/? where interactive; fatal startup exits print repair | Esc closes help and restores originating state; Ctrl+C exits |
 | surface/ResultMenu | F1 routing or /help result-menu; help/content/guided.rs | guided-menus (generic) | result-menu | Context controls listed in topic; F1/? where interactive; fatal startup exits print repair | Esc closes help and restores originating state; Ctrl+C exits |
 | surface/ResultReader | F1 routing or /help read-result; help/content/room.rs | none/generic; registered read-result | read-result | Context controls listed in topic; F1/? where interactive; fatal startup exits print repair | Esc closes help and restores originating state; Ctrl+C exits |
+| surface/ThemePicker | F1 routing or /help theme-picker; help/content/room.rs | none/generic; registered theme-picker | GENERIC Commands; owner hook discards picker. Mandatory runtime coverage fails until fixed. | Picker controls are visible; F1 currently leaves the picker | Esc restores previous theme; Ctrl+C exits; exact help return still missing |
 | surface/Palette | F1 routing or /help palette; help/content/palette.rs | palette | palette | Context controls listed in topic; F1/? where interactive; fatal startup exits print repair | Esc closes help and restores originating state; Ctrl+C exits |
 | surface/Startup | F1 routing or /help startup; help/content/startup.rs | startup | startup | Context controls listed in topic; F1/? where interactive; fatal startup exits print repair | Esc closes help and restores originating state; Ctrl+C exits |
 | surface/ModelCheck | F1 routing or /help ping; help/content/startup.rs | ping | ping | Context controls listed in topic; F1/? where interactive; fatal startup exits print repair | Esc closes help and restores originating state; Ctrl+C exits |

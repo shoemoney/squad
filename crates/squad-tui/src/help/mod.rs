@@ -40,6 +40,7 @@ GuidedParticipants => guided,
 GuidedOffer => guided,
 ResultMenu => guided,
 ResultReader => room,
+ThemePicker => room,
 Palette => palette,
 Startup => startup,
 ModelCheck => startup,
@@ -749,6 +750,9 @@ pub fn pending_human(app: &crate::app::App) -> Option<&squad_protocol::parser::P
 /// All help entry points that have an App use this same routing seam.
 pub fn surface_context(app: &crate::app::App, fallback: HelpContext) -> HelpContext {
     use crate::guided::{Door, Screen};
+    if app.theme_picker.is_some() {
+        return HelpContext::ThemePicker;
+    }
     if app.awaiting_ack
         && matches!(
             fallback,

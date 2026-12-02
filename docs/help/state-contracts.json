@@ -3102,6 +3102,12 @@
     "sites": 1
   },
   {
+    "key": "surface/ThemePicker",
+    "state": "surface/ThemePicker",
+    "cause": "",
+    "sites": 1
+  },
+  {
     "key": "surface/TooSmall",
     "state": "surface/TooSmall",
     "cause": "",

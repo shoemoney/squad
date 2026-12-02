@@ -224,3 +224,23 @@ pub static ResultReader: HelpTopic = HelpTopic {
     ],
     see_also: &[HelpContext::ResultMenu, HelpContext::Reports],
 };
+
+#[allow(non_upper_case_globals)]
+pub static ThemePicker: HelpTopic = HelpTopic {
+    id: "theme-picker",
+    title: "Choose a theme",
+    summary: "Choose how the room looks. Up/Down previews the highlighted theme. Enter keeps it; Esc restores the previous theme. Close help to return to the same preview and selection. Ctrl+C exits Squad.",
+    keys: &[
+        ("Up", "Preview the previous theme"),
+        ("Down", "Preview the next theme"),
+        ("Enter", "Keep the previewed theme"),
+        ("Esc", "Restore the previous theme"),
+        ("F1", "Help"),
+        ("Ctrl+C", "Exit Squad"),
+    ],
+    commands: &[("/theme", "Open theme selection")],
+    tips: &[
+        "If a custom theme cannot load, choose a built-in theme or Esc to restore the previous one. Repair the custom theme file before trying it again.",
+    ],
+    see_also: &[HelpContext::Commands],
+};
