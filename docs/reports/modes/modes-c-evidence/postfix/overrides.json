@@ -1,0 +1,11 @@
+{
+  "readback-cancel-80x24": {
+    "manifest": {
+      "binary": "2deae758a45bca68030a939033e7a5483f71b136fde086964e154bbc3d6194bf",
+      "provider": "c4f96001b4111d0c9144b0f0ca264418e14ca4f26bd51819a70938031086918f",
+      "driver_sha256": "1f15eca262eeebb625942cc9a68fcb7c91a25b5f9df59b202c96f5a21e14be04",
+      "source": "77172000d364d7098db6eca6bc594d0873eb115f"
+    },
+    "reason": "Wait for actual pane exit before checking exit status; original failed exit-observation attempt retained separately."
+  }
+}

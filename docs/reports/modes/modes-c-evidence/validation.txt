@@ -7,3 +7,6 @@ merged-happy: 12/12 complete; captures=939; changed PTY frames=1388; raw JSON ob
 merged-wrong: 6/6 complete; captures=525; changed PTY frames=783; raw JSON object hits=0; all contests inactive and matching requested mode.
 merged-wait: 12/12 complete; captures=716; changed PTY frames=932; raw JSON object hits=0; all contests inactive and matching requested mode.
 All 100 acceptance/recheck journeys passed; report links resolve.
+postfix: 16/16 passed; captures=1320; changed PTY frames=2004; raw JSON object hits=0; all contests inactive and matching requested mode.
+postfix-open: 2/2 passed; captures=139; changed PTY frames=187; raw JSON object hits=0; all contests inactive and matching requested mode.
+118 accepted journeys passed; one failed exit-observation attempt retained separately. All report links resolve.

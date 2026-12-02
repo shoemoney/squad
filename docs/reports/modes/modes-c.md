@@ -31,13 +31,13 @@ Each primary journey records guided input F1, material, default participant sele
 
 Additional journeys cover wrong newcomer input for Trace, Tune and Crosscheck at both sizes; F1 at Debug/Readback's human pause; Readback completion with unanswered items retained; and Enter on Wait before cancellation in every mode. The Wait supplement used a separately logged Esc to dismiss the refusal after Ctrl+C; [recovery.jsonl](modes-c-evidence/wait/recovery.jsonl) records each dispatch. The retained driver now performs that same labelled recovery automatically. It does not disguise the refusal as a pass.
 
-The 70 final journeys all passed execution assertions: 48 primary, six wrong-input, four human-pause/open-item and twelve Wait/cancel journeys. Primary contests are 36 COMPLETE and 12 STOPPED, all inactive after fresh resume. Primary Read is available in 42 cases; early Probe/Crosscheck/Tune cancellation has no completed document and correctly offers no Read result. `/save` refuses those six cases while `/export` retains the stopped work. Across final suites there are 58 readers and 186 written documents.
+The initial 70 journeys all passed execution assertions: 48 primary, six wrong-input, four human-pause/open-item and twelve Wait/cancel journeys. Primary contests are 36 COMPLETE and 12 STOPPED, all inactive after fresh resume. Primary Read is available in 42 cases; early Probe/Crosscheck/Tune cancellation has no completed document and correctly offers no Read result. `/save` refuses those six cases while `/export` retains the stopped work. Across those initial suites there are 58 readers and 186 written documents.
 
 `screens.txt` contains numbered transition captures. `pty-frames.txt.gz` replays every changed recorded PTY output frame, including transients between polling samples. Casts, key events, state telemetry, provider status summaries, terminal contest audits and actual written documents are retained. This is terminal-text review, not a pixel/latency certification. Disposable databases, HOME/config and provider startup environment logs are excluded. The reused packer needed a small [adapter](../../../scripts/review-kit/v2/pack_modes_c.py) for this system pyte version’s orphan wide-character stubs: they replay as blank cells. Two tests cover orphan stubs and ordinary wide glyphs. No application rendering or authoritative tmux capture is changed.
 
-Evidence validation retains 4,992 numbered captures and 7,225 changed PTY frames across final suites. The frame scan finds zero raw JSON objects. Eight raw Markdown fence labels are Tune’s shared H10; 1,993 UUID occurrences remain in shared reader provenance/Crosscheck surfaces (H2/H7), not a claim of identifier-free UX. See [validation.txt](modes-c-evidence/validation.txt).
+The initial 70-journey validation retains 4,992 numbered captures and 7,225 changed PTY frames across final suites. The frame scan finds zero raw JSON objects. Eight raw Markdown fence labels are Tune’s shared H10; 1,993 UUID occurrences remain in shared reader provenance/Crosscheck surfaces (H2/H7), not a claim of identifier-free UX. See [validation.txt](modes-c-evidence/validation.txt).
 
-Primary source: `ad2f8f99` (full pin and binary/provider hashes in [manifest](modes-c-evidence/final/manifest.json)). The pause supplement records the later driver-only source `651c1ba1`; Rust code and binaries are identical. Earlier diagnostic captures are separate and are not counted as final acceptance proof: the first Readback sample did not match the fixture quotation, and early driver experiments mishandled an already-completed reading pause. Final assertions reject those mistakes, including missing exports and unrelated extra contests.
+Original 48-journey matrix source: `ad2f8f99` (full pin and binary/provider hashes in [manifest](modes-c-evidence/final/manifest.json)). The pause supplement records the later driver-only source `651c1ba1`; Rust code and binaries are identical. Earlier diagnostic captures are separate and are not counted as final acceptance proof: the first Readback sample did not match the fixture quotation, and early driver experiments mishandled an already-completed reading pause. Final assertions reject those mistakes, including missing exports and unrelated extra contests.
 
 ## debug
 
@@ -105,40 +105,40 @@ Enter-on-Wait + cancellation: [80×24](modes-c-evidence/wait/crosscheck-cancel-8
 
 ## readback
 
-R1: the typed report begins with its title even when an open-item recap exists. R2: report/view reasons are readable. R3: help explains specification input, `1a 2b`, custom meanings and repeated readback. R4: the offline rewrite preserves backup/retry choices instead of rewriting every chosen passage as record retention; custom readings are preserved. Primary journeys choose three readings and converge. The pause supplement leaves all three open and checks the finished document and fresh resume.
+R1: the typed human report begins with its title even when an open-item recap exists. The complete audit retains its legacy status preamble so the shared saved-result parser still produces a compact, title-first document; the unchanged `golden_readback` size/format contract passes. R2: report/view reasons are readable. R3: help explains specification input, `1a 2b`, custom meanings and repeated readback. R4: the offline rewrite preserves backup/retry choices instead of rewriting every chosen passage as record retention; custom readings are preserved. Primary journeys choose three readings and converge. The pause supplement leaves all three open and checks the finished document and fresh resume.
 
 Handed off: H1–H5, H11–H12.
 
 | Journey | 80×24 | 120×36 | Contract result | Mode-local fixes | Shared handoffs |
 |---|---|---|---|---|---|
-| happy | [PASS: COMPLETE](modes-c-evidence/final/readback-happy-80x24/screens.txt) | [PASS: COMPLETE](modes-c-evidence/final/readback-happy-120x36/screens.txt) | PASS execution; FAIL shared UX | R1–R4 | H1–H5, H11–H12 |
-| rate | [PASS: COMPLETE](modes-c-evidence/final/readback-rate-80x24/screens.txt) | [PASS: COMPLETE](modes-c-evidence/final/readback-rate-120x36/screens.txt) | PASS execution; FAIL shared UX | R1–R4 | H1–H5, H11–H12 |
-| format | [PASS: COMPLETE](modes-c-evidence/final/readback-format-80x24/screens.txt) | [PASS: COMPLETE](modes-c-evidence/final/readback-format-120x36/screens.txt) | PASS execution; FAIL shared UX | R1–R4 | H1–H5, H11–H12 |
-| cancel | [PASS: STOPPED](modes-c-evidence/final/readback-cancel-80x24/screens.txt) | [PASS: STOPPED](modes-c-evidence/final/readback-cancel-120x36/screens.txt) | PASS execution; FAIL shared UX | R1–R4 | H1–H5, H11–H12 |
+| happy | [PASS: COMPLETE](modes-c-evidence/postfix/readback-happy-80x24/screens.txt) | [PASS: COMPLETE](modes-c-evidence/postfix/readback-happy-120x36/screens.txt) | PASS execution; FAIL shared UX | R1–R4 | H1–H5, H11–H12 |
+| rate | [PASS: COMPLETE](modes-c-evidence/postfix/readback-rate-80x24/screens.txt) | [PASS: COMPLETE](modes-c-evidence/postfix/readback-rate-120x36/screens.txt) | PASS execution; FAIL shared UX | R1–R4 | H1–H5, H11–H12 |
+| format | [PASS: COMPLETE](modes-c-evidence/postfix/readback-format-80x24/screens.txt) | [PASS: COMPLETE](modes-c-evidence/postfix/readback-format-120x36/screens.txt) | PASS execution; FAIL shared UX | R1–R4 | H1–H5, H11–H12 |
+| cancel | [PASS: STOPPED](modes-c-evidence/postfix/readback-cancel-80x24/screens.txt) | [PASS: STOPPED](modes-c-evidence/postfix/readback-cancel-120x36/screens.txt) | PASS execution; FAIL shared UX | R1–R4 | H1–H5, H11–H12 |
 
-Human-pause F1 and open-item completion: [80×24](modes-c-evidence/pauses/readback-happy-80x24/screens.txt), [120×36](modes-c-evidence/pauses/readback-happy-120x36/screens.txt).
+Human-pause F1 and open-item completion: [80×24](modes-c-evidence/postfix-open/readback-happy-80x24/screens.txt), [120×36](modes-c-evidence/postfix-open/readback-happy-120x36/screens.txt).
 
 Enter-on-Wait + cancellation: [80×24](modes-c-evidence/wait/readback-cancel-80x24/screens.txt), [120×36](modes-c-evidence/wait/readback-cancel-120x36/screens.txt). Execution passes after dismissing H3.
 
 ## tune
 
-U1: the report uses readable reason text without backtick-wrapped wire tokens. U2: help explains literal prompt, standalone `--`, task, variants and held-out verification. The wrong-input run preserves the typed prompt, supplies the missing task and completes. The fixture improves held-out scores from 0.50 to 1.00; this is synthetic fixture evidence, not a measured model improvement.
+U1: the report uses readable reason text without backtick-wrapped wire tokens. Engine-generated failure lines also explain the reason without wire tokens or double punctuation, and retain the explicit unverified-champion caveat. U2: help explains literal prompt, standalone `--`, task, variants and held-out verification. The wrong-input run preserves the typed prompt, supplies the missing task and completes. The fixture improves held-out scores from 0.50 to 1.00; this is synthetic fixture evidence, not a measured model improvement.
 
 Handed off: H1–H5, H8, H10.
 
 | Journey | 80×24 | 120×36 | Contract result | Mode-local fixes | Shared handoffs |
 |---|---|---|---|---|---|
-| happy | [PASS: COMPLETE](modes-c-evidence/final/tune-happy-80x24/screens.txt) | [PASS: COMPLETE](modes-c-evidence/final/tune-happy-120x36/screens.txt) | PASS execution; FAIL shared UX | U1, U2 | H1–H5, H8, H10 |
-| rate | [PASS: COMPLETE](modes-c-evidence/final/tune-rate-80x24/screens.txt) | [PASS: COMPLETE](modes-c-evidence/final/tune-rate-120x36/screens.txt) | PASS execution; FAIL shared UX | U1, U2 | H1–H5, H8, H10 |
-| format | [PASS: COMPLETE](modes-c-evidence/final/tune-format-80x24/screens.txt) | [PASS: COMPLETE](modes-c-evidence/final/tune-format-120x36/screens.txt) | PASS execution; FAIL shared UX | U1, U2 | H1–H5, H8, H10 |
-| cancel | [PASS: STOPPED](modes-c-evidence/final/tune-cancel-80x24/screens.txt) | [PASS: STOPPED](modes-c-evidence/final/tune-cancel-120x36/screens.txt) | PASS execution; FAIL shared UX | U1, U2 | H1–H5, H8, H10 |
+| happy | [PASS: COMPLETE](modes-c-evidence/postfix/tune-happy-80x24/screens.txt) | [PASS: COMPLETE](modes-c-evidence/postfix/tune-happy-120x36/screens.txt) | PASS execution; FAIL shared UX | U1, U2 | H1–H5, H8, H10 |
+| rate | [PASS: COMPLETE](modes-c-evidence/postfix/tune-rate-80x24/screens.txt) | [PASS: COMPLETE](modes-c-evidence/postfix/tune-rate-120x36/screens.txt) | PASS execution; FAIL shared UX | U1, U2 | H1–H5, H8, H10 |
+| format | [PASS: COMPLETE](modes-c-evidence/postfix/tune-format-80x24/screens.txt) | [PASS: COMPLETE](modes-c-evidence/postfix/tune-format-120x36/screens.txt) | PASS execution; FAIL shared UX | U1, U2 | H1–H5, H8, H10 |
+| cancel | [PASS: STOPPED](modes-c-evidence/postfix/tune-cancel-80x24/screens.txt) | [PASS: STOPPED](modes-c-evidence/postfix/tune-cancel-120x36/screens.txt) | PASS execution; FAIL shared UX | U1, U2 | H1–H5, H8, H10 |
 | wrong | [PASS: COMPLETE](modes-c-evidence/wrong/tune-wrong-80x24/screens.txt) | [PASS: COMPLETE](modes-c-evidence/wrong/tune-wrong-120x36/screens.txt) | PASS retention + corrected completion; FAIL clipped repair hint | U1, U2 | H1–H5, H8, H10 |
 
 Enter-on-Wait + cancellation: [80×24](modes-c-evidence/wait/tune-cancel-80x24/screens.txt), [120×36](modes-c-evidence/wait/tune-cancel-120x36/screens.txt). Execution passes after dismissing H3.
 
 ## Integration recheck
 
-Integration advanced during the first gate's test phase. That owned gate was interrupted (SIGINT, not a completed gate), its log retained, and `origin/integration/v0.9.0-rc1` at `011a8eb0` was merged as `bb4bb4cb`. No shared source was manually edited. The exact complete gate was restarted on that merged source; later changes are report/evidence only.
+Integration advanced during the first gate's test phase. That owned gate was interrupted (SIGINT, not a completed gate), its log retained, and `origin/integration/v0.9.0-rc1` at `011a8eb0` was merged as `bb4bb4cb`. No shared source was manually edited. The gate was restarted on that merged source. It caught a Readback save-compatibility regression from the title move: the shared parser expected the open-item preamble before the audit heading. That run was stopped, the mode-local audit adapter was corrected, and the original golden assertion was retained. The final complete gate runs after that correction and the Tune failure-line correction.
 
 The rebuilt merged binary passed another 30 journeys at both sizes: all twelve healthy paths (including F1 at Debug/Readback pauses), six wrong-input paths and twelve Enter-on-Wait/cancel/resume paths. Each retains exactly one inactive contest of the requested mode, a saved export, title-first result documents where available and no stream calls on fresh resume. The merged Wait runs use the driver's recorded Esc recovery, with no external key dispatch. Total recorded acceptance/recheck journeys: **100/100 execution PASS**. Shared UI acceptance remains FAIL; the clipped wrong-input notice, raw diff label, provenance reader, defaults and human-review help defects are still present after the merge.
 
@@ -151,16 +151,27 @@ The rebuilt merged binary passed another 30 journeys at both sizes: all twelve h
 | readback | PASS: [80x24](modes-c-evidence/merged-happy/readback-happy-80x24/screens.txt) / [120x36](modes-c-evidence/merged-happy/readback-happy-120x36/screens.txt) | PASS after H3: [80x24](modes-c-evidence/merged-wait/readback-cancel-80x24/screens.txt) / [120x36](modes-c-evidence/merged-wait/readback-cancel-120x36/screens.txt) | Not a structured-input refusal case |
 | tune | PASS: [80x24](modes-c-evidence/merged-happy/tune-happy-80x24/screens.txt) / [120x36](modes-c-evidence/merged-happy/tune-happy-120x36/screens.txt) | PASS after H3: [80x24](modes-c-evidence/merged-wait/tune-cancel-80x24/screens.txt) / [120x36](modes-c-evidence/merged-wait/tune-cancel-120x36/screens.txt) | [80x24](modes-c-evidence/merged-wrong/tune-wrong-80x24/screens.txt) / [120x36](modes-c-evidence/merged-wrong/tune-wrong-120x36/screens.txt) |
 
-The source pins and binary/provider/driver hashes are recorded in each merged suite’s manifest. The original 70-journey tables retain their original pins and captures.
+Across all 100 acceptance/recheck journeys there are 64 complete and 36 stopped contests, 82 full/partial reader results, 264 written documents, 7,172 numbered captures and 10,328 changed PTY frames. All contests are inactive after resume.
+
+The source pins and binary/provider/driver hashes are recorded in each merged suite’s manifest. The original 70-journey evidence retains its original pins and captures. The Readback/Tune tables above point to the final overrides described below.
+
+## Final mode corrections and rechecks
+
+The Readback audit compatibility correction and Tune failure-line fix are pinned at `77172000`. Both complete eight-case matrices were rerun (two geometries × healthy / one-member rate limit / one-member bad format / cancellation), plus two Readback open-item/help/save/resume journeys. All **18/18 final mode rechecks passed**. The Readback and Tune primary tables above link these latest captures; other modes’ code did not change. The final open-item document is compact, starts with its title and explicitly retains three unanswered questions.
+
+One 80-column Readback cancellation attempt stopped at the harness’s exit assertion, which sampled `pane_dead_status` immediately after quit telemetry without waiting for process termination. That failed observation is retained in [exit-observation-before](modes-c-evidence/exit-observation-before/readback-cancel-80x24/screens.txt), not counted as acceptance. The driver now waits for the actual dead pane before requiring exit status zero; a regression test proves quit telemetry alone is insufficient. The exact journey passed when rerun, including a recorded exit status `0` and fresh resume. [Override metadata](modes-c-evidence/postfix/overrides.json) identifies that driver-only retry; all other final captures retain their original driver pin. No application test or exit-code assertion was relaxed.
+
+Final accepted journeys/rechecks across the pinned suites: **118/118 execution PASS**, with 78 complete and 40 stopped contests, 98 full/partial readers, 314 written documents, 8,631 numbered captures and 12,519 changed PTY frames. The accepted frame scans contain no raw JSON objects. Earlier diagnostic runs, the failed exit observation and the two interrupted gates are excluded from that acceptance count and retained separately.
 
 ## Fix tests and validation
 
 - Report reasons: existing Debug/Trace/Readback/Tune export tests gained explicit readable-text and no-wire-token assertions. Three new live-view tests cover settled reasons. Audit evidence and winning prompt bytes remain asserted.
-- Readback title: `open_items_follow_the_document_title` checks both human and detailed reports begin with the title while retaining the open question and specification.
+- Readback title: `open_items_follow_the_document_title` checks both human and detailed reports begin with the title while retaining the open question and specification, and separately checks the compatible audit preamble. The unchanged CLI `golden_readback` contract passes after the audit adapter correction.
 - Probe: both existing viewport snapshots now require numbered explanation/check names rather than UUIDs; their full evidence remains visible. Added assertions require explanation text and reject raw cell UUIDs. Duplicate “Read indicator” checks have distinct numbered labels in both snapshots. All six Probe tests pass.
 - Help: `structured_mode_help_explains_material_and_next_steps` checks the separator, Debug observations, Readback choices/custom meanings, physical-test caveat and Crosscheck example. Passed.
 - Offline Readback: `rewrites_preserve_each_selected_meaning` checks retention, backup and retry meanings plus a custom human reading. Passed through the CLI example test target.
-- Focused exports: 8 passed. Debug/Readback/Trace views: 12 passed. Review-kit Python utilities and replay tests: 12 passed. No existing assertion was removed or relaxed; the two Probe snapshots record the intentional presentation change.
+- Tune failure lines: `failure_explains_the_stop_without_claiming_verified_scores` checks judge failure, unavailable holdout and insufficient cases, without changing success results or stored reason identities. Passed.
+- Focused exports: 8 passed. Debug/Readback/Trace views: 12 passed. Review-kit Python utilities, replay and exit-observation tests: 13 passed. The final Tune workflow suite passed all 13 tests. No existing assertion was removed or relaxed; the two Probe snapshots record the intentional presentation change.
 
 ## Reproduce
 
