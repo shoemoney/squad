@@ -422,3 +422,7 @@ Source b9b17b5b merged75d50f28 cleanly. Its worker gate at9b0b2ad6 passed3121 te
 ## Round-eight layout integration
 
 Source b15d6e3c merged aa11e3ce. Parent checks pass227 TUI cases and52 physical PTY cases, including free and paid Enter-only chaos chains; four existing manual benchmarks remain ignored. Strict CLI/TUI all-target Clippy passes. Full error wrapping retains the local scrollable details action, and folded result actions reveal restored focus after returning from details or a cost dialog. Recovery retains both dispatch reset and shorter-plan confirmation, full selected descriptions and reserved forecast prices. No assertion or deadline was relaxed. Native capture receipts remain worker evidence; final aggregate gate/CI and complete design score remain outstanding.
+
+## Engine hardening integration
+
+Source3369aa7a merged25bb7f3a. All479 parent focused cases pass, including304 protocol hostile-input checks, checked ledger/store cases, malformed replay and Rank/Nancy workflows,86 help contracts, three single-seat fail-over cases and the paid Enter-only chaos chain. Formatting and strict workspace all-target Clippy pass. The audit matches740 source sites and690 contracts. Paid frozen input bounds and fixed Tune/peer-voter identities remain intact; conflicting Nancy text retains the integration's material/budget explanation with typed failures. An initial empty test filter is explicitly excluded from counts. This lane is hardening, with486 audit candidates still unclassified; exhaustive no-panic certification is not claimed.
