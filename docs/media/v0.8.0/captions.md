@@ -2,7 +2,7 @@
 
 Each caption identifies its recording round. Round-three clips use integration 6b9cbadf with loopback offline fixtures, permanent fixture/version captions and labelled camera moves; see round-3 evidence. Remaining Round-two entries retain their earlier footage until replaced. All model aliases, answers, votes, prices and failures are synthetic. No live or paid model calls or real credentials.
 
-- **guided-start:** Round 2. Squad v0.8.0, offline fixture, 2026-12-02. Build a plan → Tournament → crash-safe job queue question → numbered participants. Ends with the free roster running the contest and substantive queue entries visible. No cuts.
+- **guided-start:** Round 3. Squad v0.8.0, offline fixture, 2026-12-02, integration 6b9cbadf. Build a plan → pasted crash-safe queue question → three numbered participants → completed judged result. Participant and answer close-ups are labelled zoom. A labelled TIME CUT 6.4 s removes model waiting; no playback acceleration.
 
 - **hero:** Round 3. Squad v0.8.0, offline fixture, 2026-12-02, integration 6b9cbadf. Start-menu peer tournament: six-line queue plans, blind 9/8/6 votes, lowest-score elimination, champion plan and highlighted Blow it up. Labelled camera moves enlarge the plan and champion; no wait cuts. The abbreviated cache path remains in the reader header.
 

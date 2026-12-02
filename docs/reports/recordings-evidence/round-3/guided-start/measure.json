@@ -1,0 +1,58 @@
+{
+  "clip": "guided-start",
+  "source_commit": "36f43ff3741d72c5b0434f709d9e5e786ee38fe0",
+  "version": "0.8.0",
+  "fixture": true,
+  "recorded": "2026-12-02",
+  "gif": {
+    "bytes": 3601337,
+    "width": 1320,
+    "height": 904,
+    "frame_count": 139,
+    "duration": 14.0,
+    "encoding": {
+      "optimizer": "gifsicle -O3",
+      "lossy": 60,
+      "colors": 128,
+      "sample_fps": 10
+    },
+    "fps": 9.928571428571429
+  },
+  "mp4": {
+    "bytes": 1618607,
+    "width": 1320,
+    "height": 904,
+    "duration": 14.0,
+    "frame_count": 140,
+    "fps": 10.0
+  },
+  "moment_derivation": {
+    "method": "Match named tape snapshots to raw frames, transform indices through declared cuts, and sample full-zoom payoff frames; see timeline.json.",
+    "moments": [
+      {
+        "name": "start",
+        "tape_line": 29,
+        "matched_frame": 0,
+        "mean_rgb_error": 0.4017857142857143,
+        "start_frame": 0,
+        "seconds": 0.0
+      },
+      {
+        "name": "participants",
+        "tape_line": 44,
+        "matched_frame": 70,
+        "mean_rgb_error": 0.8145743145743146,
+        "start_frame": 70,
+        "seconds": 7.0
+      },
+      {
+        "name": "first-result",
+        "tape_line": 54,
+        "matched_frame": 103,
+        "mean_rgb_error": 0.386002886002886,
+        "start_frame": 103,
+        "seconds": 10.3
+      }
+    ]
+  }
+}
