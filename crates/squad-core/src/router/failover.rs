@@ -178,6 +178,17 @@ pub(crate) fn try_next(
                 &material,
             )?;
         }
+        if work.kind.new_mode_kind() == Some(ContestKind::Decide) {
+            let contest = work.contest_id.ok_or(StoreError::Unavailable)?;
+            let material: serde_json::Value =
+                squad_store::decide::get(tx, contest, &format!("input:{}", work.work_id))?;
+            squad_store::decide::put(
+                tx,
+                contest,
+                &format!("input:{}", replacement.work_id),
+                &material,
+            )?;
+        }
         if let Some(contest) = work.contest_id {
             // Legacy executors keep their scoped input outside history. A new
             // work identity must inherit those exact per-work capabilities too.
@@ -245,6 +256,9 @@ pub(crate) fn try_next(
         }
         squad_store::work::insert(tx, &replacement, &replacement_binding, None)?;
         tx.execute("INSERT INTO census_work_inputs(work_id,values_json) SELECT ?,values_json FROM census_work_inputs WHERE work_id=?",params![replacement.work_id.to_string(),work.work_id.to_string()])?;
+        for table in ["forge_inputs", "forecast_work_inputs", "negotiate_inputs"] {
+            tx.execute(&format!("INSERT INTO {table}(work_id,input_json) SELECT ?,input_json FROM {table} WHERE work_id=?"), params![replacement.work_id.to_string(), work.work_id.to_string()])?;
+        }
         if let Some(step) = work.step_id {
             tx.execute("UPDATE contest_assignments SET work_id=? WHERE step_id=? AND target=? AND outcome='pending'", params![replacement.work_id.to_string(),step.to_string(),work.target.to_string()])?;
         }

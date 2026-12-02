@@ -1362,6 +1362,20 @@ fn suggested_path_follows_findings_then_patch_nancy_and_build_spec() {
             result.findings = Some("A missing bound".into());
         }
         saved_followups::attach(&mut app, &mut result);
+        if remaining {
+            result
+                .chain
+                .as_mut()
+                .unwrap()
+                .findings
+                .push(squad_tui::plan_chain::ChainFinding {
+                    id: "F1".into(),
+                    source: PathBuf::from("saved-findings.md"),
+                    detail: "A missing bound".into(),
+                    fixed: false,
+                    handling: String::new(),
+                });
+        }
         app.now_what.result = Some(result);
         app.rebuild_now_what();
         let menu = app.now_what.menu.as_ref().unwrap();

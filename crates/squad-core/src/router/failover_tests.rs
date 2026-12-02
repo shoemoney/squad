@@ -61,12 +61,18 @@ fn every_isolated_single_seat_preserves_material_and_replaces_each_failure_class
                     tx.execute("INSERT INTO contest_private_maps VALUES (?,?,'{\"material\":\"EXACT_ADMITTED_PLAN_AND_FINDINGS\"}')",params![contest.to_string(),format!("{prefix}{}",work.work_id)])?;
                 }
                 tx.execute("INSERT INTO census_work_inputs VALUES (?,'{\"material\":\"EXACT_ADMITTED_PLAN_AND_FINDINGS\"}')",[work.work_id.to_string()])?;
+                for table in ["forge_inputs","forecast_work_inputs","negotiate_inputs"] {
+                    tx.execute(&format!("INSERT INTO {table} VALUES (?,'{{\"material\":\"EXACT_ADMITTED_PLAN_AND_FINDINGS\"}}')"),[work.work_id.to_string()])?;
+                }
                 if kind.new_mode_kind()==Some(ContestKind::Tune) {
                     tx.execute("INSERT INTO tune_runs VALUES (?,?)",params![contest.to_string(),serde_json::json!({"jobs":[{"workId":work.work_id}]}).to_string()])?;
                 }
                 if kind.census_composition().is_some() {
                     let state=CensusState{contest_id:contest,state_version:1,status:CensusStatus::Merging,pass:1,plan_version:1,step_id:Some(step),artifact_event_ids:vec![],unfinished_work_ids:vec![work.work_id],terminal_reason:None};
                     tx.execute("UPDATE contests SET kind='census',state_json=? WHERE contest_id=?",params![serde_json::to_string(&state)?,contest.to_string()])?;
+                }
+                if kind.new_mode_kind()==Some(ContestKind::Decide) {
+                    squad_store::decide::put(&tx,contest,&format!("input:{}",work.work_id),&serde_json::json!({"data":"EXACT_ADMITTED_PLAN_AND_FINDINGS"}))?;
                 }
                 let mut failure = super::super::error(code,"fixture exhausted repair or cut-off");
                 failure.work_id=Some(work.work_id);
@@ -87,6 +93,10 @@ fn every_isolated_single_seat_preserves_material_and_replaces_each_failure_class
                     assert!(material.contains("EXACT_ADMITTED_PLAN_AND_FINDINGS"));
                 }
                 assert!(squad_store::census::input(&tx,next)?["material"].contains("EXACT_ADMITTED_PLAN_AND_FINDINGS"));
+                for table in ["forge_inputs","forecast_work_inputs","negotiate_inputs"] {
+                    let material:String=tx.query_row(&format!("SELECT input_json FROM {table} WHERE work_id=?"),[next.to_string()],|r|r.get(0))?;
+                    assert!(material.contains("EXACT_ADMITTED_PLAN_AND_FINDINGS"));
+                }
                 if kind.new_mode_kind()==Some(ContestKind::Tune) {
                     let raw:String=tx.query_row("SELECT run_json FROM tune_runs WHERE contest_id=?",[contest.to_string()],|r|r.get(0))?;
                     let run:serde_json::Value=serde_json::from_str(&raw)?;
@@ -94,6 +104,10 @@ fn every_isolated_single_seat_preserves_material_and_replaces_each_failure_class
                 }
                 if kind.census_composition().is_some() {
                     assert_eq!(squad_store::census::state(&tx,contest)?.unfinished_work_ids,vec![next]);
+                }
+                if kind.new_mode_kind()==Some(ContestKind::Decide) {
+                    let input:serde_json::Value=squad_store::decide::get(&tx,contest,&format!("input:{next}"))?;
+                    assert_eq!(input["data"],"EXACT_ADMITTED_PLAN_AND_FINDINGS");
                 }
                 // Exhaustion is bounded by models tried, even when the failure
                 // was a cut-off/format error and a fresh work ID was allocated.

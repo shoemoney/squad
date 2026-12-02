@@ -93,80 +93,99 @@ fn every_fixture_failure_menu_enter_admits_or_changes_state_never_repeats_the_re
     let mut failures = 0;
     let mut summaries = 0;
     let mut disabled_minimums = 0;
-    for context in [128_000, 256_000, 512_000, 1_000_000] {
-        for members in [2, 3, 4] {
-            for budget in [0, 200_000_000] {
-                for large in [false, true] {
-                    let (mut router, source, _root) = fixture(context, members, budget, large);
-                    let result = router
-                        .process(
-                            Request::FollowupQuote {
-                                request_id: EventId::new(),
-                                source: source.clone(),
-                            },
-                            None,
-                        )
-                        .unwrap()
-                        .result;
-                    let RequestResult::Rejected { error, .. } = result else {
-                        continue;
-                    };
-                    failures += 1;
-                    let recovery = error.recovery.expect("every followup refusal has a menu");
-                    assert_eq!(recovery.options.iter().filter(|o| o.selected).count(), 1);
-                    let selected = recovery
-                        .options
-                        .iter()
-                        .enumerate()
-                        .find(|(_, o)| o.selected)
-                        .unwrap();
-                    assert!(
-                        recovery.details["disabled"]
-                            .get(selected.0.to_string())
-                            .is_none()
-                    );
-                    if members == 3 && error.code == ErrorCode::CONTEXT_TOO_LARGE {
+    for mode in [
+        FollowupMode::Prd,
+        FollowupMode::NegativeNancy,
+        FollowupMode::Forge,
+        FollowupMode::BlowItUp,
+    ] {
+        for context in [128_000, 256_000, 512_000, 1_000_000] {
+            for members in [2, 3, 4] {
+                for budget in [0, 200_000_000] {
+                    for large in [false, true] {
+                        let (mut router, mut source, _root) =
+                            fixture(context, members, budget, large);
+                        source.mode = mode;
+                        let result = router
+                            .process(
+                                Request::FollowupStart {
+                                    request_id: EventId::new(),
+                                    source: source.clone(),
+                                },
+                                None,
+                            )
+                            .unwrap()
+                            .result;
+                        let RequestResult::Rejected { error, .. } = result else {
+                            continue;
+                        };
+                        failures += 1;
+                        let recovery = error.recovery.expect("every followup refusal has a menu");
+                        assert_eq!(recovery.options.iter().filter(|o| o.selected).count(), 1);
+                        let selected = recovery
+                            .options
+                            .iter()
+                            .enumerate()
+                            .find(|(_, o)| o.selected)
+                            .unwrap();
                         assert!(
-                            recovery.details["disabled"].get("0").is_some(),
-                            "two seats cannot meet PRD's minimum"
+                            recovery.details["disabled"]
+                                .get(selected.0.to_string())
+                                .is_none()
                         );
-                        disabled_minimums += 1;
-                    }
-                    match selected.1.action {
-                        RecoveryAction::Submit => {
-                            let candidate: SavedFollowup =
-                                serde_json::from_str(selected.1.draft.as_ref().unwrap()).unwrap();
-                            assert_ne!(candidate, source, "Enter must change material or roster");
-                            summaries += usize::from(candidate.summary);
-                            let quote = router
-                                .process(
-                                    Request::FollowupQuote {
-                                        request_id: EventId::new(),
-                                        source: candidate,
-                                    },
-                                    None,
-                                )
-                                .unwrap()
-                                .result;
-                            let RequestResult::Internal(InternalResult::FollowupQuote { estimate }) =
-                                quote
-                            else {
-                                panic!("Enter returned another refusal: {quote:?}")
-                            };
-                            assert!(estimate.reserved_usd <= estimate.remaining_usd);
+                        if mode == FollowupMode::Prd
+                            && members == 3
+                            && error.code == ErrorCode::CONTEXT_TOO_LARGE
+                        {
+                            assert!(
+                                recovery.details["disabled"].get("0").is_some(),
+                                "two seats cannot meet PRD's minimum"
+                            );
+                            disabled_minimums += 1;
                         }
-                        RecoveryAction::Cancel | RecoveryAction::Models | RecoveryAction::Edit => {}
-                        other => panic!("unapproved default {other:?}"),
+                        match selected.1.action {
+                            RecoveryAction::Submit => {
+                                let candidate: SavedFollowup =
+                                    serde_json::from_str(selected.1.draft.as_ref().unwrap())
+                                        .unwrap();
+                                assert_ne!(
+                                    candidate, source,
+                                    "Enter must change material or roster"
+                                );
+                                summaries += usize::from(candidate.summary);
+                                let quote = router
+                                    .process(
+                                        Request::FollowupQuote {
+                                            request_id: EventId::new(),
+                                            source: candidate,
+                                        },
+                                        None,
+                                    )
+                                    .unwrap()
+                                    .result;
+                                let RequestResult::Internal(InternalResult::FollowupQuote {
+                                    estimate,
+                                }) = quote
+                                else {
+                                    panic!("Enter returned another refusal: {quote:?}")
+                                };
+                                assert!(estimate.reserved_usd <= estimate.remaining_usd);
+                            }
+                            RecoveryAction::Cancel
+                            | RecoveryAction::Models
+                            | RecoveryAction::Edit => {}
+                            other => panic!("unapproved default {other:?}"),
+                        }
                     }
                 }
             }
         }
     }
     eprintln!(
-        "property coverage: 48 fixture configurations; {failures} refusals, {summaries} working summary defaults, {disabled_minimums} disabled minimum violations"
+        "property coverage: 192 fixture configurations; {failures} refusals, {summaries} working summary defaults, {disabled_minimums} disabled minimum violations"
     );
     assert!(
-        failures > 30 && summaries > 0 && disabled_minimums > 0,
+        failures > 100 && summaries > 0 && disabled_minimums > 0,
         "coverage: {failures} failures, {summaries} summaries, {disabled_minimums} minimums"
     );
 }

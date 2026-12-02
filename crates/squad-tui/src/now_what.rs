@@ -902,6 +902,7 @@ impl App {
         let Some(result) = self.now_what.result.as_ref() else {
             return;
         };
+        let saving = self.now_what.saving || self.now_what.retry_save_requested;
         let good = matches!(
             result.status,
             LifecycleStatus::Complete
@@ -911,7 +912,7 @@ impl App {
         let deterministic = (!good)
             .then(|| self.deterministic_result_recovery(result))
             .flatten();
-        let save_failed = !self.now_what.saving
+        let save_failed = !saving
             && result.error.is_some()
             && (self
                 .now_what
@@ -982,7 +983,7 @@ impl App {
                 ),
             }
         };
-        let save_line = if self.now_what.saving {
+        let save_line = if saving {
             "Saving result".into()
         } else if let Some(saved) = &result.saved {
             format!(
@@ -1329,7 +1330,7 @@ impl App {
         }
         menu.selected = selected;
         for (index, option) in menu.options.iter().enumerate() {
-            if self.now_what.saving && option.action != Action::Leave {
+            if saving && option.action != Action::Leave {
                 menu.unavailable.insert(
                     index,
                     "Saving result… wait for the saved files, or leave while saving continues."

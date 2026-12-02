@@ -141,7 +141,7 @@ impl Fixture {
                             request_id: EventId::new(),
                             contest_id: pending.contest_id,
                             expected_state_version: pending.state_version,
-                            text: None,
+                            text: if self.db.query_row("SELECT EXISTS(SELECT 1 FROM contests WHERE kind='debug' AND active=1)",[],|r|r.get::<_,bool>(0)).unwrap() {Some("O1 resolver returned no address".into())} else {None},
                         })
                         .await;
                     assert!(
@@ -460,51 +460,97 @@ async fn length_cut_patch_asks_for_shorter_then_switches_member() {
     format_failover_chain("patch-length").await;
 }
 
-#[tokio::test]
-async fn legacy_and_tune_singletons_execute_replacements_with_their_frozen_inputs() {
-    for (mode, command) in [
-        (
-            "census",
-            "$CENSUS_PASSES=1 @all $census Build a database service",
-        ),
-        (
-            "crosscheck",
-            "@all $crosscheck Maintain service.\n--\nKeep the service available; no extra staff.",
-        ),
-        (
-            "grill",
-            "$GRILL_ROUNDS=1 @all $grill Build a database service",
-        ),
-        (
-            "debate",
-            "@member0 @member1 $debate Compare offline designs @judge",
-        ),
-        (
-            "probe",
-            "@all $probe Intermittent noise, fan ruled out, inspect indicator only",
-        ),
-        ("survey", "@all $survey Why test software?"),
-        (
-            "tune",
-            "$TUNE_GENERATIONS=1 @all $tune Answer clearly\n--\nprovide helpful concise answers",
-        ),
-    ] {
-        eprintln!("faulted singleton smoke: {mode}");
-        let f = Fixture::open("singleton-429").await;
-        f.command(command).await;
-        f.finished(
-            mode,
-            if mode == "debate" {
-                "COMPLETED"
-            } else {
-                "COMPLETE"
-            },
-        )
-        .await;
-        let replacements:i64=f.db.query_row("SELECT COUNT(*) FROM work WHERE status='failed' AND json_extract(scheduling_meta,'$.replacedBy') IS NOT NULL",[],|r|r.get(0)).unwrap();
-        assert!(replacements > 0, "{mode} must use a replacement");
-        let completed:i64=f.db.query_row("SELECT COUNT(*) FROM work WHERE status='completed' AND json_extract(scheduling_meta,'$.failedModels') IS NOT NULL",[],|r|r.get(0)).unwrap();
-        assert!(completed > 0, "{mode} must accept replacement output");
-        f.room.shutdown().await.unwrap();
-    }
+async fn singleton_smoke(mode: &str, command: &str) {
+    eprintln!("faulted singleton smoke: {mode}");
+    let f = Fixture::open("singleton-429").await;
+    f.command(command).await;
+    f.finished(
+        mode,
+        if mode == "debate" {
+            "COMPLETED"
+        } else {
+            "COMPLETE"
+        },
+    )
+    .await;
+    let replacements:i64=f.db.query_row("SELECT COUNT(*) FROM work WHERE status='failed' AND json_extract(scheduling_meta,'$.replacedBy') IS NOT NULL",[],|r|r.get(0)).unwrap();
+    assert!(replacements > 0, "{mode} must use a replacement");
+    let completed:i64=f.db.query_row("SELECT COUNT(*) FROM work WHERE status='completed' AND json_extract(scheduling_meta,'$.failedModels') IS NOT NULL",[],|r|r.get(0)).unwrap();
+    assert!(completed > 0, "{mode} must accept replacement output");
+    f.room.shutdown().await.unwrap();
 }
+macro_rules! singleton_smoke_test {
+    ($name:ident, $mode:literal, $command:literal) => {
+        #[tokio::test]
+        async fn $name() {
+            singleton_smoke($mode, $command).await;
+        }
+    };
+}
+singleton_smoke_test!(
+    singleton_census,
+    "census",
+    "$CENSUS_PASSES=1 @all $census Build a database service"
+);
+singleton_smoke_test!(
+    singleton_crosscheck,
+    "crosscheck",
+    "@all $crosscheck Maintain service.\n--\nKeep the service available; no extra staff."
+);
+singleton_smoke_test!(
+    singleton_grill,
+    "grill",
+    "$GRILL_ROUNDS=1 @all $grill Build a database service"
+);
+singleton_smoke_test!(
+    singleton_debate,
+    "debate",
+    "@member0 @member1 $debate Compare offline designs @judge"
+);
+singleton_smoke_test!(
+    singleton_probe,
+    "probe",
+    "@all $probe Intermittent noise, fan ruled out, inspect indicator only"
+);
+singleton_smoke_test!(
+    singleton_forge,
+    "forge",
+    "@all $forge Write a concise announcement -- Keep it direct"
+);
+singleton_smoke_test!(
+    singleton_forecast,
+    "forecast",
+    "@all $forecast Will the project launch by 2027-12-31?"
+);
+singleton_smoke_test!(singleton_decide, "decide", "@all $decide Choose a database");
+singleton_smoke_test!(
+    singleton_negotiate,
+    "negotiate",
+    "$NEGOTIATE_ROUNDS=1 @all $negotiate Reliable delivery -- Supplier needs cash"
+);
+singleton_smoke_test!(
+    singleton_readback,
+    "readback",
+    "@all $readback The service retains records. The operator deletes backups. The client retries requests."
+);
+singleton_smoke_test!(singleton_debug, "debug", "@all $debug DNS resolution fails");
+singleton_smoke_test!(
+    singleton_trace,
+    "trace",
+    "@all $trace Retention\n--\nRecords are retained for thirty days."
+);
+singleton_smoke_test!(
+    singleton_rank,
+    "rank",
+    "@all $rank User impact\n--\nRepair data loss\nImprove search\nRefresh icons"
+);
+singleton_smoke_test!(
+    singleton_survey,
+    "survey",
+    "@all $survey Why test software?"
+);
+singleton_smoke_test!(
+    singleton_tune,
+    "tune",
+    "$TUNE_GENERATIONS=1 @all $tune Answer clearly\n--\nprovide helpful concise answers"
+);
