@@ -71,3 +71,5 @@ Polish-D merged without conflicts at `2a81bafc`, pinning its updated head `56bc8
 
 
 New steering adds chain-A and chain-B after run-08 failed to reach a saved PRD on either real-model tier. Both must be merged before the final gate. The 09:29 UTC cutoff now applies only to event-loop. Ready branches are merged as they land with focused checks and a push. While waiting, the RC binaries were retained outside Cargo output and `cargo clean` removed 19,090 files / 274.7 GiB with exit 0. Dev2 has no build running. The eventual final capture binaries will be rebuilt from the final union.
+
+The README layout branch merged at `c67b39db` (head `6b8118d1`). Its one conflict moved the guided/start-free sections; the reviewed layout is retained and all 13 newer semantic edits are reapplied, including readiness, upgrade and cause-repair details. Static release-claim checks passed. The capture helper now checks the current one-row expert key strip and records the labelled `? more` list. Its predicate accepts all six current expert golden screens; the final native walk remains pending.
