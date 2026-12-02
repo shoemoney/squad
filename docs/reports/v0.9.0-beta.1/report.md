@@ -134,3 +134,15 @@ and await the complete design review. Save evidence, update the wiki and remove
 `/data/cache/targets/rc09` only after all validation is finished.
 
 unverified
+
+## Checkpoint gate repair
+
+The complete post-review sweep on `c82c3b4a` passed formatting and strict Clippy
+but finished with 3,036 raw passes, one failure and 16 ignored across 401 harness
+summaries. The sole failure was the command-palette snapshot: the added
+`quit-confirm` topic increases the inventory from 174 to 175. The full snapshot
+diff was inspected; only that visible count was updated. The affected palette
+target then passed all 22 tests. No assertion or test was removed. Initial
+evidence is retained in `validation/checkpoint-initial-gate.*`; a fresh exact
+checkpoint gate and CI still follow. Mocked setup, tap updater and ShellCheck
+checks each exited zero on the checkpoint.
