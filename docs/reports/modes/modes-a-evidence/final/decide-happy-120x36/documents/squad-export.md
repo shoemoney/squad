@@ -1,5 +1,5 @@
 <!-- Squad /export · complete transcript and evidence. For the shareable result, run /save. -->
-# Decide 01a23810-eb1d-7664-a95b-a196f2f7f0f7
+# Decide 01a2382c-5182-73cf-82be-f7773d91bae7
 
 Status: complete (complete)
 
@@ -75,7 +75,7 @@ Skipped members
 }
 ```
 
-### decide.criteria · perplexity
+### decide.criteria · member0
 
 ```json
 {
@@ -117,7 +117,7 @@ Skipped members
 }
 ```
 
-### decide.criteria · member0
+### decide.criteria · perplexity
 
 ```json
 {
@@ -154,7 +154,7 @@ Skipped members
         },
         {
           "localId": "a",
-          "memberLabel": "Member3"
+          "memberLabel": "Member2"
         },
         {
           "localId": "a",
@@ -162,7 +162,7 @@ Skipped members
         },
         {
           "localId": "a",
-          "memberLabel": "Member2"
+          "memberLabel": "Member3"
         }
       ]
     },
@@ -177,7 +177,7 @@ Skipped members
         },
         {
           "localId": "b",
-          "memberLabel": "Member3"
+          "memberLabel": "Member2"
         },
         {
           "localId": "b",
@@ -185,7 +185,7 @@ Skipped members
         },
         {
           "localId": "b",
-          "memberLabel": "Member2"
+          "memberLabel": "Member3"
         }
       ]
     }
@@ -211,7 +211,7 @@ Skipped members
           },
           {
             "localId": "a",
-            "memberLabel": "Member3"
+            "memberLabel": "Member2"
           },
           {
             "localId": "a",
@@ -219,7 +219,7 @@ Skipped members
           },
           {
             "localId": "a",
-            "memberLabel": "Member2"
+            "memberLabel": "Member3"
           }
         ]
       },
@@ -239,7 +239,7 @@ Skipped members
           },
           {
             "localId": "b",
-            "memberLabel": "Member3"
+            "memberLabel": "Member2"
           },
           {
             "localId": "b",
@@ -247,79 +247,13 @@ Skipped members
           },
           {
             "localId": "b",
-            "memberLabel": "Member2"
+            "memberLabel": "Member3"
           }
         ]
       },
       "meanWeight": 40.0,
       "support": 4,
       "weight": 0.4
-    }
-  ]
-}
-```
-
-### decide.score · member0
-
-```json
-{
-  "cells": [
-    {
-      "criterionId": "c1",
-      "evidence": "Source assumptions support this score",
-      "optionId": "o1",
-      "score": 8
-    },
-    {
-      "criterionId": "c2",
-      "evidence": "Source assumptions support this score",
-      "optionId": "o1",
-      "score": 8
-    },
-    {
-      "criterionId": "c1",
-      "evidence": "Source assumptions support this score",
-      "optionId": "o2",
-      "score": 5
-    },
-    {
-      "criterionId": "c2",
-      "evidence": "Source assumptions support this score",
-      "optionId": "o2",
-      "score": 5
-    }
-  ]
-}
-```
-
-### decide.score · member2
-
-```json
-{
-  "cells": [
-    {
-      "criterionId": "c1",
-      "evidence": "Source assumptions support this score",
-      "optionId": "o2",
-      "score": 5
-    },
-    {
-      "criterionId": "c2",
-      "evidence": "Source assumptions support this score",
-      "optionId": "o2",
-      "score": 5
-    },
-    {
-      "criterionId": "c1",
-      "evidence": "Source assumptions support this score",
-      "optionId": "o1",
-      "score": 8
-    },
-    {
-      "criterionId": "c2",
-      "evidence": "Source assumptions support this score",
-      "optionId": "o1",
-      "score": 8
     }
   ]
 }
@@ -358,7 +292,73 @@ Skipped members
 }
 ```
 
+### decide.score · member0
+
+```json
+{
+  "cells": [
+    {
+      "criterionId": "c1",
+      "evidence": "Source assumptions support this score",
+      "optionId": "o2",
+      "score": 5
+    },
+    {
+      "criterionId": "c2",
+      "evidence": "Source assumptions support this score",
+      "optionId": "o2",
+      "score": 5
+    },
+    {
+      "criterionId": "c1",
+      "evidence": "Source assumptions support this score",
+      "optionId": "o1",
+      "score": 8
+    },
+    {
+      "criterionId": "c2",
+      "evidence": "Source assumptions support this score",
+      "optionId": "o1",
+      "score": 8
+    }
+  ]
+}
+```
+
 ### decide.score · perplexity
+
+```json
+{
+  "cells": [
+    {
+      "criterionId": "c1",
+      "evidence": "Source assumptions support this score",
+      "optionId": "o1",
+      "score": 8
+    },
+    {
+      "criterionId": "c2",
+      "evidence": "Source assumptions support this score",
+      "optionId": "o1",
+      "score": 8
+    },
+    {
+      "criterionId": "c1",
+      "evidence": "Source assumptions support this score",
+      "optionId": "o2",
+      "score": 5
+    },
+    {
+      "criterionId": "c2",
+      "evidence": "Source assumptions support this score",
+      "optionId": "o2",
+      "score": 5
+    }
+  ]
+}
+```
+
+### decide.score · member2
 
 ```json
 {
@@ -575,8 +575,8 @@ Skipped members
   ],
   "proposers": {
     "Member1": "member2",
-    "Member2": "perplexity",
-    "Member3": "member1",
+    "Member2": "member1",
+    "Member3": "perplexity",
     "Member4": "member0"
   },
   "rubric": {
@@ -594,7 +594,7 @@ Skipped members
             },
             {
               "localId": "a",
-              "memberLabel": "Member3"
+              "memberLabel": "Member2"
             },
             {
               "localId": "a",
@@ -602,7 +602,7 @@ Skipped members
             },
             {
               "localId": "a",
-              "memberLabel": "Member2"
+              "memberLabel": "Member3"
             }
           ]
         },
@@ -622,7 +622,7 @@ Skipped members
             },
             {
               "localId": "b",
-              "memberLabel": "Member3"
+              "memberLabel": "Member2"
             },
             {
               "localId": "b",
@@ -630,7 +630,7 @@ Skipped members
             },
             {
               "localId": "b",
-              "memberLabel": "Member2"
+              "memberLabel": "Member3"
             }
           ]
         },

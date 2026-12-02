@@ -1,5 +1,5 @@
 <!-- Squad /export · complete transcript and evidence. For the shareable result, run /save. -->
-# Decide 01a23811-1098-749a-bf21-25603363b42b
+# Decide 01a2382c-785e-743b-bbb0-129dda0ee975
 
 Status: complete (complete)
 
@@ -77,7 +77,7 @@ Skipped members
 }
 ```
 
-### decide.criteria · member2
+### decide.criteria · member1
 
 ```json
 {
@@ -98,7 +98,7 @@ Skipped members
 }
 ```
 
-### decide.criteria · member1
+### decide.criteria · member2
 
 ```json
 {
@@ -131,15 +131,15 @@ Skipped members
       "sources": [
         {
           "localId": "a",
-          "memberLabel": "Member3"
-        },
-        {
-          "localId": "a",
           "memberLabel": "Member2"
         },
         {
           "localId": "a",
           "memberLabel": "Member1"
+        },
+        {
+          "localId": "a",
+          "memberLabel": "Member3"
         }
       ]
     },
@@ -150,15 +150,15 @@ Skipped members
       "sources": [
         {
           "localId": "b",
-          "memberLabel": "Member3"
-        },
-        {
-          "localId": "b",
           "memberLabel": "Member2"
         },
         {
           "localId": "b",
           "memberLabel": "Member1"
+        },
+        {
+          "localId": "b",
+          "memberLabel": "Member3"
         }
       ]
     }
@@ -180,15 +180,15 @@ Skipped members
         "sources": [
           {
             "localId": "a",
-            "memberLabel": "Member3"
-          },
-          {
-            "localId": "a",
             "memberLabel": "Member2"
           },
           {
             "localId": "a",
             "memberLabel": "Member1"
+          },
+          {
+            "localId": "a",
+            "memberLabel": "Member3"
           }
         ]
       },
@@ -204,15 +204,15 @@ Skipped members
         "sources": [
           {
             "localId": "b",
-            "memberLabel": "Member3"
-          },
-          {
-            "localId": "b",
             "memberLabel": "Member2"
           },
           {
             "localId": "b",
             "memberLabel": "Member1"
+          },
+          {
+            "localId": "b",
+            "memberLabel": "Member3"
           }
         ]
       },
@@ -224,7 +224,7 @@ Skipped members
 }
 ```
 
-### decide.score · member2
+### decide.score · perplexity
 
 ```json
 {
@@ -290,7 +290,7 @@ Skipped members
 }
 ```
 
-### decide.score · perplexity
+### decide.score · member2
 
 ```json
 {
@@ -298,26 +298,26 @@ Skipped members
     {
       "criterionId": "c1",
       "evidence": "Source assumptions support this score",
-      "optionId": "o2",
-      "score": 5
+      "optionId": "o1",
+      "score": 8
     },
     {
       "criterionId": "c2",
       "evidence": "Source assumptions support this score",
-      "optionId": "o2",
-      "score": 5
+      "optionId": "o1",
+      "score": 8
     },
     {
       "criterionId": "c1",
       "evidence": "Source assumptions support this score",
-      "optionId": "o1",
-      "score": 8
+      "optionId": "o2",
+      "score": 5
     },
     {
       "criterionId": "c2",
       "evidence": "Source assumptions support this score",
-      "optionId": "o1",
-      "score": 8
+      "optionId": "o2",
+      "score": 5
     }
   ]
 }
@@ -506,9 +506,9 @@ Skipped members
     }
   ],
   "proposers": {
-    "Member1": "perplexity",
-    "Member2": "member2",
-    "Member3": "member1",
+    "Member1": "member2",
+    "Member2": "member1",
+    "Member3": "perplexity",
     "Member4": "member0"
   },
   "rubric": {
@@ -522,15 +522,15 @@ Skipped members
           "sources": [
             {
               "localId": "a",
-              "memberLabel": "Member3"
-            },
-            {
-              "localId": "a",
               "memberLabel": "Member2"
             },
             {
               "localId": "a",
               "memberLabel": "Member1"
+            },
+            {
+              "localId": "a",
+              "memberLabel": "Member3"
             }
           ]
         },
@@ -546,15 +546,15 @@ Skipped members
           "sources": [
             {
               "localId": "b",
-              "memberLabel": "Member3"
-            },
-            {
-              "localId": "b",
               "memberLabel": "Member2"
             },
             {
               "localId": "b",
               "memberLabel": "Member1"
+            },
+            {
+              "localId": "b",
+              "memberLabel": "Member3"
             }
           ]
         },

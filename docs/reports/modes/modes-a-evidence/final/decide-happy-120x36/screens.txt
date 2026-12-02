@@ -77,15 +77,15 @@
 
 ===== 0003-start.txt =====
 ┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃ Checking that each model answers…  0 of 5 · 0.3s                                                                     ┃
+┃ Checking that each model answers…  0 of 5 · 0.2s                                                                     ┃
 ┃                                                                                                                      ┃
 ┃ Using the model list on this computer (9 free models); it is not fetched for a custom provider.                      ┃
 ┃                                                                                                                      ┃
-┃   [ ] member0        PAID · waiting for an answer                                                                    ┃
-┃   [ ] member1        PAID · waiting for an answer                                                                    ┃
-┃   [ ] member2        PAID · waiting for an answer                                                                    ┃
-┃   [ ] perplexity     PAID · waiting for an answer                                                                    ┃
-┃   [ ] judge          PAID · waiting for an answer                                                                    ┃
+┃   [ ] member0             · waiting for an answer                                                                    ┃
+┃   [ ] member1             · waiting for an answer                                                                    ┃
+┃   [ ] member2             · waiting for an answer                                                                    ┃
+┃   [ ] perplexity          · waiting for an answer                                                                    ┃
+┃   [ ] judge               · waiting for an answer                                                                    ┃
 ┃                                                                                                                      ┃
 ┃                                                                                                                      ┃
 ┃                                                                                                                      ┃
@@ -115,15 +115,15 @@
 
 ===== 0004-start.txt =====
 ┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃ Checking that each model answers…  5 of 5 · 0.3s                                                                     ┃
+┃ Checking that each model answers…  5 of 5 · 0.2s                                                                     ┃
 ┃                                                                                                                      ┃
 ┃ Using the model list on this computer (9 free models); it is not fetched for a custom provider.                      ┃
 ┃                                                                                                                      ┃
-┃   [ ] member0        PAID ✓ answered (26 ms)                                                                         ┃
-┃   [ ] member1        PAID ✓ answered (26 ms)                                                                         ┃
-┃   [ ] member2        PAID ✓ answered (26 ms)                                                                         ┃
-┃   [ ] perplexity     PAID ✓ answered (26 ms)                                                                         ┃
-┃   [ ] judge          PAID ✓ answered (26 ms)                                                                         ┃
+┃   [ ] member0        PAID ✓ answered (19 ms)                                                                         ┃
+┃   [ ] member1        PAID ✓ answered (13 ms)                                                                         ┃
+┃   [ ] member2        PAID ✓ answered (13 ms)                                                                         ┃
+┃   [ ] perplexity     PAID ✓ answered (13 ms)                                                                         ┃
+┃   [ ] judge          PAID ✓ answered (13 ms)                                                                         ┃
 ┃                                                                                                                      ┃
 ┃                                                                                                                      ┃
 ┃                                                                                                                      ┃
@@ -691,44 +691,6 @@ thinking                DECIDE
 member1 · 1             proposing criteria · version 4
 thinking
 member2 · 2
-thinking
-perplexity · 3
-thinking
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-member1: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
-─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
-> @all your question…
-INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
-
-===== 0020-result.txt =====
- SQUAD / Build or buy a status-page service
-$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.72 · remaining $199.27
-member0 · 0           CONTEST
-thinking                DECIDE
-member1 · 1             proposing criteria · version 4
-thinking
-member2 · 2
 ready
 perplexity · 3
 thinking
@@ -754,12 +716,12 @@ thinking
 
 
 
-member1: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+member0: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
 ─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
 > @all your question…
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
 
-===== 0021-result.txt =====
+===== 0020-result.txt =====
  SQUAD / Build or buy a status-page service
 ~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.72 · remaining $199.27 · 1 unknown
 member0 · 0           CONTEST
@@ -797,7 +759,7 @@ judge: this attempt 0:00 / 5 min · ▶ Wait · /stop cancels
 > @all your question…
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
 
-===== 0022-result.txt =====
+===== 0021-result.txt =====
  SQUAD / Build or buy a status-page service
 $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.68 · remaining $199.31
 member0 · 0           CONTEST
@@ -830,50 +792,12 @@ thinking
 
 
 
-member0: this attempt 0:00 · ▶ Wait · /stop cancels
+member1: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
 ─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
 > @all your question…
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
 
-===== 0023-result.txt =====
- SQUAD / Build or buy a status-page service
-$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.52 · remaining $199.47
-member0 · 0           CONTEST
-ready                   DECIDE
-member1 · 1             scoring · version 8
-thinking
-member2 · 2
-thinking
-perplexity · 3
-thinking
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-member2: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
-─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
-> @all your question…
-INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
-
-===== 0024-result.txt =====
+===== 0022-result.txt =====
  SQUAD / Build or buy a status-page service
 $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.52 · remaining $199.47
 member0 · 0           CONTEST
@@ -881,7 +805,7 @@ ready                   DECIDE
 member1 · 1             scoring · version 8
 ready
 member2 · 2
-ready
+thinking
 perplexity · 3
 thinking
 
@@ -911,9 +835,9 @@ perplexity: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
 > @all your question…
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
 
-===== 0025-result.txt =====
+===== 0023-result.txt =====
  SQUAD / Build or buy a status-page service
-$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.46 · remaining $199.53
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.52 · remaining $199.47 · 1 unknown
 member0 · 0           CONTEST
 ready                   DECIDE
 member1 · 1             explaining · version 11
@@ -949,45 +873,7 @@ judge: this attempt 0:00 / 5 min · ▶ Wait · /stop cancels
 > @all your question…
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
 
-===== 0026-result.txt =====
-decide · Complete
-0 findings remain · 0 fixed
-Saving result
-Now what?
-[Tournament] → Blow it up → Patch → Negative Nancy → PRD
-
-Keep going
-  1. [b] 💣 Blow it up · unavailable
-  2. [n] !  Negative Nancy · unavailable
-  3. [p] ✎  Patch the holes · unavailable
-  4. [g] ♨  Grill the plan · unavailable
-  5. [f] ⚒  Forge it · unavailable
-  6. [r] ↻  Rematch · unavailable
-  7. [a] ?  Ask the champion · unavailable
-
-Finish
-  8. [w] ▤  Write the PRD (build spec) · unavailable
-> 9. [q] →  Back to the room · free
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
-F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
-
-===== 0027-result.txt =====
+===== 0024-result.txt =====
 decide · Complete
 0 findings remain · 0 fixed
 Saved to build-or-buy-a-statu-1.md
@@ -1025,7 +911,7 @@ Finish
 ↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
 F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
 
-===== 0028-result.txt =====
+===== 0025-result.txt =====
 decide · Complete
 0 findings remain · 0 fixed
 Saved to build-or-buy-a-statu-1.md
@@ -1063,7 +949,7 @@ Finish
 ↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
 F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
 
-===== 0029-result-menu.txt =====
+===== 0026-result-menu.txt =====
 decide · Complete
 0 findings remain · 0 fixed
 Saved to build-or-buy-a-statu-1.md
@@ -1101,7 +987,7 @@ Finish
 ↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
 F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
 
-===== 0030-result-help.txt =====
+===== 0027-result-help.txt =====
 decide · Complete
           ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
           ┃ Choose the next step                                                                             ┃
@@ -1139,7 +1025,7 @@ decide · Complete
           ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
 F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
 
-===== 0031-help-search.txt =====
+===== 0028-help-search.txt =====
 decide · Complete
           ┏ Help · Esc / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
           ┃ Choose the next step                                                                             ┃
@@ -1177,7 +1063,7 @@ decide · Complete
           ┗ Type to search · Backspace edit · Enter open topic · Tab reader ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
 F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
 
-===== 0032-help-mode-query.txt =====
+===== 0029-help-mode-query.txt =====
 decide · Complete
           ┏ Help · Esc / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
           ┃ Choose the next step                                                                             ┃
@@ -1215,7 +1101,7 @@ decide · Complete
           ┗ Type to search · Backspace edit · Enter open topic · Tab reader ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
 F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
 
-===== 0033-mode-help.txt =====
+===== 0030-mode-help.txt =====
 decide · Complete
           ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
           ┃ Decide mode                                                                                      ┃
@@ -1250,6 +1136,120 @@ decide · Complete
           ┃ cost preview before approving.                                                                   ┃
           ┃ Topics: Decide mode · / search · Tab index                                                       ┃
           ┃ 1-30 of 40 · PgDn more                                                                           ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0031-mode-help-page.txt =====
+decide · Complete
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Local keys                                                                                       ┃
+          ┃ F1: Help                                                                                         ┃
+          ┃ Esc: Back one step; press twice to stop a contest                                                ┃
+          ┃ PgUp: Page up                                                                                    ┃
+          ┃ PgDn: Page down                                                                                  ┃
+          ┃ @all $decide Choose a database                                                                   ┃
+          ┃ --                                                                                               ┃
+          ┃ SQLite                                                                                           ┃
+          ┃ PostgreSQL: Start (use your configured roster)                                                   ┃
+          ┃ /stop: Stop active work                                                                          ┃
+          ┃ /save: Save selected result                                                                      ┃
+          ┃ /export decide: Export latest contest transcript and evidence for this mode                      ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Results appear in the transcript. Esc twice within two seconds also stops the active contest.    ┃
+          ┃ Availability and participant requirements are checked before admission.                          ┃
+          ┃ Cost before you start                                                                            ┃
+          ┃ Paid models: historical six-member study $0.443567 per run (cost study).                         ┃
+          ┃ Free models: no measured run totals in that study. A paid judge or rewriter can still add cost.  ┃
+          ┃ These are historical observations, not current prices or limits. Review the current model and    ┃
+          ┃ cost preview before approving.                                                                   ┃
+          ┃ Expected cost is a forecast; the upper bound includes retries. The daily cap still applies after ┃
+          ┃ approval.                                                                                        ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Keep your draft. Read the refusal before changing participants or models. Wait while other work  ┃
+          ┃ runs; after a failed contest, start again from its example. Reply retry does not restart a       ┃
+          ┃ contest.                                                                                         ┃
+          ┃ Related: /help error · /help participants · /help commands                                       ┃
+          ┃ Related topics                                                                                   ┃
+          ┃ /help composer: Room composer                                                                    ┃
+          ┃ g: Global keys                                                                                   ┃
+          ┃ Topics: Decide mode · / search · Tab index                                                       ┃
+          ┃ 11-40 of 40 · end                                                                                ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0032-mode-help-page.txt =====
+decide · Complete
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Local keys                                                                                       ┃
+          ┃ F1: Help                                                                                         ┃
+          ┃ Esc: Back one step; press twice to stop a contest                                                ┃
+          ┃ PgUp: Page up                                                                                    ┃
+          ┃ PgDn: Page down                                                                                  ┃
+          ┃ @all $decide Choose a database                                                                   ┃
+          ┃ --                                                                                               ┃
+          ┃ SQLite                                                                                           ┃
+          ┃ PostgreSQL: Start (use your configured roster)                                                   ┃
+          ┃ /stop: Stop active work                                                                          ┃
+          ┃ /save: Save selected result                                                                      ┃
+          ┃ /export decide: Export latest contest transcript and evidence for this mode                      ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Results appear in the transcript. Esc twice within two seconds also stops the active contest.    ┃
+          ┃ Availability and participant requirements are checked before admission.                          ┃
+          ┃ Cost before you start                                                                            ┃
+          ┃ Paid models: historical six-member study $0.443567 per run (cost study).                         ┃
+          ┃ Free models: no measured run totals in that study. A paid judge or rewriter can still add cost.  ┃
+          ┃ These are historical observations, not current prices or limits. Review the current model and    ┃
+          ┃ cost preview before approving.                                                                   ┃
+          ┃ Expected cost is a forecast; the upper bound includes retries. The daily cap still applies after ┃
+          ┃ approval.                                                                                        ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Keep your draft. Read the refusal before changing participants or models. Wait while other work  ┃
+          ┃ runs; after a failed contest, start again from its example. Reply retry does not restart a       ┃
+          ┃ contest.                                                                                         ┃
+          ┃ Related: /help error · /help participants · /help commands                                       ┃
+          ┃ Related topics                                                                                   ┃
+          ┃ /help composer: Room composer                                                                    ┃
+          ┃ g: Global keys                                                                                   ┃
+          ┃ Topics: Decide mode · / search · Tab index                                                       ┃
+          ┃ 11-40 of 40 · end                                                                                ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0033-mode-help-page.txt =====
+decide · Complete
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Local keys                                                                                       ┃
+          ┃ F1: Help                                                                                         ┃
+          ┃ Esc: Back one step; press twice to stop a contest                                                ┃
+          ┃ PgUp: Page up                                                                                    ┃
+          ┃ PgDn: Page down                                                                                  ┃
+          ┃ @all $decide Choose a database                                                                   ┃
+          ┃ --                                                                                               ┃
+          ┃ SQLite                                                                                           ┃
+          ┃ PostgreSQL: Start (use your configured roster)                                                   ┃
+          ┃ /stop: Stop active work                                                                          ┃
+          ┃ /save: Save selected result                                                                      ┃
+          ┃ /export decide: Export latest contest transcript and evidence for this mode                      ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Results appear in the transcript. Esc twice within two seconds also stops the active contest.    ┃
+          ┃ Availability and participant requirements are checked before admission.                          ┃
+          ┃ Cost before you start                                                                            ┃
+          ┃ Paid models: historical six-member study $0.443567 per run (cost study).                         ┃
+          ┃ Free models: no measured run totals in that study. A paid judge or rewriter can still add cost.  ┃
+          ┃ These are historical observations, not current prices or limits. Review the current model and    ┃
+          ┃ cost preview before approving.                                                                   ┃
+          ┃ Expected cost is a forecast; the upper bound includes retries. The daily cap still applies after ┃
+          ┃ approval.                                                                                        ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Keep your draft. Read the refusal before changing participants or models. Wait while other work  ┃
+          ┃ runs; after a failed contest, start again from its example. Reply retry does not restart a       ┃
+          ┃ contest.                                                                                         ┃
+          ┃ Related: /help error · /help participants · /help commands                                       ┃
+          ┃ Related topics                                                                                   ┃
+          ┃ /help composer: Room composer                                                                    ┃
+          ┃ g: Global keys                                                                                   ┃
+          ┃ Topics: Decide mode · / search · Tab index                                                       ┃
+          ┃ 11-40 of 40 · end                                                                                ┃
           ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
 F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
 
@@ -1291,121 +1291,7 @@ decide · Complete
           ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
 F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
 
-===== 0035-mode-help-page.txt =====
-decide · Complete
-          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-          ┃ Local keys                                                                                       ┃
-          ┃ F1: Help                                                                                         ┃
-          ┃ Esc: Back one step; press twice to stop a contest                                                ┃
-          ┃ PgUp: Page up                                                                                    ┃
-          ┃ PgDn: Page down                                                                                  ┃
-          ┃ @all $decide Choose a database                                                                   ┃
-          ┃ --                                                                                               ┃
-          ┃ SQLite                                                                                           ┃
-          ┃ PostgreSQL: Start (use your configured roster)                                                   ┃
-          ┃ /stop: Stop active work                                                                          ┃
-          ┃ /save: Save selected result                                                                      ┃
-          ┃ /export decide: Export latest contest transcript and evidence for this mode                      ┃
-          ┃ If this went wrong                                                                               ┃
-          ┃ Results appear in the transcript. Esc twice within two seconds also stops the active contest.    ┃
-          ┃ Availability and participant requirements are checked before admission.                          ┃
-          ┃ Cost before you start                                                                            ┃
-          ┃ Paid models: historical six-member study $0.443567 per run (cost study).                         ┃
-          ┃ Free models: no measured run totals in that study. A paid judge or rewriter can still add cost.  ┃
-          ┃ These are historical observations, not current prices or limits. Review the current model and    ┃
-          ┃ cost preview before approving.                                                                   ┃
-          ┃ Expected cost is a forecast; the upper bound includes retries. The daily cap still applies after ┃
-          ┃ approval.                                                                                        ┃
-          ┃ If this went wrong                                                                               ┃
-          ┃ Keep your draft. Read the refusal before changing participants or models. Wait while other work  ┃
-          ┃ runs; after a failed contest, start again from its example. Reply retry does not restart a       ┃
-          ┃ contest.                                                                                         ┃
-          ┃ Related: /help error · /help participants · /help commands                                       ┃
-          ┃ Related topics                                                                                   ┃
-          ┃ /help composer: Room composer                                                                    ┃
-          ┃ g: Global keys                                                                                   ┃
-          ┃ Topics: Decide mode · / search · Tab index                                                       ┃
-          ┃ 11-40 of 40 · end                                                                                ┃
-          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
-
-===== 0036-mode-help-page.txt =====
-decide · Complete
-          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-          ┃ Local keys                                                                                       ┃
-          ┃ F1: Help                                                                                         ┃
-          ┃ Esc: Back one step; press twice to stop a contest                                                ┃
-          ┃ PgUp: Page up                                                                                    ┃
-          ┃ PgDn: Page down                                                                                  ┃
-          ┃ @all $decide Choose a database                                                                   ┃
-          ┃ --                                                                                               ┃
-          ┃ SQLite                                                                                           ┃
-          ┃ PostgreSQL: Start (use your configured roster)                                                   ┃
-          ┃ /stop: Stop active work                                                                          ┃
-          ┃ /save: Save selected result                                                                      ┃
-          ┃ /export decide: Export latest contest transcript and evidence for this mode                      ┃
-          ┃ If this went wrong                                                                               ┃
-          ┃ Results appear in the transcript. Esc twice within two seconds also stops the active contest.    ┃
-          ┃ Availability and participant requirements are checked before admission.                          ┃
-          ┃ Cost before you start                                                                            ┃
-          ┃ Paid models: historical six-member study $0.443567 per run (cost study).                         ┃
-          ┃ Free models: no measured run totals in that study. A paid judge or rewriter can still add cost.  ┃
-          ┃ These are historical observations, not current prices or limits. Review the current model and    ┃
-          ┃ cost preview before approving.                                                                   ┃
-          ┃ Expected cost is a forecast; the upper bound includes retries. The daily cap still applies after ┃
-          ┃ approval.                                                                                        ┃
-          ┃ If this went wrong                                                                               ┃
-          ┃ Keep your draft. Read the refusal before changing participants or models. Wait while other work  ┃
-          ┃ runs; after a failed contest, start again from its example. Reply retry does not restart a       ┃
-          ┃ contest.                                                                                         ┃
-          ┃ Related: /help error · /help participants · /help commands                                       ┃
-          ┃ Related topics                                                                                   ┃
-          ┃ /help composer: Room composer                                                                    ┃
-          ┃ g: Global keys                                                                                   ┃
-          ┃ Topics: Decide mode · / search · Tab index                                                       ┃
-          ┃ 11-40 of 40 · end                                                                                ┃
-          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
-
-===== 0037-mode-help-page.txt =====
-decide · Complete
-          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-          ┃ Local keys                                                                                       ┃
-          ┃ F1: Help                                                                                         ┃
-          ┃ Esc: Back one step; press twice to stop a contest                                                ┃
-          ┃ PgUp: Page up                                                                                    ┃
-          ┃ PgDn: Page down                                                                                  ┃
-          ┃ @all $decide Choose a database                                                                   ┃
-          ┃ --                                                                                               ┃
-          ┃ SQLite                                                                                           ┃
-          ┃ PostgreSQL: Start (use your configured roster)                                                   ┃
-          ┃ /stop: Stop active work                                                                          ┃
-          ┃ /save: Save selected result                                                                      ┃
-          ┃ /export decide: Export latest contest transcript and evidence for this mode                      ┃
-          ┃ If this went wrong                                                                               ┃
-          ┃ Results appear in the transcript. Esc twice within two seconds also stops the active contest.    ┃
-          ┃ Availability and participant requirements are checked before admission.                          ┃
-          ┃ Cost before you start                                                                            ┃
-          ┃ Paid models: historical six-member study $0.443567 per run (cost study).                         ┃
-          ┃ Free models: no measured run totals in that study. A paid judge or rewriter can still add cost.  ┃
-          ┃ These are historical observations, not current prices or limits. Review the current model and    ┃
-          ┃ cost preview before approving.                                                                   ┃
-          ┃ Expected cost is a forecast; the upper bound includes retries. The daily cap still applies after ┃
-          ┃ approval.                                                                                        ┃
-          ┃ If this went wrong                                                                               ┃
-          ┃ Keep your draft. Read the refusal before changing participants or models. Wait while other work  ┃
-          ┃ runs; after a failed contest, start again from its example. Reply retry does not restart a       ┃
-          ┃ contest.                                                                                         ┃
-          ┃ Related: /help error · /help participants · /help commands                                       ┃
-          ┃ Related topics                                                                                   ┃
-          ┃ /help composer: Room composer                                                                    ┃
-          ┃ g: Global keys                                                                                   ┃
-          ┃ Topics: Decide mode · / search · Tab index                                                       ┃
-          ┃ 11-40 of 40 · end                                                                                ┃
-          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
-
-===== 0038-close-result-help.txt =====
+===== 0035-close-result-help.txt =====
 decide · Complete
 0 findings remain · 0 fixed
 Saved to build-or-buy-a-statu-1.md
@@ -1443,7 +1329,7 @@ Finish
 ↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
 F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
 
-===== 0039-read-result.txt =====
+===== 0036-read-result.txt =====
 build-or-buy-a-statu-1.md · in this session's folder
   Decide: Build or buy a status-page service
   Result
@@ -1481,7 +1367,7 @@ build-or-buy-a-statu-1.md · in this session's folder
   • Members: member0, member1, member2, perplexity
 Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
 
-===== 0040-read-page.txt =====
+===== 0037-read-page.txt =====
 build-or-buy-a-statu-1.md · in this session's folder
   o2 │ 5.0000
   SCORES (* contested: score range ≥ 4)
@@ -1508,18 +1394,18 @@ build-or-buy-a-statu-1.md · in this session's folder
   <details>
   <summary>Evidence and provenance</summary>
 
-  • Contest ID: 01a23810-eb1d-7664-a95b-a196f2f7f0f7
-  • Complete transcript and evidence: in the original room, run /export decide 01a23810-eb1d-7664-a95b-a196f2f7f0f7.
+  • Contest ID: 01a2382c-5182-73cf-82be-f7773d91bae7
+  • Complete transcript and evidence: in the original room, run /export decide 01a2382c-5182-73cf-82be-f7773d91bae7.
   decide.criteria · member2
   • Criteria:Definition │ Local id │ Name │ Weight
   Lower cost is better │ a │ Cost │ 60
   More reliable is better │ b │ Reliability │ 40
-  decide.criteria · perplexity
+  decide.criteria · member0
   • Criteria:Definition │ Local id │ Name │ Weight
   Lower cost is better │ a │ Cost │ 60
 Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
 
-===== 0041-read-page.txt =====
+===== 0038-read-page.txt =====
 build-or-buy-a-statu-1.md · in this session's folder
   How this was produced
   • Members: member0, member1, member2, perplexity
@@ -1530,9 +1416,17 @@ build-or-buy-a-statu-1.md · in this session's folder
   <details>
   <summary>Evidence and provenance</summary>
 
-  • Contest ID: 01a23810-eb1d-7664-a95b-a196f2f7f0f7
-  • Complete transcript and evidence: in the original room, run /export decide 01a23810-eb1d-7664-a95b-a196f2f7f0f7.
+  • Contest ID: 01a2382c-5182-73cf-82be-f7773d91bae7
+  • Complete transcript and evidence: in the original room, run /export decide 01a2382c-5182-73cf-82be-f7773d91bae7.
   decide.criteria · member2
+  • Criteria:Definition │ Local id │ Name │ Weight
+  Lower cost is better │ a │ Cost │ 60
+  More reliable is better │ b │ Reliability │ 40
+  decide.criteria · member0
+  • Criteria:Definition │ Local id │ Name │ Weight
+  Lower cost is better │ a │ Cost │ 60
+  More reliable is better │ b │ Reliability │ 40
+  decide.criteria · member1
   • Criteria:Definition │ Local id │ Name │ Weight
   Lower cost is better │ a │ Cost │ 60
   More reliable is better │ b │ Reliability │ 40
@@ -1540,14 +1434,6 @@ build-or-buy-a-statu-1.md · in this session's folder
   • Criteria:Definition │ Local id │ Name │ Weight
   Lower cost is better │ a │ Cost │ 60
   More reliable is better │ b │ Reliability │ 40
-  decide.criteria · member1
-  • Criteria:Definition │ Local id │ Name │ Weight
-  Lower cost is better │ a │ Cost │ 60
-  More reliable is better │ b │ Reliability │ 40
-  decide.criteria · member0
-  • Criteria:Definition │ Local id │ Name │ Weight
-  Lower cost is better │ a │ Cost │ 60
-  More reliable is better │ b │ Reliability │ 40
   </details>
 
 
@@ -1557,7 +1443,7 @@ build-or-buy-a-statu-1.md · in this session's folder
 
 Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
 
-===== 0042-read-page.txt =====
+===== 0039-read-page.txt =====
 build-or-buy-a-statu-1.md · in this session's folder
   • Criteria:Definition │ Local id │ Name │ Weight
   Lower cost is better │ a │ Cost │ 60
@@ -1566,7 +1452,7 @@ build-or-buy-a-statu-1.md · in this session's folder
   • Criteria:Definition │ Local id │ Name │ Weight
   Lower cost is better │ a │ Cost │ 60
   More reliable is better │ b │ Reliability │ 40
-  decide.criteria · member0
+  decide.criteria · perplexity
   • Criteria:Definition │ Local id │ Name │ Weight
   Lower cost is better │ a │ Cost │ 60
   More reliable is better │ b │ Reliability │ 40
@@ -1595,7 +1481,7 @@ build-or-buy-a-statu-1.md · in this session's folder
 
 Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
 
-===== 0043-read-page.txt =====
+===== 0040-read-page.txt =====
 build-or-buy-a-statu-1.md · in this session's folder
 
 
@@ -1633,7 +1519,7 @@ build-or-buy-a-statu-1.md · in this session's folder
 
 Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
 
-===== 0044-read-page.txt =====
+===== 0041-read-page.txt =====
 build-or-buy-a-statu-1.md · in this session's folder
 
 
@@ -1671,7 +1557,7 @@ build-or-buy-a-statu-1.md · in this session's folder
 
 Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
 
-===== 0045-close-reader.txt =====
+===== 0042-close-reader.txt =====
 decide · Complete
 0 findings remain · 0 fixed
 Saved to build-or-buy-a-statu-1.md
@@ -1709,16 +1595,16 @@ Finish
 ↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
 F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
 
-===== 0046-command.txt =====
+===== 0043-command.txt =====
  SQUAD / Build or buy a status-page service
 $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 member0 · 0           DECIDE
 ready                   Complete
 member1 · 1             The contest has finished.
-ready                   Options
+ready                   OPTIONS
 member2 · 2             • Build —
 ready                   • Buy —
-perplexity · 3          Rubric
+perplexity · 3          RUBRIC
 ready                   • Cost: Higher scores are better (weight 60%; support 4)
                         • Reliability: Higher scores are better (weight 40%; support 4)
                         Winner: Build
@@ -1735,10 +1621,10 @@ ready                   • Cost: Higher scores are better (weight 60%; support 
                         Cost │ Build (8.0000) > Buy (5.0000)
                         Reliability │ Build (8.0000) > Buy (5.0000)
                         Criterion │ Rival │ Overtakes when weight
+                        Flip conditions
+                        Dissents
                         Evidence gaps
                         • Validate cost estimates
-
-
 
 
   /save  [path]
@@ -1747,16 +1633,16 @@ decide · Complete · Winner: Build
 > /save
 /save · /export decide · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
 
-===== 0047-command-submit.txt =====
+===== 0044-command-submit.txt =====
  SQUAD / Build or buy a status-page service
 $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 member0 · 0           DECIDE
 ready                   Complete
 member1 · 1             The contest has finished.
-ready                   Options
+ready                   OPTIONS
 member2 · 2             • Build —
 ready                   • Buy —
-perplexity · 3          Rubric
+perplexity · 3          RUBRIC
 ready                   • Cost: Higher scores are better (weight 60%; support 4)
                         • Reliability: Higher scores are better (weight 40%; support 4)
                         Winner: Build
@@ -1773,10 +1659,10 @@ ready                   • Cost: Higher scores are better (weight 60%; support 
                         Cost │ Build (8.0000) > Buy (5.0000)
                         Reliability │ Build (8.0000) > Buy (5.0000)
                         Criterion │ Rival │ Overtakes when weight
+                        Flip conditions
+                        Dissents
                         Evidence gaps
                         • Validate cost estimates
-
-
 
 
 decide · Complete · Winner: Build
@@ -1785,16 +1671,16 @@ Saved Decide result (105 lines) → build-or-buy-a-statu-2.md
 > @all your question…  ·  F1 help
 /save · /export decide · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
 
-===== 0048-saved.txt =====
+===== 0045-saved.txt =====
  SQUAD / Build or buy a status-page service
 $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 member0 · 0           DECIDE
 ready                   Complete
 member1 · 1             The contest has finished.
-ready                   Options
+ready                   OPTIONS
 member2 · 2             • Build —
 ready                   • Buy —
-perplexity · 3          Rubric
+perplexity · 3          RUBRIC
 ready                   • Cost: Higher scores are better (weight 60%; support 4)
                         • Reliability: Higher scores are better (weight 40%; support 4)
                         Winner: Build
@@ -1811,10 +1697,10 @@ ready                   • Cost: Higher scores are better (weight 60%; support 
                         Cost │ Build (8.0000) > Buy (5.0000)
                         Reliability │ Build (8.0000) > Buy (5.0000)
                         Criterion │ Rival │ Overtakes when weight
+                        Flip conditions
+                        Dissents
                         Evidence gaps
                         • Validate cost estimates
-
-
 
 
 decide · Complete · Winner: Build
@@ -1823,16 +1709,16 @@ Saved Decide result (105 lines) → build-or-buy-a-statu-2.md
 > @all your question…  ·  F1 help
 /save · /export decide · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
 
-===== 0049-command.txt =====
+===== 0046-command.txt =====
  SQUAD / Build or buy a status-page service
 $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 member0 · 0           DECIDE
 ready                   Complete
 member1 · 1             The contest has finished.
-ready                   Options
+ready                   OPTIONS
 member2 · 2             • Build —
 ready                   • Buy —
-perplexity · 3          Rubric
+perplexity · 3          RUBRIC
 ready                   • Cost: Higher scores are better (weight 60%; support 4)
                         • Reliability: Higher scores are better (weight 40%; support 4)
                         Winner: Build
@@ -1849,10 +1735,10 @@ ready                   • Cost: Higher scores are better (weight 60%; support 
                         Cost │ Build (8.0000) > Buy (5.0000)
                         Reliability │ Build (8.0000) > Buy (5.0000)
                         Criterion │ Rival │ Overtakes when weight
+                        Flip conditions
+                        Dissents
                         Evidence gaps
                         • Validate cost estimates
-
-
 
 
 decide · Complete · Winner: Build
@@ -1861,7 +1747,7 @@ Saved Decide result (105 lines) → build-or-buy-a-statu-2.md
 > /export decide
 /save · /export decide · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
 
-===== 0050-command-submit.txt =====
+===== 0047-command-submit.txt =====
  SQUAD / Build or buy a status-page service
 $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
                      ┏ Export ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
@@ -1899,16 +1785,16 @@ Saved Decide result (105 lines) → build-or-buy-a-statu-2.md
 
 /save · /export decide · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
 
-===== 0051-export-save.txt =====
+===== 0048-export-save.txt =====
  SQUAD / Build or buy a status-page service
 $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 member0 · 0           DECIDE
 ready                   Complete
 member1 · 1             The contest has finished.
-ready                   Options
+ready                   OPTIONS
 member2 · 2             • Build —
 ready                   • Buy —
-perplexity · 3          Rubric
+perplexity · 3          RUBRIC
 ready                   • Cost: Higher scores are better (weight 60%; support 4)
                         • Reliability: Higher scores are better (weight 40%; support 4)
                         Winner: Build
@@ -1925,10 +1811,10 @@ ready                   • Cost: Higher scores are better (weight 60%; support 
                         Cost │ Build (8.0000) > Buy (5.0000)
                         Reliability │ Build (8.0000) > Buy (5.0000)
                         Criterion │ Rival │ Overtakes when weight
+                        Flip conditions
+                        Dissents
                         Evidence gaps
                         • Validate cost estimates
-
-
 
 
 decide · Complete · Winner: Build
@@ -1937,16 +1823,16 @@ Exported to squad-export.md
 > @all your question…  ·  F1 help
 /save · /export decide · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
 
-===== 0052-exported.txt =====
+===== 0049-exported.txt =====
  SQUAD / Build or buy a status-page service
 $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 member0 · 0           DECIDE
 ready                   Complete
 member1 · 1             The contest has finished.
-ready                   Options
+ready                   OPTIONS
 member2 · 2             • Build —
 ready                   • Buy —
-perplexity · 3          Rubric
+perplexity · 3          RUBRIC
 ready                   • Cost: Higher scores are better (weight 60%; support 4)
                         • Reliability: Higher scores are better (weight 40%; support 4)
                         Winner: Build
@@ -1963,10 +1849,10 @@ ready                   • Cost: Higher scores are better (weight 60%; support 
                         Cost │ Build (8.0000) > Buy (5.0000)
                         Reliability │ Build (8.0000) > Buy (5.0000)
                         Criterion │ Rival │ Overtakes when weight
+                        Flip conditions
+                        Dissents
                         Evidence gaps
                         • Validate cost estimates
-
-
 
 
 decide · Complete · Winner: Build
@@ -1975,16 +1861,16 @@ Exported to squad-export.md
 > @all your question…  ·  F1 help
 /save · /export decide · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
 
-===== 0053-dismiss.txt =====
+===== 0050-dismiss.txt =====
  SQUAD / Build or buy a status-page service
 $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 member0 · 0           DECIDE
 ready                   Complete
 member1 · 1             The contest has finished.
-ready                   Options
+ready                   OPTIONS
 member2 · 2             • Build —
 ready                   • Buy —
-perplexity · 3          Rubric
+perplexity · 3          RUBRIC
 ready                   • Cost: Higher scores are better (weight 60%; support 4)
                         • Reliability: Higher scores are better (weight 40%; support 4)
                         Winner: Build
@@ -2001,10 +1887,10 @@ ready                   • Cost: Higher scores are better (weight 60%; support 
                         Cost │ Build (8.0000) > Buy (5.0000)
                         Reliability │ Build (8.0000) > Buy (5.0000)
                         Criterion │ Rival │ Overtakes when weight
+                        Flip conditions
+                        Dissents
                         Evidence gaps
                         • Validate cost estimates
-
-
 
 
 
@@ -2013,16 +1899,16 @@ decide · Complete · Winner: Build
 > @all your question…  ·  F1 help
 /save · /export decide · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
 
-===== 0054-quit-idle.txt =====
+===== 0051-quit-idle.txt =====
  SQUAD / Build or buy a status-page service
 $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 member0 · 0           DECIDE
 ready                   Complete
 member1 · 1             The contest has finished.
-ready                   Options
+ready                   OPTIONS
 member2 · 2             • Build —
 ready                   • Buy —
-perplexity · 3          Rubric
+perplexity · 3          RUBRIC
 ready                   • Cost: Higher scores are better (weight 60%; support 4)
                         • Reliability: Higher scores are better (weight 40%; support 4)
                         Winner: Build
@@ -2039,10 +1925,10 @@ ready                   • Cost: Higher scores are better (weight 60%; support 
                         Cost │ Build (8.0000) > Buy (5.0000)
                         Reliability │ Build (8.0000) > Buy (5.0000)
                         Criterion │ Rival │ Overtakes when weight
+                        Flip conditions
+                        Dissents
                         Evidence gaps
                         • Validate cost estimates
-
-
 
 
 
@@ -2051,7 +1937,7 @@ decide · Complete · Winner: Build
 > @all your question…  ·  F1 help
 /save · /export decide · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
 
-===== 0055-quit.txt =====
+===== 0052-quit.txt =====
 
 
 
@@ -2087,9 +1973,9 @@ decide · Complete · Winner: Build
 
 
 
-Pane is dead (status 0, Wed Dec  2 12:42:48 2026)
+Pane is dead (status 0, Wed Dec  2 13:12:44 2026)
 
-===== 0056-resumed.txt =====
+===== 0053-resumed.txt =====
 
 
 
@@ -2127,7 +2013,7 @@ Pane is dead (status 0, Wed Dec  2 12:42:48 2026)
 
 
 
-===== 0057-resumed.txt =====
+===== 0054-resumed.txt =====
 ┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ Checking that each model answers…  5 of 5 · 0.1s                                                                     ┃
 ┃                                                                                                                      ┃
@@ -2165,7 +2051,7 @@ Pane is dead (status 0, Wed Dec  2 12:42:48 2026)
 ┃ Ctrl+C Quit · ? Help                                                                                                 ┃
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
 
-===== 0058-resumed.txt =====
+===== 0055-resumed.txt =====
 Resumed: Step finished; choose the next step.
 decide · Complete
 0 findings remain · 0 fixed
@@ -2203,7 +2089,7 @@ Finish
 ↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
 F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
 
-===== 0059-resumed.txt =====
+===== 0056-resumed.txt =====
 Resumed: Step finished; choose the next step.
 decide · Complete
 0 findings remain · 0 fixed
@@ -2241,7 +2127,7 @@ Finish
 ↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
 F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
 
-===== 0060-resume-session.txt =====
+===== 0057-resume-session.txt =====
 Resumed: Step finished; choose the next step.
 decide · Complete
 0 findings remain · 0 fixed

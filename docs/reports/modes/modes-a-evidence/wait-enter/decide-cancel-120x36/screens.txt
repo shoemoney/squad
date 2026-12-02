@@ -77,7 +77,7 @@
 
 ===== 0003-start.txt =====
 ┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃ Checking that each model answers…  0 of 5 · 0.6s                                                                     ┃
+┃ Checking that each model answers…  0 of 5 · 0.5s                                                                     ┃
 ┃                                                                                                                      ┃
 ┃ Using the model list on this computer (9 free models); it is not fetched for a custom provider.                      ┃
 ┃                                                                                                                      ┃
@@ -115,7 +115,7 @@
 
 ===== 0004-start.txt =====
 ┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃ Checking that each model answers…  1 of 5 · 0.7s                                                                     ┃
+┃ Checking that each model answers…  1 of 5 · 0.6s                                                                     ┃
 ┃                                                                                                                      ┃
 ┃ Using the model list on this computer (9 free models); it is not fetched for a custom provider.                      ┃
 ┃                                                                                                                      ┃
@@ -123,7 +123,7 @@
 ┃   [ ] member1        PAID · waiting for an answer                                                                    ┃
 ┃   [ ] member2        PAID · waiting for an answer                                                                    ┃
 ┃   [ ] perplexity     PAID · waiting for an answer                                                                    ┃
-┃   [ ] judge          PAID ✓ answered (41 ms)                                                                         ┃
+┃   [ ] judge          PAID ✓ answered (135 ms)                                                                        ┃
 ┃                                                                                                                      ┃
 ┃                                                                                                                      ┃
 ┃                                                                                                                      ┃
@@ -157,11 +157,11 @@
 ┃                                                                                                                      ┃
 ┃ Using the model list on this computer (9 free models); it is not fetched for a custom provider.                      ┃
 ┃                                                                                                                      ┃
-┃   [ ] member0        PAID ✓ answered (56 ms)                                                                         ┃
-┃   [ ] member1        PAID ✓ answered (55 ms)                                                                         ┃
-┃   [ ] member2        PAID ✓ answered (55 ms)                                                                         ┃
-┃   [ ] perplexity     PAID ✓ answered (55 ms)                                                                         ┃
-┃   [ ] judge          PAID ✓ answered (41 ms)                                                                         ┃
+┃   [ ] member0        PAID ✓ answered (142 ms)                                                                        ┃
+┃   [ ] member1        PAID ✓ answered (142 ms)                                                                        ┃
+┃   [ ] member2        PAID ✓ answered (143 ms)                                                                        ┃
+┃   [ ] perplexity     PAID ✓ answered (208 ms)                                                                        ┃
+┃   [ ] judge          PAID ✓ answered (135 ms)                                                                        ┃
 ┃                                                                                                                      ┃
 ┃                                                                                                                      ┃
 ┃                                                                                                                      ┃
@@ -269,23 +269,21 @@ $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
  SQUAD / New room
 $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 ╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│ What are you here to do?                                                                                             │
+│ Build a plan                                                                                                         │
 │                                                                                                                      │
-│ > 1. [p] Build a plan                                                                                                │
-│   2. [b] Break something                                                                                             │
-│   3. [c] Just chat                                                                                                   │
+│ > 1. [a] tournament · priced when you start                                                                          │
+│   2. [b] forge · priced when you start                                                                               │
+│   3. [c] debate · priced when you start                                                                              │
+│   4. [d] decide · priced when you start                                                                              │
+│   5. [e] forecast · priced when you start                                                                            │
+│   6. [f] Write the PRD (build spec) · priced when you start                                                          │
+│   7. [g] negotiate · priced when you start                                                                           │
+│   8. [h] rank · priced when you start                                                                                │
+│   9. [i] survey · priced when you start                                                                              │
+│      [l] census · priced when you start                                                                              │
+│      [q] Back                                                                                                        │
 │                                                                                                                      │
-│     Compete for the best plan; find risks, fix them, save the PRD                                                    │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
+│     Compete to choose the best plan                                                                                  │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
@@ -296,7 +294,9 @@ $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
-│ Enter chooses · Esc opens plain chat · q quits · Ctrl+C exits                                                        │
+│                                                                                                                      │
+│                                                                                                                      │
+│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                                                                 │
 │ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided                                           │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 ─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -722,16 +722,16 @@ Your terminal did not report its background colour, so the dark theme is in use.
 
 
 ===== 0020-start-work.txt =====
- SQUAD / Build or buy a status-page service
-~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.81 · remaining $199.18 · 4 unknown
-member0 · 0           CONTEST
-thinking                DECIDE
-member1 · 1             proposing criteria · version 4
-thinking
-member2 · 2
-thinking
-perplexity · 3
-thinking
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0          ╭ Start here ──────────────────────────────────────────────────────────────╮
+ready                │ Ask everyone: @all <question>                                            │
+member1 · 1          │ Ask one: @member0 …                                                      │
+ready                │ Run a contest: type $ to see 19 modes                                    │
+member2 · 2          │ Ctrl+P commands · F1 help · Ctrl+C quit                                  │
+ready                │ TIP: @all what's the most underrated Unix command?                       │
+perplexity · 3       ╰──────────────────────────────────────────────────────────────────────────╯
+ready
 
 
 
@@ -753,14 +753,52 @@ thinking
 
 
 
-
-member0: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+Sending…
+Your terminal did not report its background colour, so the dark theme is in use. If text is hard to read, … · F7 details
 ─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
 > @all your question…
-INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
 
 ===== 0021-running.txt =====
  SQUAD / Build or buy a status-page service
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.81 · remaining $199.18
+member0 · 0           CONTEST
+thinking                DECIDE
+member1 · 1             proposing criteria · version 4
+thinking
+member2 · 2
+thinking
+perplexity · 3
+thinking
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+member1: this attempt 0:00 · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0022-running.txt =====
+ SQUAD / Build or buy a status-page service
 ~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.81 · remaining $199.18 · 4 unknown
 member0 · 0           CONTEST
 thinking                DECIDE
@@ -797,7 +835,7 @@ member0: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
 > @all your question…
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
 
-===== 0022-wait-default.txt =====
+===== 0023-wait-default.txt =====
 
  Request cannot start as configured
 
@@ -835,7 +873,7 @@ INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
  ↑/↓ move · Enter choose · PgUp/PgDn read · F1 help · Esc cancel · Ctrl+C exit
 
 
-===== 0023-cancel-work.txt =====
+===== 0024-cancel-work.txt =====
 
  Request cannot start as configured
 
@@ -873,7 +911,7 @@ INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
  ↑/↓ move · Enter choose · PgUp/PgDn read · F1 help · Esc cancel · Ctrl+C exit
 
 
-===== 0024-result.txt =====
+===== 0025-result.txt =====
 
  Request cannot start as configured
 
@@ -911,7 +949,7 @@ INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
  ↑/↓ move · Enter choose · PgUp/PgDn read · F1 help · Esc cancel · Ctrl+C exit
 
 
-===== 0025-result-menu.txt =====
+===== 0026-result-menu.txt =====
 
  Request cannot start as configured
 
@@ -949,7 +987,7 @@ INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
  ↑/↓ move · Enter choose · PgUp/PgDn read · F1 help · Esc cancel · Ctrl+C exit
 
 
-===== 0026-result-help.txt =====
+===== 0027-result-help.txt =====
  SQUAD / Build or buy a status-page service
           ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
           ┃ Choose the next step                                                                             ┃
@@ -987,7 +1025,7 @@ INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
           ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
 
 
-===== 0027-help-search.txt =====
+===== 0028-help-search.txt =====
  SQUAD / Build or buy a status-page service
           ┏ Help · Esc / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
           ┃ Choose the next step                                                                             ┃
@@ -1025,7 +1063,7 @@ INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
           ┗ Type to search · Backspace edit · Enter open topic · Tab reader ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
 
 
-===== 0028-help-mode-query.txt =====
+===== 0029-help-mode-query.txt =====
  SQUAD / Build or buy a status-page service
           ┏ Help · Esc / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
           ┃ Choose the next step                                                                             ┃
@@ -1063,7 +1101,7 @@ INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
           ┗ Type to search · Backspace edit · Enter open topic · Tab reader ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
 
 
-===== 0029-mode-help.txt =====
+===== 0030-mode-help.txt =====
  SQUAD / Build or buy a status-page service
           ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
           ┃ Decide mode                                                                                      ┃
@@ -1098,44 +1136,6 @@ INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
           ┃ cost preview before approving.                                                                   ┃
           ┃ Topics: Decide mode · / search · Tab index                                                       ┃
           ┃ 1-30 of 40 · PgDn more                                                                           ┃
-          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-
-
-===== 0030-mode-help-page.txt =====
- SQUAD / Build or buy a status-page service
-          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-          ┃ Local keys                                                                                       ┃
-          ┃ F1: Help                                                                                         ┃
-          ┃ Esc: Back one step; press twice to stop a contest                                                ┃
-          ┃ PgUp: Page up                                                                                    ┃
-          ┃ PgDn: Page down                                                                                  ┃
-          ┃ @all $decide Choose a database                                                                   ┃
-          ┃ --                                                                                               ┃
-          ┃ SQLite                                                                                           ┃
-          ┃ PostgreSQL: Start (use your configured roster)                                                   ┃
-          ┃ /stop: Stop active work                                                                          ┃
-          ┃ /save: Save selected result                                                                      ┃
-          ┃ /export decide: Export latest contest transcript and evidence for this mode                      ┃
-          ┃ If this went wrong                                                                               ┃
-          ┃ Results appear in the transcript. Esc twice within two seconds also stops the active contest.    ┃
-          ┃ Availability and participant requirements are checked before admission.                          ┃
-          ┃ Cost before you start                                                                            ┃
-          ┃ Paid models: historical six-member study $0.443567 per run (cost study).                         ┃
-          ┃ Free models: no measured run totals in that study. A paid judge or rewriter can still add cost.  ┃
-          ┃ These are historical observations, not current prices or limits. Review the current model and    ┃
-          ┃ cost preview before approving.                                                                   ┃
-          ┃ Expected cost is a forecast; the upper bound includes retries. The daily cap still applies after ┃
-          ┃ approval.                                                                                        ┃
-          ┃ If this went wrong                                                                               ┃
-          ┃ Keep your draft. Read the refusal before changing participants or models. Wait while other work  ┃
-          ┃ runs; after a failed contest, start again from its example. Reply retry does not restart a       ┃
-          ┃ contest.                                                                                         ┃
-          ┃ Related: /help error · /help participants · /help commands                                       ┃
-          ┃ Related topics                                                                                   ┃
-          ┃ /help composer: Room composer                                                                    ┃
-          ┃ g: Global keys                                                                                   ┃
-          ┃ Topics: Decide mode · / search · Tab index                                                       ┃
-          ┃ 11-40 of 40 · end                                                                                ┃
           ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
 
 
@@ -1253,7 +1253,45 @@ INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
           ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
 
 
-===== 0034-close-result-help.txt =====
+===== 0034-mode-help-page.txt =====
+ SQUAD / Build or buy a status-page service
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Local keys                                                                                       ┃
+          ┃ F1: Help                                                                                         ┃
+          ┃ Esc: Back one step; press twice to stop a contest                                                ┃
+          ┃ PgUp: Page up                                                                                    ┃
+          ┃ PgDn: Page down                                                                                  ┃
+          ┃ @all $decide Choose a database                                                                   ┃
+          ┃ --                                                                                               ┃
+          ┃ SQLite                                                                                           ┃
+          ┃ PostgreSQL: Start (use your configured roster)                                                   ┃
+          ┃ /stop: Stop active work                                                                          ┃
+          ┃ /save: Save selected result                                                                      ┃
+          ┃ /export decide: Export latest contest transcript and evidence for this mode                      ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Results appear in the transcript. Esc twice within two seconds also stops the active contest.    ┃
+          ┃ Availability and participant requirements are checked before admission.                          ┃
+          ┃ Cost before you start                                                                            ┃
+          ┃ Paid models: historical six-member study $0.443567 per run (cost study).                         ┃
+          ┃ Free models: no measured run totals in that study. A paid judge or rewriter can still add cost.  ┃
+          ┃ These are historical observations, not current prices or limits. Review the current model and    ┃
+          ┃ cost preview before approving.                                                                   ┃
+          ┃ Expected cost is a forecast; the upper bound includes retries. The daily cap still applies after ┃
+          ┃ approval.                                                                                        ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Keep your draft. Read the refusal before changing participants or models. Wait while other work  ┃
+          ┃ runs; after a failed contest, start again from its example. Reply retry does not restart a       ┃
+          ┃ contest.                                                                                         ┃
+          ┃ Related: /help error · /help participants · /help commands                                       ┃
+          ┃ Related topics                                                                                   ┃
+          ┃ /help composer: Room composer                                                                    ┃
+          ┃ g: Global keys                                                                                   ┃
+          ┃ Topics: Decide mode · / search · Tab index                                                       ┃
+          ┃ 11-40 of 40 · end                                                                                ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+
+===== 0035-close-result-help.txt =====
 
  Request cannot start as configured
 
@@ -1291,7 +1329,7 @@ INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
  ↑/↓ move · Enter choose · PgUp/PgDn read · F1 help · Esc cancel · Ctrl+C exit
 
 
-===== 0035-command.txt =====
+===== 0036-command.txt =====
 
  Request cannot start as configured
 
@@ -1329,7 +1367,7 @@ INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
  ↑/↓ move · Enter choose · PgUp/PgDn read · F1 help · Esc cancel · Ctrl+C exit
 
 
-===== 0036-command-submit.txt =====
+===== 0037-command-submit.txt =====
 decide · Stopped
 0 findings remain · 0 fixed
 No result produced · retry, change models or leave
@@ -1367,7 +1405,7 @@ Recover
 ↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
 F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
 
-===== 0037-saved.txt =====
+===== 0038-saved.txt =====
 decide · Stopped
 0 findings remain · 0 fixed
 No result produced · retry, change models or leave
@@ -1405,7 +1443,7 @@ Recover
 ↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
 F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
 
-===== 0038-command.txt =====
+===== 0039-command.txt =====
  SQUAD / Build or buy a status-page service
 $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 member0 · 0           DECIDE
@@ -1443,7 +1481,7 @@ decide · Stopped · No final result produced
 > /export decide
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
 
-===== 0039-command-submit.txt =====
+===== 0040-command-submit.txt =====
  SQUAD / Build or buy a status-page service
 $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
                      ┏ Export ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
@@ -1481,7 +1519,7 @@ decide · Stopped · No final result produced
 
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
 
-===== 0040-export-save.txt =====
+===== 0041-export-save.txt =====
  SQUAD / Build or buy a status-page service
 $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 member0 · 0           DECIDE
@@ -1519,7 +1557,7 @@ Exported to squad-export.md · F7 details · Esc close
 > @all your question…
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
 
-===== 0041-exported.txt =====
+===== 0042-exported.txt =====
  SQUAD / Build or buy a status-page service
 $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 member0 · 0           DECIDE
@@ -1557,7 +1595,7 @@ Exported to squad-export.md · F7 details · Esc close
 > @all your question…
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
 
-===== 0042-dismiss.txt =====
+===== 0043-dismiss.txt =====
  SQUAD / Build or buy a status-page service
 $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 member0 · 0           DECIDE
@@ -1595,7 +1633,7 @@ decide · Stopped · No final result produced
 > @all your question…
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
 
-===== 0043-quit-idle.txt =====
+===== 0044-quit-idle.txt =====
  SQUAD / Build or buy a status-page service
 $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 member0 · 0           DECIDE
@@ -1633,7 +1671,7 @@ decide · Stopped · No final result produced
 > @all your question…
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
 
-===== 0044-quit.txt =====
+===== 0045-quit.txt =====
 
 
 
@@ -1669,49 +1707,49 @@ INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
 
 
 
-Pane is dead (status 0, Wed Dec  2 12:42:41 2026)
-
-===== 0045-resumed.txt =====
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+Pane is dead (status 0, Wed Dec  2 13:12:56 2026)
 
 ===== 0046-resumed.txt =====
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+===== 0047-resumed.txt =====
 ┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃ Checking that each model answers…  5 of 5 · 0.1s                                                                     ┃
+┃ Checking that each model answers…  5 of 5 · 0.0s                                                                     ┃
 ┃                                                                                                                      ┃
 ┃ Using the model list on this computer (9 free models); it is not fetched for a custom provider.                      ┃
 ┃                                                                                                                      ┃
@@ -1746,44 +1784,6 @@ Pane is dead (status 0, Wed Dec  2 12:42:41 2026)
 ┃                                                                                                                      ┃
 ┃ Ctrl+C Quit · ? Help                                                                                                 ┃
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-
-===== 0047-resumed.txt =====
-decide · Stopped
-0 findings remain · 0 fixed
-No result produced · retry, change models or leave
-The contest ended before all work finished.
-Now what?
-No partial decide result is available for ‘Build or buy a status-page service’. Try /export decide to inspect this cont…
-
-Recover
-> 1. [r] ↻  Retry with Member0, Member1, Member2, Perplexity · priced when you start
-  2. [m] ⚙  Change models
-  3. [q] →  Back to the room · free
-
-    Run the admitted material with the current room members
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
-F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
 
 ===== 0048-resumed.txt =====
 decide · Stopped
@@ -1823,7 +1823,45 @@ Recover
 ↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
 F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
 
-===== 0049-resume-session.txt =====
+===== 0049-resumed.txt =====
+decide · Stopped
+0 findings remain · 0 fixed
+No result produced · retry, change models or leave
+The contest ended before all work finished.
+Now what?
+No partial decide result is available for ‘Build or buy a status-page service’. Try /export decide to inspect this cont…
+
+Recover
+> 1. [r] ↻  Retry with Member0, Member1, Member2, Perplexity · priced when you start
+  2. [m] ⚙  Change models
+  3. [q] →  Back to the room · free
+
+    Run the admitted material with the current room members
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0050-resume-session.txt =====
 decide · Stopped
 0 findings remain · 0 fixed
 No result produced · retry, change models or leave

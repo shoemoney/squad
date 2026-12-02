@@ -77,7 +77,45 @@
 
 ===== 0003-start.txt =====
 ┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃ Checking that each model answers…  0 of 5 · 0.2s                                                                     ┃
+┃ Checking that each model answers…  0 of 5 · 0.4s                                                                     ┃
+┃                                                                                                                      ┃
+┃ Using the model list on this computer (9 free models); it is not fetched for a custom provider.                      ┃
+┃                                                                                                                      ┃
+┃   [ ] member0             · waiting for an answer                                                                    ┃
+┃   [ ] member1             · waiting for an answer                                                                    ┃
+┃   [ ] member2             · waiting for an answer                                                                    ┃
+┃   [ ] perplexity          · waiting for an answer                                                                    ┃
+┃   [ ] judge               · waiting for an answer                                                                    ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃ Ctrl+C Quit · ? Help                                                                                                 ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+===== 0004-start.txt =====
+┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Checking that each model answers…  0 of 5 · 0.5s                                                                     ┃
 ┃                                                                                                                      ┃
 ┃ Using the model list on this computer (9 free models); it is not fetched for a custom provider.                      ┃
 ┃                                                                                                                      ┃
@@ -113,17 +151,17 @@
 ┃ Ctrl+C Quit · ? Help                                                                                                 ┃
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
 
-===== 0004-start.txt =====
+===== 0005-start.txt =====
 ┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃ Checking that each model answers…  5 of 5 · 0.3s                                                                     ┃
+┃ Checking that each model answers…  5 of 5 · 0.6s                                                                     ┃
 ┃                                                                                                                      ┃
 ┃ Using the model list on this computer (9 free models); it is not fetched for a custom provider.                      ┃
 ┃                                                                                                                      ┃
-┃   [ ] member0        PAID ✓ answered (19 ms)                                                                         ┃
-┃   [ ] member1        PAID ✓ answered (19 ms)                                                                         ┃
-┃   [ ] member2        PAID ✓ answered (19 ms)                                                                         ┃
-┃   [ ] perplexity     PAID ✓ answered (19 ms)                                                                         ┃
-┃   [ ] judge          PAID ✓ answered (18 ms)                                                                         ┃
+┃   [ ] member0        PAID ✓ answered (49 ms)                                                                         ┃
+┃   [ ] member1        PAID ✓ answered (50 ms)                                                                         ┃
+┃   [ ] member2        PAID ✓ answered (50 ms)                                                                         ┃
+┃   [ ] perplexity     PAID ✓ answered (51 ms)                                                                         ┃
+┃   [ ] judge          PAID ✓ answered (53 ms)                                                                         ┃
 ┃                                                                                                                      ┃
 ┃                                                                                                                      ┃
 ┃                                                                                                                      ┃
@@ -150,44 +188,6 @@
 ┃                                                                                                                      ┃
 ┃ Ctrl+C Quit · ? Help                                                                                                 ┃
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-
-===== 0005-start.txt =====
- SQUAD / New room
-$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
-╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│ What are you here to do?                                                                                             │
-│                                                                                                                      │
-│ > 1. [p] Build a plan                                                                                                │
-│   2. [b] Break something                                                                                             │
-│   3. [c] Just chat                                                                                                   │
-│                                                                                                                      │
-│     Compete for the best plan; find risks, fix them, save the PRD                                                    │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│ Enter chooses · Esc opens plain chat · q quits · Ctrl+C exits                                                        │
-│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided                                           │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
-> @all your question…
-
 
 ===== 0006-start.txt =====
  SQUAD / New room
@@ -227,7 +227,45 @@ $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 > @all your question…
 
 
-===== 0007-build-menu.txt =====
+===== 0007-start.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ What are you here to do?                                                                                             │
+│                                                                                                                      │
+│ > 1. [p] Build a plan                                                                                                │
+│   2. [b] Break something                                                                                             │
+│   3. [c] Just chat                                                                                                   │
+│                                                                                                                      │
+│     Compete for the best plan; find risks, fix them, save the PRD                                                    │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│ Enter chooses · Esc opens plain chat · q quits · Ctrl+C exits                                                        │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided                                           │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0008-build-menu.txt =====
  SQUAD / New room
 $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 ╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
@@ -265,7 +303,7 @@ $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 > @all your question…
 
 
-===== 0008-modes.txt =====
+===== 0009-modes.txt =====
  SQUAD / New room
 $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 ╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
@@ -303,7 +341,7 @@ $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 > @all your question…
 
 
-===== 0009-select-mode.txt =====
+===== 0010-select-mode.txt =====
  SQUAD / New room
 $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 ╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
@@ -341,7 +379,7 @@ $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 > @all your question…
 
 
-===== 0010-select-mode.txt =====
+===== 0011-select-mode.txt =====
  SQUAD / New room
 $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 ╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
@@ -379,7 +417,7 @@ $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 > @all your question…
 
 
-===== 0011-select-mode.txt =====
+===== 0012-select-mode.txt =====
  SQUAD / New room
 $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 ╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
@@ -417,7 +455,7 @@ $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 > @all your question…
 
 
-===== 0012-mode-input.txt =====
+===== 0013-mode-input.txt =====
  SQUAD / New room
 $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 ╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
@@ -455,7 +493,7 @@ $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 > @all your question…
 
 
-===== 0013-input.txt =====
+===== 0014-input.txt =====
  SQUAD / New room
 $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 ╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
@@ -493,7 +531,7 @@ $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 > @all your question…
 
 
-===== 0014-input-help.txt =====
+===== 0015-input-help.txt =====
  SQUAD / New room
           ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
           ┃ Decide mode                                                                                      ┃
@@ -531,7 +569,7 @@ $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
           ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
 
 
-===== 0015-close-help.txt =====
+===== 0016-close-help.txt =====
  SQUAD / New room
 $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 ╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
@@ -569,7 +607,7 @@ $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 > @all your question…
 
 
-===== 0016-material.txt =====
+===== 0017-material.txt =====
  SQUAD / New room
 $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 ╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
@@ -598,51 +636,13 @@ $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
-│                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+Your terminal did not report its background colour, so the dark theme is in use. If text is ha… · F7 details · Esc close
 ─ Input · pasted 4 lines · To squad ───────────────────────────────────────────────────────────────────────── line 4/4 ─
 > Build or buy a status-page service
   --
   Build
   Buy
-
-
-===== 0017-participants.txt =====
- SQUAD / New room
-$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
-╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│ Who takes part in decide? · priced when you start                                                                    │
-│ > Enter: everyone (all) · or type model numbers below                                                                │
-│ Available: [1] Member0 · [2] Member1 · [3] Member2 · [4] Perplexity                                                  │
-│ Enter starts via normal cost approval · Esc back · Ctrl+C exits                                                      │
-│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided                                             │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
-> @all your question…
 
 
 ===== 0018-participants.txt =====
@@ -677,15 +677,129 @@ $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
+│                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-Your terminal did not report its background colour, so the dark theme is in use. If text is ha… · F7 details · Esc close
 ─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
 > @all your question…
 
 
-===== 0019-start-work.txt =====
+===== 0019-participants.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Who takes part in decide? · priced when you start                                                                    │
+│ > Enter: everyone (all) · or type model numbers below                                                                │
+│ Available: [1] Member0 · [2] Member1 · [3] Member2 · [4] Perplexity                                                  │
+│ Enter starts via normal cost approval · Esc back · Ctrl+C exits                                                      │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided                                             │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0020-start-work.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0          ╭ Start here ──────────────────────────────────────────────────────────────╮
+ready                │ Ask everyone: @all <question>                                            │
+member1 · 1          │ Ask one: @member0 …                                                      │
+ready                │ Run a contest: type $ to see 19 modes                                    │
+member2 · 2          │ Ctrl+P commands · F1 help · Ctrl+C quit                                  │
+ready                │ TIP: @all what's the most underrated Unix command?                       │
+perplexity · 3       ╰──────────────────────────────────────────────────────────────────────────╯
+ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Sending…
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
+
+===== 0021-result.txt =====
  SQUAD / Build or buy a status-page service
-~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.81 · remaining $199.18 · 4 unknown
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.81 · remaining $199.18
+member0 · 0           CONTEST
+ready                   DECIDE
+member1 · 1             proposing criteria · version 4
+ready
+member2 · 2
+ready
+perplexity · 3
+ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+member0: this attempt 0:00 · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0022-result.txt =====
+ SQUAD / Build or buy a status-page service
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.79 · remaining $199.20 · 3 unknown
 member0 · 0           CONTEST
 thinking                DECIDE
 member1 · 1             proposing criteria · version 4
@@ -716,22 +830,22 @@ thinking
 
 
 
-member1: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+member2: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
 ─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
 > @all your question…
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
 
-===== 0020-result.txt =====
+===== 0023-result.txt =====
  SQUAD / Build or buy a status-page service
 ~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.72 · remaining $199.27 · 1 unknown
 member0 · 0           CONTEST
-ready                   DECIDE
+thinking                DECIDE
 member1 · 1             proposing criteria · version 4
 ready
 member2 · 2
 ready
 perplexity · 3
-thinking
+ready
 
 
 
@@ -754,12 +868,12 @@ thinking
 
 
 
-perplexity: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+member0: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
 ─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
 > @all your question…
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
 
-===== 0021-result.txt =====
+===== 0024-result.txt =====
  SQUAD / Build or buy a status-page service
 $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.70 · remaining $199.29
 member0 · 0           CONTEST
@@ -797,7 +911,7 @@ judge: this attempt 0:00 · ▶ Wait · /stop cancels
 > @all your question…
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
 
-===== 0022-result.txt =====
+===== 0025-result.txt =====
  SQUAD / Build or buy a status-page service
 $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.66 · remaining $199.33
 member0 · 0           CONTEST
@@ -835,7 +949,45 @@ judge: this attempt 0:00 / 5 min · ▶ Wait · /stop cancels
 > @all your question…
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
 
-===== 0023-result.txt =====
+===== 0026-result.txt =====
+ SQUAD / Build or buy a status-page service
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.66 · remaining $199.33
+member0 · 0           CONTEST
+thinking                DECIDE
+member1 · 1             scoring · version 8
+thinking
+member2 · 2
+thinking
+perplexity · 3
+thinking
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+member0: this attempt 0:00 · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0027-result.txt =====
  SQUAD / Build or buy a status-page service
 ~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.66 · remaining $199.33 · 4 unknown
 member0 · 0           CONTEST
@@ -868,12 +1020,12 @@ thinking
 
 
 
-perplexity: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+member2: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
 ─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
 > @all your question…
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
 
-===== 0024-result.txt =====
+===== 0028-result.txt =====
  SQUAD / Build or buy a status-page service
 $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.50 · remaining $199.49
 member0 · 0           CONTEST
@@ -881,7 +1033,7 @@ thinking                DECIDE
 member1 · 1             scoring · version 8
 thinking
 member2 · 2
-thinking
+ready
 perplexity · 3
 ready
 
@@ -911,7 +1063,7 @@ member0: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
 > @all your question…
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
 
-===== 0025-result.txt =====
+===== 0029-result.txt =====
  SQUAD / Build or buy a status-page service
 $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.46 · remaining $199.53
 member0 · 0           CONTEST
@@ -949,9 +1101,9 @@ member0: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
 > @all your question…
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
 
-===== 0026-result.txt =====
+===== 0030-result.txt =====
  SQUAD / Build or buy a status-page service
-$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.40 · remaining $199.59
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.46 · remaining $199.53 · 1 unknown
 member0 · 0           CONTEST
 ready                   DECIDE
 member1 · 1             explaining · version 11
@@ -987,7 +1139,7 @@ judge: this attempt 0:00 / 5 min · ▶ Wait · /stop cancels
 > @all your question…
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
 
-===== 0027-result.txt =====
+===== 0031-result.txt =====
 decide · Complete
 0 findings remain · 0 fixed
 Saving result
@@ -1025,7 +1177,7 @@ Finish
 ↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
 F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
 
-===== 0028-result.txt =====
+===== 0032-result.txt =====
 decide · Complete
 0 findings remain · 0 fixed
 Saved to build-or-buy-a-statu-1.md
@@ -1063,7 +1215,7 @@ Finish
 ↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
 F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
 
-===== 0029-result.txt =====
+===== 0033-result.txt =====
 decide · Complete
 0 findings remain · 0 fixed
 Saved to build-or-buy-a-statu-1.md
@@ -1101,7 +1253,7 @@ Finish
 ↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
 F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
 
-===== 0030-result-menu.txt =====
+===== 0034-result-menu.txt =====
 decide · Complete
 0 findings remain · 0 fixed
 Saved to build-or-buy-a-statu-1.md
@@ -1139,7 +1291,7 @@ Finish
 ↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
 F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
 
-===== 0031-result-help.txt =====
+===== 0035-result-help.txt =====
 decide · Complete
           ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
           ┃ Choose the next step                                                                             ┃
@@ -1177,7 +1329,7 @@ decide · Complete
           ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
 F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
 
-===== 0032-help-search.txt =====
+===== 0036-help-search.txt =====
 decide · Complete
           ┏ Help · Esc / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
           ┃ Choose the next step                                                                             ┃
@@ -1215,7 +1367,7 @@ decide · Complete
           ┗ Type to search · Backspace edit · Enter open topic · Tab reader ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
 F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
 
-===== 0033-help-mode-query.txt =====
+===== 0037-help-mode-query.txt =====
 decide · Complete
           ┏ Help · Esc / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
           ┃ Choose the next step                                                                             ┃
@@ -1253,7 +1405,7 @@ decide · Complete
           ┗ Type to search · Backspace edit · Enter open topic · Tab reader ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
 F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
 
-===== 0034-mode-help.txt =====
+===== 0038-mode-help.txt =====
 decide · Complete
           ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
           ┃ Decide mode                                                                                      ┃
@@ -1291,7 +1443,7 @@ decide · Complete
           ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
 F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
 
-===== 0035-mode-help-page.txt =====
+===== 0039-mode-help-page.txt =====
 decide · Complete
           ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
           ┃ Local keys                                                                                       ┃
@@ -1329,7 +1481,7 @@ decide · Complete
           ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
 F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
 
-===== 0036-mode-help-page.txt =====
+===== 0040-mode-help-page.txt =====
 decide · Complete
           ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
           ┃ Local keys                                                                                       ┃
@@ -1367,7 +1519,7 @@ decide · Complete
           ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
 F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
 
-===== 0037-mode-help-page.txt =====
+===== 0041-mode-help-page.txt =====
 decide · Complete
           ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
           ┃ Local keys                                                                                       ┃
@@ -1405,7 +1557,7 @@ decide · Complete
           ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
 F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
 
-===== 0038-mode-help-page.txt =====
+===== 0042-mode-help-page.txt =====
 decide · Complete
           ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
           ┃ Local keys                                                                                       ┃
@@ -1443,7 +1595,7 @@ decide · Complete
           ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
 F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
 
-===== 0039-close-result-help.txt =====
+===== 0043-close-result-help.txt =====
 decide · Complete
 0 findings remain · 0 fixed
 Saved to build-or-buy-a-statu-1.md
@@ -1481,7 +1633,7 @@ Finish
 ↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
 F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
 
-===== 0040-read-result.txt =====
+===== 0044-read-result.txt =====
 build-or-buy-a-statu-1.md · in this session's folder
   Decide: Build or buy a status-page service
   Result
@@ -1519,7 +1671,7 @@ build-or-buy-a-statu-1.md · in this session's folder
   • member0: decide.score
 Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
 
-===== 0041-read-page.txt =====
+===== 0045-read-page.txt =====
 build-or-buy-a-statu-1.md · in this session's folder
   o2 │ 5.0000
   SCORES (* contested: score range ≥ 4)
@@ -1548,16 +1700,16 @@ build-or-buy-a-statu-1.md · in this session's folder
   <details>
   <summary>Evidence and provenance</summary>
 
-  • Contest ID: 01a23811-1666-701a-b83a-5910f7179aa7
-  • Complete transcript and evidence: in the original room, run /export decide 01a23811-1666-701a-b83a-5910f7179aa7.
-  decide.criteria · member1
+  • Contest ID: 01a2382c-7ff8-774b-810c-9cb8a614fd19
+  • Complete transcript and evidence: in the original room, run /export decide 01a2382c-7ff8-774b-810c-9cb8a614fd19.
+  decide.criteria · member2
   • Criteria:Definition │ Local id │ Name │ Weight
   Lower cost is better │ a │ Cost │ 60
   More reliable is better │ b │ Reliability │ 40
-  decide.criteria · member2
+  decide.criteria · perplexity
 Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
 
-===== 0042-read-page.txt =====
+===== 0046-read-page.txt =====
 build-or-buy-a-statu-1.md · in this session's folder
   • member0: decide.criteria
   • member0: decide.score
@@ -1570,17 +1722,39 @@ build-or-buy-a-statu-1.md · in this session's folder
   <details>
   <summary>Evidence and provenance</summary>
 
-  • Contest ID: 01a23811-1666-701a-b83a-5910f7179aa7
-  • Complete transcript and evidence: in the original room, run /export decide 01a23811-1666-701a-b83a-5910f7179aa7.
+  • Contest ID: 01a2382c-7ff8-774b-810c-9cb8a614fd19
+  • Complete transcript and evidence: in the original room, run /export decide 01a2382c-7ff8-774b-810c-9cb8a614fd19.
+  decide.criteria · member2
+  • Criteria:Definition │ Local id │ Name │ Weight
+  Lower cost is better │ a │ Cost │ 60
+  More reliable is better │ b │ Reliability │ 40
+  decide.criteria · perplexity
+  • Criteria:Definition │ Local id │ Name │ Weight
+  Lower cost is better │ a │ Cost │ 60
+  More reliable is better │ b │ Reliability │ 40
   decide.criteria · member1
   • Criteria:Definition │ Local id │ Name │ Weight
   Lower cost is better │ a │ Cost │ 60
   More reliable is better │ b │ Reliability │ 40
-  decide.criteria · member2
+  </details>
+
+
+
+
+
+
+
+
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
+
+===== 0047-read-page.txt =====
+build-or-buy-a-statu-1.md · in this session's folder
+  More reliable is better │ b │ Reliability │ 40
+  decide.criteria · perplexity
   • Criteria:Definition │ Local id │ Name │ Weight
   Lower cost is better │ a │ Cost │ 60
   More reliable is better │ b │ Reliability │ 40
-  decide.criteria · perplexity
+  decide.criteria · member1
   • Criteria:Definition │ Local id │ Name │ Weight
   Lower cost is better │ a │ Cost │ 60
   More reliable is better │ b │ Reliability │ 40
@@ -1593,28 +1767,6 @@ build-or-buy-a-statu-1.md · in this session's folder
 
 
 
-Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
-
-===== 0043-read-page.txt =====
-build-or-buy-a-statu-1.md · in this session's folder
-  More reliable is better │ b │ Reliability │ 40
-  decide.criteria · member2
-  • Criteria:Definition │ Local id │ Name │ Weight
-  Lower cost is better │ a │ Cost │ 60
-  More reliable is better │ b │ Reliability │ 40
-  decide.criteria · perplexity
-  • Criteria:Definition │ Local id │ Name │ Weight
-  Lower cost is better │ a │ Cost │ 60
-  More reliable is better │ b │ Reliability │ 40
-  </details>
-
-
-
-
-
-
-
-
 
 
 
@@ -1633,7 +1785,7 @@ build-or-buy-a-statu-1.md · in this session's folder
 
 Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
 
-===== 0044-read-page.txt =====
+===== 0048-read-page.txt =====
 build-or-buy-a-statu-1.md · in this session's folder
 
 
@@ -1671,7 +1823,7 @@ build-or-buy-a-statu-1.md · in this session's folder
 
 Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
 
-===== 0045-read-page.txt =====
+===== 0049-read-page.txt =====
 build-or-buy-a-statu-1.md · in this session's folder
 
 
@@ -1709,7 +1861,7 @@ build-or-buy-a-statu-1.md · in this session's folder
 
 Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
 
-===== 0046-close-reader.txt =====
+===== 0050-close-reader.txt =====
 decide · Complete
 0 findings remain · 0 fixed
 Saved to build-or-buy-a-statu-1.md
@@ -1747,16 +1899,16 @@ Finish
 ↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
 F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
 
-===== 0047-command.txt =====
+===== 0051-command.txt =====
  SQUAD / Build or buy a status-page service
 $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 member0 · 0           DECIDE
 ready                   Complete
 member1 · 1             The contest has finished.
-ready                   Options
+ready                   OPTIONS
 member2 · 2             • Build —
 ready                   • Buy —
-perplexity · 3          Rubric
+perplexity · 3          RUBRIC
 ready                   • Cost: Higher scores are better (weight 60%; support 3)
                         • Reliability: Higher scores are better (weight 40%; support 3)
                         Winner: Build
@@ -1773,10 +1925,10 @@ ready                   • Cost: Higher scores are better (weight 60%; support 
                         Cost │ Build (8.0000) > Buy (5.0000)
                         Reliability │ Build (8.0000) > Buy (5.0000)
                         Criterion │ Rival │ Overtakes when weight
+                        Flip conditions
+                        Dissents
                         Evidence gaps
                         • Validate cost estimates
-
-
 
 
   /save  [path]
@@ -1785,16 +1937,16 @@ decide · Complete · Winner: Build
 > /save
 /save · /export decide · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
 
-===== 0048-command-submit.txt =====
+===== 0052-command-submit.txt =====
  SQUAD / Build or buy a status-page service
 $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 member0 · 0           DECIDE
 ready                   Complete
 member1 · 1             The contest has finished.
-ready                   Options
+ready                   OPTIONS
 member2 · 2             • Build —
 ready                   • Buy —
-perplexity · 3          Rubric
+perplexity · 3          RUBRIC
 ready                   • Cost: Higher scores are better (weight 60%; support 3)
                         • Reliability: Higher scores are better (weight 40%; support 3)
                         Winner: Build
@@ -1811,10 +1963,10 @@ ready                   • Cost: Higher scores are better (weight 60%; support 
                         Cost │ Build (8.0000) > Buy (5.0000)
                         Reliability │ Build (8.0000) > Buy (5.0000)
                         Criterion │ Rival │ Overtakes when weight
+                        Flip conditions
+                        Dissents
                         Evidence gaps
                         • Validate cost estimates
-
-
 
 
 decide · Complete · Winner: Build
@@ -1823,16 +1975,16 @@ Saved Decide result (99 lines) → build-or-buy-a-statu-2.md
 > @all your question…  ·  F1 help
 /save · /export decide · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
 
-===== 0049-saved.txt =====
+===== 0053-saved.txt =====
  SQUAD / Build or buy a status-page service
 $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 member0 · 0           DECIDE
 ready                   Complete
 member1 · 1             The contest has finished.
-ready                   Options
+ready                   OPTIONS
 member2 · 2             • Build —
 ready                   • Buy —
-perplexity · 3          Rubric
+perplexity · 3          RUBRIC
 ready                   • Cost: Higher scores are better (weight 60%; support 3)
                         • Reliability: Higher scores are better (weight 40%; support 3)
                         Winner: Build
@@ -1849,10 +2001,10 @@ ready                   • Cost: Higher scores are better (weight 60%; support 
                         Cost │ Build (8.0000) > Buy (5.0000)
                         Reliability │ Build (8.0000) > Buy (5.0000)
                         Criterion │ Rival │ Overtakes when weight
+                        Flip conditions
+                        Dissents
                         Evidence gaps
                         • Validate cost estimates
-
-
 
 
 decide · Complete · Winner: Build
@@ -1861,16 +2013,16 @@ Saved Decide result (99 lines) → build-or-buy-a-statu-2.md
 > @all your question…  ·  F1 help
 /save · /export decide · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
 
-===== 0050-command.txt =====
+===== 0054-command.txt =====
  SQUAD / Build or buy a status-page service
 $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 member0 · 0           DECIDE
 ready                   Complete
 member1 · 1             The contest has finished.
-ready                   Options
+ready                   OPTIONS
 member2 · 2             • Build —
 ready                   • Buy —
-perplexity · 3          Rubric
+perplexity · 3          RUBRIC
 ready                   • Cost: Higher scores are better (weight 60%; support 3)
                         • Reliability: Higher scores are better (weight 40%; support 3)
                         Winner: Build
@@ -1887,10 +2039,10 @@ ready                   • Cost: Higher scores are better (weight 60%; support 
                         Cost │ Build (8.0000) > Buy (5.0000)
                         Reliability │ Build (8.0000) > Buy (5.0000)
                         Criterion │ Rival │ Overtakes when weight
+                        Flip conditions
+                        Dissents
                         Evidence gaps
                         • Validate cost estimates
-
-
 
 
 decide · Complete · Winner: Build
@@ -1899,7 +2051,7 @@ Saved Decide result (99 lines) → build-or-buy-a-statu-2.md
 > /export decide
 /save · /export decide · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
 
-===== 0051-command-submit.txt =====
+===== 0055-command-submit.txt =====
  SQUAD / Build or buy a status-page service
 $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
                      ┏ Export ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
@@ -1937,16 +2089,16 @@ Saved Decide result (99 lines) → build-or-buy-a-statu-2.md
 
 /save · /export decide · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
 
-===== 0052-export-save.txt =====
+===== 0056-export-save.txt =====
  SQUAD / Build or buy a status-page service
 $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 member0 · 0           DECIDE
 ready                   Complete
 member1 · 1             The contest has finished.
-ready                   Options
+ready                   OPTIONS
 member2 · 2             • Build —
 ready                   • Buy —
-perplexity · 3          Rubric
+perplexity · 3          RUBRIC
 ready                   • Cost: Higher scores are better (weight 60%; support 3)
                         • Reliability: Higher scores are better (weight 40%; support 3)
                         Winner: Build
@@ -1963,10 +2115,10 @@ ready                   • Cost: Higher scores are better (weight 60%; support 
                         Cost │ Build (8.0000) > Buy (5.0000)
                         Reliability │ Build (8.0000) > Buy (5.0000)
                         Criterion │ Rival │ Overtakes when weight
+                        Flip conditions
+                        Dissents
                         Evidence gaps
                         • Validate cost estimates
-
-
 
 
 decide · Complete · Winner: Build
@@ -1975,16 +2127,16 @@ Exported to squad-export.md
 > @all your question…  ·  F1 help
 /save · /export decide · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
 
-===== 0053-exported.txt =====
+===== 0057-exported.txt =====
  SQUAD / Build or buy a status-page service
 $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 member0 · 0           DECIDE
 ready                   Complete
 member1 · 1             The contest has finished.
-ready                   Options
+ready                   OPTIONS
 member2 · 2             • Build —
 ready                   • Buy —
-perplexity · 3          Rubric
+perplexity · 3          RUBRIC
 ready                   • Cost: Higher scores are better (weight 60%; support 3)
                         • Reliability: Higher scores are better (weight 40%; support 3)
                         Winner: Build
@@ -2001,10 +2153,10 @@ ready                   • Cost: Higher scores are better (weight 60%; support 
                         Cost │ Build (8.0000) > Buy (5.0000)
                         Reliability │ Build (8.0000) > Buy (5.0000)
                         Criterion │ Rival │ Overtakes when weight
+                        Flip conditions
+                        Dissents
                         Evidence gaps
                         • Validate cost estimates
-
-
 
 
 decide · Complete · Winner: Build
@@ -2013,16 +2165,16 @@ Exported to squad-export.md
 > @all your question…  ·  F1 help
 /save · /export decide · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
 
-===== 0054-dismiss.txt =====
+===== 0058-dismiss.txt =====
  SQUAD / Build or buy a status-page service
 $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 member0 · 0           DECIDE
 ready                   Complete
 member1 · 1             The contest has finished.
-ready                   Options
+ready                   OPTIONS
 member2 · 2             • Build —
 ready                   • Buy —
-perplexity · 3          Rubric
+perplexity · 3          RUBRIC
 ready                   • Cost: Higher scores are better (weight 60%; support 3)
                         • Reliability: Higher scores are better (weight 40%; support 3)
                         Winner: Build
@@ -2039,10 +2191,10 @@ ready                   • Cost: Higher scores are better (weight 60%; support 
                         Cost │ Build (8.0000) > Buy (5.0000)
                         Reliability │ Build (8.0000) > Buy (5.0000)
                         Criterion │ Rival │ Overtakes when weight
+                        Flip conditions
+                        Dissents
                         Evidence gaps
                         • Validate cost estimates
-
-
 
 
 
@@ -2051,16 +2203,16 @@ decide · Complete · Winner: Build
 > @all your question…  ·  F1 help
 /save · /export decide · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
 
-===== 0055-quit-idle.txt =====
+===== 0059-quit-idle.txt =====
  SQUAD / Build or buy a status-page service
 $0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
 member0 · 0           DECIDE
 ready                   Complete
 member1 · 1             The contest has finished.
-ready                   Options
+ready                   OPTIONS
 member2 · 2             • Build —
 ready                   • Buy —
-perplexity · 3          Rubric
+perplexity · 3          RUBRIC
 ready                   • Cost: Higher scores are better (weight 60%; support 3)
                         • Reliability: Higher scores are better (weight 40%; support 3)
                         Winner: Build
@@ -2077,10 +2229,10 @@ ready                   • Cost: Higher scores are better (weight 60%; support 
                         Cost │ Build (8.0000) > Buy (5.0000)
                         Reliability │ Build (8.0000) > Buy (5.0000)
                         Criterion │ Rival │ Overtakes when weight
+                        Flip conditions
+                        Dissents
                         Evidence gaps
                         • Validate cost estimates
-
-
 
 
 
@@ -2089,7 +2241,7 @@ decide · Complete · Winner: Build
 > @all your question…  ·  F1 help
 /save · /export decide · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
 
-===== 0056-quit.txt =====
+===== 0060-quit.txt =====
 
 
 
@@ -2125,9 +2277,9 @@ decide · Complete · Winner: Build
 
 
 
-Pane is dead (status 0, Wed Dec  2 12:42:59 2026)
+Pane is dead (status 0, Wed Dec  2 13:12:56 2026)
 
-===== 0057-resumed.txt =====
+===== 0061-resumed.txt =====
 
 
 
@@ -2165,7 +2317,45 @@ Pane is dead (status 0, Wed Dec  2 12:42:59 2026)
 
 
 
-===== 0058-resumed.txt =====
+===== 0062-resumed.txt =====
+┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Checking that each model answers…  2 of 5 · 0.1s                                                                     ┃
+┃                                                                                                                      ┃
+┃ Using the model list on this computer (9 free models); it is not fetched for a custom provider.                      ┃
+┃                                                                                                                      ┃
+┃   [ ] member0        PAID ✓ answered (checked 0 min ago)                                                             ┃
+┃   [ ] member1        PAID ✓ answered (checked 0 min ago)                                                             ┃
+┃   [ ] member2        PAID · waiting for an answer                                                                    ┃
+┃   [ ] perplexity     PAID · waiting for an answer                                                                    ┃
+┃   [ ] judge          PAID · waiting for an answer                                                                    ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃ Ctrl+C Quit · ? Help                                                                                                 ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+===== 0063-resumed.txt =====
 ┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ Checking that each model answers…  5 of 5 · 0.1s                                                                     ┃
 ┃                                                                                                                      ┃
@@ -2203,7 +2393,7 @@ Pane is dead (status 0, Wed Dec  2 12:42:59 2026)
 ┃ Ctrl+C Quit · ? Help                                                                                                 ┃
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
 
-===== 0059-resumed.txt =====
+===== 0064-resumed.txt =====
 Resumed: Step finished; choose the next step.
 decide · Complete
 0 findings remain · 0 fixed
@@ -2241,45 +2431,7 @@ Finish
 ↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
 F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
 
-===== 0060-resumed.txt =====
-Resumed: Step finished; choose the next step.
-decide · Complete
-0 findings remain · 0 fixed
-Saved to build-or-buy-a-statu-1.md
-Now what?
-[Tournament] → Blow it up → Patch → Negative Nancy → PRD
-
-Keep going
-> 1. [b] 💣 Blow it up · quote at start
-  2. [n] !  Negative Nancy · quote at start
-  3. [p] ✎  Patch the holes · unavailable
-  4. [g] ♨  Grill the plan · priced when you start
-  5. [f] ⚒  Forge it · quote at start
-  6. [r] ↻  Rematch · priced when you start
-  7. [a] ?  Ask the champion · unavailable
-
-Finish
-  8. [w] ▤  Write the PRD (build spec) · quote at start
-  9. [v] ▤  Read the result · free
-     [q] →  Back to the room · free
-
-    Everyone attacks the plan; keep the holes that survive
-
-
-
-
-
-
-
-
-
-
-
-
-↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
-F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
-
-===== 0061-resume-session.txt =====
+===== 0065-resume-session.txt =====
 Resumed: Step finished; choose the next step.
 decide · Complete
 0 findings remain · 0 fixed

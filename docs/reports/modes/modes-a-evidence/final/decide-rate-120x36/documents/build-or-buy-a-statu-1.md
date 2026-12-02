@@ -69,8 +69,8 @@ Skipped members
 <details>
 <summary>Evidence and provenance</summary>
 
-- **Contest ID:** `01a23811-1098-749a-bf21-25603363b42b`
-- **Complete transcript and evidence:** in the original room, run `/export decide 01a23811-1098-749a-bf21-25603363b42b`.
+- **Contest ID:** `01a2382c-785e-743b-bbb0-129dda0ee975`
+- **Complete transcript and evidence:** in the original room, run `/export decide 01a2382c-785e-743b-bbb0-129dda0ee975`.
 
 ### decide.criteria · perplexity
 
@@ -80,7 +80,7 @@ Skipped members
   | Lower cost is better | a | Cost | 60 |
   | More reliable is better | b | Reliability | 40 |
 
-### decide.criteria · member2
+### decide.criteria · member1
 
 - **Criteria:**
   | Definition | Local id | Name | Weight |
@@ -88,7 +88,7 @@ Skipped members
   | Lower cost is better | a | Cost | 60 |
   | More reliable is better | b | Reliability | 40 |
 
-### decide.criteria · member1
+### decide.criteria · member2
 
 - **Criteria:**
   | Definition | Local id | Name | Weight |
