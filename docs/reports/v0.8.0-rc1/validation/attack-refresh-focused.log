@@ -1,0 +1,131 @@
+   Compiling syn v3.0.10
+   Compiling mio v1.2.5
+   Compiling getrandom v0.4.3
+   Compiling hashbrown v0.17.2
+   Compiling tracing v0.1.44
+   Compiling rustix v1.1.6
+   Compiling rand_chacha v0.9.0
+   Compiling flate2 v1.1.11
+   Compiling sharded-slab v0.1.7
+   Compiling rand v0.9.5
+   Compiling zip v0.6.6
+   Compiling tracing-subscriber v0.3.23
+   Compiling indexmap v2.14.2
+   Compiling uuid v1.29.3
+   Compiling figlet-rs v1.0.0
+   Compiling synstructure v0.14.0
+   Compiling serde_derive_internals v0.30.0
+   Compiling zerovec-derive v0.11.7
+   Compiling displaydoc v0.2.7
+   Compiling tokio-macros v2.7.2
+   Compiling serde_derive v1.0.229
+   Compiling futures-macro v0.3.34
+   Compiling ref-cast-impl v1.0.27
+   Compiling zerofrom-derive v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling schemars_derive v1.2.3
+   Compiling tempfile v3.27.0
+   Compiling ref-cast v1.0.27
+   Compiling tokio v1.54.1
+   Compiling futures-util v0.3.34
+   Compiling zerofrom v0.1.8
+   Compiling yoke v0.8.4
+   Compiling zerovec v0.11.9
+   Compiling zerotrie v0.2.5
+   Compiling tinystr v0.8.5
+   Compiling potential_utf v0.1.6
+   Compiling icu_collections v2.4.0
+   Compiling icu_locale_core v2.4.0
+   Compiling futures-executor v0.3.34
+   Compiling futures v0.3.34
+   Compiling icu_provider v2.4.0
+   Compiling tokio-util v0.7.20
+   Compiling tokio-rustls v0.26.6
+   Compiling tower v0.5.3
+   Compiling deadpool v0.12.3
+   Compiling squad-test-support v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-test-support)
+   Compiling icu_normalizer v2.4.0
+   Compiling icu_properties v2.4.0
+   Compiling h2 v0.4.21
+   Compiling idna_adapter v1.2.2
+   Compiling idna v1.1.0
+   Compiling url v2.5.9
+   Compiling tower-http v0.6.11
+   Compiling hyper v1.13.0
+   Compiling hyper-util v0.1.21
+   Compiling serde v1.0.229
+   Compiling hyper-rustls v0.27.10
+   Compiling fluent-uri v0.4.1
+   Compiling ahash v0.8.13
+   Compiling chrono v0.4.45
+   Compiling email_address v0.2.10
+   Compiling serde_urlencoded v0.7.1
+   Compiling assert-json-diff v2.0.2
+   Compiling insta v1.49.0
+   Compiling reqwest v0.12.28
+   Compiling wiremock v0.6.5
+   Compiling referencing v0.46.10
+   Compiling schemars v1.2.3
+   Compiling jsonschema v0.46.10
+   Compiling squad-protocol v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-protocol)
+   Compiling squad-agents v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-agents)
+   Compiling squad-store v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-store)
+   Compiling squad-core v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 32.00s
+     Running tests/blow_it_up_workflows.rs (/data/cache/targets/v080-rc1/debug/deps/blow_it_up_workflows-ea99a9d59ba35ba1)
+
+running 11 tests
+test nick_source_freezes_latest_reply_and_attacks_with_the_whole_roster ... ok
+test insufficient_attacks_fails_without_judge_calls ... ok
+test restart_reuses_lenses_and_pool ... ok
+test skipped_members_are_disclosed_without_missing_votes ... ok
+test six_members_make_13_calls_and_reserve_27_attempts_with_blind_owned_projections ... ok
+test invalid_diversity_sets_are_repaired_once ... ok
+test owned_engine_and_executor_complete_with_13_calls_export_and_settled_accounting ... ok
+test stop_fences_late_results ... ok
+test deadline_failure_does_not_strand_the_attack_barrier ... ok
+test owned_engine_repairs_skips_and_fails_without_inventing_votes ... ok
+test a_lost_first_ruling_retries_before_selecting_a_fallback ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.42s
+
+     Running tests/contest_watchdog.rs (/data/cache/targets/v080-rc1/debug/deps/contest_watchdog-51f97cb757c1b134)
+
+running 1 test
+test every_work_kind_settles_when_abandoned_exhausted_or_expired ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 31.79s
+
+     Running tests/recovery.rs (/data/cache/targets/v080-rc1/debug/deps/recovery-79d07c25066032f7)
+
+running 13 tests
+test startup_and_router_logs_carry_trace_identities_without_conversation_text ... ok
+test newly_committed_oneshot_work_is_enabled_but_does_not_drain_other_contexts ... ok
+test lost_result_reply_reuses_receipt_and_never_recounts_cost_or_history ... ok
+test oneshot_can_claim_its_own_work_behind_dormant_work_for_the_same_member ... ok
+test recovery_reuses_only_unstarted_ordinals_and_fences_stopped_workers ... ok
+test no_wait_commits_without_waking_even_new_case_work ... ok
+test oneshot_periodic_scan_can_reclaim_its_own_unstarted_expired_lease ... ok
+test single_startup_call_persists_oneshot_dormancy_then_restores_original_scheduling_flags ... ok
+test releasing_a_hold_during_oneshot_defers_its_wakeup_until_interactive_recovery ... ok
+test shared_case_executor_hook_adapter_constructs_only_case_bound_contexts ... ok
+test case_lifecycle_double_recovers_repairs_retires_and_spawns_for_a_later_summon ... ok
+test oneshot_keeps_prior_work_dormant_and_interactive_finds_a_lost_wakeup ... ok
+test stop_and_clear_reject_old_claimed_content ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.24s
+
+   Compiling squad-core v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-core)
+   Compiling squad-tui v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-tui)
+   Compiling squad-cli v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 18.34s
+     Running tests/attack_chain.rs (/data/cache/targets/v080-rc1/debug/deps/attack_chain-3e68470bda567246)
+
+running 4 tests
+test all_five_unusable_attackers_end_without_a_judge_or_wait ... ok
+test a_lone_attack_is_unruled_patch_material_even_without_quorum ... ok
+test judge_fallback_and_unruled_findings_both_leave_patch_material ... ok
+test degraded_five_member_chain_reaches_a_saved_prd ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.85s
+

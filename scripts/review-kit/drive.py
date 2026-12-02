@@ -23,6 +23,10 @@ SCENARIOS = ('happy', 'large-32k', 'large-64k', 'large-74k', 'auth-401', 'rate-4
              'timeout-504', 'context-refused', 'save-failed', 'disconnect-resume', 'cancelled-contest')
 
 
+def decision_ready(text):
+    return 'Now what?' in text and 'Saving result' not in text
+
+
 def run(*args, **kw):
     return sp.check_output(list(map(str, args)), text=True, **kw)
 
@@ -156,7 +160,7 @@ class Capture:
         self.send('Enter',label='submit')
 
     def result(self):
-        self.wait(lambda t: 'Now what?' in t or 'Request cannot start' in t, 120)
+        self.wait(lambda t: decision_ready(t) or 'Request cannot start' in t, 120)
         self.shot('decision',None,time.monotonic())
 
     def tournament(self):
@@ -165,7 +169,7 @@ class Capture:
         deadline = time.monotonic()+120
         while time.monotonic() < deadline:
             text = self.pane()
-            if 'Now what?' in text or 'Request cannot start' in text or 'context' in text.lower() and 'cancel' in text.lower():
+            if decision_ready(text) or 'Request cannot start' in text:
                 self.shot('result',None,time.monotonic())
                 return
             lower = text.lower()
@@ -184,10 +188,10 @@ class Capture:
             low = text.lower()
             if 'continue to admission' in low or 'confirm plan' in low:
                 self.send('y',label='confirm')
-            elif 'Now what?' in text:
+            elif decision_ready(text):
                 self.shot(label+'-result',None,time.monotonic())
                 return
-            elif 'cannot start' in low or 'context' in low and 'cancel' in low:
+            elif 'cannot start' in low:
                 self.shot(label+'-refusal',None,time.monotonic())
                 raise RuntimeError('Follow-up refused; decision captured')
             time.sleep(.1)
@@ -195,14 +199,14 @@ class Capture:
 
     def scenario(self):
         self.launch()
-        self.wait(lambda t: 'What are you here to do?' in t or 'Now what?' in t or 'fixture' in t.lower())
+        self.wait(lambda t: 'What are you here to do?' in t or decision_ready(t))
         if 'What are you here to do?' in self.pane():
             self.send('c',label='chat-door')
         scenario = self.args.scenario
         if scenario in ('happy','large-32k','large-64k','large-74k','context-refused','save-failed'):
             if scenario == 'save-failed':
-                # Exports are relative to the launch working directory. A file at
-                # the required directory path gives deterministic ENOTDIR, even as root.
+                # Exports use this fixture's working directory; deny writes only
+                # here and restore permissions during cleanup.
                 (self.state/'results').chmod(0o500)
             self.tournament()
             if scenario.startswith('large-'):
@@ -225,7 +229,7 @@ class Capture:
                 self.provider.mode = 'happy'
                 self.emit({'type':'fault','action':'app killed after dropped provider connection; resume same data'})
                 self.launch(resume=True)
-                self.wait(lambda t: 'Now what?' in t)
+                self.wait(decision_ready)
         self.shot('final',None,time.monotonic())
 
     def close(self):
