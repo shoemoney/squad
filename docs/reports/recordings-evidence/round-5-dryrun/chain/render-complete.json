@@ -1,0 +1,131 @@
+{
+  "capture": {
+    "binary": "eb1feac8ef5232cfd60f7e5c2c63abea9a6e0f48bc978962d7b228e5456d5d46",
+    "fixture_sha256": "af7fc079d9ad382219746bd094b153ea992b81e681880e3d86ac2c390f6e99ca",
+    "tape": "536c6ace5a948e7917d96db3b67824c99df0b02525f3be168d4d720257b42920",
+    "mp4": "ad2e549a0abe0d0aaeba291e03a63fa1ab8d723a3afff06d9bce858d055d7ed8"
+  },
+  "plan": {
+    "zooms": [
+      {
+        "moment": "findings",
+        "box": [
+          30,
+          580,
+          720,
+          170
+        ],
+        "seconds": 3.8,
+        "panels": [
+          [
+            30,
+            526,
+            980,
+            36
+          ],
+          [
+            30,
+            580,
+            720,
+            170
+          ],
+          [
+            30,
+            770,
+            1040,
+            36
+          ]
+        ],
+        "primary_panel": 1,
+        "line_count": 8
+      },
+      {
+        "moment": "patched-plan",
+        "box": [
+          30,
+          156,
+          700,
+          226
+        ],
+        "seconds": 3.8,
+        "line_count": 8
+      },
+      {
+        "moment": "prd-title",
+        "box": [
+          30,
+          102,
+          700,
+          214
+        ],
+        "seconds": 3.8,
+        "line_count": 8
+      },
+      {
+        "moment": "prd-content",
+        "box": [
+          30,
+          156,
+          710,
+          258
+        ],
+        "seconds": 3.4,
+        "hold_end": true,
+        "line_count": 8
+      }
+    ],
+    "style": "spotlight",
+    "width_fraction": 0.9,
+    "min_height_fraction": 0.4,
+    "cuts": [
+      [
+        "attack-wait-start",
+        "attack-wait-end"
+      ],
+      [
+        "patch-wait-start",
+        "patch-wait-end"
+      ],
+      [
+        "prd-wait-start",
+        "prd-wait-end"
+      ]
+    ],
+    "waitcut_offsets": {
+      "attack-wait-start": 1,
+      "patch-wait-start": 1,
+      "prd-wait-start": 1
+    },
+    "badges": [
+      {
+        "moment": "attack-action",
+        "until": "patch-action",
+        "text": "Attack",
+        "seconds": 7
+      },
+      {
+        "moment": "patch-action",
+        "until": "prd-action",
+        "text": "Patch",
+        "seconds": 7
+      },
+      {
+        "moment": "prd-action",
+        "until": "saved-prd",
+        "text": "Write PRD",
+        "seconds": 5
+      },
+      {
+        "moment": "saved-prd",
+        "text": "Saved PRD",
+        "seconds": 12
+      }
+    ]
+  },
+  "scripts": {
+    "match-capture.py": "1a1446d86383e319077c0e2e7fe39cb59c0a2a50c728d6826b80bfb433b4e467",
+    "spotlight-camera-r5.py": "cabdeae77e85a08848dd91d4b1056bd80aa1907db373caf9b75b2b00f5a0c47e",
+    "evidence.py": "222d756919831e3ef905d148e6b35b3039d53966563893495d3d2432db9a4324",
+    "scan.py": "e686daf7532433564707e07f4edfe78eabe81f41c3fb4b107fae242ece74985d"
+  }
+}

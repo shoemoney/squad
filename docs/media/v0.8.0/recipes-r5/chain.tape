@@ -78,7 +78,7 @@ Screenshot {{EVIDENCE}}/chain/marks/prd-title.png
 Sleep 4s
 Ctrl+Y
 Wait+Screen@15s /Definition of done/
-Sleep 200ms
+Sleep 1s
 Screenshot {{EVIDENCE}}/chain/steps/prd-content.png
 Sleep 3600ms
 Hide

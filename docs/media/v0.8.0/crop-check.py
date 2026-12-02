@@ -81,7 +81,8 @@ for p in sorted((root/single_clip if single_clip else root).rglob('*-420.png')):
 # A visual review can veto an OCR-margin pass when the app itself truncates text.
 layout=root/'checks/layout-findings.json'
 if layout.exists():
- for finding in json.loads(layout.read_text()).get('failures',[]):failures.append('visual layout: '+finding['issue'])
+ for finding in json.loads(layout.read_text()).get('failures',[]):
+  if not single_clip or finding.get('clip',single_clip)==single_clip:failures.append('visual layout: '+finding['issue'])
 preflight=root/'checks/narrow-preflight.json'
 if preflight.exists() and json.loads(preflight.read_text())['room_blocked']:failures.append('Application rejects both 63- and 66-column rooms (requires 80).')
 result={'pass':not failures,'method':'Original and contrast-normalized Tesseract word-box check with a two-character-cell right margin (source-window bottom: two pixels to exclude cut glyphs); every full-size key frame and every 420 px render. No zoom is exempt. App-level truncation is separately vetoed by visual findings.','no_silent_speed_changes':True,'checks':checks,'failures':failures,'visual_review_required':True}

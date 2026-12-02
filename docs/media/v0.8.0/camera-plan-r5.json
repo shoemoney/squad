@@ -569,7 +569,8 @@
     ],
     "waitcut_offsets": {
       "wait-start": 0
-    }
+    },
+    "min_cut_frames": 1
   },
   "first-run": {
     "zooms": [
@@ -732,7 +733,7 @@
           740,
           445
         ],
-        "seconds": 3.8,
+        "seconds": 5.4,
         "line_count": 16
       },
       {

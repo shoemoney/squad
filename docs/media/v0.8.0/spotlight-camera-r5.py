@@ -19,7 +19,7 @@ anchors={k:{p:v for p,v in a.items() if p in ['raw_frame','tape_line','match_err
 cuts=[]
 for a,b in plan.get('cuts',[]):
  start=anchors[a]['raw_frame']+plan.get('waitcut_offsets',{}).get(a,5);end=anchors[b]['raw_frame']-1
- if end-start>=10:cuts.append(dict(start_frame=start,end_frame=end,removed_seconds=(end-start)/10,kind='wait'))
+ if end-start>=plan.get('min_cut_frames',10):cuts.append(dict(start_frame=start,end_frame=end,removed_seconds=(end-start)/10,kind='wait'))
 for c in plan.get('editorial_cuts',[]):
  start=anchors[c['from']]['raw_frame']+c.get('from_offset',0);end=anchors[c['to']]['raw_frame']+c.get('to_offset',0)
  cuts.append(dict(start_frame=start,end_frame=end,removed_seconds=(end-start)/10,kind='editorial',reason=c['reason']))
@@ -96,7 +96,7 @@ with tempfile.TemporaryDirectory(prefix='squad-spotlight-') as tmp:
   for c in cuts:
    at=output_frame(c['start_frame'])/fps
    if at<=t<at+1.8:cutlabels.append(('TIME CUT' if c['kind']=='wait' else 'CUT')+f" {c['removed_seconds']:g} s")
-  labels=[] if cutlabels else [b['text'] for b in badges if b['start']<=t<b['end']]
+  labels=[b['text'] for b in badges if b['start']<=t<b['end']]
   if active:labels.append('zoom')
   labels+=cutlabels
   if labels:

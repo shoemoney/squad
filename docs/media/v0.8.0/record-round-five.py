@@ -1,6 +1,6 @@
 #!/usr/bin/python3
 """Fresh sequential captures, opaque spotlight edit, all-frame scan and hard gates."""
-import datetime,hashlib,json,os,shutil,subprocess,sys
+import datetime,hashlib,json,os,re,shutil,subprocess,sys
 from pathlib import Path
 b=Path('docs/media/v0.8.0');binary=Path(sys.argv[1]).resolve();round_id=sys.argv[2]
 assert round_id in ['5','5-dryrun'];r=Path('docs/reports/recordings-evidence')/('round-'+round_id);r.mkdir(parents=True,exist_ok=True);media=r/'media';media.mkdir(exist_ok=True)
@@ -10,7 +10,8 @@ env=os.environ.copy();env.update(REC_BINARY=str(binary),REC_MEDIA_DIR=str(media.
 if not fixture.exists():
  with (r/'fixture-build.log').open('w') as log:
   subprocess.run(['flock','/data/cache/targets/recordings/build.lock','cargo','build','--release','-p','squad-cli','--example','mock_openrouter'],env=env,stdout=log,stderr=subprocess.STDOUT,check=True)
-build=dict(recorded=datetime.date.today().isoformat(),purpose='pipeline dry run; not for review' if 'dryrun' in round_id else 'candidate recordings',application_candidate=subprocess.check_output(['git','rev-parse','origin/integration/v0.8.0-rc1'],text=True).strip(),source_commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),binary=str(binary),binary_version=subprocess.check_output([str(binary),'--version'],text=True).strip(),binary_sha256=sha(binary),fixture_sha256=sha(fixture),camera_plan_sha256=sha(plan),fixture=True,live_calls=False,visual_review='pending')
+version=subprocess.check_output([str(binary),'--version'],text=True).strip();assert re.search(r'\b0\.8\.0\b',version),'Expected a v0.8.0 release binary'
+build=dict(recorded=datetime.date.today().isoformat(),purpose='pipeline dry run; not for review' if 'dryrun' in round_id else 'candidate recordings',application_candidate=subprocess.check_output(['git','rev-parse','origin/integration/v0.8.0-rc1'],text=True).strip(),source_commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),binary=str(binary),binary_version=version,binary_sha256=sha(binary),fixture_sha256=sha(fixture),camera_plan_sha256=sha(plan),fixture=True,live_calls=False,visual_review='pending')
 if (r/'build.json').exists():
  old=json.loads((r/'build.json').read_text());assert old['binary_sha256']==build['binary_sha256'],'Use a new evidence round for a changed binary';build['source_commit']=old['source_commit'];build['application_candidate']=old['application_candidate']
 (r/'build.json').write_text(json.dumps(build,indent=2)+'\n')
@@ -37,7 +38,8 @@ for n in names:
   for folder in ['steps','marks']:
    for p in (d/folder).glob('*.png'):p.unlink()
   env['REC_GRID_REPORT']=str((d/'terminal-grid.json').resolve())
-  with (d/'vhs.log').open('w') as log:subprocess.run(['vhs',str(media/(n+'.tape'))],env=env,stdout=log,stderr=subprocess.STDOUT,check=True)
+  with (d/'vhs.log').open('w') as log:subprocess.run(['flock','/data/cache/targets/recordings/vhs.lock','vhs',str(media/(n+'.tape'))],env=env,stdout=log,stderr=subprocess.STDOUT,check=True)
+  assert 'has been ignored' not in (d/'vhs.log').read_text(),'VHS ignored a terminal setting'
   (media/(n+'.mp4')).replace(d/'raw.mp4');capture.write_text(json.dumps(dict(binary=sha(binary),fixture_sha256=sha(fixture),tape=sha(media/(n+'.tape')),mp4=sha(d/'raw.mp4')),indent=2)+'\n')
  if os.environ.get('REC_CAPTURE_ONLY'): print('captured: '+n,flush=True);continue
  stamp=dict(capture=json.loads(capture.read_text()),plan=json.loads(plan.read_text())[n],scripts={s:sha(b/s) for s in ['match-capture.py','spotlight-camera-r5.py','evidence.py','scan.py']})
@@ -61,7 +63,7 @@ for n in names:
  done.write_text(json.dumps(stamp,indent=2)+'\n');index();print('completed: '+n,flush=True)
 index()
 if os.environ.get('REC_CAPTURE_ONLY'):print('All requested fresh raw captures retained.',flush=True);raise SystemExit(0)
-if all((r/n/'edit-complete.json').exists() for n in names):
+if not os.environ.get('REC_ONLY') and all((r/n/'edit-complete.json').exists() for n in names):
  for script in ['verify-round.py','crop-check.py','hold-check.py']:subprocess.run(['/usr/bin/python3',str(b/script),str(r)],check=True)
  (r/'captions.md').write_text('\n'.join(f'- **{n}:** Squad v0.8.0, offline fixture, '+build['recorded']+f'. Synthetic answers, votes and failures; labelled cuts and opaque whole-line spotlights. See {n}/timeline.json. No real credentials or paid calls.' for n in names)+'\n')
  print('Complete: '+str(r/'index.md')+'; inspect all evidence before publishing.',flush=True)

@@ -1,0 +1,62 @@
+{
+  "pass": true,
+  "method": "timeline end-start minus 0.4 s entrance and 0.4 s exit; no exit deducted for final held cards. Five or more source text lines require 3 s, other cards 2.5 s. Theme insets also satisfy this bound.",
+  "checks": [
+    {
+      "clip": "chain",
+      "moment": "findings",
+      "lines": 8,
+      "stable_seconds": 3.0,
+      "required_seconds": 3,
+      "opaque": true,
+      "pass_": true
+    },
+    {
+      "clip": "chain",
+      "moment": "patched-plan",
+      "lines": 8,
+      "stable_seconds": 3.0,
+      "required_seconds": 3,
+      "opaque": true,
+      "pass_": true
+    },
+    {
+      "clip": "chain",
+      "moment": "prd-title",
+      "lines": 8,
+      "stable_seconds": 3.0,
+      "required_seconds": 3,
+      "opaque": true,
+      "pass_": true
+    },
+    {
+      "clip": "chain",
+      "moment": "prd-content",
+      "lines": 8,
+      "stable_seconds": 3.3,
+      "required_seconds": 3,
+      "opaque": true,
+      "pass_": true
+    }
+  ],
+  "key_strip_samples": [
+    {
+      "clip": "chain",
+      "moment": "findings",
+      "seconds": 2.8,
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "chain",
+      "moment": "patched-plan",
+      "seconds": 8.1,
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "chain",
+      "moment": "prd-content",
+      "seconds": 19.2,
+      "whole_strip_in_full_size_hold": true
+    }
+  ]
+}

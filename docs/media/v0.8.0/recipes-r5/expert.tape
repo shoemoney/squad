@@ -31,7 +31,7 @@ Ctrl+G
 Sleep 100ms
 Sleep 100ms
 Screenshot {{EVIDENCE}}/expert/steps/expert.png
-Sleep 4s
+Sleep 3700ms
 Type "b"
 Screenshot {{EVIDENCE}}/expert/marks/wait-start.png
 Wait+Screen@15s /Continue to admission/
@@ -43,7 +43,7 @@ Sleep 200ms
 Screenshot {{EVIDENCE}}/expert/marks/wait-end.png
 Sleep 200ms
 Screenshot {{EVIDENCE}}/expert/steps/attack-result.png
-Sleep 4s
+Sleep 3700ms
 Ctrl+G
 Sleep 100ms
 Sleep 100ms
