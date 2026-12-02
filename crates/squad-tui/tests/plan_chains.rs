@@ -20,6 +20,21 @@ fn app() -> App {
     ];
     app
 }
+fn resolve_cost_quote(a: &mut App) {
+    assert!(matches!(
+        a.pending.take(),
+        Some(Request::FollowupQuote { .. })
+    ));
+    a.acknowledge(RequestResult::Internal(InternalResult::FollowupQuote {
+        estimate: DebateEstimate {
+            estimated_usd: 0.,
+            reserved_usd: 0.,
+            remaining_usd: 0.,
+            model_calls: 1,
+        },
+    }));
+}
+
 fn result(path: &std::path::Path) -> ResultPlan {
     let text = "ORIGINAL_CHAIN_PLAN";
     std::fs::write(path, text).unwrap();
@@ -200,7 +215,9 @@ fn patch_preserves_ledger_and_recommends_patch_while_findings_remain() {
             .join(" ")
             .contains("1 surviving finding, 1 fixed")
     );
-    assert!(a.pending.is_none());
+    assert!(
+        matches!(&a.pending,Some(Request::FollowupQuote {source,..}) if source.mode==FollowupMode::Prd)
+    );
 }
 #[test]
 fn manifest_restores_chain_pending_action_and_distinct_new_plans() {
@@ -284,6 +301,7 @@ fn changed_file_and_manifest_write_failure_never_queue_a_followup() {
     a.rebuild_now_what();
     std::fs::write(&path, "CHANGED_FILE").unwrap();
     key(&mut a, 'w');
+    resolve_cost_quote(&mut a);
     key(&mut a, 'y');
     assert!(a.pending.is_none());
     assert!(
@@ -302,6 +320,7 @@ fn changed_file_and_manifest_write_failure_never_queue_a_followup() {
     std::fs::write(&blocked, "not a directory").unwrap();
     a.now_what.chain_path = Some(blocked.join("plan-chains.json"));
     key(&mut a, 'w');
+    resolve_cost_quote(&mut a);
     key(&mut a, 'y');
     assert!(a.pending.is_none());
     assert!(a.now_what.lineage.is_none());
@@ -695,6 +714,7 @@ fn corrupt_chain_menu_preserves_file_and_restores_followups() {
         assert!(a.persist_plan_chains().is_ok());
         key(&mut a, 'n');
         assert_eq!(a.now_what.confirmation, Some(Action::Nancy));
+        resolve_cost_quote(&mut a);
         key(&mut a, 'y');
         assert!(
             matches!(a.pending, Some(Request::FollowupStart { .. })),
