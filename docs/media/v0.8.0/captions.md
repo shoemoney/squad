@@ -6,7 +6,7 @@ Each caption identifies its recording round. Round-three clips use integration 6
 
 - **hero:** Round 3. Squad v0.8.0, offline fixture, 2026-12-02, integration 6b9cbadf. Start-menu peer tournament: six-line queue plans, blind 9/8/6 votes, lowest-score elimination, champion plan and highlighted Blow it up. Labelled camera moves enlarge the plan and champion; no wait cuts. The abbreviated cache path remains in the reader header.
 
-- **expert:** Round 2. Squad v0.8.0, offline fixture, 2026-12-02. Ctrl+G changes guided menus into compact expert controls; a one-line queue tournament reaches a champion, then Ctrl+G restores guidance. Each toggle has a one-second badge. The expert action strip still wraps at this width. No cuts.
+- **expert:** Round 3. Squad v0.8.0, offline fixture, 2026-12-02, integration 6b9cbadf. One completed contest in guided controls, Ctrl+G expert controls, then Ctrl+G restores guidance. Both keystroke badges last two seconds; a labelled camera move enlarges the expert actions. No removed waits. No playback acceleration.
 
 - **failure:** Round 2. Squad v0.8.0, offline fixture, 2026-12-02. A pre-pasted synthetic key is rejected with a named cause and Check key / Quit controls. A single masked replacement entry repairs it; choose the free scan and reach answered free models with paid rows unchecked. Enter badges mark the transitions. No cuts or real credentials.
 
