@@ -220,3 +220,28 @@ actual idle Ctrl+C hint and rejects `/quit`, in all three Nancy end states.
 No action/exit assertion or deadline was removed. Checkpoint CI46944325374
 continues on its fixed earlier head while this four-merge batch gets its own
 full gate. Modes A/B newer remote follow-ups remain queued.
+
+## First-batch gate and targeted repairs
+
+The exact gate on `50c5508d` finished **exit101** with formatting/Clippy passing,
+399 harness summaries, **3053 raw passes, four failures, 16 ignored**. The driver
+recorded its aggregate exit explicitly. Failures: `golden_rank`,
+`failed_rank_report_explains_insufficient_comparisons`,
+`terminal_rank_keeps_report_without_comparison_phase`, and
+`transcript_findings_omit_descriptions_that_only_repeat_their_title`.
+See [receipt](validation/batch1-initial-gate.json).
+
+Targeted code repairs at `31f4ea1e` adopt the corresponding Modes B work
+from `82200c1d` without claiming that still-pending whole branch head is merged.
+Saved Rank keeps a focused evidence appendix rather than duplicating the full
+report, discloses participation and retains `/export rank` for full context.
+Readable Rank explanations keep their casing and accepted-comparison wording.
+Nancy uses unique human finding ordinals in dispositions, so titles occur once.
+The four original failing assertions remain unchanged. Both affected Nancy
+snapshot diffs were inspected; only finding labels and resulting wrap/scroll
+changed. **82 distinct focused passes, zero failures** verify repairs (21 saved
+artifacts, 40 terminal/layout, 18 core and three Nancy view tests).
+
+First-batch mocked setup, tap updater and ShellCheck each exit0. A fresh full
+gate, real setup-doctor and batch CI remain pending. Checkpoint CI46944325374
+has macOS Rust and all setup/shell jobs green; Linux Rust is still running.
