@@ -1,0 +1,52 @@
+{
+  "clip": "themes",
+  "source_commit": "b99d6bdd",
+  "version": "0.8.0",
+  "fixture": true,
+  "recorded": "2026-12-02",
+  "gif": {
+    "bytes": 821156,
+    "width": 1320,
+    "height": 900,
+    "frame_count": 194,
+    "duration": 20.6,
+    "fps": 9.417475728155338
+  },
+  "mp4": {
+    "bytes": 395754,
+    "width": 1320,
+    "height": 900,
+    "duration": 20.64,
+    "frame_count": 516,
+    "fps": 25.0
+  },
+  "moment_derivation": {
+    "method": "Match each named VHS Screenshot step to encoded frames by mean RGB error at 132x90. Every strip contains all consecutive encoded frames of one second.",
+    "moments": [
+      {
+        "name": "mocha",
+        "tape_line": 32,
+        "matched_frame": 165,
+        "mean_rgb_error": 0.07323232323232323,
+        "start_frame": 165,
+        "seconds": 6.6
+      },
+      {
+        "name": "dracula",
+        "tape_line": 38,
+        "matched_frame": 309,
+        "mean_rgb_error": 0.16632996632996633,
+        "start_frame": 309,
+        "seconds": 12.36
+      },
+      {
+        "name": "fifth-theme",
+        "tape_line": 46,
+        "matched_frame": 418,
+        "mean_rgb_error": 0.17971380471380471,
+        "start_frame": 418,
+        "seconds": 16.72
+      }
+    ]
+  }
+}
