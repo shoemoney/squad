@@ -1,0 +1,33 @@
+Events disabled
+Events enabled
+messages=400 bytes=2088000 viewport=80x24 scenario=unchanged frames=4000 mean_us=32.943 p95_us=34.466 allocs_frame=437.0 reallocs_frame=9.0 bytes_frame=14900.0 parses=0
+Events disabled
+Events enabled
+messages=400 bytes=2088000 viewport=80x24 scenario=line frames=4000 mean_us=34.183 p95_us=36.099 allocs_frame=443.0 reallocs_frame=9.0 bytes_frame=15050.9 parses=0
+Events disabled
+Events enabled
+messages=400 bytes=2088000 viewport=80x24 scenario=page frames=4000 mean_us=35.400 p95_us=50.504 allocs_frame=440.2 reallocs_frame=9.0 bytes_frame=14972.0 parses=0
+Events disabled
+Events enabled
+messages=400 bytes=2088000 viewport=80x24 scenario=stream frames=4000 mean_us=93.846 p95_us=146.161 allocs_frame=358.9 reallocs_frame=16.7 bytes_frame=68260.6 parses=4000
+Events disabled
+Events enabled
+messages=400 bytes=2088000 viewport=80x24 scenario=theme frames=4000 mean_us=22.749 p95_us=23.304 allocs_frame=324.0 reallocs_frame=9.0 bytes_frame=10671.0 parses=0
+Events disabled
+Events enabled
+messages=400 bytes=2088000 viewport=140x42 scenario=unchanged frames=4000 mean_us=67.367 p95_us=70.095 allocs_frame=815.0 reallocs_frame=12.0 bytes_frame=28507.0 parses=0
+Events disabled
+Events enabled
+messages=400 bytes=2088000 viewport=140x42 scenario=line frames=4000 mean_us=68.525 p95_us=71.595 allocs_frame=815.2 reallocs_frame=12.3 bytes_frame=28399.7 parses=0
+Events disabled
+Events enabled
+messages=400 bytes=2088000 viewport=140x42 scenario=page frames=4000 mean_us=67.450 p95_us=70.913 allocs_frame=814.3 reallocs_frame=12.1 bytes_frame=28436.3 parses=0
+Events disabled
+Events enabled
+messages=400 bytes=2088000 viewport=140x42 scenario=stream frames=4000 mean_us=112.326 p95_us=156.826 allocs_frame=613.4 reallocs_frame=19.7 bytes_frame=77138.3 parses=4000
+Events disabled
+Events enabled
+messages=400 bytes=2088000 viewport=140x42 scenario=theme frames=4000 mean_us=50.203 p95_us=54.231 allocs_frame=576.0 reallocs_frame=12.0 bytes_frame=19451.0 parses=0
+Events disabled
+[ perf record: Woken up 93 times to write data ]
+[ perf record: Captured and wrote 18.714 MB /tmp/render-before.data (1176 samples) ]

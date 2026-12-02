@@ -36,6 +36,7 @@ tokio = { version = "1", features = ["test-util"] }
 insta = { workspace = true }
 proptest = { workspace = true }
 criterion = "0.7"
+stats_alloc = "0.1"
 
 [lints]
 workspace = true
@@ -50,4 +51,8 @@ harness = false
 
 [[bench]]
 name = "composed_streams"
+harness = false
+
+[[bench]]
+name = "render_path"
 harness = false
