@@ -68,7 +68,7 @@ fn run(n: usize, bytes: usize, width: u16, height: u16, iterations: usize) {
             .sum();
         let mut samples = Vec::with_capacity(iterations);
         profile_control("enable");
-        let region = Region::new(&ALLOCATOR);
+        let region = Region::new(ALLOCATOR);
         for frame in 0..iterations {
             let start = Instant::now();
             match scenario {
@@ -114,10 +114,10 @@ fn run(n: usize, bytes: usize, width: u16, height: u16, iterations: usize) {
         );
         if std::env::var_os("RENDER_ENFORCE").is_some() {
             assert!(p95 < 8000., "render path exceeds 8ms p95");
+            assert_eq!(parses, if scenario == "stream" { iterations } else { 0 });
             if scenario == "unchanged" {
-                assert_eq!(parses, 0);
                 assert!(
-                    counts.allocations <= iterations * 32,
+                    counts.allocations + counts.reallocations <= iterations * 32,
                     "unchanged frame allocation budget"
                 );
             }

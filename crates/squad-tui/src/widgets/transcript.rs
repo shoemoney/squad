@@ -3,7 +3,7 @@
 //! Reducers prepare/reflow outside drawing. Token batching and durable paging
 //! belong to `crate::transcript`; this widget never reads a feed or a clock.
 use crate::{
-    fx::{ColorTier, Palette},
+    fx::Palette,
     markdown::{MarkdownRenderer, sanitize, wrap_lines},
 };
 use ratatui::{
@@ -100,6 +100,7 @@ struct AnchorRows {
 }
 struct CachedMessage {
     model: TranscriptMessage,
+    header: String,
     markdown: RefCell<Option<MarkdownRenderer>>,
     body_rows: usize,
     source_graphemes: usize,
@@ -111,6 +112,13 @@ struct CachedMessage {
 }
 impl CachedMessage {
     fn prepare(&mut self, width: usize) {
+        self.header = sanitize(&self.model.author);
+        for metadata in [&self.model.version, &self.model.status] {
+            if !metadata.is_empty() {
+                self.header.push_str(" · ");
+                self.header.push_str(&sanitize(metadata));
+            }
+        }
         let markdown = self
             .markdown
             .get_mut()
@@ -304,6 +312,7 @@ impl TranscriptView {
             self.indexes.insert(model.id, i);
             let mut cached = CachedMessage {
                 model,
+                header: String::new(),
                 markdown: RefCell::new(None),
                 body_rows: 0,
                 source_graphemes: 0,
@@ -496,9 +505,16 @@ pub fn render(
         let body_end = body_start + message.body_rows;
         let visible_body_start = local.max(body_start);
         let visible_body_end = (local + take).min(body_end);
-        let body = markdown.visible_rows_themed(
+        markdown.render_rows_themed(
             visible_body_start.saturating_sub(body_start)
                 ..visible_body_end.saturating_sub(body_start),
+            Rect::new(
+                area.x + 1,
+                y + visible_body_start.saturating_sub(local) as u16,
+                area.width.saturating_sub(1),
+                visible_body_end.saturating_sub(visible_body_start) as u16,
+            ),
+            buf,
             palette,
         );
         for offset in 0..take {
@@ -521,40 +537,15 @@ pub fn render(
             }
             let content = Rect::new(area.x + 1, row_y, area.width.saturating_sub(1), 1);
             if row == 0 && message.header_rows() > 0 {
-                let header = format!(
-                    "{}{}{}",
-                    sanitize(&message.model.author),
-                    if message.model.version.is_empty() {
-                        String::new()
-                    } else {
-                        format!(" · {}", sanitize(&message.model.version))
-                    },
-                    if message.model.status.is_empty() {
-                        String::new()
-                    } else {
-                        format!(" · {}", sanitize(&message.model.status))
-                    }
-                );
                 Line::styled(
-                    header,
+                    message.header.as_str(),
                     Style::default().fg(color).add_modifier(Modifier::BOLD),
                 )
                 .render(content, buf);
             } else if row < body_start {
-                message.prefix[row - message.header_rows()]
-                    .clone()
-                    .render(content, buf);
-            } else if row < body_end {
-                let mut line = body.lines[row - visible_body_start].clone();
-                if palette.tier == ColorTier::NoColor {
-                    line.style = palette.mono_style(line.style);
-                    for span in &mut line.spans {
-                        span.style = palette.mono_style(span.style);
-                    }
-                }
-                line.render(content, buf);
-            } else if row - body_end < message.suffix.len() {
-                message.suffix[row - body_end].clone().render(content, buf);
+                (&message.prefix[row - message.header_rows()]).render(content, buf);
+            } else if row >= body_end && row - body_end < message.suffix.len() {
+                (&message.suffix[row - body_end]).render(content, buf);
             }
             let mut protected_content = content;
             if !message.model.complete && row + 1 == body_end && content.width > 1 {
