@@ -56,6 +56,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Changed
 
+- Seed dated v0.8.0 model proofs from live provider checks; ship three proven free entrants and a separate proven judge, and keep free picker defaults and fallbacks within the proven set.
+
 - Ctrl+C cancels active work in place, retaining partial output and the recovery menu; idle quit confirms unsaved drafts only.
 - Esc backs out one step and never exits setup. The first setup screen offers explicit Quit setup choices with Continue setup selected.
 - q quits root menus, returns from submenus and readers, and stays literal in text fields. Guided menus retain their selected row when returning from a mode.

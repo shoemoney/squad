@@ -4,12 +4,8 @@ pub struct Candidate {
     pub model: &'static str,
     pub note: Option<&'static str>,
 }
+// Proven on v0.8.0, 2026-12-02; see docs/reports/proven-models-2026-12-02.md.
 pub const FREE_MODELS: &[Candidate] = &[
-    Candidate {
-        nick: "ernie",
-        model: "baidu/ernie-5.5-flash-preview:free",
-        note: Some("general chat and reasoning"),
-    },
     Candidate {
         nick: "super",
         model: "nvidia/nemotron-3.5-super-vl:free",
@@ -21,19 +17,9 @@ pub const FREE_MODELS: &[Candidate] = &[
         note: Some("large open model"),
     },
     Candidate {
-        nick: "lightning",
-        model: "nvidia/nemotron-3.5-lightning:free",
-        note: Some("open model for chat"),
-    },
-    Candidate {
-        nick: "gemma",
-        model: "google/gemma-4-31b-it:free",
-        note: Some("Google open chat model"),
-    },
-    Candidate {
-        nick: "particle",
-        model: "particle-ai/particle-1:free",
-        note: Some("quick, lightly tested"),
+        nick: "nano",
+        model: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        note: Some("small open model"),
     },
     Candidate {
         nick: "flint",

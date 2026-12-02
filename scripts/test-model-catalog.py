@@ -10,6 +10,8 @@ import os
 import shutil
 import subprocess
 import tempfile
+import re
+from datetime import date
 
 ROOT = Path(__file__).resolve().parent.parent
 SPEC = importlib.util.spec_from_file_location("catalog", ROOT / "scripts/update-model-catalog.py")
@@ -18,6 +20,50 @@ SPEC.loader.exec_module(MODULE)
 
 
 class CatalogTests(unittest.TestCase):
+    def test_shipped_free_roster_has_versioned_proof_and_separate_judge(self):
+        catalog = json.loads((ROOT / "catalog.json").read_text())
+        self.assertEqual(catalog.get("proof_version"), 1)
+        self.assertEqual(catalog, json.loads(
+            (ROOT / "crates/squad-agents/src/catalog/builtin-catalog.json").read_text()))
+        settings = {}
+        for line in (ROOT / ".env.example.free").read_text().splitlines():
+            line = line.split("#", 1)[0].strip()
+            if line and "=" in line:
+                key, value = line.split("=", 1)
+                self.assertNotIn(key.strip(), settings, "duplicate example setting")
+                settings[key.strip()] = value.strip()
+        members = {key.removeprefix("SQUAD_MODEL_").lower(): value
+                   for key, value in settings.items() if key.startswith("SQUAD_MODEL_")}
+        self.assertGreaterEqual(len(members), 3, "free contests need three entrants")
+        self.assertEqual(len(set(members.values())), len(members), "entrants must be distinct")
+        judge = settings["SQUAD_JUDGE_MODEL"]
+        self.assertNotIn(judge, members.values(), "reserve a separate free judge")
+        fallbacks = [nick.strip() for nick in settings.get(
+            "SQUAD_JUDGE_FALLBACKS", ",".join(members)).split(",") if nick.strip()]
+        self.assertTrue(fallbacks, "retain proven fallback judges")
+        self.assertEqual(len(set(fallbacks)), len(fallbacks))
+        for nick in fallbacks:
+            self.assertIn(nick, members, "fallback must name a configured member")
+
+        source = (ROOT / "crates/squad-protocol/src/roster.rs").read_text()
+        block = re.search(r"pub const FREE_MODELS:.*?=\s*&\[(.*?)\n\];", source, re.S)
+        self.assertIsNotNone(block, "locate the built-in free candidate table")
+        builtins = re.findall(r'\bmodel:\s*"([^"\n]+)"', block.group(1))
+        self.assertGreaterEqual(len(builtins), 4, "three default entrants plus a judge")
+        self.assertEqual(len(set(builtins)), len(builtins))
+        free_ids = set(MODULE.free_tool_ids(json.loads(
+            (ROOT / "crates/squad-agents/src/catalog/builtin-models.json").read_text())))
+        for model_id in set(members.values()) | {judge} | set(builtins):
+            with self.subTest(model=model_id):
+                self.assertIn(model_id, free_ids, "shipped defaults must have zero advertised prices")
+                hint = catalog["models"][model_id]
+                self.assertFalse(hint.get("hidden", False))
+                proof = hint["proven"]
+                for contract in ("ballot", "attack", "ruling", "revise"):
+                    self.assertIs(proof.get(contract), True, contract)
+                self.assertEqual(date.fromisoformat(proof["checked"]).isoformat(), proof["checked"])
+                self.assertRegex(proof["squad_version"], r"^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$")
+
     def test_refresh_preserves_live_and_vanished_paid_proof(self):
         proof = {"ballot": True, "attack": True, "ruling": True,
                  "revise": True, "checked": "2026-12-02"}
@@ -33,6 +79,7 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(gone, ["p/gone"])
         self.assertEqual(updated["models"]["p/gone"], catalog["models"]["p/gone"])
         self.assertIn("p/gone", catalog["models"], "comparison does not mutate its input")
+        self.assertNotIn("p/gone", MODULE.free_tool_ids(response), "historical proof does not make a missing model live")
 
     def test_mass_vanishing_guard_and_capacity_limit(self):
         catalog = {"schema_version": 1, "models": {f"p/m{i}": {"note": "keep"} for i in range(4)}}

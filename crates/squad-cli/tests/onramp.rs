@@ -1034,6 +1034,7 @@ fn a_judge_outside_the_room_is_named_on_the_picker_at_both_sizes() {
             true,
         );
         // Two ticked, one left over to judge.
+        picker.proven = picker.results.iter().map(|r| r.model.clone()).collect();
         picker.checked = vec![false, true, true];
         let (judge, notice) = squad_cli::wizard::debate_judge(&picker).unwrap();
         assert!(judge.contains(nick));

@@ -1103,7 +1103,10 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                     bindings::HELP_QUESTION=>picker.message="Tick 1 to 12 members. FREE models cost nothing; PAID ones are charged to your OpenRouter credits. Enter saves and opens the room.".into(),
                     bindings::ENTER if picker.valid()=>{
                         let selected:Vec<_>=picker.candidates.iter().zip(&picker.checked).filter_map(|(c,t)|t.then_some(c)).collect();
-                        let judge=debate_judge_with_existing(&picker, include_paid && existing.is_some()).expect("valid picker").0;
+                        let Some((judge, _))=debate_judge_with_existing(&picker, include_paid && existing.is_some()) else {
+                            picker.message="No working judge answered. Press r to rescan (recommended), q to change your key, or Esc to go back.".into();
+                            continue;
+                        };
                         save(&path,&key,&picker.candidates,&picker.checked,judge)?;
                         let selected_names=selected.iter().map(|c|c.nick.to_uppercase()).collect();
                         env.retain(|k,_|!k.starts_with("SQUAD_MODEL_") && k!="SQUAD_JUDGE_FALLBACKS" && member_setting_kept(k,&selected_names));
@@ -1365,7 +1368,13 @@ fn debate_judge_with_existing(
                 .any(|r| r.nick == c.nick && r.model == id)
     };
     let outside = |id: &str| !selected.iter().any(|c| matches(c, id));
-    let eligible = |r: &&PingResult| r.ok && r.price_known && (!picker.free_only || r.free);
+    let eligible = |r: &&PingResult| {
+        r.ok && r.price_known
+            && (!picker.free_only
+                || (r.free
+                    && picker.proven.contains(&r.model)
+                    && r.contest_readiness() != squad_core::ping::readiness::Readiness::NotReady))
+    };
     let recommended = picker.judge.as_ref().filter(eligible);
     let free_spare = picker
         .results
@@ -1385,9 +1394,11 @@ fn debate_judge_with_existing(
                 .filter(eligible)
                 .find(|r| selected.iter().any(|c| matches(c, &r.model)))
         });
-    let judge = judge_result
-        .map(|r| r.model.as_str())
-        .or_else(|| selected.first().map(|c| c.id.as_str()))?;
+    let judge = judge_result.map(|r| r.model.as_str()).or_else(|| {
+        (!picker.free_only)
+            .then(|| selected.first().map(|c| c.id.as_str()))
+            .flatten()
+    })?;
     let distinct = picker
         .results
         .iter()
@@ -1870,6 +1881,11 @@ mod recheck_tests {
                     true,
                 );
                 picker.checked = (0..13).map(|i| i < count).collect();
+                assert!(
+                    debate_judge(&picker).is_none(),
+                    "unproven seats cannot judge a free default"
+                );
+                picker.proven = picker.results.iter().map(|r| r.model.clone()).collect();
                 let (judge, notice) = debate_judge(&picker).unwrap();
                 assert!(
                     !picker
@@ -1888,6 +1904,21 @@ mod recheck_tests {
                 } else {
                     assert!(notice.is_none(), "One member cannot debate.");
                 }
+                for result in &mut picker.results {
+                    result.readiness = Some(squad_core::ping::readiness::Check {
+                        status: squad_core::ping::readiness::Readiness::NotReady,
+                        reason: "fixture failure".into(),
+                        catalog_version: "fixture".into(),
+                        checked_at: 0,
+                    });
+                }
+                if let Some(judge) = &mut picker.judge {
+                    judge.ok = false;
+                }
+                assert!(
+                    debate_judge(&picker).is_none(),
+                    "current failure overrides old proof"
+                );
             }
         }
     }
@@ -1937,6 +1968,7 @@ mod alias_judge_recheck {
             true,
         );
         picker.checked = vec![true, true, false];
+        picker.proven = picker.results.iter().map(|r| r.model.clone()).collect();
         let (judge, notice) = debate_judge(&picker).unwrap();
         assert_eq!(judge, "fixture/m2");
         assert_eq!(

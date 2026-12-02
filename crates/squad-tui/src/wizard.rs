@@ -512,6 +512,24 @@ impl Picker {
         });
         (self.candidates, self.results) = pairs.into_iter().unzip();
         let mut remaining = DEFAULT_ROSTER_SIZE;
+        if self.free_only {
+            let eligible = self
+                .results
+                .iter()
+                .filter(|r| {
+                    r.ok && r.price_known
+                        && r.free
+                        && self.proven.contains(&r.model)
+                        && r.contest_readiness() != squad_core::ping::readiness::Readiness::NotReady
+                })
+                .map(|r| &r.model)
+                .collect::<std::collections::BTreeSet<_>>()
+                .len();
+            if eligible >= 4 {
+                remaining = remaining.min(eligible - 1);
+            }
+        }
+        let mut selected_models = std::collections::BTreeSet::new();
         self.checked = self
             .results
             .iter()
@@ -520,10 +538,12 @@ impl Picker {
                     && r.ok
                     && r.price_known
                     && (!self.free_only || r.free)
+                    && (!self.free_only || self.proven.contains(&r.model))
                     && r.contest_readiness() != squad_core::ping::readiness::Readiness::NotReady
                     && (self.proven.contains(&r.model)
                         || r.contest_readiness() == squad_core::ping::readiness::Readiness::Ready
-                        || (r.readiness.is_none() && r.free));
+                        || (r.readiness.is_none() && r.free))
+                    && (!self.free_only || selected_models.insert(r.model.clone()));
                 if choose {
                     remaining -= 1;
                 }

@@ -1366,7 +1366,7 @@ async fn wizard_free_path_and_room_picker_work_at_both_sizes() {
         pty.send(b"fixture-key\r");
         pty.wait_for("free model checklist", |s| {
             s.contains("Choose models")
-                && s.contains("general chat and reasoning")
+                && s.contains("reads images and video")
                 && s.contains("FREE")
                 && s.contains("need credits")
         });

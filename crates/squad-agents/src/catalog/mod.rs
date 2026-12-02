@@ -43,6 +43,9 @@ fn proof_version() -> u64 {
 /// Additive v1 extension: old clients ignore it; absent proof means unproven.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
 pub struct Proof {
+    /// Squad release that ran these contracts; absent on older catalog records.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub squad_version: Option<String>,
     pub ballot: bool,
     pub attack: bool,
     pub ruling: bool,
