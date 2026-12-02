@@ -181,6 +181,7 @@ Python and TypeScript stdio/HTTP adapters.
 | `Tool declares an output schema but returned no structured content` | Server returned a task handle to an ordinary task-capable client. Fixed: task opt-in is per call. Upgrade the server. |
 | `Structured content does not match the tool's output schema` on a budget refusal | Some TypeScript SDK versions validate structured errors too. Fixed: output schemas include the error envelope. |
 | HTTP 413 | The entire JSON request exceeded 1 MiB, including protocol overhead. Shorten inline material, or pass an allowed file of at most 1 MiB. |
+| HTTP 403 through a relay | Host or Origin does not match the configured public endpoint. Preserve the public Host at the reverse proxy and use the exact configured URL; bearer authentication does not bypass this check. |
 | `INVALID_REFERENCE` for `../outside.md` or `/etc/passwd` | Outside or unsafe file path. Use a project file, explicit read root or literal subject. |
 | `MESSAGE_TOO_LARGE` for an oversized file | File exceeds the material bound. Split or shorten it. |
 | `DAILY_MAX_REACHED` | The daily allowance or authorized `max_usd` cannot admit the bounded run. Refusal starts zero provider calls; choose free members or an authorized ceiling. |

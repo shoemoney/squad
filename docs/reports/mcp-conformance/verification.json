@@ -1,0 +1,63 @@
+{
+  "code_commit": "1deb329f54450b464bc9ee9cbc6432bde241930f",
+  "integration_commit": "da4339c2",
+  "requested_full_gate": {
+    "command": "env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG bash -c 'cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast'",
+    "exit_code": 101,
+    "source_commit": "326046acf3de07662eae67ef0f126f2fc085714e",
+    "failed_tests": [
+      "review_cancelled_paid_scan_releases_inflight_holds",
+      "peer_below_quorum_is_labelled_as_judge_fallback",
+      "missing_case_is_dropped_consistently_without_discarding_the_pass",
+      "one_shot_default_launcher_drives_tune_to_report",
+      "invalid_notes_repair_once_and_skipped_member_keeps_quorum",
+      "complete_blind_tune_reuses_outputs_and_balances_ledger",
+      "named_executor_completes_without_proposing_or_mutating",
+      "report_commit_is_atomic_and_terminal_restart_makes_no_provider_call",
+      "restart_keeps_seed_suite_and_accepted_execution_pairs",
+      "checked_in_audit_covers_the_runtime_help_inventory"
+    ],
+    "failed_targets": [
+      "squad-cli/onramp",
+      "squad-core/tournament_workflows",
+      "squad-core/tune_workflows",
+      "squad-tui/help_coverage"
+    ],
+    "log": "gate-initial.log.gz"
+  },
+  "unchanged_isolated_reruns": {
+    "passed": 9,
+    "failed": 1,
+    "details": "isolated-initial.json"
+  },
+  "final_focused_checks": {
+    "cargo_fmt_all_check": "pass",
+    "cargo_clippy_workspace_all_targets_D_warnings": "pass",
+    "mcp_integration_tests": {
+      "passed": 36,
+      "failed": 0
+    },
+    "help_coverage_tests": {
+      "passed": 83,
+      "failed": 0
+    },
+    "source_audit": {
+      "sites": 739,
+      "contracts": 688,
+      "status": "pass"
+    },
+    "client_recheck": "postmerge.json"
+  },
+  "full_workspace_gate_after_audit_fix": "not rerun; no single green full gate is claimed",
+  "tests_weakened": false,
+  "provider_calls": "loopback fixtures only",
+  "cargo_build_jobs": 8,
+  "unverified": [
+    "Inspector CLI protocol cancellation",
+    "A completely green full-workspace gate on final source"
+  ],
+  "cleanup": {
+    "cargo_target_removed": true,
+    "shared_services_stopped": false
+  }
+}

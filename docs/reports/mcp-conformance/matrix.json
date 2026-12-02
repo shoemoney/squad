@@ -1,0 +1,105 @@
+{
+  "date": "2026-12-02",
+  "clients": {
+    "inspector": "2.17.0",
+    "python_mcp": "2.3.0",
+    "typescript_sdk": "1.32.2",
+    "node": "26.14.0",
+    "python": "3.15.2",
+    "ajv": "8.20.0",
+    "jsonschema": "4.26.0"
+  },
+  "direct_engines": [
+    "squad_negative_nancy",
+    "squad_blow_it_up",
+    "squad_tournament",
+    "squad_grill",
+    "squad_forge"
+  ],
+  "matrix": [
+    {
+      "client": "python",
+      "transport": "stdio",
+      "initialize/list": 13,
+      "schemas": "pass (all 13 input/output)",
+      "five tools valid/invalid": "pass",
+      "auxiliary tools": "pass (8)",
+      "auxiliary invalid": "pass (missing/types or unexpected argument)",
+      "concurrent": "pass (contest + roster)",
+      "progress": "pass",
+      "daily cap": "pass (all five, clear refusal)",
+      "cancel": "pass (no active work or unstarted reservations)",
+      "disconnect": "pass (no active work or unstarted reservations)"
+    },
+    {
+      "client": "python",
+      "transport": "http",
+      "initialize/list": 13,
+      "schemas": "pass (all 13 input/output)",
+      "five tools valid/invalid": "pass",
+      "auxiliary tools": "pass (8)",
+      "auxiliary invalid": "pass (missing/types or unexpected argument)",
+      "concurrent": "pass (contest + roster)",
+      "progress": "pass",
+      "daily cap": "pass (all five, clear refusal)",
+      "cancel": "pass (no active work or unstarted reservations)",
+      "disconnect": "pass (no active work or unstarted reservations)"
+    },
+    {
+      "client": "typescript",
+      "transport": "stdio",
+      "initialize/list": 13,
+      "schemas": "pass (all 13 input/output)",
+      "five tools valid/invalid": "pass",
+      "auxiliary tools": "pass (8)",
+      "auxiliary invalid": "pass (missing/types or unexpected argument)",
+      "concurrent": "pass (contest + roster)",
+      "progress": "pass",
+      "daily cap": "pass (all five, clear refusal)",
+      "cancel": "pass (no active work or unstarted reservations)",
+      "disconnect": "pass (no active work or unstarted reservations)"
+    },
+    {
+      "client": "typescript",
+      "transport": "http",
+      "initialize/list": 13,
+      "schemas": "pass (all 13 input/output)",
+      "five tools valid/invalid": "pass",
+      "auxiliary tools": "pass (8)",
+      "auxiliary invalid": "pass (missing/types or unexpected argument)",
+      "concurrent": "pass (contest + roster)",
+      "progress": "pass",
+      "daily cap": "pass (all five, clear refusal)",
+      "cancel": "pass (no active work or unstarted reservations)",
+      "disconnect": "pass (no active work or unstarted reservations)"
+    },
+    {
+      "client": "inspector",
+      "transport": "stdio",
+      "initialize/list": 13,
+      "schemas": "pass (all 13 input/output)",
+      "five tools valid/invalid": "pass",
+      "auxiliary tools": "pass (8)",
+      "auxiliary invalid": "pass (missing/types or unexpected argument)",
+      "concurrent": "pass (two roster calls, one session)",
+      "progress": "pass (transparent transport recording)",
+      "daily cap": "pass (all five, clear refusal)",
+      "disconnect": "pass (no active work or unstarted reservations)",
+      "cancel": "unverified: CLI has no cancellation API; configured requestTimeout did not cancel an in-flight call"
+    },
+    {
+      "client": "inspector",
+      "transport": "http",
+      "initialize/list": 13,
+      "schemas": "pass (all 13 input/output)",
+      "five tools valid/invalid": "pass",
+      "auxiliary tools": "pass (8)",
+      "auxiliary invalid": "pass (missing/types or unexpected argument)",
+      "concurrent": "pass (two roster calls, one session)",
+      "progress": "pass (transparent transport recording)",
+      "daily cap": "pass (all five, clear refusal)",
+      "disconnect": "pass (no active work or unstarted reservations)",
+      "cancel": "unverified: CLI has no cancellation API; configured requestTimeout did not cancel an in-flight call"
+    }
+  ]
+}

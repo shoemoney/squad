@@ -38,6 +38,11 @@ class Rig:
         self.http_trace = bytearray()
 
     async def spawn(self, *args, **kwargs):
+        kwargs.setdefault("env", {
+            "PATH": os.environ.get("PATH", os.defpath), "HOME": str(self.root),
+            "NO_PROXY": "127.0.0.1,localhost", "npm_config_cache": str(self.root / "npm-cache"),
+            "npm_config_update_notifier": "false", "npm_config_audit": "false",
+        })
         child = await asyncio.create_subprocess_exec(*map(str, args), limit=16 * 1024 * 1024, **kwargs)
         self.children.append(child)
         return child
@@ -164,6 +169,14 @@ class Rig:
     async def send(self, value):
         self.client.stdin.write((json.dumps(value) + "\n").encode())
         await self.client.stdin.drain()
+
+    def recorded_progress(self):
+        if self.stack != "inspector":
+            return sum(len(events) for events in self.progress.values())
+        if self.transport == "http":
+            return self.http_trace.count(b"notifications/progress")
+        path = self.root / "wire.jsonl"
+        return path.read_text().count("notifications/progress") if path.exists() else 0
 
     async def inspect(self, method, name=None, args=None, extra=()):
         config = {"mcpServers": {"fixture": self.config["stdio"] if self.transport == "stdio" else {
@@ -297,7 +310,9 @@ async def matrix(options, stack, transport):
         for name in DIRECT:
             print(f"  {name}: valid + malformed/type/size/path", flush=True)
             args = arguments(name)
+            before_progress = rig.recorded_progress()
             data = success(await rig.call(name, args))
+            assert rig.recorded_progress() > before_progress, f"no progress for {name}"
             schema = next(t["outputSchema"] for t in rig.tools if t["name"] == name)
             Draft202012Validator(schema).validate(data)
             assert data["summary"] and data["cost"]["calls"] > 0
@@ -404,6 +419,7 @@ async def matrix(options, stack, transport):
                     await rig.idle()
                     row[action] = "pass (no active work or unstarted reservations)"
         row["cancel"] = "unverified: CLI has no cancellation API; configured requestTimeout did not cancel an in-flight call"
+    row["lifecycle tools"] = DIRECT
     return row
 
 
