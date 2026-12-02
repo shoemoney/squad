@@ -363,13 +363,18 @@ pub fn start_priced(
         {
             reserve_dispatch(db, grant, day, input_tokens, max)?;
         }
-        if let Some(remaining) = fallback_remaining(db, grant)?
-            && dispatch_unit(db, grant, input_tokens)? > remaining
-        {
-            return Err(StoreError::Domain(
-                ErrorCode::DAILY_MAX_REACHED,
-                "This fallback would exceed the step's previewed maximum. Choose cheaper models, raise today's limit and retry the step, or go back.",
-            ));
+        if let Some(remaining) = fallback_remaining(db, grant)? {
+            let bounded_input = match input_tokens {
+                Some(tokens) => Some(tokens),
+                None if grant.work.attempt == 1 => frozen_input_bound(db, &grant.work)?,
+                None => None,
+            };
+            if dispatch_unit(db, grant, bounded_input)? > remaining {
+                return Err(StoreError::Domain(
+                    ErrorCode::DAILY_MAX_REACHED,
+                    "This fallback would exceed the step's previewed maximum. Choose cheaper models, raise today's limit and retry the step, or go back.",
+                ));
+            }
         }
         start_inner(db, grant, now, day, max, input_tokens)
     })();
@@ -904,7 +909,41 @@ pub fn replacement_budget(
     let remaining = ceiling
         .saturating_sub(fallback_spent(db, work.work_id, original_unit)?)
         .max(0);
-    Ok((dispatch_unit(db, &grant(replacement), None)? <= remaining).then_some(remaining))
+    // Scoped modes admit a bounded prompt, often far smaller than a model's
+    // context window. Reuse that frozen first-attempt bound for the replacement;
+    // pricing a full context here incorrectly rejects otherwise affordable calls.
+    // Older plans keep the conservative full-context calculation.
+    let input_bound = frozen_input_bound(db, work)?;
+    Ok((dispatch_unit(db, &grant(replacement), input_bound)? <= remaining).then_some(remaining))
+}
+
+// First-attempt bounds only: callers with repair evidence must provide its
+// actual assembled size, or retain the conservative full-context calculation.
+fn frozen_input_bound(db: &Connection, work: &Work) -> Result<Option<u64>> {
+    Ok(if let Some(contest) = work.contest_id {
+        let raw: Option<String> = db
+            .query_row(
+                "SELECT plan_json FROM contests WHERE contest_id=?",
+                [contest.to_string()],
+                |r| r.get(0),
+            )
+            .optional()?
+            .flatten();
+        raw.map(|raw| -> Result<Option<u64>> {
+            let plan: serde_json::Value = serde_json::from_str(&raw)?;
+            let kind = serde_json::to_value(&work.kind)?;
+            Ok(plan
+                .get("settings")
+                .or_else(|| plan.get("base").and_then(|base| base.get("settings")))
+                .and_then(|settings| settings.get("stepInputBounds"))
+                .and_then(|bounds| bounds.get(kind.as_str().unwrap_or_default()))
+                .and_then(serde_json::Value::as_u64))
+        })
+        .transpose()?
+        .flatten()
+    } else {
+        None
+    })
 }
 
 fn fallback_spent(db: &Connection, work: WorkId, unknown: i64) -> Result<i64> {
