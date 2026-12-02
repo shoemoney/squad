@@ -162,5 +162,36 @@
     "included": true,
     "phase": "Final captures, gate report and F6 navigation behavior",
     "conflicts": []
+  },
+  {
+    "branch": "fix/v0.8.0-polish-f",
+    "fetched_head": "3feaa55dbaa5a57a7d63033f36dfb2b093ff6bd6",
+    "merge_commit": "d0b6c021d296995d635ffa41dc5087bb7e005bdd",
+    "included": true,
+    "phase": "Human reader locators, overview/consent/hint/stage wording, live preview reflow",
+    "conflicts": [
+      "startup.rs: use human locator without cache paths, retain full stored locators",
+      "ui.rs: reader header uses human locator; plain and styled report presentation use actual width"
+    ],
+    "test_corrections": [
+      "Separate context-only and reasoning-output refusal fixtures; retain all exact context assertions and no-call checks",
+      "Compare theme recolouring at equal preview width; add reflow and Escape restoration checks",
+      "Require full fitting filename and proper truncation for truly over-wide filename, with no cache roots",
+      "HTTP fixture uses child-bound ephemeral port within original combined startup/initialize deadline"
+    ]
+  },
+  {
+    "branch": "fix/v0.8.0-chain-a",
+    "fetched_head": "13fedbfbdf9fb389426b85eb660ff912bb29c7cf",
+    "merge_commit": "8e2fe62617f288b426a57c39c77185c8dddd72b8",
+    "included": true,
+    "conflicts": [
+      "CHANGELOG: preserve all bullets below lead",
+      "MCP context fixture: keep separate context/reasoning cases and child-bound ephemeral HTTP port",
+      "Offline inventory: retain all 42 scenarios including judge-429",
+      "Quote reply: retain scoped loading-menu updates; ignore late canceled replies",
+      "Plan-chain harness: explicitly resolve read-only quote; verify request before resolution and no provider work after it"
+    ],
+    "schema": 26
   }
 ]

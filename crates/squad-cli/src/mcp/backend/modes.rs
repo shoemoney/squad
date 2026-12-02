@@ -7,6 +7,32 @@ use rmcp::{
 };
 use std::path::{Path, PathBuf};
 
+/// Internal state ordinals are stages, not user-requested round counts.
+fn progress_stage(tool: &str, state: &Value, rounds: u32) -> String {
+    let phase = state["state"].as_str().unwrap_or("Preparing");
+    let round = state["round"].as_u64().unwrap_or(0) as u32;
+    if tool == "squad_negative_nancy" {
+        return match phase {
+            "ATTACKING" if round <= rounds => format!("Attack {round} of {rounds}"),
+            "ATTACKING" => format!(
+                "Attack {} of {rounds} (after revision)",
+                round.saturating_sub(rounds + 1)
+            ),
+            "REVISING" => "Revision".into(),
+            _ => phase.to_lowercase().replace('_', " "),
+        };
+    }
+    if tool == "squad_grill" && round > 0 {
+        return format!("Question {round} of {rounds}");
+    }
+    match phase {
+        "RULING" => "Ruling".into(),
+        "ATTACKING" => "Attack".into(),
+        "CHALLENGING" => "Challenge".into(),
+        _ => phase.to_lowercase().replace('_', " "),
+    }
+}
+
 const MAX_FILE: u64 = 1024 * 1024;
 
 #[cfg(test)]
@@ -513,17 +539,14 @@ impl Backend {
                         }
                         _ => {
                             if let Some(s) = contest_state(&event.content, contest) {
-                                let step = format!(
-                                    "Round {} / {}",
-                                    s["round"],
-                                    s["state"].as_str().unwrap_or("UNKNOWN")
-                                );
+                                let step =
+                                    progress_stage(tool, &s, u32::from(args.rounds.unwrap_or(3)));
                                 if step != last_round {
                                     if !last_round.is_empty() {
                                         progress(
                                             &ctx,
                                             &mut count,
-                                            format!("Round finished: {last_round}"),
+                                            format!("Stage finished: {last_round}"),
                                         )
                                         .await;
                                     }
@@ -531,7 +554,7 @@ impl Backend {
                                         s["state"].as_str(),
                                         Some("COMPLETE" | "FAILED" | "STOPPED")
                                     ) {
-                                        progress(&ctx,&mut count,format!("Round started: {step}. Cancel with notifications/cancelled or tasks/cancel.")).await;
+                                        progress(&ctx,&mut count,format!("Stage started: {step}. Cancel with notifications/cancelled or tasks/cancel.")).await;
                                     }
                                     last_round = step;
                                 }
@@ -873,6 +896,30 @@ mod tests {
     fn args(value: Value) -> ModeArgs {
         serde_json::from_value(value).unwrap()
     }
+    #[test]
+    fn progress_numbers_stay_within_requested_attack_rounds() {
+        for (round, phase, expected) in [
+            (1, "ATTACKING", "Attack 1 of 2"),
+            (2, "ATTACKING", "Attack 2 of 2"),
+            (3, "REVISING", "Revision"),
+            (4, "ATTACKING", "Attack 1 of 2 (after revision)"),
+            (5, "ATTACKING", "Attack 2 of 2 (after revision)"),
+        ] {
+            assert_eq!(
+                progress_stage(
+                    "squad_negative_nancy",
+                    &json!({"round":round,"state":phase}),
+                    2
+                ),
+                expected
+            );
+        }
+        assert_eq!(
+            progress_stage("squad_blow_it_up", &json!({"round":0,"state":"RULING"}), 2),
+            "Ruling"
+        );
+    }
+
     #[test]
     fn recovery_calls_separate_conflicting_material_and_reduce_context_rounds() {
         let choices = options(

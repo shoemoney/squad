@@ -62,8 +62,13 @@ pub(crate) fn try_next(
         .unwrap_or_default();
     tried.push(binding.model.to_string());
     let mut ranks = std::collections::BTreeMap::new();
-    for event in squad_store::events::page(tx, None, usize::MAX)? {
-        if let EnvelopePayload::TournamentRanking(ranking) = event.content {
+    let mut rankings =
+        tx.prepare("SELECT payload FROM events WHERE kind='tournament.ranking' ORDER BY seq")?;
+    let rankings = rankings
+        .query_map([], |r| r.get::<_, String>(0))?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    for raw in rankings {
+        if let Ok(ranking) = serde_json::from_str::<TournamentRanking>(&raw) {
             for row in ranking.ranking {
                 if !row.forfeited {
                     ranks.insert(row.nick.to_string(), row.rank);
@@ -82,7 +87,7 @@ pub(crate) fn try_next(
         if tried.contains(&model) {
             continue;
         }
-        let recent: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM attempts WHERE model=? AND outcome='failed' AND started_at>?)", params![model, (group.accepted_at - chrono::Duration::minutes(5)).to_rfc3339()], |r| r.get(0))?;
+        let recent = recently_failed(tx, &model, group.accepted_at)?;
         if recent {
             continue;
         }
@@ -95,6 +100,9 @@ pub(crate) fn try_next(
                 |r| r.get(0),
             )
             .optional()?;
+        if pricing.is_none() {
+            continue;
+        }
         let free = pricing.is_some_and(|raw| {
             serde_json::from_str(&raw).is_ok_and(|p| squad_protocol::pricing_is_free(&p))
         });
@@ -168,6 +176,7 @@ pub(crate) fn try_next(
             None
         };
         super::executor::terminal(tx, group, id, work, failure.clone())?;
+        tx.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.replacedBy',?) WHERE work_id=?",params![replacement.work_id.to_string(),work.work_id.to_string()])?;
         if let Some(step) = work.step_id {
             tx.execute("UPDATE contest_assignments SET assignment_json=json_set(assignment_json,'$.workId',?) WHERE step_id=? AND target=? AND outcome='pending'", params![replacement.work_id.to_string(),step.to_string(),work.target.to_string()])?;
         }
@@ -191,6 +200,12 @@ pub(crate) fn try_next(
         squad_store::work::insert(tx, &replacement, &replacement_binding, None)?;
         if let Some(step) = work.step_id {
             tx.execute("UPDATE contest_assignments SET work_id=? WHERE step_id=? AND target=? AND outcome='pending'", params![replacement.work_id.to_string(),step.to_string(),work.target.to_string()])?;
+        }
+        if work.kind == WorkKind::JudgeTournament {
+            tx.execute(
+                "UPDATE tournament_rounds SET judge_work_id=? WHERE judge_work_id=?",
+                params![replacement.work_id.to_string(), work.work_id.to_string()],
+            )?;
         }
         let replacement_meta: String = tx.query_row(
             "SELECT scheduling_meta FROM work WHERE work_id=?",
@@ -253,4 +268,41 @@ pub(crate) fn try_next(
         return Ok(true);
     }
     Ok(false)
+}
+
+fn recently_failed(db: &rusqlite::Connection, model: &str, now: DateTime) -> Result<bool> {
+    Ok(db.query_row("SELECT EXISTS(SELECT 1 FROM attempts WHERE model=? AND outcome='failed' AND COALESCE(ended_at,started_at)>?)",params![model,(now-chrono::Duration::minutes(5)).to_rfc3339()],|r|r.get(0))?)
+}
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn recent_failure_is_timed_from_the_end_of_a_long_call() {
+        let db = rusqlite::Connection::open_in_memory().unwrap();
+        db.execute_batch(
+            "CREATE TABLE attempts(model TEXT,outcome TEXT,started_at TEXT,ended_at TEXT)",
+        )
+        .unwrap();
+        let now = chrono::Utc::now();
+        db.execute(
+            "INSERT INTO attempts VALUES ('fixture/model','failed',?,?)",
+            rusqlite::params![
+                (now - chrono::Duration::minutes(10)).to_rfc3339(),
+                (now - chrono::Duration::seconds(5)).to_rfc3339()
+            ],
+        )
+        .unwrap();
+        assert!(super::recently_failed(&db, "fixture/model", now).unwrap());
+        db.execute(
+            "UPDATE attempts SET ended_at=?",
+            [(now - chrono::Duration::minutes(6)).to_rfc3339()],
+        )
+        .unwrap();
+        assert!(!super::recently_failed(&db, "fixture/model", now).unwrap());
+        db.execute(
+            "UPDATE attempts SET ended_at=NULL,started_at=?",
+            [(now - chrono::Duration::seconds(5)).to_rfc3339()],
+        )
+        .unwrap();
+        assert!(super::recently_failed(&db, "fixture/model", now).unwrap());
+    }
 }

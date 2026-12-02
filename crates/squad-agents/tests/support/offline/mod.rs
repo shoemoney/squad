@@ -36,6 +36,7 @@ mod tune;
 pub const SCENARIOS: &[&str] = &[
     "happy",
     "patch-champion-429",
+    "judge-429",
     "patch-all-429",
     "attack-degraded",
     "attack-unusable",
@@ -338,6 +339,13 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
         .and_then(|message| message["content"].as_str())
         .unwrap_or("");
 
+    if scenario == "judge-429"
+        && v["model"] == "fixture/judge"
+        && prompt.contains("Tournament prompt and anonymized answers")
+    {
+        return provider_error(429);
+    }
+
     if v["messages"].as_array().is_some_and(|messages| {
         messages.iter().any(|m| {
             m["content"].as_str().is_some_and(|s| {
@@ -599,12 +607,25 @@ async fn serve(
             };
             if matches!(
                 scenario,
-                "ping-free" | "ping-mixed" | "mcp-free" | "patch-champion-429" | "patch-all-429" | "recording-showcase" | "recording-compact"
+                "ping-free" |
+                    "ping-mixed" |
+                    "mcp-free" |
+                    "patch-champion-429" |
+                    "patch-all-429" |
+                    "recording-showcase" |
+                    "recording-compact" |
+                    "judge-429"
             ) {
                 for model in catalog["data"].as_array_mut().unwrap() {
                     if matches!(
                         scenario,
-                        "ping-free" | "mcp-free" | "patch-champion-429" | "patch-all-429" | "recording-showcase" | "recording-compact"
+                        "ping-free" |
+                            "mcp-free" |
+                            "patch-champion-429" |
+                            "patch-all-429" |
+                            "recording-showcase" |
+                            "recording-compact" |
+                            "judge-429"
                     ) || model["id"] == "fixture/member0"
                     {
                         model["pricing"] =
@@ -754,7 +775,13 @@ async fn serve(
             .is_some_and(|m| {
                 matches!(
                     scenario,
-                    "ping-free" | "mcp-free" | "patch-champion-429" | "patch-all-429" | "recording-showcase" | "recording-compact"
+                    "ping-free" |
+                        "mcp-free" |
+                        "patch-champion-429" |
+                        "patch-all-429" |
+                        "recording-showcase" |
+                        "recording-compact" |
+                        "judge-429"
                 ) || (scenario == "ping-mixed" && m == "fixture/member0")
                     || m.ends_with(":free")
                     || m == "openrouter/free"

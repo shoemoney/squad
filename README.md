@@ -608,6 +608,11 @@ Choose **Back to the room** `[q]` or Esc to keep the result and return; Ctrl+C e
 - ⌨️ **Expert mode:** press **Ctrl+G** to switch guidance off. Decisions then take one line each, and every existing command, `$` mode, `@` member and palette entry still works. `squad --expert` and `squad --guided` override the saved choice for one run.
 - 💁 **Negative Nancy:** `$negative_nancy`, or its plain alias `$why_it_fails`. Three attack-only rounds, one full revision, then three more. Choose one to five rounds per half with `--rounds`.
 - 🎨 **Themes:** 19 built-in palettes, from dark, light and mono to editor themes such as Dracula, Nord and Tokyo Night. Preview them with `/theme`; Enter keeps one and Esc goes back.
+- 🛟 **Member fail-over:** a failed single-member step tries another eligible room model, preserves the failed call's accounting, and keeps paid replacements within the approved maximum.
+- 💸 **Honest cost preview:** saved follow-ups show likely and maximum cost from the same planner used to admit the step. Continue waits for the quote; budget recovery offers a fitting roster or an explicit increase for today.
+- 📋 **Readable saved PRD:** the deliverable leads with its title and plan, summarizes risks once, and folds input provenance into evidence. The local reader keeps long filenames readable without exposing internal cache folders.
+- 🎨 **Live theme preview:** the populated room stays visible and re-wraps behind the picker. Enter keeps the preview; Esc restores the room's palette and width.
+- ❓ **Help and recovery:** context help, labelled next-step menus, an expert `?` action list and visible back/exit keys explain how to continue. Failed steps name the cause and recommend a repair.
 - 🔌 **MCP tools:** the same contests are available to coding agents. Five direct review tools take a plan or a file path and an optional `max_usd` cap. Only Negative Nancy and Grill accept `rounds`.
 
 | MCP tool | What it does | `rounds` |
@@ -3291,7 +3296,7 @@ Logs are written to `<data directory>/logs/squad.jsonl`. The file is created wit
 
 ## 🧪 Known limitations (beta)
 
-The first start of v0.8.0 upgrades the database schema from version 23 to 25 in one step, with no downgrade path. A v0.7.0 build cannot open the upgraded database; copy your data directory before upgrading.
+The first start of v0.8.0 upgrades the database schema from version 23 to 26 in one step, with no downgrade path. A v0.7.0 build cannot open the upgraded database; copy your data directory before upgrading.
 
 Release-candidate validation targets v0.8.0 dated 2026-12-02. Offline checks and captures are recorded in [the RC report](docs/reports/v0.8.0-rc1/report.md). The first three are the ones most likely to surprise you.
 

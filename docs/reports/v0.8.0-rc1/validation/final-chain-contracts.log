@@ -1,0 +1,256 @@
+   Compiling squad-store v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-store)
+   Compiling squad-core v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-core)
+   Compiling squad-tui v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-tui)
+   Compiling squad-cli v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 23.68s
+     Running tests/catalog.rs (/data/cache/targets/v080-rc1/debug/deps/catalog-7ef043893ce11309)
+
+running 7 tests
+test help_explains_refresh_and_privacy_without_prompting ... ok
+test explicit_missing_config_uses_the_existing_configuration_exit_code ... ok
+test config_switch_process_override_and_doctor_disclosure ... ok
+test doctor_online_off_switch_makes_no_catalog_requests ... ok
+test keyless_catalog_uses_only_explicit_loopback_test_urls ... ok
+test catalog_needs_no_key_or_session_and_all_three_switches_disable_updates ... ok
+test unknown_model_at_startup_is_a_nonzero_configuration_error ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+
+     Running tests/free_judge.rs (/data/cache/targets/v080-rc1/debug/deps/free_judge-91c753ddc099fc25)
+
+running 2 tests
+test wizard_two_member_roster_reaches_verdict_with_unticked_judge ... ok
+test shipped_free_config_reaches_a_verdict_for_every_member_pair ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.94s
+
+     Running tests/mcp.rs (/data/cache/targets/v080-rc1/debug/deps/mcp-4d717ac4870ee6f9)
+
+running 31 tests
+test help_coverage_stdio_discovers_tools_without_credentials_provider_io_or_banner ... ok
+Squad MCP HTTP listening on 127.0.0.1:42315/mcp
+test modes_no_key_refusal_has_next_calls_without_provider_io ... ok
+test modes_unpriced_aliases_are_refused_before_any_resolution_probe ... ok
+test dead_end_direct_mcp_tools_offer_recovery_without_provider_calls ... ok
+Squad MCP HTTP listening on 127.0.0.1:36299/mcp
+test modes_http_generates_private_token_once_and_reuses_it ... ok
+test modes_read_only_roster_does_not_spend_on_configured_startup_pings ... ok
+test modes_context_fit_refusal_keeps_exact_counts_and_options ... ok
+test modes_reasoning_output_refusal_names_the_limit_without_provider_calls ... ok
+test streamable_http_requires_bearer_for_discovery_and_calls ... ok
+test stdio_ordinary_question_expiry_is_durable_and_validates_recipients ... ok
+test stdio_preconfirmation_still_obeys_the_daily_cap ... ok
+test stdio_cancels_pending_tournament_without_provider_calls ... ok
+test stdio_read_tools_preserve_expired_preflight_until_next_start ... ok
+test stdio_ordinary_question_confirms_reopens_and_returns_each_reply ... ok
+test stdio_requires_server_opt_in_for_self_confirmation ... ok
+test modes_material_cannot_change_members_rounds_or_commands ... ok
+test modes_file_text_redacts_provider_credential_before_prompting ... ok
+test modes_tasks_extension_completes_and_cancels ... ok
+test modes_http_tasks_are_bound_to_the_creating_session ... ok
+test modes_stdio_nancy_progress_report_chain_and_refusals ... ok
+test modes_http_nancy_progress_and_chain ... ok
+test stdio_tournament_confirms_runs_and_retries_once_per_request ... ok
+test modes_failed_contest_labels_result_and_report_with_terminal_reason ... ok
+test modes_free_default_needs_no_paid_authorization ... ok
+test modes_cancelled_request_releases_unstarted_reservations ... ok
+test stdio_ordinary_question_confirmation_policy_and_scoped_cancellation ... ok
+test modes_max_usd_covers_all_rounds_and_repairs_before_dispatch ... ok
+test stdio_peer_jury_argument_estimate_and_vote_export ... ok
+test modes_other_fronts_use_existing_engines ... ok
+test modes_grill_preserves_native_ten_round_limit ... ok
+test offline_empty_directory_tournament_estimates_and_resumed_details ... ok
+
+test result: ok. 31 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.96s
+
+     Running tests/onramp.rs (/data/cache/targets/v080-rc1/debug/deps/onramp-ae3a53522776cc48)
+
+running 44 tests
+test judge_defaults_never_enable_an_unticked_paid_model ... ok
+test an_untried_paid_row_does_not_claim_that_free_requests_need_credits ... ok
+test paid_answers_require_a_tick_and_unknown_notes_show_only_the_maker ... ok
+test default_picker_caps_answering_models_and_keeps_distinctive_id_suffixes ... FAILED
+test ping_cli_flags_are_global_and_mutually_exclusive ... ok
+test picker_that_can_tick_nothing_never_offers_save ... ok
+test paid_scan_picker_refuses_a_thirteenth_tick_with_an_explanation ... ok
+test every_onramp_state_keeps_warnings_and_controls_at_80_columns ... FAILED
+test picker_explains_one_member_and_uses_one_payment_summary_and_fixed_columns ... ok
+test crowded_later_check_keeps_each_reason_names_and_all_available_actions ... ok
+test unconfirmed_free_hint_is_never_selected_even_with_pings_off ... ok
+test two_model_warning_counts_concrete_models_instead_of_alias_rows ... ok
+test tiny_paid_prices_never_look_like_a_zero_charge ... ok
+test unresolved_picker_preserves_free_hint_and_reports_unknown_price ... ok
+test paid_judge_is_disclosed_and_included_once_in_the_cost_count ... ok
+test paths_wrap_at_separators_and_unknown_codes_stay_distinct ... ok
+test wrapped_failure_reasons_keep_every_recovery_choice_visible ... ok
+test key_validation_rejects_bad_and_distinguishes_free_and_paid ... ok
+test recovery_and_scan_help_clear_underlying_controls_at_80x24 ... ok
+test a_judge_outside_the_room_is_named_on_the_picker_at_both_sizes ... ok
+test setup_saves_atomically_preserves_settings_and_is_private ... ok
+test saved_free_selection_has_resolvable_independent_fallbacks ... ok
+test explicit_loopback_catalog_urls_update_cache_and_reject_bad_schema_without_auth ... ok
+test rejected_catalog_reason_reaches_startup_status_line ... ok
+test offline_fixture_stream_costs_match_its_free_and_paid_metadata ... ok
+test forced_exit_cleanup_works_while_startup_allocation_is_alive ... ok
+test startup_reservation_includes_fixed_search_fees ... ok
+test review_all_failed_headless_checks_return_the_model_report ... ok
+test review_cancelled_paid_scan_releases_inflight_holds ... ok
+test paid_ping_is_refused_at_zero_budget_without_a_request ... ok
+test commit_only_ping_and_headless_picker_are_refused_without_dispatch ... ok
+test free_suffix_with_request_fee_is_shown_as_paid ... ok
+test picker_limits_failed_toggles_and_screens_at_both_sizes ... ok
+test review_mcp_starts_with_survivors_and_rejects_named_unavailable_member ... ok
+test free_example_opens_without_paid_spend_and_notes_match_roster_data ... ok
+test catalog_proof_uses_four_real_contracts_and_requires_a_paid_budget ... ok
+test diagnostic_initializes_config_defaults_once_and_keeps_session_choices ... ok
+test ordinary_startup_reuses_paid_readiness_without_introducing_paid_probes ... ok
+test review_headless_keeps_answering_members_and_rate_limited_models ... ok
+test headless_rate_limit_is_structured_and_doctor_stays_offline ... ok
+test free_mixed_and_paid_use_the_same_flag_and_free_zero_cap_is_allowed ... ok
+test readiness_repairs_extracts_expires_and_invalidates_forced_results ... ok
+test ping_is_parallel_cached_across_sessions_forced_and_billed ... ok
+test failures_are_named_not_cached_and_headless_keeps_available_models ... ok
+
+failures:
+
+---- default_picker_caps_answering_models_and_keeps_distinctive_id_suffixes stdout ----
+
+thread 'default_picker_caps_answering_models_and_keeps_distinctive_id_suffixes' (2604824) panicked at crates/squad-cli/tests/onramp.rs:615:5:
+┏ Choose models · 0 proven ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┃ FREE  no cost; limited and not always reliable                               ┃┃ > [x] model0         FREE ✓ answered         A long catalog note should…     ┃┃   [x] model1         FREE ✓ answered         A long catalog note should…     ┃┃   [x] model2         FREE ✓ answered         A long catalog note should…     ┃┃   [x] model3         FREE ✓ answered         A long catalog note should…     ┃┃   [x] model4         FREE ✓ answered         A long catalog note should…     ┃┃   [x] model5         FREE ✓ answered         A long catalog note should…     ┃┃   [x] model6         FREE ✓ answered         A long catalog note should…     ┃┃   [x] model7         FREE ✓ answered         A long catalog note should…     ┃┃   [x] model8         FREE ✓ answered         A long catalog note should…     ┃┃   [x] model9         FREE ✓ answered         A long catalog note should…     ┃┃   [x] model10        FREE ✓ answered         A long catalog note should…     ┃┃   [x] model11        FREE ✓ answered         A long catalog note should…     ┃┃   [ ] model12        FREE ✓ answered         A long catalog note should…     ┃┃   [ ] model13        FREE ✓ answered         A long catalog note should…     ┃┃ model0  OpenRouter ID:                                                       ┃┃ provider/a-very-long-model-name-with-a-distinctive-suffix-0:free             ┃┃ A long catalog note should not hide the model identity. Answered in 0 ms.    ┃┃ 12 ticked. You can tick up to 12. 3 more models below ↓                      ┃┃ Using free models. Have fun, but they are limited and not reliable.          ┃┃                                                                              ┃┃ ↑/↓ Move · Space Tick · Enter Save and open · Esc Back · q Quit · ? Help     ┃┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- every_onramp_state_keeps_warnings_and_controls_at_80_columns stdout ----
+
+thread 'every_onramp_state_keeps_warnings_and_controls_at_80_columns' (2604826) panicked at crates/squad-cli/tests/onramp.rs:1197:13:
+Missing full line: Enter/f Check free models
+┏ Squad setup · 2 of 3 · Scan models before choosing ━━━━━━━━━━━━━━━━━━━━━━━━━━┓ Squad asks each model for a short reply, so you only choose ones that work. Free scan: $0.00 (Enter) (no charge) a Optional paid scan (billed) Scan: about $0.82 at most for 5 models; 2 could not be priced. Daily budget: $150.00. Change it: quit, then run SQUAD_DAILY_MAX_USD=5 squad (sets $5/day). No paid model is called unless you choose a. a Include paid models · Esc Back to key · q Quit · ? Help ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+
+failures:
+    default_picker_caps_answering_models_and_keeps_distinctive_id_suffixes
+    every_onramp_state_keeps_warnings_and_controls_at_80_columns
+
+test result: FAILED. 42 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.37s
+
+error: test failed, to rerun pass `-p squad-cli --test onramp`
+     Running tests/pty.rs (/data/cache/targets/v080-rc1/debug/deps/pty-899b971d69f0c939)
+
+running 32 tests
+test default_roster_upgrade_notice_stays_visible_before_any_provider_call ... ok
+test stdin_eof_from_start_exits ... ok
+test foreground_browser_opener_does_not_block_wizard_quit ... ok
+test missing_key_starts_masked_wizard_and_quit_restores_terminal_without_saving ... ok
+test master_close_during_startup_exits ... ok
+test startup_draws_before_catalog_and_ctrl_c_cancels_and_restores ... ok
+test wizard_all_failed_picker_has_retry_back_and_quit ... ok
+test wizard_rejected_key_retries_and_quit_leaves_no_config ... ok
+test startup_signals_discard_empty_new_sessions ... ok
+test sigint_exits_130_after_restoring_the_terminal ... ok
+test too_small_terminal_shows_the_resize_message_and_recovers_on_resize ... ok
+test setup_command_with_a_valid_key_opens_the_picker_then_the_room ... ok
+test at_all_hello_streams_replies_and_ctrl_c_restores_the_terminal ... ok
+test hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recovers ... ok
+test signal_mid_stream_restart_accounts_each_provider_call_once ... ok
+test a_terminal_reporting_a_white_background_gets_the_light_theme_unless_overridden ... ok
+test startup_reports_each_seat_before_the_last_probe_finishes ... ok
+test master_close_idle_and_overlay_exit_without_a_signal ... ok
+test no_color_renders_without_colour_and_colour_is_the_default ... ok
+test guided_pty::guided_pty_back_escape_expert_and_saved_offer ... ok
+test guided_pty::guided_pty_each_door_starts_a_real_offline_contest ... ok
+test session_switch_then_models_keeps_destination_and_scan_ledger ... ok
+test canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery ... ok
+test a_silent_terminal_neither_hangs_startup_nor_leaks_probe_bytes_into_the_composer ... ok
+test signals_during_stream_leave_work_resumable ... ok
+test an_explicit_theme_or_no_color_never_asks_the_terminal_anything ... ok
+test terminating_signals_after_master_close_are_bounded ... ok
+test guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume ... ok
+test guided_pty::guided_and_expert_pty_chain_from_start_to_result_and_back ... ok
+test startup_ping_recovery_cases_at_both_sizes ... ok
+test wizard_free_path_and_room_picker_work_at_both_sizes ... ok
+test wizard_paid_scan_needs_consent_and_defaults_to_free_seats ... FAILED
+
+failures:
+
+---- wizard_paid_scan_needs_consent_and_defaults_to_free_seats stdout ----
+
+thread 'wizard_paid_scan_needs_consent_and_defaults_to_free_seats' (2605749) panicked at crates/squad-cli/tests/../../squad-agents/tests/support/pty_deadline.rs:38:5:
+PTY test wizard_paid_scan_needs_consent_and_defaults_to_free_seats failed under its scaled overall deadline (multiplier=1, ExitStatus(unix_wait_status(25856))):
+
+
+running 1 test
+
+thread 'wizard_paid_scan_needs_consent_and_defaults_to_free_seats' (2605907) panicked at crates/squad-cli/tests/pty.rs:249:13:
+timed out waiting for pty.rs completion after 30s (SQUAD_TEST_TIMEOUT_MULTIPLIER=1); state: completion still pending; paid scan consent; screen was:
+┏ Squad setup · 2 of 3 · Scan models before choosing ━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Squad asks each model for a short reply, so you only choose ones that work.  ┃
+┃                                                                              ┃
+┃ Free scan: $0.00 (Enter) (no charge)                                         ┃
+┃                                                                              ┃
+┃ a  Optional paid scan (billed)                                               ┃
+┃ Paid option only: about $0.18 at most for 7 models. Daily budget: $150.00.   ┃
+┃ Change it: quit, then run SQUAD_DAILY_MAX_USD=5 squad (sets $5/day).         ┃
+┃                                                                              ┃
+┃ No paid model is called unless you choose a.                                 ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃ a Include paid models · Esc Back to key · q Quit · ? Help                    ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test wizard_paid_scan_needs_consent_and_defaults_to_free_seats ... FAILED
+
+failures:
+
+failures:
+    wizard_paid_scan_needs_consent_and_defaults_to_free_seats
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 31 filtered out; finished in 30.26s
+
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    wizard_paid_scan_needs_consent_and_defaults_to_free_seats
+
+test result: FAILED. 31 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 30.36s
+
+error: test failed, to rerun pass `-p squad-cli --test pty`
+     Running unittests examples/mock_openrouter.rs (/data/cache/targets/v080-rc1/debug/examples/mock_openrouter-a525133e4dc82b93)
+
+running 1 test
+test list_cli_names_every_scenario ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/plan_chains.rs (/data/cache/targets/v080-rc1/debug/deps/plan_chains-5577a2194ff7d218)
+
+running 13 tests
+test manifest_restores_chain_pending_action_and_distinct_new_plans ... ok
+test nine_choices_and_group_labels_fit_and_scroll_without_losing_exit ... ok
+test admitted_script_intent_keeps_lineage_when_later_ordinary_input_is_queued ... ok
+test patch_preserves_ledger_and_recommends_patch_while_findings_remain ... ok
+test failed_save_resumes_the_same_job_without_losing_path_or_request_identity ... ok
+test resumed_result_does_not_cover_newer_ordinary_work_but_retains_patch_reply_identity ... ok
+test unadmitted_intent_returns_to_choices_without_automatically_repeating_paid_work ... ok
+test saved_prd_with_open_findings_recommends_patch_and_groups_revision_under_keep_going ... ok
+test scripted_prd_freshness_uses_its_first_state_not_later_workflow_progress ... ok
+test corrupt_chain_menu_preserves_file_and_restores_followups ... ok
+test changed_file_and_manifest_write_failure_never_queue_a_followup ... ok
+test resume_settled_patch_reopens_same_menu_default_and_reminds_user ... ok
+test write_prd_is_present_for_every_mode_and_terminal_state ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.89s
+
+error: 2 targets failed:
+    `-p squad-cli --test onramp`
+    `-p squad-cli --test pty`

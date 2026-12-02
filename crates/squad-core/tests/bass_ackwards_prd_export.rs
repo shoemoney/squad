@@ -52,7 +52,7 @@ fn house_style_includes_check_findings_and_positions_not_keys() {
     std::fs::write(path.path().join("result.md"), &text).unwrap();
     let saved = std::fs::read_to_string(path.path().join("result.md")).unwrap();
     let first20 = saved.lines().take(20).collect::<Vec<_>>().join("\n");
-    assert!(saved.starts_with("# Status page\n\nA hosted public page with alerts."));
+    assert!(saved.starts_with("# Status page\n\n## Overview\nA hosted public page with alerts."));
     assert!(
         !first20.contains('{') && !first20.contains("<!--") && !first20.contains("01900000-0000"),
         "{first20}"
@@ -74,7 +74,9 @@ fn house_style_includes_check_findings_and_positions_not_keys() {
             ..Default::default()
         },
     );
-    assert!(shareable.starts_with("# Status page\n\nA hosted public page with alerts."));
+    assert!(
+        shareable.starts_with("# Status page\n\n## Overview\n\nA hosted public page with alerts.")
+    );
     let opening = shareable.lines().take(20).collect::<Vec<_>>().join("\n");
     assert!(
         !opening.contains('{') && !opening.contains("<!--") && !opening.contains("01900000-0000")
@@ -84,6 +86,7 @@ fn house_style_includes_check_findings_and_positions_not_keys() {
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(format!("{dir}/saved-prd.md"), &shareable).unwrap();
     }
+    assert_eq!(text.matches("A hosted public page with alerts.").count(), 1);
     assert!(text.contains("Checks have findings"));
     for section in [
         "## Definition of done",

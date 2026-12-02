@@ -517,8 +517,12 @@ fn model_picker_footer_is_one_row_with_help_and_exit_at_every_supported_width() 
         assert_eq!(rows.iter().filter(|r| r.contains("Space Tick")).count(), 1);
         assert!(rows[help].contains("Space Tick"));
         assert!(!rows[help - 1].contains("↑/↓ Move"));
+        assert!(
+            rows[help].contains("r Retry scan"),
+            "recovery must stay visible at {width} columns: {}",
+            rows[help]
+        );
         if width == 98 {
-            assert!(!rows[help].contains("r Retry scan"));
             save_buffer(&b, width, 24, "model-picker-footer");
         }
     }
@@ -654,6 +658,17 @@ async fn theme_switch_recolours_retained_report_rows_like_a_fresh_frame() {
         .clone();
     assert!(!old.is_empty());
     a.open_themes();
+    terminal
+        .draw(|f| squad_tui::ui::render(&mut a, f, Duration::ZERO))
+        .unwrap();
+    let old_preview = a
+        .composed
+        .transcript
+        .message(id)
+        .unwrap()
+        .widget_rows
+        .clone();
+    assert_ne!(old_preview, old, "preview must reflow the populated room");
     let picker = a.theme_picker.as_mut().unwrap();
     picker.dir = dir.path().into();
     picker.menu.selected = picker
@@ -679,11 +694,27 @@ async fn theme_switch_recolours_retained_report_rows_like_a_fresh_frame() {
     fresh.session.restore(snapshot);
     fresh.theme = a.theme.clone();
     fresh.theme_manual = true;
+    // Compare recolouring at the same narrowed theme-preview geometry.
+    fresh.open_themes();
     let mut reference = Terminal::new(TestBackend::new(98, 24)).unwrap();
     reference
         .draw(|f| squad_tui::ui::render(&mut fresh, f, Duration::ZERO))
         .unwrap();
     let expected = &fresh.composed.transcript.message(id).unwrap().widget_rows;
     assert_ne!(&old, expected);
+    assert_ne!(&old_preview, expected, "preview colours must change too");
     assert_eq!(actual, expected);
+    a.handle(
+        Event::Key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    terminal.clear().unwrap();
+    terminal
+        .draw(|f| squad_tui::ui::render(&mut a, f, Duration::ZERO))
+        .unwrap();
+    assert_eq!(
+        &a.composed.transcript.message(id).unwrap().widget_rows,
+        &old,
+        "Escape must restore the original full-width room and colours"
+    );
 }

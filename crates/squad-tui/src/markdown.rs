@@ -844,6 +844,15 @@ pub fn without_comments(text: &str) -> String {
     out.trim_start().into()
 }
 
+/// Strip block markers and empty punctuation from human result summaries.
+pub fn plain_summary(text: &str) -> String {
+    text.lines()
+        .filter(|l| l.trim() != ".")
+        .map(|line| line.trim_start().trim_start_matches('#').trim_start())
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
 #[cfg(test)]
 mod paint_tests {
     use super::*;

@@ -482,9 +482,12 @@ fn write_error(path: &Path, error: &std::io::Error) -> String {
         ),
         std::io::ErrorKind::PermissionDenied => format!(
             "Permission denied saving {}. Try: /save out.md in a writable folder.",
-            path.display()
+            crate::startup::path_line(path, 48)
         ),
-        _ => format!("Could not save {}: {error}", path.display()),
+        _ => format!(
+            "Could not save {}: {error}",
+            crate::startup::path_line(path, 48)
+        ),
     }
 }
 fn reject(request_id: EventId, message: String) -> RequestResult {

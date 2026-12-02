@@ -10,14 +10,18 @@ Squad started as a room where models debate. In 0.8.0 it helps you finish a plan
 
 ### Upgrade note
 
-- The first start of v0.8.0 upgrades the database schema from version 23 to 25 in one step, with no downgrade path. A v0.7.0 build cannot open an upgraded database. Copy your data directory before upgrading.
+- The first start of v0.8.0 upgrades the database schema from version 23 to 26 in one step, with no downgrade path. A v0.7.0 build cannot open an upgraded database. Copy your data directory before upgrading.
 
 ### Added and changed
 
+- Hide internal cache roots in result locators, avoid repeated PRD overviews, distinguish free scan consent from paid estimates, and reflow live theme previews with concise result summaries and consolidated completion hints.
+
 - Show committed tournament judging results, scope footer actors and clocks to current work, restore settled Patch recovery menus on resume, and keep retry hints executable. Retire waiting rows when debates, replays and votes end.
+- Preserve failed judge calls as billable history while allowing an explicit replacement to take the unique judging slot; current and completed judge slots remain unique.
+
 - Quote saved follow-ups with the admission planner's likely and maximum costs; price Blow it up members individually, offer a computed affordable roster, and allow an explicit limit increase for today.
 - Fail over single-member chain steps to session-ranked room models after provider failures, retain failure events, skip recent failures, and keep paid replacements within the original quote and daily limit.
-- Keep model recovery scans in the picker when a configured model disappeared, including rooms started without ping or catalog updates; startup errors retain a non-zero exit status.
+- Keep model recovery scans in the picker when a configured model disappeared, including rooms started without ping or catalog updates; canceling setup after a stale binding keeps room recovery open, while startup errors retain a non-zero exit status.
 
 - Ask once for a shorter complete tournament plan when an answer exceeds the encoded-byte allowance; record exhausted oversized answers as rejected entries instead of completed placeholder plans.
 

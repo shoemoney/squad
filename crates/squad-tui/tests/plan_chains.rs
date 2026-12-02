@@ -20,6 +20,23 @@ fn app() -> App {
     ];
     app
 }
+fn resolve_cost_quote(a: &mut App) {
+    assert!(a.now_what.quote_pending);
+    assert!(matches!(
+        a.pending.take(),
+        Some(Request::FollowupQuote { .. })
+    ));
+    a.acknowledge(RequestResult::Internal(InternalResult::FollowupQuote {
+        estimate: DebateEstimate {
+            estimated_usd: 0.,
+            reserved_usd: 0.,
+            remaining_usd: 0.,
+            model_calls: 1,
+        },
+    }));
+    assert!(a.pending.is_none(), "pricing must never admit a follow-up");
+}
+
 fn result(path: &std::path::Path) -> ResultPlan {
     let text = "ORIGINAL_CHAIN_PLAN";
     std::fs::write(path, text).unwrap();
@@ -54,20 +71,6 @@ fn key(a: &mut App, c: char) {
         KeyCode::Char(c),
         KeyModifiers::NONE,
     )));
-    // Complete only read-only pricing; admission still needs the next key.
-    if matches!(a.pending, Some(Request::FollowupQuote { .. })) {
-        assert!(a.now_what.quote_pending);
-        a.pending.take();
-        a.acknowledge(RequestResult::Internal(InternalResult::FollowupQuote {
-            estimate: DebateEstimate {
-                estimated_usd: 0.5,
-                reserved_usd: 1.25,
-                remaining_usd: 6.0,
-                model_calls: 9,
-            },
-        }));
-        assert!(a.pending.is_none(), "pricing must never admit a follow-up");
-    }
 }
 fn rendered(a: &App, height: u16) -> String {
     let area = Rect::new(0, 0, 80, height);
@@ -206,6 +209,10 @@ fn patch_preserves_ledger_and_recommends_patch_while_findings_remain() {
     assert_eq!(m.options[m.selected].action, Action::Patch);
     key(&mut a, 'w');
     assert!(
+        matches!(&a.pending,Some(Request::FollowupQuote {source,..}) if source.mode==FollowupMode::Prd)
+    );
+    resolve_cost_quote(&mut a);
+    assert!(
         a.now_what
             .menu
             .as_ref()
@@ -214,7 +221,10 @@ fn patch_preserves_ledger_and_recommends_patch_while_findings_remain() {
             .join(" ")
             .contains("1 surviving finding, 1 fixed")
     );
-    assert!(a.pending.is_none());
+    assert!(
+        a.pending.is_none(),
+        "a resolved price must not start provider work"
+    );
 }
 #[test]
 fn manifest_restores_chain_pending_action_and_distinct_new_plans() {
@@ -324,6 +334,7 @@ fn changed_file_and_manifest_write_failure_never_queue_a_followup() {
     std::fs::write(&blocked, "not a directory").unwrap();
     a.now_what.chain_path = Some(blocked.join("plan-chains.json"));
     key(&mut a, 'w');
+    resolve_cost_quote(&mut a);
     key(&mut a, 'y');
     assert!(a.pending.is_none());
     assert!(a.now_what.lineage.is_none());
@@ -717,6 +728,7 @@ fn corrupt_chain_menu_preserves_file_and_restores_followups() {
         assert!(a.persist_plan_chains().is_ok());
         key(&mut a, 'n');
         assert_eq!(a.now_what.confirmation, Some(Action::Nancy));
+        resolve_cost_quote(&mut a);
         key(&mut a, 'y');
         assert!(
             matches!(a.pending, Some(Request::FollowupStart { .. })),

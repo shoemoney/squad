@@ -1227,7 +1227,7 @@ pub(crate) fn bound_entry(
     {
         entry.outcome = DebateTurnOutcome::Forfeit {
             reason_code: ForfeitReason::Error,
-            text: Text::new(format!("Rejected: {} exceeded the tournament plan length allowance (up to {limit} encoded bytes) after the shorter-plan request.", entry.entrant)).map_err(|_| StoreError::Unavailable)?,
+            text: Text::new(format!("Rejected: {} exceeded the tournament plan length allowance (up to {limit} encoded bytes) No accepted plan was saved.", entry.entrant)).map_err(|_| StoreError::Unavailable)?,
         };
     }
     Ok(())

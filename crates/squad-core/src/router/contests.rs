@@ -342,7 +342,7 @@ fn produce(
             if score.scores.is_some() {
                 return Err(super::authorization::forbidden());
             }
-            let id:Option<String>=tx.query_row("SELECT work_id FROM work WHERE kind='judge.round' AND debate_id=? AND round=? AND attempt BETWEEN 1 AND 2 AND status='failed'",params![score.debate_id.to_string(),score.round],|r|r.get(0)).optional()?;
+            let id:Option<String>=tx.query_row("SELECT work_id FROM work WHERE kind='judge.round' AND debate_id=? AND round=? AND attempt BETWEEN 1 AND 2 AND status='failed' AND json_type(scheduling_meta,'$.replacedBy') IS NULL",params![score.debate_id.to_string(),score.round],|r|r.get(0)).optional()?;
             let id: WorkId = id
                 .ok_or_else(super::debates::invalid)?
                 .parse()

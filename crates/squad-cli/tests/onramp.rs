@@ -612,7 +612,15 @@ fn default_picker_caps_answering_models_and_keeps_distinctive_id_suffixes() {
         frame.contains("12 ticked. You can tick up to 12."),
         "{frame}"
     );
-    assert!(frame.contains("4 more models below ↓"), "{frame}");
+    assert!(frame.contains("3 more models below ↓"), "{frame}");
+    assert!(
+        frame.contains("model13"),
+        "the extra visible row must match the hidden count: {frame}"
+    );
+    assert!(
+        !frame.contains("[ ] model14"),
+        "the first hidden row must remain off screen: {frame}"
+    );
     assert!(frame.contains("suffix-0:free"), "{frame}");
     picker.selected = 12;
     picker.toggle();
