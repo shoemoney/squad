@@ -9,6 +9,7 @@ use squad_protocol::{
     config::{AgentConfig, LoadOptions, SquadConfig},
     roster::PickerCandidate,
 };
+use squad_tui::help::bindings::{self, Action};
 use std::{
     collections::BTreeMap,
     io::{self, Write},
@@ -188,11 +189,63 @@ pub struct SavedSetup {
     pub resume: Option<String>,
 }
 fn stopped(event: &Event) -> bool {
-    matches!(event,Event::Key(key) if key.kind != KeyEventKind::Release && (key.code==KeyCode::Esc || (key.code==KeyCode::Char('c') && key.modifiers.contains(KeyModifiers::CONTROL))))
+    matches!(event,Event::Key(key) if key.kind != KeyEventKind::Release && (bindings::matches(key, Action::Escape) || bindings::matches(key, Action::Quit)))
 }
 fn setup_quit(event: &Event) -> bool {
     stopped(event)
-        || matches!(event, Event::Key(key) if key.kind != KeyEventKind::Release && key.code == KeyCode::Char('q'))
+        || matches!(event, Event::Key(key) if key.kind != KeyEventKind::Release && key.code == bindings::QUIT_LETTER)
+}
+async fn confirm_quit_setup(
+    terminal: &mut Terminal<squad_tui::terminal::FrameBackend<squad_tui::terminal::TerminalOutput>>,
+    guard: &mut squad_tui::terminal::TerminalGuard,
+    pending: &mut std::collections::VecDeque<Event>,
+) -> Result<bool, String> {
+    use squad_tui::widgets::menu::{Choice, Menu, OptionRow};
+    let mut menu = Menu::new(
+        vec!["Quit setup? Unsaved changes will be lost.".into()],
+        vec![
+            OptionRow {
+                key: 'n',
+                label: "Continue setup".into(),
+                description: "Keep editing".into(),
+                compact_label: None,
+                price: None,
+                action: false,
+            },
+            OptionRow {
+                key: 'q',
+                label: "Quit setup".into(),
+                description: "Discard unsaved setup".into(),
+                compact_label: None,
+                price: None,
+                action: true,
+            },
+        ],
+        0,
+    );
+    menu.hint = "↑/↓ choose · Enter selects · Esc / n continue · q Quit setup".into();
+    loop {
+        let theme = setup_theme(guard.capabilities().background);
+        terminal
+            .draw(|f| menu.render(f.area(), f.buffer_mut(), &theme, false))
+            .map_err(|_| "Cannot draw setup choices.")?;
+        if let Event::Key(key) = next_event(guard, pending)
+            .await
+            .map_err(|_| "Cannot read setup choices.")?
+            && key.kind == KeyEventKind::Press
+        {
+            if bindings::matches(&key, Action::Quit) {
+                INTERRUPTED.store(false, std::sync::atomic::Ordering::SeqCst);
+                return Ok(false);
+            }
+            if let Choice::Selected(quit) = menu.key(key) {
+                if !quit {
+                    INTERRUPTED.store(false, std::sync::atomic::Ordering::SeqCst);
+                }
+                return Ok(quit);
+            }
+        }
+    }
 }
 async fn next_event(
     guard: &mut squad_tui::terminal::TerminalGuard,
@@ -200,7 +253,7 @@ async fn next_event(
 ) -> io::Result<Event> {
     loop {
         if let Some(event) = pending.pop_front() {
-            if matches!(&event, Event::Key(k) if k.kind != KeyEventKind::Release && k.code == KeyCode::Char('c') && k.modifiers.contains(KeyModifiers::CONTROL))
+            if matches!(&event, Event::Key(k) if k.kind != KeyEventKind::Release && bindings::matches(k, Action::Quit))
             {
                 INTERRUPTED.store(true, std::sync::atomic::Ordering::SeqCst);
             }
@@ -351,61 +404,72 @@ async fn run_inner(
                 .await
                 .map_err(|_| "Cannot read setup input.")?;
             if stopped(&input) {
-                return Ok(None);
+                if interrupted(&input) && key.is_empty() {
+                    return Ok(None);
+                }
+                if confirm_quit_setup(&mut terminal, &mut guard, &mut pending).await? {
+                    return Ok(None);
+                }
+                continue;
             }
             match input {
                 Event::Paste(text) => key.extend(text.chars().filter(|c| !c.is_control())),
-                Event::Key(event) if event.kind != KeyEventKind::Release => match event.code {
-                    KeyCode::Char('q') if key.is_empty() => return Ok(None),
-                    KeyCode::Char('o') if key.is_empty() => {
-                        status = open_key_page();
-                        tone = Tone::Plain;
-                    }
-                    KeyCode::Char('?') => {
-                        status="Paste your key, then press Enter to check it. Nothing is saved until you have chosen your models. Esc quits.".into();
-                        tone = Tone::Plain;
-                    }
-                    KeyCode::Char(c) if !event.modifiers.contains(KeyModifiers::CONTROL) => {
-                        key.push(c)
-                    }
-                    KeyCode::Backspace => {
-                        key.pop();
-                    }
-                    KeyCode::Enter => {
-                        terminal
-                            .draw(|f| {
-                                render_key_at(
-                                    &theme,
-                                    f.area(),
-                                    f.buffer_mut(),
-                                    key.chars().count(),
-                                    "Checking your key with OpenRouter… Esc quits",
-                                    Tone::Working,
-                                    &squad_tui::startup::path_line(&path, 48),
-                                )
-                            })
-                            .map_err(|_| "Cannot draw setup.")?;
-                        let candidate_key = key.clone();
-                        let validation = validate_key(&base, &candidate_key);
-                        tokio::pin!(validation);
-                        let result = loop {
-                            tokio::select! { result=&mut validation=>break Some(result),input=next_event(&mut guard,&mut pending)=> { if input.as_ref().is_ok_and(stopped) {break None;} } }
-                        };
-                        match result {
-                            None => return Ok(None),
-                            Some(Ok(free)) => {
-                                free_only = free;
-                                validated = true;
-                            }
-                            Some(Err(message)) => {
-                                status = message;
-                                tone = Tone::Problem;
-                                key.clear();
+                Event::Key(event) if event.kind != KeyEventKind::Release => {
+                    match event.code {
+                        bindings::QUIT_LETTER if key.is_empty() => return Ok(None),
+                        bindings::OPEN_KEY_PAGE if key.is_empty() => {
+                            status = open_key_page();
+                            tone = Tone::Plain;
+                        }
+                        bindings::HELP_FUNCTION => {
+                            status="Paste your key, then press Enter to check it. Nothing is saved until you have chosen your models. Esc opens Quit setup; Enter keeps editing.".into();
+                            tone = Tone::Plain;
+                        }
+                        KeyCode::Char(c) if !event.modifiers.contains(KeyModifiers::CONTROL) => {
+                            key.push(c)
+                        }
+                        bindings::BACKSPACE => {
+                            key.pop();
+                        }
+                        bindings::ENTER => {
+                            terminal
+                                .draw(|f| {
+                                    render_key_at(
+                                        &theme,
+                                        f.area(),
+                                        f.buffer_mut(),
+                                        key.chars().count(),
+                                        "Checking your key with OpenRouter… Ctrl+C cancels",
+                                        Tone::Working,
+                                        &squad_tui::startup::path_line(&path, 48),
+                                    )
+                                })
+                                .map_err(|_| "Cannot draw setup.")?;
+                            let candidate_key = key.clone();
+                            let validation = validate_key(&base, &candidate_key);
+                            tokio::pin!(validation);
+                            let result = loop {
+                                tokio::select! { result=&mut validation=>break Some(result),input=next_event(&mut guard,&mut pending)=> { if input.as_ref().is_ok_and(stopped) {break None;} } }
+                            };
+                            match result {
+                                None => {
+                                    status = "Key check cancelled. Enter retries · Esc opens Quit setup.".into();
+                                    tone = Tone::Plain;
+                                }
+                                Some(Ok(free)) => {
+                                    free_only = free;
+                                    validated = true;
+                                }
+                                Some(Err(message)) => {
+                                    status = message;
+                                    tone = Tone::Problem;
+                                    key.clear();
+                                }
                             }
                         }
+                        _ => (),
                     }
-                    _ => (),
-                },
+                }
                 _ => (),
             }
             if status.starts_with("Key rejected") && !key.is_empty() {
@@ -425,7 +489,11 @@ async fn run_inner(
             .await
             .map_err(|_| "Cannot read setup input.")?
             else {
-                return Ok(None);
+                INTERRUPTED.store(false, std::sync::atomic::Ordering::SeqCst);
+                validated = false;
+                status = "Model lookup cancelled. Key kept; Enter retries · Esc opens Quit setup."
+                    .into();
+                continue 'setup;
             };
             let mut scan_help = false;
             loop {
@@ -454,7 +522,10 @@ async fn run_inner(
                     .await
                     .map_err(|_| "Cannot read setup input.")?;
                 if interrupted(&input) {
-                    return Ok(None);
+                    if confirm_quit_setup(&mut terminal, &mut guard, &mut pending).await? {
+                        return Ok(None);
+                    }
+                    continue;
                 }
                 if stopped(&input) {
                     if scan_help {
@@ -470,13 +541,16 @@ async fn run_inner(
                     && event.kind != KeyEventKind::Release
                 {
                     match event.code {
-                        KeyCode::Char('?') | KeyCode::F(1) => scan_help = !scan_help,
-                        KeyCode::Char('f') | KeyCode::Enter if !scan_help => break,
-                        KeyCode::Char('a') if !scan_help => {
+                        bindings::HELP_QUESTION | bindings::HELP_FUNCTION => scan_help = !scan_help,
+                        bindings::FREE_MODELS | bindings::ENTER if !scan_help => break,
+                        bindings::APPROVE_PAID if !scan_help => {
                             include_paid = true;
                             break;
                         }
-                        KeyCode::Char('q') => return Ok(None),
+                        bindings::QUIT_LETTER => {
+                            validated = false;
+                            continue 'setup;
+                        }
                         _ => (),
                     }
                 }
@@ -486,7 +560,7 @@ async fn run_inner(
             let theme = setup_theme(guard.capabilities().background);
             terminal
                 .draw(|f| {
-                    let body = squad_tui::wizard::frame(&theme, f.area(), f.buffer_mut(), "Squad setup · 2 of 3 · Getting the model list", &[("Esc","Quit")]);
+                    let body = squad_tui::wizard::frame(&theme, f.area(), f.buffer_mut(), "Squad setup · 2 of 3 · Getting the model list", &[("Esc","Back")]);
                     Paragraph::new(vec![
                         ratatui::text::Line::styled("Fetching the free-model list from OpenRouter and the Squad repository…", theme.chrome()),
                         ratatui::text::Line::styled("If you are offline, Squad uses the list included with this version.", theme.quiet_chrome()),
@@ -501,7 +575,11 @@ async fn run_inner(
         .await
         .map_err(|_| "Cannot read catalog input.")?
         else {
-            return Ok(None);
+            INTERRUPTED.store(false, std::sync::atomic::Ordering::SeqCst);
+            validated = false;
+            status =
+                "Model lookup cancelled. Key kept; Enter retries · Esc opens Quit setup.".into();
+            continue 'setup;
         };
         let candidates = crate::catalog::picker_candidates(&catalog);
         let mut env = environment.clone();
@@ -579,9 +657,14 @@ async fn run_inner(
                 update=rx.recv()=>if let Some(update)=update{screen.update(update);},
                 input=next_event(&mut guard,&mut pending)=>{
                     let input=input.map_err(|_| "Cannot read scan input.")?;
-                    if scan_help && matches!(&input, Event::Key(k) if k.kind!=KeyEventKind::Release && k.code==KeyCode::Esc) {scan_help=false;}
-                    else if setup_quit(&input) {return Ok(None);}
-                    else if matches!(&input, Event::Key(k) if k.kind!=KeyEventKind::Release && matches!(k.code,KeyCode::Char('?')|KeyCode::F(1))) {scan_help = !scan_help;}
+                    if scan_help && matches!(&input, Event::Key(k) if k.kind!=KeyEventKind::Release && k.code==bindings::ESCAPE) {scan_help=false;}
+                    else if setup_quit(&input) {
+                        INTERRUPTED.store(false, std::sync::atomic::Ordering::SeqCst);
+                        validated = !free_only;
+                        status = "Model scan cancelled. Key kept; Enter retries · Esc opens Quit setup.".into();
+                        continue 'setup;
+                    }
+                    else if matches!(&input, Event::Key(k) if k.kind!=KeyEventKind::Release && matches!(k.code,bindings::HELP_QUESTION|bindings::HELP_FUNCTION)) {scan_help = !scan_help;}
                 },
                 _=tokio::time::sleep(Duration::from_millis(30))=>(),
             }
@@ -678,14 +761,17 @@ async fn run_inner(
                 .await
                 .map_err(|_| "Cannot read picker input.")?;
             if interrupted(&input) {
-                return Ok(None);
-            }
-            if stopped(&input) {
-                if picker.low_ready() {
+                if confirm_quit_setup(&mut terminal, &mut guard, &mut pending).await? {
                     return Ok(None);
                 }
-                validated = false;
-                status = "Nothing saved. Check your key again, or press Esc to quit.".into();
+                continue;
+            }
+            if stopped(&input) {
+                if reuse_session {
+                    return Ok(None);
+                }
+                validated = !free_only;
+                status = "Nothing saved. Check your key again; Esc opens Quit setup.".into();
                 tone = Tone::Plain;
                 continue 'setup;
             }
@@ -694,38 +780,44 @@ async fn run_inner(
             {
                 if picker.low_ready() {
                     let choice = match event.code {
-                        KeyCode::Char('e') => {
+                        bindings::EXPERT => {
                             picker.expert = true;
                             picker.low_ready_ack = true;
                             continue;
                         }
-                        KeyCode::Enter => picker.low_ready_default(),
-                        KeyCode::Char('u') if picker.ready_count() > 0 => 0,
-                        KeyCode::Char('s') => 1,
-                        KeyCode::Char('a') => 2,
-                        KeyCode::Esc | KeyCode::Char('q') => return Ok(None),
+                        bindings::ENTER => picker.low_ready_default(),
+                        bindings::USE_READY if picker.ready_count() > 0 => 0,
+                        bindings::INCLUDE_SHAKY => 1,
+                        bindings::APPROVE_PAID => 2,
+                        bindings::ESCAPE | bindings::QUIT_LETTER => {
+                            if reuse_session {
+                                return Ok(None);
+                            }
+                            validated = !free_only;
+                            continue 'setup;
+                        }
                         _ => continue,
                     };
                     match choice {
                         0 => picker.low_ready_ack = true,
                         1 => picker.include_shaky(),
                         _ => {
-                            validated = false;
+                            validated = !free_only;
                             continue 'setup;
                         }
                     }
                     continue;
                 }
                 match event.code {
-                    KeyCode::Char('e')=>{picker.toggle_expert();},
-                    KeyCode::Char('q')=>return Ok(None),
-                    KeyCode::Char('r')=>{force_scan=true; continue 'setup;},
-                    KeyCode::Up|KeyCode::Char('k')=>picker.move_row(false),
-                    KeyCode::Down|KeyCode::Char('j')=>picker.move_row(true),
-                    KeyCode::Char(' ')=>picker.toggle(),
-                    KeyCode::Char('f')=>picker.select_free(),
-                    KeyCode::Char('?')=>picker.message="Tick 1 to 12 members. FREE models cost nothing; PAID ones are charged to your OpenRouter credits. Enter saves and opens the room.".into(),
-                    KeyCode::Enter if picker.valid()=>{
+                    bindings::EXPERT=>{picker.toggle_expert();},
+                    bindings::QUIT_LETTER=>{if reuse_session {return Ok(None);} validated= !free_only; continue 'setup;},
+                    bindings::SETUP_RETRY=>{force_scan=true; continue 'setup;},
+                    bindings::UP|bindings::PREVIOUS_ROW=>picker.move_row(false),
+                    bindings::DOWN|bindings::NEXT_ROW=>picker.move_row(true),
+                    bindings::SELECT=>picker.toggle(),
+                    bindings::FREE_MODELS=>picker.select_free(),
+                    bindings::HELP_QUESTION=>picker.message="Tick 1 to 12 members. FREE models cost nothing; PAID ones are charged to your OpenRouter credits. Enter saves and opens the room.".into(),
+                    bindings::ENTER if picker.valid()=>{
                         let selected:Vec<_>=picker.candidates.iter().zip(&picker.checked).filter_map(|(c,t)|t.then_some(c)).collect();
                         let judge=debate_judge(&picker).expect("valid picker").0;
                         save(&path,&key,&picker.candidates,&picker.checked,judge)?;
@@ -990,7 +1082,7 @@ fn load_scan_config(
 }
 
 fn interrupted(event: &Event) -> bool {
-    matches!(event,Event::Key(key) if key.kind != KeyEventKind::Release && key.code==KeyCode::Char('c') && key.modifiers.contains(KeyModifiers::CONTROL))
+    matches!(event,Event::Key(key) if key.kind != KeyEventKind::Release && bindings::matches(key, Action::Quit))
 }
 
 fn setting_name(line: &str) -> &str {
@@ -1008,8 +1100,8 @@ mod tests {
     #[test]
     fn setup_quit_ignores_keyboard_release_events() {
         for (code, modifiers) in [
-            (KeyCode::Char('q'), KeyModifiers::NONE),
-            (KeyCode::Esc, KeyModifiers::NONE),
+            (bindings::QUIT_LETTER, KeyModifiers::NONE),
+            (bindings::ESCAPE, KeyModifiers::NONE),
             (KeyCode::Char('c'), KeyModifiers::CONTROL),
         ] {
             let mut key = crossterm::event::KeyEvent::new(code, modifiers);
@@ -1074,7 +1166,7 @@ mod tests {
 
     #[tokio::test]
     async fn catalog_load_quits_without_waiting_for_network() {
-        for code in [KeyCode::Esc, KeyCode::Char('q'), KeyCode::Char('c')] {
+        for code in [bindings::ESCAPE, bindings::QUIT_LETTER, KeyCode::Char('c')] {
             let modifiers = if code == KeyCode::Char('c') {
                 KeyModifiers::CONTROL
             } else {
@@ -1260,7 +1352,7 @@ mod scan_price_tests {
                 });
             }
         });
-        for code in [KeyCode::Esc, KeyCode::Char('q')] {
+        for code in [bindings::ESCAPE, bindings::QUIT_LETTER] {
             let result = tokio::time::timeout(
                 std::time::Duration::from_millis(500),
                 catalog_until_quit(paid_scan_estimate(&base, "synthetic", 2.0), async || {

@@ -1376,7 +1376,7 @@ impl App {
                 })
                 .unwrap_or(menu.exit);
         }
-        menu.hint="↑/↓ choose · Enter select · q/Esc: back to the room · Ctrl+C: exit Squad\nCtrl+P palette · $ modes / @ model / F1 help: normal prompt; result kept".into();
+        menu.hint="↑/↓ choose · Enter select · q/Esc: back to the room · Ctrl+C: exit Squad\nCtrl+P commands · F1 / ? help · $ / @: normal prompt; result kept".into();
         self.guided.screen = None;
         self.now_what.menu = Some(menu);
         self.dirty = true;
@@ -1385,6 +1385,10 @@ impl App {
         if self.now_what.menu.is_none() {
             return false;
         }
+        if self.read_only_surface() || self.search_open || self.export_path.is_some() {
+            return false;
+        }
+
         let Event::Key(key) = event else {
             if matches!(event, Event::Paste(_)) {
                 self.now_what.menu = None;
@@ -1393,6 +1397,17 @@ impl App {
         };
         if key.kind == KeyEventKind::Release {
             return true;
+        }
+        if crate::help::bindings::matches(key, crate::help::bindings::Action::Focus) {
+            self.now_what.menu = None;
+            self.now_what.confirmation = None;
+            self.now_what.reading = false;
+            self.focus_input = true;
+            self.dirty = true;
+            return false;
+        }
+        if matches!(key.code, KeyCode::F(_)) || !key.modifiers.is_empty() {
+            return false;
         }
         if self.now_what.reading {
             match key.code {
@@ -1419,9 +1434,7 @@ impl App {
             self.dirty = true;
             return true;
         }
-        if matches!(key.code, KeyCode::Char('$' | '@' | '/') | KeyCode::F(1))
-            || !key.modifiers.is_empty()
-        {
+        if matches!(key.code, KeyCode::Char('$' | '@' | '/')) {
             self.now_what.menu = None;
             self.now_what.confirmation = None;
             self.focus_input = true;
@@ -1474,10 +1487,24 @@ impl App {
             }
         }
         if action == Action::Back {
+            let origin = self
+                .now_what
+                .confirmation
+                .filter(|_| self.now_what.blocked_action.is_none());
             self.now_what.blocked_action = None;
             self.now_what.overrides = None;
             self.now_what.confirmation = None;
             self.rebuild_now_what();
+            if let Some(origin) = origin
+                && let Some(menu) = &mut self.now_what.menu
+                && let Some(index) = menu
+                    .options
+                    .iter()
+                    .position(|option| option.action == origin)
+                && !menu.unavailable.contains_key(&index)
+            {
+                menu.selected = index;
+            }
             return;
         }
         if action == Action::Leave {

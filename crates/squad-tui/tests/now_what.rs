@@ -118,7 +118,7 @@ fn help_coverage_commands_and_palette_leave_the_menu_without_losing_result() {
             squad_tui::help::HelpContext::GuidedMenus
         );
         app.handle(key(code), std::time::Duration::ZERO);
-        assert!(app.now_what.menu.is_none());
+        assert_eq!(app.now_what.menu.is_some(), code == KeyCode::F(1));
         assert!(app.now_what.result.as_ref().unwrap().saved.is_some());
         if code == KeyCode::F(1) {
             assert_eq!(
@@ -1917,4 +1917,188 @@ fn backing_out_of_an_authoritative_refusal_returns_to_an_executable_default() {
         "do not default straight back into the same refusal"
     );
     assert!(app.session.error_payload.is_none());
+}
+
+#[test]
+fn keyboard_contract_result_journeys_keep_menu_reader_and_selection() {
+    for kind in [
+        ContestKind::Tournament,
+        ContestKind::BlowItUp,
+        ContestKind::NegativeNancy,
+        ContestKind::BassAckwardsPrd,
+        ContestKind::Forge,
+        ContestKind::Tune,
+        ContestKind::Forecast,
+        ContestKind::Decide,
+        ContestKind::Negotiate,
+        ContestKind::Readback,
+        ContestKind::Debugging,
+        ContestKind::Trace,
+        ContestKind::Rank,
+        ContestKind::Debate,
+        ContestKind::Grill,
+        ContestKind::Census,
+        ContestKind::Crosscheck,
+        ContestKind::Survey,
+        ContestKind::Probe,
+    ] {
+        for status in [
+            LifecycleStatus::Complete,
+            LifecycleStatus::Failed,
+            LifecycleStatus::Stopped,
+            LifecycleStatus::Cancelled,
+            LifecycleStatus::CompleteWithOpenItems,
+            LifecycleStatus::Unjudged,
+        ] {
+            for reading in [false, true] {
+                for code in [
+                    KeyCode::Esc,
+                    KeyCode::Char('q'),
+                    KeyCode::Char('c'),
+                    KeyCode::Char('?'),
+                    KeyCode::F(1),
+                ] {
+                    let mut app = app();
+                    let mut result = plan(kind, status);
+                    saved_followups::attach(&mut app, &mut result);
+                    app.now_what.result = Some(result);
+                    app.rebuild_now_what();
+                    app.now_what.reading = reading;
+                    app.now_what.read_scroll = 3;
+                    app.now_what.menu.as_mut().unwrap().selected = 1;
+                    assert!(!app.composer_active());
+                    let modifiers = if code == KeyCode::Char('c') {
+                        KeyModifiers::CONTROL
+                    } else {
+                        KeyModifiers::NONE
+                    };
+                    app.handle(
+                        Event::Key(KeyEvent::new(code, modifiers)),
+                        std::time::Duration::ZERO,
+                    );
+                    match code {
+                        KeyCode::Char('c') => assert!(app.quit && !app.quit_confirmation),
+                        KeyCode::F(1) | KeyCode::Char('?') => {
+                            assert!(app.help.is_some(), "{kind:?} {status:?} {reading}");
+                            app.handle(key(KeyCode::Esc), std::time::Duration::ZERO);
+                            assert!(app.help.is_none());
+                            assert_eq!(app.now_what.reading, reading);
+                            assert_eq!(app.now_what.read_scroll, 3);
+                            assert_eq!(app.now_what.menu.as_ref().unwrap().selected, 1);
+                            assert!(!app.composer_active());
+                        }
+                        KeyCode::Esc if reading => {
+                            assert!(!app.now_what.reading && app.now_what.menu.is_some());
+                            assert!(!app.quit);
+                        }
+                        KeyCode::Esc | KeyCode::Char('q') => assert!(!app.quit),
+                        _ => unreachable!(),
+                    }
+                    assert!(app.now_what.result.as_ref().unwrap().saved.is_some());
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn keyboard_contract_cost_dialog_returns_to_the_chosen_nondefault_action() {
+    for code in [
+        KeyCode::Esc,
+        KeyCode::Char('q'),
+        KeyCode::Char('c'),
+        KeyCode::Char('?'),
+        KeyCode::F(1),
+    ] {
+        let mut app = app();
+        let mut result = plan(ContestKind::Tournament, LifecycleStatus::Complete);
+        saved_followups::attach(&mut app, &mut result);
+        app.now_what.result = Some(result);
+        app.session.snapshot.models = catalog(model());
+        app.rebuild_now_what();
+        let origin = app
+            .now_what
+            .menu
+            .as_ref()
+            .unwrap()
+            .options
+            .iter()
+            .position(|row| row.action == Action::Prd)
+            .unwrap();
+        assert_ne!(
+            origin, 0,
+            "the fixture must detect an incorrect default reset"
+        );
+        app.handle(key(KeyCode::Char('w')), std::time::Duration::ZERO);
+        complete_cost_quote(&mut app);
+        assert_eq!(app.now_what.confirmation, Some(Action::Prd));
+        if code == KeyCode::Esc {
+            capture_keyboard_dialog(&mut app, "cost-dialog-prd");
+        }
+        let modifiers = if code == KeyCode::Char('c') {
+            KeyModifiers::CONTROL
+        } else {
+            KeyModifiers::NONE
+        };
+        app.handle(
+            Event::Key(KeyEvent::new(code, modifiers)),
+            std::time::Duration::ZERO,
+        );
+        if code == KeyCode::Char('c') {
+            assert!(
+                app.quit,
+                "the quoted result is durable, with no local draft"
+            );
+            continue;
+        }
+        if matches!(code, KeyCode::Char('?') | KeyCode::F(1)) {
+            assert!(app.help.is_some());
+            app.handle(key(KeyCode::Esc), std::time::Duration::ZERO);
+            assert_eq!(app.now_what.confirmation, Some(Action::Prd));
+            assert_eq!(app.now_what.menu.as_ref().unwrap().selected, 0);
+            app.handle(key(KeyCode::Esc), std::time::Duration::ZERO);
+        }
+        assert!(!app.quit && app.now_what.confirmation.is_none());
+        assert_eq!(app.now_what.menu.as_ref().unwrap().selected, origin);
+        assert_eq!(
+            app.now_what.menu.as_ref().unwrap().options[origin].action,
+            Action::Prd
+        );
+        if code == KeyCode::Esc {
+            capture_keyboard_dialog(&mut app, "cost-dialog-back-prd-selected");
+        }
+    }
+}
+
+fn capture_keyboard_dialog(app: &mut App, name: &str) {
+    let Ok(destination) = std::env::var("SQUAD_KEYBOARD_CAPTURE_DIR") else {
+        return;
+    };
+    let mut term = ratatui::Terminal::new(ratatui::backend::TestBackend::new(80, 24)).unwrap();
+    term.draw(|f| squad_tui::ui::render(app, f, std::time::Duration::ZERO))
+        .unwrap();
+    let buffer = term.backend().buffer();
+    let cells: Vec<_> = buffer.content.iter().map(|c| serde_json::json!({
+        "symbol":c.symbol(), "fg":format!("{:?}",c.fg), "bg":format!("{:?}",c.bg), "modifiers":format!("{:?}",c.modifier)
+    })).collect();
+    let text = buffer
+        .content
+        .chunks(80)
+        .map(|row| {
+            row.iter()
+                .map(|c| c.symbol())
+                .collect::<String>()
+                .trim_end()
+                .to_owned()
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    let root = std::path::Path::new(&destination);
+    std::fs::create_dir_all(root).unwrap();
+    std::fs::write(
+        root.join(format!("{name}.cells.json")),
+        serde_json::to_vec(&cells).unwrap(),
+    )
+    .unwrap();
+    std::fs::write(root.join(format!("{name}.txt")), text).unwrap();
 }

@@ -264,13 +264,17 @@ async fn picker_limits_failed_toggles_and_screens_at_both_sizes() {
         picker.render(buffer.area, &mut buffer);
         let frame = text(&buffer);
         // Nothing answered: the screen says so and offers only what can help.
-        for needle in ["No models answered", "q Quit", "Retry scan", "Esc Back"] {
+        for needle in ["No models answered", "q Back", "Retry scan", "Esc Back"] {
             assert!(frame.contains(needle), "{needle}: {frame}");
         }
         assert!(!frame.contains("Save and open") && !frame.contains("All free"));
         squad_cli::wizard::render_key(buffer.area, &mut buffer, 12, "Key rejected; try again.");
         let key = text(&buffer);
-        assert!(key.contains("Esc Quit") && key.contains("Key rejected"));
+        assert!(
+            key.contains("Esc Quit setup options")
+                && key.contains("F1 Help")
+                && key.contains("Key rejected")
+        );
         assert!(!key.contains("fixture-key"));
     }
 }
@@ -1239,8 +1243,8 @@ async fn every_onramp_state_keeps_warnings_and_controls_at_80_columns() {
                     message,
                     "o Open key page",
                     "Enter Check key",
-                    "Esc Quit",
-                    "? Help",
+                    "Esc Quit setup options",
+                    "F1 Help",
                     "Saved only after you choose models, where only you can read it:",
                 ],
             );
@@ -1261,7 +1265,7 @@ async fn every_onramp_state_keeps_warnings_and_controls_at_80_columns() {
                     "Optional paid scan (billed)",
                     "a Include paid models",
                     "Esc Back to key",
-                    "q Quit",
+                    "q Back",
                     "? Help",
                 ],
             );
@@ -1303,7 +1307,7 @@ async fn every_onramp_state_keeps_warnings_and_controls_at_80_columns() {
                 }
                 let mut buf = Buffer::empty(area);
                 screen.render(area, &mut buf, std::time::Duration::ZERO);
-                check(&buf, &["Esc Quit", "? Help"]);
+                check(&buf, &["Esc Back", "? Help"]);
                 assert!(!text(&buf).contains("private/raw-model"), "{}", text(&buf));
                 if detail.contains("private/raw-model") {
                     assert!(text(&buf).contains("no reason given"), "{}", text(&buf));
@@ -1367,7 +1371,7 @@ async fn every_onramp_state_keeps_warnings_and_controls_at_80_columns() {
                         let notice = squad_cli::wizard::debate_judge(&picker).and_then(|(_, n)| n);
                         let mut buf = Buffer::empty(area);
                         picker.render_themed_with_judge(&theme, area, &mut buf, notice.as_deref());
-                        check(&buf, &["r Retry scan", "q Quit", "? Help"]);
+                        check(&buf, &["r Retry scan", "q Back", "? Help"]);
                         if !picker.nothing_works() {
                             check(&buf, &["Space Tick", "Esc Back", &picker.message]);
                             if picker.count() >= 2
@@ -1424,7 +1428,7 @@ async fn every_onramp_state_keeps_warnings_and_controls_at_80_columns() {
             picker.render(area, &mut buf);
             check(
                 &buf,
-                &["r Retry scan", "Esc Back to change key", "q Quit", "? Help"],
+                &["r Retry scan", "Esc Back to change key", "q Back", "? Help"],
             );
             check(
                 &buf,
@@ -1460,7 +1464,7 @@ async fn every_onramp_state_keeps_warnings_and_controls_at_80_columns() {
                     &buf,
                     &[
                         "Enter/r Retry check",
-                        "q/Esc Quit",
+                        "q Quit",
                         "? Help",
                         "m Choose different models",
                         "not found: OpenRouter has no model by this name any more.",
@@ -1476,7 +1480,7 @@ async fn every_onramp_state_keeps_warnings_and_controls_at_80_columns() {
                         &[
                             "> Enter/r Retry the check",
                             "m Choose different models",
-                            "q/Esc Quit",
+                            "q Quit",
                         ],
                     );
                 }
@@ -1748,7 +1752,7 @@ fn crowded_later_check_keeps_each_reason_names_and_all_available_actions() {
                 "> Enter/r  Retry the check",
                 "m        Choose different models",
                 "a        Add credits",
-                "q/Esc    Quit",
+                "q        Quit",
             ] {
                 assert!(frame.contains(action), "{action}: {frame}");
             }
@@ -1966,7 +1970,7 @@ fn wrapped_failure_reasons_keep_every_recovery_choice_visible() {
             "m        Choose different models",
             "c        Continue without the failed ones",
             "a        Add credits",
-            "q/Esc    Quit",
+            "q        Quit",
         ] {
             assert!(frame.contains(choice), "{choice}: {frame}");
         }

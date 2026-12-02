@@ -71,8 +71,16 @@ fn palette_inventory_covers_commands_modes_settings_and_context_bindings() {
             .iter()
             .any(|e| e.title == "Set ROUNDS (now 3, 1–20)")
     );
+    assert!(
+        palette
+            .entries
+            .iter()
+            .any(|e| e.title == "Help" && e.key == "F1")
+    );
+    assert!(!palette.entries.iter().any(|e| e.key == "F1 / ?"));
     for b in bindings::BINDINGS.iter().filter(|b| {
-        b.action != Action::Palette
+        !matches!(b.action, Action::Palette | Action::Setup)
+            && !(b.action == Action::Help && b.key == "?")
             && b.code != KeyCode::Null
             && b.context.is_none_or(|c| c == app.help_context())
     }) {

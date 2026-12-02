@@ -612,7 +612,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         .ok()
         .filter(|v| !v.recipients.is_empty())
         .map_or("squad".into(), |v| v.recipients.join(" "));
-    let label_style = if app.focus_input {
+    let label_style = if app.composer_active() {
         theme.focus_label()
     } else {
         theme.quiet_chrome()
@@ -696,7 +696,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         &mut app.input,
         app.theme_picker.is_none(),
     );
-    if app.focus_input
+    if app.composer_active()
         && app.theme_picker.is_none()
         && app.now_what.menu.is_none()
         && crate::recovery::decision(app).is_none()
@@ -717,7 +717,34 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             .collect::<Vec<_>>(),
     )
     .render(notice_area, frame.buffer_mut());
-    let footer = crate::help::bindings::key_strip(app.text_entry_focused());
+    let mut footer = crate::help::bindings::key_strip(app.text_entry_focused());
+    if !app.composer_active() && !app.text_entry_focused() {
+        let owner = if app.quit_confirmation {
+            "DIALOG"
+        } else if app.help.is_some() {
+            "HELP"
+        } else if app.guided.screen.is_some() || app.now_what.menu.is_some() {
+            "MENU"
+        } else if app.read_only_surface() {
+            "PANEL"
+        } else {
+            "TRANSCRIPT"
+        };
+        footer = footer.replacen("TRANSCRIPT", owner, 1);
+    }
+    if app.session.active_contest() || app.session.execution_in_flight() {
+        footer = footer.replace("Ctrl+C quit", "Ctrl+C stop");
+    }
+    if app.quit_confirmation {
+        use crate::help::bindings::{Action, key};
+        footer = format!(
+            "DIALOG · {} / {} / {} keep editing · {} discard and quit",
+            key(Action::Enter),
+            key(Action::Escape),
+            key(Action::Cancel),
+            key(Action::Confirm)
+        );
+    }
     // The back-to-live prefix is part of the line, so the optional "commands" tail is
     // only added when everything still fits; it is never what gets clipped.
     let prefix = if app.session.transcript.follow {
@@ -732,9 +759,9 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     } else {
         format!("{prefix}{footer}")
     };
-    let footer = if app.theme_picker.is_some() {
+    let footer = if app.theme_picker.is_some() && !app.quit_confirmation {
         String::new()
-    } else if complete_room {
+    } else if complete_room && !app.quit_confirmation {
         completion_hints(
             app.session
                 .latest_lifecycle()
@@ -798,7 +825,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         Paragraph::new(text).render(rect, frame.buffer_mut());
     }
     if app.completion_open
-        && app.focus_input
+        && app.composer_active()
         && !app.search_open
         && !app.participant_details
         && app.export_path.is_none()
@@ -991,7 +1018,15 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     }
     // The pane that has the keys is marked: a heavy bar down the gutter between roster and
     // transcript while the transcript is focused (the composer's label carries its own focus).
-    if !app.focus_input && !app.read_only_surface() && geometry.divider.height > 0 {
+    if !app.focus_input
+        && !app.read_only_surface()
+        && app.help.is_none()
+        && app.palette.is_none()
+        && app.theme_picker.is_none()
+        && app.guided.screen.is_none()
+        && app.now_what.menu.is_none()
+        && geometry.divider.height > 0
+    {
         for y in geometry.divider.y..geometry.divider.bottom() {
             frame
                 .buffer_mut()
@@ -1006,7 +1041,11 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     {
         theme.dim_outside(frame.buffer_mut(), area, rect);
     }
-    if let Some(menu) = &app.now_what.menu {
+    if let Some(menu) = &app.now_what.menu
+        && !app.read_only_surface()
+        && app.export_path.is_none()
+        && !app.search_open
+    {
         if app.now_what.reading {
             Clear.render(area, frame.buffer_mut());
             if let Some(saved) = app.now_what.result.as_ref().and_then(|r| r.saved.as_ref()) {
@@ -1059,7 +1098,11 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     if let Some(picker) = &app.session_picker {
         crate::session_picker::render(picker, area, frame.buffer_mut());
     }
-    if app.guided.screen.is_some() {
+    if app.guided.screen.is_some()
+        && !app.read_only_surface()
+        && app.export_path.is_none()
+        && !app.search_open
+    {
         crate::guided::render(
             app,
             compact_start_area.unwrap_or(Rect::new(
@@ -1071,12 +1114,18 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             frame.buffer_mut(),
         );
     }
-    if let Some(help) = &app.help {
-        if let Some(rect) = crate::widgets::help::modal_rect(area) {
-            clear_overlay_rows(rect, area, frame.buffer_mut());
-            theme.dim_outside(frame.buffer_mut(), area, rect);
-        }
-        crate::widgets::help::render_themed(help, area, frame.buffer_mut(), &theme);
+    if let Some(picker) = &app.theme_picker {
+        let preview = Rect::new(
+            area.x,
+            area.y,
+            area.width,
+            outcome_area
+                .y
+                .saturating_sub(area.y)
+                .saturating_add(3)
+                .min(area.height),
+        );
+        picker.render(preview, frame.buffer_mut(), &theme);
     }
     if let Some(palette) = &app.palette {
         clear_overlay_rows(
@@ -1092,18 +1141,26 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         crate::widgets::palette::render_themed(palette, area, frame.buffer_mut(), &theme);
     }
     crate::recovery::render(app, frame);
-    if let Some(picker) = &app.theme_picker {
-        let preview = Rect::new(
-            area.x,
-            area.y,
-            area.width,
-            outcome_area
-                .y
-                .saturating_sub(area.y)
-                .saturating_add(3)
-                .min(area.height),
+    if let Some(help) = &app.help {
+        if let Some(rect) = crate::widgets::help::modal_rect(area) {
+            clear_overlay_rows(rect, area, frame.buffer_mut());
+            theme.dim_outside(frame.buffer_mut(), area, rect);
+        }
+        crate::widgets::help::render_themed(help, area, frame.buffer_mut(), &theme);
+    }
+    if app.quit_confirmation {
+        let rect = Rect::new(
+            area.x + area.width.saturating_sub(66) / 2,
+            area.y + area.height.saturating_sub(7) / 2,
+            area.width.min(66),
+            area.height.min(7),
         );
-        picker.render(preview, frame.buffer_mut(), &theme);
+        clear_overlay_rows(rect, area, frame.buffer_mut());
+        theme.dim_outside(frame.buffer_mut(), area, rect);
+        Paragraph::new("Unsaved text will be lost.\n\n▶ [Enter / Esc / n] Keep editing\n  [y] Discard and quit")
+            .block(theme.overlay("Discard unsaved draft?"))
+            .wrap(Wrap { trim: false })
+            .render(rect, frame.buffer_mut());
     }
     theme.palette.finish_buffer(frame.buffer_mut());
 }

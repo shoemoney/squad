@@ -150,7 +150,7 @@ curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh \
 
 </details>
 
-> 🚧 **Honest status:** Squad is an **prerelease** (**v0.9.0-beta.1**). There are **nineteen** contest modes. The original modes run end to end against OpenRouter; Negative Nancy is verified with the offline fixture. You need your own [OpenRouter key](https://openrouter.ai/keys); it needs credit only for paid models, and free models work without it. Every cost is measured and sourced in [docs/costs.md](docs/costs.md).
+> 🚧 **Honest status:** Squad is a **prerelease** (**v0.9.0-beta.1**). There are **nineteen** contest modes. The original modes run end to end against OpenRouter; Negative Nancy is verified with the offline fixture. You need your own [OpenRouter key](https://openrouter.ai/keys); it needs credit only for paid models, and free models work without it. Every cost is measured and sourced in [docs/costs.md](docs/costs.md).
 
 <details>
 <summary><b>📦 Other ways to install</b></summary>
@@ -613,7 +613,7 @@ When a contest ends, **Now what?** suggests the next step and keeps the rest a k
 | 4 | 💁 **Negative Nancy** `[n]` | Every model lists why the plan will fail, the plan is revised, then attacked again. |
 | 5 | 📋 **Write the PRD** `[w]` | Everything so far becomes a build spec, saved as a file. It is available at any step. |
 
-Choose **Back to the room** `[q]` or Esc to keep the result and return; Ctrl+C exits Squad. The suggested Enter default advances from the tournament through attack, Patch and Nancy to the saved PRD, then opens the PRD reader. The reader preselects the way back to the room. Paid spending still follows the displayed approval step.
+Choose **Back to the room** `[q]` or Esc to keep the result and return; Ctrl+C cancels running work first; when idle it quits. The suggested Enter default advances from the tournament through attack, Patch and Nancy to the saved PRD, then opens the PRD reader. The reader preselects the way back to the room. Paid spending still follows the displayed approval step.
 
 - ⌨️ **Expert mode:** press **Ctrl+G** to switch guidance off. Decisions then take one line each, and every existing command, `$` mode, `@` member and palette entry still works. `squad --expert` and `squad --guided` override the saved choice for one run.
 - 💁 **Negative Nancy:** `$negative_nancy`, or its plain alias `$why_it_fails`. Three attack-only rounds, one full revision, then three more. Choose one to five rounds per half with `--rounds`.
@@ -652,7 +652,7 @@ Paste material directly, or enter `file:/path/to/plan.md` to load a UTF-8 file u
 
 Census belongs to Build because it collects and refines independent plans. Trace and Probe investigate supplied material or evidence, so they belong to Break. Negative Nancy is available under Break and after a saved result: `$negative_nancy` (alias `$why_it_fails`) runs three attack-only rounds, one complete revision, then three more attack rounds. `--rounds 1..5` changes the rounds per half. The report groups repeated reasons and separates fixed, surviving and new findings.
 
-**Expert mode:** Ctrl+G toggles guidance and saves the choice to `menu-preferences.json` in the effective data directory. The command palette includes the same toggle. `squad --expert` and `squad --guided` override that saved choice for the current run. Expert startup shows `[p]lan  [b]reak  [c]hat  ·  $ lists every mode`. After three successful contests across sessions, guidance offers expert mode once: `[y] yes`, `[n] not now`, `[d] don't ask again`; any answer (including Esc) prevents future offers. Failed, stopped and cancelled runs do not count. Ctrl+C exits from every menu.
+**Expert mode:** Ctrl+G toggles guidance and saves the choice to `menu-preferences.json` in the effective data directory. The command palette includes the same toggle. `squad --expert` and `squad --guided` override that saved choice for the current run. Expert result menus use Tab to expand the action list; ? opens help. Expert startup shows `[p]lan  [b]reak  [c]hat  ·  $ lists every mode`. After three successful contests across sessions, guidance offers expert mode once: `[y] yes`, `[n] not now`, `[d] don't ask again`; any answer (including Esc) prevents future offers. Failed, stopped and cancelled runs do not count. Ctrl+C cancels running work first; when idle it quits, confirming unsaved drafts.
 
 A chain can start with a tournament or a standalone mode such as Forge; either can go straight to a PRD. When a contest finishes, **Now what?** groups choices into **Keep going** and **Finish**. You can **Write the PRD** under `[w]` at any step, including directly after a tournament. Attack or revise as much as useful, then finish the build spec with the existing `$bass_ackwards_prd` mode. After an attack, Patch is selected when findings remain; after a patch with no remaining findings, Negative Nancy is selected. After a PRD is saved, its filename is the headline and Keep going offers attacks and **Revise the PRD**.
 
@@ -719,7 +719,7 @@ ticks every free one that answered, `r` retries the check and `Esc` goes back. `
 
 “Proven” means the model passed ballot, attack, ruling and revision checks recorded in the catalog. “Ready” means your recent ballot check passed; shaky models may fumble contests but are fine for chat, and expert mode can select not-ready models.
 
-<p align="center"><img src="docs/reports/onramp-evidence/80x24-dark-01-no-key.png" alt="First screen of guided setup, 1 of 3: a masked field for the OpenRouter key, with Enter to check it, o to open the key page and Esc to quit." width="560"></p>
+<p align="center"><img src="docs/reports/onramp-evidence/80x24-dark-01-no-key.png" alt="First screen of guided setup, 1 of 3: a masked field for the OpenRouter key, with Enter to check it, o to open the key page and Esc to open Quit setup choices." width="560"></p>
 
 <p align="center"><img src="docs/reports/onramp-evidence/80x24-dark-06-free-picker.png" alt="Third screen, Choose models: nine FREE models with a tick and an ok status each, paid models below marked needs credits, the highlighted model's full name and note, and Selected 9 of 12." width="560"></p>
 
@@ -772,8 +772,8 @@ Keep going offers **Revise the PRD** alongside attacks.
 The most useful next step is selected: attack after a tournament, patch after findings,
 Nancy after a clean patch, then PRD after a clean Nancy result. Use **↑/↓** or **j/k**, a displayed **number or letter**,
 and **Enter**. **Esc** selects the leave option. Failed and cancelled runs offer
-retry, model changes and leaving. Deterministic failures select a cause-specific repair and mark unchanged Retry unavailable with its reason. Save recovery appears only after saving actually fails. Type **$**, **@**, **/**,
-open the palette, or press **F1** to return to the normal prompt while retaining the result.
+retry, model changes and leaving. Deterministic failures select a cause-specific repair and mark unchanged Retry unavailable with its reason. Save recovery appears only after saving actually fails. Type **$**, **@** or **/**
+to return to the normal prompt while retaining the result. **Ctrl+P** opens the palette; **F1** or **?** opens help and returns to the same menu.
 
 The engine loads follow-ups from saved references. Attacks, Nancy, Grill and PRD use
 only the current best plan and original question; Forge uses every entrant’s final
@@ -2132,12 +2132,12 @@ The bottom bar shows the most useful keys for your terminal width.
 | `r` (room focused) | Regenerates the focused member reply, or the latest reply when none is focused. |
 | `t` (room focused) | Retries the focused reply's failed or cancelled work item. Siblings are not restarted. |
 | `x` (room focused) | Stops only the focused reply's member. |
-| `Esc` | Closes the topmost open panel first. Then it cancels a pending cost preview, clears attached quotes, and dismisses notices and the pinned outcome bar before stopping work. Press `Esc` twice (`Esc Esc`, within 2 seconds) to stop a running contest; any other key cancels confirmation. Idle, it does nothing. |
-| `q` | Quits, when focus is not in the input. |
+| `Esc` | Goes back exactly one step and never quits. At the first setup screen it opens explicit Quit setup choices with Continue setup selected. Closes the topmost open panel first. Then it cancels a pending cost preview, clears attached quotes, and dismisses notices and the pinned outcome bar before stopping work. Press `Esc` twice (`Esc Esc`, within 2 seconds) to stop a running contest; any other key cancels confirmation. Idle, it does nothing. |
+| `q` | Quits from root menus and the transcript; goes back from submenus and readers. Types a letter in text fields. Unsaved drafts require confirmation. |
 | `F1` | Context help from anywhere, including while typing. Esc closes; `/` filters topics; `g` shows the global keys. |
 | `?` | Context help when focus is not in a text field. In the composer, help filter, export path and search it types a literal `?`. |
 | Mouse wheel, left click | The wheel scrolls the transcript or the roster under the pointer; a click focuses the composer or the transcript and selects the clicked reply. `SQUAD_MOUSE=off` turns mouse capture off so your terminal's own selection works. |
-| `Ctrl+C` | Quits. |
+| `Ctrl+C` | Cancels running work first, keeping the room, partial output and recovery menu open. When idle, quits; asks before discarding an unsaved draft. |
 
 </details>
 
@@ -2909,7 +2909,7 @@ Quick reference. Every rule is in the full text below.
 
 Run `squad` in a terminal with no key to start guided setup, or use `squad setup`
 later. One free-to-create OpenRouter key runs both free and paid models. Paste it
-into the masked field; Enter checks it, `o` opens the key page, and Esc quits.
+into the masked field; Enter checks it, `o` opens the key page, and Esc opens **Quit setup** choices (Enter keeps editing).
 Over SSH, Squad prints a link to copy instead. No key or roster is saved until
 model selection is confirmed; the saved file is private to its owner. Key entry
 shows that destination and its privacy before you save. Deliberate setup or
@@ -2957,7 +2957,7 @@ and shows the available actions:
 - 🤖 **m: Choose different models** in setup here; quitting setup exits directly.
 - 🚨 **c: Continue without failed members**, when enough working models remain.
 - 🚨 **a: Show the credits link**, when OpenRouter reports a credits failure; Enter/Esc returns.
-- **q/Esc: Quit**; `?` opens help.
+- **q: Back**; Esc goes back one step; `?` opens help.
 
 Scan failures distinguish overloaded, unavailable, rejected, timed-out and
 unreadable responses. Only an explicit negative-balance response says the account
@@ -3278,7 +3278,7 @@ Terminal requirements:
 - `TERM` must be set and must not be `dumb`.
 - 🎨 Colour follows `NO_COLOR`, `SQUAD_THEME`, `COLORTERM` and `TERM`. `squad doctor` reports the colour level and the terminal size.
 - 🎨 With `NO_COLOR` set (or `SQUAD_THEME=mono`), the room draws no foreground or background colours.
-- ⌨️ Ctrl+C inside the room quits and exits `0`. A SIGINT sent to the process exits `130`. Both leave the alternate screen, show the cursor and turn raw mode off.
+- ⌨️ Ctrl+C inside the room cancels running work and keeps its recovery menu open; when idle it quits and exits `0`. A SIGINT sent to the process exits `130`. Both leave the alternate screen, show the cursor and turn raw mode off.
 - 🖥️ A terminal that closes mid-reply sends SIGHUP, which ends the process without a clean room shutdown. The unfinished replies stay queued in the database, and the next start runs them again.
 
 </details>

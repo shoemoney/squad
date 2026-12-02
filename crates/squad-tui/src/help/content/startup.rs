@@ -55,7 +55,7 @@ pub static RoomLocked: HelpTopic = HelpTopic {
 pub static WizardKey: HelpTopic = HelpTopic {
     id: "setup-key",
     title: "OpenRouter key",
-    summary: "One OpenRouter key runs free and paid models. Creating a key is free. Paste it privately; Enter validates, o opens the key page, Esc quits without saving.",
+    summary: "One OpenRouter key runs free and paid models. Creating a key is free. Paste it privately; Enter validates, o opens the key page, Esc opens Quit setup choices; Enter keeps editing. F1 opens help; ? is typed literally.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Quit),
         super::super::bindings::hint(super::super::bindings::Action::Help),
@@ -70,7 +70,7 @@ pub static WizardKey: HelpTopic = HelpTopic {
 pub static ModelPicker: HelpTopic = HelpTopic {
     id: "models",
     title: "Choose models",
-    summary: "/models opens the model picker. Arrows or j and k move; Space toggles; f selects working free models. Enter saves 1–12 members. r retries, Esc goes back, q quits. Free models are listed first and marked FREE: zero prompt and completion prices, but limited and unreliable. PAID models are charged to your OpenRouter credits and need credits to be ticked. The highlighted row shows the full model name and what to do about a failure. Paid scans need approval.",
+    summary: "/models opens the model picker. Arrows or j and k move; Space toggles; f selects working free models. Enter saves 1–12 members. r retries, Esc and q go back one step. Free models are listed first and marked FREE: zero prompt and completion prices, but limited and unreliable. PAID models are charged to your OpenRouter credits and need credits to be ticked. The highlighted row shows the full model name and what to do about a failure. Paid scans need approval.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Quit),
         super::super::bindings::hint(super::super::bindings::Action::Help),
@@ -106,7 +106,7 @@ pub static ModelCheck: HelpTopic = HelpTopic {
 pub static ScanConsent: HelpTopic = HelpTopic {
     id: "scan-approval",
     title: "Approve a model scan",
-    summary: "f scans free candidates with no paid budget. a includes the paid defaults and authorizes tiny billed checks against your configured daily cap. No paid model is called before approval. Esc returns to the key, q quits, and ? closes help.",
+    summary: "f scans free candidates with no paid budget. a includes the paid defaults and authorizes tiny billed checks against your configured daily cap. No paid model is called before approval. Esc and q return to the key; ? closes help.",
     keys: &[
         ("f", "Scan free models"),
         ("a", "Approve paid checks"),

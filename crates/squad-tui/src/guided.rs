@@ -1,4 +1,5 @@
 //! Guided startup is a presentation layer over the ordinary composer and admission path.
+use crate::help::bindings::{self, Action};
 use crate::{app::App, widgets::input::EditorAction};
 use crossterm::event::{Event, KeyCode, KeyEventKind, KeyModifiers};
 use ratatui::{
@@ -12,7 +13,6 @@ use std::{
 };
 
 pub const COMPACT: &str = "[p]lan  [b]reak  [c]hat  ·  Type $ to choose a mode";
-pub const ESCAPE_HINT: &str = "$ / @ / Ctrl+P / F1: normal prompt · Ctrl+G: expert/guided";
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Door {
     Build,
@@ -53,6 +53,7 @@ pub enum Screen {
 pub struct Guidance {
     pub screen: Option<Screen>,
     pub selected: usize,
+    selections: [usize; 3],
     pub enabled: bool,
     saved_enabled: bool,
     pub answered_offer: bool,
@@ -65,6 +66,7 @@ impl Default for Guidance {
         Self {
             screen: None,
             selected: 0,
+            selections: [0; 3],
             enabled: true,
             saved_enabled: true,
             answered_offer: false,
@@ -265,8 +267,20 @@ impl App {
         }
     }
     fn menu_screen(&mut self, screen: Option<Screen>) {
+        let slot = |screen: &Option<Screen>| match screen {
+            Some(Screen::Start) => Some(0),
+            Some(Screen::Modes(Door::Build)) => Some(1),
+            Some(Screen::Modes(Door::Break)) => Some(2),
+            _ => None,
+        };
+        if let Some(i) = slot(&self.guided.screen) {
+            self.guided.selections[i] = self.guided.selected;
+        }
+        self.guided.selected = slot(&screen).map_or(0, |i| self.guided.selections[i]);
+        if matches!(&screen, Some(Screen::Input(..) | Screen::Participants(..))) {
+            self.focus_input = true;
+        }
         self.guided.screen = screen;
-        self.guided.selected = 0;
         self.completion_open = false;
     }
     pub fn return_to_guided_admission(&mut self, edit: bool) -> bool {
@@ -305,6 +319,10 @@ impl App {
         let Some(screen) = self.guided.screen.clone() else {
             return false;
         };
+        if self.read_only_surface() || self.search_open || self.export_path.is_some() {
+            return false;
+        }
+
         if let Event::Paste(text) = event {
             if matches!(screen, Screen::Input(..) | Screen::Participants(..)) {
                 let _ = self.input.apply(EditorAction::Paste(text.clone()));
@@ -318,10 +336,18 @@ impl App {
         if key.kind != KeyEventKind::Press {
             return false;
         }
-        if matches!(key.code, KeyCode::Char('$' | '@') | KeyCode::F(_))
-            || (key.code == KeyCode::Char('/') && self.input.text().is_empty())
-            || crate::help::bindings::matches(key, crate::help::bindings::Action::Palette)
-            || crate::help::bindings::matches(key, crate::help::bindings::Action::Search)
+        if bindings::matches(key, Action::Focus) {
+            self.menu_screen(None);
+            return false;
+        }
+        if matches!(key.code, KeyCode::F(_))
+            || bindings::matches(key, Action::Palette)
+            || bindings::matches(key, Action::Search)
+        {
+            return false;
+        }
+        if matches!(key.code, bindings::COMMAND_PREFIX | bindings::MEMBER_PREFIX)
+            || (key.code == bindings::FILTER_PREFIX && self.input.text().is_empty())
         {
             self.menu_screen(None);
             return false;
@@ -329,7 +355,13 @@ impl App {
         if key.modifiers.contains(KeyModifiers::CONTROL) {
             return false;
         }
-        if key.code == KeyCode::Esc {
+        if key.code == bindings::TRANSCRIPT_QUIT && matches!(screen, Screen::Start) {
+            self.request_quit();
+            return true;
+        }
+        if bindings::matches(key, Action::Escape)
+            || (key.code == bindings::QUIT_LETTER && screen == Screen::Offer)
+        {
             if screen == Screen::Offer {
                 self.guided.answered_offer = true;
                 self.save_guidance();
@@ -341,10 +373,10 @@ impl App {
             return true;
         }
         // Startup and result menus share number/letter/arrow dispatch.
-        let mut choice = (key.code == KeyCode::Enter).then_some(self.guided.selected);
+        let mut choice = (bindings::matches(key, Action::Enter)).then_some(self.guided.selected);
         if let Some(mut menu) = decision_menu(&screen) {
             menu.selected = self.guided.selected;
-            if matches!(screen, Screen::Modes(_)) && key.code == KeyCode::Char('0') {
+            if matches!(screen, Screen::Modes(_)) && key.code == bindings::BACK_NUMBER {
                 choice = Some(menu.exit);
             } else {
                 choice = match menu.key(*key) {
@@ -608,7 +640,7 @@ pub fn render(app: &App, area: Rect, buf: &mut Buffer) {
         }
         _ => unreachable!("decision menus rendered above"),
     }
-    lines.push(ESCAPE_HINT.into());
+    lines.push(bindings::guided_prompt_hint(true));
     let rect = Rect::new(area.x, area.y, area.width, area.height);
     Clear.render(rect, buf);
     Paragraph::new(lines.join("\n"))
@@ -672,7 +704,7 @@ fn decision_menu(screen: &Screen) -> Option<crate::widgets::menu::Menu<usize>> {
                 ),
             ],
             2,
-            "Enter chooses · Esc opens plain chat · Ctrl+C exits",
+            "Enter chooses · Esc opens plain chat · q quits · Ctrl+C exits",
         ),
         Screen::Offer => (
             "You seem to know your way around. Switch to expert mode?".to_owned(),
@@ -742,6 +774,6 @@ fn decision_menu(screen: &Screen) -> Option<crate::widgets::menu::Menu<usize>> {
             .collect(),
         exit,
     );
-    menu.hint = format!("{hint}\n{ESCAPE_HINT}");
+    menu.hint = format!("{hint}\n{}", bindings::guided_prompt_hint(false));
     Some(menu)
 }

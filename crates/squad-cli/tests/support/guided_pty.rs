@@ -25,11 +25,12 @@ fn environment(url: &str) -> Vec<(&str, &str)> {
         ("SQUAD_CATALOG", "off"),
     ]
 }
-fn capture(pty: &Pty, name: &str) {
+pub(super) fn capture(pty: &Pty, name: &str) {
     if let Ok(path) = std::env::var("SQUAD_M3_CAPTURE_DIR") {
         let path = std::path::PathBuf::from(path);
         std::fs::create_dir_all(&path).unwrap();
         std::fs::write(path.join(format!("{name}.txt")), pty.contents()).unwrap();
+        std::fs::write(path.join(format!("{name}.ansi")), pty.raw()).unwrap();
     }
 }
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -45,7 +46,7 @@ async fn guided_pty_each_door_starts_a_real_offline_contest() {
             "All requests are accepted without authentication.",
         ),
     ] {
-        let server = guided_offline::OfflineServer::start("happy", 0, 0)
+        let server = guided_offline::OfflineServer::start("happy", 0, 3000)
             .await
             .unwrap();
         let root = tempfile::tempdir().unwrap();
@@ -65,6 +66,18 @@ async fn guided_pty_each_door_starts_a_real_offline_contest() {
             !work_statuses(root.path()).is_empty() && !server.chat_log().is_empty()
         });
         assert!(!server.chat_log().is_empty());
+        pty.send(b"\x03");
+        pty.wait_for("cancelled result and recovery menu", |s| {
+            s.contains("Stopped")
+                && s.contains("Now what?")
+                && s.contains("Retry")
+                && !s.contains("Saving result")
+        });
+        assert!(
+            pty.child.try_wait().unwrap().is_none(),
+            "interrupt keeps room open"
+        );
+        capture(&pty, &format!("cancelled-{mode}"));
         pty.send(b"\x03");
         assert_eq!(pty.wait_exit().exit_code(), 0);
         assert_restored(&pty);
@@ -101,6 +114,11 @@ async fn guided_pty_back_escape_expert_and_saved_offer() {
     pty.send(b"\x1b");
     pty.wait_for("plain chat", |s| !s.contains("What are you here"));
     pty.send(b"\x03");
+    pty.wait_for("unsaved draft confirmation", |s| {
+        s.contains("Discard unsaved draft?")
+    });
+    capture(&pty, "unsaved-draft-confirmation");
+    pty.send(b"y");
     assert_eq!(pty.wait_exit().exit_code(), 0);
     // Persisted prior successful contest identities are the same data written by the live reducer.
     let preferences = root.path().join("data/menu-preferences.json");
@@ -171,18 +189,18 @@ async fn guided_and_expert_pty_chain_from_start_to_result_and_back() {
             for key in ['b', 'n', 'p', 'g', 'f', 'r', 'a', 'w', 'v', 'q'] {
                 assert!(row.contains(&format!("[{key}]")), "{row}");
             }
-            assert!(row.contains("? more"));
-            pty.send(b"?");
+            assert!(row.contains("Tab more"));
+            pty.send(b"\t");
             pty.wait_for("full expert action list", |s| {
                 s.contains("Blow it up")
                     && s.contains("Patch the holes")
                     && s.contains("Write the PRD")
                     && s.contains("Back to the room")
             });
-            pty.send(b"?");
+            pty.send(b"\t");
             pty.wait_for("compact expert action row", |s| {
                 s.lines().any(|line| {
-                    line.contains("[b]") && line.contains("[q]") && line.contains("? more")
+                    line.contains("[b]") && line.contains("[q]") && line.contains("Tab more")
                 })
             });
         }
@@ -550,4 +568,62 @@ async fn enter_only_chaos_chain_is_the_v090_release_bar() {
     pty.send(b"\x03");
     assert_eq!(pty.wait_exit().exit_code(), 0);
     assert_restored(&pty);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn keyboard_contract_root_exits_restore_terminal() {
+    if pty_deadline::run_test("guided_pty::keyboard_contract_root_exits_restore_terminal") {
+        return;
+    }
+    let server = guided_offline::OfflineServer::start("happy", 0, 0)
+        .await
+        .unwrap();
+    for route in [
+        "root-q",
+        "idle-interrupt",
+        "help-interrupt",
+        "discard-draft",
+        "sigterm",
+    ] {
+        let root = tempfile::tempdir().unwrap();
+        let mut pty = Pty::spawn_sized(root.path(), None, &environment(&server.base_url), 80, 24);
+        pty.wait_for("root", |s| s.contains("What are you here"));
+        match route {
+            "root-q" => pty.send(b"q"),
+            "help-interrupt" => {
+                pty.send(b"?");
+                pty.wait_for("menu question mark help", |s| {
+                    s.contains("Help") && s.contains("Tab index")
+                });
+                capture(&pty, "root-question-mark-help");
+                pty.send(b"\x03");
+            }
+            "discard-draft" => {
+                pty.send(b"c");
+                pty.wait_for("chat", |s| !s.contains("What are you here"));
+                pty.send(b"keep this draft");
+                pty.wait_for("draft", |s| s.contains("keep this draft"));
+                pty.send(b"\x03");
+                pty.wait_for("discard choice", |s| s.contains("Discard unsaved draft?"));
+                capture(&pty, "discard-draft");
+                pty.send(b"\r");
+                pty.wait_for("default keeps editing", |s| {
+                    !s.contains("Discard unsaved draft?") && s.contains("keep this draft")
+                });
+                pty.send(b"\x03");
+                pty.wait_for("discard choice again", |s| {
+                    s.contains("Discard unsaved draft?")
+                });
+                pty.send(b"y");
+            }
+            "sigterm" => pty.signal("TERM"),
+            _ => pty.send(b"\x03"),
+        }
+        assert_eq!(
+            pty.wait_exit().exit_code(),
+            if route == "sigterm" { 143 } else { 0 },
+            "{route}"
+        );
+        assert_restored(&pty);
+    }
 }

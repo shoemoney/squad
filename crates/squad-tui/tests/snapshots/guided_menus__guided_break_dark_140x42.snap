@@ -28,7 +28,7 @@ Free · paid requests disabled · request limits apply
 │      [q] Back                                                                                                                            │
 │                                                                                                                                          │
 │ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                                                                                     │
-│ $ / @ / Ctrl+P / F1: normal prompt · Ctrl+G: expert/guided                                                                               │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided                                                               │
 │                                                                                                                                          │
 │                                                                                                                                          │
 │                                                                                                                                          │
@@ -43,4 +43,4 @@ Free · paid requests disabled · request limits apply
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 ─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 > @all your question…  ·  F1 help
-INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
+MENU · Ctrl+F search · F6 focus · ? help · Ctrl+C quit · Ctrl+P commands

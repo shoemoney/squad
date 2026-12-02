@@ -1,0 +1,24 @@
+ SQUAD / New room
+Free · paid requests disabled · request limits apply
+                 ┏ Esc / q close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+                 ┃   New room                                                  ┃
+                 ┃   Session: offline-keyboard-session                         ┃
+                 ┃   Esc: return to room · Ctrl+C: cancel / quit               ┃
+                 ┃                                                             ┃
+                 ┃                                                             ┃
+                 ┃                                                             ┃
+                 ┃                                                             ┃
+                 ┃                                                             ┃
+                 ┃                                                             ┃
+                 ┃                                                             ┃
+                 ┃                                                             ┃
+                 ┃                                                             ┃
+                 ┃                                                             ┃
+                 ┃                                                             ┃
+                 ┃                                                             ┃
+                 ┃                                                             ┃
+                 ┃                                                             ┃
+                 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> A retained plan
+MENU · Ctrl+F search · F6 focus · ? help · Ctrl+C quit · Ctrl+P commands

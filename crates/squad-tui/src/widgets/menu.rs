@@ -70,7 +70,7 @@ impl<A: Clone> Menu<A> {
         {
             return Choice::Prompt;
         }
-        if key.code == KeyCode::Char('?') {
+        if key.code == crate::help::bindings::COMPLETE {
             self.full_list = !self.full_list;
             return Choice::Pending;
         }
@@ -427,7 +427,10 @@ impl<A: Clone> Menu<A> {
             compact.push(Span::styled(label, style));
         }
         if letters {
-            compact.push(Span::raw(" ? more"));
+            compact.push(Span::raw(format!(
+                " {} more",
+                crate::help::bindings::key(crate::help::bindings::Action::Complete)
+            )));
         }
         lines.push(Line::from(compact));
         if let Some(reason) = self
@@ -598,7 +601,7 @@ impl<A: Clone> Step<A> {
                 Paragraph::new(vec![
                     Line::from(title.clone()),
                     Line::from(format!("> {value}")),
-                    Line::from("> [Enter] Continue   [Esc] Back   $/@/F1 normal prompt"),
+                    Line::from("> [Enter] Continue   [Esc] Back   $/@ prompt · F1 help"),
                 ])
                 .style(theme.body())
                 .wrap(Wrap { trim: false })

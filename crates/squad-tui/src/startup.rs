@@ -175,7 +175,7 @@ impl StartupScreen {
         }
         let theme = &self.theme;
         let footer: &[(&str, &str)] = if self.setup {
-            &[("Esc", "Quit"), ("?", "Help")]
+            &[("Esc", "Back"), ("?", "Help")]
         } else {
             &[("Ctrl+C", "Quit"), ("?", "Help")]
         };
@@ -759,7 +759,7 @@ pub fn render_ping_failure_themed(
         &[
             ("Enter/r", "Retry check"),
             ("m", "Choose different models"),
-            ("q/Esc", "Quit"),
+            ("q", "Quit"),
             ("?", "Help"),
         ],
     );
@@ -871,7 +871,7 @@ pub fn render_ping_failure_themed(
     if credits {
         lines.push(Line::raw("  a        Add credits (show link)"));
     }
-    lines.push(Line::raw("  q/Esc    Quit"));
+    lines.push(Line::raw("  q        Quit"));
     Paragraph::new(lines)
         .wrap(Wrap { trim: false })
         .render(body, buffer);
@@ -889,7 +889,11 @@ pub fn render_ping_help_themed(theme: &Theme, area: Rect, buffer: &mut ratatui::
         area,
         buffer,
         "Model check help",
-        &[("?", "Close help"), ("Esc", "Close help"), ("q", "Quit")],
+        &[
+            ("?", "Close help"),
+            ("Esc", "Close help"),
+            ("q", "Close help"),
+        ],
     );
     Paragraph::new("Retry after waiting for a rate limit. If OpenRouter no longer has a model, press m to choose different models here.\n\nContinue leaves failed members out of this session only; nothing is changed on disk.\n\nA working judge and at least one working member are required.\n\nFree models are limited and unreliable; /ping rechecks them inside the room.")
         .wrap(ratatui::widgets::Wrap { trim: false })
@@ -939,7 +943,7 @@ pub async fn recover(
                     frame.area(),
                     frame.buffer_mut(),
                     "Add OpenRouter credits",
-                    &[("Enter/Esc", "Back to options"), ("q", "Quit")],
+                    &[("Enter/Esc", "Back to options"), ("q", "Close help")],
                 );
                 use ratatui::widgets::Widget;
                 Paragraph::new(
@@ -984,8 +988,12 @@ pub async fn recover(
                             },
                         ));
                     }
+                    KeyCode::Char('q') if help => {
+                        help = false;
+                        continue;
+                    }
                     KeyCode::Char('q') => (),
-                    KeyCode::Esc if !help => (),
+                    KeyCode::Esc if !help => continue,
                     KeyCode::Char('c') if key.modifiers.contains(KeyModifiers::CONTROL) => {
                         return Ok((
                             Recovery::Interrupted,

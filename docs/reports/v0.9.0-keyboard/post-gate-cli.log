@@ -1,0 +1,150 @@
+   Compiling squad-tui v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/feat-v0.9.0-ux-a-keys-f4c3f77e9025ec1f/crates/squad-tui)
+   Compiling squad-cli v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/feat-v0.9.0-ux-a-keys-f4c3f77e9025ec1f/crates/squad-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 13.33s
+     Running tests/onramp.rs (/data/cache/targets/ux-a/debug/deps/onramp-fbd0fd66d406c31d)
+
+running 44 tests
+test judge_defaults_never_enable_an_unticked_paid_model ... ok
+test an_untried_paid_row_does_not_claim_that_free_requests_need_credits ... ok
+test paid_answers_require_a_tick_and_unknown_notes_show_only_the_maker ... ok
+test default_picker_caps_answering_models_and_keeps_distinctive_id_suffixes ... ok
+test ping_cli_flags_are_global_and_mutually_exclusive ... ok
+test picker_that_can_tick_nothing_never_offers_save ... ok
+test paid_scan_picker_refuses_a_thirteenth_tick_with_an_explanation ... ok
+test picker_explains_one_member_and_uses_one_payment_summary_and_fixed_columns ... ok
+test crowded_later_check_keeps_each_reason_names_and_all_available_actions ... ok
+test two_model_warning_counts_concrete_models_instead_of_alias_rows ... ok
+test tiny_paid_prices_never_look_like_a_zero_charge ... ok
+test unconfirmed_free_hint_is_never_selected_even_with_pings_off ... ok
+test unresolved_picker_preserves_free_hint_and_reports_unknown_price ... ok
+test wrapped_failure_reasons_keep_every_recovery_choice_visible ... ok
+test saved_free_selection_has_resolvable_independent_fallbacks ... ok
+test setup_saves_atomically_preserves_settings_and_is_private ... ok
+test paid_judge_is_disclosed_and_included_once_in_the_cost_count ... ok
+test key_validation_rejects_bad_and_distinguishes_free_and_paid ... ok
+test paths_wrap_at_separators_and_unknown_codes_stay_distinct ... ok
+test recovery_and_scan_help_clear_underlying_controls_at_80x24 ... ok
+test explicit_loopback_catalog_urls_update_cache_and_reject_bad_schema_without_auth ... ok
+test a_judge_outside_the_room_is_named_on_the_picker_at_both_sizes ... ok
+test rejected_catalog_reason_reaches_startup_status_line ... ok
+test offline_fixture_stream_costs_match_its_free_and_paid_metadata ... ok
+test forced_exit_cleanup_works_while_startup_allocation_is_alive ... ok
+test every_onramp_state_keeps_warnings_and_controls_at_80_columns ... ok
+test free_suffix_with_request_fee_is_shown_as_paid ... ok
+test picker_limits_failed_toggles_and_screens_at_both_sizes ... ok
+test free_example_opens_without_paid_spend_and_notes_match_roster_data ... ok
+test paid_ping_is_refused_at_zero_budget_without_a_request ... ok
+test review_all_failed_headless_checks_return_the_model_report ... ok
+test startup_reservation_includes_fixed_search_fees ... ok
+test commit_only_ping_and_headless_picker_are_refused_without_dispatch ... ok
+test review_mcp_starts_with_survivors_and_rejects_named_unavailable_member ... ok
+test review_cancelled_paid_scan_releases_inflight_holds ... ok
+test diagnostic_initializes_config_defaults_once_and_keeps_session_choices ... ok
+test catalog_proof_uses_four_real_contracts_and_requires_a_paid_budget ... ok
+test ordinary_startup_reuses_paid_readiness_without_introducing_paid_probes ... ok
+test headless_rate_limit_is_structured_and_doctor_stays_offline ... ok
+test review_headless_keeps_answering_members_and_rate_limited_models ... ok
+test free_mixed_and_paid_use_the_same_flag_and_free_zero_cap_is_allowed ... ok
+test readiness_repairs_extracts_expires_and_invalidates_forced_results ... ok
+test ping_is_parallel_cached_across_sessions_forced_and_billed ... ok
+test failures_are_named_not_cached_and_headless_keeps_available_models ... ok
+
+test result: ok. 44 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.53s
+
+     Running tests/pty.rs (/data/cache/targets/ux-a/debug/deps/pty-208c4ead6811f7b5)
+
+running 37 tests
+test default_roster_upgrade_notice_stays_visible_before_any_provider_call ... ok
+test stdin_eof_from_start_exits ... ok
+test foreground_browser_opener_does_not_block_wizard_quit ... ok
+test missing_key_starts_masked_wizard_and_quit_restores_terminal_without_saving ... ok
+test startup_draws_before_catalog_and_ctrl_c_cancels_and_restores ... ok
+test master_close_during_startup_exits ... ok
+test keyboard_contract_setup_root_routes_and_terminal_restoration ... ok
+test wizard_all_failed_picker_has_retry_back_and_quit ... ok
+test wizard_rejected_key_retries_and_quit_leaves_no_config ... ok
+test startup_signals_discard_empty_new_sessions ... ok
+test sigint_exits_130_after_restoring_the_terminal ... ok
+test too_small_terminal_shows_the_resize_message_and_recovers_on_resize ... ok
+test setup_command_with_a_valid_key_opens_the_picker_then_the_room ... ok
+test keyboard_contract_interrupt_retains_completed_sibling_output ... ok
+test at_all_hello_streams_replies_and_ctrl_c_restores_the_terminal ... ok
+test wizard_paid_scan_needs_consent_and_defaults_to_free_seats ... ok
+test signal_mid_stream_restart_accounts_each_provider_call_once ... ok
+test hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recovers ... ok
+test startup_reports_each_seat_before_the_last_probe_finishes ... ok
+test master_close_idle_and_overlay_exit_without_a_signal ... ok
+test a_terminal_reporting_a_white_background_gets_the_light_theme_unless_overridden ... ok
+test guided_pty::guided_pty_back_escape_expert_and_saved_offer ... ok
+test no_color_renders_without_colour_and_colour_is_the_default ... ok
+test session_switch_then_models_keeps_destination_and_scan_ledger ... ok
+test guided_pty::guided_pty_each_door_starts_a_real_offline_contest ... ok
+test canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery ... ok
+test a_silent_terminal_neither_hangs_startup_nor_leaks_probe_bytes_into_the_composer ... ok
+test signals_during_stream_leave_work_resumable ... ok
+test guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves ... ok
+test an_explicit_theme_or_no_color_never_asks_the_terminal_anything ... ok
+test guided_pty::keyboard_contract_root_exits_restore_terminal ... ok
+test terminating_signals_after_master_close_are_bounded ... ok
+test guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume ... ok
+test guided_pty::guided_and_expert_pty_chain_from_start_to_result_and_back ... ok
+test startup_ping_recovery_cases_at_both_sizes ... ok
+test wizard_free_path_and_room_picker_work_at_both_sizes ... ok
+test startup_picker_back_returns_to_recovery_instead_of_exiting ... FAILED
+
+failures:
+
+---- startup_picker_back_returns_to_recovery_instead_of_exiting stdout ----
+
+thread 'startup_picker_back_returns_to_recovery_instead_of_exiting' (563810) panicked at crates/squad-cli/tests/../../squad-agents/tests/support/pty_deadline.rs:38:5:
+PTY test startup_picker_back_returns_to_recovery_instead_of_exiting failed under its scaled overall deadline (multiplier=1, ExitStatus(unix_wait_status(25856))):
+
+
+running 1 test
+
+thread 'startup_picker_back_returns_to_recovery_instead_of_exiting' (564130) panicked at crates/squad-cli/tests/pty.rs:249:13:
+timed out waiting for pty.rs completion after 30s (SQUAD_TEST_TIMEOUT_MULTIPLIER=1); state: completion still pending; startup model picker; screen was:
+┏ Squad setup · 3 of 3 · No models answered ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ ✗ None of the 9 models Squad checked answered, so the room cannot open yet.  ┃
+┃                                                                              ┃
+┃ 9 models were not found: OpenRouter no longer lists them.                    ┃
+┃ Paid models were not tried: they need credits on your OpenRouter account.    ┃
+┃                                                                              ┃
+┃ The model list may be out of date, or OpenRouter is having trouble. Press r  ┃
+┃ to try again in a minute; if it keeps happening, press Esc to check your     ┃
+┃ key.                                                                         ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃ r Retry scan · Esc Back to change key · q Back · ? Help                      ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test startup_picker_back_returns_to_recovery_instead_of_exiting ... FAILED
+
+failures:
+
+failures:
+    startup_picker_back_returns_to_recovery_instead_of_exiting
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 36 filtered out; finished in 31.34s
+
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    startup_picker_back_returns_to_recovery_instead_of_exiting
+
+test result: FAILED. 36 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 31.45s
+
+error: test failed, to rerun pass `-p squad-cli --test pty`

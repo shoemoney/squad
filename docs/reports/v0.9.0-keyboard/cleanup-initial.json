@@ -1,0 +1,9 @@
+{
+  "time_utc": "2026-12-02T16:39:10.286238+00:00",
+  "target": "/data/cache/targets/ux-a",
+  "bytes_before": 162316341413,
+  "live_target_processes_before": [],
+  "cargo_clean_stdout": "",
+  "cargo_clean_stderr": "     Removed 16417 files, 154.2GiB total\n",
+  "target_exists_after": false
+}

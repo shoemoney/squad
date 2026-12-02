@@ -133,10 +133,10 @@ async fn a_copy_request_is_written_to_the_terminal() {
         key(KeyCode::F(6), KeyModifiers::NONE),
         key(KeyCode::Down, KeyModifiers::NONE),
         key(KeyCode::Char('y'), KeyModifiers::CONTROL),
-        key(KeyCode::Char('c'), KeyModifiers::CONTROL),
     ] {
         tx.send(Ok(event)).await.unwrap();
     }
+    drop(tx); // EOF ends this copy-only fixture; Ctrl+C now cancels active work.
     let mut terminal = Terminal::new(TestBackend::new(100, 30)).unwrap();
     let mut out: Vec<u8> = Vec::new();
     event_loop::run_with_clipboard(&mut app, room, &mut terminal, &mut rx, &mut out)
@@ -727,12 +727,11 @@ mod copy_through_the_loop {
         ] {
             tx.send(Ok(event)).await.unwrap();
         }
-        // Keep the channel open until the copy has been reported, then quit.
+        // Leave time for the asynchronous tool report, then close fixture input.
+        // Ctrl+C intentionally replaces the copy notice with work cancellation.
         tokio::spawn(async move {
             tokio::time::sleep(Duration::from_millis(600)).await;
-            let _ = tx
-                .send(Ok(key(KeyCode::Char('c'), KeyModifiers::CONTROL)))
-                .await;
+            drop(tx);
         });
         let mut terminal = Terminal::new(TestBackend::new(100, 30)).unwrap();
         let mut out = Vec::new();

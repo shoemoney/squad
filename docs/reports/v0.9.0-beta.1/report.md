@@ -10,7 +10,7 @@ This is a prerelease. Stable installation examples remain pinned to v0.8.0.
 | Round-seven UX review | `73ec28f3` | Documentation only; all 209 local report links resolve. |
 | Chain E | `65054487` | 93 focused tests passed, including chaos PTY (11.85 s). |
 | Review Kit v2 | `b98a5389` | An explicitly incomplete tooling checkpoint; native capture and scenario limits remain documented. |
-| Keyboard contract | Pending | Awaiting worker gate receipt. |
+| Keyboard contract | `94be241c` | 165 TUI and 38 PTY integration checks pass; worker gate receipt inspected. |
 | Help everywhere | Pending | Awaiting worker gate receipt. |
 | Layout and hierarchy | Pending | Awaiting worker gate receipt. |
 
@@ -19,6 +19,13 @@ This is a prerelease. Stable installation examples remain pinned to v0.8.0.
 The report renderer retains stable's source-span styles and Chain E's separation
 of semantic status rows. This preserves heading colours and eliminated/live row
 boundaries together. Incoming result snapshots retain current-roster retry labels.
+
+The keyboard merge retains both appended PTY and result-menu regression sets.
+A focused check exposed selection restoration overriding Chain E after an
+authoritative refusal. Back now restores a cost-dialog origin only when no
+blocked action exists and the row is enabled. All 44 result-menu and 14
+palette-safety checks pass with both intents retained. The failed first
+run is preserved separately from the repair recheck.
 
 No real provider calls, credential-file reads, main pushes, force pushes or tags
 are part of this integration. All execution fixtures use synthetic local data.

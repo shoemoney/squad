@@ -312,7 +312,10 @@ fn every_result_strip_keeps_all_keys_on_one_row_at_supported_widths() {
                 save_buffer(&b, width, 24, "expert-strip");
             }
             let menu = a.now_what.menu.as_mut().unwrap();
-            menu.key(KeyEvent::new(KeyCode::Char('?'), KeyModifiers::NONE));
+            menu.key(KeyEvent::new(
+                squad_tui::help::bindings::COMPLETE,
+                KeyModifiers::NONE,
+            ));
             assert!(menu.full_list);
             let mut full =
                 ratatui::buffer::Buffer::empty(ratatui::layout::Rect::new(0, 0, width, 24));
@@ -498,7 +501,7 @@ fn ready_picker() -> squad_tui::wizard::Picker {
     )
 }
 #[test]
-fn model_picker_footer_is_one_row_with_help_and_exit_at_every_supported_width() {
+fn model_picker_footer_is_one_row_with_help_and_back_at_every_supported_width() {
     let picker = ready_picker();
     let theme = squad_tui::theme::Theme::with_mode(
         squad_tui::fx::ColorTier::TrueColor,
@@ -511,7 +514,7 @@ fn model_picker_footer_is_one_row_with_help_and_exit_at_every_supported_width() 
             .map(|y| (0..width).map(|x| b[(x, y)].symbol()).collect::<String>())
             .collect::<Vec<_>>();
         let help = rows.iter().position(|row| row.contains("? Help")).unwrap();
-        assert!(rows[help].contains("q Quit"));
+        assert!(rows[help].contains("q Back"));
         assert!(rows[help].contains("Esc Back"));
         assert!(rows[help].contains("Enter Save and open"));
         assert_eq!(rows.iter().filter(|r| r.contains("Space Tick")).count(), 1);

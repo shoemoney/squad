@@ -61,6 +61,7 @@ pub struct App {
     pub(crate) palette_edit_tail: Option<String>,
     pub viewport_size: ratatui::layout::Size,
     pub palette: Option<crate::palette::Palette>,
+    pub(crate) palette_return_help: Option<crate::widgets::help::HelpState>,
     pub session_picker: Option<crate::session_picker::SessionPicker>,
     pub session_navigation: Option<std::sync::Arc<dyn crate::session_picker::SessionNavigation>>,
     pub switch_session: Option<String>,
@@ -88,6 +89,8 @@ pub struct App {
     pub action_menu: bool,
     pub participant_details: bool,
     pub quit: bool,
+    pub quit_confirmation: bool,
+    interrupt_pending: bool,
     pub dirty: bool,
     pub redraw: bool,
     pub input_area: ratatui::layout::Rect,
@@ -308,6 +311,7 @@ impl App {
             palette_edit_tail: None,
             viewport_size: caps.size,
             palette: None,
+            palette_return_help: None,
             session_picker: None,
             session_navigation: None,
             switch_session: None,
@@ -333,6 +337,8 @@ impl App {
             action_menu: false,
             participant_details: false,
             quit: false,
+            quit_confirmation: false,
+            interrupt_pending: false,
             dirty: true,
             redraw: false,
             input_area: Default::default(),
@@ -651,6 +657,13 @@ impl App {
                 self.notice = Some(bindings::admission_hint());
                 // The direct request and its draft remain pending until admission.
                 self.dirty = true;
+                if std::mem::take(&mut self.interrupt_pending) {
+                    self.submitted_draft = None;
+                    self.queue(actions::preflight(
+                        &self.session.snapshot.preflights[0],
+                        false,
+                    ));
+                }
                 return;
             }
             RequestResult::Internal(InternalResult::FollowupQuote { estimate }) => {
@@ -683,7 +696,7 @@ impl App {
                         )
                     });
                     menu.unavailable.remove(&0);
-                    menu.hint = "Enter: continue to admission · q/Esc: back to the result · Ctrl+C: exit Squad".into();
+                    menu.hint = "Enter: continue to admission · q/Esc: back to the result · Ctrl+C: cancel / quit".into();
                 }
             }
             RequestResult::Internal(InternalResult::Text { text }) => {
@@ -724,6 +737,9 @@ impl App {
         self.submitted_draft = None;
         self.refresh_preview();
         self.dirty = true;
+        if std::mem::take(&mut self.interrupt_pending) {
+            self.queue(actions::stop());
+        }
     }
     /// Durable, eligible, non-superseded records in transcript order.
     fn selectable_records(&self) -> Vec<EventId> {
@@ -968,7 +984,7 @@ impl App {
             .map(|id| format!("\n\nSession: {id}"))
             .unwrap_or_default();
         self.transient = Some(format!(
-            "Saved material\n{}\n\n{}{session}\n\nEsc: return to room · Ctrl+C: exit",
+            "Saved material\n{}\n\n{}{session}\n\nEsc: return to room · Ctrl+C: cancel / quit",
             display.message,
             display.rows.join("\n")
         ));
@@ -1269,7 +1285,7 @@ impl App {
                 self.stop_was_contest = self.contest_running();
                 if self.stop_was_contest {
                     self.notice =
-                        Some("▶ [Enter: keep running] · Esc again within 2 s: stop contest · Ctrl+C: exit".into());
+                        Some("▶ [Enter: keep running] · Esc again within 2 s: stop contest · Ctrl+C: cancel work".into());
                 }
             }
             Outcome => {
@@ -1434,6 +1450,8 @@ impl App {
     }
     pub fn read_only_surface(&self) -> bool {
         self.session_picker.is_some()
+            || self.readiness_admission.pending.is_some()
+            || crate::recovery::decision(self).is_some()
             || self.debug_open
             || self.participant_details
             || self.transient.is_some()
@@ -1447,11 +1465,31 @@ impl App {
             && self.export_path.is_none()
             && self.help.is_none()
             && !self.read_only_surface()
+            && self.palette.is_none()
+            && self.theme_picker.is_none()
+            && self.now_what.menu.is_none()
+            && !self.now_what.reading
+            && !self.quit_confirmation
+            && !matches!(
+                self.guided.screen,
+                Some(
+                    crate::guided::Screen::Start
+                        | crate::guided::Screen::Modes(_)
+                        | crate::guided::Screen::Offer
+                )
+            )
     }
     pub fn text_entry_focused(&self) -> bool {
-        self.search_open
+        if let Some(help) = &self.help {
+            return help.filtering;
+        }
+        if self.quit_confirmation || self.theme_picker.is_some() {
+            return false;
+        }
+        self.palette.is_some()
+            || self.search_open
             || self.export_path.is_some()
-            || (self.focus_input && !self.participant_details && !self.debug_open)
+            || self.composer_active()
     }
     /// Paste goes to the top-most focused text field and nowhere else: the help
     /// filter, the export path, the search query, then the composer. Single-line
@@ -1502,11 +1540,99 @@ impl App {
             self.handle_filtered(event, now);
         }
     }
+    /// Interrupt work before considering application exit. Stored results are durable;
+    /// only a local draft or an unfinished export needs discard confirmation.
+    pub fn interrupt(&mut self) {
+        if !self.session.snapshot.preflights.is_empty() && !self.awaiting_ack {
+            self.submitted_draft = None;
+            self.queue(actions::preflight(
+                &self.session.snapshot.preflights[0],
+                false,
+            ));
+        } else if self.contest_running() || self.reply_running() || self.awaiting_ack {
+            // Let the settled cancellation and its recovery menu own the room.
+            if self.theme_picker.is_some() {
+                self.theme_event(Event::Key(crossterm::event::KeyEvent::new(
+                    bindings::ESCAPE,
+                    KeyModifiers::NONE,
+                )));
+            }
+            self.help = None;
+            self.palette = None;
+            self.palette_return_help = None;
+            self.session_picker = None;
+            self.debug_open = false;
+            self.participant_details = false;
+            self.transient = None;
+            self.action_menu = false;
+            self.stop_confirmation = None;
+            if self.awaiting_ack {
+                self.interrupt_pending = true;
+            } else {
+                self.queue(actions::stop());
+            }
+            self.notice = Some(
+                "Cancelling work… Keep this room open for the result and recovery choices.".into(),
+            );
+            self.dirty = true;
+        } else {
+            self.request_quit();
+        }
+    }
+    pub fn request_quit(&mut self) {
+        if !self.input.text().is_empty()
+            || self.export_path.is_some()
+            || matches!(&self.guided.screen, Some(crate::guided::Screen::Participants(_, _, material)) if !material.is_empty())
+        {
+            self.quit_confirmation = true;
+            self.notice = None;
+            self.dirty = true;
+        } else {
+            self.quit = true;
+        }
+    }
     fn handle_filtered(&mut self, event: Event, now: Duration) {
-        if self.readiness_event(&event) {
+        if self.quit_confirmation && !matches!(&event, Event::Key(_) | Event::Resize(..)) {
             return;
         }
-        if self.theme_picker.is_some() {
+        if let Event::Key(key) = &event
+            && key.kind != KeyEventKind::Release
+        {
+            if self.quit_confirmation {
+                if key.kind == KeyEventKind::Press {
+                    if bindings::matches(key, Action::Confirm) {
+                        self.quit = true;
+                    }
+                    self.quit_confirmation = false;
+                    self.notice = None;
+                    self.dirty = true;
+                }
+                return;
+            }
+            if bindings::matches(key, Action::Quit) {
+                if key.kind == KeyEventKind::Press {
+                    self.interrupt();
+                }
+                // A held key cannot fall through to a modal's legacy quit path.
+                return;
+            }
+        }
+        if self.help.is_none()
+            && let Event::Key(key) = &event
+            && key.kind == KeyEventKind::Press
+            && bindings::matches(key, Action::Help)
+            && (key.code == bindings::HELP_FUNCTION || !self.text_entry_focused())
+        {
+            let mut help = crate::widgets::help::HelpState::from_app(self, self.help_context());
+            self.add_recovery_help(&mut help);
+            self.help = Some(help);
+            self.dirty = true;
+            return;
+        }
+        if self.help.is_none() && self.palette.is_none() && self.readiness_event(&event) {
+            return;
+        }
+        if self.theme_picker.is_some() && self.help.is_none() && self.palette.is_none() {
             self.theme_event(event);
             return;
         }
@@ -1527,20 +1653,6 @@ impl App {
             && bindings::matches(key, Action::Guidance)
         {
             self.toggle_guidance();
-            return;
-        }
-        if matches!(&event, Event::Key(key) if key.kind == KeyEventKind::Press && key.code == KeyCode::F(1))
-            && self.help.is_none()
-            && self.palette.is_none()
-            && (self.guided.screen.is_some() || self.now_what.menu.is_some())
-        {
-            let mut help = crate::widgets::help::HelpState::from_app(self, self.help_context());
-            self.add_recovery_help(&mut help);
-            self.guided.screen = None;
-            self.now_what.menu = None;
-            self.now_what.confirmation = None;
-            self.help = Some(help);
-            self.dirty = true;
             return;
         }
         // Menu escape handling changes the help context. Capture discovery first
@@ -1566,11 +1678,22 @@ impl App {
                 self.palette = None;
             }
         }
-        if self.session_picker.is_some() && self.help.is_none() {
+        if self.session_picker.is_some() && self.help.is_none() && self.palette.is_none() {
             self.session_picker_event(event);
             return;
         }
-        if self.palette.is_some() {
+        if self.palette.is_some() && self.help.is_none() {
+            if let Event::Key(key) = &event
+                && key.kind == KeyEventKind::Press
+                && key.code == KeyCode::F(1)
+            {
+                self.help = Some(crate::widgets::help::HelpState::from_app(
+                    self,
+                    self.help_context(),
+                ));
+                self.dirty = true;
+                return;
+            }
             self.palette_event(event, now);
             return;
         }
@@ -1579,8 +1702,14 @@ impl App {
             && bindings::matches(key, Action::Palette)
             && self.palette_fits()
         {
-            self.palette =
-                Some(menu_palette.unwrap_or_else(|| crate::palette::Palette::from_app(self)));
+            if self.palette.is_some() {
+                self.help = None;
+                self.dirty = true;
+                return;
+            }
+            let palette = menu_palette.unwrap_or_else(|| crate::palette::Palette::from_app(self));
+            self.palette_return_help = self.help.take();
+            self.palette = Some(palette);
             self.dirty = true;
             return;
         }
@@ -2002,7 +2131,7 @@ impl App {
                                 .map(|id| format!("Session: {id}\n"))
                                 .unwrap_or_default();
                             self.transient = Some(format!(
-                                "Status details\n{identity}{}\n{}\nEsc: close · Ctrl+C: exit",
+                                "Status details\n{identity}{}\n{}\nEsc: close · Ctrl+C: cancel / quit",
                                 self.status_notices.join("\n\n"),
                                 self.session.contest_call_details()
                             ));
@@ -2012,7 +2141,7 @@ impl App {
                         if !crate::widgets::contest_status::any_details(&self.session) {
                             if let Some(id) = &self.session_id {
                                 self.transient = Some(format!(
-                                    "{}\nSession: {id}\nEsc: return to room · Ctrl+C: exit",
+                                    "{}\nSession: {id}\nEsc: return to room · Ctrl+C: cancel / quit",
                                     self.room_title()
                                 ));
                                 self.dirty = true;
@@ -2068,7 +2197,7 @@ impl App {
                         return;
                     }
                     bindings::TRANSCRIPT_QUIT if !self.focus_input => {
-                        self.quit = true;
+                        self.request_quit();
                         return;
                     }
                     crate::help::bindings::REGENERATE

@@ -261,7 +261,7 @@ fn captures_every_requested_screen_at_both_sizes() {
                     "Use the ones that are ready (default)",
                     "Include shaky",
                     "Add a key",
-                    "Leave setup",
+                    "Esc/q  Back",
                 ] {
                     assert!(t.contains(label), "{t}");
                 }
