@@ -5,47 +5,47 @@
   "fixture": true,
   "recorded": "2026-12-02",
   "gif": {
-    "bytes": 821156,
+    "bytes": 582735,
     "width": 1320,
-    "height": 900,
-    "frame_count": 194,
-    "duration": 20.6,
-    "fps": 9.417475728155338
+    "height": 804,
+    "frame_count": 105,
+    "duration": 12.100000000000001,
+    "fps": 8.677685950413222
   },
   "mp4": {
-    "bytes": 395754,
+    "bytes": 343844,
     "width": 1320,
-    "height": 900,
-    "duration": 20.64,
-    "frame_count": 516,
-    "fps": 25.0
+    "height": 804,
+    "duration": 12.1,
+    "frame_count": 121,
+    "fps": 10.0
   },
   "moment_derivation": {
-    "method": "Match each named VHS Screenshot step to encoded frames by mean RGB error at 132x90. Every strip contains all consecutive encoded frames of one second.",
+    "method": "Match each named VHS Screenshot step to encoded frames by mean RGB error at 132x76 after excluding the caption strip. Every strip contains all consecutive encoded frames of one second.",
     "moments": [
       {
         "name": "mocha",
-        "tape_line": 32,
-        "matched_frame": 165,
-        "mean_rgb_error": 0.07323232323232323,
-        "start_frame": 165,
-        "seconds": 6.6
+        "tape_line": 33,
+        "matched_frame": 26,
+        "mean_rgb_error": 0.10815390749601275,
+        "start_frame": 26,
+        "seconds": 2.6
       },
       {
         "name": "dracula",
-        "tape_line": 38,
-        "matched_frame": 309,
-        "mean_rgb_error": 0.16632996632996633,
-        "start_frame": 309,
-        "seconds": 12.36
+        "tape_line": 40,
+        "matched_frame": 59,
+        "mean_rgb_error": 0.21012759170653908,
+        "start_frame": 59,
+        "seconds": 5.9
       },
       {
-        "name": "fifth-theme",
-        "tape_line": 46,
-        "matched_frame": 418,
-        "mean_rgb_error": 0.17971380471380471,
-        "start_frame": 418,
-        "seconds": 16.72
+        "name": "kept-theme",
+        "tape_line": 47,
+        "matched_frame": 83,
+        "mean_rgb_error": 0.2163078149920255,
+        "start_frame": 83,
+        "seconds": 8.3
       }
     ]
   }
