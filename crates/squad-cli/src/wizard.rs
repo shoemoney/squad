@@ -838,7 +838,14 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
             }
             let theme = setup_theme(guard.capabilities().background);
             screen.set_background(guard.capabilities().background);
-            squad_tui::review_state::observe_setup("setup.scan", scan_help.as_ref(), 0, 0, false, &[]);
+            squad_tui::review_state::observe_setup(
+                "setup.scan",
+                scan_help.as_ref(),
+                0,
+                0,
+                false,
+                &[],
+            );
             terminal
                 .draw(|f| {
                     if let Some(help) = &scan_help {
