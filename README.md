@@ -10,11 +10,11 @@
 
 ## ⚡ TL;DR
 
-| | |
-|:--|:--|
-| 😖 **Pain** | You ask one model, get one confident answer, and cannot tell whether it is the best one or what it missed. |
-| ✨ **Potential** | What if up to twelve models shared one terminal room, argued head to head, attacked each other's plans, and a judge named the answer that survives, with blind steps in the modes that need them? |
-| ✅ **Proof** | The clip below is a **v0.5.0 workflow recording** (2026-11-29) on an **offline fixture with synthetic responses**: it shows the steps, not a model's answer. The **$2.81** is a **separate historical live measurement**, the mean of **two** ten-round judged debates ([source](docs/costs.md)). |
+😖 **Pain.** You ask one model, get one confident answer, and cannot tell whether it is the best one or what it missed.
+
+✨ **Potential.** What if up to twelve models shared one terminal room, argued head to head, attacked each other's plans, and a judge named the answer that survives, with blind steps in the modes that need them?
+
+✅ **Proof.** The clip below is a **v0.5.0 workflow recording** (2026-11-29) on an **offline fixture with synthetic responses**: it shows the steps, not a model's answer. The **$2.81** is a **separate historical live measurement**, the mean of **two** ten-round judged debates ([source](docs/costs.md)).
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash
