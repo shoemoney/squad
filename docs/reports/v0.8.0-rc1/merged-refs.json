@@ -96,5 +96,13 @@
     "conflicts": [
       "CHANGELOG.md: retain both chain entries under release lead"
     ]
+  },
+  {
+    "branch": "fix/v0.8.0-chain-b",
+    "fetched_head": "fb0536a3ae1bee9662ea40d034aa7427fafa011b",
+    "merge_commit": "22c485d8d725c4ddced495d1553f5ec65a86cd9e",
+    "included": true,
+    "phase": "Visible-hint execution and stable resume reminder update",
+    "conflicts": []
   }
 ]
