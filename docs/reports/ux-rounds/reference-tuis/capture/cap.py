@@ -48,6 +48,7 @@ class Cap:
         wrapper.write_text(f'#!/bin/sh\ncd {cwd}\nenv -i {envs} {cmd}\ncode=$?\nprintf "\\n[PROCESS EXIT %s]\\n" "$code"\nexec /bin/sleep infinity\n')
         wrapper.chmod(0o755)
         self.tm('new-session','-d','-s','ref','-x',w,'-y',h,str(wrapper))
+        self.tm('set-option','-s','escape-time','0')
         for o in (('exit-empty','off'),('status','off'),('destroy-unattached','off')): self.tm('set-option','-g',*o)
         title = f'ref-{self.app}-{os.getpid()}'
         self.xt = sp.Popen(['xterm','-T',title,'-geometry',self.size+'+0+0','-fa','DejaVu Sans Mono','-fs','10',
