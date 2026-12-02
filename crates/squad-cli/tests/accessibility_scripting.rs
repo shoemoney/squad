@@ -51,6 +51,89 @@ fn plain_and_non_tty_never_allocate_a_session_or_emit_ansi() {
         assert!(!root.path().join("data").exists());
     }
 }
+
+#[test]
+fn plain_handoff_rejects_ui_json_and_honors_quiet() {
+    for environment_plain in [false, true] {
+        let root = tempfile::tempdir().unwrap();
+        for quiet in [false, true] {
+            let mut cmd = command(root.path(), None);
+            if environment_plain {
+                cmd.env("SQUAD_PLAIN", "1");
+            } else {
+                cmd.arg("--plain");
+            }
+            cmd.arg("--json");
+            if quiet {
+                cmd.arg("--quiet");
+            }
+            let out = cmd.output().unwrap();
+            assert_eq!(out.status.code(), Some(2));
+            let record: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+            assert_eq!(record["schemaVersion"], 1);
+            assert_eq!(record["type"], "error");
+            assert_eq!(record["error"]["code"], "INVALID_COMMAND");
+            assert!(out.stderr.is_empty());
+            assert!(!root.path().join("data").exists());
+        }
+        let mut cmd = command(root.path(), None);
+        if environment_plain {
+            cmd.env("SQUAD_PLAIN", "1");
+        } else {
+            cmd.arg("--plain");
+        }
+        let out = cmd.arg("--quiet").output().unwrap();
+        assert!(out.status.success());
+        assert!(out.stdout.is_empty());
+        assert!(out.stderr.is_empty());
+        assert!(!root.path().join("data").exists());
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn plan_destination_error_is_storage_failure_and_retains_the_prd() {
+    let server = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    let root = tempfile::tempdir().unwrap();
+    let blocked = root.path().join("blocked");
+    std::fs::write(&blocked, "not a directory").unwrap();
+    let destination = blocked.join("service-prd.md");
+    let out = command(root.path(), Some(&server))
+        .args([
+            "run",
+            "plan",
+            "Build a small service.",
+            "--json",
+            "--quiet",
+            "-o",
+        ])
+        .arg(&destination)
+        .output()
+        .unwrap();
+    assert_eq!(
+        out.status.code(),
+        Some(4),
+        "{}",
+        String::from_utf8_lossy(&out.stdout)
+    );
+    let record: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(record["schemaVersion"], 1);
+    assert_eq!(record["type"], "error");
+    assert_eq!(record["error"]["code"], "DATA_DIR_NOT_WRITABLE");
+    let message = record["error"]["message"].as_str().unwrap();
+    assert!(message.contains(destination.to_string_lossy().as_ref()));
+    let retained = message
+        .split_once("The completed PRD remains at ")
+        .unwrap()
+        .1
+        .split_once(". Choose a writable destination")
+        .unwrap()
+        .0;
+    let saved = std::fs::read_to_string(retained).unwrap();
+    assert!(saved.starts_with("# "));
+    assert!(saved.contains("## Requirements"));
+    assert!(!destination.exists());
+    assert!(server.chat_bodies().len() > 6);
+}
 #[test]
 fn administrative_json_envelopes_are_versioned_and_quiet_preserves_json() {
     let root = tempfile::tempdir().unwrap();

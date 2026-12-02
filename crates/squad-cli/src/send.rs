@@ -412,12 +412,24 @@ async fn execute<R: RoomApi>(
                 {
                     failure = Some(error.clone());
                 }
-                produced_result |= matches!(
-                    event.content,
+                produced_result |= match &event.content {
+                    EnvelopePayload::TournamentEntry(entry) => {
+                        matches!(&entry.outcome, DebateTurnOutcome::Completed { .. })
+                    }
+                    EnvelopePayload::DebateTurn(turn) => {
+                        matches!(&turn.outcome, DebateTurnOutcome::Completed { .. })
+                    }
                     EnvelopePayload::MessageFinal(_)
-                        | EnvelopePayload::AgentReply(_)
-                        | EnvelopePayload::ContestArtifact(_)
-                );
+                    | EnvelopePayload::AgentReply(_)
+                    | EnvelopePayload::ContestArtifact(_)
+                    | EnvelopePayload::CaseRuling(_)
+                    | EnvelopePayload::Verdict(_)
+                    | EnvelopePayload::TournamentResult(_)
+                    | EnvelopePayload::TournamentChampion(_)
+                    | EnvelopePayload::CensusReport(_)
+                    | EnvelopePayload::ContestReport(_) => true,
+                    _ => false,
+                };
                 let latest_round = match &event.content {
                     EnvelopePayload::DebateState(state) => {
                         let round = rounds.entry(state.debate_id).or_default();

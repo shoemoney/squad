@@ -96,6 +96,12 @@ fn emit(json: bool, quiet: bool, command: &str, text: &str) -> Result<(), CliFai
 }
 
 fn run(mut cli: Cli) -> Result<u8, CliFailure> {
+    if cli.json && matches!(cli.command, None | Some(Command::Setup | Command::Mcp(_))) {
+        return Err(CliFailure {
+            code: ErrorCode::INVALID_COMMAND,
+            message: "--json is for headless commands; MCP uses its own JSON-RPC protocol".into(),
+        });
+    }
     // Refuse fullscreen before configuration, setup, session allocation or probes.
     let presentation = squad_tui::accessibility::Presentation::detect();
     if cli.mcp_http.is_none()
@@ -107,20 +113,16 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             squad_cli::onboarding::TERMINAL_HELP
         );
         if (cli.plain || presentation.plain) && cli.command.is_none() {
-            println!(
-                "{message} Plain interactive menus are not yet available; use the headless commands."
-            );
+            if !cli.quiet {
+                println!(
+                    "{message} Plain interactive menus are not yet available; use the headless commands."
+                );
+            }
             return Ok(0);
         }
         return Err(CliFailure {
             code: ErrorCode::INVALID_COMMAND,
             message,
-        });
-    }
-    if cli.json && matches!(cli.command, None | Some(Command::Setup | Command::Mcp(_))) {
-        return Err(CliFailure {
-            code: ErrorCode::INVALID_COMMAND,
-            message: "--json is for headless commands; MCP uses its own JSON-RPC protocol".into(),
         });
     }
     let mut plan = None;

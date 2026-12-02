@@ -263,7 +263,15 @@ async fn execute(room: &RoomHandle, args: &Plan, output: &mut Output<'_>) -> Res
         .as_str()
         .ok_or_else(|| failure(ErrorCode::NOT_READY, "PRD content missing"))?;
     let path = if let Some(path) = &args.output {
-        crate::export::write_private(path, markdown.as_bytes()).map_err(io_error)?;
+        crate::export::write_private(path, markdown.as_bytes()).map_err(|_| {
+            failure(
+                ErrorCode::DATA_DIR_NOT_WRITABLE,
+                &format!(
+                    "Cannot write plan output to {}. The completed PRD remains at {saved}. Choose a writable destination or keep that file.",
+                    path.display()
+                ),
+            )
+        })?;
         path.to_string_lossy().into_owned()
     } else {
         saved.into()

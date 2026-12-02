@@ -35,6 +35,65 @@ async fn partial_failure_preserves_successes_and_exact_event_schema() {
 }
 
 #[tokio::test]
+async fn typed_results_preserve_partial_exit_and_forfeits_remain_provider_failures() {
+    for json_output in [false, true] {
+        for kind in ["tournament.entry", "debate.turn", "case.ruling"] {
+            for completed in [false, true] {
+                if kind == "case.ruling" && !completed {
+                    continue; // Rulings only represent completed generations.
+                }
+                let room = FakeRoom::default();
+                room.progress.set(Progress::Failed);
+                let mut payload =
+                    json!({"messageId":ID,"workId":ID,"triggerEventId":ID,"attempt":1});
+                if kind == "case.ruling" {
+                    payload["caseId"] = json!(ID);
+                    payload["judgeInvocationId"] = json!(ID);
+                    payload["inReplyToEventId"] = json!(ID);
+                    payload["content"] = json!("Retained typed result");
+                    payload["model"] = json!("public/model");
+                    payload["finishReason"] = json!("stop");
+                    payload["usage"] = serde_json::Value::Null;
+                } else {
+                    payload["round"] = json!(1);
+                    if kind == "tournament.entry" {
+                        payload["contestId"] = json!(ID);
+                        payload["replay"] = json!(0);
+                        payload["entrant"] = json!("alpha");
+                    } else {
+                        payload["debateId"] = json!(ID);
+                        payload["speaker"] = json!("alpha");
+                    }
+                    payload["outcome"] = if completed {
+                        json!({"status":"completed","content":"Retained typed result","model":"public/model","finishReason":"stop","usage":null})
+                    } else {
+                        json!({"status":"forfeit","reasonCode":"timeout","text":"No result was produced"})
+                    };
+                }
+                let retained = event(2, kind, payload.clone());
+                room.emitted.borrow_mut().extend([
+                    retained.clone(),
+                    event(3, "error", json!({"code":"PROVIDER_TIMEOUT","text":"Later phase failed","retryable":false})),
+                ]);
+                let (code, output, errors) =
+                    send(&room, &args("@all hello", json_output, false), None).await;
+                assert_eq!(code, if completed { 1 } else { 5 }, "{kind}: {output}");
+                assert_eq!(room.shutdowns.get(), 1);
+                if completed {
+                    assert!(output.contains("Retained typed result"), "{kind}: {output}");
+                }
+                if json_output {
+                    let records = lines(&output);
+                    assert_eq!(records[1]["event"], serde_json::to_value(retained).unwrap());
+                    assert_eq!(records[2]["event"]["kind"], "error");
+                    assert!(errors.is_empty());
+                }
+            }
+        }
+    }
+}
+
+#[tokio::test]
 async fn human_labels_completed_replies() {
     let room = FakeRoom::default();
     room.emitted.borrow_mut().push(reply(2, "A useful answer."));
