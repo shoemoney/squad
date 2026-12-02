@@ -342,7 +342,7 @@ pub fn resolve_saved_followup(
             EnvelopePayload::ContestReport(r) => {
                 if let Some(rows) = r.data.get("findings").and_then(|v| v.as_array()) {
                     for row in rows {
-                        ledger.push(serde_json::json!({"id":format!("F{}",ledger.len()+1),"source":id,"detail":row.get("finding").unwrap_or(row),"status":"surviving","handling":"Survived the attack; not yet resolved."}));
+                        ledger.push(serde_json::json!({"id":format!("F{}",ledger.len()+1),"source":id,"detail":row.get("finding").unwrap_or(row),"status":"surviving","handling":if r.data["unruled"]==true {"Unruled: treat as surviving. Patch from the raised findings; no judge verified them."}else{"Survived the attack; not yet resolved."}}));
                     }
                 }
                 if let Some(rows) = r.data.get("reasons").and_then(|v| v.as_array()) {

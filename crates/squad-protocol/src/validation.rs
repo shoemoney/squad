@@ -31,6 +31,55 @@ pub fn strip_code_fence(raw: &str) -> &str {
     }
     body.trim()
 }
+/// Extract one JSON object from prose or Markdown. Its shape and evidence still
+/// pass the same strict validator; ambiguous multiple objects are rejected.
+pub fn json_object(raw: &str) -> Result<Value, ValidationError> {
+    let mut depth = 0usize;
+    let mut start = 0;
+    let mut quoted = false;
+    let mut escaped = false;
+    let mut result = None;
+    for (at, ch) in raw.char_indices() {
+        if depth > 0 && quoted {
+            if escaped {
+                escaped = false;
+            } else if ch == '\\' {
+                escaped = true;
+            } else if ch == '"' {
+                quoted = false;
+            }
+            continue;
+        }
+        match ch {
+            '{' => {
+                if depth == 0 {
+                    start = at;
+                }
+                depth += 1;
+            }
+            '"' if depth > 0 => quoted = true,
+            '}' if depth > 0 => {
+                depth -= 1;
+                if depth == 0
+                    && let Ok(value) = serde_json::from_str::<Value>(&raw[start..=at])
+                {
+                    if result.is_some() {
+                        return Err(ValidationError {
+                            message: "Return exactly one JSON object, not several alternatives"
+                                .into(),
+                        });
+                    }
+                    result = Some(value);
+                }
+            }
+            _ => {}
+        }
+    }
+    result.ok_or_else(|| ValidationError {
+        message: "Return one complete JSON object following the required schema and example".into(),
+    })
+}
+
 pub fn ensure(condition: bool, message: impl Into<String>) -> Result<(), ValidationError> {
     if condition {
         Ok(())
@@ -247,4 +296,20 @@ fn safe_path(path: &str, fields: &std::collections::HashSet<String>) -> String {
         safe.push('/');
     }
     safe
+}
+
+#[cfg(test)]
+mod extraction_tests {
+    use super::*;
+    #[test]
+    fn extracts_prose_fences_and_quoted_braces_without_changing_fields() {
+        for raw in [
+            r#"{"title":"a } { \" quote","unknown":true}"#,
+            "Here is the answer:\n```json\n{\"vectors\":[]}\n```\nDone.",
+        ] {
+            assert!(json_object(raw).unwrap().is_object());
+        }
+        assert!(json_object("{\"a\":1} and {\"b\":2}").is_err());
+        assert!(json_object("truncated {\"a\":{").is_err());
+    }
 }

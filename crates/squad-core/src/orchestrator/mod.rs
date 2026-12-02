@@ -52,3 +52,5 @@ pub mod verbatim;
 pub mod tune;
 
 pub mod bass_ackwards_prd;
+
+pub mod watchdog;

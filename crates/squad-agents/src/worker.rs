@@ -244,6 +244,18 @@ pub async fn run(
                 }
             };
             completed.insert((id, attempt));
+            // An executor returning without a terminal result or a queued retry
+            // has abandoned this assignment, even if it reached the provider.
+            if !matches!(result, Err(ReaderError::StoreUnavailable { .. }))
+                && let Ok(Some(current)) = context.work.get(id).await
+                && current.status == WorkStatus::Running
+            {
+                let mut current_grant = grant.clone();
+                current_grant.work.attempt = current.attempt;
+                let _ = crate::agents::failed(&context, &current_grant, ErrorCode::INTERNAL_ERROR)
+                    .await;
+            }
+
             // StartAttempt already moved a reservation share into a hold and counted
             // an unknown call. When the executor stopped before any provider call
             // (validation, history, rendering, a stop), nothing will ever settle

@@ -15,3 +15,6 @@ uncertainty: fewer than two verdicts means the false-positive filter did not run
 
 Authorized input: {{mode_data_json}}
 Required schema: {{mode_schema_json}}
+
+Filled format example (replace sample IDs and quotations with the authorized input; cover every required item):
+{"findings":[{"findingId":"f1","title":"Unauthenticated writes","sourceVectorIds":["v1"],"severity":"high","likelihood":"likely","exploit":"An outsider overwrites data.","blastRadius":"All stored data","mitigation":"Authenticate every write.","rebuttalStatus":"survived","residual":"Stolen credentials remain a risk.","challengeRejection":null}],"killedNotes":[]}

@@ -76,7 +76,7 @@ pub fn account(
     )
 }
 
-fn terminal(
+pub(crate) fn terminal(
     tx: &rusqlite::Transaction<'_>,
     group: &mut CommitGroup,
     id: EventId,
@@ -126,7 +126,7 @@ pub fn failed(
     let id = EventId::new();
     let digest = squad_store::commit::digest(&(work_id, attempt, fence, epoch, &failure))?;
     store.commit(id, serde_json::to_string(&owner)?, digest, move |tx, group| {
-        let work = squad_store::work::check_fence(tx, work_id, &owner, attempt, fence, epoch, group.accepted_at)?;
+        let work = squad_store::work::check_failure_fence(tx, work_id, &owner, attempt, fence, epoch)?;
         if work.kind == WorkKind::Reply && work.round.is_some() && failure.code == ErrorCode::PROVIDER_TIMEOUT && failure.provider_message.is_none() {
             failure.text = Text::new(super::tournaments::entry_timeout_text(&work)).map_err(|_| StoreError::Unavailable)?;
         }
@@ -147,7 +147,10 @@ pub fn failed(
         let failure_class=if matches!(failure.code,ErrorCode::JUDGE_INVALID_VERDICT|ErrorCode::JUDGE_INVALID_MODE_OUTPUT|ErrorCode::MODE_INVALID_OUTPUT) { crate::orchestrator::types::FailureClass::InvalidOutput } else if failure.code==ErrorCode::PROVIDER_TIMEOUT { crate::orchestrator::types::FailureClass::Timeout } else { crate::orchestrator::types::FailureClass::Transport };
         // Judge transport/deadline failures are terminal; only invalid output
         // receives a repair attempt. The shared policy still chooses the outcome.
-        let budget=if matches!(work.kind,WorkKind::Judge|WorkKind::JudgeRound|WorkKind::SurveyExtract|WorkKind::SurveyReport) && failure_class!=crate::orchestrator::types::FailureClass::InvalidOutput { attempt as u8 } else {crate::orchestrator::rounds::attempt_limit(&work.kind)};
+        let budget=if work.kind == WorkKind::BlowItUpRule {
+            let ordinal:u32=tx.query_row("SELECT ordinal FROM contest_steps WHERE step_id=?",[work.step_id.ok_or(StoreError::Unavailable)?.to_string()],|r|r.get(0))?;
+            if ordinal==4 {1}else{2}
+        } else if matches!(work.kind,WorkKind::Judge|WorkKind::JudgeRound|WorkKind::SurveyExtract|WorkKind::SurveyReport) && failure_class!=crate::orchestrator::types::FailureClass::InvalidOutput { attempt as u8 } else {crate::orchestrator::rounds::attempt_limit(&work.kind)};
         let decision=if work.kind==WorkKind::JudgeTournament && attempt<3 { crate::orchestrator::types::AttemptDecision::Retry{work_id,next_attempt:attempt+1,repair:failure_class==crate::orchestrator::types::FailureClass::InvalidOutput} } else { crate::orchestrator::rounds::failure_policy(work_id,&work.kind,attempt,budget,repair_used,failure_class) };
         if failure.code == ErrorCode::PROVIDER_TIMEOUT && failure.provider_message.is_some()
             && matches!(decision, crate::orchestrator::types::AttemptDecision::Retry { repair: false, .. }) {
@@ -238,7 +241,7 @@ pub fn start(
         // Extend before checking the old execution deadline; lease, owner, epoch
         // and fence checks still apply, and a failed check rolls this back.
         let reminder = attempt == 2 && record.attempt == 1
-            && tx.query_row("SELECT EXISTS(SELECT 1 FROM work w JOIN attempts a ON a.work_id=w.work_id AND a.attempt=1 WHERE w.work_id=? AND w.kind IN ('reply','negative_nancy.attack') AND w.contest_id IS NOT NULL AND w.round IS NOT NULL AND a.ended_at IS NOT NULL AND a.outcome='completed')", [work_id.to_string()], |r| r.get::<_, bool>(0))?;
+            && tx.query_row("SELECT EXISTS(SELECT 1 FROM work w JOIN attempts a ON a.work_id=w.work_id AND a.attempt=1 WHERE w.work_id=? AND ((w.kind IN ('reply','negative_nancy.attack') AND w.contest_id IS NOT NULL AND w.round IS NOT NULL) OR (w.kind='reply' AND w.context_id LIKE 'followup:%')) AND a.ended_at IS NOT NULL AND a.outcome='completed')", [work_id.to_string()], |r| r.get::<_, bool>(0))?;
         if reminder {
             let work = squad_store::work::template(tx, work_id)?.ok_or(StoreError::Unavailable)?.0;
             let ms = squad_agents::agents::tournament::generation_timeout_ms(work.max_output_tokens.unwrap_or(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS));

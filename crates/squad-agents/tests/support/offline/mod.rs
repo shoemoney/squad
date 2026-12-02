@@ -33,6 +33,11 @@ mod tune;
 
 pub const SCENARIOS: &[&str] = &[
     "happy",
+    "attack-degraded",
+    "attack-unusable",
+    "attack-single",
+    "attack-fallback",
+    "attack-unruled",
     "mcp-free",
     "ping-all-pass",
     "ping-member-failed",
@@ -135,6 +140,7 @@ struct Contracts {
     tune: tune::Answers,
     negotiate: negotiate::Answers,
     blow_it_up: blow_it_up::Answers,
+    patch_calls: std::sync::atomic::AtomicUsize,
     barrier_reached: std::sync::atomic::AtomicUsize,
     barrier_released: std::sync::atomic::AtomicBool,
 }
@@ -307,9 +313,54 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
         .and_then(|message| message["content"].as_str())
         .unwrap_or("");
 
-    if prompt.starts_with("Rewrite the current best plan against every unresolved finding.") {
+    if v["messages"].as_array().is_some_and(|messages| {
+        messages.iter().any(|m| {
+            m["content"].as_str().is_some_and(|s| {
+                s.starts_with("Rewrite the current best plan against every unresolved finding.")
+            })
+        })
+    }) {
+        let attempt = contracts
+            .patch_calls
+            .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        if scenario == "attack-degraded" && attempt == 0 {
+            return streaming("Sorry, I cannot supply a patch.", "stop");
+        }
+        let task = v["messages"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|m| m["content"].as_str())
+            .find(|s| {
+                s.starts_with("Rewrite the current best plan against every unresolved finding.")
+            })
+            .unwrap();
+        let ids = task
+            .split("\nSaved evidence ")
+            .skip(1)
+            .filter_map(|s| s.split_once('\n'))
+            .filter_map(|(_, s)| squad_protocol::validation::json_object(s).ok())
+            .filter_map(|v| v["id"].as_str().map(str::to_owned))
+            .collect::<Vec<_>>();
+        let dispositions = ids
+            .iter()
+            .enumerate()
+            .map(|(i, id)| {
+                format!(
+                    "[{id}] {}",
+                    if i == 0 {
+                        "fixed: requests now require authorization."
+                    } else {
+                        "accepted: deploy behind a capacity gate with a named operator."
+                    }
+                )
+            })
+            .collect::<Vec<_>>()
+            .join("\n");
         return streaming(
-            "PATCHED_CHAIN_PLAN: authenticate requests and enforce a bounded queue.\n\n[F1] fixed: requests now require authorization.\n[F2] accepted: deploy behind a capacity gate with a named operator.\n[F3] accepted: monitor residual capacity during staged rollout.",
+            &format!(
+                "PATCHED_CHAIN_PLAN: authenticate requests and enforce a bounded queue.\n\n{dispositions}"
+            ),
             "stop",
         );
     }
@@ -406,7 +457,7 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
         "census" => census::Answers.respond(&req),
         "crosscheck" => crosscheck::Answers.respond(&req),
         "survey" => survey::Answers.respond(&req),
-        "blow_it_up" => contracts.blow_it_up.respond(&req),
+        "blow_it_up" => contracts.blow_it_up.respond_scenario(&req, scenario),
         "negative_nancy" => negative_nancy::Answers.respond(&req),
         "readback" => readback::Answers.respond(&req),
         "forecast" => forecast::Answers.respond(&req),

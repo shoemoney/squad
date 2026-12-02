@@ -126,6 +126,10 @@ pub fn report(
         })
         .collect();
     BlowItUpReport {
+        unruled: false,
+        attack_answers: None,
+        challenge_answers: None,
+        participants: None,
         findings: rank(ruling, pool),
         killed,
         additions: pool
@@ -141,6 +145,42 @@ pub fn report(
             .map(|v| v.vector_id.clone())
             .collect(),
         skipped,
+    }
+}
+/// Preserve every finding that the application did not kill. This is an
+/// evidence projection, not a substitute model verdict or an invented mitigation.
+pub fn unruled(pool: &BlowItUpPool, tally: &BlowItUpTally) -> BlowItUpRuling {
+    BlowItUpRuling {
+        findings: pool
+            .vectors
+            .iter()
+            .filter(|v| {
+                !tally
+                    .vectors
+                    .iter()
+                    .any(|t| t.vector_id == v.vector_id && t.status == VectorStatus::Killed)
+            })
+            .map(|v| Finding {
+                finding_id: v.vector_id.clone(),
+                title: v.title.clone(),
+                source_vector_ids: vec![v.vector_id.clone()],
+                severity: v.severity,
+                likelihood: v.likelihood,
+                exploit: v.exploit.clone(),
+                blast_radius: v.blast_radius.clone(),
+                mitigation: Text::new(
+                    "Unruled: investigate and patch this finding; no judge supplied a mitigation.",
+                )
+                .unwrap(),
+                rebuttal_status: RebuttalStatus::Weakened,
+                residual: Text::new(
+                    "Unruled: treat as surviving until verified or deliberately accepted.",
+                )
+                .unwrap(),
+                challenge_rejection: None,
+            })
+            .collect(),
+        killed_notes: vec![],
     }
 }
 pub fn drive(

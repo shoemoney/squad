@@ -8,6 +8,9 @@ All notable changes to Squad will be documented in this file, following
 
 ### 0.8.0 (unreleased)
 
+- Repair malformed attack, rebuttal, ruling and patch answers once with explicit examples, then disclose forfeits and answer counts. Retry failed rulings with a fallback judge, retain unruled findings for patching, and exclude offline gaps from resumed work clocks.
+- Settle expired provider failures and abandoned work across contest steps; a watchdog releases stalled barriers instead of leaving the room waiting forever.
+
 - Show remaining findings and saved reports above every result menu, with a local report reader and the same actions in guided and expert forms. Follow the suggested plan trail, keep guidance preselected at the expert offer, and name the room/exit controls consistently.
 - Stop showing provider working clocks for completed contests, even while the final presence update is pending.
 - Consolidate voting counts with the current vote clock; make F7 status details scrollable. Explain provider authentication, timeout and connection failures in result summaries. Raise dark and mono quiet-text contrast without terminal DIM.

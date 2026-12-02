@@ -477,7 +477,11 @@ pub async fn failed_with(
     let rejected = transport.is_some_and(|error| error.request_rejected() || error.size_rejected());
     let retryable =
         grant.work.kind == WorkKind::Reply && !rejected && code != ErrorCode::CONTEXT_TOO_LARGE;
-    let text = if rejected {
+    let text = if code == ErrorCode::MODE_INVALID_OUTPUT
+        && grant.work.context_id.0.starts_with("followup:")
+    {
+        "The patch was forfeited: no usable revised plan with finding dispositions after one repair. Review the saved plan, retry with different models, or leave.".to_owned()
+    } else if rejected {
         format!(
             "{}'s provider rejected the request: {}",
             grant.work.target,
