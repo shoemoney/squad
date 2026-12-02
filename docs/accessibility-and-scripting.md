@@ -41,7 +41,8 @@ empty, invalid UTF-8 or unreadable input exits 2 before opening a room.
 
 These example commands are exercised against the loopback fixture by
 `crates/squad-cli/tests/accessibility_scripting.rs` (the harness supplies an
-isolated home, data directory, fixture URL and fixture key):
+isolated home, data directory, fixture URL and fixture key). Captured executions
+and a saved fixture PRD are in the [example report](reports/v0.9.0-plain-and-a11y/examples.md):
 
 ```sh
 squad send --file message.txt --json --quiet
@@ -71,7 +72,7 @@ own version and schema. No progress prose is mixed into JSON stdout.
 
 | Command | Success schema |
 | --- | --- |
-| `send` | Stream of records: `ack` (`requestId`, `eventIds`, optional `cursor`); `event` (`cursor`, `event`); `<mode>.preflight` (shared plan fields plus `requestId`); `usage.total` (`calls`, `knownCostUsd`, `unknownCostCalls`); `command.result` (`requestId`, `result` for local room commands); `export.ready` (`scope`, `filename`, `path`, optional `id`); `contest.awaiting_human` (`contestId`, `pending`); `startup.model_checks` (`models`, `droppedMembers`); `<mode>.cancelled` (request and plan/contest identities). IDs and cursors are strings. |
+| `send` | Stream of records: `ack` (`requestId`, `eventIds`, optional `cursor`); `event` (`cursor`, `event`); `<mode>.preflight` (shared plan fields plus `requestId`); `usage.total` (`calls`, `knownCostUsd`, `unknownCostCalls`); `command.result` (`requestId`, `result` for local room commands); `export.ready` (`scope`, `filename`, `path`, optional `id`); `contest.awaiting_human` (`contestId`, `pending`); `startup.model_checks` (`models`, `droppedMembers`); `debate.cancelled` / `contest.cancelled` (request and plan/contest identities). IDs and cursors are strings. |
 | `run plan` | `{"schemaVersion":1,"type":"plan.saved","path":"...-prd.md","markdown":"..."}` |
 | `sessions` | `{"schemaVersion":1,"type":"sessions","sessions":[...]}`. Session entries retain `id`, `shortId`, `messages`, `firstPrompt`, `lastOpened` and the other session metadata fields. |
 | `models` | `{"schemaVersion":1,"type":"command.result","command":"models","text":"..."}` |
@@ -119,8 +120,8 @@ To enable interactive plain menus, replace the early plain-mode alternative-mess
 return in `main.rs::run` with a non-raw, line-input controller branch before
 `startup::StartupSession::begin_with_notice` in the CLI, feed guided and
 Now What option snapshots from `ui.rs` / their controllers into this renderer,
-and send completed results through `Renderer::result`. Reuse the action model
-for explicit choices. This wiring touches menu/key handling territory and is
+and send completed results through `Renderer::result`. Include prices and
+unavailable reasons as explicit option text. Reuse the action model for choices. This wiring touches menu/key handling territory and is
 intentionally left to its owner. Until then, `--plain` gives headless alternatives.
 Also check narrow status slots in `ui.rs` when integrating the expanded
 `Thinking` label; the effects module now supplies explicit text.
