@@ -58,15 +58,24 @@ fn main() -> ExitCode {
                 let args: Vec<String> = std::env::args().collect();
                 eprintln!(
                     "{}",
-                    squad_cli::explain::human(
+                    human_text(&squad_cli::explain::human(
                         error.code,
                         &error.message,
                         &squad_cli::explain::retry_command(&args)
-                    )
+                    ))
                 );
             }
             ExitCode::from(squad_cli::explain::exit_code(error.code))
         }
+    }
+}
+
+fn human_text(text: &str) -> String {
+    let text = squad_tui::markdown::sanitize(text);
+    if squad_tui::accessibility::Presentation::detect().ascii {
+        squad_tui::accessibility::ascii(&text)
+    } else {
+        text
     }
 }
 
@@ -81,7 +90,7 @@ fn emit(json: bool, quiet: bool, command: &str, text: &str) -> Result<(), CliFai
         .record(serde_json::json!({"type":"command.result", "command":command, "text":text}))
         .map_err(|_| CliFailure::from("Cannot write output"))?;
     } else if !quiet {
-        print!("{text}");
+        print!("{}", human_text(text));
     }
     Ok(())
 }
@@ -239,9 +248,11 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             let config = effective
                 .validate(&options)
                 .map_err(|_| "Proof needs a valid key and configuration. Run squad doctor.")?;
-            eprintln!(
-                "Contest proof: four checks per model; paid calls require --max-usd.\n> Wait for the table and JSON patch (default, automatic)\n  Ctrl+C  Cancel and exit; completed requests remain accounted."
-            );
+            if !cli.quiet {
+                eprintln!(
+                    "Contest proof: four checks per model; paid calls require --max-usd.\n> Wait for the table and JSON patch (default, automatic)\n  Ctrl+C  Cancel and exit; completed requests remain accounted."
+                );
+            }
             let output = squad_cli::async_runtime::build()
                 .map_err(|_| "Cannot start async runtime.")?
                 .block_on(squad_cli::catalog::prove(
@@ -442,7 +453,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
     if let Some(session) = &session {
         for notice in &session.notices {
             if !cli.quiet {
-                eprintln!("{notice}");
+                eprintln!("{}", human_text(notice));
             }
         }
         options.data_dir = Some(session.data_dir.clone());
@@ -472,7 +483,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
     if let Some(notice) = &upgrade_notice
         && !cli.quiet
     {
-        eprintln!("{notice}");
+        eprintln!("{}", human_text(notice));
     }
     if let Some(Command::Export(export)) = &cli.command {
         let data_dir = effective
@@ -749,32 +760,35 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                     }),
                 Some(Command::Send(args)) => {
                     if !cli.quiet && !args.json && std::io::stderr().is_terminal() {
-                        eprintln!("Resolving {} models…", config.agents.len() + 1);
+                        eprintln!("Resolving {} models...", config.agents.len() + 1);
                     }
                     let mut stdout = std::io::stdout();
-                    let mut stderr = std::io::stderr();
                     let json = plan.as_ref().map_or(args.json, |p| p.json);
+                    let mut human_stdout = squad_tui::accessibility::TextOutput { inner: std::io::stdout(), ascii: presentation.ascii };
+                    let mut human_stderr = squad_tui::accessibility::TextOutput { inner: std::io::stderr(), ascii: presentation.ascii };
                     let mut sink_out = std::io::sink();
                     let mut output = squad_cli::output::Output {
                         quiet: cli.quiet,
                         json,
                         stdout: if cli.quiet && !json {
                             &mut sink_out
-                        } else {
+                        } else if json {
                             &mut stdout
+                        } else {
+                            &mut human_stdout
                         },
-                        stderr: &mut stderr,
+                        stderr: &mut human_stderr,
                     };
                     if let Some(plan) = &plan {
                         use squad_cli::lifecycle::Runtime as _;
-                        let room = runtime
-                            .open(config, squad_cli::room_api::OpenPolicy::send(false))
-                            .await
-                            .map_err(|e| CliFailure {
-                                code: e.code,
-                                message: e.message,
-                            })?;
-                        return squad_cli::plan::run(&room, plan, &mut output)
+                        let interrupt = tokio::signal::ctrl_c();
+                        tokio::pin!(interrupt);
+                        let room = tokio::select! {
+                            biased;
+                            signal = &mut interrupt => return signal.map(|()| 130).map_err(|_| CliFailure { code: ErrorCode::NOT_READY, message: "Cannot install interrupt handler".into() }),
+                            room = runtime.open(config, squad_cli::room_api::OpenPolicy::send(false)) => room.map_err(|e| CliFailure { code: e.code, message: e.message })?,
+                        };
+                        return squad_cli::plan::run_until(&room, plan, &mut output, interrupt)
                             .await
                             .map_err(|e| CliFailure {
                                 code: e.code,
@@ -819,7 +833,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                 squad_cli::sessions::short_id(&id, &ids)
             })
             .unwrap_or(id);
-        eprintln!("{}", squad_cli::sessions::exit_hint(&short));
+        eprintln!("{}", human_text(&squad_cli::sessions::exit_hint(&short)));
     }
     result
 }

@@ -116,6 +116,15 @@ async fn fixture_send_accepts_file_and_stdin_and_quiet_json() {
     assert!(out.status.success());
     assert!(out.stdout.is_empty());
     assert!(out.stderr.is_empty());
+    let out = command(root.path(), Some(&server))
+        .env("LC_ALL", "C")
+        .args(["send", "@all hello ✓"])
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    assert!(out.stdout.is_ascii());
+    assert!(out.stderr.is_ascii());
+    assert!(!out.stdout.contains(&0x1b));
 }
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn fixture_main_chain_saves_a_prd() {
@@ -269,4 +278,102 @@ async fn real_sigint_exits_130_releases_the_room_and_stops_work() {
         )
         .unwrap();
     assert_eq!(running, 0, "cancelled process left running work");
+}
+
+#[test]
+fn input_errors_are_usage_failures_and_quiet_keeps_diagnostics() {
+    let root = tempfile::tempdir().unwrap();
+    for content in [Vec::new(), vec![0xff], vec![b'x'; 1_048_577]] {
+        let path = root.path().join("invalid.txt");
+        std::fs::write(&path, content).unwrap();
+        let out = command(root.path(), None)
+            .args(["send", "--file"])
+            .arg(path)
+            .arg("--quiet")
+            .output()
+            .unwrap();
+        assert_eq!(out.status.code(), Some(2));
+        assert!(out.stdout.is_empty());
+        assert!(!out.stderr.is_empty());
+        assert!(!root.path().join("data").exists());
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn real_budget_refusal_exits_6_without_dispatching() {
+    let server = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    let root = tempfile::tempdir().unwrap();
+    let out = command(root.path(), Some(&server))
+        .env("SQUAD_DAILY_MAX_USD", "0")
+        .args(["send", "@all hello", "--json"])
+        .output()
+        .unwrap();
+    assert_eq!(
+        out.status.code(),
+        Some(6),
+        "{} {}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let record: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(record["schemaVersion"], 1);
+    assert_eq!(record["error"]["code"], "DAILY_MAX_REACHED");
+    assert!(server.chat_bodies().is_empty());
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn quiet_provider_failure_keeps_diagnostics_and_exits_5() {
+    let server = offline::OfflineServer::start("auth-401", 0, 0)
+        .await
+        .unwrap();
+    let root = tempfile::tempdir().unwrap();
+    let out = command(root.path(), Some(&server))
+        .args(["send", "@all hello", "--quiet"])
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(5));
+    assert!(out.stdout.is_empty());
+    assert!(String::from_utf8_lossy(&out.stderr).contains("error"));
+}
+
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn sigint_during_startup_is_also_a_clean_130() {
+    let server = offline::OfflineServer::start("ping-timeout", 0, 0)
+        .await
+        .unwrap();
+    let root = tempfile::tempdir().unwrap();
+    let mut child = command(root.path(), Some(&server))
+        .env("SQUAD_PING", "force")
+        .args(["send", "@all hello", "--json"])
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
+    while server.ping_requests().is_empty() {
+        if std::time::Instant::now() >= deadline {
+            child.kill().unwrap();
+            panic!("startup never reached the fixture");
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+    }
+    assert!(
+        Command::new("/bin/kill")
+            .args(["-INT", &child.id().to_string()])
+            .status()
+            .unwrap()
+            .success()
+    );
+    while child.try_wait().unwrap().is_none() {
+        if std::time::Instant::now() >= deadline {
+            child.kill().unwrap();
+            panic!("startup SIGINT did not shut down");
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+    }
+    assert_eq!(child.wait_with_output().unwrap().status.code(), Some(130));
+    let session = squad_cli::sessions::select(&root.path().join("data"), None, false).unwrap();
+    let _lock =
+        squad_store::room_lock::RoomLock::acquire(&session.data_dir.join("main.lock")).unwrap();
 }

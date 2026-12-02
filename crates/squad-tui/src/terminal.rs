@@ -431,7 +431,15 @@ pub fn exit_deadline(resume_hint: Option<String>) -> Option<ExitDeadline> {
             let _ = std::thread::spawn(move || {
                 let _ = cleanup(None);
                 if let Some(hint) = resume_hint {
-                    eprintln!("{hint}");
+                    let hint = crate::markdown::sanitize(&hint);
+                    eprintln!(
+                        "{}",
+                        if crate::accessibility::Presentation::detect().ascii {
+                            crate::accessibility::ascii(&hint)
+                        } else {
+                            hint
+                        }
+                    );
                 }
                 std::process::exit(exit_code);
             });

@@ -396,13 +396,14 @@ async fn readback_answer_after_restart_waits_for_rewrite_and_fresh_round() {
         .unwrap();
         assert_eq!(
             exit,
-            0,
+            if i == 0 { 1 } else { 0 },
             "step {i}: {} {}",
             String::from_utf8_lossy(&stderr),
             String::from_utf8_lossy(&stdout)
         );
         let store = squad_store::Store::open(config.data_dir.join("squad.db")).unwrap();
         if i == 0 {
+            assert!(String::from_utf8_lossy(&stdout).contains("contest.awaiting_human"));
             assert!(
                 store
                     .call(|db| squad_store::contest_steps::pending_human(db))

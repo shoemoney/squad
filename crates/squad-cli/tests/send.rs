@@ -109,7 +109,7 @@ async fn noninteractive_preflight_never_confirms_or_admits() {
             cursor: Cursor::new(1).unwrap(),
         });
     let (code, output, errors) = send(&room, &args("@all hello", true, false), None).await;
-    assert_eq!(code, 1);
+    assert_eq!(code, 2);
     assert!(errors.is_empty());
     // The refused plan is cancelled so the --yes re-run is not rejected as busy.
     assert_eq!(room.requests.borrow().len(), 2);
@@ -134,7 +134,7 @@ async fn cancel_has_no_fabricated_receipt_or_cursor() {
             cursor: Cursor::new(1).unwrap(),
         });
     let (code, output, _) = send(&room, &args("@all hello", true, false), Some(false)).await;
-    assert_eq!(code, 1);
+    assert_eq!(code, 2);
     let last: serde_json::Value = serde_json::from_str(output.lines().last().unwrap()).unwrap();
     assert_eq!(last["type"], "error");
     assert_eq!(last["error"]["code"], "INVALID_COMMAND");
@@ -605,7 +605,7 @@ async fn yes_confirms_each_mode_but_never_accepts_crosscheck_risks_and_cancel_is
         Some(false),
     )
     .await;
-    assert_eq!(code, 1);
+    assert_eq!(code, 2);
     assert!(matches!(
         room.requests.borrow()[1],
         Request::DebateCancel { .. }

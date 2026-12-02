@@ -10,12 +10,12 @@ Squad can run without the full-screen terminal UI. The headless commands are
 | Setting | Contract |
 | --- | --- |
 | `NO_COLOR` | Any non-empty value disables all colour SGR sequences, including default colour resets. Empty has no effect. Bold, underline and reverse remain available, preserving selection and emphasis. Names, status labels and symbols remain visible. |
-| `CLICOLOR_FORCE` / `FORCE_COLOR` | Non-empty values other than `0` force colour capability. `NO_COLOR` wins. Forcing colour never forces fullscreen startup. |
+| `CLICOLOR_FORCE` / `FORCE_COLOR` | Non-empty values other than `0` force colour capability. `FORCE_COLOR=1`, `2`, `3` select ANSI-16, 256 colours, and true colour respectively; `CLICOLOR_FORCE` enables the detected tier. `FORCE_COLOR=0` disables colour even on a TTY. `NO_COLOR` wins. Forcing colour never forces fullscreen startup. |
 | `CLICOLOR=0` | Disable automatic colour unless forced. |
 | `TERM=dumb` or redirected stdin/stdout | Never enter raw mode, probe the terminal, create a session or open the full-screen UI for a bare launch/resume. Print headless alternatives and exit 2 because the requested UI cannot be served. Explicit headless commands continue normally. |
 | `SQUAD_FX=off` | Disable animation; render settled state. |
 | `SQUAD_REDUCED_MOTION=1` | Disable animation, overriding even `SQUAD_FX=full`. Empty or `0` has no effect. On macOS, the local `com.apple.universalaccess reduceMotion` preference is read once with `defaults`; an unavailable preference falls back to the environment setting. |
-| `LC_ALL`, then `LC_CTYPE`, then `LANG` | A non-UTF-8 locale such as `LC_ALL=C` selects ASCII for every TUI cell, including borders and future/provider glyphs. Known symbols have readable equivalents; other characters become `?`, preserving cell width. With no locale override, assume UTF-8. JSON and saved documents preserve Unicode. |
+| `LC_ALL`, then `LC_CTYPE`, then `LANG` | A non-UTF-8 locale such as `LC_ALL=C` selects ASCII for every TUI cell and human headless output, including borders and future/provider glyphs. Known symbols have readable equivalents; other characters become `?`, preserving cell width. With no locale override, assume UTF-8. JSON and saved documents preserve Unicode. |
 | `--plain` / `SQUAD_PLAIN=1` | Opt out of fullscreen. The current entry point prints headless alternatives without redraws. A separate linear menu/result renderer is available; interactive controller wiring is still pending (see below). |
 
 Thinking indicators include the text `Thinking`; with motion off the text remains
@@ -99,8 +99,8 @@ bare array.
 | 6 | Daily budget refusal or unknown cost preventing admission. |
 | 130 | SIGINT cancelled the one-shot command. |
 
-SIGINT shuts down the room before exiting. The real-binary fixture test verifies
-exit 130, reacquisition of `main.lock`, and no work left `running`. Partial
+SIGINT is handled during model startup as well as generation and shuts down the
+room before exiting. Real-binary fixture tests verify exit 130, reacquisition of `main.lock`, and no work left `running`. Partial
 committed results remain exportable; the CLI does not launch detached workers.
 
 ## Integration handoff for the menu/layout worker
@@ -110,8 +110,9 @@ methods, labels such as `Selected: Blow it up (b)`, control-sequence sanitizatio
 and duplicate snapshot suppression. It emits no boxes, side panels, cursor
 movement or screen clears. The CLI flag and environment detection are complete.
 
-To enable interactive plain menus, add a non-raw, line-input controller branch
-before `startup::StartupSession::begin_with_notice` in the CLI, feed guided and
+To enable interactive plain menus, replace the early plain-mode alternative-message
+return in `main.rs::run` with a non-raw, line-input controller branch before
+`startup::StartupSession::begin_with_notice` in the CLI, feed guided and
 Now What option snapshots from `ui.rs` / their controllers into this renderer,
 and send completed results through `Renderer::result`. Reuse the action model
 for explicit choices. This wiring touches menu/key handling territory and is

@@ -217,7 +217,11 @@ impl Output<'_> {
             if self.quiet && progress {
                 return Ok(());
             }
-            let destination: &mut dyn Write = if progress { self.stderr } else { self.stdout };
+            let destination: &mut dyn Write = if progress || kind == "error" {
+                self.stderr
+            } else {
+                self.stdout
+            };
             if let EnvelopePayload::ContestArtifact(artifact) = &event.content
                 && artifact.artifact_kind.as_str().ends_with(".report")
                 && matches!(artifact.audience, Some(ArtifactAudience::Human))

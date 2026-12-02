@@ -25,6 +25,7 @@ impl Presentation {
             fullscreen: tty && !dumb && !plain,
             plain,
             color: !env("NO_COLOR").is_some_and(|v| !v.is_empty())
+                && env("FORCE_COLOR").as_deref() != Some("0")
                 && !plain
                 && (forced || (tty && !dumb && env("CLICOLOR").as_deref() != Some("0"))),
             ascii: !locale.contains("utf-8") && !locale.contains("utf8"),
@@ -33,7 +34,7 @@ impl Presentation {
     }
     pub fn detect() -> Self {
         let mut policy = Self::resolve(
-            |key| std::env::var(key).ok(),
+            |key| std::env::var_os(key).map(|v| v.to_string_lossy().into_owned()),
             std::io::stdin().is_terminal() && std::io::stdout().is_terminal(),
         );
         policy.reduced_motion |= macos_reduce_motion();
@@ -62,14 +63,40 @@ pub fn ascii(text: &str) -> String {
     text.chars()
         .map(|c| match c {
             c if c.is_ascii() => c,
-            '─' | '━' | '═' | '—' | '–' => '-',
-            '│' | '┃' | '║' => '|',
+            '─' | '━' | '═' | '—' | '–' | '┄' | '┅' | '┈' | '┉' | '╌' | '╍' => {
+                '-'
+            }
+            '│' | '┃' | '║' | '┆' | '┇' | '┊' | '┋' | '╎' | '╏' => '|',
+            '╱' => '/',
+            '╲' => '\\',
+            '╳' => 'x',
             '┌'..='╿' => '+',
-            '✓' | '✔' => 'v',
-            '✗' | '✘' | '×' => 'x',
-            '▶' | '→' | '›' => '>',
-            '◀' | '←' | '‹' => '<',
-            '•' | '·' | '●' | '○' => '*',
+            '✓' | '✔' | '☑' | '✅' => 'v',
+            '☐' => '_',
+            '⚠' => '!',
+            '✗' | '✘' | '×' | '❌' | '🚫' => 'x',
+            '▶' | '▷' | '▸' | '▹' | '→' | '›' => '>',
+            '◀' | '◁' | '◂' | '◃' | '←' | '‹' => '<',
+            '↑' | '▲' | '△' => '^',
+            '↓' | '▼' | '▽' => 'v',
+            '•' | '·' | '●' => '*',
+            '○' | '◌' => 'o',
+            '◉' => '@',
+            '▱' | '░' => '.',
+            '▰' | '▓' => '#',
+            '▒' => ':',
+            '▁' => '1',
+            '▂' => '2',
+            '▃' => '3',
+            '▄' => '4',
+            '▅' => '5',
+            '▆' => '6',
+            '▇' => '7',
+            '█' => '8',
+            '⠋' | '⠼' | '⠇' => '|',
+            '⠙' | '⠴' | '⠏' => '/',
+            '⠹' | '⠦' => '-',
+            '⠸' | '⠧' => '\\',
             '…' => '.',
             _ => '?',
         })
@@ -128,4 +155,25 @@ pub fn without_color_sgr(bytes: &[u8]) -> Vec<u8> {
         i += 1;
     }
     out
+}
+
+/// Human headless output uses the same total glyph fallback as the cell backend.
+/// Keep JSON and saved documents on their original UTF-8 writers.
+pub struct TextOutput<W> {
+    pub inner: W,
+    pub ascii: bool,
+}
+impl<W: std::io::Write> std::io::Write for TextOutput<W> {
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        if self.ascii {
+            self.inner
+                .write_all(ascii(&String::from_utf8_lossy(bytes)).as_bytes())?;
+            Ok(bytes.len())
+        } else {
+            self.inner.write(bytes)
+        }
+    }
+    fn flush(&mut self) -> std::io::Result<()> {
+        self.inner.flush()
+    }
 }

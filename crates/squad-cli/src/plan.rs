@@ -20,9 +20,46 @@ fn io_error(_: std::io::Error) -> RoomError {
 }
 
 pub async fn run(room: &RoomHandle, args: &Plan, output: &mut Output<'_>) -> Result<u8, RoomError> {
+    run_until(room, args, output, tokio::signal::ctrl_c()).await
+}
+
+pub async fn run_until(
+    room: &RoomHandle,
+    args: &Plan,
+    output: &mut Output<'_>,
+    interrupt: impl std::future::Future<Output = std::io::Result<()>>,
+) -> Result<u8, RoomError> {
+    let start = RoomApi::state(room)
+        .await
+        .events
+        .last()
+        .map(|e| e.commit.seq);
     let result = tokio::select! {
         result = execute(room, args, output) => result,
-        signal = tokio::signal::ctrl_c() => signal.map(|()| 130).map_err(|_| failure(ErrorCode::NOT_READY, "Cannot install interrupt handler")),
+        signal = interrupt => signal.map(|()| 130).map_err(|_| failure(ErrorCode::NOT_READY, "Cannot install interrupt handler")),
+    };
+    let result = match result {
+        Err(error) if error.code == ErrorCode::PROVIDER_ERROR => {
+            let state = RoomApi::state(room).await;
+            let partial = state.events.iter().any(|e| {
+                start.is_none_or(|seq| e.commit.seq > seq)
+                    && matches!(
+                        e.content,
+                        EnvelopePayload::TournamentEntry(_)
+                            | EnvelopePayload::MessageFinal(_)
+                            | EnvelopePayload::ContestArtifact(_)
+                    )
+            });
+            if partial {
+                output
+                    .error(None, error.code, &error.message, false)
+                    .map(|()| 1)
+                    .map_err(io_error)
+            } else {
+                Err(error)
+            }
+        }
+        other => other,
     };
     let shutdown = RoomApi::shutdown(room).await;
     match result {
@@ -84,7 +121,7 @@ async fn wait(room: &RoomHandle, id: EventId) -> Result<crate::adapter::State, R
             }
             Progress::AwaitingHuman => {
                 return Err(failure(
-                    ErrorCode::NOT_READY,
+                    ErrorCode::INVALID_STATE_TRANSITION,
                     "Planning needs human input; resume the saved session",
                 ));
             }
@@ -221,7 +258,12 @@ async fn execute(room: &RoomHandle, args: &Plan, output: &mut Output<'_>) -> Res
             .record(json!({"type":"plan.saved","path":path,"markdown":markdown}))
             .map_err(io_error)?;
     } else {
-        writeln!(output.stdout, "Saved PRD: {path}").map_err(io_error)?;
+        writeln!(
+            output.stdout,
+            "Saved PRD: {}",
+            squad_tui::markdown::sanitize(&path)
+        )
+        .map_err(io_error)?;
     }
     Ok(0)
 }

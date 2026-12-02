@@ -15,7 +15,7 @@ pub struct Cli {
     /// Emit versioned JSON for programs; never prompt
     #[arg(long, global = true)]
     pub json: bool,
-    /// Use the append-only plain interface (also SQUAD_PLAIN=1)
+    /// Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
     #[arg(long, global = true)]
     pub plain: bool,
     /// Suppress human command output and progress (JSON results remain available)
@@ -280,7 +280,7 @@ pub enum Command {
         after_help = "Examples:\n  squad sessions\n  squad sessions --json\n  squad -r <short-id>"
     )]
     Sessions {
-        /// Print one JSON array instead of the table
+        /// Print a versioned sessions envelope instead of the table
         #[arg(skip)]
         json: bool,
     },

@@ -29,9 +29,7 @@ impl StatusStyle {
     }
     pub fn thinking(self, elapsed: Duration) -> Indicator {
         let mut out = self.indicator(
-            if self.level == Level::Off {
-                "Thinking".into()
-            } else if self.no_color {
+            if self.level == Level::Off || self.no_color {
                 "Thinking".into()
             } else {
                 format!(

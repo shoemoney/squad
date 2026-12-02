@@ -936,6 +936,15 @@ async fn no_color_renders_without_colour_and_colour_is_the_default() {
     assert!(!any_colour(&plain), "NO_COLOR draws no colour");
     let raw = plain.raw();
     assert_eq!(raw, squad_tui::accessibility::without_color_sgr(&raw));
+    plain.wait_for(
+        "both replies settled before monochrome idle quit",
+        |screen| {
+            let statuses = work_statuses(root.path());
+            statuses.len() == 2
+                && statuses.iter().all(|(_, state)| state == "completed")
+                && screen.contains("Ctrl+C quit")
+        },
+    );
     plain.send(b"\x03");
     assert_eq!(plain.wait_exit().exit_code(), 0);
     assert_restored(&plain);
@@ -2280,6 +2289,16 @@ async fn c_locale_tui_draws_only_ascii_glyphs() {
     assert!(!any_colour(&pty));
     let raw = pty.raw();
     assert!(!raw.windows(2).any(|w| w == b"\xc2\xb7"));
+    pty.wait_for("both replies settled before ASCII idle quit", |screen| {
+        let statuses = work_statuses(root.path());
+        statuses.len() == 2
+            && statuses.iter().all(|(_, state)| state == "completed")
+            && screen.contains("Ctrl+C quit")
+    });
     pty.send(b"\x03");
-    pty.wait_exit();
+    assert_eq!(pty.wait_exit().exit_code(), 0);
+    assert!(
+        pty.raw().is_ascii(),
+        "cleanup or exit hint emitted a non-ASCII glyph"
+    );
 }

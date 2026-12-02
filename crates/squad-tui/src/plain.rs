@@ -35,6 +35,11 @@ impl Renderer {
         )
     }
     fn emit(&mut self, out: &mut impl Write, text: String) -> io::Result<()> {
+        let text = if crate::accessibility::Presentation::detect().ascii {
+            crate::accessibility::ascii(&text)
+        } else {
+            text
+        };
         if text != self.last {
             out.write_all(text.as_bytes())?;
             out.flush()?;

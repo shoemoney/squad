@@ -97,7 +97,7 @@ async fn execute<R: RoomApi>(
                 false,
             )
             .map_err(io_error)?;
-        return Ok(1);
+        return Ok(2);
     }
     for seq in &args.quote {
         let Some(record) = context
@@ -115,7 +115,7 @@ async fn execute<R: RoomApi>(
                     false,
                 )
                 .map_err(io_error)?;
-            return Ok(1);
+            return Ok(2);
         };
         meta.quote.push(record.event_id);
     }
@@ -287,7 +287,7 @@ async fn execute<R: RoomApi>(
                             false,
                         )
                         .map_err(io_error)?;
-                    return Ok(1);
+                    return Ok(2);
                 }
                 let next_id = EventId::new();
                 let yes = accepted == Some(true);
