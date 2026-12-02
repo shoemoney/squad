@@ -65,7 +65,7 @@ Census belongs to Build because it collects and refines independent plans. Trace
 
 **Expert mode:** Ctrl+G toggles guidance and saves the choice to `menu-preferences.json` in the effective data directory. The command palette includes the same toggle. `squad --expert` and `squad --guided` override that saved choice for the current run. Expert startup shows `[p]lan  [b]reak  [c]hat  ·  $ lists every mode`. After three successful contests across sessions, guidance offers expert mode once: `[y] yes`, `[n] not now`, `[d] don't ask again`; any answer (including Esc) prevents future offers. Failed, stopped and cancelled runs do not count. Ctrl+C exits from every menu.
 
-A chain can start with a tournament or a standalone mode such as Forge; either can go straight to a PRD. When a contest finishes, **Now what?** groups choices into **Keep going** and **Finish**. You can **Write the PRD** under `[w]` at any step, including directly after a tournament. Attack or revise as much as useful, then finish the build spec with the existing `$bass_ackwards_prd` mode. After an attack, Patch is selected when findings remain; after a patch, Negative Nancy is selected. After a PRD is saved, its filename is the headline and Keep going offers attacks and **Revise the PRD**.
+A chain can start with a tournament or a standalone mode such as Forge; either can go straight to a PRD. When a contest finishes, **Now what?** groups choices into **Keep going** and **Finish**. You can **Write the PRD** under `[w]` at any step, including directly after a tournament. Attack or revise as much as useful, then finish the build spec with the existing `$bass_ackwards_prd` mode. After an attack, Patch is selected when findings remain; after a patch with no remaining findings, Negative Nancy is selected. After a PRD is saved, its filename is the headline and Keep going offers attacks and **Revise the PRD**.
 
 **Saved so far** lists the work in the current plan chain. The private `plan-chains.json` file inside the session directory preserves the original question, saved files, latest plan, and fixed, surviving or deliberately accepted findings across quit/resume. The confirmation names what goes into the PRD and its price (or free). Follow-ups use this saved context without earlier chat. A patch's explicit finding dispositions are retained; missing dispositions stay unresolved. Starting a plan from the start menu starts a separate chain. Choose leave to return to startup (guided) or the prompt (expert); Ctrl+C exits.
 
@@ -83,7 +83,7 @@ Build a plan
 
 Congratulations! Your champion's result is saved.
 Now what?
-Suggested path: Plan → Attack → Patch → Write the PRD
+Suggested path: Tournament → Blow it up → Patch → Negative Nancy → PRD
 
 Keep going
 > [b] 💣 Blow it up
@@ -96,7 +96,8 @@ Keep going
 
 Finish
   [w] Write the PRD
-  [q] I'm leaving with my winner as is
+  [v] Read the result
+  [q] Back to the room · Ctrl+C exits Squad
 ```
 
 <p><img src="docs/reports/onramp-evidence/80x24-dark-21-guided-start.png" alt="Guided startup at 80 by 24: Build a plan is selected, with Break something, Just chat, Enter, Esc and exit controls visible." width="560"></p>
@@ -105,7 +106,7 @@ Finish
 
 <p><img src="docs/reports/onramp-evidence/80x24-dark-23-guided-tournament-result.png" alt="Now what after a tournament: the champion and saved file, preselected Blow It Up, Negative Nancy and the leave option." width="560"></p>
 
-The same setting controls expanded menus and compact expert result lines, such as `>[b]low it up [n]ancy [p]atch [g]rill [f]orge [r]ematch [a]sk [w]rite PRD [q]uit`. Patch uses the current best plan and unresolved findings, preserving fixed and accepted dispositions in the chain ledger.
+The same setting controls expanded menus and compact expert result lines, such as `>[b]low it up [n]ancy [p]atch [g]rill [f]orge [r]ematch [a]sk [w]rite PRD [v]Read the result [q]Back to the room`. Patch uses the current best plan and unresolved findings, preserving fixed and accepted dispositions in the chain ledger.
 
 
 ## Start free
@@ -118,14 +119,15 @@ squad
 That is the whole path. With no key, `squad` opens a guided setup in three short screens, marked "1 of 3", "2 of 3" and "3 of 3": paste a free-to-create
 [OpenRouter key](https://openrouter.ai/keys) (masked; `o` opens the key page, and over SSH
 Squad prints a link to copy instead), watch Squad check that each model answers, then choose
-your models. Free models are listed first and already ticked when they answered; paid models sit
+your models. Proven or ready models are listed first and ticked up to the default seven-model roster; paid models sit
 below, marked `PAID`, and are never scanned or billed until you approve it. Paid checks show
 an estimate for the models it can price, the count it cannot price, and your daily
-budget. Fetching prices stays cancellable and gives up after three seconds. Paid answers stay unticked after a scan; tick them explicitly
-if you want to pay for their replies. Setup prefers a free debate judge and names its price tier. Press Enter and the
+budget, including the small contest ballot check and one possible repair. Fetching prices stays cancellable and gives up after three seconds. Approved paid scans also preselect ready models; untick any you do not want. Setup prefers a free debate judge and names its price tier. Press Enter and the
 room opens. Free models are rate limited and not always reliable; `Space` ticks a model, `f`
 ticks every free one that answered, `r` retries the check and `Esc` goes back. `squad setup` or
 `/models` reopens the same picker later.
+
+“Proven” means the model passed ballot, attack, ruling and revision checks recorded in the catalog. “Ready” means your recent ballot check passed; shaky models may fumble contests but are fine for chat, and expert mode can select not-ready models.
 
 <p align="center"><img src="docs/reports/onramp-evidence/80x24-dark-01-no-key.png" alt="First screen of guided setup, 1 of 3: a masked field for the OpenRouter key, with Enter to check it, o to open the key page and Esc to quit." width="560"></p>
 
@@ -400,15 +402,15 @@ Check the install any time with `squad --version` and `squad --help`.
 
 When a contest finishes, Squad saves its result and offers the next useful steps:
 **Keep going** contains attacks, **Forge it**, **Rematch**, and, when there is a
-winner, **Ask the champion**. **Patch the holes** appears when unresolved findings
+winner, **Ask the champion**. **Patch the holes** stays listed and becomes available when unresolved findings
 exist. **Negative Nancy** runs repeated attacks around a complete revision.
 **Finish** always offers **[w] Write the PRD** and leave. After a PRD is saved,
 Keep going offers **Revise the PRD** alongside attacks.
 
 The most useful next step is selected: attack after a tournament, patch after findings,
-and PRD after a patch. Use **↑/↓** or **j/k**, a displayed **number or letter**,
+Nancy after a clean patch, then PRD after a clean Nancy result. Use **↑/↓** or **j/k**, a displayed **number or letter**,
 and **Enter**. **Esc** selects the leave option. Failed and cancelled runs offer
-retry, model changes, available partial saving, and leaving. Type **$**, **@**, **/**,
+retry, model changes and leaving. Deterministic failures select a cause-specific repair and mark unchanged Retry unavailable with its reason. Save recovery appears only after saving actually fails. Type **$**, **@**, **/**,
 open the palette, or press **F1** to return to the normal prompt while retaining the result.
 
 The engine loads follow-ups from saved references. Attacks, Nancy, Grill and PRD use
@@ -2044,6 +2046,8 @@ as it evolves; no custom WebSocket transport is provided.
 
 ## 🔌 MCP server
 
+With `--allow-remote`, the listener uses plain HTTP and prints the bearer token to stderr once; use a TLS-terminating proxy for remote use.
+
 > 📱 **On a phone?** Wide commands and tables scroll sideways in this part: swipe → to read the whole line.
 
 Use Squad from Claude Code, Codex, ChatGPT, or the OpenAI API. The built-in MCP server exposes roster discovery, ordinary questions, five direct review tools, and tournament start, confirmation, status, result, cancellation and history tools. Tournaments use the configured room and its existing daily budget.
@@ -2203,7 +2207,9 @@ Columns: `<short-id>  <last opened>  <N messages>  <first prompt…>`. The short
 
 #### `squad models`
 
-Prints the resolved roster from the local cache, in roster order:
+“Proven” means all four contest contracts passed in recorded catalog evidence, not just a startup ping. `squad models` and `squad doctor` show the cached readiness check, which expires after seven days.
+
+Prints the resolved roster from the local cache, in roster order, with a readiness column:
 
 ```text
 claude (member): ~anthropic/claude-opus-latest -> <concrete model>
@@ -2857,6 +2863,8 @@ Logs are written to `<data directory>/logs/squad.jsonl`. The file is created wit
 <p align="center"><img src="docs/media/divider.svg" alt="" width="100%"></p>
 
 ## 🧪 Known limitations (beta)
+
+The first start of v0.8.0 upgrades the database schema from version 23 to 25 in one step, with no downgrade path. A v0.7.0 build cannot open the upgraded database; copy your data directory before upgrading.
 
 Release-candidate validation targets v0.8.0 dated 2026-12-02. Offline checks and captures are recorded in [the RC report](docs/reports/v0.8.0-rc1/report.md). The first three are the ones most likely to surprise you.
 

@@ -407,6 +407,34 @@ impl<A: Clone> Menu<A> {
             .min(u16::MAX as usize) as u16
     }
     pub fn render(&self, area: Rect, buf: &mut Buffer, theme: &Theme, expert: bool) {
+        let mut clean = self.clone();
+        clean
+            .title
+            .iter_mut()
+            .for_each(|s| *s = crate::markdown::sanitize(s));
+        for option in &mut clean.options {
+            option.label = crate::markdown::sanitize(&option.label);
+            option.description = crate::markdown::sanitize(&option.description);
+            option.compact_label = option
+                .compact_label
+                .as_ref()
+                .map(|s| crate::markdown::sanitize(s));
+            option.price = option.price.as_ref().map(|s| crate::markdown::sanitize(s));
+        }
+        clean.hint = crate::markdown::sanitize(&clean.hint);
+        clean.trail = clean.trail.as_ref().map(|s| crate::markdown::sanitize(s));
+        for (_, text) in &mut clean.groups {
+            *text = crate::markdown::sanitize(text);
+        }
+        for text in clean.unavailable.values_mut() {
+            *text = crate::markdown::sanitize(text);
+        }
+        for (_, icon) in &mut clean.icons {
+            *icon = crate::markdown::sanitize(icon);
+        }
+        clean.render_clean(area, buf, theme, expert);
+    }
+    fn render_clean(&self, area: Rect, buf: &mut Buffer, theme: &Theme, expert: bool) {
         Clear.render(area, buf);
         if expert {
             Paragraph::new(self.expert_lines(Some(theme)))

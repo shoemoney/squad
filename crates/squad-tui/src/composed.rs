@@ -131,6 +131,9 @@ fn debate_title(session: &Session, owner: ContestId) -> Option<String> {
         .or_else(|| setup.map(|s| s.topic_text.clone()))
 }
 fn rows(buffer: &Buffer, height: usize) -> Vec<Line<'static>> {
+    let mut clean = buffer.clone();
+    crate::markdown::sanitize_buffer(&mut clean);
+    let buffer = &clean;
     (0..height.min(usize::from(buffer.area.height)))
         .map(|y| {
             let mut spans = Vec::new();

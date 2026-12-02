@@ -68,6 +68,18 @@ async fn transport_failures_keep_their_cause_after_restore() {
             "key",
         ),
         (
+            Some(429),
+            ErrorCode::PROVIDER_ERROR,
+            "Rate limited (429)",
+            "retry-after",
+        ),
+        (
+            None,
+            ErrorCode::RATE_LIMITED,
+            "Rate limited (429)",
+            "retry-after",
+        ),
+        (
             Some(504),
             ErrorCode::PROVIDER_ERROR,
             "The model timed out (504)",

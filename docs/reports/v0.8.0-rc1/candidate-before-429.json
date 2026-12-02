@@ -1,0 +1,12 @@
+{
+  "source_commit": "c24bfa976a4be9f9463460ced805b6330058f1f0",
+  "verified_rust_commit": "b99d6bdd0da3acbd637a87127686e04f0628b18b",
+  "rust_sources_match_verified_gate": true,
+  "version": "squad 0.8.0",
+  "binary": "/data/review-kit/bin/squad-0.8.0-rc1-c24bfa97",
+  "provider": "/data/review-kit/bin/mock_openrouter-0.8.0-rc1-c24bfa97",
+  "binary_sha256": "3a967b2502576d7833bf7f3bc31e57e7fd6002e420d8cf82f5bfff6c38507a46",
+  "provider_sha256": "516a4466b3e638944369d5afc9a2a90223f41d238b080a9a3f0f5da178ac01e2",
+  "build": "cargo build -p squad-cli --bin squad --example mock_openrouter (debug)",
+  "network": "Scenario driver runs app and provider in a private loopback-only namespace"
+}

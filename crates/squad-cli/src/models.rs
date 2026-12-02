@@ -20,7 +20,10 @@ pub fn run(data_dir: &Path, config: Option<&SquadConfig>) -> Result<String, Stri
             ))
         })
         .map_err(|_| "Could not read model cache.".to_owned())?;
-    let mut text = String::new();
+    let checks = config
+        .map(squad_core::ping::cached_readiness)
+        .unwrap_or_default();
+    let mut text = String::from("MODEL READINESS (7-day contest check)\n");
     let mut any_free = false;
     for row in rows {
         let (nick, configured, resolved, role, pricing) =
@@ -30,13 +33,16 @@ pub fn run(data_dir: &Path, config: Option<&SquadConfig>) -> Result<String, Stri
         any_free |= free;
         let _ = writeln!(
             text,
-            "{nick} ({role}): {configured} -> {resolved} free={free}"
+            "{nick} ({role}): {configured} -> {resolved} free={free} readiness={}",
+            checks
+                .get(&resolved)
+                .map_or("not checked", |c| c.status.label())
         );
     }
     if any_free {
         let _ = writeln!(text, "{}", squad_core::ping::FREE_NOTICE);
     }
-    if text.is_empty() {
+    if text == "MODEL READINESS (7-day contest check)\n" {
         text.push_str("No startup snapshot. Open the room to resolve models.\n");
     }
     if let Some(config) = config {

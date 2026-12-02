@@ -889,16 +889,19 @@ async fn expired_attempts_retry_then_record_timeout_without_late_acceptance() {
         // a timeout. Expire only the started attempt, in one statement, so the
         // row cannot change between the check and the backdating.
         f.wait(|| {
-            f.db()
-                .execute(
-                    "UPDATE work SET execution_deadline=?1 WHERE kind='grill.question' AND target='member1' AND status='running' AND attempt=?2 AND provider_may_have_started=1",
-                    rusqlite::params![
-                        (chrono::Utc::now() - chrono::Duration::milliseconds(1)).to_rfc3339(),
-                        attempt
-                    ],
-                )
-                .unwrap()
-                == 1
+            let mut db = f.db();
+            let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate).unwrap();
+            let now = chrono::Utc::now();
+            let changed = tx.execute(
+                "UPDATE work SET execution_deadline=?1 WHERE kind='grill.question' AND target='member1' AND status='running' AND attempt=?2 AND provider_may_have_started=1",
+                rusqlite::params![(now - chrono::Duration::milliseconds(1)).to_rfc3339(), attempt],
+            ).unwrap();
+            if changed == 1 {
+                // Force the generic scanner to win before the owning driver.
+                squad_store::leases::recover(&tx, false, now).unwrap();
+            }
+            tx.commit().unwrap();
+            changed == 1
         })
         .await;
     }

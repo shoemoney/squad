@@ -203,6 +203,16 @@ impl HistoryReader for ScopedReaders {
     }
 }
 impl WorkReader for ScopedReaders {
+    fn patch_validation(&self, id: WorkId) -> ReaderFuture<'_, Option<PatchValidation>> {
+        Box::pin(async move {
+            self.read(move |db, owner| {
+            owned(db, owner, id)?;
+            let raw: Option<String> = db.query_row("SELECT json_extract(scheduling_meta,'$.patchValidation') FROM work WHERE work_id=?", [id.to_string()], |r|r.get(0)).map_err(|_|ReaderError::NotFound)?;
+            raw.map(|raw| serde_json::from_str(&raw).map_err(|_|ReaderError::NotRunnable)).transpose()
+        })
+        })
+    }
+
     fn prompt_values_for_work(
         &self,
         id: WorkId,

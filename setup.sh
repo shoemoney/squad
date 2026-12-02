@@ -202,12 +202,13 @@ else
     printf 'OPENROUTER_API_KEY is required. Add it to %s or the process environment.\n' "$env_file"
 fi
 
+binary="${CARGO_TARGET_DIR:-target}/release/squad"
+[[ $binary == /* ]] || binary="$root/$binary"
 status=0
 if "$no_build"; then
     printf 'Skipping release build and built-binary diagnostics (--no-build).\n'
 else
     rustup run "$toolchain" cargo build --release --locked
-    binary="${CARGO_TARGET_DIR:-target}/release/squad"
     [[ -x $binary ]] || die "Built binary not found: $binary"
     help=$("$binary" --help)
     if [[ $help =~ (^|[[:space:]])doctor([[:space:]]|$) ]]; then
@@ -232,5 +233,5 @@ else
         printf 'Skipping doctor: this binary does not support it yet.\n'
     fi
 fi
-printf 'Next command: ./target/release/squad\n'
+printf 'Next command: %q\n' "$binary"
 exit "$status"

@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import shlex
 import shutil
+import sqlite3
 import signal
 import subprocess as sp
 import sys
@@ -21,6 +22,10 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 SCENARIOS = ('happy', 'large-32k', 'large-64k', 'large-74k', 'auth-401', 'rate-429',
              'timeout-504', 'context-refused', 'save-failed', 'disconnect-resume', 'cancelled-contest')
+
+
+def decision_ready(text):
+    return 'Now what?' in text and 'Saving result' not in text
 
 
 def run(*args, **kw):
@@ -156,7 +161,7 @@ class Capture:
         self.send('Enter',label='submit')
 
     def result(self):
-        self.wait(lambda t: 'Now what?' in t or 'Request cannot start' in t, 120)
+        self.wait(lambda t: decision_ready(t) or 'Request cannot start' in t, 120)
         self.shot('decision',None,time.monotonic())
 
     def tournament(self):
@@ -165,7 +170,7 @@ class Capture:
         deadline = time.monotonic()+120
         while time.monotonic() < deadline:
             text = self.pane()
-            if 'Now what?' in text or 'Request cannot start' in text or 'context' in text.lower() and 'cancel' in text.lower():
+            if decision_ready(text) or 'Request cannot start' in text:
                 self.shot('result',None,time.monotonic())
                 return
             lower = text.lower()
@@ -176,6 +181,23 @@ class Capture:
             time.sleep(.1)
         raise RuntimeError('Tournament did not reach result menu')
 
+    def verify_large_result(self):
+        expected = int(self.args.scenario.removeprefix('large-').removesuffix('k'))*1024
+        databases = list((self.state/'data/sessions').glob('*/squad.db'))
+        assert len(databases)==1, databases
+        with sqlite3.connect(f'file:{databases[0]}?mode=ro', uri=True) as db:
+            entries = [json.loads(row[0])['outcome'] for row in db.execute("SELECT payload FROM events WHERE kind='tournament.entry'")]
+        assert entries and all(row['status']=='completed' and not row['content'].startswith('Did not answer:') for row in entries), 'Large entries were forfeited or missing'
+        plans = [len(row['content'].encode()) for row in entries]
+        saved = list((self.state/'results').glob('*.md'))
+        assert len(saved)==1, saved
+        actual = saved[0].stat().st_size
+        assert actual >= expected, f'Saved result is only {actual} bytes; expected at least {expected}'
+        proof = {'saved_file':saved[0].name,'saved_bytes':actual,'minimum_saved_bytes':expected,
+                 'accepted_entry_bytes':plans,'production_entry_limit_bytes':32768,'forfeits':0}
+        (self.out/'large-result-proof.json').write_text(json.dumps(proof,indent=2)+'\n')
+        self.emit({'type':'large-result-proof', **proof})
+
     def follow(self, key, label):
         self.send(key,label=label)
         deadline = time.monotonic()+120
@@ -184,10 +206,10 @@ class Capture:
             low = text.lower()
             if 'continue to admission' in low or 'confirm plan' in low:
                 self.send('y',label='confirm')
-            elif 'Now what?' in text:
+            elif decision_ready(text):
                 self.shot(label+'-result',None,time.monotonic())
                 return
-            elif 'cannot start' in low or 'context' in low and 'cancel' in low:
+            elif 'cannot start' in low:
                 self.shot(label+'-refusal',None,time.monotonic())
                 raise RuntimeError('Follow-up refused; decision captured')
             time.sleep(.1)
@@ -195,17 +217,18 @@ class Capture:
 
     def scenario(self):
         self.launch()
-        self.wait(lambda t: 'What are you here to do?' in t or 'Now what?' in t or 'fixture' in t.lower())
+        self.wait(lambda t: 'What are you here to do?' in t or decision_ready(t))
         if 'What are you here to do?' in self.pane():
             self.send('c',label='chat-door')
         scenario = self.args.scenario
         if scenario in ('happy','large-32k','large-64k','large-74k','context-refused','save-failed'):
             if scenario == 'save-failed':
-                # Exports are relative to the launch working directory. A file at
-                # the required directory path gives deterministic ENOTDIR, even as root.
+                # Exports use this fixture's working directory; deny writes only
+                # here and restore permissions during cleanup.
                 (self.state/'results').chmod(0o500)
             self.tournament()
             if scenario.startswith('large-'):
+                self.verify_large_result()
                 for key,label in [('b','blow-it-up'),('p','patch-the-holes'),('n','negative-nancy'),('w','write-prd')]:
                     self.follow(key,label)
             elif scenario == 'context-refused' and 'Now what?' in self.pane():
@@ -225,7 +248,7 @@ class Capture:
                 self.provider.mode = 'happy'
                 self.emit({'type':'fault','action':'app killed after dropped provider connection; resume same data'})
                 self.launch(resume=True)
-                self.wait(lambda t: 'Now what?' in t)
+                self.wait(decision_ready)
         self.shot('final',None,time.monotonic())
 
     def close(self):

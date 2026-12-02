@@ -23,6 +23,7 @@ enum Scenario {
     NoAttacks,
     SkipOne,
     JudgeFailure,
+    Fallback,
     SlowAttack,
     SlowChallenge,
     SlowRule,
@@ -79,7 +80,10 @@ impl Respond for Answers {
             return ResponseTemplate::new(500)
                 .set_body_json(json!({"error":{"message":"upstream failed"}}));
         }
-        let output = if matches!(self.scenario, Scenario::JudgeFailure) && stage == "rule" {
+        let output = if (matches!(self.scenario, Scenario::JudgeFailure)
+            || matches!(self.scenario, Scenario::Fallback) && model == "fixture/judge")
+            && stage == "rule"
+        {
             json!({"findings":[{"invented":true}]})
         } else if (matches!(self.scenario, Scenario::Repair) && count == 1
             || matches!(self.scenario, Scenario::InvalidAttacks))
@@ -884,4 +888,80 @@ async fn a_lost_first_ruling_retries_before_selecting_a_fallback() {
         "the original judge gets a retry even when the watchdog settles its first call"
     );
     room.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn participant_fallback_never_rules_on_its_own_findings_and_report_discloses_it() {
+    use squad_protocol::blow_it_up::*;
+    let (f, _, id) = owned_run(Scenario::Fallback).await;
+    let pool = squad_store::blow_it_up::pool(&f.db(), id).unwrap();
+    let raw: String = f
+        .db()
+        .query_row(
+            "SELECT body FROM contest_artifacts WHERE artifact_kind='blow_it_up.report'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    let report: BlowItUpReport = serde_json::from_str(&raw).unwrap();
+    let member = report
+        .participant_judge
+        .as_ref()
+        .expect("participant identity");
+    assert!(!report.unruled);
+    let own = pool
+        .provenance
+        .iter()
+        .filter(|p| &p.attacker == member)
+        .map(|p| p.vector_id.clone())
+        .collect::<Vec<_>>();
+    assert!(!own.is_empty());
+    let bodies = f.fake.captured_bodies().await;
+    let fallback = bodies
+        .iter()
+        .find(|b| b["model"] != "fixture/judge" && input(b).get("tallies").is_some())
+        .unwrap();
+    let material = input(fallback);
+    assert!(
+        material["vectors"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|v| !own.iter().any(|id| v["vectorId"] == id.as_str()))
+    );
+    for id in &own {
+        assert!(
+            report
+                .findings
+                .iter()
+                .any(|row| row.finding.source_vector_ids.contains(id)
+                    && row.finding.rebuttal_status == RebuttalStatus::UnruledKept)
+        );
+    }
+    let rulings = squad_store::blow_it_up::ballots::<BlowItUpRuling>(&f.db(), id, "rule").unwrap();
+    let mut unknown = serde_json::to_value(&rulings[0].1).unwrap();
+    unknown["findings"][0]["sourceVectorIds"] = json!(["server-never-issued-this"]);
+    let embedded = validation::json_object(&format!("My ruling follows: {unknown}")).unwrap();
+    assert!(
+        squad_core::router::blow_it_up::validate_output(
+            &WorkKind::BlowItUpRule,
+            &material,
+            &embedded
+        )
+        .is_err()
+    );
+    unknown = serde_json::to_value(&rulings[0].1).unwrap();
+    unknown["findings"][0]["sourceVectorIds"] = json!([own[0]]);
+    assert!(
+        squad_core::router::blow_it_up::validate_output(
+            &WorkKind::BlowItUpRule,
+            &material,
+            &unknown
+        )
+        .is_err(),
+        "excluded participant findings cannot be reinstated"
+    );
+    let rendered = squad_core::export::blow_it_up::report_text(&report, true);
+    assert!(rendered.contains(&format!("Participant {member} ruled")));
+    assert!(rendered.contains("Unruled, kept"));
 }

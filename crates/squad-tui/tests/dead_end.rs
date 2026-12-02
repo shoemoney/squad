@@ -341,6 +341,7 @@ fn ping_recovery_always_names_a_way_forward_at_both_sizes() {
                     response: None,
                     latency_ms: 15,
                     cached_age_seconds: None,
+                    readiness: None,
                 })
                 .collect();
             let report = squad_core::ping::PingReport {
@@ -468,6 +469,7 @@ fn result(nick: &str, free: bool, ok: bool, detail: &str) -> squad_core::ping::P
         response: None,
         latency_ms: 20,
         cached_age_seconds: None,
+        readiness: None,
     }
 }
 

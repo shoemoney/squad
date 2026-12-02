@@ -23,6 +23,17 @@ grep -q 'Setup file:' "$fixture/output"
 grep -q "KEY='your-key-here'" "$fixture/output"
 grep -q 'Check: squad doctor --env-file' "$fixture/output"
 if grep -q 'squad doctor failed' "$fixture/output"; then exit 1; fi
+# The displayed command must launch the binary that setup just built, including
+# when the caller uses a dedicated Cargo target directory.
+python3 - "$fixture/output" <<'PY_CHECK'
+from pathlib import Path
+import shlex,subprocess,sys
+lines=Path(sys.argv[1]).read_text().splitlines()
+command=shlex.split(next(line.removeprefix('Next command: ') for line in lines if line.startswith('Next command: ')))
+assert len(command)==1,command
+result=subprocess.run([*command,'--version'],capture_output=True,text=True,check=True)
+assert result.stdout.startswith('squad '),result.stdout
+PY_CHECK
 
 # A regular file cannot be a writable data directory, even when run as root.
 printf 'obstructed\n' > "$fixture/blocked"

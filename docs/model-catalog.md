@@ -8,14 +8,48 @@ an existing roster or any budget; configured models still use normal resolution
 and accounting.
 
 Squad fetches `https://raw.githubusercontent.com/shoemoney/squad/main/catalog.json`
-for presentation hints only: a short note, optional display order, recommended
-judge and hide flag, keyed by exact OpenRouter ID. The JSON Schema is
+for a short note, optional display order, recommended judge, hide flag and recorded
+contest proof, keyed by exact OpenRouter ID. The JSON Schema is
 [`catalog.schema.json`](../catalog.schema.json); the current schema version is 1.
 Unknown fields are ignored at runtime. Unsupported versions fall back to the last
 good hints or built-in hints. New eligible models need no repo entry: they appear
 without a note. Hidden models are excluded. Ranked hints come first, followed by
 OpenRouter's order. Equal ranks preserve endpoint order. Judge hints are suggestions,
 not changes to a configured judge.
+
+## Contest readiness and proof
+
+The additive `proof_version: 1` extension keeps `schema_version: 1`: older clients
+ignore proof fields, while new clients accept catalogs without them. A model can carry
+`proven: {"ballot": true, "attack": true, "ruling": true, "revise": true,
+"checked": "2026-12-02"}`. Only four passes plus a valid date earn the proven label.
+An unsupported proof version hides proof without discarding ordinary catalog hints.
+
+Startup checks a tiny two-entry ballot against the real tournament schema. Strict
+JSON with the exact labels, integer scores and one-line critiques is ready; JSON
+extraction or a successful single repair is shaky; unusable output is not ready.
+Explicit Retry scan bypasses cached ping and readiness results; paid scans require
+renewed approval. Results share `model-ping.db`, scoped by endpoint, credential digest, concrete model
+and catalog/probe version, with a timestamp and seven-day expiry. Paid readiness
+requests run only in an approved scan; ordinary startup reuses existing paid results.
+Models and doctor inspect this cache without sending generations.
+
+`squad catalog prove --free` checks the four contracts against the configured provider.
+`squad catalog prove --cheap --max-usd 0.25` includes free models and paid models whose
+input plus output prices total at most $2 per million tokens. Explicit IDs also work:
+`squad catalog prove vendor/model --max-usd 0.05`. Paid requests require a finite,
+nonnegative budget. The command reserves and records each call in the normal local
+accounting store, respects the daily limit, stops on uncertain paid accounting,
+prints a table and emits an RFC 7396 JSON merge patch; it does not modify the catalog.
+Review the patch before applying it to both the root and packaged fallback catalog.
+
+The picker preselects up to the default seven proven or ready models (explicit selection
+can still reach twelve), warns that shaky models may fumble
+contests but are fine for chat, and folds not-ready models behind expert mode. With
+fewer than three ready models it offers ready-only, shaky, paid-key and exit paths;
+when none are ready, the useful available recovery is preselected. Contest admission
+names not-ready members and defaults to swapping them for ready members. If no
+replacement is in the roster, it opens model selection. Chat stays available.
 
 ## Commands and privacy
 
@@ -52,11 +86,9 @@ selected models before use.
 
 ## Integration seam
 
-The startup/picker worker owns the actual screen and roster. This branch leaves
-those files untouched. In the integration pass, print `squad_agents::catalog::UPDATING`
-while awaiting the load, then use `loaded.status.to_string()` as the optional startup
-line. The exported status text and plain CLI output do not depend on theme or screen
-size. This branch introduces no interactive screens, prompts or palette commands.
+Startup and setup load the catalog before constructing the picker. `LoadedCatalog`
+contains filtered free candidates plus all complete proof IDs, including paid ones.
+The picker uses authoritative scan pricing and cached readiness alongside this evidence.
 
 ```rust,ignore
 let mut options = squad_agents::catalog::LoadOptions::new(root_data_dir);
@@ -82,7 +114,7 @@ capabilities. This is a discovery catalog; the existing alias resolver is separa
 It tests the comparison, fetches the public endpoint once, and runs
 `scripts/update-model-catalog.py`. Newly eligible models get an empty note; vanished,
 paid or no-longer-tool-capable entries are removed, including already-hidden
-stale entries. Intentional hides and opinions for currently eligible models are
+stale entries, except that recorded paid proof is retained while its exact ID still exists. Intentional hides and opinions for currently eligible models are
 preserved. The script refuses to publish more than the client's 512-entry limit;
 clients show the validation reason when falling back to a cached or built-in
 catalog. Reviewers can unhide a currently eligible model explicitly. The script never changes prices or picks roster members.

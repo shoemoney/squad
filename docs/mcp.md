@@ -132,16 +132,35 @@ existing threshold policy.
 Results include `status`, ranked `findings`, `placements`, `revised_plan` or
 `champion_answer` in full, `cost` (known ledger charges, calls and unresolved calls),
 `worst_case_usd`, `warnings`, and an absolute `report_path`. Detailed mode-native evidence
-is included in `report` where applicable. Reports save under `.squad/mcp-reports` in the
+is included in `report` where applicable. Reports save under `squad-mcp-reports` in the
 server working directory; pass `report_path` as the next tool's `path`.
 Terminal and refusal results contain a labelled `options` list with a selected first
 option, concrete next calls and an exit action. A refusal sets `isError` with structured
 `code`, `message`, `fix` and `options`. No provider credential is returned.
 
-File inputs are canonicalized and confined, including symlinks. `--allow-path DIR`
-may repeat for explicitly permitted roots. Environment files are refused. Inputs must
-be nonempty UTF-8 regular files no larger than 1 MiB, and normal room context-fit checks
-still apply. `subject` is always text and cannot trigger the core's saved-file shortcut.
+File inputs normally stay under the server's working directory. If the client starts
+Squad in `/`, your home directory, or Squad's data directory, that directory grants no
+implicit file access. Set `squad mcp --allow-path /path/to/project` to authorize a project
+root explicitly; the flag can repeat. You can also supply literal `subject` text.
+
+Both the supplied path and its resolved symlink target must stay inside an authorized
+root. Paths containing `..`, dot-directories (including `.ssh`, `.aws`, `.gnupg`,
+`.config` and `.git`), and credential files are refused. Blocked names include `id_*`,
+`credentials`, `.netrc`, `.npmrc`, `.pypirc`, `.env*`, and files ending in `.pem`, `.key`,
+`.p12`, `.pfx` or `.env`. Squad's own data directory stays blocked even with
+`--allow-path`. Only nonempty regular UTF-8 text files up to 1 MiB are accepted;
+binary content and special files such as pipes are refused. Normal room context limits
+still apply. Before text enters a prompt, Squad removes the configured provider API key
+and its bearer header using the same credential redaction as provider error bodies.
+This does not detect every possible secret: review the material you choose to share.
+`subject` is always text and cannot trigger the core's saved-file shortcut.
+
+Suggested next calls never carry `max_usd`, including retries and successful reviews.
+A paid follow-up needs a newly chosen `max_usd`; its description explains the spend.
+The server checks the complete cost bound across every round and repair attempt before
+starting a call. A ceiling that fits one round can still refuse a longer contest.
+Failed and partial results label their findings accordingly and include the terminal
+reason in the structured result and the saved report.
 
 ### Progress, cancellation and tasks
 
@@ -151,7 +170,14 @@ The lockfile pins **rmcp 3.11.0**. Its installed source includes server `TaskMan
 task immediately for these five tools, polls `tasks/get`, and gets the completed tool
 result in the terminal task payload. Other clients use a blocking tool call.
 Task handles/results live in memory and do not survive server restart; room execution
-and billing remain durable. Keep the server running until completion or cancellation.
+and billing remain durable. Each HTTP session owns its tasks, even when two clients
+share a bearer token. Another session cannot read, update or cancel those handles.
+Each session retains at most 64 tasks, permits at most 16 running tasks, and removes
+finished results after five minutes or sooner when space is needed. Retention is swept
+when tasks are created or accessed; an idle session still has the same count limit.
+The task runtime has a 30-minute lifetime limit. Keep the server running until
+completion or cancellation. The older durable room/run tools share the configured room
+and its history; task isolation does not make those room tools private to a client.
 
 Include `"_meta":{"progressToken":"review-1"}` in `tools/call` parameters.
 Notifications describe round/phase start and finish, member completion, and provider

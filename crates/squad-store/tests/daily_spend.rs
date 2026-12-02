@@ -335,3 +335,44 @@ fn text_prices_bound_reasoning_and_reachable_tiers_but_ignore_other_modalities()
         assert!(a::CatalogPrices::for_model("google/flagship", &bad, &[]).is_err());
     }
 }
+
+#[test]
+fn rolling_rounds_at_forty_percent_of_daily_cap_stop_before_third_call() {
+    use rusqlite::params;
+    let store = Store::open(":memory:").unwrap();
+    let event = support::event(&store);
+    let contest = ContestId::new();
+    let plan = PlanId::new();
+    store.call(move |db| {
+        let tx=db.transaction()?;
+        tx.execute("INSERT INTO catalog VALUES ('test/model',1000000,65536,'{\"prompt\":\"0\",\"completion\":\"0\",\"request\":\"0.4\"}','[]','2026-11-24T00:00:00Z')",[])?;
+        tx.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active,plan_json) VALUES (?,'tournament',1,1,'{}',0,'{\"base\":{\"settings\":{\"rollingReservation\":true}}}')",[contest.to_string()])?;
+        let pool=format!("plan:{plan}");
+        a::reserve(&tx,&pool,None,"2026-11-24",400_000,1_000_000)?;
+        tx.execute("UPDATE reservations SET plan_id=?,contest_id=? WHERE reservation_id=?",params![plan.to_string(),contest.to_string(),pool])?;
+        for round in 1..=3 {
+            let mut g=grant();
+            g.work.trigger_event_id=event.base.id;
+            squad_store::work::insert(&tx,&g.work,&g.binding,None)?;
+            g.work.contest_id=Some(contest);
+            g.work.round=Some(round);
+            g.work.replay=Some(0);
+            tx.execute("UPDATE work SET attempt=1,contest_id=?3,round=?4,replay=0,scheduling_meta=json_set(scheduling_meta,'$.planId',?1,'$.attemptReservationMicros',400000) WHERE work_id=?2",params![plan.to_string(),g.work.work_id.to_string(),contest.to_string(),round])?;
+            let before=a::daily(&tx,"2026-11-24")?;
+            let started=a::start_priced(&tx,&g,chrono::Utc::now(),"2026-11-24",Some(20),1_000_000);
+            if round==3 {
+                assert!(matches!(started,Err(squad_store::StoreError::DomainOwned(ErrorCode::DAILY_MAX_REACHED,_))));
+                assert_eq!(a::daily(&tx,"2026-11-24")?,before);
+                assert_eq!(tx.query_row("SELECT COUNT(*) FROM attempts",[],|r|r.get::<_,i64>(0))?,2);
+            } else {
+                started?;
+                let mut billed=usage(&g,"2026-11-24",Some(0.4),UsageOutcome::Completed);
+                billed.contest_id=Some(contest);
+                a::reconcile(&tx,&billed)?;
+                assert_eq!(a::daily(&tx,"2026-11-24")?.spent_micros,400_000*i64::from(round));
+            }
+        }
+        tx.commit()?;
+        Ok(())
+    }).unwrap();
+}
