@@ -22,3 +22,18 @@ Each key moment also has a 420 px derivative beside its contact sheet. At that w
 ## Product limitations
 
 See [product-bugs.md](product-bugs.md) for retained issues and frame links. The fixture/free header shows names rather than a session UUID; the paid-header case is not exercised. No cuts conceal product behavior. The theme picker replaces the conversation while open; populated contest content is visible before and after it, not behind it.
+
+## Remaining issues by clip
+
+| Clip | Still visible / not exercised |
+|---|---|
+| hero | Ellipsized result-menu descriptions. Free header shows names. |
+| guided-start | No UUID header on the free route. Guided @peers rejection reproduced separately in product-bugs.md. |
+| chain | Menu ellipses; serialized finding ledger in the PRD, visible while scrolling; raw report path during Nancy. |
+| themes | Picker replaces the populated conversation; no half-repaint observed in the inspected named strips. |
+| expert | Action strip wraps; restored menu descriptions truncate. |
+| first-run | Picker/consent footer wrapping; brief launch-prompt flash; separate proven-first ordering not visible. |
+| failure | Picker/consent footer wrapping after repair. |
+| mcp | Actual report uses an internal UUID path; client copies it to a readable alias before reading it. |
+
+Paid-header UUID behavior is not exercised. All 23 reviewer findings and their disposition are mapped in [reviewer-response.md](reviewer-response.md).

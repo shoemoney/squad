@@ -14,3 +14,5 @@ Leave README.md to the restyling branch. Paths below are relative to the reposit
 | `docs/media/v0.8.0/mcp.gif` | New MCP section; no older dedicated MCP clip |
 
 Only swap clips that have a completed evidence directory and caption. Other existing mode GIFs remain historical and need their existing version labels.
+
+Use the completed [round-two evidence](../../reports/recordings-evidence/round-2/index.md) and current captions for all eight replacements. Round-one evidence remains historical.

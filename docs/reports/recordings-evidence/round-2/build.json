@@ -5,10 +5,10 @@
   "recorded": "2026-12-02",
   "command": "CARGO_TARGET_DIR=/data/cache/targets/recordings CARGO_BUILD_JOBS=8 cargo build --release -p squad-cli --bin squad --example mock_openrouter",
   "application_builds": 1,
-  "fixture_build_note": "Initial fixture macro syntax error corrected; example rebuilt separately. Application binary built once.",
+  "fixture_build_note": "Application release binary built once. The separate mock example was rebuilt while refining ballot ordering, attack contracts, patch dispositions and PRD coverage; every published clip uses the substantive recording-showcase scenario. The final example hash reflects the PRD refinement used by chain.",
   "binaries": {
     "squad": "d8b75020133c42693adc6bfb9175d9c5430618a40b66841ba96007a4c0a2296b",
-    "examples/mock_openrouter": "644188e5ac8ce00d0db898e359bce016aa256888c8beb6483b9bd1675b3d7d79"
+    "examples/mock_openrouter": "b4e668b8abcf8bc95359a34b0e5658dd3fda413dae8eb7f87de2ee8ee77603db"
   },
   "font": "DejaVu Sans Mono 26",
   "source_terminal": [
@@ -17,5 +17,7 @@
   ],
   "caption_height": 52,
   "network": "loopback fixture only; no real credentials loaded",
-  "cargo_clean_completed": false
+  "cargo_clean_completed": true,
+  "fixture_source_sha256": "7cb3554ee43b876525450fbaa2e2a5e728240f0cfaf59dc496e623c4fae081a3",
+  "target_directory_removed": true
 }
