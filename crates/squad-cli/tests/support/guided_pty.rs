@@ -329,7 +329,7 @@ async fn guided_and_expert_pty_short_prd_path_survives_quit_and_resume() {
         resumed.send(b"q");
         resumed.wait_for("leave returned", |s| {
             if expert {
-                !s.contains("[w]rite PRD")
+                !s.contains("[w]")
             } else {
                 s.contains("What are you here to do?")
                     || (s.contains("[p]lan") && s.contains("[b]reak") && s.contains("[c]hat"))

@@ -127,18 +127,23 @@ fn row(
         label: label.into(),
         compact_label: Some(
             match action {
+                _ if label == "Retry" => "Retry",
                 Action::Read => "Read the result",
                 Action::BlowUp => "low it up",
                 Action::Nancy => "ancy",
                 Action::Patch => "atch",
                 Action::Grill => "rill",
                 Action::Forge => "orge",
-                Action::Prd => "rite PRD",
+                Action::Prd => {
+                    if label.starts_with("Revise") {
+                        "Revise PRD"
+                    } else {
+                        "rite PRD"
+                    }
+                }
                 Action::Rematch => {
                     if label == "Blow it up again" {
                         "Blow it up again"
-                    } else if label == "Retry" {
-                        "Retry"
                     } else {
                         "ematch"
                     }
@@ -1079,7 +1084,13 @@ impl App {
         let finish = if is_prd { exit } else { finish };
         let selected = options
             .iter()
-            .position(|o| o.action == recommended)
+            .position(|o| {
+                if !good && recommended == retry {
+                    o.key == 'r'
+                } else {
+                    o.action == recommended
+                }
+            })
             .unwrap_or(0);
         let mut menu = Menu::new(title, options, exit);
         menu.groups = vec![(0, "Keep going".into()), (finish, "Finish".into())];

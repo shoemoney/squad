@@ -1322,3 +1322,20 @@ fn read_result_is_local_scrollable_and_returns_without_losing_choices() {
         "the palette's next decision must replace the reader"
     );
 }
+
+#[test]
+fn failed_reply_and_revision_preselect_and_name_retry_in_both_forms() {
+    for action in [Action::Ask, Action::Patch] {
+        let mut app = app();
+        let mut result = plan(ContestKind::Tournament, LifecycleStatus::Failed);
+        result.action = Some(action);
+        result.findings = Some("A remaining finding".into());
+        saved_followups::attach(&mut app, &mut result);
+        app.now_what.result = Some(result);
+        app.rebuild_now_what();
+        let menu = app.now_what.menu.as_ref().unwrap();
+        assert_eq!(menu.options[menu.selected].key, 'r');
+        assert_eq!(menu.options[menu.selected].label, "Retry");
+        assert!(menu.compact().contains(">[r]Retry"));
+    }
+}

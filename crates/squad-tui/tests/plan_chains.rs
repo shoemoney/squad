@@ -379,6 +379,8 @@ fn saved_prd_with_open_findings_recommends_patch_and_groups_revision_under_keep_
     a.rebuild_now_what();
     let m = a.now_what.menu.as_ref().unwrap();
     assert_eq!(m.options[m.selected].action, Action::Patch);
+    assert!(m.compact().contains("[w]Revise PRD"));
+    assert!(!m.compact().contains("[w]rite PRD"));
     let revise = m
         .options
         .iter()

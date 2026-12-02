@@ -73,7 +73,10 @@ impl App {
             {
                 options.push(choice(
                     'x',
-                    format!("Run without {member}"),
+                    format!(
+                        "Run without {}",
+                        crate::now_what::display_member(member.as_str())
+                    ),
                     Action::WithoutSmallest,
                 ));
             }
