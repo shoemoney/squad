@@ -14,6 +14,8 @@ Squad started as a room where models debate. In 0.8.0 it helps you finish a plan
 
 ### Added and changed
 
+- Ask once for a shorter complete tournament plan when an answer exceeds the encoded-byte allowance; record exhausted oversized answers as rejected entries instead of completed placeholder plans.
+
 - Keep result-menu rows to keys, labels and prices, with wrapped selected details; keep picker Help and Quit on one footer row. Theme previews, restore and keep clear the terminal diff buffer and recolour retained report rows in one draw.
 
 - Use human room titles, collapse saved follow-up material into readable evidence cards, and fit expert action strips on one row from 80 columns with `?` for the full list.

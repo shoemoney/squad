@@ -1225,10 +1225,10 @@ pub(crate) fn bound_entry(
         || super::bounds::json_text(&judge_blind) > limit
         || super::bounds::json_text(&blind) > limit
     {
-        *content = format!(
-            "Did not answer: {} exceeded the tournament plan length allowance (up to {limit} encoded bytes). Choose shorter plans for another run.",
-            entry.entrant
-        );
+        entry.outcome = DebateTurnOutcome::Forfeit {
+            reason_code: ForfeitReason::Error,
+            text: Text::new(format!("Rejected: {} exceeded the tournament plan length allowance (up to {limit} encoded bytes) after the shorter-plan request.", entry.entrant)).map_err(|_| StoreError::Unavailable)?,
+        };
     }
     Ok(())
 }
@@ -1376,21 +1376,22 @@ mod bound_tests {
                 },
             };
             bound_entry(&db, &work, &mut entry).unwrap();
-            let DebateTurnOutcome::Completed {
-                content,
-                usage: retained_usage,
-                ..
-            } = entry.outcome
-            else {
-                panic!()
-            };
-            assert_eq!(retained_usage, Some(usage.clone()));
-            if replaced {
-                assert!(content.starts_with("Did not answer:"));
-            } else {
-                assert_eq!(content, text);
+            match entry.outcome {
+                DebateTurnOutcome::Forfeit { text, .. } => {
+                    assert!(replaced);
+                    assert!(text.as_str().starts_with("Rejected:"));
+                }
+                DebateTurnOutcome::Completed {
+                    content,
+                    usage: retained_usage,
+                    ..
+                } => {
+                    assert!(!replaced);
+                    assert_eq!(retained_usage, Some(usage.clone()));
+                    assert_eq!(content, text);
+                    assert!(super::super::bounds::json_text(&content) <= 1024);
+                }
             }
-            assert!(super::super::bounds::json_text(&content) <= 1024);
         }
     }
 }
