@@ -580,3 +580,19 @@ async fn a_rounds_reference_projection_excludes_its_concurrent_replies() {
     );
     room.shutdown().await.unwrap();
 }
+
+#[tokio::test]
+async fn compact_report_names_findings_instead_of_internal_reason_ids() {
+    let (_fixture, room, report) = run(1, Scenario::Happy).await;
+    let compact = squad_core::export::negative_nancy::report_text(&report, false);
+    let full = squad_core::export::negative_nancy::report_text(&report, true);
+    for reason in &report.reasons {
+        assert!(compact.contains(reason.title.as_str()));
+        assert!(!compact.contains(reason.reason_id.as_str()));
+        assert!(full.contains(reason.reason_id.as_str()));
+    }
+    for disposition in &report.revision.dispositions {
+        assert!(compact.contains(disposition.why.as_str()));
+    }
+    room.shutdown().await.unwrap();
+}

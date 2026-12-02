@@ -1,0 +1,24 @@
+impact-for-effort-1.md · in this session's folder
+  • Members: member0, member1, member2, perplexity
+  • Cost: $0.0005
+  • Date: 2026-12-02
+  • Session: not recorded
+  Appendix: evidence and provenance
+  <details>
+  <summary>Evidence and provenance</summary>
+
+  • Contest ID: 01a2380b-2cb4-7109-8739-0875e4239b55
+  • Complete transcript and evidence: in the original room, run /export rank
+  01a2380b-2cb4-7109-8739-0875e4239b55.
+  9 pairwise judgments are listed in the full export, with the win matrix and
+  fitted strengths.
+  RANK
+  Criterion: impact for effort
+  Result: Ranking complete.
+  Design: Q = 3, v = 3, 9 planned judgments.
+  • @member0: 2 judgments
+  • @member1: 3 judgments
+  • @member2: 2 judgments
+  • @perplexity: 2 judgments
+  ORDER
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

@@ -1,0 +1,24 @@
+keep-jobs-in-a-bound-partial-1.md · in this session's folder
+  Negative nancy: Keep jobs in a bounded queue. Authenticate requests. Retry
+  failed jobs and retain a daily backup.
+  │ PARTIAL — stopped before completion. This is what the contest had produced
+  ; it is not a final result.
+  Result
+  This negative nancy stopped before it produced a final result. Everything it
+  had produced by then is listed below; nothing here is a verdict.
+  What exists so far
+  Reasons this will fail
+  Partial evidence; the contest has no completed report.
+  Status: failed · The author could not finish the rewrite. /save keeps
+  partial evidence; start Nancy again to retry; /quit leaves.
+  Target snapshot
+  Keep jobs in a bounded queue. Authenticate requests. Retry failed jobs and
+  retain a daily backup.
+  Scope:
+  negative_nancy.attack · member0
+  • Off task: Did not supply only failure reasons after reminder: {"offTask":"
+  Malformed member response","reasons":[]}
+  • Reasons:
+  negative_nancy.attack · perplexity
+  • Off task: —
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

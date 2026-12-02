@@ -1,0 +1,27 @@
+use squad_core::export::result::{self, ResultMeta};
+use squad_protocol::ContestKind;
+
+#[test]
+fn rank_document_names_items_and_retains_comparison_audit_in_appendix() {
+    let source = "# RANK\n\nCriterion: impact\n\nResult: ranked\n\n## ORDER\n\n1. I1 — Fix data loss (score 1.0; 3–0)\n   clear gap (90% implied win chance)\n2. I2 — Search (score 0.0; 0–3)\n\n### Why the top items\n\n- I1: Prevents lost work\n- I2: Saves time\n\nCaveats: No usability test\n\n## CYCLES\n\nC1: I1 → I2\n\n## Win matrix and fitted strengths\n\nI1: 0, 3\n\n## All judgments\n\n- @a P1: A=I1 B=I2; winner=A; More impact\n";
+    let saved = result::render(
+        source,
+        ContestKind::Rank,
+        &ResultMeta {
+            label: "Rank".into(),
+            scope: "rank".into(),
+            topic: "Impact".into(),
+            ..Default::default()
+        },
+    );
+    let (main, appendix) = saved.split_once(result::APPENDIX_HEADING).unwrap();
+    assert!(main.contains("2 items ranked; the top item is Fix data loss."));
+    assert!(main.contains("1. Fix data loss (score 1.0; 3–0)"));
+    assert!(main.contains("- Fix data loss: Prevents lost work"));
+    assert!(main.contains("No usability test"));
+    for id in ["I1", "I2", "P1", "C1"] {
+        assert!(!main.contains(id));
+        assert!(appendix.contains(id));
+    }
+    assert!(appendix.contains("winner=A; More impact"));
+}

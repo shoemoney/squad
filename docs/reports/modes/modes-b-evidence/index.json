@@ -1,0 +1,1944 @@
+{
+  "journeys": [
+    {
+      "name": "blow_it_up-followup-120x36-cancel",
+      "mode": "blow_it_up",
+      "fault": "cancel",
+      "size": "120x36",
+      "followup": true,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 38,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/blow_it_up-followup-120x36-cancel",
+      "default": [
+        "Rematch"
+      ],
+      "faulted_calls": 4,
+      "documents": [
+        "squad-export.md",
+        "keep-jobs-in-a-bound-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/blow_it_up-followup-120x36-cancel"
+    },
+    {
+      "name": "blow_it_up-followup-120x36-format",
+      "mode": "blow_it_up",
+      "fault": "format",
+      "size": "120x36",
+      "followup": true,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 49,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/blow_it_up-followup-120x36-format",
+      "default": [
+        "Patch"
+      ],
+      "faulted_calls": 4,
+      "documents": [
+        "squad-export.md",
+        "original-question-k-1.md",
+        "keep-jobs-in-a-bound-1-blown-up.md",
+        "keep-jobs-in-a-bound-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/blow_it_up-followup-120x36-format"
+    },
+    {
+      "name": "blow_it_up-followup-120x36-none",
+      "mode": "blow_it_up",
+      "fault": "none",
+      "size": "120x36",
+      "followup": true,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 51,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/blow_it_up-followup-120x36-none",
+      "default": [
+        "Patch"
+      ],
+      "faulted_calls": 0,
+      "documents": [
+        "squad-export.md",
+        "original-question-k-1.md",
+        "keep-jobs-in-a-bound-1-blown-up.md",
+        "keep-jobs-in-a-bound-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/blow_it_up-followup-120x36-none"
+    },
+    {
+      "name": "blow_it_up-followup-120x36-rate",
+      "mode": "blow_it_up",
+      "fault": "rate",
+      "size": "120x36",
+      "followup": true,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 66,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/blow_it_up-followup-120x36-rate",
+      "default": [
+        "Patch"
+      ],
+      "faulted_calls": 16,
+      "documents": [
+        "squad-export.md",
+        "original-question-k-1.md",
+        "keep-jobs-in-a-bound-1-blown-up.md",
+        "keep-jobs-in-a-bound-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/blow_it_up-followup-120x36-rate"
+    },
+    {
+      "name": "blow_it_up-followup-80x24-cancel",
+      "mode": "blow_it_up",
+      "fault": "cancel",
+      "size": "80x24",
+      "followup": true,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 38,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/blow_it_up-followup-80x24-cancel",
+      "default": [
+        "Rematch"
+      ],
+      "faulted_calls": 4,
+      "documents": [
+        "squad-export.md",
+        "keep-jobs-in-a-bound-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/blow_it_up-followup-80x24-cancel"
+    },
+    {
+      "name": "blow_it_up-followup-80x24-format",
+      "mode": "blow_it_up",
+      "fault": "format",
+      "size": "80x24",
+      "followup": true,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 53,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/blow_it_up-followup-80x24-format",
+      "default": [
+        "Patch"
+      ],
+      "faulted_calls": 4,
+      "documents": [
+        "squad-export.md",
+        "original-question-k-1.md",
+        "keep-jobs-in-a-bound-1-blown-up.md",
+        "keep-jobs-in-a-bound-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/blow_it_up-followup-80x24-format"
+    },
+    {
+      "name": "blow_it_up-followup-80x24-none",
+      "mode": "blow_it_up",
+      "fault": "none",
+      "size": "80x24",
+      "followup": true,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 53,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/blow_it_up-followup-80x24-none",
+      "default": [
+        "Patch"
+      ],
+      "faulted_calls": 0,
+      "documents": [
+        "squad-export.md",
+        "original-question-k-1.md",
+        "keep-jobs-in-a-bound-1-blown-up.md",
+        "keep-jobs-in-a-bound-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/blow_it_up-followup-80x24-none"
+    },
+    {
+      "name": "blow_it_up-followup-80x24-rate",
+      "mode": "blow_it_up",
+      "fault": "rate",
+      "size": "80x24",
+      "followup": true,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 66,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/blow_it_up-followup-80x24-rate",
+      "default": [
+        "Patch"
+      ],
+      "faulted_calls": 16,
+      "documents": [
+        "squad-export.md",
+        "original-question-k-1.md",
+        "keep-jobs-in-a-bound-1-blown-up.md",
+        "keep-jobs-in-a-bound-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/blow_it_up-followup-80x24-rate"
+    },
+    {
+      "name": "blow_it_up-standalone-120x36-cancel",
+      "mode": "blow_it_up",
+      "fault": "cancel",
+      "size": "120x36",
+      "followup": false,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 27,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/blow_it_up-standalone-120x36-cancel",
+      "default": [
+        "Rematch"
+      ],
+      "faulted_calls": 4,
+      "documents": [
+        "squad-export.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/blow_it_up-standalone-120x36-cancel"
+    },
+    {
+      "name": "blow_it_up-standalone-120x36-format",
+      "mode": "blow_it_up",
+      "fault": "format",
+      "size": "120x36",
+      "followup": false,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 40,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/blow_it_up-standalone-120x36-format",
+      "default": [
+        "Patch"
+      ],
+      "faulted_calls": 4,
+      "documents": [
+        "squad-export.md",
+        "keep-jobs-in-a-bo-2.md",
+        "keep-jobs-in-a-bo-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/blow_it_up-standalone-120x36-format"
+    },
+    {
+      "name": "blow_it_up-standalone-120x36-none",
+      "mode": "blow_it_up",
+      "fault": "none",
+      "size": "120x36",
+      "followup": false,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 40,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/blow_it_up-standalone-120x36-none",
+      "default": [
+        "Patch"
+      ],
+      "faulted_calls": 0,
+      "documents": [
+        "squad-export.md",
+        "keep-jobs-in-a-bo-2.md",
+        "keep-jobs-in-a-bo-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/blow_it_up-standalone-120x36-none"
+    },
+    {
+      "name": "blow_it_up-standalone-120x36-rate",
+      "mode": "blow_it_up",
+      "fault": "rate",
+      "size": "120x36",
+      "followup": false,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 56,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/blow_it_up-standalone-120x36-rate",
+      "default": [
+        "Patch"
+      ],
+      "faulted_calls": 16,
+      "documents": [
+        "squad-export.md",
+        "keep-jobs-in-a-bo-2.md",
+        "keep-jobs-in-a-bo-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/blow_it_up-standalone-120x36-rate"
+    },
+    {
+      "name": "blow_it_up-standalone-80x24-cancel",
+      "mode": "blow_it_up",
+      "fault": "cancel",
+      "size": "80x24",
+      "followup": false,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 27,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/blow_it_up-standalone-80x24-cancel",
+      "default": [
+        "Rematch"
+      ],
+      "faulted_calls": 4,
+      "documents": [
+        "squad-export.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/blow_it_up-standalone-80x24-cancel"
+    },
+    {
+      "name": "blow_it_up-standalone-80x24-format",
+      "mode": "blow_it_up",
+      "fault": "format",
+      "size": "80x24",
+      "followup": false,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 39,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/blow_it_up-standalone-80x24-format",
+      "default": [
+        "Patch"
+      ],
+      "faulted_calls": 4,
+      "documents": [
+        "squad-export.md",
+        "keep-jobs-in-a-bo-2.md",
+        "keep-jobs-in-a-bo-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/blow_it_up-standalone-80x24-format"
+    },
+    {
+      "name": "blow_it_up-standalone-80x24-none",
+      "mode": "blow_it_up",
+      "fault": "none",
+      "size": "80x24",
+      "followup": false,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 41,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/blow_it_up-standalone-80x24-none",
+      "default": [
+        "Patch"
+      ],
+      "faulted_calls": 0,
+      "documents": [
+        "squad-export.md",
+        "keep-jobs-in-a-bo-2.md",
+        "keep-jobs-in-a-bo-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/blow_it_up-standalone-80x24-none"
+    },
+    {
+      "name": "blow_it_up-standalone-80x24-rate",
+      "mode": "blow_it_up",
+      "fault": "rate",
+      "size": "80x24",
+      "followup": false,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 56,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/blow_it_up-standalone-80x24-rate",
+      "default": [
+        "Patch"
+      ],
+      "faulted_calls": 16,
+      "documents": [
+        "squad-export.md",
+        "keep-jobs-in-a-bo-2.md",
+        "keep-jobs-in-a-bo-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/blow_it_up-standalone-80x24-rate"
+    },
+    {
+      "name": "census-standalone-120x36-cancel",
+      "mode": "census",
+      "fault": "cancel",
+      "size": "120x36",
+      "followup": false,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 32,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/census-standalone-120x36-cancel",
+      "default": [
+        "Leave"
+      ],
+      "faulted_calls": 4,
+      "documents": [
+        "squad-export.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/census-standalone-120x36-cancel"
+    },
+    {
+      "name": "census-standalone-120x36-format",
+      "mode": "census",
+      "fault": "format",
+      "size": "120x36",
+      "followup": false,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 62,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/census-standalone-120x36-format",
+      "default": [
+        "Read"
+      ],
+      "faulted_calls": 8,
+      "documents": [
+        "squad-export.md",
+        "keep-jobs-in-a-bound-2.md",
+        "keep-jobs-in-a-bound-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/census-standalone-120x36-format"
+    },
+    {
+      "name": "census-standalone-120x36-none",
+      "mode": "census",
+      "fault": "none",
+      "size": "120x36",
+      "followup": false,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 61,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/census-standalone-120x36-none",
+      "default": [
+        "Read"
+      ],
+      "faulted_calls": 0,
+      "documents": [
+        "squad-export.md",
+        "keep-jobs-in-a-bound-2.md",
+        "keep-jobs-in-a-bound-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/census-standalone-120x36-none"
+    },
+    {
+      "name": "census-standalone-120x36-rate",
+      "mode": "census",
+      "fault": "rate",
+      "size": "120x36",
+      "followup": false,
+      "exit": 0,
+      "recheck": true,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 96,
+      "complete": true,
+      "run": "/tmp/modes-b-rechecks/census-standalone-120x36-rate",
+      "default": [
+        "Read"
+      ],
+      "faulted_calls": 32,
+      "documents": [
+        "squad-export.md",
+        "keep-jobs-in-a-bound-2.md",
+        "keep-jobs-in-a-bound-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/census-standalone-120x36-rate"
+    },
+    {
+      "name": "census-standalone-80x24-cancel",
+      "mode": "census",
+      "fault": "cancel",
+      "size": "80x24",
+      "followup": false,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 33,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/census-standalone-80x24-cancel",
+      "default": [
+        "Leave"
+      ],
+      "faulted_calls": 4,
+      "documents": [
+        "squad-export.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/census-standalone-80x24-cancel"
+    },
+    {
+      "name": "census-standalone-80x24-format",
+      "mode": "census",
+      "fault": "format",
+      "size": "80x24",
+      "followup": false,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 65,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/census-standalone-80x24-format",
+      "default": [
+        "Read"
+      ],
+      "faulted_calls": 8,
+      "documents": [
+        "squad-export.md",
+        "keep-jobs-in-a-bound-2.md",
+        "keep-jobs-in-a-bound-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/census-standalone-80x24-format"
+    },
+    {
+      "name": "census-standalone-80x24-none",
+      "mode": "census",
+      "fault": "none",
+      "size": "80x24",
+      "followup": false,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 66,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/census-standalone-80x24-none",
+      "default": [
+        "Read"
+      ],
+      "faulted_calls": 0,
+      "documents": [
+        "squad-export.md",
+        "keep-jobs-in-a-bound-2.md",
+        "keep-jobs-in-a-bound-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/census-standalone-80x24-none"
+    },
+    {
+      "name": "census-standalone-80x24-rate",
+      "mode": "census",
+      "fault": "rate",
+      "size": "80x24",
+      "followup": false,
+      "exit": 0,
+      "recheck": true,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 99,
+      "complete": true,
+      "run": "/tmp/modes-b-rechecks/census-standalone-80x24-rate",
+      "default": [
+        "Read"
+      ],
+      "faulted_calls": 32,
+      "documents": [
+        "squad-export.md",
+        "keep-jobs-in-a-bound-2.md",
+        "keep-jobs-in-a-bound-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/census-standalone-80x24-rate"
+    },
+    {
+      "name": "grill-followup-120x36-cancel",
+      "mode": "grill",
+      "fault": "cancel",
+      "size": "120x36",
+      "followup": true,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 35,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/grill-followup-120x36-cancel",
+      "default": [
+        "Rematch"
+      ],
+      "faulted_calls": 1,
+      "documents": [
+        "squad-export.md",
+        "keep-jobs-in-a-bound-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/grill-followup-120x36-cancel"
+    },
+    {
+      "name": "grill-followup-120x36-format",
+      "mode": "grill",
+      "fault": "format",
+      "size": "120x36",
+      "followup": true,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 53,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/grill-followup-120x36-format",
+      "default": [
+        "BlowUp"
+      ],
+      "faulted_calls": 4,
+      "documents": [
+        "squad-export.md",
+        "cross-examine-the-cu-1.md",
+        "keep-jobs-in-a-bound-1-grilled.md",
+        "keep-jobs-in-a-bound-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/grill-followup-120x36-format"
+    },
+    {
+      "name": "grill-followup-120x36-none",
+      "mode": "grill",
+      "fault": "none",
+      "size": "120x36",
+      "followup": true,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 56,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/grill-followup-120x36-none",
+      "default": [
+        "BlowUp"
+      ],
+      "faulted_calls": 0,
+      "documents": [
+        "squad-export.md",
+        "cross-examine-the-cu-1.md",
+        "keep-jobs-in-a-bound-1-grilled.md",
+        "keep-jobs-in-a-bound-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/grill-followup-120x36-none"
+    },
+    {
+      "name": "grill-followup-120x36-rate",
+      "mode": "grill",
+      "fault": "rate",
+      "size": "120x36",
+      "followup": true,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 71,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/grill-followup-120x36-rate",
+      "default": [
+        "BlowUp"
+      ],
+      "faulted_calls": 16,
+      "documents": [
+        "squad-export.md",
+        "cross-examine-the-cu-1.md",
+        "keep-jobs-in-a-bound-1-grilled.md",
+        "keep-jobs-in-a-bound-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/grill-followup-120x36-rate"
+    },
+    {
+      "name": "grill-followup-80x24-cancel",
+      "mode": "grill",
+      "fault": "cancel",
+      "size": "80x24",
+      "followup": true,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 39,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/grill-followup-80x24-cancel",
+      "default": [
+        "Rematch"
+      ],
+      "faulted_calls": 1,
+      "documents": [
+        "squad-export.md",
+        "keep-jobs-in-a-bound-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/grill-followup-80x24-cancel"
+    },
+    {
+      "name": "grill-followup-80x24-format",
+      "mode": "grill",
+      "fault": "format",
+      "size": "80x24",
+      "followup": true,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 60,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/grill-followup-80x24-format",
+      "default": [
+        "BlowUp"
+      ],
+      "faulted_calls": 4,
+      "documents": [
+        "squad-export.md",
+        "cross-examine-the-cu-1.md",
+        "keep-jobs-in-a-bound-1-grilled.md",
+        "keep-jobs-in-a-bound-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/grill-followup-80x24-format"
+    },
+    {
+      "name": "grill-followup-80x24-none",
+      "mode": "grill",
+      "fault": "none",
+      "size": "80x24",
+      "followup": true,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 62,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/grill-followup-80x24-none",
+      "default": [
+        "BlowUp"
+      ],
+      "faulted_calls": 0,
+      "documents": [
+        "squad-export.md",
+        "cross-examine-the-cu-1.md",
+        "keep-jobs-in-a-bound-1-grilled.md",
+        "keep-jobs-in-a-bound-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/grill-followup-80x24-none"
+    },
+    {
+      "name": "grill-followup-80x24-rate",
+      "mode": "grill",
+      "fault": "rate",
+      "size": "80x24",
+      "followup": true,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 56,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/grill-followup-80x24-rate",
+      "default": [
+        "Rematch"
+      ],
+      "faulted_calls": 8,
+      "documents": [
+        "squad-export.md",
+        "cross-examine-the-cu-partial-1.md",
+        "keep-jobs-in-a-bound-1-partial-grilled.md",
+        "keep-jobs-in-a-bound-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/grill-followup-80x24-rate"
+    },
+    {
+      "name": "grill-standalone-120x36-cancel",
+      "mode": "grill",
+      "fault": "cancel",
+      "size": "120x36",
+      "followup": false,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 30,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/grill-standalone-120x36-cancel",
+      "default": [
+        "Rematch"
+      ],
+      "faulted_calls": 4,
+      "documents": [
+        "squad-export.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/grill-standalone-120x36-cancel"
+    },
+    {
+      "name": "grill-standalone-120x36-format",
+      "mode": "grill",
+      "fault": "format",
+      "size": "120x36",
+      "followup": false,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 46,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/grill-standalone-120x36-format",
+      "default": [
+        "Rematch"
+      ],
+      "faulted_calls": 3,
+      "documents": [
+        "squad-export.md",
+        "keep-jobs-in-a-bound-partial-2.md",
+        "keep-jobs-in-a-bound-partial-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/grill-standalone-120x36-format"
+    },
+    {
+      "name": "grill-standalone-120x36-none",
+      "mode": "grill",
+      "fault": "none",
+      "size": "120x36",
+      "followup": false,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 51,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/grill-standalone-120x36-none",
+      "default": [
+        "BlowUp"
+      ],
+      "faulted_calls": 0,
+      "documents": [
+        "squad-export.md",
+        "keep-jobs-in-a-bound-2.md",
+        "keep-jobs-in-a-bound-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/grill-standalone-120x36-none"
+    },
+    {
+      "name": "grill-standalone-120x36-rate",
+      "mode": "grill",
+      "fault": "rate",
+      "size": "120x36",
+      "followup": false,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 58,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/grill-standalone-120x36-rate",
+      "default": [
+        "BlowUp"
+      ],
+      "faulted_calls": 8,
+      "documents": [
+        "squad-export.md",
+        "keep-jobs-in-a-bound-2.md",
+        "keep-jobs-in-a-bound-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/grill-standalone-120x36-rate"
+    },
+    {
+      "name": "grill-standalone-80x24-cancel",
+      "mode": "grill",
+      "fault": "cancel",
+      "size": "80x24",
+      "followup": false,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 29,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/grill-standalone-80x24-cancel",
+      "default": [
+        "Rematch"
+      ],
+      "faulted_calls": 4,
+      "documents": [
+        "squad-export.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/grill-standalone-80x24-cancel"
+    },
+    {
+      "name": "grill-standalone-80x24-format",
+      "mode": "grill",
+      "fault": "format",
+      "size": "80x24",
+      "followup": false,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 47,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/grill-standalone-80x24-format",
+      "default": [
+        "Rematch"
+      ],
+      "faulted_calls": 3,
+      "documents": [
+        "squad-export.md",
+        "keep-jobs-in-a-bound-partial-2.md",
+        "keep-jobs-in-a-bound-partial-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/grill-standalone-80x24-format"
+    },
+    {
+      "name": "grill-standalone-80x24-none",
+      "mode": "grill",
+      "fault": "none",
+      "size": "80x24",
+      "followup": false,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 60,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/grill-standalone-80x24-none",
+      "default": [
+        "BlowUp"
+      ],
+      "faulted_calls": 0,
+      "documents": [
+        "squad-export.md",
+        "keep-jobs-in-a-bound-2.md",
+        "keep-jobs-in-a-bound-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/grill-standalone-80x24-none"
+    },
+    {
+      "name": "grill-standalone-80x24-rate",
+      "mode": "grill",
+      "fault": "rate",
+      "size": "80x24",
+      "followup": false,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 59,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/grill-standalone-80x24-rate",
+      "default": [
+        "BlowUp"
+      ],
+      "faulted_calls": 8,
+      "documents": [
+        "squad-export.md",
+        "keep-jobs-in-a-bound-2.md",
+        "keep-jobs-in-a-bound-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/grill-standalone-80x24-rate"
+    },
+    {
+      "name": "negative_nancy-followup-120x36-cancel",
+      "mode": "negative_nancy",
+      "fault": "cancel",
+      "size": "120x36",
+      "followup": true,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 37,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/negative_nancy-followup-120x36-cancel",
+      "default": [
+        "Rematch"
+      ],
+      "faulted_calls": 4,
+      "documents": [
+        "squad-export.md",
+        "keep-jobs-in-a-bound-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/negative_nancy-followup-120x36-cancel"
+    },
+    {
+      "name": "negative_nancy-followup-120x36-format",
+      "mode": "negative_nancy",
+      "fault": "format",
+      "size": "120x36",
+      "followup": true,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 66,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/negative_nancy-followup-120x36-format",
+      "default": [
+        "Prd"
+      ],
+      "faulted_calls": 12,
+      "documents": [
+        "squad-export.md",
+        "original-question-k-1.md",
+        "keep-jobs-in-a-bound-1-nancy.md",
+        "keep-jobs-in-a-bound-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/negative_nancy-followup-120x36-format"
+    },
+    {
+      "name": "negative_nancy-followup-120x36-none",
+      "mode": "negative_nancy",
+      "fault": "none",
+      "size": "120x36",
+      "followup": true,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 63,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/negative_nancy-followup-120x36-none",
+      "default": [
+        "Prd"
+      ],
+      "faulted_calls": 0,
+      "documents": [
+        "squad-export.md",
+        "original-question-k-1.md",
+        "keep-jobs-in-a-bound-1-nancy.md",
+        "keep-jobs-in-a-bound-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/negative_nancy-followup-120x36-none"
+    },
+    {
+      "name": "negative_nancy-followup-120x36-rate",
+      "mode": "negative_nancy",
+      "fault": "rate",
+      "size": "120x36",
+      "followup": true,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 113,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/negative_nancy-followup-120x36-rate",
+      "default": [
+        "Prd"
+      ],
+      "faulted_calls": 48,
+      "documents": [
+        "squad-export.md",
+        "original-question-k-1.md",
+        "keep-jobs-in-a-bound-1-nancy.md",
+        "keep-jobs-in-a-bound-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/negative_nancy-followup-120x36-rate"
+    },
+    {
+      "name": "negative_nancy-followup-80x24-cancel",
+      "mode": "negative_nancy",
+      "fault": "cancel",
+      "size": "80x24",
+      "followup": true,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 43,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/negative_nancy-followup-80x24-cancel",
+      "default": [
+        "Rematch"
+      ],
+      "faulted_calls": 4,
+      "documents": [
+        "squad-export.md",
+        "keep-jobs-in-a-bound-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/negative_nancy-followup-80x24-cancel"
+    },
+    {
+      "name": "negative_nancy-followup-80x24-format",
+      "mode": "negative_nancy",
+      "fault": "format",
+      "size": "80x24",
+      "followup": true,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 66,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/negative_nancy-followup-80x24-format",
+      "default": [
+        "Prd"
+      ],
+      "faulted_calls": 12,
+      "documents": [
+        "squad-export.md",
+        "original-question-k-1.md",
+        "keep-jobs-in-a-bound-1-nancy.md",
+        "keep-jobs-in-a-bound-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/negative_nancy-followup-80x24-format"
+    },
+    {
+      "name": "negative_nancy-followup-80x24-none",
+      "mode": "negative_nancy",
+      "fault": "none",
+      "size": "80x24",
+      "followup": true,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 58,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/negative_nancy-followup-80x24-none",
+      "default": [
+        "Prd"
+      ],
+      "faulted_calls": 0,
+      "documents": [
+        "squad-export.md",
+        "original-question-k-1.md",
+        "keep-jobs-in-a-bound-1-nancy.md",
+        "keep-jobs-in-a-bound-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/negative_nancy-followup-80x24-none"
+    },
+    {
+      "name": "negative_nancy-followup-80x24-rate",
+      "mode": "negative_nancy",
+      "fault": "rate",
+      "size": "80x24",
+      "followup": true,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 117,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/negative_nancy-followup-80x24-rate",
+      "default": [
+        "Prd"
+      ],
+      "faulted_calls": 48,
+      "documents": [
+        "squad-export.md",
+        "original-question-k-1.md",
+        "keep-jobs-in-a-bound-1-nancy.md",
+        "keep-jobs-in-a-bound-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/negative_nancy-followup-80x24-rate"
+    },
+    {
+      "name": "negative_nancy-standalone-120x36-cancel",
+      "mode": "negative_nancy",
+      "fault": "cancel",
+      "size": "120x36",
+      "followup": false,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 28,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/negative_nancy-standalone-120x36-cancel",
+      "default": [
+        "Rematch"
+      ],
+      "faulted_calls": 4,
+      "documents": [
+        "squad-export.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/negative_nancy-standalone-120x36-cancel"
+    },
+    {
+      "name": "negative_nancy-standalone-120x36-format",
+      "mode": "negative_nancy",
+      "fault": "format",
+      "size": "120x36",
+      "followup": false,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 46,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/negative_nancy-standalone-120x36-format",
+      "default": [
+        "Rematch"
+      ],
+      "faulted_calls": 8,
+      "documents": [
+        "squad-export.md",
+        "keep-jobs-in-a-bound-partial-2.md",
+        "keep-jobs-in-a-bound-partial-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/negative_nancy-standalone-120x36-format"
+    },
+    {
+      "name": "negative_nancy-standalone-120x36-none",
+      "mode": "negative_nancy",
+      "fault": "none",
+      "size": "120x36",
+      "followup": false,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 47,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/negative_nancy-standalone-120x36-none",
+      "default": [
+        "Prd"
+      ],
+      "faulted_calls": 0,
+      "documents": [
+        "squad-export.md",
+        "keep-jobs-in-a-bound-2.md",
+        "keep-jobs-in-a-bound-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/negative_nancy-standalone-120x36-none"
+    },
+    {
+      "name": "negative_nancy-standalone-120x36-rate",
+      "mode": "negative_nancy",
+      "fault": "rate",
+      "size": "120x36",
+      "followup": false,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 75,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/negative_nancy-standalone-120x36-rate",
+      "default": [
+        "Rematch"
+      ],
+      "faulted_calls": 32,
+      "documents": [
+        "squad-export.md",
+        "keep-jobs-in-a-bound-partial-2.md",
+        "keep-jobs-in-a-bound-partial-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/negative_nancy-standalone-120x36-rate"
+    },
+    {
+      "name": "negative_nancy-standalone-80x24-cancel",
+      "mode": "negative_nancy",
+      "fault": "cancel",
+      "size": "80x24",
+      "followup": false,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 27,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/negative_nancy-standalone-80x24-cancel",
+      "default": [
+        "Rematch"
+      ],
+      "faulted_calls": 4,
+      "documents": [
+        "squad-export.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/negative_nancy-standalone-80x24-cancel"
+    },
+    {
+      "name": "negative_nancy-standalone-80x24-format",
+      "mode": "negative_nancy",
+      "fault": "format",
+      "size": "80x24",
+      "followup": false,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 44,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/negative_nancy-standalone-80x24-format",
+      "default": [
+        "Rematch"
+      ],
+      "faulted_calls": 8,
+      "documents": [
+        "squad-export.md",
+        "keep-jobs-in-a-bound-partial-2.md",
+        "keep-jobs-in-a-bound-partial-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/negative_nancy-standalone-80x24-format"
+    },
+    {
+      "name": "negative_nancy-standalone-80x24-none",
+      "mode": "negative_nancy",
+      "fault": "none",
+      "size": "80x24",
+      "followup": false,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 44,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/negative_nancy-standalone-80x24-none",
+      "default": [
+        "Prd"
+      ],
+      "faulted_calls": 0,
+      "documents": [
+        "squad-export.md",
+        "keep-jobs-in-a-bound-2.md",
+        "keep-jobs-in-a-bound-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/negative_nancy-standalone-80x24-none"
+    },
+    {
+      "name": "negative_nancy-standalone-80x24-rate",
+      "mode": "negative_nancy",
+      "fault": "rate",
+      "size": "80x24",
+      "followup": false,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 76,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/negative_nancy-standalone-80x24-rate",
+      "default": [
+        "Rematch"
+      ],
+      "faulted_calls": 32,
+      "documents": [
+        "squad-export.md",
+        "keep-jobs-in-a-bound-partial-2.md",
+        "keep-jobs-in-a-bound-partial-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/negative_nancy-standalone-80x24-rate"
+    },
+    {
+      "name": "rank-standalone-120x36-cancel",
+      "mode": "rank",
+      "fault": "cancel",
+      "size": "120x36",
+      "followup": false,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 41,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/rank-standalone-120x36-cancel",
+      "default": [
+        "Rematch"
+      ],
+      "faulted_calls": 4,
+      "documents": [
+        "squad-export.md",
+        "impact-for-effort-partial-2.md",
+        "impact-for-effort-partial-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/rank-standalone-120x36-cancel"
+    },
+    {
+      "name": "rank-standalone-120x36-format",
+      "mode": "rank",
+      "fault": "format",
+      "size": "120x36",
+      "followup": false,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 48,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/rank-standalone-120x36-format",
+      "default": [
+        "BlowUp"
+      ],
+      "faulted_calls": 2,
+      "documents": [
+        "squad-export.md",
+        "impact-for-effort-2.md",
+        "impact-for-effort-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/rank-standalone-120x36-format"
+    },
+    {
+      "name": "rank-standalone-120x36-none",
+      "mode": "rank",
+      "fault": "none",
+      "size": "120x36",
+      "followup": false,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 49,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/rank-standalone-120x36-none",
+      "default": [
+        "BlowUp"
+      ],
+      "faulted_calls": 0,
+      "documents": [
+        "squad-export.md",
+        "impact-for-effort-2.md",
+        "impact-for-effort-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/rank-standalone-120x36-none"
+    },
+    {
+      "name": "rank-standalone-120x36-rate",
+      "mode": "rank",
+      "fault": "rate",
+      "size": "120x36",
+      "followup": false,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 55,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/rank-standalone-120x36-rate",
+      "default": [
+        "BlowUp"
+      ],
+      "faulted_calls": 8,
+      "documents": [
+        "squad-export.md",
+        "impact-for-effort-2.md",
+        "impact-for-effort-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/rank-standalone-120x36-rate"
+    },
+    {
+      "name": "rank-standalone-80x24-cancel",
+      "mode": "rank",
+      "fault": "cancel",
+      "size": "80x24",
+      "followup": false,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 41,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/rank-standalone-80x24-cancel",
+      "default": [
+        "Rematch"
+      ],
+      "faulted_calls": 4,
+      "documents": [
+        "squad-export.md",
+        "impact-for-effort-partial-2.md",
+        "impact-for-effort-partial-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/rank-standalone-80x24-cancel"
+    },
+    {
+      "name": "rank-standalone-80x24-format",
+      "mode": "rank",
+      "fault": "format",
+      "size": "80x24",
+      "followup": false,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 47,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/rank-standalone-80x24-format",
+      "default": [
+        "BlowUp"
+      ],
+      "faulted_calls": 2,
+      "documents": [
+        "squad-export.md",
+        "impact-for-effort-2.md",
+        "impact-for-effort-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/rank-standalone-80x24-format"
+    },
+    {
+      "name": "rank-standalone-80x24-none",
+      "mode": "rank",
+      "fault": "none",
+      "size": "80x24",
+      "followup": false,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 47,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/rank-standalone-80x24-none",
+      "default": [
+        "BlowUp"
+      ],
+      "faulted_calls": 0,
+      "documents": [
+        "squad-export.md",
+        "impact-for-effort-2.md",
+        "impact-for-effort-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/rank-standalone-80x24-none"
+    },
+    {
+      "name": "rank-standalone-80x24-rate",
+      "mode": "rank",
+      "fault": "rate",
+      "size": "80x24",
+      "followup": false,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 55,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/rank-standalone-80x24-rate",
+      "default": [
+        "BlowUp"
+      ],
+      "faulted_calls": 8,
+      "documents": [
+        "squad-export.md",
+        "impact-for-effort-2.md",
+        "impact-for-effort-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/rank-standalone-80x24-rate"
+    },
+    {
+      "name": "survey-standalone-120x36-cancel",
+      "mode": "survey",
+      "fault": "cancel",
+      "size": "120x36",
+      "followup": false,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 34,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/survey-standalone-120x36-cancel",
+      "default": [
+        "Rematch"
+      ],
+      "faulted_calls": 4,
+      "documents": [
+        "squad-export.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/survey-standalone-120x36-cancel"
+    },
+    {
+      "name": "survey-standalone-120x36-format",
+      "mode": "survey",
+      "fault": "format",
+      "size": "120x36",
+      "followup": false,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 48,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/survey-standalone-120x36-format",
+      "default": [
+        "BlowUp"
+      ],
+      "faulted_calls": 5,
+      "documents": [
+        "squad-export.md",
+        "keep-jobs-in-a-bound-2.md",
+        "keep-jobs-in-a-bound-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/survey-standalone-120x36-format"
+    },
+    {
+      "name": "survey-standalone-120x36-none",
+      "mode": "survey",
+      "fault": "none",
+      "size": "120x36",
+      "followup": false,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 47,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/survey-standalone-120x36-none",
+      "default": [
+        "BlowUp"
+      ],
+      "faulted_calls": 0,
+      "documents": [
+        "squad-export.md",
+        "keep-jobs-in-a-bound-2.md",
+        "keep-jobs-in-a-bound-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/survey-standalone-120x36-none"
+    },
+    {
+      "name": "survey-standalone-120x36-rate",
+      "mode": "survey",
+      "fault": "rate",
+      "size": "120x36",
+      "followup": false,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 72,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/survey-standalone-120x36-rate",
+      "default": [
+        "BlowUp"
+      ],
+      "faulted_calls": 24,
+      "documents": [
+        "squad-export.md",
+        "keep-jobs-in-a-bound-2.md",
+        "keep-jobs-in-a-bound-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/survey-standalone-120x36-rate"
+    },
+    {
+      "name": "survey-standalone-80x24-cancel",
+      "mode": "survey",
+      "fault": "cancel",
+      "size": "80x24",
+      "followup": false,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 34,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/survey-standalone-80x24-cancel",
+      "default": [
+        "Rematch"
+      ],
+      "faulted_calls": 4,
+      "documents": [
+        "squad-export.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/survey-standalone-80x24-cancel"
+    },
+    {
+      "name": "survey-standalone-80x24-format",
+      "mode": "survey",
+      "fault": "format",
+      "size": "80x24",
+      "followup": false,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 48,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/survey-standalone-80x24-format",
+      "default": [
+        "BlowUp"
+      ],
+      "faulted_calls": 5,
+      "documents": [
+        "squad-export.md",
+        "keep-jobs-in-a-bound-2.md",
+        "keep-jobs-in-a-bound-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/survey-standalone-80x24-format"
+    },
+    {
+      "name": "survey-standalone-80x24-none",
+      "mode": "survey",
+      "fault": "none",
+      "size": "80x24",
+      "followup": false,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 50,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/survey-standalone-80x24-none",
+      "default": [
+        "BlowUp"
+      ],
+      "faulted_calls": 0,
+      "documents": [
+        "squad-export.md",
+        "keep-jobs-in-a-bound-2.md",
+        "keep-jobs-in-a-bound-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/survey-standalone-80x24-none"
+    },
+    {
+      "name": "survey-standalone-80x24-rate",
+      "mode": "survey",
+      "fault": "rate",
+      "size": "80x24",
+      "followup": false,
+      "exit": 0,
+      "source": "c79e53a5d0f7c78a3f3420ad7126a7f6efe39881",
+      "binary_sha256": "2048fc9e73f789e977bcc554998a3c64c4022af0685e60f0aa05c41fb462f3cb",
+      "screen_count": 76,
+      "complete": true,
+      "run": "/tmp/modes-b-verified/survey-standalone-80x24-rate",
+      "default": [
+        "BlowUp"
+      ],
+      "faulted_calls": 24,
+      "documents": [
+        "squad-export.md",
+        "keep-jobs-in-a-bound-2.md",
+        "keep-jobs-in-a-bound-1.md"
+      ],
+      "clean_quit_exit": 0,
+      "clean_resume": true,
+      "resumed_work_requests": 0,
+      "resume_screen_count": 5,
+      "resume_run": "/tmp/modes-b-clean-resume/survey-standalone-80x24-rate"
+    }
+  ],
+  "total_screens": 3808,
+  "clean_resume_screens": 360
+}

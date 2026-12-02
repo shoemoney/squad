@@ -9,6 +9,7 @@ All notable changes to Squad will be documented in this file, following
 ### Documentation
 
 - Record round-eight UX findings and offline capture evidence, including remaining review limits.
+- Record the Rank, Survey, Census, Blow it up, Negative Nancy, and Grill offline journey matrix at two terminal sizes, with per-member failures, cancellation, clean resume, and shared UI handoffs.
 
 - Lead the README with eight reviewed v0.8.0 offline-fixture recordings, retaining their exact captions and round-seven evidence.
 
@@ -16,6 +17,8 @@ All notable changes to Squad will be documented in this file, following
 
 - Show option and criterion names in Decide reports and render Negotiate report sections as prose while retaining audit evidence. Preserve retained Decide report headings and fallback labels. Close stopped negotiation tables as unfinished with matching outcome counts.
 - Add state-aware offline journeys and readable fixture prose for the seven Modes A review modes.
+- Keep Rank comparison identifiers and failure codes out of its compact report, name Nancy findings in revision dispositions, explain Blow it up export status, and keep Census estimator internals behind details.
+- Save Grill’s final plan as a document when its empty evidence heading is omitted by the document parser, including runs where every questioner passes.
 
 - Keep private key pastes out of setup help and reject credential-like help searches.
 - Prefer fresh fail-over models and disclose recently failed last resorts; report damaged Tune state without a panic.

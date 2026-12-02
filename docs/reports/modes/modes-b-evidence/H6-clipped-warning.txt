@@ -1,0 +1,24 @@
+survey · Stopped
+0 findings remain · 0 fixed
+No result produced · retry, change models or leave
+Stopped
+Now what?
+No partial survey result is available for ‘Keep jobs in a bounded queue.
+Authenticate requests. Retry failed jobs and r…
+
+Recover
+> 1. [r] ↻  Retry with Member0, Member1, Member2, Perplexity · quote at start
+  2. [m] ⚙  Change models
+  3. [q] →  Back to the room · free
+
+    Run the admitted material with the current room members
+
+
+
+
+
+
+
+
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept

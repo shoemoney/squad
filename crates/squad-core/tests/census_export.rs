@@ -80,3 +80,28 @@ fn committed_census_report_and_scope() {
     );
     insta::assert_snapshot!(output);
 }
+
+#[test]
+fn compact_census_report_keeps_findings_without_internal_provenance() {
+    let report = census::report(ContestId::new(), 1, 1, vec![], vec![], vec![], &[]);
+    let compact = export::census::report_text_with_details(&report, false);
+    let full = export::census::report_text(&report);
+    assert!(compact.starts_with("CENSUS"));
+    assert!(compact.contains(&report.headline()));
+    assert!(compact.contains("Discovery curve"));
+    assert!(!compact.contains("Chao1 provenance:"));
+    assert!(!compact.contains("input gaps:"));
+    assert!(full.contains("Chao1 provenance:"));
+    assert!(full.contains("input gaps:"));
+    let saved = export::result::render(
+        &format!("# CENSUS\n\n{full}"),
+        ContestKind::Census,
+        &export::result::ResultMeta::default(),
+    );
+    let main = saved
+        .split(export::result::APPENDIX_HEADING)
+        .next()
+        .unwrap();
+    assert!(!main.contains("Chao1 provenance:"));
+    assert!(main.contains(&report.headline()));
+}

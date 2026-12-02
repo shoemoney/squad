@@ -10,7 +10,7 @@ pub fn lines(state: &NegativeNancyState) -> Vec<String> {
         ),
     ];
     if let Some(reason) = &state.terminal_reason {
-        out.push(reason.to_string());
+        out.push(squad_protocol::human::humanize(reason.as_str()));
     }
     out.push(
         if state.state.is_terminal() {
@@ -154,4 +154,26 @@ fn latest_report_artifact(view: &View) -> Option<&ContestArtifact> {
                 .find(is_report)
         })
         .or_else(|| view.artifacts.values().rev().find(is_report))
+}
+
+#[cfg(test)]
+mod mode_b_review_tests {
+    use super::*;
+    #[test]
+    fn terminal_nancy_reason_uses_words_and_does_not_keep_waiting() {
+        let state = NegativeNancyState {
+            contest_id: ContestId::new(),
+            state_version: 1,
+            state: negative_nancy::NegativeNancyStatus::Failed,
+            step_id: None,
+            round: 1,
+            artifact_event_ids: vec![],
+            terminal_reason: Some("judge_failed".parse().unwrap()),
+            finished: None,
+        };
+        let text = lines(&state).join("\n");
+        assert!(text.contains("The judge could not finish this step."));
+        assert!(!text.contains("judge_failed"));
+        assert!(!text.contains("wait for replies"));
+    }
 }
