@@ -15,4 +15,4 @@ Leave README.md to the restyling branch. Paths below are relative to the reposit
 
 Only swap clips that have a completed evidence directory and caption. Other existing mode GIFs remain historical and need their existing version labels.
 
-Use the completed [round-three evidence](../../reports/recordings-evidence/round-3/index.md) and current captions for all eight replacements. Earlier round evidence remains historical.
+Use the completed [round-four evidence](../../reports/recordings-evidence/round-4/index.md) and current captions for all eight replacements. Earlier round evidence remains historical.

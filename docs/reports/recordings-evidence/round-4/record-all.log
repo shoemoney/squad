@@ -1,0 +1,19 @@
+record: hero
+completed: hero
+record: guided-start
+completed: guided-start
+record: chain
+completed: chain
+record: themes
+completed: themes
+record: expert
+completed: expert
+record: first-run
+completed: first-run
+record: failure
+completed: failure
+record: mcp
+completed: mcp
+Verified all eight artifact hashes, timelines, measurements, payoff checks and MCP transcript.
+Crop check: 88 images, 0 failures; PASS
+Complete: docs/reports/recordings-evidence/round-4/index.md; inspect contacts and strips before committing.
