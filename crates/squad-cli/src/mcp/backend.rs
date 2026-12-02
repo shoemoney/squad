@@ -14,6 +14,8 @@ use tokio::sync::{Mutex, MutexGuard};
 use uuid::Uuid;
 
 pub struct Backend {
+    pub(super) mode_workers: tokio_util::task::TaskTracker,
+    stopping: tokio_util::sync::CancellationToken,
     config: Result<SquadConfig, String>,
     allow_paths: Vec<std::path::PathBuf>,
     startup_pings: std::sync::atomic::AtomicBool,
@@ -77,6 +79,8 @@ impl BackendError {
 impl Backend {
     pub fn new(config: Result<SquadConfig, String>, allow_self_confirm: bool) -> Self {
         Self {
+            mode_workers: tokio_util::task::TaskTracker::new(),
+            stopping: tokio_util::sync::CancellationToken::new(),
             config,
             allow_paths: Vec::new(),
             startup_pings: std::sync::atomic::AtomicBool::new(true),
@@ -498,6 +502,15 @@ impl Backend {
     }
 
     pub async fn shutdown(&self) -> Result<(), BackendError> {
+        // Direct calls own scoped contests. Drain their cleanup before closing
+        // the room; otherwise a stdio EOF can leave durable contests active.
+        self.stopping.cancel();
+        self.mode_workers.close();
+        tokio::time::timeout(std::time::Duration::from_secs(5), self.mode_workers.wait())
+            .await
+            .map_err(|_| {
+                BackendError::new(ErrorCode::UNAVAILABLE, "Timed out stopping MCP contests.")
+            })?;
         let mut slot = self.room.lock().await;
         if let RoomSlot::Open(room) = std::mem::replace(&mut *slot, RoomSlot::Closed) {
             RoomApi::shutdown(room.as_ref())

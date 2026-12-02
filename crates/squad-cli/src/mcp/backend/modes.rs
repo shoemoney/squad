@@ -207,6 +207,22 @@ pub fn alias_options() -> Value {
 }
 
 pub fn options(tool: &str, args: &ModeArgs, code: Option<ErrorCode>) -> Value {
+    // Error recovery must not echo megabytes of rejected material back to a
+    // client (twice, through text and structuredContent).
+    let mut safe_args = args.clone();
+    for text in [
+        &mut safe_args.subject,
+        &mut safe_args.focus,
+        &mut safe_args.path,
+    ] {
+        if text
+            .as_ref()
+            .is_some_and(|text| text.len() > MAX_FILE as usize)
+        {
+            *text = None;
+        }
+    }
+    let args = &safe_args;
     let mut retry = serde_json::to_value(args).unwrap_or_default();
     retry.as_object_mut().expect("arguments").remove("max_usd");
     let spending = "Costs up to a newly chosen ceiling; needs max_usd for paid models. Without max_usd, uses verified free models only.";
@@ -286,6 +302,22 @@ impl Backend {
         args: ModeArgs,
         ctx: RequestContext<RoleServer>,
     ) -> Result<Value, BackendError> {
+        let disconnected = || {
+            ctx.ct.is_cancelled()
+                || self.stopping.is_cancelled()
+                || ctx.peer.is_transport_closed()
+                || (!ctx
+                    .meta
+                    .client_capabilities()
+                    .is_some_and(|c| c.supports_tasks())
+                    && ctx
+                        .extensions
+                        .get::<axum::http::request::Parts>()
+                        .and_then(|parts| {
+                            parts.extensions.get::<crate::mcp::http::RequestLifetime>()
+                        })
+                        .is_some_and(|lifetime| lifetime.0.is_cancelled()))
+        };
         let cwd = std::env::current_dir()
             .and_then(|p| p.canonicalize())
             .map_err(|_| {
@@ -441,7 +473,7 @@ impl Backend {
                 focus: args.focus.clone(),
             }
         };
-        if ctx.ct.is_cancelled() {
+        if disconnected() {
             return Err(BackendError::new(
                 ErrorCode::NOT_READY,
                 "Cancelled before admission; 0 calls started.",
@@ -472,7 +504,7 @@ impl Backend {
             .get("worstCaseUsd")
             .and_then(Value::as_f64)
             .unwrap_or(preflight.estimate.reserved_usd);
-        if bound > args.max_usd.unwrap_or(0.) || ctx.ct.is_cancelled() {
+        if bound > args.max_usd.unwrap_or(0.) || disconnected() {
             mode_submission(
                 room.submit(Request::ContestCancel {
                     request_id: EventId::new(),
@@ -502,7 +534,7 @@ impl Backend {
         let mut cursor = state.events.last().map(|e| e.commit.seq.get()).unwrap_or(0);
         let mut last_round = String::new();
         let final_state = loop {
-            if ctx.ct.is_cancelled() {
+            if disconnected() {
                 mode_submission(
                     room.submit(Request::ContestStop {
                         request_id: EventId::new(),
@@ -619,7 +651,6 @@ impl Backend {
         output["cost"] = json!(activity.usage);
         output["max_usd"] = json!(args.max_usd.unwrap_or(0.));
         output["worst_case_usd"] = json!(bound);
-        output["contest_id"] = json!(contest);
         output["options"] = json!([
             {"label":if tool=="squad_grill" {"Cross-examine this result again"} else {"Review this result again"},"selected":true,"description":"Costs up to a newly chosen ceiling; needs max_usd for paid models. Without max_usd, uses verified free models only.","call":{"name":if tool=="squad_grill" {"squad_grill"} else {"squad_negative_nancy"},"arguments":{"path":"REPORT_PATH"}}},
             {"label":"Inspect roster","call":{"name":"squad_roster","arguments":{}}},
@@ -665,13 +696,7 @@ impl Backend {
                 BackendError::new(ErrorCode::UNAVAILABLE, "Could not finish saving report.")
             })?;
         output["report_path"] = json!(path);
-        // The exported copy is the public locator. Core's cached result path
-        // contains private session/plan identifiers and cannot be chained safely.
-        if let Some(finished) = output["report"].get_mut("finished")
-            && let Some(object) = finished.as_object_mut()
-        {
-            object.remove("savedResultPath");
-        }
+        public_evidence(&mut output, &mut BTreeMap::new());
         output["options"][0]["call"]["arguments"]["path"] = json!(path);
         if let Some(members) = &args.members {
             output["options"][0]["call"]["arguments"]["members"] = json!(members);
@@ -689,6 +714,37 @@ impl Backend {
         serde_json::from_str(&clean).map_err(|_| {
             BackendError::new(ErrorCode::INTERNAL_ERROR, "Cannot encode redacted result.")
         })
+    }
+}
+
+/// Preserve evidence links with report-local labels, without exposing core event
+/// IDs, tie-break seeds or private cache locators. The saved file is the locator.
+fn public_evidence(value: &mut Value, labels: &mut BTreeMap<String, String>) {
+    fn label(value: &mut Value, labels: &mut BTreeMap<String, String>) {
+        if let Some(id) = value.as_str() {
+            let next = format!("source-{}", labels.len() + 1);
+            *value = json!(labels.entry(id.to_owned()).or_insert(next));
+        }
+    }
+    match value {
+        Value::Object(object) => {
+            for key in ["savedResultPath", "questionEventId", "tieKey"] {
+                object.remove(key);
+            }
+            for (key, child) in object {
+                match key.as_str() {
+                    "vectorId" => label(child, labels),
+                    "sourceVectorIds" => {
+                        if let Some(ids) = child.as_array_mut() {
+                            for id in ids { label(id, labels); }
+                        }
+                    }
+                    _ => public_evidence(child, labels),
+                }
+            }
+        }
+        Value::Array(array) => array.iter_mut().for_each(|v| public_evidence(v, labels)),
+        _ => {}
     }
 }
 
@@ -874,11 +930,14 @@ fn mode_result(state: &State, id: ContestId, tool: &str) -> Value {
         out["summary"] = json!(
             out["report"]["summary"]
                 .as_str()
-                .or_else(|| out["terminal_reason"].as_str())
                 .filter(|s| !s.trim().is_empty())
-                .unwrap_or(
-                    "Contest complete. Review the findings and saved report before using the plan."
-                )
+                .unwrap_or(match tool {
+                    "squad_blow_it_up" => "Attack and challenge complete. Review the ranked surviving findings and saved report.",
+                    "squad_tournament" => "Peer tournament complete. Review the champion plan, placements and saved report.",
+                    "squad_grill" => "Cross-examination complete. Review the revised plan, questions and saved report.",
+                    "squad_forge" => "Drafting, critique and fusion complete. Review the champion plan and saved report.",
+                    _ => "Contest complete. Review the findings and saved report before using the plan."
+                })
         );
     }
     out

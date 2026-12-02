@@ -23,6 +23,17 @@ pub fn output_schema(direct: bool) -> serde_json::Map<String, serde_json::Value>
     } else {
         serde_json::json!({"type":"object","description":"Phase-dependent roster, run, result or history object. Tool errors use isError and are outside this success schema."})
     };
+    let value = if direct {
+        // Some SDK versions validate structured tool errors too. Describe both
+        // envelopes so isError preserves a machine-readable refusal code.
+        serde_json::json!({"type":"object","anyOf":[value, {
+            "type":"object","required":["code","message"],"properties":{
+                "code":{"type":"string"},"message":{"type":"string"}
+            }
+        }]})
+    } else {
+        value
+    };
     value.as_object().expect("output schema object").clone()
 }
 

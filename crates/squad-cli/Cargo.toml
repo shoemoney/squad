@@ -39,10 +39,11 @@ chrono = "0.4"
 squad-tui = { workspace = true }
 rmcp = { version = "3.11.0", default-features = false, features = ["server", "macros", "transport-io", "transport-streamable-http-server"] }
 axum = { version = "0.8", features = ["http1", "json", "tokio"] }
+http-body = "1"
 jsonwebtoken = { version = "10", default-features = false, features = ["rust_crypto"] }
 subtle = "2"
 uuid = "1"
-tokio-util = "0.7"
+tokio-util = { version = "0.7", features = ["rt"] }
 schemars = "1"
 
 [dev-dependencies]
