@@ -230,7 +230,7 @@ class Journey:
                     after = self.send('NPage', label='read-page')
                     if before == after:
                         break
-                self.send('Escape', label='close-reader')
+                self.send('Enter', label='reader-default-back')
                 result['read'] = True
             else:
                 result['read'] = False

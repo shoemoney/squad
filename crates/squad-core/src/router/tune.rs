@@ -1518,7 +1518,7 @@ fn finish(
         }
         "nothing_to_fix" => "Nothing to fix: the original already passes every train case.".into(),
         "no_improvement" => "The original stands. No variant beat it.".into(),
-        _ => failure_result_line(&reason),
+        _ => crate::export::tune::failure_result_line(&reason),
     };
     run.report = Some(TuneReport {
         reason: reason.clone(),
@@ -1731,32 +1731,5 @@ mod tests {
         assert_eq!(value["localId"], "a");
         assert_eq!(value["sourceRefs"][0], "P1:a");
         assert_eq!(value["input"], "[redacted] secret story");
-    }
-}
-
-fn failure_result_line(reason: &str) -> String {
-    let explanation = squad_protocol::human::humanize(reason);
-    format!(
-        "Tune failed: {}. The train champion was not verified; committed work remains exportable.",
-        explanation.trim_end_matches('.')
-    )
-}
-
-#[cfg(test)]
-mod human_result_tests {
-    use super::*;
-
-    #[test]
-    fn failure_explains_the_stop_without_claiming_verified_scores() {
-        for reason in ["judge_failed", "holdout_unavailable", "insufficient_cases"] {
-            let line = failure_result_line(reason);
-            assert!(!line.contains(reason));
-            assert!(!line.contains(".."));
-            assert!(line.contains("The train champion was not verified"));
-            assert!(line.contains("committed work remains exportable"));
-        }
-        assert!(
-            failure_result_line("judge_failed").contains("The judge could not finish this step.")
-        );
     }
 }

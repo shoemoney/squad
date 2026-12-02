@@ -40,14 +40,26 @@ fn open_items_follow_the_document_title() {
         "lastRewriteNotReadBack":false, "convergence":[]
     }))
     .unwrap();
-    let audit = squad_core::export::readback::audit_text(&report);
+    let audit = report_text(&report, true);
     assert!(audit.starts_with("Complete with 1 open items\n"));
     assert!(audit.contains("# READBACK\n"));
     assert!(audit.contains("For how long?"));
     for details in [false, true] {
         let text = report_text(&report, details);
-        assert!(text.starts_with("# READBACK\n\nComplete with 1 open items"));
-        assert!(text.contains("For how long?"));
-        assert!(text.contains("A spec"));
+        assert!(text.starts_with("Complete with 1 open items"));
+        let document = squad_core::export::result::render(
+            &text,
+            squad_protocol::ContestKind::Readback,
+            &squad_core::export::result::ResultMeta {
+                label: "Readback".into(),
+                scope: "readback".into(),
+                topic: "A spec".into(),
+                ..Default::default()
+            },
+        );
+        assert!(document.starts_with("# Readback: A spec\n"));
+        assert!(document.contains("Complete with 1 open items"));
+        assert!(document.contains("For how long?"));
+        assert!(document.contains("A spec"));
     }
 }

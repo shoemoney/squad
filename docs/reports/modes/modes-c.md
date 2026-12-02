@@ -2,7 +2,7 @@
 
 ## Shared defects handed off — UI acceptance fails
 
-The shared files below were not changed. A journey PASS means execution, file operations and fresh-process resume passed; it does not waive these presentation defects. Capture names identify numbered frames inside each linked `screens.txt`.
+The shared files below were not manually edited by this review; the integration merge brought in their owner’s changes as documented below. A journey PASS means execution, file operations and fresh-process resume passed; it does not waive these presentation defects. Capture names identify numbered frames inside each linked `screens.txt`.
 
 | ID | Screen and capture | Cause | Suggested fix |
 |---|---|---|---|
@@ -58,7 +58,7 @@ Enter-on-Wait + cancellation: [80×24](modes-c-evidence/wait/debug-cancel-80x24/
 
 ## trace
 
-T1: report and view reason tokens are readable. T2: help explains question, standalone `--`, source text, additional sources and claim/quotation verification. Missing-source input is refused and restored unchanged before a corrected run. The healthy result default is Read.
+T1: ordinary human report and view reason tokens are readable; the complete audit preserves its established wire reason field. T2: help explains question, standalone `--`, source text, additional sources and claim/quotation verification. Missing-source input is refused and restored unchanged before a corrected run. The healthy result default is Read.
 
 Handed off: H1 breadcrumb/counts, H2–H5.
 
@@ -105,7 +105,7 @@ Enter-on-Wait + cancellation: [80×24](modes-c-evidence/wait/crosscheck-cancel-8
 
 ## readback
 
-R1: the typed human report begins with its title even when an open-item recap exists. The complete audit retains its legacy status preamble so the shared saved-result parser still produces a compact, title-first document; the unchanged `golden_readback` size/format contract passes. R2: report/view reasons are readable. R3: help explains specification input, `1a 2b`, custom meanings and repeated readback. R4: the offline rewrite preserves backup/retry choices instead of rewriting every chosen passage as record retention; custom readings are preserved. Primary journeys choose three readings and converge. The pause supplement leaves all three open and checks the finished document and fresh resume.
+R1: transcript and audit output retain their recap-first contract; the saved document starts with its title and retains the open questions. The original title move was rolled back at the internal report boundary, and a regression test now checks the actual saved artifact. The unchanged `golden_readback` and `readback_reports_complete_with_open_questions` contracts pass. R2: report/view reasons are readable. R3: help explains specification input, `1a 2b`, custom meanings and repeated readback. R4: the offline rewrite preserves backup/retry choices instead of rewriting every chosen passage as record retention; custom readings are preserved. Primary journeys choose three readings and converge. The pause supplement leaves all three open and checks the finished document and fresh resume.
 
 Handed off: H1–H5, H11–H12.
 
@@ -138,7 +138,7 @@ Enter-on-Wait + cancellation: [80×24](modes-c-evidence/wait/tune-cancel-80x24/s
 
 ## Integration recheck
 
-Integration advanced during the first gate's test phase. That owned gate was interrupted (SIGINT, not a completed gate), its log retained, and `origin/integration/v0.9.0-rc1` at `011a8eb0` was merged as `bb4bb4cb`. No shared source was manually edited. The gate was restarted on that merged source. It caught a Readback save-compatibility regression from the title move: the shared parser expected the open-item preamble before the audit heading. That run was stopped, the mode-local audit adapter was corrected, and the original golden assertion was retained. The final complete gate runs after that correction and the Tune failure-line correction.
+Integration advanced during the first gate's test phase. That owned gate was interrupted (SIGINT, not a completed gate), its log retained, and `origin/integration/v0.9.0-rc1` at `011a8eb0` was merged as `bb4bb4cb`. No shared source was manually edited. The gate was restarted on that merged source. It caught a Readback save-compatibility regression from the title move: the shared parser expected the open-item preamble before the audit heading. That run was stopped, the mode-local audit adapter was corrected, and the original golden assertion was retained. The next complete run caught four compatibility regressions, described below. All four mode-local corrections passed focused rechecks; the final gate runs after those corrections.
 
 The rebuilt merged binary passed another 30 journeys at both sizes: all twelve healthy paths (including F1 at Debug/Readback pauses), six wrong-input paths and twelve Enter-on-Wait/cancel/resume paths. Each retains exactly one inactive contest of the requested mode, a saved export, title-first result documents where available and no stream calls on fresh resume. The merged Wait runs use the driver's recorded Esc recovery, with no external key dispatch. Total recorded acceptance/recheck journeys: **100/100 execution PASS**. Shared UI acceptance remains FAIL; the clipped wrong-input notice, raw diff label, provenance reader, defaults and human-review help defects are still present after the merge.
 
@@ -163,10 +163,21 @@ One 80-column Readback cancellation attempt stopped at the harness’s exit asse
 
 Final accepted journeys/rechecks across the pinned suites: **118/118 execution PASS**, with 78 complete and 40 stopped contests, 98 full/partial readers, 314 written documents, 8,631 numbered captures and 12,519 changed PTY frames. The accepted frame scans contain no raw JSON objects. Earlier diagnostic runs, the failed exit observation and the two interrupted gates are excluded from that acceptance count and retained separately.
 
+## Compatibility gate corrections
+
+A completed diagnostic gate on `77172000` passed format/Clippy and ran 405 test targets: 3,113 passed, four failed. The four original assertions were retained and now pass focused checks:
+
+- Trace’s `assembly_exhaustion_preserves_the_locked_ledger_and_export` requires the complete audit’s `Result: judge_failed` field. Ordinary human reports still explain the reason; only detailed audit output retains the wire field.
+- `checked_in_audit_covers_the_runtime_help_inventory` counted the new Tune formatting helper as a terminal-state writer. The formatter and its test now live in Tune’s exporter, rather than its state router. The checked-in help inventory is unchanged; `audit.py --check` matches 737 sites to 687 approved contracts.
+- `readback_reports_complete_with_open_questions` requires the recap to lead the transcript. That internal layout is restored. The title-first assertion now checks the actual saved-document API, where the title belongs.
+- `probe_check_precedes_its_result_rows` requires an identifiable check row before outcome rows. The view retains that lowercase check label while resolving the UUID to a numbered name; both mode-owned snapshots retain all evidence.
+
+The final replay also presses the reader’s selected Enter action after paging, rather than using Esc to leave it. The earlier recordings retain their original key dispatches.
+
 ## Fix tests and validation
 
 - Report reasons: existing Debug/Trace/Readback/Tune export tests gained explicit readable-text and no-wire-token assertions. Three new live-view tests cover settled reasons. Audit evidence and winning prompt bytes remain asserted.
-- Readback title: `open_items_follow_the_document_title` checks both human and detailed reports begin with the title while retaining the open question and specification, and separately checks the compatible audit preamble. The unchanged CLI `golden_readback` contract passes after the audit adapter correction.
+- Readback title: `open_items_follow_the_document_title` checks title-first saved artifacts from both report variants while retaining the open question/specification and recap-first transcript/audit contract. The unchanged CLI `golden_readback` and TUI `readback_reports_complete_with_open_questions` checks pass.
 - Probe: both existing viewport snapshots now require numbered explanation/check names rather than UUIDs; their full evidence remains visible. Added assertions require explanation text and reject raw cell UUIDs. Duplicate “Read indicator” checks have distinct numbered labels in both snapshots. All six Probe tests pass.
 - Help: `structured_mode_help_explains_material_and_next_steps` checks the separator, Debug observations, Readback choices/custom meanings, physical-test caveat and Crosscheck example. Passed.
 - Offline Readback: `rewrites_preserve_each_selected_meaning` checks retention, backup and retry meanings plus a custom human reading. Passed through the CLI example test target.

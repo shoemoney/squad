@@ -44,6 +44,7 @@ fn report_separates_flagged_claims_and_exports_typed_packet_evidence() {
     for leak in ["Some(", "Member(", "Nick("] {
         assert!(!public.contains(leak), "export leaks {leak}: {public}");
     }
+    assert!(export.contains("Result: judge_failed"));
     assert!(public.contains("Missing corroboration"));
     assert!(!public.contains("Numbered source packet"));
     assert!(export.contains("### S1"));

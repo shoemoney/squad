@@ -3,10 +3,15 @@ use squad_protocol::trace::*;
 use squad_protocol::*;
 use std::fmt::Write;
 pub fn report_text(r: &TraceReport, details: bool) -> String {
+    // The complete audit keeps its established wire field; ordinary reports explain it.
+    let reason = if details {
+        r.reason.clone()
+    } else {
+        squad_protocol::human::humanize(&r.reason)
+    };
     let mut out = format!(
         "# TRACE\n\n{}\n\nResult: {}\n\n## BRIEF\n",
-        r.question,
-        squad_protocol::human::humanize(&r.reason)
+        r.question, reason
     );
     if let Some(b) = &r.brief {
         for s in &b.sections {

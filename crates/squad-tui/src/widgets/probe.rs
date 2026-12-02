@@ -265,11 +265,12 @@ pub fn render(view: &ProbeView, area: Rect, buf: &mut Buffer, palette: &Palette)
                     branches,
                     unexpected,
                 } => {
+                    let check = evidence_name(view, check_id);
+                    let check = check
+                        .strip_prefix("Check ")
+                        .unwrap_or("details unavailable");
                     let rect = p.line(
-                        &format!(
-                            "├── {id}: {}; measure {measurement}",
-                            evidence_name(view, check_id)
-                        ),
+                        &format!("├── {id}: check {check}; measure {measurement}"),
                         body,
                     );
                     if !rect.is_empty() {

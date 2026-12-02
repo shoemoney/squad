@@ -65,7 +65,7 @@ Explanation: Explanation 4: Unstable sensor
 Check 1: Read indicator: green · Conditional on this explanation
 Check 2: Read indicator: cannot predict · Cannot infer this indicator from the explanation
 Decision tree
-├── root: Check 1: Read indicator; measure Indicator color
+├── root: check 1: Read indicator; measure Indicator color
 Result red → red
 Result green → green
 └── green: Explanation 1: Loose connector, Explanation 2: Regulator vibration, Explanation 4: Unstable sensor remain ·
