@@ -4,6 +4,12 @@ use squad_protocol::*;
 use std::fmt::Write;
 pub fn report_text(report: &BlowItUpReport, expanded: bool) -> String {
     let mut out = String::from("BLOW IT UP\n\nWHAT SURVIVED\n\n");
+    if let Some(member) = &report.participant_judge {
+        let _ = writeln!(
+            out,
+            "Participant {member} ruled on other members’ findings. Its own findings are Unruled, kept.\n"
+        );
+    }
     if report.unruled {
         out.push_str("Unruled: treat as surviving. No accepted ruling is available; Patch the holes works from these raised findings, without a verified verdict.\n\n");
     }

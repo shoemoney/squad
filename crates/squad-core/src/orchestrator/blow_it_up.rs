@@ -126,6 +126,7 @@ pub fn report(
         })
         .collect();
     BlowItUpReport {
+        participant_judge: None,
         unruled: false,
         attack_answers: None,
         challenge_answers: None,
@@ -172,7 +173,7 @@ pub fn unruled(pool: &BlowItUpPool, tally: &BlowItUpTally) -> BlowItUpRuling {
                     "Unruled: investigate and patch this finding; no judge supplied a mitigation.",
                 )
                 .unwrap(),
-                rebuttal_status: RebuttalStatus::Weakened,
+                rebuttal_status: RebuttalStatus::UnruledKept,
                 residual: Text::new(
                     "Unruled: treat as surviving until verified or deliberately accepted.",
                 )

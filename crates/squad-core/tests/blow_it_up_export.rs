@@ -4,6 +4,7 @@ use squad_protocol::*;
 #[test]
 fn report_discloses_unchallenged_additions_and_skipped_members() {
     let r = BlowItUpReport {
+        participant_judge: None,
         unruled: false,
         attack_answers: None,
         challenge_answers: None,
@@ -43,6 +44,7 @@ fn killed_appendix_is_collapsed_by_default_and_contains_quotes_when_expanded() {
         addition: false,
     };
     let r = BlowItUpReport {
+        participant_judge: None,
         unruled: false,
         attack_answers: None,
         challenge_answers: None,
