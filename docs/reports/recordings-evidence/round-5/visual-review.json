@@ -19,7 +19,15 @@
     "guided-start/first-result-420.png": "53eba1be9c8323f41cffbeed7adc5f8ea68ef09bd461c25ba5ff880a063f2d23",
     "guided-start/camera-tournament-420.png": "51187deadbbec82b8d38ddb44dc4bba4ce2921f0d8f42c43501783824f29b648",
     "guided-start/gif-first-result-420.png": "0beccd20237793b4cc9fab2809f505eb400ccf0fbe97090433acbc021864e0c3",
-    "guided-start/camera-question-420.png": "e59c0f4a8d40a452edc03a9c1adc2a0c24bffcd5d02f2884cd0080ae01b37131"
+    "guided-start/camera-question-420.png": "e59c0f4a8d40a452edc03a9c1adc2a0c24bffcd5d02f2884cd0080ae01b37131",
+    "expert/contact.png": "1a7334f0ddf7060b6ecb14978245e9008e66d2abd7e8648217e094bf7ab82a8a",
+    "expert/strip-guided.png": "67d0cf6851a19183e0223100a64876a3735ab46eb35605081fd1a73276a670db",
+    "expert/strip-attack-result.png": "7a4191e773fbd02a8d828184cb64f03e5192412f1d24beff41094354b26d6c3e",
+    "expert/strip-expert.png": "e43e79a55b70cb40416c93710fbb727a5e257b500f2549ddae0f80475ddf016a",
+    "expert/attack-result-420.png": "a34b62ca7f7068976b6c0c657f9da65e2a2e111355c22e5b72b5d74ab8c4bf27",
+    "expert/expert-420.png": "8d38ca9a2a0e3a056b7ba966399124c34b4387c07a526c2add9d9d0daa50c468",
+    "expert/guided-420.png": "bceb0e4fe22c75eec32e32fadbc814ebbf4e318ce728d42021785d8542226f38",
+    "expert/gif-expert-420.png": "6e3041a1cc58a4151c7156a458739459d21da2d1e4d6057e0a9ba528e208389b"
   },
   "method": "Every contact, strip and 420 px render viewed before publication; SHA256 binds inspected pixels."
 }

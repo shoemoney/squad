@@ -1,8 +1,8 @@
-# Binary: /data/cache/targets/recordings/release/squad sha256 eb1feac8ef5232cfd60f7e5c2c63abea9a6e0f48bc978962d7b228e5456d5d46
-# Fixture: /data/cache/targets/recordings/release/examples/mock_openrouter
+# Binary: /data/cache/targets/recordings/release/squad sha256 004dfde50b021abbbfb65d6599b863fb5c2241b97a5b00bc3a45694938945036
+# Fixture: /data/cache/targets/recordings/release/examples/mock_openrouter sha256 b281f191cde6ea3edd64d7f655d63685ce149f41d3fd178c7f1559356acfda5e; loopback only
 # Prepared recipe: supplied release binary via REC_BINARY, loopback fixture example via CARGO_TARGET_DIR.
-# Render with record-all.sh; camera/cut annotations are in camera-plan-r4.json. No real credentials.
-Output "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-4b/media/expert.mp4"
+# Render with record-all.sh; camera/cut annotations are in camera-plan-r5.json. No real credentials.
+Output "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-5/media/expert.mp4"
 Set Shell "bash"
 Set FontFamily "DejaVu Sans Mono"
 Set FontSize 26
@@ -29,25 +29,27 @@ Enter
 Wait+Screen@30s /Now what\?/
 Show
 Sleep 200ms
-Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-4b/expert/steps/guided.png"
-Sleep 800ms
+Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-5/expert/steps/guided.png"
+Sleep 1800ms
 Ctrl+G
-Sleep 300ms
-Sleep 200ms
-Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-4b/expert/steps/expert.png"
-Sleep 1400ms
+Sleep 100ms
+Sleep 100ms
+Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-5/expert/steps/expert.png"
+Sleep 3700ms
 Type "b"
+Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-5/expert/marks/wait-start.png"
 Wait+Screen@15s /Continue to admission/
 Enter
 Wait+Screen@30s /Blow it up tested the plan/
+Wait+Screen@15s /Now what\?/
 Escape
 Sleep 200ms
-Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-4b/expert/steps/attack-result.png"
-Sleep 900ms
-Ctrl+G
-Sleep 300ms
+Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-5/expert/marks/wait-end.png"
 Sleep 200ms
-Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-4b/expert/marks/guided-restored.png"
-Sleep 2s
-
-# round-4b edit: run edit-round.sh 4 4b after capture; spotlight plan camera-plan-r4b.json.
+Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-5/expert/steps/attack-result.png"
+Sleep 3700ms
+Ctrl+G
+Sleep 100ms
+Sleep 100ms
+Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-5/expert/marks/guided-restored.png"
+Sleep 1500ms
