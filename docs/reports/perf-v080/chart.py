@@ -49,7 +49,7 @@ h2{font-size:15px;margin:0 0 8px}.series{display:flex;align-items:center;gap:12p
 </style><main><p>Five release runs on hueb. CPU is percent of one core; idle windows last 60 seconds.<br>
 Bars show per-run medians; p99 rows show the median of five per-run p99s.</p>'''
 html += "".join(rows)
-html += '''<p class="limit"><strong>Overall status: unverified.</strong> The 10,000-card resize still takes
-526 ms at 140×42 and 515 ms at 80×24. The 33 ms target needs transcript reflow work.</p>
+html += '''<p class="limit"><strong>Overall status: unverified.</strong> A small-room streaming resize reached 33.63 ms.
+The 10,000-card resize still takes 526 ms at 140×42 and 515 ms at 80×24. The 33 ms target remains unmet.</p>
 <p class="foot">Offline fixture only · full effects · direct PTY software paint · no snapshot updates</p></main></html>'''
 (root / "measurement-chart.html").write_text(html)

@@ -14,6 +14,7 @@ import pathlib
 import pty
 import re
 import shlex
+import socketserver
 import statistics
 import struct
 import subprocess
@@ -28,6 +29,7 @@ import pyte
 
 binary, fixture = map(lambda s: str(pathlib.Path(s).resolve()), sys.argv[1:3])
 idle_seconds = float(os.environ.get("PERF_IDLE_SECONDS", "60"))
+active_only = os.environ.get("PERF_STREAM_TYPING_ONLY") == "1"
 server = f"event-loop-{os.getpid()}"
 screen = pyte.Screen(80, 24)
 stream = pyte.Stream(screen)
@@ -180,7 +182,15 @@ with tempfile.TemporaryDirectory(prefix="squad-event-loop-") as temporary:
                 finally:
                     connection.close()
 
-        proxy = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Proxy)
+        class LoopbackServer(http.server.ThreadingHTTPServer):
+            def server_bind(self):
+                # HTTPServer's reverse hostname lookup took ~35s on this host.
+                # The relay never needs DNS: its only listener is loopback.
+                socketserver.TCPServer.server_bind(self)
+                self.server_name = "localhost"
+                self.server_port = self.server_address[1]
+
+        proxy = LoopbackServer(("127.0.0.1", 0), Proxy)
         env["OPENROUTER_BASE_URL"] = f"http://127.0.0.1:{proxy.server_port}{upstream.path}"
         env["SQUAD_FX"] = "full"
         command = ["env", "-i", *[f"{k}={v}" for k, v in env.items()], binary,
@@ -204,16 +214,17 @@ with tempfile.TemporaryDirectory(prefix="squad-event-loop-") as temporary:
         time.sleep(.1)
         offset = output.stat().st_size
         start_cpu, start = cpu(pid), time.monotonic()
-        time.sleep(idle_seconds)
+        time.sleep(0 if active_only else idle_seconds)
         elapsed, used = time.monotonic() - start, cpu(pid) - start_cpu
         data = output.read_bytes()[offset:]
         frames = len(re.findall(rb"\x1b\[\?25[hl]", data))
-        print(json.dumps({"phase": "idle", "seconds": elapsed, "cpu_percent": used / elapsed * 100,
-                          "frames": frames, "fps": frames / elapsed, "bytes": len(data),
-                          "bytes_per_second": len(data) / elapsed}), flush=True)
+        if not active_only:
+            print(json.dumps({"phase": "idle", "seconds": elapsed, "cpu_percent": used / elapsed * 100,
+                              "frames": frames, "fps": frames / elapsed, "bytes": len(data),
+                              "bytes_per_second": len(data) / elapsed}), flush=True)
         if os.environ.get("PERF_DIAGNOSTIC"):
             raise SystemExit(0)
-        for streaming in (False, True):
+        for streaming in ((True,) if active_only else (False, True)):
             for width, height in ((80, 24), (140, 42)):
                 tmux("resize-window", "-t", "room", "-x", str(width), "-y", str(height))
                 time.sleep(.1)
@@ -224,6 +235,8 @@ with tempfile.TemporaryDirectory(prefix="squad-event-loop-") as temporary:
                     send("@all Write a detailed answer with evidence.")
                     tmux("send-keys", "-t", "room", "Enter")
                     wait(lambda: Proxy.chunks > chunks + 5)
+                    if active_only:
+                        wait(lambda: "streaming" in capture())
                 samples = []
                 for n in range(100):
                     marker = f"key{n:03}"
@@ -235,6 +248,7 @@ with tempfile.TemporaryDirectory(prefix="squad-event-loop-") as temporary:
                     wait(lambda: marker not in capture())
                 samples.sort()
                 print(json.dumps({"phase": "streaming" if streaming else "typing", "size": f"{width}x{height}",
+                                  "build": os.environ.get("PERF_PHASE"), "visible_stream_required": active_only,
                                   "p50_ms": statistics.median(samples), "p99_ms": samples[98],
                                   "max_ms": max(samples)}), flush=True)
             tmux("resize-window", "-t", "room", "-x", "80", "-y", "24")
@@ -249,7 +263,7 @@ with tempfile.TemporaryDirectory(prefix="squad-event-loop-") as temporary:
                      and "Ctrl+C quit" in capture().splitlines()[-1])
                 resize.append((time.monotonic() - started) * 1000)
             print(json.dumps({"phase": "resize-streaming" if streaming else "resize", "ms": resize}), flush=True)
-            if streaming:
+            if streaming and not active_only:
                 offset, start_cpu, start = output.stat().st_size, cpu(pid), time.monotonic()
                 chunks = Proxy.chunks
                 time.sleep(idle_seconds)

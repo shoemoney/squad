@@ -30,20 +30,33 @@ p99s, not pooled percentiles. Worst rows retain every observed outlier.
 | typing 140x42 p50, ms | 3.984 | 3.674 |
 | typing 140x42 p99, ms | 10.376 | 10.369 |
 | typing 140x42 worst sample, ms | 17.011 | 98.489 |
-| streaming 80x24 p50, ms | 5.246 | 5.230 |
-| streaming 80x24 p99, ms | 6.360 | 6.451 |
-| streaming 80x24 worst sample, ms | 11.746 | 7.100 |
-| streaming 140x42 p50, ms | 4.651 | 4.225 |
-| streaming 140x42 p99, ms | 10.244 | 10.045 |
-| streaming 140x42 worst sample, ms | 17.194 | 15.978 |
+| early-stream typing 80x24 p50, ms | 5.246 | 5.230 |
+| early-stream typing 80x24 p99, ms | 6.360 | 6.451 |
+| early-stream typing 80x24 worst sample, ms | 11.746 | 7.100 |
+| early-stream typing 140x42 p50, ms | 4.651 | 4.225 |
+| early-stream typing 140x42 p99, ms | 10.244 | 10.045 |
+| early-stream typing 140x42 worst sample, ms | 17.194 | 15.978 |
 | resize 80×24 → 140×42 median, ms | 22.817 | 26.051 |
 | resize 80×24 → 140×42 worst, ms | 25.649 | 30.255 |
 | resize 140×42 → 80×24 median, ms | 6.913 | 8.280 |
 | resize 140×42 → 80×24 worst, ms | 8.576 | 8.667 |
-| resize-streaming 80×24 → 140×42 median, ms | 25.249 | 26.810 |
-| resize-streaming 80×24 → 140×42 worst, ms | 26.593 | 33.632 |
-| resize-streaming 140×42 → 80×24 median, ms | 6.624 | 7.182 |
-| resize-streaming 140×42 → 80×24 worst, ms | 8.216 | 8.076 |
+| early-stream resize 80×24 → 140×42 median, ms | 25.249 | 26.810 |
+| early-stream resize 80×24 → 140×42 worst, ms | 26.593 | 33.632 |
+| early-stream resize 140×42 → 80×24 median, ms | 6.624 | 7.182 |
+| early-stream resize 140×42 → 80×24 worst, ms | 8.216 | 8.076 |
+
+Visible-stream paired control (five alternating pairs):
+
+| Measure | Before | After |
+|---|---:|---:|
+| Active stream 80x24 p50, ms | 4.877 | 4.445 |
+| Active stream 80x24 p99, ms | 6.091 | 6.162 |
+| Active stream 80x24 worst sample, ms | 7.934 | 13.029 |
+| Active stream 140x42 p50, ms | 5.228 | 3.878 |
+| Active stream 140x42 p99, ms | 9.002 | 9.500 |
+| Active stream 140x42 worst sample, ms | 16.267 | 13.385 |
+| Active stream resize 80×24 → 140×42 worst, ms | 30.823 | 25.691 |
+| Active stream resize 140×42 → 80×24 worst, ms | 7.883 | 9.004 |
 
 All five after idle windows had **zero frames and zero bytes**, versus 84 frames
 and 2,688 bytes per baseline window. Median process CPU fell about 43% at idle
@@ -60,6 +73,27 @@ certified. No result is dropped to make a target pass.
 The generated [chart](measurement-chart.html) and its generator (`chart.py`) use
 the same raw logs. `scripts/perf-event-loop-summary.py` rejects missing or
 incomplete five-run groups rather than substituting a value.
+
+## Streaming readiness control
+
+The original typing/resize stream probe waited for SSE bytes. Its early-stream
+rows can include time before the first decoded delta and are retained under that
+label. CPU/output windows still cover continuous SSE delivery for 60 seconds.
+A stricter supplemental control waits until the roster visibly says `streaming`,
+which the executor sets on its first decoded delta. Five alternating before/after
+pairs use the exact same frozen binary hashes listed below, fixture, seed,
+viewports and 100-marker samples. They skip the already-measured 60-second idle
+and CPU windows; no compiler runs during the control.
+
+Raw results: `active-stream-paired.log`; reproduction uses
+`scripts/ux-speed.sh … bash scripts/perf-active-stream-pair.sh BEFORE AFTER FIXTURE PYTHON`.
+The local HTTP relay now bypasses an unnecessary reverse-DNS lookup that took
+about 35 seconds before app startup. That wait was outside every measurement
+window; it is not a claimed application speedup. No loopback request needs DNS.
+
+The stricter control also shows essentially unchanged typing p99. It does not
+change the resize conclusion: all earlier outliers and the heavy benchmark
+failures remain in the report.
 
 ## Method and limits
 
