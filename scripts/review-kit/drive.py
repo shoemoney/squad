@@ -264,6 +264,10 @@ def main():
             parser.error(f'Missing pinned binary {binary}; restore the pin listed in README, or pass --binary/--provider; --help exits')
     args.binary, args.provider = args.binary.resolve(), args.provider.resolve()
     args.output = args.output or Path('/data/review-kit/runs')/(args.scenario+'-'+time.strftime('%Y%m%d-%H%M%S'))
+    def interrupted(signum, frame):
+        raise KeyboardInterrupt
+    signal.signal(signal.SIGTERM, interrupted)
+    signal.signal(signal.SIGINT, interrupted)
     capture = None
     failed = False
     try:

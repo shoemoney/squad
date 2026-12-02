@@ -87,3 +87,10 @@ rerun with the actual terminal values before making accessibility claims.
 
 Next: run `happy` (recommended), inspect committed samples, or stop. In an attached
 review, use the displayed app choices; Ctrl+B then D returns and cleans up.
+
+Validate an existing recording without opening it:
+`python3 scripts/review-kit/check-output.py /data/review-kit/happy-v3`.
+It checks cast v2, shared clock origin, ordered timestamps, every PNG/text/ANSI
+file and capture timestamps within the cast. The 11 sample runs and additional
+140×42 Dracula happy run passed. Self image/folder comparisons reported zero
+changed pixels. Shellcheck, Bash syntax and Python compilation passed.
