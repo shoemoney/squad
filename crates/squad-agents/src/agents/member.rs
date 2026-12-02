@@ -179,7 +179,7 @@ impl WorkExecutor for MemberExecutor {
                         Ok(mut output) => {
                             if patch && (output.finish_reason == FinishReason::Length || !usable_patch(&output.content, expected_patch_ids.unwrap_or_default())) {
                                 patch_cut_off |= output.finish_reason == FinishReason::Length;
-                                if output.finish_reason == FinishReason::Length {
+                                if output.finish_reason == FinishReason::Length && grant.work.attempt == 1 {
                                     provider_status(context, &grant, false, "The answer was cut off. Asking for a shorter complete patch within the same output allowance.".into()).await?;
                                 }
                                 if grant.work.attempt == 1 {

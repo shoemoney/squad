@@ -133,7 +133,7 @@ fn row(
         label: label.into(),
         compact_label: Some(
             match action {
-                _ if label == "Retry" => "Retry",
+                _ if label.starts_with("Retry") => label,
                 Action::FreshChain => "Start a fresh chain from this result",
                 Action::ChainFolder => "Open the file's folder path",
                 Action::Read => "Read the result",
@@ -1078,7 +1078,11 @@ impl App {
             } else {
                 "Rematch"
             },
-            "Run the saved step again; a failed patch uses the next available member",
+            if retry_label.is_some() {
+                "Run the saved patch with the next available member"
+            } else {
+                "Same prompt, same models, run it again"
+            },
             price(retry),
             retry,
         ));

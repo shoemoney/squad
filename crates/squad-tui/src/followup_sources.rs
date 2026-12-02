@@ -273,10 +273,11 @@ pub fn source(
         return Err("The champion is not seated. Choose models, use @member to discuss the saved plan, or leave.".into());
     }
     let mut leader = leader.or_else(|| context.roster.first().cloned());
-    if action == Action::Patch && result.status == crate::session::LifecycleStatus::Failed {
-        if let Some(next) = context.roster.iter().find(|n| Some(*n) != leader.as_ref()) {
-            leader = Some(next.clone());
-        }
+    if action == Action::Patch
+        && result.status == crate::session::LifecycleStatus::Failed
+        && let Some(next) = context.roster.iter().find(|n| Some(*n) != leader.as_ref())
+    {
+        leader = Some(next.clone());
     }
     let participants = if matches!(action, Action::Ask | Action::Patch) {
         vec![leader.clone().ok_or("Choose a room member, or leave.")?]

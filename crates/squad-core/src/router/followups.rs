@@ -81,15 +81,13 @@ pub fn resolve(
             .leader
             .as_ref()
             .is_some_and(|n| failed.as_deref() == Some(n.as_str()))
-        {
-            if let Some(next) = roster
+            && let Some(next) = roster
                 .iter()
                 .find(|n| failed.as_deref() != Some(n.as_str()))
-            {
-                source.leader = Some(next.clone());
-                if !source.participants.contains(next) {
-                    source.participants.push(next.clone());
-                }
+        {
+            source.leader = Some(next.clone());
+            if !source.participants.contains(next) {
+                source.participants.push(next.clone());
             }
         }
     }
