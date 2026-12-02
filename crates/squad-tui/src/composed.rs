@@ -1267,7 +1267,12 @@ impl Composed {
                         })
                         .collect();
                 }
-                let action = widgets::contest_status::action_row(session, state);
+                let action =
+                    if !expanded && widgets::contest_status::export_needs_id(session, state) {
+                        "F7 details: export this earlier result".into()
+                    } else {
+                        widgets::contest_status::action_row(session, state)
+                    };
                 let show_action = !self.completion_footer
                     || widgets::contest_status::outcome(state)
                         != widgets::contest_status::RunOutcome::Complete;

@@ -478,6 +478,7 @@ pub fn has_details(state: &ContestState) -> bool {
             | ContestKind::Survey
             | ContestKind::Probe
             | ContestKind::Forge
+            | ContestKind::BassAckwardsPrd
             | ContestKind::Decide
             | ContestKind::BlowItUp
             | ContestKind::NegativeNancy

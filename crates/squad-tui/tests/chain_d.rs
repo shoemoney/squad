@@ -367,3 +367,44 @@ fn completed_chain_steps_are_not_preselected_again_but_failed_attempts_are_retry
         }
     }
 }
+
+#[test]
+fn earlier_result_export_ids_are_available_in_f7_and_absent_from_compact_history() {
+    let mut a = app();
+    let older = ContestId::new();
+    let newer = ContestId::new();
+    feed(&mut a, prd(older, "FAILED", 1, Some("no_shared_done")));
+    feed(&mut a, prd(newer, "COMPLETE", 1, None));
+    let text = screen(&mut a, "13-earlier-result-compact");
+    assert!(
+        text.contains("F7 details: export this earlier result"),
+        "{text}"
+    );
+    assert!(
+        !text.contains(&older.to_string()) && !text.contains(&newer.to_string()),
+        "{text}"
+    );
+    let model = a
+        .composed
+        .transcript
+        .message(older.to_string().parse().unwrap())
+        .unwrap();
+    assert!(!model.source.contains(&older.to_string()));
+    a.handle(
+        Event::Key(KeyEvent::new(KeyCode::F(7), KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    screen(&mut a, "14-earlier-result-details");
+    let model = a
+        .composed
+        .transcript
+        .message(older.to_string().parse().unwrap())
+        .unwrap();
+    assert!(
+        model
+            .source
+            .contains(&format!("/export bass_ackwards_prd {older}")),
+        "{}",
+        model.source
+    );
+}
