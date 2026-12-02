@@ -10,10 +10,11 @@ info: component rustfmt is up to date
 info: checking for self-update (current version: 1.29.3)
 Rust toolchain ready: 1.99.1 (clippy, rustfmt).
 Skipping development tools (--runtime-only).
-OS config file: /tmp/tmp.DEufNOTQqp/config/squad/.env (select with --config-dir).
-Created /tmp/tmp.DEufNOTQqp/config/squad/.env with mode 0600.
-OPENROUTER_API_KEY is required. Add it to /tmp/tmp.DEufNOTQqp/config/squad/.env or the process environment.
+OS config file: /tmp/tmp.gOYTGVonUf/config/squad/.env (select with --config-dir).
+Created /tmp/tmp.gOYTGVonUf/config/squad/.env with mode 0600.
+OPENROUTER_API_KEY is required. Add it to /tmp/tmp.gOYTGVonUf/config/squad/.env or the process environment.
    Compiling ring v0.17.14
+   Compiling squad-test-support v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-test-support)
    Compiling rustls v0.23.46
    Compiling rustls-webpki v0.103.17
    Compiling tokio-rustls v0.26.6
@@ -23,25 +24,25 @@ OPENROUTER_API_KEY is required. Add it to /tmp/tmp.DEufNOTQqp/config/squad/.env 
    Compiling squad-core v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-core)
    Compiling squad-tui v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-tui)
    Compiling squad-cli v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-cli)
-    Finished `release` profile [optimized] target(s) in 52.11s
+    Finished `release` profile [optimized] target(s) in 53.97s
 Install complete: set your key, then run squad doctor.
 Configuration: FAIL - OPENROUTER_API_KEY is required. Add it to .env or the process environment.
 Fix: set OPENROUTER_API_KEY using the setup instructions.
 Run `squad setup` in an interactive terminal for guided setup.
 Get a key: https://openrouter.ai/keys
-OS config file: /tmp/tmp.DEufNOTQqp/config/squad/.env
---env-file: /tmp/tmp.DEufNOTQqp/config/squad/.env
-Setup file: /tmp/tmp.DEufNOTQqp/config/squad/.env
+OS config file: /tmp/tmp.gOYTGVonUf/config/squad/.env
+--env-file: /tmp/tmp.gOYTGVonUf/config/squad/.env
+Setup file: /tmp/tmp.gOYTGVonUf/config/squad/.env
 Replace your-key-here below with your key. Existing files are kept; edit OPENROUTER_API_KEY there if needed.
 KEY='your-key-here'
-K='/tmp/tmp.DEufNOTQqp/config/squad/.env'
-mkdir -p '/tmp/tmp.DEufNOTQqp/config/squad'
+K='/tmp/tmp.gOYTGVonUf/config/squad/.env'
+mkdir -p '/tmp/tmp.gOYTGVonUf/config/squad'
 if [ -e "$K" ]; then echo 'Kept existing file'; else ( umask 077; set -C; printf '%s\n' "OPENROUTER_API_KEY=$KEY" > "$K" ); fi
 Process environment overrides file values; unset an empty OPENROUTER_API_KEY before checking.
-Check: squad doctor --env-file '/tmp/tmp.DEufNOTQqp/config/squad/.env'
+Check: squad doctor --env-file '/tmp/tmp.gOYTGVonUf/config/squad/.env'
 Credential presence: missing
 Online checks not run (use --online).
-Data directory: writable - /tmp/tmp.DEufNOTQqp/data
+Data directory: writable - /tmp/tmp.gOYTGVonUf/data
 Data directory mode: 0700
 Terminal capabilities: unsuitable for TUI (noninteractive commands remain usable); colour: none; size: 80x24
 Store integrity: no store yet.
@@ -71,28 +72,28 @@ info: component rustfmt is up to date
 info: checking for self-update (current version: 1.29.3)
 Rust toolchain ready: 1.99.1 (clippy, rustfmt).
 Skipping development tools (--runtime-only).
-OS config file: /tmp/tmp.DEufNOTQqp/config/squad/.env (select with --config-dir).
-Preserving existing /tmp/tmp.DEufNOTQqp/config/squad/.env.
-OPENROUTER_API_KEY is required. Add it to /tmp/tmp.DEufNOTQqp/config/squad/.env or the process environment.
+OS config file: /tmp/tmp.gOYTGVonUf/config/squad/.env (select with --config-dir).
+Preserving existing /tmp/tmp.gOYTGVonUf/config/squad/.env.
+OPENROUTER_API_KEY is required. Add it to /tmp/tmp.gOYTGVonUf/config/squad/.env or the process environment.
     Finished `release` profile [optimized] target(s) in 0.11s
 squad doctor failed (exit 1).
 Configuration: FAIL - OPENROUTER_API_KEY is required. Add it to .env or the process environment.
 Fix: set OPENROUTER_API_KEY using the setup instructions.
 Run `squad setup` in an interactive terminal for guided setup.
 Get a key: https://openrouter.ai/keys
-OS config file: /tmp/tmp.DEufNOTQqp/config/squad/.env
---env-file: /tmp/tmp.DEufNOTQqp/config/squad/.env
-Setup file: /tmp/tmp.DEufNOTQqp/config/squad/.env
+OS config file: /tmp/tmp.gOYTGVonUf/config/squad/.env
+--env-file: /tmp/tmp.gOYTGVonUf/config/squad/.env
+Setup file: /tmp/tmp.gOYTGVonUf/config/squad/.env
 Replace your-key-here below with your key. Existing files are kept; edit OPENROUTER_API_KEY there if needed.
 KEY='your-key-here'
-K='/tmp/tmp.DEufNOTQqp/config/squad/.env'
-mkdir -p '/tmp/tmp.DEufNOTQqp/config/squad'
+K='/tmp/tmp.gOYTGVonUf/config/squad/.env'
+mkdir -p '/tmp/tmp.gOYTGVonUf/config/squad'
 if [ -e "$K" ]; then echo 'Kept existing file'; else ( umask 077; set -C; printf '%s\n' "OPENROUTER_API_KEY=$KEY" > "$K" ); fi
 Process environment overrides file values; unset an empty OPENROUTER_API_KEY before checking.
-Check: squad doctor --env-file '/tmp/tmp.DEufNOTQqp/config/squad/.env'
+Check: squad doctor --env-file '/tmp/tmp.gOYTGVonUf/config/squad/.env'
 Credential presence: missing
 Online checks not run (use --online).
-Data directory: FAIL - Data directory is not writable: /tmp/tmp.DEufNOTQqp/blocked/data. Cause: Not a directory (os error 20)
+Data directory: FAIL - Data directory is not writable: /tmp/tmp.gOYTGVonUf/blocked/data. Cause: Not a directory (os error 20)
 Fix: use squad --data-dir <writable-directory> (choose a directory owned by your user).
 Terminal capabilities: unsuitable for TUI (noninteractive commands remain usable); colour: none; size: 80x24
 Store integrity: no store yet.
@@ -122,12 +123,12 @@ info: component rustfmt is up to date
 info: checking for self-update (current version: 1.29.3)
 Rust toolchain ready: 1.99.1 (clippy, rustfmt).
 Skipping development tools (--runtime-only).
-OS config file: /tmp/tmp.DEufNOTQqp/config/squad/.env (select with --config-dir).
-Preserving existing /tmp/tmp.DEufNOTQqp/config/squad/.env.
+OS config file: /tmp/tmp.gOYTGVonUf/config/squad/.env (select with --config-dir).
+Preserving existing /tmp/tmp.gOYTGVonUf/config/squad/.env.
 OPENROUTER_API_KEY is set.
     Finished `release` profile [optimized] target(s) in 0.11s
 squad doctor failed (exit 1).
-Configuration: PASS - /tmp/tmp.DEufNOTQqp/config/squad/.env; process environment overrides file values; parsing and references validated
+Configuration: PASS - /tmp/tmp.gOYTGVonUf/config/squad/.env; process environment overrides file values; parsing and references validated
   claude: ~anthropic/claude-opus-latest
   fable: ~anthropic/claude-fable-latest
   openai: ~openai/gpt-sol-latest
@@ -136,20 +137,20 @@ Configuration: PASS - /tmp/tmp.DEufNOTQqp/config/squad/.env; process environment
   muse: meta/muse-wonder
   perplexity: perplexity/sonar-pro-search
   rounds: 10; grill rounds: 2; daily max USD: 150; judge model: ~anthropic/claude-fable-latest
-SQUAD_PING: effective on; source environment file /tmp/tmp.DEufNOTQqp/config/squad/.env; default on; accepted on, off, force
+SQUAD_PING: effective on; source environment file /tmp/tmp.gOYTGVonUf/config/squad/.env; default on; accepted on, off, force
 SQUAD_PING_CACHE_TTL_SECONDS: effective 900; default 900
 SQUAD_PING_TIMEOUT_SECONDS: effective 15; default 15; accepted 1..=60
 SQUAD_CATALOG: effective on; source built-in default; default on; accepted on, off (0/false also disable)
 SQUAD_BANNERS: effective on; source built-in default; default on; accepted on, compact, off
 SQUAD_FX: effective full; source built-in default; default full; accepted full, lite, off
 SQUAD_TIPS: effective on; source built-in default; default on; accepted on, off
-SQUAD_DAILY_MAX_USD: effective 150; source environment file /tmp/tmp.DEufNOTQqp/config/squad/.env; default 150; accepted nonnegative finite number
+SQUAD_DAILY_MAX_USD: effective 150; source environment file /tmp/tmp.gOYTGVonUf/config/squad/.env; default 150; accepted nonnegative finite number
 SQUAD_PLAN_WORDS: effective 1200; source built-in default; default 1200; accepted positive integer
 SQUAD_FX_DEBUG: effective unset; source built-in default; default unset; accepted 1 shows the effects-grade tag
 SQUAD_ROUNDS seed: 10 (default 10, range 1..=20; stored ROUNDS takes precedence) — Debate argument rounds
-SQUAD_ROUNDS: effective 10; source environment file /tmp/tmp.DEufNOTQqp/config/squad/.env; default 10; accepted 1..=20
+SQUAD_ROUNDS: effective 10; source environment file /tmp/tmp.gOYTGVonUf/config/squad/.env; default 10; accepted 1..=20
 SQUAD_GRILL_ROUNDS seed: 2 (default 2, range 1..=10; stored GRILL_ROUNDS takes precedence) — Grill questioning rounds
-SQUAD_GRILL_ROUNDS: effective 2; source environment file /tmp/tmp.DEufNOTQqp/config/squad/.env; default 2; accepted 1..=10
+SQUAD_GRILL_ROUNDS: effective 2; source environment file /tmp/tmp.gOYTGVonUf/config/squad/.env; default 2; accepted 1..=10
 SQUAD_CENSUS_PASSES seed: 2 (default 2, range 1..=5; stored CENSUS_PASSES takes precedence) — Census refinement passes
 SQUAD_CENSUS_PASSES: effective 2; source built-in default; default 2; accepted 1..=5
 SQUAD_NEGOTIATE_ROUNDS seed: 3 (default 3, range 1..=6; stored NEGOTIATE_ROUNDS takes precedence) — Negotiation rehearsal rounds
@@ -172,7 +173,7 @@ SQUAD_REASONING_EFFORT_PERPLEXITY: effective unset; source built-in default; def
 Credential presence: present
 Credential format: WARN - key lacks the usual sk-or- prefix; squad doctor --online tests whether it is accepted.
 Online checks not run (use --online).
-Data directory: FAIL - Data directory is not writable: /tmp/tmp.DEufNOTQqp/blocked/data. Cause: Not a directory (os error 20)
+Data directory: FAIL - Data directory is not writable: /tmp/tmp.gOYTGVonUf/blocked/data. Cause: Not a directory (os error 20)
 Fix: use squad --data-dir <writable-directory> (choose a directory owned by your user).
 Terminal capabilities: unsuitable for TUI (noninteractive commands remain usable); colour: none; size: 80x24
 Store integrity: no store yet.

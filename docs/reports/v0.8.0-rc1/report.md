@@ -1,6 +1,6 @@
 # v0.8.0 release candidate
 
-The final required chain-A head `13fedbfb` is merged at `8e2fe626`. Fetch confirms the final chain-B, polish-F, event-loop, README and attack-engine refs are included. Parent authorized final validation. The corrected focused rendering batch passes 89 tests; final gates and native evidence are now running. No release tag, Squad main push or force push was performed.
+The final required chain-A head `13fedbfb` is merged at `8e2fe626`. Fetch confirms the final chain-B, polish-F, event-loop, README and attack-engine refs are included. Parent authorized final validation. The corrected exact Cargo gate on `aea48401` passes 2,897 distinct tests (2,899 raw summaries), zero failures and 16 ignored. Setup, setup-doctor, tap and shellcheck each pass. Hosted branch CI and native evidence remain in progress. No release tag, Squad main push or force push was performed.
 
 ## Integration and conflicts
 
@@ -36,7 +36,7 @@ The final required chain-A head `13fedbfb` is merged at `8e2fe626`. Fetch confir
 
 Every passing merge was pushed. [Pinned merge parents](merged-refs.json) record what was included; later remote updates do not change those records. The [historical log](integration-history.md) retains intermediate decisions. No golden snapshot was hand-merged.
 
-The initial optional decision skipped polish-D and event-loop when neither had a published completed green gate. Later explicit steering included polish-D, polish-E, the README layout and two chain branches as they landed. Event-loop met its 2026-12-02 09:29 UTC cutoff: its worker reported a green full gate at 08:40 UTC. Its final report at `12247da0` records the exact gate, 2,817 distinct passes/0 failures/14 ignored on macOS and disk reclamation; that documentation-only refresh is merged. The report conflict retains both integration artifact names and final results. Both chain fixes must finish before the final gate; v0.9 help-everywhere is excluded. See [remaining merge conditions](remaining-merge-window.json).
+The initial optional decision skipped polish-D and event-loop when neither had a published completed green gate. Later explicit steering included polish-D, polish-E, the README layout and two chain branches as they landed. Event-loop met its 2026-12-02 09:29 UTC cutoff: its worker reported a green full gate at 08:40 UTC. Its final report at `12247da0` records the exact gate, 2,817 distinct passes/0 failures/14 ignored on macOS and disk reclamation; that documentation-only refresh is merged. The report conflict retains both integration artifact names and final results. All required chain workers are complete and their final refs are included; v0.9 help-everywhere is excluded. See [remaining merge conditions](remaining-merge-window.json).
 
 ## Requested release fixes and proof
 
@@ -60,9 +60,9 @@ The draft's leave quotation was corrected to the actual Back to the room label. 
 
 ## Validation status
 
-The corrected **pre-polish** exact full gate passed on `2ad6324d`: formatting, workspace/all-target Clippy with warnings denied, then Cargo test **2,842 raw passes, 0 failures, 15 ignored**, representing **2,840 distinct tests** plus two supervised child summaries (WAL lifecycle and event-loop shell). Setup, setup-doctor, tap and shellcheck each exited 0. [Gate totals](validation/full-gate.json) and [raw log](validation/full-gate.log).
+The corrected **pre-polish** exact full gate passed on `2ad6324d`: formatting, workspace/all-target Clippy with warnings denied, then Cargo test **2,842 raw passes, 0 failures, 15 ignored**, representing **2,840 distinct tests** plus two supervised child summaries (WAL lifecycle and event-loop shell). Setup, setup-doctor, tap and shellcheck each exited 0. [Pre-polish gate totals](validation/pre-final-2ad6324d/full-gate.json) and [raw log](validation/pre-final-2ad6324d/full-gate.log).
 
-Final-union full gate, serial CI and native captures remain pending. The exact commands are in [run-gates.sh](validation/run-gates.sh). Earlier Nextest passed 2,809/0/15 before later merges and the 429 correction; it is historical evidence only. One final-union attempt was interrupted at 249 passes (signal 143). Another found the Grill assertion failure and was stopped after 1,078 passes; its second summary failure is the interrupted in-flight test. These logs are retained, not claimed as passing gates. The final command must complete with exit 0.
+The final-union exact Cargo gate on `aea48401` passed formatting, strict all-target workspace Clippy and 2,897 distinct tests / zero failures / 16 ignored (2,899 raw passes, including two child summaries). Setup, real setup-doctor, Homebrew and shellcheck passed. [Final totals](validation/full-gate.json), [raw log](validation/full-gate.log). Serial Nextest will run in the explicitly dispatched branch CI on both platforms; the Linux job uses one test thread, four build jobs, empty provider key and timeout multiplier ten, matching the requested command environment. Native captures follow green CI. The exact commands are in [run-gates.sh](validation/run-gates.sh). Earlier Nextest passed 2,809/0/15 before later merges and the 429 correction; it is historical evidence only. One final-union attempt was interrupted at 249 passes (signal 143). Another found the Grill assertion failure and was stopped after 1,078 passes; its second summary failure is the interrupted in-flight test. These logs are retained, not claimed as passing gates. The final command must complete with exit 0.
 
 The first full gate's old fixture inventory and `-.` golden failures were corrected without dropping an assertion: exact inventory 35 explicitly includes the five new scenarios, and twelve guided snapshots changed only the broken numeric column. Their failing log remains [archived](validation/full-gate-initial.log).
 
@@ -76,7 +76,7 @@ All capture apps/providers run inside private loopback-only namespaces, clean en
 
 While waiting for chain workers, binaries were retained outside Cargo output and `cargo clean` removed **19,090 files / 274.7 GiB**, exit 0. [Cleanup receipt](validation/pre-chain-clean.log) and [retained-binary hashes](validation/pre-chain-retained-binaries.json). Subsequent focused checks rebuilt only their required targets. The final source will be built and captured afresh, then cleaned again.
 
-Open: incorporate final Chain-A/Chain-B/polish-F commits and parent completion signal;  complete final gates/captures and cleanup. Live provider tests and broad native terminal/screen-reader certification are outside this offline RC assignment. No release publication was performed.
+Open: complete Linux/macOS CI, final captures and cleanup. Live provider tests and broad native terminal/screen-reader certification are outside this offline RC assignment. No release publication was performed.
 
 Event-loop integration checks passed: TUI raw summaries (87, 0, 7) (one supervised child pass is included), and CLI library/MCP/PTY (128, 0, 0). Initial PTY failure was a setup assumption: F6 initialized the newest reply, then Up selected the user row. A temporary navigation trace proved both later Down keys were delivered. The test now requires a completed member row, clamps forward from retained search focus, and verifies that exact row before quoting; original two-Down and exact regeneration assertions remain. Diagnostic code was removed from production. Initial logs/trace are retained.
 
