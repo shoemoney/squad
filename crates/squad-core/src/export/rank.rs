@@ -25,7 +25,7 @@ pub fn report_text(report: &RankReport, full: bool) -> String {
         "Design: Q = {}, v = {}, {} planned judgments.\n",
         s.pairs.len(),
         s.votes_per_pair,
-        s.pairs.len() * s.votes_per_pair
+        s.pairs.len().saturating_mul(s.votes_per_pair)
     );
     for (n, ds) in &s.deal {
         let _ = writeln!(out, "- @{n}: {} judgments", ds.len());
@@ -176,7 +176,7 @@ pub fn report_text(report: &RankReport, full: bool) -> String {
             out,
             "\nJudgments returned: {}/{}\n",
             t.judgments,
-            s.pairs.len() * s.votes_per_pair
+            s.pairs.len().saturating_mul(s.votes_per_pair)
         );
         if full {
             out.push_str(
@@ -238,12 +238,26 @@ pub fn report_text(report: &RankReport, full: bool) -> String {
 fn validate_report(report: &RankReport) -> Result<(), super::ExportError> {
     let invalid = || super::ExportError::InvalidSnapshot;
     let s = &report.setup;
+    // A failed run can have no frozen items or judgments. Its summary indexes neither.
+    if report.tally.is_none() && report.batches.is_empty() {
+        return Ok(());
+    }
     s.validate().map_err(|_| invalid())?;
     for (nick, batch) in &report.batches {
         let deal = s.deal.get(nick).ok_or_else(invalid)?;
-        batch
-            .validate(&deal.iter().map(|d| d.pair_id.clone()).collect::<Vec<_>>())
-            .map_err(|_| invalid())?;
+        // Saved partial reports retain the accepted subset, even if a member stopped.
+        let retained = batch
+            .choices
+            .iter()
+            .map(|c| c.pair_id.clone())
+            .collect::<Vec<_>>();
+        batch.validate(&retained).map_err(|_| invalid())?;
+        if retained
+            .iter()
+            .any(|pair| !deal.iter().any(|d| &d.pair_id == pair))
+        {
+            return Err(invalid());
+        }
     }
     if let Some(t) = &report.tally {
         let n = s.items.len();

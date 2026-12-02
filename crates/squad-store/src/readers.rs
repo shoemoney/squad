@@ -97,9 +97,17 @@ fn owned(
         work.validate_assignment(owner, &assignment)
             .map_err(|_| ReaderError::Forbidden)?;
     }
-    crate::work::record(db, id)
+    let record = crate::work::record(db, id)
         .map_err(map_error)?
-        .ok_or(ReaderError::NotFound)
+        .ok_or(ReaderError::NotFound)?;
+    if let Some(work) = &record.executable {
+        work.validate().map_err(|_| ReaderError::StoreUnavailable {
+            message:
+                "Saved executable work is incomplete; return to the room and retry with a new run"
+                    .into(),
+        })?;
+    }
+    Ok(record)
 }
 impl HistoryReader for ScopedReaders {
     fn for_work(&self, id: WorkId) -> ReaderFuture<'_, Vec<HistoryEntry>> {
@@ -386,5 +394,35 @@ impl WorkReader for ScopedReaders {
                 crate::judge_repairs::get(db, id, attempt, *case).map_err(map_error)
             })
         })
+    }
+}
+
+#[cfg(test)]
+mod damaged_dispatch_tests {
+    use super::*;
+    #[test]
+    fn recovery_can_inspect_damaged_work_but_dispatch_returns_a_useful_error() {
+        let db = rusqlite::Connection::open_in_memory().unwrap();
+        db.execute_batch("CREATE TABLE work(work_id TEXT,scheduling_meta TEXT,status TEXT,attempt INTEGER,runnable INTEGER,history_through INTEGER,lease_until TEXT,execution_deadline TEXT,error_json TEXT)").unwrap();
+        let id = WorkId::new();
+        let nick: MemberNick = "a".parse().unwrap();
+        // Missing inReplyToMessageId is structurally readable but never executable.
+        let meta = serde_json::json!({"work":{
+            "workId":id,"messageId":MessageId::new(),"kind":"reply","target":nick,
+            "contextId":"a","triggerEventId":EventId::new(),"historyThrough":"1","attempt":1
+        },"binding":{"model":"fixture/model","effort":"low"}});
+        db.execute(
+            "INSERT INTO work VALUES (?,?,'running',1,1,1,NULL,NULL,NULL)",
+            rusqlite::params![id.to_string(), meta.to_string()],
+        )
+        .unwrap();
+        assert!(
+            crate::work::record(&db, id).unwrap().is_some(),
+            "watchdog cleanup must retain access"
+        );
+        let error = owned(&db, &ExecutorKey::Member(nick), id).unwrap_err();
+        assert!(
+            matches!(error,ReaderError::StoreUnavailable{message} if message.contains("Saved executable work"))
+        );
     }
 }

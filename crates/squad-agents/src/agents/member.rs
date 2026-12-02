@@ -321,11 +321,16 @@ impl WorkExecutor for MemberExecutor {
                                 let delay =
                                     std::time::Duration::from_millis(rand::random_range(0..=1000))
                                         .max(retry_after);
-                                if grant.work.round.is_none() && tokio::time::Instant::now() + delay >= ordinary_deadline {
+                                let wake = tokio::time::Instant::now().checked_add(delay);
+                                let Some(wake) = wake else {
+                                    failed(context, &grant, ErrorCode::PROVIDER_TIMEOUT).await?;
+                                    return Err(ReaderError::NotRunnable);
+                                };
+                                if grant.work.round.is_none() && wake >= ordinary_deadline {
                                     failed(context, &grant, ErrorCode::PROVIDER_TIMEOUT).await?;
                                     return Err(ReaderError::NotRunnable);
                                 }
-                                tokio::select! { biased; _ = cancel.cancelled() => return Err(ReaderError::StaleWork), _ = tokio::time::sleep(delay) => {} }
+                                tokio::select! { biased; _ = cancel.cancelled() => return Err(ReaderError::StaleWork), _ = tokio::time::sleep_until(wake) => {} }
                                 let input_tokens = self.estimate_input(context, &grant).await;
                                 grant = start_attempt_sized(
                                     context,

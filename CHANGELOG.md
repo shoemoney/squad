@@ -15,7 +15,7 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
-- Reject damaged history/event positions and overflowing ledger balances; retain usable room state when a worker lock is poisoned and reject incomplete Tune replay material.
+- Reject damaged replay positions, overflowing ledger balances, incomplete Tune/Rank references and out-of-range saved deadlines; validate dispatch without blocking watchdog recovery and retain room state after a poisoned worker lock.
 
 - Keep plain/quiet JSON behavior consistent, retain typed partial results in exit codes, and report plan destination errors as storage failures with the completed PRD retained.
 

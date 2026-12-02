@@ -204,8 +204,8 @@ pub fn template(db: &Connection, id: WorkId) -> Result<Option<(Work, ExecutorBin
     meta.map(|meta| {
         let value: serde_json::Value = decode(meta)?;
         let work: Work = serde_json::from_value(value["work"].clone())?;
-        work.validate()
-            .map_err(|_| invalid("Invalid stored work contract"))?;
+        // Recovery must be able to inspect and terminalize an incomplete contract.
+        // ScopedReaders validates executable work immediately before dispatch.
         Ok((work, serde_json::from_value(value["binding"].clone())?))
     })
     .transpose()

@@ -85,3 +85,20 @@ fn call_count_overflow_saturates_without_large_loops() {
     assert_eq!(o::tournament::call_counts(u32::MAX), (u32::MAX, u32::MAX));
     assert_eq!(o::decide::counts(u32::MAX, true), (u32::MAX, u32::MAX));
 }
+
+proptest::proptest! {
+    #[test]
+    fn unicode_human_answers_return_errors_without_partial_mutation(text in ".{0,512}") {
+        let mut pending = squad_protocol::parser::PendingHuman {
+            contest_id: squad_protocol::ContestId::new(), kind: squad_protocol::ContestKind::Readback,
+            state_version:1, step_id:squad_protocol::StepId::new(), prompt:"Choose".into(),
+            items:vec!["Entry".into()],choices:vec![vec!["A".into(),"B".into()]],
+            outcome_labels:vec![],answers:BTreeMap::new(),
+        };
+        let before = pending.answers.clone();
+        if let Err(error) = squad_core::orchestrator::human::apply(&mut pending,&text) {
+            proptest::prop_assert!(!error.message.is_empty());
+            proptest::prop_assert_eq!(pending.answers,before);
+        }
+    }
+}

@@ -41,6 +41,7 @@ pub(super) fn cool_down(key: Key, delay: Duration) {
         .cooldowns
         .retain(|(endpoint, _), until| endpoint != &key.0 || *until > now);
     let until = state.cooldowns.entry(key).or_insert(now);
+    // Production callers pass delay(), which bounds provider Retry-After to 60s.
     *until = (*until).max(now + delay);
 }
 struct Waiter(u64);

@@ -62,7 +62,8 @@ pub fn answer(
         let raw = format!("/answer {text}");
         parse(&raw, &parser::SubmissionMeta::default(), &ctx)
             .map_err(|_| StoreError::Domain(ErrorCode::INVALID_COMMAND, "Invalid human answer"))?;
-        crate::orchestrator::human::apply(&mut pending, text);
+        crate::orchestrator::human::apply(&mut pending, text)
+            .map_err(|error| StoreError::DomainOwned(ErrorCode::INVALID_COMMAND, error.message))?;
     }
     let complete = text.is_none() || crate::orchestrator::human::complete(&pending);
     let seq = group.push(

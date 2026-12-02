@@ -1026,6 +1026,7 @@ fn release_future(
     let share = |kind: &str| {
         plan.settings["attemptShares"][kind]
             .as_i64()
+            .filter(|amount| *amount >= 0)
             .ok_or_else(invalid)
     };
     let amount = i64::from(moves)
