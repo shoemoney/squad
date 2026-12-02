@@ -384,3 +384,64 @@ async fn guided_and_expert_pty_short_prd_path_survives_quit_and_resume() {
         assert_restored(&resumed);
     }
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn enter_only_guided_chain_saves_prd_reads_and_leaves() {
+    if pty_deadline::run_test("guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves") {
+        return;
+    }
+    let server = guided_offline::OfflineServer::start("happy", 0, 0)
+        .await
+        .unwrap();
+    let root = tempfile::tempdir().unwrap();
+    let mut pty = Pty::spawn_sized(root.path(), None, &environment(&server.base_url), 80, 24);
+    pty.wait_for("start", |s| s.contains("What are you here to do?"));
+    capture(&pty, "enter-01-start");
+    pty.send(b"\r");
+    pty.wait_for("build", |s| s.contains("Compete to choose the best plan"));
+    pty.send(b"\r");
+    pty.wait_for("question", |s| s.contains("Type below"));
+    // Material is the only text input; all decisions use Enter alone.
+    pty.send(b"Design a bounded offline marketplace\r");
+    pty.wait_for("participants", |s| s.contains("Who takes part"));
+    pty.send(b"\r");
+    for (name, saved) in [
+        ("enter-02-tournament", "Congratulations!"),
+        ("enter-03-attack", "-blown-up.md"),
+        ("enter-04-patch", "Champion patched the plan"),
+        ("enter-05-nancy", "-nancy.md"),
+        ("enter-06-prd", "PRD saved:"),
+    ] {
+        pty.wait_for(name, |s| {
+            s.contains(saved) && s.contains("Saved to") && s.contains("Now what?")
+        });
+        capture(&pty, name);
+        pty.send(b"\r");
+        if name != "enter-06-prd" {
+            pty.wait_for("quoted next step", |s| s.contains("Continue to admission"));
+            capture(&pty, &format!("{name}-next"));
+            pty.send(b"\r");
+        }
+    }
+    pty.wait_for("PRD reader", |s| {
+        s.contains("back to room (selected)") && !s.contains("Now what?")
+    });
+    capture(&pty, "enter-07-reader");
+    pty.send(b"\r");
+    pty.wait_for("room or guidance preference", |s| {
+        s.contains("Switch to expert mode?") || s.contains("What are you here to do?")
+    });
+    if pty.contents().contains("Switch to expert mode?") {
+        pty.send(b"\r");
+        pty.wait_for("back to start", |s| s.contains("What are you here to do?"));
+    }
+    capture(&pty, "enter-08-left");
+    assert!(
+        work_statuses(root.path())
+            .iter()
+            .all(|(_, s)| s == "completed")
+    );
+    pty.send(b"\x03");
+    assert_eq!(pty.wait_exit().exit_code(), 0);
+    assert_restored(&pty);
+}

@@ -143,7 +143,8 @@ pub fn report(
             .vectors
             .iter()
             .filter(|v| v.status == VectorStatus::Unchallenged)
-            .map(|v| v.vector_id.clone())
+            .filter_map(|v| pool.vectors.iter().find(|p| p.vector_id == v.vector_id))
+            .map(|v| v.title.clone())
             .collect(),
         skipped,
     }

@@ -116,6 +116,39 @@ pub struct NowWhat {
     pub retry_save: Option<(ContestId, SaveJob)>,
     pub retry_save_requested: bool,
 }
+/// One ordered chain table owns both the breadcrumb position and the Enter default.
+/// Recovery overrides this only when the latest attempt or its save failed.
+fn chain_next(result: &ResultPlan, open_findings: bool) -> (usize, Action) {
+    const STEPS: [(&str, Action); 5] = [
+        ("plan", Action::BlowUp),
+        ("attack", Action::Nancy),
+        ("patched plan", Action::Nancy),
+        ("nancy", Action::Prd),
+        ("PRD", Action::Read),
+    ];
+    let current = match (result.action, result.kind) {
+        (Some(Action::Prd), _) | (_, ContestKind::BassAckwardsPrd) => 4,
+        (Some(Action::Nancy), _) | (_, ContestKind::NegativeNancy) => 3,
+        (Some(Action::Patch), _) => 2,
+        (Some(Action::BlowUp), _) | (_, ContestKind::BlowItUp) => 1,
+        _ => 0,
+    };
+    let current = result.chain.as_ref().map_or(current, |chain| {
+        STEPS
+            .iter()
+            .enumerate()
+            .filter(|(_, (label, _))| chain.files.iter().any(|file| file.label == *label))
+            .map(|(index, _)| index)
+            .fold(current, usize::max)
+    });
+    let next = match (current, open_findings, result.saved.is_some()) {
+        (1, true, _) => Action::Patch,
+        (4, _, false) => Action::Leave,
+        _ => STEPS[current].1,
+    };
+    (current, next)
+}
+
 /// Both startup and result menus use the persisted guidance preference.
 pub fn expert_mode(app: &App) -> bool {
     !app.guided_menus_enabled()
@@ -136,6 +169,7 @@ fn row(
                 _ if label == "Retry" => "Retry",
                 Action::FreshChain => "Start a fresh chain from this result",
                 Action::ChainFolder => "Open the file's folder path",
+                Action::Read if label == "Read the PRD" => "Read the PRD",
                 Action::Read => "Read the result",
                 Action::BlowUp => "low it up",
                 Action::Nancy => "ancy",
@@ -1132,24 +1166,15 @@ impl App {
             .as_ref()
             .map(|c| c.surviving())
             .unwrap_or(usize::from(result.findings.is_some()));
+        let (current, next) = chain_next(result, remaining > 0);
         let recommended = if save_failed {
             Action::Save
         } else if let Some((repair, _)) = deterministic {
             repair
         } else if !good {
             retry
-        } else if remaining > 0 {
-            Action::Patch
-        } else if result.action == Some(Action::Patch) {
-            Action::Nancy
-        } else if result.kind == ContestKind::NegativeNancy {
-            Action::Prd
-        } else if is_prd {
-            Action::Leave
-        } else if result.kind == ContestKind::BlowItUp {
-            Action::Nancy
         } else {
-            Action::BlowUp
+            next
         };
         // Reading is local and never needs admission or a provider.
         if result.saved.is_some() {
@@ -1157,7 +1182,11 @@ impl App {
                 options.len() - 1,
                 row(
                     'v',
-                    "Read the result",
+                    if is_prd {
+                        "Read the PRD"
+                    } else {
+                        "Read the result"
+                    },
                     "Open the saved report",
                     None,
                     Action::Read,
@@ -1183,17 +1212,6 @@ impl App {
             .iter()
             .map(|row| (row.key, row.action.icon().to_owned()))
             .collect();
-        let current = if is_prd {
-            4
-        } else if result.action == Some(Action::Patch) {
-            2
-        } else if result.kind == ContestKind::NegativeNancy {
-            3
-        } else if result.kind == ContestKind::BlowItUp {
-            1
-        } else {
-            0
-        };
         menu.trail = Some(
             ["Tournament", "Blow it up", "Patch", "Negative Nancy", "PRD"]
                 .iter()
@@ -1268,7 +1286,7 @@ impl App {
         if self.now_what.reading {
             match key.code {
                 KeyCode::Esc | KeyCode::Char('v') => self.now_what.reading = false,
-                KeyCode::Char('q') => {
+                KeyCode::Enter | KeyCode::Char('q') => {
                     self.now_what.reading = false;
                     self.choose_now_what(Action::Leave);
                 }
@@ -1660,4 +1678,80 @@ pub fn literal(text: &str) -> String {
             }
         })
         .collect()
+}
+
+#[cfg(test)]
+mod chain_default_tests {
+    use super::*;
+    #[test]
+    fn every_chain_stage_uses_the_next_step_even_with_open_findings() {
+        for (kind, action, expected_stage, closed, open) in [
+            (
+                ContestKind::Tournament,
+                None,
+                0,
+                Action::BlowUp,
+                Action::BlowUp,
+            ),
+            (
+                ContestKind::BlowItUp,
+                Some(Action::BlowUp),
+                1,
+                Action::Nancy,
+                Action::Patch,
+            ),
+            (
+                ContestKind::Tournament,
+                Some(Action::Patch),
+                2,
+                Action::Nancy,
+                Action::Nancy,
+            ),
+            (
+                ContestKind::NegativeNancy,
+                Some(Action::Nancy),
+                3,
+                Action::Prd,
+                Action::Prd,
+            ),
+            (
+                ContestKind::BassAckwardsPrd,
+                Some(Action::Prd),
+                4,
+                Action::Read,
+                Action::Read,
+            ),
+        ] {
+            for (findings, expected) in [(false, closed), (true, open)] {
+                let result = ResultPlan {
+                    chain: None,
+                    repeat: None,
+                    id: ContestId::new(),
+                    kind,
+                    action,
+                    question: String::new(),
+                    rematch_prompt: String::new(),
+                    rematch_command: None,
+                    plan: Some("A bounded service".into()),
+                    champion: None,
+                    members: vec![],
+                    saved: Some(SavedResult {
+                        path: "plan.md".into(),
+                        markdown: "Plan".into(),
+                        acknowledgement: "saved".into(),
+                    }),
+                    root: None,
+                    findings: None,
+                    status: LifecycleStatus::Complete,
+                    error: None,
+                    can_save: true,
+                };
+                assert_eq!(
+                    chain_next(&result, findings),
+                    (expected_stage, expected),
+                    "{kind:?}/{action:?}/{findings}"
+                );
+            }
+        }
+    }
 }

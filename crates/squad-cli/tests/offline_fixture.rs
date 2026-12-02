@@ -180,6 +180,7 @@ async fn run_roster(command: &str, scenario: &str, malformed: bool, full_roster:
     )
     .await
     .expect("live balance must converge to the durable reservation release");
+    assert_fixture_transcript_is_human(&room, command).await;
     room.shutdown().await.unwrap();
 }
 macro_rules! mode {
@@ -838,3 +839,78 @@ mode!(
     happy_why_it_fails_alias,
     "@all $why_it_fails --rounds 1 All requests are accepted without authentication."
 );
+
+// Exercise the production transcript projection for every mode above, including
+// intermediate states. The raw artifacts remain available through F7.
+async fn assert_fixture_transcript_is_human(room: &RoomHandle, command: &str) {
+    use ratatui::{buffer::Buffer, layout::Rect};
+    use squad_tui::{
+        composed::Composed,
+        fx::{ColorTier, FeedOrigin, FxQueue, Palette},
+        session::Session,
+    };
+    let mut session = Session::default();
+    let mut composed = Composed::default();
+    let mut queue = FxQueue::new();
+    let palette = Palette::new(ColorTier::NoColor);
+    let mut cursor = None;
+    loop {
+        let page = room.events_after(cursor, 500).await.unwrap();
+        if page.is_empty() {
+            break;
+        }
+        cursor = page.last().map(|e| e.commit.seq);
+        for event in page {
+            session.reduce(
+                FeedItem::Committed(event),
+                FeedOrigin::Live,
+                Duration::ZERO,
+                &mut queue,
+            );
+            composed.prepare(&session, 80, &palette);
+            let area = Rect::new(0, 0, 80, 24);
+            for top in (0..composed.transcript.total_rows()).step_by(24) {
+                let mut buffer = Buffer::empty(area);
+                squad_tui::widgets::transcript::render(
+                    &composed.transcript,
+                    top,
+                    area,
+                    &mut buffer,
+                    &palette,
+                );
+                for y in 0..24 {
+                    let line = (0..80).map(|x| buffer[(x, y)].symbol()).collect::<String>();
+                    assert_human_line(command, &line);
+                }
+            }
+            if let Some(notice) = &session.last_error {
+                assert_human_line(command, notice);
+            }
+        }
+    }
+}
+fn assert_human_line(command: &str, line: &str) {
+    assert!(
+        !line.contains("{\"") && !line.contains("\":"),
+        "serialized object in {command}: {line}"
+    );
+    let uuid = line.as_bytes().windows(36).any(|value| {
+        value.iter().enumerate().all(|(i, b)| {
+            if [8, 13, 18, 23].contains(&i) {
+                *b == b'-'
+            } else {
+                b.is_ascii_hexdigit()
+            }
+        })
+    });
+    assert!(!uuid, "internal identifier in {command}: {line}");
+    for word in line.split(|c: char| !c.is_ascii_alphanumeric()) {
+        let camel = word.as_bytes().windows(3).any(|b| {
+            b[0].is_ascii_lowercase() && b[1].is_ascii_uppercase() && b[2].is_ascii_lowercase()
+        });
+        assert!(
+            !camel || ["OpenRouter", "PgUp", "PgDn", "Chao1"].contains(&word),
+            "internal camelCase key in {command}: {line}"
+        );
+    }
+}

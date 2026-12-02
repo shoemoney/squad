@@ -200,17 +200,17 @@ pub fn terminal_lines(state: &ContestState) -> Option<Vec<String>> {
         RunOutcome::Stopped => (
             "Stopped",
             "The contest ended before all work finished.",
-            "Run it again: edit and resubmit the contest command.",
+            "Run it again: Enter for Retry in the result menu · m: change models · q: back to room.",
         ),
         RunOutcome::Failed => (
             "Failed",
             "The contest could not produce a complete result.",
-            "Run it again: edit and resubmit the contest command.",
+            "Run it again: Enter for Retry in the result menu · m: change models · q: back to room.",
         ),
         RunOutcome::Cancelled => (
             "Cancelled",
             "The contest was cancelled before it finished.",
-            "Run it again: edit and resubmit the contest command.",
+            "Run it again: Enter for Retry in the result menu · m: change models · q: back to room.",
         ),
     };
     // All state variants share this public field; selection states have no reason.
@@ -222,6 +222,10 @@ pub fn terminal_lines(state: &ContestState) -> Option<Vec<String>> {
         _ if no_judge => "A debate needs a judge that is not debating.".into(),
         "JUDGE_INVALID_VERDICT" | "JUDGE_INVALID_MODE_OUTPUT" => {
             "The judge could not return a usable decision.".into()
+        }
+        "no_shared_done" => {
+            "The models could not agree on shared completion criteria. No complete PRD was saved."
+                .into()
         }
         "PROVIDER_ERROR" => "The model provider could not finish the request.".into(),
         "PROVIDER_TIMEOUT" => "The model timed out.".into(),

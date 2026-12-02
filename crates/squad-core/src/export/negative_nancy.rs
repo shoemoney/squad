@@ -1,7 +1,7 @@
 //! Full human report with provenance and the complete rewritten plan.
 use squad_protocol::{negative_nancy::*, *};
 use std::fmt::Write;
-pub fn report_text(r: &NegativeNancyReport, _expanded: bool) -> String {
+pub fn report_text(r: &NegativeNancyReport, expanded: bool) -> String {
     let mut out = format!("Reasons this will fail\n\n{}\n\n", r.summary);
     for reason in &r.reasons {
         let _ = writeln!(
@@ -42,16 +42,37 @@ pub fn report_text(r: &NegativeNancyReport, _expanded: bool) -> String {
         );
     }
     for line in r.labelled_replies.iter().chain(&r.forfeits) {
-        let _ = writeln!(out, "\n{line}");
+        let shown = if !expanded && line.contains("did not supply only failure reasons:") {
+            let member = line
+                .trim_start_matches('@')
+                .split(',')
+                .next()
+                .unwrap_or("A model");
+            let mut chars = member.chars();
+            let name = chars
+                .next()
+                .map(|c| c.to_uppercase().collect::<String>() + chars.as_str())
+                .unwrap_or_default();
+            format!("{name}'s critique was off-task and was not counted")
+        } else {
+            line.clone()
+        };
+        let _ = writeln!(out, "\n{shown}");
     }
     let _ = writeln!(
         out,
         "\n{}\nSaved report: {}\nNext: > /save keep result · /export negative_nancy full evidence · /quit leave",
         r.summary,
-        r.finished
-            .saved_result_path
-            .as_deref()
-            .unwrap_or("not written; use /save to keep the result")
+        if expanded {
+            r.finished
+                .saved_result_path
+                .as_deref()
+                .unwrap_or("not written; use /save to keep the result")
+        } else if r.finished.saved_result_path.is_some() {
+            "available in this session's folder; F7 for the path"
+        } else {
+            "not written; use /save to keep the result"
+        }
     );
     out
 }
