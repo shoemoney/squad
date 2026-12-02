@@ -548,13 +548,9 @@ impl Router {
         {
             let id = *request_id;
             let limit = *limit_micros;
-            if limit <= self.daily_max {
-                return Err(StoreError::Domain(
-                    ErrorCode::INVALID_COMMAND,
-                    "Choose a higher daily limit, or go back",
-                ));
-            }
+            let current = self.daily_max;
             let outcome = self.store.commit(id, "me".into(), squad_store::commit::digest(&request)?, move |tx, group| {
+                if limit <= current { return Err(StoreError::Domain(ErrorCode::INVALID_COMMAND,"Choose a higher daily limit, or go back")); }
                 let day = group.accepted_at.with_timezone(&chrono::Local).format("%Y-%m-%d").to_string();
                 group.push(tx, envelope(id, Actor::System, vec![Recipient::Me], EnvelopePayload::SystemNotice(SystemNotice { code: Text::new(format!("DAILY_LIMIT_OVERRIDE:{day}:{limit}")).map_err(|_|StoreError::Unavailable)?, text: Text::new(format!("Today's limit is now ${:.2}. Choose the step again to continue, or go back.", limit as f64 / 1e6)).map_err(|_|StoreError::Unavailable)?, work_id:None, debate_id:None, case_id:None, contest_id:None })))?;
                 group.push(tx, envelope(id, Actor::System, vec![Recipient::Me], EnvelopePayload::BudgetState(squad_store::accounting::budget(tx, &day, limit)?)))?;

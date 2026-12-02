@@ -1667,3 +1667,31 @@ fn failed_cost_quote_keeps_the_cause_and_model_repair_choices() {
     assert!(!app.now_what.quote_pending);
     assert!(!app.quit);
 }
+
+#[test]
+fn a_cancelled_cost_quotes_late_reply_cannot_edit_the_result_menu() {
+    let mut app = app();
+    app.session.snapshot.models = catalog(model());
+    let mut result = plan(ContestKind::Tournament, LifecycleStatus::Complete);
+    saved_followups::attach(&mut app, &mut result);
+    app.now_what.result = Some(result);
+    app.rebuild_now_what();
+    app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+    assert!(matches!(
+        app.pending.take(),
+        Some(Request::FollowupQuote { .. })
+    ));
+    app.handle(key(KeyCode::Char('q')), std::time::Duration::ZERO);
+    let before = app.now_what.menu.as_ref().unwrap().compact();
+    app.acknowledge(RequestResult::Internal(InternalResult::FollowupQuote {
+        estimate: DebateEstimate {
+            estimated_usd: 0.5,
+            reserved_usd: 1.25,
+            remaining_usd: 6.0,
+            model_calls: 9,
+        },
+    }));
+    assert_eq!(app.now_what.menu.as_ref().unwrap().compact(), before);
+    assert!(app.pending.is_none());
+    assert!(!app.now_what.quote_pending);
+}

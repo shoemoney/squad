@@ -1351,14 +1351,18 @@ async fn saved_budget_refusal_offers_a_computed_roster_raise_and_back() {
     assert_eq!(recovery.options[1].action, RecoveryAction::RaiseLimit);
     assert_eq!(recovery.options[2].action, RecoveryAction::Cancel);
     let limit: i64 = recovery.options[1].draft.as_ref().unwrap().parse().unwrap();
+    let raise = Request::RaiseDailyLimit {
+        request_id: EventId::new(),
+        limit_micros: limit,
+    };
     assert!(matches!(
-        room.submit(Request::RaiseDailyLimit {
-            request_id: EventId::new(),
-            limit_micros: limit
-        })
-        .await,
+        room.submit(raise.clone()).await,
         RequestResult::Accepted { .. }
     ));
+    assert!(
+        matches!(room.submit(raise).await, RequestResult::Accepted { .. }),
+        "a duplicate approval returns its original receipt"
+    );
     assert_eq!(room.state().await.daily_spend.limit_usd, limit as f64 / 1e6);
     assert_eq!(
         store
@@ -1388,6 +1392,44 @@ async fn saved_budget_refusal_offers_a_computed_roster_raise_and_back() {
             RequestResult::Accepted { .. } | RequestResult::PendingConfirmation { .. }
         ),
         "{result:?}"
+    );
+    room.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn unavailable_free_tournament_judge_is_replaced_in_the_same_round_slot() {
+    let root = tempfile::tempdir().unwrap();
+    let server = offline::OfflineServer::start("judge-429", 0, 0)
+        .await
+        .unwrap();
+    let room = open_with_limit(root.path(), &server, 4, 0.).await;
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+    app.configure_guidance(&root.path().join("data"), Some(false));
+    send(&mut app, &room, "@all $tournament Design a bounded queue").await;
+    settle(&mut app, &room).await;
+    save(&mut app, &room, root.path()).await;
+    assert!(app.session.snapshot.events.iter().any(|e|matches!(&e.content,EnvelopePayload::SystemNotice(n) if n.code.as_str()=="MODEL_FAILOVER")));
+    let rankings = app
+        .session
+        .snapshot
+        .events
+        .iter()
+        .filter_map(|e| {
+            if let EnvelopePayload::TournamentRanking(r) = &e.content {
+                Some(r)
+            } else {
+                None
+            }
+        })
+        .collect::<Vec<_>>();
+    assert!(!rankings.is_empty());
+    assert!(
+        rankings.iter().all(|r| r.replay == 0),
+        "judge replacement must not replay entrant answers"
+    );
+    assert_eq!(
+        app.now_what.result.as_ref().unwrap().status,
+        squad_tui::session::LifecycleStatus::Complete
     );
     room.shutdown().await.unwrap();
 }

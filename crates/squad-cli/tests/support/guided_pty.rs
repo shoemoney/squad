@@ -188,7 +188,7 @@ async fn guided_and_expert_pty_chain_from_start_to_result_and_back() {
         }
         pty.send(b"b");
         pty.wait_for("follow-up estimate", |s| {
-            s.contains("Continue to admission")
+            s.contains("Continue to admission") && s.contains("Likely $")
         });
         pty.send(b"y");
         pty.wait_for("saved attack decision", |s| {
@@ -210,7 +210,7 @@ async fn guided_and_expert_pty_chain_from_start_to_result_and_back() {
         );
         pty.send(b"n");
         pty.wait_for("Nancy admitted or estimated", |s| {
-            s.contains("Continue to admission")
+            (s.contains("Continue to admission") && s.contains("Likely $"))
                 || s.lines().any(|line| {
                     line.to_lowercase()
                         .starts_with("negative nancy revised and tested")
@@ -259,7 +259,7 @@ async fn guided_and_expert_pty_chain_from_start_to_result_and_back() {
         );
         pty.send(b"w");
         pty.wait_for("PRD source and estimate", |s| {
-            s.contains("Using:") && s.contains("Continue to admission")
+            s.contains("Using:") && s.contains("Continue to admission") && s.contains("Likely $")
         });
         assert!(pty.contents().contains("patched plan"));
         pty.send(b"y");
@@ -343,7 +343,7 @@ async fn guided_and_expert_pty_short_prd_path_survives_quit_and_resume() {
         });
         pty.send(b"w");
         pty.wait_for("PRD confirmation", |s| {
-            s.contains("Using:") && s.contains("Continue to admission")
+            s.contains("Using:") && s.contains("Continue to admission") && s.contains("Likely $")
         });
         pty.send(b"y");
         pty.wait_for("short path PRD saved", |s| {

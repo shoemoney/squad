@@ -352,8 +352,8 @@ fn result_palette_keeps_its_context_and_reopens_prd_confirmation_without_approva
         activate(&mut a, entry, &all);
         assert_eq!(a.now_what.confirmation, Some(Action::Prd));
         assert!(
-            a.pending.is_none(),
-            "opening a confirmation cannot approve provider work"
+            matches!(&a.pending,Some(Request::FollowupQuote {source,..}) if source.mode==squad_protocol::FollowupMode::Prd),
+            "opening a confirmation may only request a read-only quote"
         );
         assert_eq!(a.input.text(), DRAFT);
         assert!(
