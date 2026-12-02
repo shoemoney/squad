@@ -46,6 +46,28 @@ impl ProbeView {
         }
     }
 }
+/// Resolve retained anonymous evidence by identity, including duplicate names.
+fn evidence_name(view: &ProbeView, id: &CellId) -> String {
+    if let Some(material) = &view.material {
+        if let Some((index, item)) = material
+            .explanations
+            .iter()
+            .enumerate()
+            .find(|(_, item)| item.id == *id)
+        {
+            return format!("Explanation {}: {}", index + 1, item.data.explanation);
+        }
+        if let Some((index, item)) = material
+            .checks
+            .iter()
+            .enumerate()
+            .find(|(_, item)| item.id == *id)
+        {
+            return format!("Check {}: {}", index + 1, item.data.check);
+        }
+    }
+    "Unavailable evidence".into()
+}
 #[derive(Default)]
 pub struct ProbeRects {
     pub banner: Rect,
@@ -97,11 +119,14 @@ pub fn render(view: &ProbeView, area: Rect, buf: &mut Buffer, palette: &Palette)
         for n in &s.skipped_members {
             p.line(&format!("Skipped member: @{n}"), body);
         }
-        for w in &s.skipped_work_ids {
-            p.line(&format!("Skipped work: {w}"), body);
+        if !s.skipped_work_ids.is_empty() {
+            p.line(
+                &format!("Skipped work items: {}", s.skipped_work_ids.len()),
+                body,
+            );
         }
         if let Some(reason) = &s.terminal_reason {
-            p.line(reason.as_str(), body);
+            p.line(&squad_protocol::human::humanize(reason.as_str()), body);
         }
     }
     for (author, e) in &view.explanations {
@@ -133,7 +158,7 @@ pub fn render(view: &ProbeView, area: Rect, buf: &mut Buffer, palette: &Palette)
             p.line(
                 &format!(
                     "{}: {} · {}",
-                    cell.check_id,
+                    evidence_name(view, &cell.check_id),
                     cell.expected_observation
                         .as_ref()
                         .map(Text::as_str)
@@ -149,8 +174,9 @@ pub fn render(view: &ProbeView, area: Rect, buf: &mut Buffer, palette: &Palette)
         for e in &m.explanations {
             p.line(
                 &format!(
-                    "{}: {} · assumption: {}",
-                    e.id, e.data.explanation, e.data.key_assumption
+                    "{} · assumption: {}",
+                    evidence_name(view, &e.id),
+                    e.data.key_assumption
                 ),
                 body,
             );
@@ -159,8 +185,10 @@ pub fn render(view: &ProbeView, area: Rect, buf: &mut Buffer, palette: &Palette)
         for c in &m.checks {
             p.line(
                 &format!(
-                    "{}: {} · procedure: {} · measure: {}",
-                    c.id, c.data.check, c.data.procedure, c.data.measurement
+                    "{} · procedure: {} · measure: {}",
+                    evidence_name(view, &c.id),
+                    c.data.procedure,
+                    c.data.measurement
                 ),
                 body,
             );
@@ -170,7 +198,10 @@ pub fn render(view: &ProbeView, area: Rect, buf: &mut Buffer, palette: &Palette)
         }
         for id in &m.missing_rows {
             p.line(
-                &format!("Missing prediction row: {id}; no elimination evidence"),
+                &format!(
+                    "Missing prediction row: {}; no elimination evidence",
+                    evidence_name(view, id)
+                ),
                 body,
             );
         }
@@ -189,13 +220,16 @@ pub fn render(view: &ProbeView, area: Rect, buf: &mut Buffer, palette: &Palette)
         );
         if !view.matrix_collapsed {
             for (explanation, row) in &r.prediction_matrix {
-                p.line(&format!("Explanation {explanation}"), gold);
+                p.line(
+                    &format!("Explanation: {}", evidence_name(view, explanation)),
+                    gold,
+                );
                 if let Some(row) = row {
                     for cell in &row.predictions {
                         p.line(
                             &format!(
                                 "{}: {} · {}",
-                                cell.check_id,
+                                evidence_name(view, &cell.check_id),
                                 cell.expected_observation
                                     .as_ref()
                                     .map(Text::as_str)
@@ -232,7 +266,10 @@ pub fn render(view: &ProbeView, area: Rect, buf: &mut Buffer, palette: &Palette)
                     unexpected,
                 } => {
                     let rect = p.line(
-                        &format!("├── {id}: check {check_id}; measure {measurement}"),
+                        &format!(
+                            "├── {id}: {}; measure {measurement}",
+                            evidence_name(view, check_id)
+                        ),
                         body,
                     );
                     if !rect.is_empty() {
@@ -260,7 +297,7 @@ pub fn render(view: &ProbeView, area: Rect, buf: &mut Buffer, palette: &Palette)
                     },
                     remaining
                         .iter()
-                        .map(ToString::to_string)
+                        .map(|id| evidence_name(view, id))
                         .collect::<Vec<_>>()
                         .join(", "),
                     if *reassess {
@@ -278,7 +315,14 @@ pub fn render(view: &ProbeView, area: Rect, buf: &mut Buffer, palette: &Palette)
             }
         }
         for d in &r.discarded_checks {
-            p.line(&format!("Dropped check {}: {}", d.check_id, d.reason), body);
+            p.line(
+                &format!(
+                    "Dropped check {}: {}",
+                    evidence_name(view, &d.check_id),
+                    d.reason
+                ),
+                body,
+            );
         }
         for g in &r.inseparable_groups {
             p.line(
@@ -286,7 +330,7 @@ pub fn render(view: &ProbeView, area: Rect, buf: &mut Buffer, palette: &Palette)
                     "Inseparable: {} · {}",
                     g.explanations
                         .iter()
-                        .map(ToString::to_string)
+                        .map(|id| evidence_name(view, id))
                         .collect::<Vec<_>>()
                         .join(", "),
                     g.reason

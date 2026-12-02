@@ -11,6 +11,7 @@ import os
 import re
 from pathlib import Path
 import shlex
+import sqlite3
 import subprocess
 import sys
 import time
@@ -92,7 +93,8 @@ class Journey:
                 self.command('/answer O1 resolver returned no address')
             if self.mode == 'readback' and 'READ IT BACK' in text and 'waiting for you' in text and state.get('id') != 'decision.ready':
                 self.command('1a 2a 3a')
-                self.command('/continue')
+            state = self.observe()
+            text = self.capture(label)
             if predicate(state, text):
                 time.sleep(.15)
                 return self.capture(label, True)
@@ -129,6 +131,9 @@ class Journey:
         self.journal.emit('launch', resume=resume)
 
     def command(self, text):
+        if self.observe().get('surface') == 'decision':
+            self.send('Escape', label='command-from-room')
+        self.send('C-u', label='clear-command-draft')
         self.tm('set-buffer', text)
         self.tm('paste-buffer', '-p', '-r', '-t', 'review')
         time.sleep(.15)
@@ -184,7 +189,7 @@ class Journey:
                                       'cancel': 'cancelled'}.get(self.case, 'happy')
                 self.send('Enter', label='start-work')
             if self.case == 'cancel':
-                self.wait(lambda s,t: s.get('id') == 'contest.running', 'running')
+                self.wait(lambda s,t: s.get('id') == 'contest.running' and any(r.get('stream') and r.get('mode') == 'cancelled' for r in self.provider.requests), 'running')
                 if self.args.wait_enter:
                     self.send('Enter', label='wait-default')
                 self.send('C-c', label='cancel-work')
@@ -192,7 +197,7 @@ class Journey:
                 if self.state.get('surface') == 'cancellation':
                     self.send('Enter', label='confirm-cancel')
                 self.provider.mode = 'happy'
-            self.wait(lambda s,t: s.get('id') == 'decision.ready' and 'Saving result' not in t,
+            self.wait(lambda s,t: s.get('id') == 'decision.ready' and s.get('surface') == 'decision' and 'Now what?' in t and 'Saving result' not in t,
                       'result', 150)
             result['default_action'] = self.state.get('action')
             result['result'] = self.capture('result-menu', True)
@@ -235,14 +240,27 @@ class Journey:
             if 'Discard unsaved draft?' in quit_screen:
                 self.send('y', label='confirm-discard')
             self.wait(lambda s,t: s.get('quit') is True, 'quit', 10)
+            assert self.tm('display-message', '-p', '-t', 'review', '#{pane_dead_status}').strip() == '0', 'Quit failed'
+            before_resume = sum(bool(r.get('stream')) for r in self.provider.requests)
             self.launch(True)
             self.wait(lambda s,t: s.get('id') in ('decision.ready', 'room.ready') and not s.get('quit'), 'resumed', 30)
             time.sleep(.8)
             self.observe()
             self.capture('resume-session', True)
             result['resume_state'] = self.state
+            assert sum(bool(r.get('stream')) for r in self.provider.requests) == before_resume, 'Resume restarted provider work'
+            with sqlite3.connect(next((self.out/'data').rglob('squad.db'))) as db:
+                result['contests'] = [dict(zip(('kind', 'active', 'state'), row)) for row in db.execute(
+                    "SELECT kind, active, COALESCE(json_extract(state_json,'$.state'),json_extract(state_json,'$.status')) FROM contests")]
+            assert result['contests'] and not any(c['active'] for c in result['contests']), 'Work remains active after settling/resume'
+            if self.case in ('rate', 'format'):
+                injected = [r for r in self.provider.requests if r.get('mode') == {'rate':'member-429','format':'member-format'}[self.case]
+                            and r.get('stream') and r.get('model') == 'fixture/member0']
+                assert injected, 'Requested member fault was not exercised'
             result['files'] = [{'name': p.name, 'bytes': p.stat().st_size, 'title': p.read_text().splitlines()[0]}
                                for p in sorted((self.out/'results').glob('*.md'))]
+            assert any(f['name'] == 'squad-export.md' for f in result['files']), 'Export was not saved'
+            assert all(f['title'].startswith('# ') for f in result['files'] if f['name'] != 'squad-export.md'), 'Saved result does not start with a title'
             result['completed'] = True
         except Exception as error:
             result['error'] = str(error)
