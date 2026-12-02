@@ -68,6 +68,16 @@
     "failure/cause-and-options-420.png": "de4eb49498840d8ca6372147e6cc9cbdbff05a92d368e172c4e5779dbe65a383",
     "failure/repair-420.png": "c8cc064f43ad090b8d43c5068a143f1cd9d9295ec3b112615c5a431dc7210e2d",
     "failure/gif-cause-and-options-420.png": "fb01af34ff882b43b11aa7c27e85f32b9e8c6c95f0784a18e82f21751e150d01",
-    "failure/paste-420.png": "e40d1c6431823df94e302d083e1825ca1531521fec209362d90d52a933094b0e"
+    "failure/paste-420.png": "e40d1c6431823df94e302d083e1825ca1531521fec209362d90d52a933094b0e",
+    "expert/contact.png": "13b39aaf4a3c1c9352c1790e557feb7544dd6201e3336dd3af6811c723d36b32",
+    "expert/strip-guided-menu.png": "7e619dec3a6817ed3bbe623f5b132ce9e2a39c377be91733c36bb240bb8f4a5e",
+    "expert/strip-guided.png": "3854ae7a0a25bac2543df8093a21830c3fbf2755d1a953e1a2a6cffe90ccee02",
+    "expert/strip-attack-result.png": "5fa27e73d4b6065f6cda6333e31ac5a35e3588663c4a9d1e7f201239772c1737",
+    "expert/strip-expert.png": "cb6175c2a10aba9c2fb03fbb3ed34824d4f41dfabc78e65044b47a75f93066a2",
+    "expert/guided-menu-420.png": "683f0a407d2c768b817ab1a4b7cc75a8f28b86f642aa6c775bc2fbefb3f584b5",
+    "expert/attack-result-420.png": "d55b2ca9f8a7b9c1cbf8f5ecf1f51647a1173c9268b5fa8e4c14fafe84a6f873",
+    "expert/expert-420.png": "e39c8305841a39c3cf8910270feacc63013a5b0458a38be60848035e5296ab64",
+    "expert/guided-420.png": "862a3d0dd147f93dd2e920b75271feee02572c2d29862b9a3ffaa97f6f107f2d",
+    "expert/gif-expert-420.png": "f49bc3803c65e79dd2787a74ed2c073c73667d3d5307252e22c97c4dea3643f3"
   }
 }
