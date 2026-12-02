@@ -509,7 +509,17 @@ pub fn render(view: &DebateView, area: Rect, buf: &mut Buffer, palette: &Palette
             } else {
                 c.area.x += 2;
                 c.area.width = c.area.width.saturating_sub(2);
-                c.line(&format!("@{nick} · waiting"), style);
+                c.line(
+                    &format!(
+                        "@{nick} · {}",
+                        if view.state.state.is_terminal() || round.round < view.state.round {
+                            "did not speak"
+                        } else {
+                            "waiting"
+                        }
+                    ),
+                    style,
+                );
             }
             c.area = original;
             let rail = c.span(start, c.row);

@@ -98,7 +98,11 @@ impl WorkCard {
     }
     /// A newer attempt replaces an older one; stale events never regress a card.
     pub fn accepts(&self, next: &WorkCard) -> bool {
-        next.attempt >= self.attempt
+        next.attempt > self.attempt
+            || (next.attempt == self.attempt
+                && (self.status == next.status
+                    || matches!(self.status, WorkStatus::Queued)
+                    || (self.status == WorkStatus::Running && next.status != WorkStatus::Queued)))
     }
 }
 

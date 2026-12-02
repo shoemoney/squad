@@ -942,11 +942,11 @@ impl Session {
         if !next.contains(RETRY_STEPS) {
             next.push_str(&format!(" To retry: {RETRY_STEPS}."));
         }
-        next
+        next.replace(RETRY_STEPS, &format!("From Input: {RETRY_STEPS}"))
     }
     pub fn retry_next_action(&self, work: WorkId) -> &'static str {
         if self.can_retry(work) {
-            "F6, then ↑/↓ to this reply, then t"
+            "From Input: F6, then ↑/↓ to this reply, then t"
         } else if self
             .work_states
             .get(&work)
@@ -1712,6 +1712,11 @@ impl Session {
                 }
             }
             EnvelopePayload::TournamentRanking(r) => {
+                if let Some(case) = self.cases.get_mut(&r.case_id) {
+                    case.tournament_ranking = Some(r.clone());
+                    case.failure = None;
+                    case.settled = true;
+                }
                 cue = self
                     .tournaments
                     .entry(r.contest_id)
@@ -3401,6 +3406,21 @@ impl Session {
                 return false;
             }
             if let Some(contest) = self.work_contest_id(work)
+                && let Some(ContestState::Tournament(state)) =
+                    self.contests.get(&contest).and_then(|v| v.state.as_ref())
+            {
+                if matches!(work.target, Target::Judge) && state.state != TournamentStatus::Judging
+                {
+                    return false;
+                }
+                if let Some(case) = work.case_id.and_then(|id| self.cases.get(&id))
+                    && let CaseMaterial::Tournament { material } = &case.opened.material
+                    && (material.round != state.round || case.settled)
+                {
+                    return false;
+                }
+            }
+            if let Some(contest) = self.work_contest_id(work)
                 && self
                     .contest_lifecycle(contest)
                     .is_some_and(|s| s.status.is_terminal())
@@ -3408,7 +3428,7 @@ impl Session {
                 return false;
             }
         }
-        self.work_started.contains_key(&id)
+        (self.work_states.contains_key(&id) && self.work_started.contains_key(&id))
             || (!self.work_states.contains_key(&id)
                 && self.snapshot.participants.iter().any(|p| {
                     p.work_id == Some(id)
@@ -3491,7 +3511,14 @@ impl Session {
             .work_states
             .get(work)
             .map(|(_, w)| w.target.to_string())
-            .unwrap_or_else(|| "model".into());
+            .or_else(|| {
+                self.snapshot
+                    .participants
+                    .iter()
+                    .find(|p| p.work_id == Some(*work))
+                    .map(|p| p.nick.to_string())
+            })
+            .unwrap_or_else(|| "Worker".into());
         let limit = self
             .provider_limits
             .get(work)
@@ -3524,14 +3551,16 @@ impl Session {
                 ));
             }
         }
-        let phase = "";
-        let retry = if self.provider_retry.contains_key(work) {
-            "Retrying the model"
+        let patching = self.work_states.get(work).is_some_and(|(_, w)| self.snapshot.events.iter().any(|e| e.base.id == w.trigger_event_id && matches!(&e.content, EnvelopePayload::UserMessage(m) if saved_followup_source(m.input.text.as_str()).is_some_and(|s| s.mode == FollowupMode::Patch))));
+        let actor = if self.provider_retry.contains_key(work) {
+            format!("Retrying {who}")
+        } else if patching {
+            format!("{who} is patching")
         } else {
-            &who
+            who
         };
         Some(format!(
-            "{phase}{retry}: this attempt {}:{:02}{limit} · ▶ Wait · /stop cancels",
+            "{actor}: this attempt {}:{:02}{limit} · ▶ Wait · /stop cancels",
             elapsed / 60,
             elapsed % 60
         ))
@@ -3542,7 +3571,7 @@ impl Session {
     pub fn provider_limit_details(&self) -> String {
         self.provider_limits
             .iter()
-            .filter(|(id, _)| self.work_started.contains_key(id))
+            .filter(|(id, _)| self.work_in_flight(**id))
             .map(|(id, text)| {
                 let who = self
                     .work_states

@@ -702,3 +702,144 @@ fn corrupt_chain_menu_preserves_file_and_restores_followups() {
         );
     }
 }
+
+#[tokio::test]
+async fn resume_settled_patch_reopens_same_menu_default_and_reminds_user() {
+    use squad_tui::session::{FakeRoom, RoomPort};
+    for outcome in [WorkStatus::Failed, WorkStatus::Completed] {
+        for partial in [false, true] {
+            if outcome == WorkStatus::Completed && !partial {
+                continue;
+            }
+            let dir = tempfile::tempdir().unwrap();
+            let mut live = app();
+            live.configure_guidance(dir.path(), None);
+            let prior = result(&dir.path().join("plan.md"));
+            let room = FakeRoom::default();
+            let message = MessageId::new();
+            let trigger = room.commit(
+                Actor::Me,
+                EnvelopePayload::UserMessage(UserMessage {
+                    input: UserMessageInput {
+                        message_id: message,
+                        text: Text::new("@member0 patch the plan").unwrap(),
+                        quote: None,
+                        reply_to: None,
+                        tournament_entry_tokens: None,
+                    },
+                    body: "patch the plan".into(),
+                    resolved_quotes: vec![],
+                    debate_id: None,
+                    case_id: None,
+                    contest_id: None,
+                }),
+            );
+            let work = WorkId::new();
+            if partial {
+                room.commit(
+                    Actor::Member("member0".parse().unwrap()),
+                    EnvelopePayload::MessageFinal(Completion {
+                        completed: CompletedGeneration {
+                            generation: GenerationIdentity {
+                                message_id: MessageId::new(),
+                                work_id: work,
+                                trigger_event_id: trigger,
+                                attempt: 1,
+                            },
+                            model: "fixture/model".parse().unwrap(),
+                            finish_reason: FinishReason::Stop,
+                            usage: None,
+                        },
+                        in_reply_to_message_id: message,
+                        content: "A bounded durable queue".into(),
+                    }),
+                );
+            }
+            room.commit(
+                Actor::System,
+                EnvelopePayload::WorkState(WorkStateEvent {
+                    work_id: work,
+                    trigger_event_id: trigger,
+                    target: Target::Member("member0".parse().unwrap()),
+                    context_id: ContextId("main".into()),
+                    attempt: 1,
+                    status: outcome.clone(),
+                    error: None,
+                    debate_id: None,
+                    case_id: None,
+                    contest_id: None,
+                }),
+            );
+            live.now_what.result = Some(prior.clone());
+            live.now_what.lineage = Some((prior, Action::Patch));
+            live.now_what.pending_reply = Some((message, trigger));
+            live.persist_plan_chains().unwrap();
+            let snapshot = room.state().await;
+            let mut resumed = app();
+            resumed.configure_guidance(dir.path(), None);
+            resumed.session.restore(snapshot.clone());
+            resumed.restore_plan_chain_intent();
+            resumed.restore_now_what();
+            live.session.restore(snapshot);
+            let live_job = live.prepare_now_what();
+            let expected = live.now_what.menu.as_ref().unwrap();
+            let restored = resumed
+                .now_what
+                .menu
+                .as_ref()
+                .expect("settled patch menu restored");
+            assert_eq!(
+                restored.options[restored.selected].action,
+                expected.options[expected.selected].action
+            );
+            assert_eq!(
+                resumed.now_what.result.as_ref().unwrap().status,
+                if outcome == WorkStatus::Failed {
+                    LifecycleStatus::Failed
+                } else {
+                    LifecycleStatus::Complete
+                }
+            );
+            let text = rendered(&resumed, 24);
+            assert!(
+                text.contains("Resumed: Patch")
+                    && text.contains("Now what?")
+                    && text.contains("[q]"),
+                "{text}"
+            );
+            if let Ok(folder) = std::env::var("SQUAD_CHAIN_B_CAPTURES") {
+                std::fs::write(
+                    format!(
+                        "{folder}/resume-patch-{}-{partial}.txt",
+                        if outcome == WorkStatus::Failed {
+                            "failed"
+                        } else {
+                            "complete"
+                        }
+                    ),
+                    &text,
+                )
+                .unwrap();
+            }
+            if partial {
+                assert!(live_job.is_some());
+                assert!(
+                    resumed.prepare_now_what().is_some(),
+                    "save job must reach event loop after restore"
+                );
+            } else {
+                assert!(resumed.now_what.lineage.is_none());
+                let mut again = app();
+                again.configure_guidance(dir.path(), None);
+                assert_eq!(
+                    again.now_what.result.as_ref().unwrap().action,
+                    Some(Action::Patch)
+                );
+                assert_eq!(
+                    again.now_what.result.as_ref().unwrap().status,
+                    LifecycleStatus::Failed
+                );
+            }
+        }
+    }
+}
