@@ -1,5 +1,7 @@
 # Widget help follow-ups after the second pass
 
+Beta round-seven update: theme help now preserves its preview and uses ThemePicker. Origin-aware help compositing is implemented here, including palette layering. Remaining integration is the keys lane's `App::handle_filtered` yield-to-help guards and palette F1 delivery via `HelpState::from_app`. The live failing assertions are exact return and palette dispatch, not the historical Commands-topic mismatch described below. See [the current handoff](beta-round7.md#cross-lane-handoff).
+
 The second pass owns the original handoffs except the theme picker, result reader and saved-file writers (polish-e), and the room header/expert strip (polish-d). The table records implementation evidence separately from the remaining excluded work. It is not a zero-gap claim.
 
 | Original handoff | Current status / evidence | Remaining text and position |

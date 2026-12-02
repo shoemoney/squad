@@ -1,5 +1,7 @@
 # Help audit result
 
+Current beta work: [round-seven repair report](beta-round7.md). It supersedes the second-pass endpoint below: all nineteen input screens now open their mode answers; status has its own topic; setup controls have a physical PTY contract; source discovery includes unregistered App dialogs. The inventory is now **733 source sites / 684 contracts**. Theme close dispatch and palette F1 await the keys lane; mandatory contracts remain enabled.
+
 The second-pass source inventory contains **717 states/source sites** and **683 reviewed semantic contracts**. The first-pass missing-specific-help count fell from **569 to 185**; the expanded inventory now has **one known generic F1 route**, the excluded theme picker. This is not zero gaps. Source discovery rejects unreviewed states, and the mandatory runtime audit fails on that remaining route.
 
 Corrections include actual menu choices/costs/defaults, separate follow-up confirmation and readiness answers, complete narrow setup controls, safe example insertion, preserved asynchronous results and exact return navigation. The original nineteen mode starters still run through offline fixtures. Prices remain historical observations from `docs/costs.md`, with unmeasured totals identified.
