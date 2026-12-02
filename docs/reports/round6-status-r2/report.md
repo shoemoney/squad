@@ -52,3 +52,22 @@ One initial capture exposed that peer progress is prepared on a display clone. T
 The broader TUI run found two additional intended-style expectations: legacy_theme_snapshot required the historical DIM cells, and theme_render required an unfocused label to carry DIM. Both expectations now require the readable quiet style. The legacy snapshot still compares every cell across all twelve mode/colour-depth combinations. Inspecting that diff also exposed overlay backdrop DIM being reapplied to text; backdrop text now uses the readable muted colour/italic style without DIM. The focused legacy/theme/new-status/overlay checks passed after regeneration. No test was disabled or deadline increased.
 
 Final captures were refreshed on code `e41fc9a8`, with explicit waits for the published allowance and rendered F7 scroll controls. All fourteen refreshed PNGs were opened and inspected. Contrast/overlay focused recheck: 22 passed, zero failed. The broader TUI run before the two intended-style snapshot updates passed every other target; the final workspace gate below runs without update flags.
+
+## Final result
+
+All five assigned round-two items are fixed in this branch. The exact requested gate completed with exit **0** on the final code:
+
+- `cargo fmt --all --check`: passed.
+- `cargo clippy --workspace --all-targets -- -D warnings`: passed.
+- `cargo test --workspace --no-fail-fast`: **2,788 passed, 0 failed, 15 ignored**, summed from 383 Cargo summaries.
+- Required suites: help_coverage **46/0**, dead_end **22/0**, palette_safety **14/0**. New round6_status **4/0**. Canonical CLI PTY audit passed in this same full gate.
+
+No failure remains to classify as a base-branch defect, and no base-failure exemption is claimed. Earlier failures and expectation changes are audited above. No tests were skipped beyond the suite's existing ignored tests; no thresholds or deadlines were relaxed.
+
+Contrast results: dark Dim and Disabled **6.14:1**; mono Dim and Disabled **15.14:1**, under the table's stated terminal defaults. Every measured role passes its threshold. All fourteen final PNGs were visually inspected; the synchronized capture driver checks visible controls before taking the scroll captures.
+
+Open outside this worker's scope: failure/result option defaults, save-option gating and option-list wording remain with their assigned owner. They are visible in the evidence and were not changed here. Physical terminal defaults, native macOS and screen-reader behavior were not tested.
+
+Cleanup: `CARGO_TARGET_DIR=/data/cache/targets/round6 cargo clean` succeeded, removing 16,473 files / 192.6 GiB. The fetched contrast script and temporary snapshot generator were removed. Wiki lint passed and durable implementation/evidence notes were committed and pushed.
+
+verified
