@@ -32,11 +32,11 @@ Wait+Screen@15s /Key rejected/
 # moment: cause-and-options
 Sleep 200ms
 Screenshot docs/reports/recordings-evidence/round-2/failure/steps/cause-and-options.png
-Sleep 1200ms
+Sleep 3s
 Type@1ms "fixture-key"
 Enter
 Wait+Screen@15s /2 of 3/
-Sleep 1s
+Sleep 3s
 Enter
 Wait+Screen@20s /3 of 3/
 # moment: repair

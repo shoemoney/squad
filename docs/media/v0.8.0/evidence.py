@@ -17,16 +17,17 @@ height=int(run('ffprobe','-v','error','-select_streams','v:0','-show_entries','s
 if height == 840:
  staged=mp4.with_suffix('.captioned.mp4')
  vf="pad=iw:ih+52:0:52:color=0x11111b,drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf:text='offline fixture · Squad v0.8.0':fontcolor=0xcdd6f4:fontsize=26:x=20:y=9"
- if name == 'expert':
+ badges={'expert':[('expert','Ctrl+G'),('guided-restored','Ctrl+G')], 'themes':[('mocha','/theme'),('dracula','Down'),('kept-theme','Enter')], 'first-run':[('free-scan','Enter'),('room-open','Enter')], 'failure':[('cause-and-options','Enter'),('repair','Enter')], 'chain':[('prd-content','PgDn')]}
+ if name in badges:
   # Locate toggle snapshots in raw capture before adding badges; no timing guesses.
   with tempfile.TemporaryDirectory() as badge_tmp:
    run('ffmpeg','-v','error','-i',str(mp4),'-vf','fps=10',badge_tmp+'/%05d.png')
    bf=sorted(Path(badge_tmp).glob('*.png'))
-   for moment in ['expert','guided-restored']:
+   for moment,key_label in badges[name]:
     target=Image.open(out/'steps'/(moment+'.png')).convert('RGB').resize((132,84))
     errors=[sum(ImageStat.Stat(ImageChops.difference(target,Image.open(f).convert('RGB').resize((132,84)))).mean) for f in bf]
     at=next(i for i,e in enumerate(errors) if e <= min(errors)+0.8)/10
-    vf+=f",drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf:text='Ctrl+G':fontcolor=0xf9e2af:fontsize=28:x=1120:y=9:enable='between(t,{at},{at+1})'"
+    vf+=f",drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf:text='{key_label}':fontcolor=0xf9e2af:fontsize=28:x=1120:y=9:enable='between(t,{at},{at+1})'"
  run('ffmpeg','-v','error','-i',str(mp4),'-vf',vf,'-r','10','-c:v','libx264','-crf','18','-pix_fmt','yuv420p','-y',str(staged))
  staged.replace(mp4)
 probe=json.loads(run('ffprobe','-v','error','-show_streams','-show_format','-of','json',str(mp4)))

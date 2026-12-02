@@ -10,3 +10,5 @@ Round-two clips replace the previous recordings as each evidence row is complete
 - **hero:** Squad v0.8.0, offline fixture, 2026-12-02. From Build a plan, a one-line peer tournament compares three crash-safe queue designs. Blind votes give 9/8/6, eliminate the snapshot design, and choose LedgerQueue. Read the six-line champion plan, then return to Now what? with Blow it up highlighted for four seconds. No cuts.
 
 - **expert:** Squad v0.8.0, offline fixture, 2026-12-02. Ctrl+G changes guided menus into compact expert controls; a one-line queue tournament reaches a champion, then Ctrl+G restores guidance. Each toggle has a one-second badge. The expert action strip still wraps at this width. No cuts.
+
+- **failure:** Squad v0.8.0, offline fixture, 2026-12-02. A pre-pasted synthetic key is rejected with a named cause and Check key / Quit controls. A single masked replacement entry repairs it; choose the free scan and reach answered free models with paid rows unchecked. Enter badges mark the transitions. No cuts or real credentials.
