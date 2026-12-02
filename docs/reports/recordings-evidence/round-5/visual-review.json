@@ -33,7 +33,15 @@
     "failure/strip-repair.png": "5c7a6d50c976e4cddf0ffa05a70bd3bb30253a1cd9554789d86fe4084b2ecf2a",
     "failure/cause-and-options-420.png": "3a909c10ae3d82e395067d3fd863a61e8d560ba6b3e14a0530c10ac10afab528",
     "failure/repair-420.png": "24ac778be656d761f262f4cfc4f470439961b4bba2ce4c5acb819028be3cd9e3",
-    "failure/gif-cause-and-options-420.png": "d32a9d1524bdb83a299da1bc25cc3263ec32a201c7b84672f714acd60cbe6617"
+    "failure/gif-cause-and-options-420.png": "d32a9d1524bdb83a299da1bc25cc3263ec32a201c7b84672f714acd60cbe6617",
+    "mcp/contact.png": "21b6297954d9d4e2c491893c2408e54833ece174265d5348c064efe9c27c4c51",
+    "mcp/strip-report.png": "747646364ff4102fb3f4ecaece8f56fbea56d62feef577df323f118d37de0f60",
+    "mcp/strip-progress.png": "46ece08811ebe3035b3371fc81d83162e67bba61cc4cbd91d0f68d0873be386d",
+    "mcp/strip-result.png": "9de90fa7878c8e3e03a9187aea30121716bdcc337234cb74b93494d83def2ea9",
+    "mcp/progress-420.png": "6e66bfb526fc9c2aa4f8a4d68d54aedf486994244466ab530ce8b08434949726",
+    "mcp/gif-report-420.png": "3404e3e628e2652ce6fc494117fe5de48a75a110a95a39ad83544806b2e943c1",
+    "mcp/result-420.png": "c2f2dfa0da0e492cb9db15e8d7b3d3daf922f7bca34c1db38afb1e0197bdb843",
+    "mcp/report-420.png": "7b0d7c84d8e7c3d209d8004ed5422050426eb1ecc57b78da686ed3b431e9734e"
   },
   "method": "Every contact, strip and 420 px render viewed before publication; SHA256 binds inspected pixels."
 }
