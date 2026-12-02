@@ -2,7 +2,54 @@
 
 <a id="top"></a>
 
-<img src="docs/media/banner.svg" alt="Squad: many minds, one room. An animated terminal banner with the word SQUAD in glowing pixels, six model seats and a typing debate command." width="640">
+<img src="docs/media/banner.svg" alt="Squad: many minds, one room. An animated terminal banner with the word SQUAD in glowing pixels, six model seats and a typing debate command." width="420">
+
+</div>
+
+**Squad is a terminal app where several AI models debate, run elimination tournaments and attack each other's plans, then turn the winner into a PRD.** 🎙️
+
+## ⚡ TL;DR
+
+| | |
+|:--|:--|
+| 😖 **Pain** | You ask one model, get one confident answer, and cannot tell whether it is the best one or what it missed. |
+| ✨ **Potential** | What if up to twelve models shared one terminal room, argued head to head, attacked each other's plans, and a judge named the answer that survives, with blind steps in the modes that need them? |
+| ✅ **Proof** | The clip below is a **v0.5.0 workflow recording** (2026-11-29) on an **offline fixture with synthetic responses**: it shows the steps, not a model's answer. The **$2.81** is a **separate historical live measurement**, the mean of **two** ten-round judged debates ([source](docs/costs.md)). |
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash
+```
+
+⬇️ [Other ways to install, and key setup](#-quick-start)
+
+![Squad v0.5.0 on the offline fixture: six members answer an @all question, a judged debate runs, then /save, /export room, quit and squad -r resume the same session.](docs/media/squad-demo.gif)
+
+<p align="center"><sub><b>v0.5.0 workflow recording, 2026-11-29: offline fixture, synthetic responses.</b></sub></p>
+
+<details>
+<summary><b>🎞️ About this recording, and what it shows in text</b></summary>
+
+<p align="center"><sub><i>Recorded on 2026-11-29 from the <b>v0.5.0</b> build (commit <code>2529c89</code>, debug binary, so it starts a little slower than a release build) against the <b>offline fixture</b>: a loopback fake provider with <b>synthetic answers, no network, no key and no spend</b>. The members' replies read <code>SOURCE_fixture/member0</code> because the fixture is a workflow exerciser, not a language model. Nothing is sped up or cut. Tape: <a href="docs/demo/squad.tape"><code>docs/demo/squad.tape</code></a>. All recordings and their provenance: <a href="docs/demo.md">docs/demo.md</a>.</i></sub></p>
+
+> 🏁 **What the clip shows, in text** (the terminal is small on a phone): `squad --version` and `squad doctor` pass; `@all` gets six replies; `@member0 @member1 $debate Compare designs @judge` finishes with a verdict card (the fixture scores it 5.00 to 5.00, a tie-break win for `member0`, which is synthetic, not a model's opinion); `/save` writes `Saved Debate result (79 lines) → …`; `/export room` writes `squad-export.md`; quitting prints `Resume this session: squad -r <id>`; `squad -r` brings the room back with the result bar restored.
+
+> 🔍 [View the clip full size](docs/media/squad-demo.gif) · 📋 [Onboarding checklist](docs/onboarding-checklist.md) · 🖥️ [Terminal support](docs/terminal-support.md)
+
+</details>
+
+> 🧪 **Early beta (v0.8.x).** 🖥️ **macOS arm64 and Linux x64 builds only.** 💸 **Spends real money on your own OpenRouter key**, behind a daily cap (default `$150`) and a cost preview before anything runs.
+
+<details>
+<summary><b>📜 The full beta, platform and spending notice</b></summary>
+
+> 🧪 **EARLY BETA.** Squad works end to end, and it changes fast: several releases landed in the last few days. Expect rough edges and breaking changes before 1.0 (v0.3.0 already changed what a bare `squad` does).
+> 🖥️ **Builds exist for macOS arm64 and Linux x64 only.** Which terminals are verified, and which are guesses, is in the [terminal support matrix](docs/terminal-support.md). Native macOS and Windows terminals and screen readers have not been verified.
+> 💸 **It spends real money on your own OpenRouter key,** guarded by a daily cap (default `$150`) and a cost preview before anything runs.
+> 🐛 **Found a bug?** [Open an issue](https://github.com/shoemoney/Squad/issues). More in [Known limitations](#-known-limitations-beta).
+
+</details>
+
+<div align="center">
 
 [![Release](https://img.shields.io/github/v/release/shoemoney/squad?style=flat-square&label=release&color=8b9cf0&labelColor=1e1e2e)](https://github.com/shoemoney/squad/releases)
 [![License](https://img.shields.io/badge/license-Apache--2.0-e0916f?style=flat-square&labelColor=1e1e2e)](LICENSE)
@@ -17,93 +64,16 @@
 ![Platforms](https://img.shields.io/badge/platforms-macOS%20arm64%20%C2%B7%20Linux%20x64-5b8def?style=flat-square&labelColor=1e1e2e)
 ![Daily cap](https://img.shields.io/badge/daily%20cap-%24150%20default-f9e2af?style=flat-square&labelColor=1e1e2e)
 
-<p><b>🎙️ Many models. One room. A judge who has to pick. 🔥</b></p>
-
 </div>
-
-> 🧪 **EARLY BETA.** Squad works end to end, and it changes fast: several releases landed in the last few days. Expect rough edges and breaking changes before 1.0 (v0.3.0 already changed what a bare `squad` does).
-> 🖥️ **Builds exist for macOS arm64 and Linux x64 only.** Which terminals are verified, and which are guesses, is in the [terminal support matrix](docs/terminal-support.md). Native macOS and Windows terminals and screen readers have not been verified.
-> 💸 **It spends real money on your own OpenRouter key,** guarded by a daily cap (default `$150`) and a cost preview before anything runs.
-> 🐛 **Found a bug?** [Open an issue](https://github.com/shoemoney/Squad/issues). More in [Known limitations](#-known-limitations-beta).
-
-## ⚡ TL;DR
-
-> **Three beats.** 😖 the problem, ✨ the idea, ✅ the proof.
-
-| | |
-|:--|:--|
-| 😖 **Pain** | You ask one model, get one confident answer, and cannot tell whether it is the best one or what it missed. |
-| ✨ **Potential** | What if up to twelve models shared one terminal room, argued head to head, attacked each other's plans, and a judge named the answer that survives, with blind steps in the modes that need them? |
-| ✅ **Proof** | This is the real v0.5.0 binary below, run end to end: ask, a judged debate, save, export, quit, resume. A full ten-round judged debate has a measured live mean of about **$2.81** ([source: docs/costs.md](docs/costs.md)). Install with the one line below the clip. |
-
-![Squad v0.5.0 on the offline fixture: six members answer an @all question, a judged debate runs, then /save, /export room, quit and squad -r resume the same session.](docs/media/squad-demo.gif)
-
-<details>
-<summary><b>🎞️ About this recording, and what it shows in text</b></summary>
-
-<p align="center"><sub><i>Recorded on 2026-11-29 from the <b>v0.5.0</b> build (commit <code>2529c89</code>, debug binary, so it starts a little slower than a release build) against the <b>offline fixture</b>: a loopback fake provider with <b>synthetic answers, no network, no key and no spend</b>. The members' replies read <code>SOURCE_fixture/member0</code> because the fixture is a workflow exerciser, not a language model. Nothing is sped up or cut. Tape: <a href="docs/demo/squad.tape"><code>docs/demo/squad.tape</code></a>. All recordings and their provenance: <a href="docs/demo.md">docs/demo.md</a>.</i></sub></p>
-
-> 🏁 **What the clip shows, in text** (the terminal is small on a phone): `squad --version` and `squad doctor` pass; `@all` gets six replies; `@member0 @member1 $debate Compare designs @judge` finishes with a verdict card (the fixture scores it 5.00 to 5.00, a tie-break win for `member0`, which is synthetic, not a model's opinion); `/save` writes `Saved Debate result (79 lines) → …`; `/export room` writes `squad-export.md`; quitting prints `Resume this session: squad -r <id>`; `squad -r` brings the room back with the result bar restored.
-
-> 🔍 [View the clip full size](docs/media/squad-demo.gif) · 📋 [Onboarding checklist](docs/onboarding-checklist.md) · 🖥️ [Terminal support](docs/terminal-support.md)
-
-</details>
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash
-```
-
-⬇️ [Full install options, other ways to install, and key setup](#-quick-start)
 
 ## 🗺️ Where to go
 
-| 🚀 Get going | 🥋 Play | 🔌 Plug in | 🛟 Look up |
-|:--|:--|:--|:--|
-| [📟 At a glance](#-squad-at-a-glance) | [🥋 The arena](#-the-arena-nineteen-contest-modes) | [🤖 Coding agents](#-use-squad-from-your-coding-agent) | [📚 Reference manual](#-reference-manual) |
-| [🚀 Quick start](#-quick-start) | [🆕 New modes](#-new-modes-in-v020) | [🔌 MCP server](#-mcp-server) | [🔧 Troubleshooting](#-troubleshooting) |
-| [🧱 Architecture](#-architecture) | [🎬 The room](#-the-room) | [💻 CLI](#-cli-one-shot-use) | [🧪 Known limits](#-known-limitations-beta) |
-| [🆕 What's new](#-whats-new-in-v080) | [💸 Costs](#-costs-and-the-safety-net) | [🔩 Configuration](#-configuration) | [📍 Roadmap](#-roadmap) |
-| [🧭 Guided mode](#-guided-mode) |   |   | [🔓 Public repo](#-public-repository) |
-| [🆓 Start free](#-start-free) |   |   | [🧪 Dev checks](#-development-checks) |
-| [🎯 Now what?](#-now-what-v080) |   |   | [🤝 Contributing](#-contributing) |
-|   |   |   | [📜 Notices](#-notices) |
-|   |   |   | [📄 Licence](#-licence) |
-
-## 📟 Squad at a glance
-
-> 📱 **On a phone?** Wide commands and tables scroll sideways in this part: swipe → to read the whole line.
-
-Squad is a terminal chat room for several LLMs at once, through [OpenRouter](https://openrouter.ai). Address them with `@nick` or `@all`; **a model only ever sees what was addressed to it**. One Rust binary, a [Ratatui](https://ratatui.rs) UI, one SQLite file, your own key. Nothing runs on a server of ours.
-
-```text
-@all Come up with a good use case for redis pub and sub that will go viral on github.
-@grok @gemini $debate your solutions until $ROUNDS at which time @judge decides which is better
-```
-
-| Fact | Value |
+| Topic | Links |
 |:--|:--|
-| 🤖 **Room** | 1 to 12 models, `@judge` is never a member |
-| 💬 **Plain `@all` question** | **Needs re-measure** for seven members ($0.09 historical six-member mean) |
-| ⚖️ **Judged 10-round debate** | **$2.81** historical mean for `@claude @openai`, unchanged two-member roster |
-| 🧢 **Daily cap** | **$150** default, checked before every call |
-| 📐 **Terminal** | 80×24 minimum, macOS arm64 or Linux x64 builds; per-terminal status in the [support matrix](docs/terminal-support.md) |
-
-<details>
-<summary><b>🆚 Why a squad instead of a single chat?</b></summary>
-
-| One model, one chat | Squad |
-|:--|:--|
-| One voice, one framing | Up to 12 models; `@nick` picks who hears you |
-| You have to notice disagreement | `$debate` makes two argue, scored by a judge |
-| You hope the plan is complete | `$grill`, `$census` and `$crosscheck` attack it |
-| Cost is a surprise | Preflight card with estimate, reserve and remaining, **before** anything runs |
-| Crashes are the app's problem | Every change commits in one transaction. Bare `squad` starts a new session; `squad -r` resumes |
-| Copy and paste | `squad send --json` for scripts, `squad mcp` for Claude, Codex and ChatGPT |
-
-![Platforms](https://img.shields.io/badge/platforms-macOS%20arm64%20%C2%B7%20Linux%20x64-5b8def?style=flat-square&labelColor=1e1e2e)
-![Daily cap](https://img.shields.io/badge/daily%20cap-%24150%20default-f9e2af?style=flat-square&labelColor=1e1e2e)
-
-</details>
+| **🚀 Get going** | [Quick start](#-quick-start) · [Architecture](#-architecture) · [Finish setup](#-finish-setup-key-doctor-first-message) · [At a glance](#-squad-at-a-glance) · [What's new](#-whats-new-in-v080) · [Guided mode](#-guided-mode) · [Start free](#-start-free) · [Now what?](#-now-what-v080) |
+| **🥋 Play** | [The arena](#-the-arena-nineteen-contest-modes) · [New modes](#-new-modes-in-v020) · [The room](#-the-room) · [Costs](#-costs-and-the-safety-net) |
+| **🔌 Plug in** | [Coding agents](#-use-squad-from-your-coding-agent) · [MCP server](#-mcp-server) · [CLI](#-cli-one-shot-use) · [Configuration](#-configuration) |
+| **🛟 Look up** | [Reference manual](#-reference-manual) · [Troubleshooting](#-troubleshooting) · [Known limits](#-known-limitations-beta) · [Roadmap](#-roadmap) · [Public repo](#-public-repository) · [Dev checks](#-development-checks) · [Contributing](#-contributing) · [Notices](#-notices) · [Licence](#-licence) |
 
 ## 🚀 Quick start
 
@@ -206,6 +176,257 @@ On macOS use `shasum -a 256 -c` instead of `sha256sum -c`.
 
 </details>
 
+## 🧱 Architecture
+
+> 🏗️ **Six boundaries, one binary.** Open the folds for the crate graph, the press-Enter flow and the life of a contest.
+
+```mermaid
+flowchart TB
+    you["🧑 You<br/>or a coding agent"] --> ui["🖥️ Screens and tools<br/>TUI, CLI, MCP"]
+    ui --> core["🧠 Core<br/>bus, router, engine"]
+    core --> store["🗄️ Store<br/>SQLite event log"]
+    core --> agents["🤖 Agents<br/>model workers"]
+    agents --> or["🌐 OpenRouter"]
+    core -.->|"after the commit"| ui
+    classDef edge fill:#4c5bd4,stroke:#2f3a9a,color:#fff
+    classDef brain fill:#7a4fd0,stroke:#4d2f96,color:#fff
+    classDef disk fill:#2f8f6b,stroke:#1d6148,color:#fff
+    classDef net fill:#c2693c,stroke:#8a4521,color:#fff
+    classDef human fill:#9a6700,stroke:#6b4700,color:#fff
+    class ui edge
+    class core,agents brain
+    class store disk
+    class or net
+    class you human
+```
+
+🔍 [Open this diagram full size](https://mermaid.live/view#base64:eyJjb2RlIjogImZsb3djaGFydCBUQlxuICAgIHlvdVtcIlx1ZDgzZVx1ZGRkMSBZb3U8YnIvPm9yIGEgY29kaW5nIGFnZW50XCJdIC0tPiB1aVtcIlx1ZDgzZFx1ZGRhNVx1ZmUwZiBTY3JlZW5zIGFuZCB0b29sczxici8-VFVJLCBDTEksIE1DUFwiXVxuICAgIHVpIC0tPiBjb3JlW1wiXHVkODNlXHVkZGUwIENvcmU8YnIvPmJ1cywgcm91dGVyLCBlbmdpbmVcIl1cbiAgICBjb3JlIC0tPiBzdG9yZVtcIlx1ZDgzZFx1ZGRjNFx1ZmUwZiBTdG9yZTxici8-U1FMaXRlIGV2ZW50IGxvZ1wiXVxuICAgIGNvcmUgLS0-IGFnZW50c1tcIlx1ZDgzZVx1ZGQxNiBBZ2VudHM8YnIvPm1vZGVsIHdvcmtlcnNcIl1cbiAgICBhZ2VudHMgLS0-IG9yW1wiXHVkODNjXHVkZjEwIE9wZW5Sb3V0ZXJcIl1cbiAgICBjb3JlIC0uLT58XCJhZnRlciB0aGUgY29tbWl0XCJ8IHVpXG4gICAgY2xhc3NEZWYgZWRnZSBmaWxsOiM0YzViZDQsc3Ryb2tlOiMyZjNhOWEsY29sb3I6I2ZmZlxuICAgIGNsYXNzRGVmIGJyYWluIGZpbGw6IzdhNGZkMCxzdHJva2U6IzRkMmY5Nixjb2xvcjojZmZmXG4gICAgY2xhc3NEZWYgZGlzayBmaWxsOiMyZjhmNmIsc3Ryb2tlOiMxZDYxNDgsY29sb3I6I2ZmZlxuICAgIGNsYXNzRGVmIG5ldCBmaWxsOiNjMjY5M2Msc3Ryb2tlOiM4YTQ1MjEsY29sb3I6I2ZmZlxuICAgIGNsYXNzRGVmIGh1bWFuIGZpbGw6IzlhNjcwMCxzdHJva2U6IzZiNDcwMCxjb2xvcjojZmZmXG4gICAgY2xhc3MgdWkgZWRnZVxuICAgIGNsYXNzIGNvcmUsYWdlbnRzIGJyYWluXG4gICAgY2xhc3Mgc3RvcmUgZGlza1xuICAgIGNsYXNzIG9yIG5ldFxuICAgIGNsYXNzIHlvdSBodW1hbiIsICJtZXJtYWlkIjogIntcInRoZW1lXCI6IFwiZGFya1wifSIsICJhdXRvU3luYyI6IHRydWUsICJ1cGRhdGVEaWFncmFtIjogdHJ1ZX0)
+
+| 📦 Boundary | What lives there |
+|:--|:--|
+| 🧑 **You** | A terminal, or a coding agent over MCP (stdio or Streamable HTTP). |
+| 🖥️ **Screens and tools** | `squad-tui` (Ratatui) and `squad-cli` (arguments, one-shot commands, MCP server, `doctor`, `models`, export). |
+| 🧠 **Core** | `squad-core`: the in-process bus, the router, the contest engine, prompts and the room handle. |
+| 🗄️ **Store** | `squad-store`: the SQLite event log, migrations and the transactional commit API. |
+| 🤖 **Agents** | `squad-agents`: the OpenRouter client, model registry and context-bound workers. |
+| 🌐 **OpenRouter** | The provider every model call goes through. |
+
+`squad-protocol` (📜 wire types, config and the command parser) is shared by every crate.
+
+Squad is a Cargo workspace of six crates, plus a private test-support crate. Each crate has one job, and the table shows the `[dependencies]` edges from each crate's `Cargo.toml`. Dev-only links are left out; the seventh package, `squad-test-support` (shared test deadlines, a development dependency only), never ships in the binary.
+
+| Crate | What it does | Depends on |
+|---|---|---|
+| 📜 `squad-protocol` | Wire types: envelopes, work, errors, config and the command parser. | Nothing in the workspace |
+| 🗄️ `squad-store` | SQLite store: schema, migrations and the transactional commit API. | `squad-protocol` |
+| 🤖 `squad-agents` | Agent executors: OpenRouter client, model registry and context-bound workers. | `squad-protocol` only, so it never sees the store or `rusqlite` |
+| 🧠 `squad-core` | Bus, router, contest engine, prompts, export and the room handle. | `squad-protocol`, `squad-store`, `squad-agents` |
+| 🖥️ `squad-tui` | Terminal UI built on Ratatui. | `squad-protocol`, `squad-core` |
+| 🧰 `squad-cli` | The `squad` binary: argument parsing, one-shot commands, MCP server, `doctor`, `models` and export. | `squad-protocol`, `squad-core`, `squad-store`, `squad-tui` |
+
+In short: **`squad-cli` depends on the TUI, core, store and protocol; the TUI on core and protocol; core on agents, store and protocol; agents and store only on protocol.**
+
+### 🕸️ Crate dependency diagram
+
+<details>
+<summary><b>🕸️ Show the crate dependency graph</b></summary>
+
+```mermaid
+flowchart TD
+    cli["🧰 squad-cli<br/>binary: squad"] --> tui["🖥️ squad-tui"]
+    cli --> core["🧠 squad-core"]
+    cli --> store["🗄️ squad-store"]
+    cli --> proto["📜 squad-protocol"]
+    tui --> core
+    tui --> proto
+    core --> agents["🤖 squad-agents"]
+    core --> store
+    core --> proto
+    agents --> proto
+    store --> proto
+    classDef top fill:#4c5bd4,stroke:#2f3a9a,color:#fff
+    classDef mid fill:#7a4fd0,stroke:#4d2f96,color:#fff
+    classDef leaf fill:#2f8f6b,stroke:#1d6148,color:#fff
+    class cli,tui top
+    class core,agents mid
+    class store,proto leaf
+```
+
+🔍 [Open this diagram full size](https://mermaid.live/view#base64:eyJjb2RlIjogImZsb3djaGFydCBURFxuICAgIGNsaVtcIlx1ZDgzZVx1ZGRmMCBzcXVhZC1jbGk8YnIvPmJpbmFyeTogc3F1YWRcIl0gLS0-IHR1aVtcIlx1ZDgzZFx1ZGRhNVx1ZmUwZiBzcXVhZC10dWlcIl1cbiAgICBjbGkgLS0-IGNvcmVbXCJcdWQ4M2VcdWRkZTAgc3F1YWQtY29yZVwiXVxuICAgIGNsaSAtLT4gc3RvcmVbXCJcdWQ4M2RcdWRkYzRcdWZlMGYgc3F1YWQtc3RvcmVcIl1cbiAgICBjbGkgLS0-IHByb3RvW1wiXHVkODNkXHVkY2RjIHNxdWFkLXByb3RvY29sXCJdXG4gICAgdHVpIC0tPiBjb3JlXG4gICAgdHVpIC0tPiBwcm90b1xuICAgIGNvcmUgLS0-IGFnZW50c1tcIlx1ZDgzZVx1ZGQxNiBzcXVhZC1hZ2VudHNcIl1cbiAgICBjb3JlIC0tPiBzdG9yZVxuICAgIGNvcmUgLS0-IHByb3RvXG4gICAgYWdlbnRzIC0tPiBwcm90b1xuICAgIHN0b3JlIC0tPiBwcm90b1xuICAgIGNsYXNzRGVmIHRvcCBmaWxsOiM0YzViZDQsc3Ryb2tlOiMyZjNhOWEsY29sb3I6I2ZmZlxuICAgIGNsYXNzRGVmIG1pZCBmaWxsOiM3YTRmZDAsc3Ryb2tlOiM0ZDJmOTYsY29sb3I6I2ZmZlxuICAgIGNsYXNzRGVmIGxlYWYgZmlsbDojMmY4ZjZiLHN0cm9rZTojMWQ2MTQ4LGNvbG9yOiNmZmZcbiAgICBjbGFzcyBjbGksdHVpIHRvcFxuICAgIGNsYXNzIGNvcmUsYWdlbnRzIG1pZFxuICAgIGNsYXNzIHN0b3JlLHByb3RvIGxlYWYiLCAibWVybWFpZCI6ICJ7XCJ0aGVtZVwiOiBcImRhcmtcIn0iLCAiYXV0b1N5bmMiOiB0cnVlLCAidXBkYXRlRGlhZ3JhbSI6IHRydWV9)
+
+</details>
+
+### 🗺️ Detailed runtime diagram
+
+<details>
+<summary><b>🗺️ Show the detailed runtime diagram</b></summary>
+
+```mermaid
+flowchart TB
+    you["🧑 You, in a terminal"]
+    client["🤖 Coding agent<br/>Claude Code, Codex, ChatGPT"]
+    subgraph bin["📦 the squad binary"]
+        cli["🧰 squad-cli<br/>arguments, one-shot commands,<br/>doctor, models, export"]
+        mcp["🔌 MCP server<br/>stdio or Streamable HTTP"]
+        tui["🖥️ squad-tui<br/>Ratatui"]
+        subgraph core["🧠 squad-core"]
+            room["🏠 room handle"]
+            bus["🚌 in-process bus"]
+            router["🧭 router<br/>serialized authority<br/>for room changes"]
+            engine["🥋 contest engine<br/>and prompts"]
+        end
+        agents["🤖 squad-agents<br/>OpenRouter client, registry,<br/>context-bound workers"]
+        store["🗄️ squad-store<br/>transactional commits"]
+        proto["📜 squad-protocol<br/>wire types used by every crate"]
+    end
+    db[("💾 SQLite event log<br/>one store per session")]
+    or["🌐 OpenRouter"]
+    you --> cli
+    cli --> tui
+    client -->|"stdio or Streamable HTTP"| mcp
+    cli --- mcp
+    tui --> room
+    mcp --> room
+    room --> bus
+    bus --> router
+    engine -->|"contest moves"| router
+    router -->|"commits"| store
+    store --> db
+    router -->|"leases work"| agents
+    agents -->|"one call per attempt"| or
+    agents -->|"submits results"| router
+    bus -.->|"events, only after the commit"| tui
+    proto -.- bin
+    classDef edge fill:#4c5bd4,stroke:#2f3a9a,color:#fff
+    classDef brain fill:#7a4fd0,stroke:#4d2f96,color:#fff
+    classDef disk fill:#2f8f6b,stroke:#1d6148,color:#fff
+    classDef net fill:#c2693c,stroke:#8a4521,color:#fff
+    classDef human fill:#9a6700,stroke:#6b4700,color:#fff
+    class cli,mcp,tui edge
+    class room,bus,router,engine,agents brain
+    class store,db,proto disk
+    class or net
+    class you,client human
+```
+
+🔍 [Open this diagram full size](https://mermaid.live/view#base64:eyJjb2RlIjogImZsb3djaGFydCBUQlxuICAgIHlvdVtcIlx1ZDgzZVx1ZGRkMSBZb3UsIGluIGEgdGVybWluYWxcIl1cbiAgICBjbGllbnRbXCJcdWQ4M2VcdWRkMTYgQ29kaW5nIGFnZW50PGJyLz5DbGF1ZGUgQ29kZSwgQ29kZXgsIENoYXRHUFRcIl1cbiAgICBzdWJncmFwaCBiaW5bXCJcdWQ4M2RcdWRjZTYgdGhlIHNxdWFkIGJpbmFyeVwiXVxuICAgICAgICBjbGlbXCJcdWQ4M2VcdWRkZjAgc3F1YWQtY2xpPGJyLz5hcmd1bWVudHMsIG9uZS1zaG90IGNvbW1hbmRzLDxici8-ZG9jdG9yLCBtb2RlbHMsIGV4cG9ydFwiXVxuICAgICAgICBtY3BbXCJcdWQ4M2RcdWRkMGMgTUNQIHNlcnZlcjxici8-c3RkaW8gb3IgU3RyZWFtYWJsZSBIVFRQXCJdXG4gICAgICAgIHR1aVtcIlx1ZDgzZFx1ZGRhNVx1ZmUwZiBzcXVhZC10dWk8YnIvPlJhdGF0dWlcIl1cbiAgICAgICAgc3ViZ3JhcGggY29yZVtcIlx1ZDgzZVx1ZGRlMCBzcXVhZC1jb3JlXCJdXG4gICAgICAgICAgICByb29tW1wiXHVkODNjXHVkZmUwIHJvb20gaGFuZGxlXCJdXG4gICAgICAgICAgICBidXNbXCJcdWQ4M2RcdWRlOGMgaW4tcHJvY2VzcyBidXNcIl1cbiAgICAgICAgICAgIHJvdXRlcltcIlx1ZDgzZVx1ZGRlZCByb3V0ZXI8YnIvPnNlcmlhbGl6ZWQgYXV0aG9yaXR5PGJyLz5mb3Igcm9vbSBjaGFuZ2VzXCJdXG4gICAgICAgICAgICBlbmdpbmVbXCJcdWQ4M2VcdWRkNGIgY29udGVzdCBlbmdpbmU8YnIvPmFuZCBwcm9tcHRzXCJdXG4gICAgICAgIGVuZFxuICAgICAgICBhZ2VudHNbXCJcdWQ4M2VcdWRkMTYgc3F1YWQtYWdlbnRzPGJyLz5PcGVuUm91dGVyIGNsaWVudCwgcmVnaXN0cnksPGJyLz5jb250ZXh0LWJvdW5kIHdvcmtlcnNcIl1cbiAgICAgICAgc3RvcmVbXCJcdWQ4M2RcdWRkYzRcdWZlMGYgc3F1YWQtc3RvcmU8YnIvPnRyYW5zYWN0aW9uYWwgY29tbWl0c1wiXVxuICAgICAgICBwcm90b1tcIlx1ZDgzZFx1ZGNkYyBzcXVhZC1wcm90b2NvbDxici8-d2lyZSB0eXBlcyB1c2VkIGJ5IGV2ZXJ5IGNyYXRlXCJdXG4gICAgZW5kXG4gICAgZGJbKFwiXHVkODNkXHVkY2JlIFNRTGl0ZSBldmVudCBsb2c8YnIvPm9uZSBzdG9yZSBwZXIgc2Vzc2lvblwiKV1cbiAgICBvcltcIlx1ZDgzY1x1ZGYxMCBPcGVuUm91dGVyXCJdXG4gICAgeW91IC0tPiBjbGlcbiAgICBjbGkgLS0-IHR1aVxuICAgIGNsaWVudCAtLT58XCJzdGRpbyBvciBTdHJlYW1hYmxlIEhUVFBcInwgbWNwXG4gICAgY2xpIC0tLSBtY3BcbiAgICB0dWkgLS0-IHJvb21cbiAgICBtY3AgLS0-IHJvb21cbiAgICByb29tIC0tPiBidXNcbiAgICBidXMgLS0-IHJvdXRlclxuICAgIGVuZ2luZSAtLT58XCJjb250ZXN0IG1vdmVzXCJ8IHJvdXRlclxuICAgIHJvdXRlciAtLT58XCJjb21taXRzXCJ8IHN0b3JlXG4gICAgc3RvcmUgLS0-IGRiXG4gICAgcm91dGVyIC0tPnxcImxlYXNlcyB3b3JrXCJ8IGFnZW50c1xuICAgIGFnZW50cyAtLT58XCJvbmUgY2FsbCBwZXIgYXR0ZW1wdFwifCBvclxuICAgIGFnZW50cyAtLT58XCJzdWJtaXRzIHJlc3VsdHNcInwgcm91dGVyXG4gICAgYnVzIC0uLT58XCJldmVudHMsIG9ubHkgYWZ0ZXIgdGhlIGNvbW1pdFwifCB0dWlcbiAgICBwcm90byAtLi0gYmluXG4gICAgY2xhc3NEZWYgZWRnZSBmaWxsOiM0YzViZDQsc3Ryb2tlOiMyZjNhOWEsY29sb3I6I2ZmZlxuICAgIGNsYXNzRGVmIGJyYWluIGZpbGw6IzdhNGZkMCxzdHJva2U6IzRkMmY5Nixjb2xvcjojZmZmXG4gICAgY2xhc3NEZWYgZGlzayBmaWxsOiMyZjhmNmIsc3Ryb2tlOiMxZDYxNDgsY29sb3I6I2ZmZlxuICAgIGNsYXNzRGVmIG5ldCBmaWxsOiNjMjY5M2Msc3Ryb2tlOiM4YTQ1MjEsY29sb3I6I2ZmZlxuICAgIGNsYXNzRGVmIGh1bWFuIGZpbGw6IzlhNjcwMCxzdHJva2U6IzZiNDcwMCxjb2xvcjojZmZmXG4gICAgY2xhc3MgY2xpLG1jcCx0dWkgZWRnZVxuICAgIGNsYXNzIHJvb20sYnVzLHJvdXRlcixlbmdpbmUsYWdlbnRzIGJyYWluXG4gICAgY2xhc3Mgc3RvcmUsZGIscHJvdG8gZGlza1xuICAgIGNsYXNzIG9yIG5ldFxuICAgIGNsYXNzIHlvdSxjbGllbnQgaHVtYW4iLCAibWVybWFpZCI6ICJ7XCJ0aGVtZVwiOiBcImRhcmtcIn0iLCAiYXV0b1N5bmMiOiB0cnVlLCAidXBkYXRlRGlhZ3JhbSI6IHRydWV9)
+
+</details>
+
+### 🔁 What happens when you press Enter
+
+In short: **your message and its work commit in one transaction, spend is reserved against the cap, the worker sees only what was addressed, and the UI is notified only after the commit.**
+
+<details>
+<summary><b>🔁 Show the press-Enter flow</b></summary>
+
+```mermaid
+flowchart TD
+    U["🧑 You send a message"] --> T["🖥️ TUI submits it"]
+    T --> K1["🧠 Core commits message and work<br/>in one transaction"]
+    K1 --> K2["🗄️ Spend reserved against the daily cap"]
+    K2 --> A["🤖 Worker dispatched, bound to<br/>what was addressed"]
+    A --> O["🌐 OpenRouter streams the reply"]
+    O --> K3["🧠 Reply committed,<br/>reservation settled"]
+    K3 --> N["🖥️ UI notified only after the commit"]
+    N --> R["🧑 Reply appears in the room"]
+    classDef you fill:#9a6700,stroke:#6b4700,color:#fff
+    classDef core fill:#7a4fd0,stroke:#4d2f96,color:#fff
+    classDef ui fill:#4c5bd4,stroke:#2f3a9a,color:#fff
+    classDef net fill:#c2693c,stroke:#8a4521,color:#fff
+    class U,R you
+    class K1,K2,K3,A core
+    class T,N ui
+    class O net
+```
+
+🔍 [Open this diagram full size](https://mermaid.live/view#base64:eyJjb2RlIjogImZsb3djaGFydCBURFxuICAgIFVbXCJcdWQ4M2VcdWRkZDEgWW91IHNlbmQgYSBtZXNzYWdlXCJdIC0tPiBUW1wiXHVkODNkXHVkZGE1XHVmZTBmIFRVSSBzdWJtaXRzIGl0XCJdXG4gICAgVCAtLT4gSzFbXCJcdWQ4M2VcdWRkZTAgQ29yZSBjb21taXRzIG1lc3NhZ2UgYW5kIHdvcms8YnIvPmluIG9uZSB0cmFuc2FjdGlvblwiXVxuICAgIEsxIC0tPiBLMltcIlx1ZDgzZFx1ZGRjNFx1ZmUwZiBTcGVuZCByZXNlcnZlZCBhZ2FpbnN0IHRoZSBkYWlseSBjYXBcIl1cbiAgICBLMiAtLT4gQVtcIlx1ZDgzZVx1ZGQxNiBXb3JrZXIgZGlzcGF0Y2hlZCwgYm91bmQgdG88YnIvPndoYXQgd2FzIGFkZHJlc3NlZFwiXVxuICAgIEEgLS0-IE9bXCJcdWQ4M2NcdWRmMTAgT3BlblJvdXRlciBzdHJlYW1zIHRoZSByZXBseVwiXVxuICAgIE8gLS0-IEszW1wiXHVkODNlXHVkZGUwIFJlcGx5IGNvbW1pdHRlZCw8YnIvPnJlc2VydmF0aW9uIHNldHRsZWRcIl1cbiAgICBLMyAtLT4gTltcIlx1ZDgzZFx1ZGRhNVx1ZmUwZiBVSSBub3RpZmllZCBvbmx5IGFmdGVyIHRoZSBjb21taXRcIl1cbiAgICBOIC0tPiBSW1wiXHVkODNlXHVkZGQxIFJlcGx5IGFwcGVhcnMgaW4gdGhlIHJvb21cIl1cbiAgICBjbGFzc0RlZiB5b3UgZmlsbDojOWE2NzAwLHN0cm9rZTojNmI0NzAwLGNvbG9yOiNmZmZcbiAgICBjbGFzc0RlZiBjb3JlIGZpbGw6IzdhNGZkMCxzdHJva2U6IzRkMmY5Nixjb2xvcjojZmZmXG4gICAgY2xhc3NEZWYgdWkgZmlsbDojNGM1YmQ0LHN0cm9rZTojMmYzYTlhLGNvbG9yOiNmZmZcbiAgICBjbGFzc0RlZiBuZXQgZmlsbDojYzI2OTNjLHN0cm9rZTojOGE0NTIxLGNvbG9yOiNmZmZcbiAgICBjbGFzcyBVLFIgeW91XG4gICAgY2xhc3MgSzEsSzIsSzMsQSBjb3JlXG4gICAgY2xhc3MgVCxOIHVpXG4gICAgY2xhc3MgTyBuZXQiLCAibWVybWFpZCI6ICJ7XCJ0aGVtZVwiOiBcImRhcmtcIn0iLCAiYXV0b1N5bmMiOiB0cnVlLCAidXBkYXRlRGlhZ3JhbSI6IHRydWV9)
+
+</details>
+
+### 🎞️ The life of a contest
+
+A peer-voted tournament, from the prompt to the follow-ups. Other modes change the middle steps; the commit, spend and notify rhythm stays the same.
+
+<details>
+<summary><b>🎞️ Show the life of a contest</b></summary>
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant U as 🧑 You
+    participant C as 🧠 Core
+    participant S as 🗄️ Store
+    participant M as 🤖 Members
+    U->>C: $tournament brief @peers
+    C-->>U: cost preview, confirm
+    C->>S: commit work, reserve spend
+    C->>M: fan out the brief
+    M->>C: entries
+    loop each round
+        C->>M: blind ballots
+        M->>C: scores, critiques
+        Note over C: no quorum? judge decides
+        C->>C: drop the lowest
+        C->>M: critiques, revise
+    end
+    C->>S: commit champion, save result
+    C-->>U: notify, then Now what?
+    Note over U,C: 💣 🚢 💁 📋 follow-ups
+```
+
+🔍 [Open this diagram full size](https://mermaid.live/view#base64:eyJjb2RlIjogInNlcXVlbmNlRGlhZ3JhbVxuICAgIGF1dG9udW1iZXJcbiAgICBwYXJ0aWNpcGFudCBVIGFzIFx1ZDgzZVx1ZGRkMSBZb3VcbiAgICBwYXJ0aWNpcGFudCBDIGFzIFx1ZDgzZVx1ZGRlMCBDb3JlXG4gICAgcGFydGljaXBhbnQgUyBhcyBcdWQ4M2RcdWRkYzRcdWZlMGYgU3RvcmVcbiAgICBwYXJ0aWNpcGFudCBNIGFzIFx1ZDgzZVx1ZGQxNiBNZW1iZXJzXG4gICAgVS0-PkM6ICR0b3VybmFtZW50IGJyaWVmIEBwZWVyc1xuICAgIEMtLT4-VTogY29zdCBwcmV2aWV3LCBjb25maXJtXG4gICAgQy0-PlM6IGNvbW1pdCB3b3JrLCByZXNlcnZlIHNwZW5kXG4gICAgQy0-Pk06IGZhbiBvdXQgdGhlIGJyaWVmXG4gICAgTS0-PkM6IGVudHJpZXNcbiAgICBsb29wIGVhY2ggcm91bmRcbiAgICAgICAgQy0-Pk06IGJsaW5kIGJhbGxvdHNcbiAgICAgICAgTS0-PkM6IHNjb3JlcywgY3JpdGlxdWVzXG4gICAgICAgIE5vdGUgb3ZlciBDOiBubyBxdW9ydW0_IGp1ZGdlIGRlY2lkZXNcbiAgICAgICAgQy0-PkM6IGRyb3AgdGhlIGxvd2VzdFxuICAgICAgICBDLT4-TTogY3JpdGlxdWVzLCByZXZpc2VcbiAgICBlbmRcbiAgICBDLT4-UzogY29tbWl0IGNoYW1waW9uLCBzYXZlIHJlc3VsdFxuICAgIEMtLT4-VTogbm90aWZ5LCB0aGVuIE5vdyB3aGF0P1xuICAgIE5vdGUgb3ZlciBVLEM6IFx1ZDgzZFx1ZGNhMyBcdWQ4M2RcdWRlYTIgXHVkODNkXHVkYzgxIFx1ZDgzZFx1ZGNjYiBmb2xsb3ctdXBzIiwgIm1lcm1haWQiOiAie1widGhlbWVcIjogXCJkYXJrXCJ9IiwgImF1dG9TeW5jIjogdHJ1ZSwgInVwZGF0ZURpYWdyYW0iOiB0cnVlfQ)
+
+</details>
+
+<details>
+<summary><b>🎞️ Show the detailed contest sequence</b></summary>
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant U as 🧑 You
+    participant T as 🖥️ TUI
+    participant C as 🧠 Core
+    participant S as 🗄️ SQLite log
+    participant M as 🤖 Members via OpenRouter
+    U->>T: @all $tournament brief @peers
+    T->>C: submit
+    C-->>U: cost preview
+    U->>C: confirm
+    C->>S: commit work, reserve spend
+    C->>M: fan out the brief, one call each
+    M->>C: entries
+    C->>S: commit entries
+    loop each round, until one champion is left
+        C->>M: blind entries, not your own
+        M->>C: scores 1 to 10, critiques
+        Note over C: no quorum? the judge decides
+        C->>S: commit ballots
+        C->>C: eliminate the lowest
+        C->>M: all critiques, anonymous
+        M->>C: revised entries
+    end
+    C->>S: commit champion, save result
+    C-->>T: notify, after the commit
+    T-->>U: Now what?
+    Note over T,C: 💣 Blow it up, 🚢 Patch the holes,<br/>💁 Negative Nancy, 📋 Write the PRD
+```
+
+🔍 [Open this diagram full size](https://mermaid.live/view#base64:eyJjb2RlIjogInNlcXVlbmNlRGlhZ3JhbVxuICAgIGF1dG9udW1iZXJcbiAgICBwYXJ0aWNpcGFudCBVIGFzIFx1ZDgzZVx1ZGRkMSBZb3VcbiAgICBwYXJ0aWNpcGFudCBUIGFzIFx1ZDgzZFx1ZGRhNVx1ZmUwZiBUVUlcbiAgICBwYXJ0aWNpcGFudCBDIGFzIFx1ZDgzZVx1ZGRlMCBDb3JlXG4gICAgcGFydGljaXBhbnQgUyBhcyBcdWQ4M2RcdWRkYzRcdWZlMGYgU1FMaXRlIGxvZ1xuICAgIHBhcnRpY2lwYW50IE0gYXMgXHVkODNlXHVkZDE2IE1lbWJlcnMgdmlhIE9wZW5Sb3V0ZXJcbiAgICBVLT4-VDogQGFsbCAkdG91cm5hbWVudCBicmllZiBAcGVlcnNcbiAgICBULT4-Qzogc3VibWl0XG4gICAgQy0tPj5VOiBjb3N0IHByZXZpZXdcbiAgICBVLT4-QzogY29uZmlybVxuICAgIEMtPj5TOiBjb21taXQgd29yaywgcmVzZXJ2ZSBzcGVuZFxuICAgIEMtPj5NOiBmYW4gb3V0IHRoZSBicmllZiwgb25lIGNhbGwgZWFjaFxuICAgIE0tPj5DOiBlbnRyaWVzXG4gICAgQy0-PlM6IGNvbW1pdCBlbnRyaWVzXG4gICAgbG9vcCBlYWNoIHJvdW5kLCB1bnRpbCBvbmUgY2hhbXBpb24gaXMgbGVmdFxuICAgICAgICBDLT4-TTogYmxpbmQgZW50cmllcywgbm90IHlvdXIgb3duXG4gICAgICAgIE0tPj5DOiBzY29yZXMgMSB0byAxMCwgY3JpdGlxdWVzXG4gICAgICAgIE5vdGUgb3ZlciBDOiBubyBxdW9ydW0_IHRoZSBqdWRnZSBkZWNpZGVzXG4gICAgICAgIEMtPj5TOiBjb21taXQgYmFsbG90c1xuICAgICAgICBDLT4-QzogZWxpbWluYXRlIHRoZSBsb3dlc3RcbiAgICAgICAgQy0-Pk06IGFsbCBjcml0aXF1ZXMsIGFub255bW91c1xuICAgICAgICBNLT4-QzogcmV2aXNlZCBlbnRyaWVzXG4gICAgZW5kXG4gICAgQy0-PlM6IGNvbW1pdCBjaGFtcGlvbiwgc2F2ZSByZXN1bHRcbiAgICBDLS0-PlQ6IG5vdGlmeSwgYWZ0ZXIgdGhlIGNvbW1pdFxuICAgIFQtLT4-VTogTm93IHdoYXQ_XG4gICAgTm90ZSBvdmVyIFQsQzogXHVkODNkXHVkY2EzIEJsb3cgaXQgdXAsIFx1ZDgzZFx1ZGVhMiBQYXRjaCB0aGUgaG9sZXMsPGJyLz5cdWQ4M2RcdWRjODEgTmVnYXRpdmUgTmFuY3ksIFx1ZDgzZFx1ZGNjYiBXcml0ZSB0aGUgUFJEIiwgIm1lcm1haWQiOiAie1widGhlbWVcIjogXCJkYXJrXCJ9IiwgImF1dG9TeW5jIjogdHJ1ZSwgInVwZGF0ZURpYWdyYW0iOiB0cnVlfQ)
+
+</details>
+
+| Beat | What the code and docs say |
+|:--|:--|
+| 🔒 **Commit first** | Messages and work commit in one transaction before any worker starts. |
+| 🙈 **Blind ballots** | Each voter sees shuffled blind entries, excluding its own. Without `@peers`, a single blind judge ranks them instead. |
+| ✂️ **Elimination** | The lowest-ranked entrant goes out each round until one champion remains. |
+| ✍️ **Revise from critiques** | Survivors receive all critiques anonymously before revising. |
+| 🎯 **Follow-ups** | The saved result feeds [Now what?](#-now-what-v080): attack, patch, repeat, then write the PRD. |
+
+## 🔑 Finish setup: key, doctor, first message
+
 ### 2️⃣ Add your key
 
 <a id="key-update"></a>
@@ -295,162 +516,41 @@ squad
 
 Check the install any time with `squad --version` and `squad --help`.
 
-## 🧱 Architecture
+## 📟 Squad at a glance
 
-> 🏗️ **The showpiece.** Three pictures: how the pieces fit, how they depend on each other, and what one contest does from the first keystroke to the saved result.
+> 📱 **On a phone?** Wide commands and tables scroll sideways in this part: swipe → to read the whole line.
 
-Squad is a Cargo workspace of six crates, plus a private test-support crate. Each crate has one job, and the table shows the `[dependencies]` edges from each crate's `Cargo.toml`. Dev-only links are left out; the seventh package, `squad-test-support` (shared test deadlines, a development dependency only), never ships in the binary.
+Squad is a terminal chat room for several LLMs at once, through [OpenRouter](https://openrouter.ai). Address them with `@nick` or `@all`; **a model only ever sees what was addressed to it**. One Rust binary, a [Ratatui](https://ratatui.rs) UI, one SQLite file, your own key. Nothing runs on a server of ours.
 
-### 🗺️ The big picture
-
-```mermaid
-flowchart TB
-    you["🧑 You, in a terminal"]
-    client["🤖 Coding agent<br/>Claude Code, Codex, ChatGPT"]
-    subgraph bin["📦 the squad binary"]
-        cli["🧰 squad-cli<br/>arguments, one-shot commands,<br/>doctor, models, export"]
-        mcp["🔌 MCP server<br/>stdio or Streamable HTTP"]
-        tui["🖥️ squad-tui<br/>Ratatui"]
-        subgraph core["🧠 squad-core"]
-            room["🏠 room handle"]
-            bus["🚌 in-process bus"]
-            router["🧭 router<br/>serialized authority<br/>for room changes"]
-            engine["🥋 contest engine<br/>and prompts"]
-        end
-        agents["🤖 squad-agents<br/>OpenRouter client, registry,<br/>context-bound workers"]
-        store["🗄️ squad-store<br/>transactional commits"]
-        proto["📜 squad-protocol<br/>wire types used by every crate"]
-    end
-    db[("💾 SQLite event log<br/>one store per session")]
-    or["🌐 OpenRouter"]
-    you --> cli
-    cli --> tui
-    client -->|"stdio or Streamable HTTP"| mcp
-    cli --- mcp
-    tui --> room
-    mcp --> room
-    room --> bus
-    bus --> router
-    engine -->|"contest moves"| router
-    router -->|"commits"| store
-    store --> db
-    router -->|"leases work"| agents
-    agents -->|"one call per attempt"| or
-    agents -->|"submits results"| router
-    bus -.->|"events, only after the commit"| tui
-    proto -.- bin
-    classDef edge fill:#4c5bd4,stroke:#2f3a9a,color:#fff
-    classDef brain fill:#7a4fd0,stroke:#4d2f96,color:#fff
-    classDef disk fill:#2f8f6b,stroke:#1d6148,color:#fff
-    classDef net fill:#c2693c,stroke:#8a4521,color:#fff
-    classDef human fill:#9a6700,stroke:#6b4700,color:#fff
-    class cli,mcp,tui edge
-    class room,bus,router,engine,agents brain
-    class store,db,proto disk
-    class or net
-    class you,client human
+```text
+@all Come up with a good use case for redis pub and sub that will go viral on github.
+@grok @gemini $debate your solutions until $ROUNDS at which time @judge decides which is better
 ```
 
-| Crate | What it does | Depends on |
-|---|---|---|
-| 📜 `squad-protocol` | Wire types: envelopes, work, errors, config and the command parser. | Nothing in the workspace |
-| 🗄️ `squad-store` | SQLite store: schema, migrations and the transactional commit API. | `squad-protocol` |
-| 🤖 `squad-agents` | Agent executors: OpenRouter client, model registry and context-bound workers. | `squad-protocol` only, so it never sees the store or `rusqlite` |
-| 🧠 `squad-core` | Bus, router, contest engine, prompts, export and the room handle. | `squad-protocol`, `squad-store`, `squad-agents` |
-| 🖥️ `squad-tui` | Terminal UI built on Ratatui. | `squad-protocol`, `squad-core` |
-| 🧰 `squad-cli` | The `squad` binary: argument parsing, one-shot commands, MCP server, `doctor`, `models` and export. | `squad-protocol`, `squad-core`, `squad-store`, `squad-tui` |
-
-In short: **`squad-cli` depends on the TUI, core, store and protocol; the TUI on core and protocol; core on agents, store and protocol; agents and store only on protocol.**
-
-### 🕸️ Crate dependency diagram
-
-```mermaid
-flowchart TD
-    cli["🧰 squad-cli<br/>binary: squad"] --> tui["🖥️ squad-tui"]
-    cli --> core["🧠 squad-core"]
-    cli --> store["🗄️ squad-store"]
-    cli --> proto["📜 squad-protocol"]
-    tui --> core
-    tui --> proto
-    core --> agents["🤖 squad-agents"]
-    core --> store
-    core --> proto
-    agents --> proto
-    store --> proto
-    classDef top fill:#4c5bd4,stroke:#2f3a9a,color:#fff
-    classDef mid fill:#7a4fd0,stroke:#4d2f96,color:#fff
-    classDef leaf fill:#2f8f6b,stroke:#1d6148,color:#fff
-    class cli,tui top
-    class core,agents mid
-    class store,proto leaf
-```
-
-### 🔁 What happens when you press Enter
-
-In short: **your message and its work commit in one transaction, spend is reserved against the cap, the worker sees only what was addressed, and the UI is notified only after the commit.**
-
-```mermaid
-flowchart TD
-    U["🧑 You send a message"] --> T["🖥️ TUI submits it"]
-    T --> K1["🧠 Core commits message and work<br/>in one transaction"]
-    K1 --> K2["🗄️ Spend reserved against the daily cap"]
-    K2 --> A["🤖 Worker dispatched, bound to<br/>what was addressed"]
-    A --> O["🌐 OpenRouter streams the reply"]
-    O --> K3["🧠 Reply committed,<br/>reservation settled"]
-    K3 --> N["🖥️ UI notified only after the commit"]
-    N --> R["🧑 Reply appears in the room"]
-    classDef you fill:#9a6700,stroke:#6b4700,color:#fff
-    classDef core fill:#7a4fd0,stroke:#4d2f96,color:#fff
-    classDef ui fill:#4c5bd4,stroke:#2f3a9a,color:#fff
-    classDef net fill:#c2693c,stroke:#8a4521,color:#fff
-    class U,R you
-    class K1,K2,K3,A core
-    class T,N ui
-    class O net
-```
-
-### 🎞️ The life of a contest
-
-A peer-voted tournament, from the prompt to the follow-ups. Other modes change the middle steps; the commit, spend and notify rhythm stays the same.
-
-```mermaid
-sequenceDiagram
-    autonumber
-    participant U as 🧑 You
-    participant T as 🖥️ TUI
-    participant C as 🧠 Core
-    participant S as 🗄️ SQLite log
-    participant M as 🤖 Members via OpenRouter
-    U->>T: @all $tournament brief @peers
-    T->>C: submit
-    C-->>U: cost preview
-    U->>C: confirm
-    C->>S: commit work, reserve spend
-    C->>M: fan out the brief, one call each
-    M->>C: entries
-    C->>S: commit entries
-    loop each round, until one champion is left
-        C->>M: blind entries, not your own
-        M->>C: scores 1 to 10, critiques
-        Note over C: no quorum? the judge decides
-        C->>S: commit ballots
-        C->>C: eliminate the lowest
-        C->>M: all critiques, anonymous
-        M->>C: revised entries
-    end
-    C->>S: commit champion, save result
-    C-->>T: notify, after the commit
-    T-->>U: Now what?
-    Note over T,C: 💣 Blow it up, 🚢 Patch the holes,<br/>💁 Negative Nancy, 📋 Write the PRD
-```
-
-| Beat | What the code and docs say |
+| Fact | Value |
 |:--|:--|
-| 🔒 **Commit first** | Messages and work commit in one transaction before any worker starts. |
-| 🙈 **Blind ballots** | Each voter sees shuffled blind entries, excluding its own. Without `@peers`, a single blind judge ranks them instead. |
-| ✂️ **Elimination** | The lowest-ranked entrant goes out each round until one champion remains. |
-| ✍️ **Revise from critiques** | Survivors receive all critiques anonymously before revising. |
-| 🎯 **Follow-ups** | The saved result feeds [Now what?](#-now-what-v080): attack, patch, repeat, then write the PRD. |
+| 🤖 **Room** | 1 to 12 models, `@judge` is never a member |
+| 💬 **Plain `@all` question** | **Needs re-measure** for seven members ($0.09 historical six-member mean) |
+| ⚖️ **Judged 10-round debate** | **$2.81** historical mean for `@claude @openai`, unchanged two-member roster |
+| 🧢 **Daily cap** | **$150** default, checked before every call |
+| 📐 **Terminal** | 80×24 minimum, macOS arm64 or Linux x64 builds; per-terminal status in the [support matrix](docs/terminal-support.md) |
+
+<details>
+<summary><b>🆚 Why a squad instead of a single chat?</b></summary>
+
+| One model, one chat | Squad |
+|:--|:--|
+| One voice, one framing | Up to 12 models; `@nick` picks who hears you |
+| You have to notice disagreement | `$debate` makes two argue, scored by a judge |
+| You hope the plan is complete | `$grill`, `$census` and `$crosscheck` attack it |
+| Cost is a surprise | Preflight card with estimate, reserve and remaining, **before** anything runs |
+| Crashes are the app's problem | Every change commits in one transaction. Bare `squad` starts a new session; `squad -r` resumes |
+| Copy and paste | `squad send --json` for scripts, `squad mcp` for Claude, Codex and ChatGPT |
+
+![Platforms](https://img.shields.io/badge/platforms-macOS%20arm64%20%C2%B7%20Linux%20x64-5b8def?style=flat-square&labelColor=1e1e2e)
+![Daily cap](https://img.shields.io/badge/daily%20cap-%24150%20default-f9e2af?style=flat-square&labelColor=1e1e2e)
+
+</details>
 
 ## 🆕 What's new in v0.8.0
 
@@ -816,7 +916,7 @@ Two members argue a question in turns. Add `@judge` to score each round and get 
 @grok @gemini $debate
 ```
 - 🥊 A direct debate needs **exactly two** recipients. Anything else is refused.
-- ▶️ With `@all` or three or more named members plus a question, Squad runs a **question-first pick** first. Each member answers, then you send only `@nick @nick` to choose the two debaters.
+- With `@all` or three or more named members plus a question, Squad runs a **question-first pick** first. Each member answers, then you send only `@nick @nick` to choose the two debaters.
 - ⚖️ `@judge` asks for judging.
 
 <details>
@@ -875,8 +975,11 @@ A knockout. Entrants answer, a blind judge ranks them, and the lowest-ranked ent
 @all $tournament Design a useful CLI
 @grok @gemini @claude $tournament Design a useful CLI
 ```
-- 🔹 At least **three** entrants, and a prompt is required.
-- 🔹 There is **no pick step**.
+- At least **three** entrants, and a prompt is required.
+- There is **no pick step**.
+
+<details>
+<summary><b>⚙️ Mechanics: frozen history, retries, budgets, size limits and overrides</b></summary>
 
 A tournament freezes the ordinary room history available when you submit its
 brief. Earlier replies can finish in the room while entrants wait, and stay in
@@ -930,6 +1033,8 @@ F1 and F7 show the complete enforced limits. An inactivity warning appears when
 half the allowance has passed and clears when provider activity resumes.
 A timeout retry announces the cause before starting another paid attempt.
 
+</details>
+
 #### Peer jury
 
 ![Squad v0.7.0 on the offline fixture: five models write a pitch, every model scores and critiques every other model's entry, the lowest is eliminated each round, and the survivors rewrite from the critiques until @fable wins with 9.0.](docs/media/tournament-peers.gif)
@@ -971,9 +1076,9 @@ With **k** entrants there are **k − 1** rounds.
 | Normal calls | `Σ(n + 1)` for n = 2…k (answers plus one judge per round) | **7** | **25** (20 answers + 5 judgings) |
 | Reserved attempts | `Σ 2(2n + 3)` for n = 2…k (room for one replay of every round) | **32** | **110** |
 
-- 🔁 Entrants get **2 attempts** per round.
+- Entrants get **2 attempts** per round.
 - ⚖️ The judge gets **3 attempts**, including one repair.
-- 🔁 The estimate includes the one replay per round.
+- The estimate includes the one replay per round.
 
 ##### 🏁 How it ends
 When one survivor is left, that entrant is the **champion**. Their trophy count goes up by one, and no wins or losses change. The placings list puts the champion first and then the eliminated entrants in reverse order of elimination. Each placed entrant receives the final placings.
@@ -1011,8 +1116,8 @@ Stress-test a plan. Grillers question the leader, the leader answers and revises
 @all $grill Design a backup plan
 ```
 - 🧪 **`@leader $grill`** uses the leader's **latest reply** as the first plan. Every other roster member becomes a griller. If the leader hasn't replied yet, Squad refuses with "No plan to grill".
-- 🔹 **`@leader @g1 @g2 $grill`** limits the grillers to the names you list.
-- 🚀 **`@all`** or two or more named members plus text starts with answer collection. Then you pick one leader by sending only `@nick`.
+- **`@leader @g1 @g2 $grill`** limits the grillers to the names you list.
+- **`@all`** or two or more named members plus text starts with answer collection. Then you pick one leader by sending only `@nick`.
 - ⚖️ Judges are not allowed in a grill (`@judge` is refused).
 
 <details>
@@ -1042,8 +1147,8 @@ Normal calls are **`R × (2G + 1)`**: each griller asks once per round, the lead
 Each planned call reserves **twice** its own bounded cost (two attempts, each priced from the shared floor it can see at that point). Each member call gets 2 attempts, with the second issued by Squad, and a 180-second deadline.
 
 ##### 🏁 How it ends
-- 🔁 After the last round's rebuild, the grill completes with reason `rounds_complete`.
-- 🔁 Other end reasons: `survived` (an all-pass round), `grillers_exhausted` (the final round ended with no questions and not everyone passed), `stopped`, and `leader_failed`.
+- After the last round's rebuild, the grill completes with reason `rounds_complete`.
+- Other end reasons: `survived` (an all-pass round), `grillers_exhausted` (the final round ended with no questions and not everyone passed), `stopped`, and `leader_failed`.
 
 ##### 🛑 Stop
 `/stop` stops the grill with reason `stopped`. If you stop it during preflight, it is cancelled before any money is reserved. `/stop @nick` applies only if that nick is a participant.
@@ -1076,9 +1181,9 @@ Find omissions in a plan. Members hunt blind, the judge merges and the members r
 @all $census <plan text>     (paste the plan instead)
 @grok $census                (plan = grok's latest reply; the whole roster takes part)
 ```
-- 🗺️ Give **exactly one** plan source: quote one member reply or one grill plan version, paste the text, or name one member for their latest reply. Quoting and pasting together is refused.
-- 🔹 Needs **at least three** members, and at most 12.
-- 👉 A single named member with no text uses the whole roster.
+- Give **exactly one** plan source: quote one member reply or one grill plan version, paste the text, or name one member for their latest reply. Quoting and pasting together is refused.
+- Needs **at least three** members, and at most 12.
+- A single named member with no text uses the whole roster.
 
 <details>
 <summary><b>📋 Census in full: steps, who sees what, calls, cost, failures, export</b></summary>
@@ -1102,15 +1207,15 @@ Find omissions in a plan. Members hunt blind, the judge merges and the members r
 | Finalise | Judge | Finder names and counts, and the missing list |
 
 **Dispositions:** only accepted ballots vote, and missing ballots never vote.
-- 🔹 A majority of covered or trivial ballots drops the gap to **Covered** or **Trivial**.
-- 🔹 Without a majority, a gap is **Confirmed** only if everyone voted, and **Unresolved** otherwise.
+- A majority of covered or trivial ballots drops the gap to **Covered** or **Trivial**.
+- Without a majority, a gap is **Confirmed** only if everyone voted, and **Unresolved** otherwise.
 
 **Finder counts:** the number of distinct members whose hunts produced the gap.
 
 **Estimate:** Chao1 over the confirmed gaps.
-- 🔹 `f1` = gaps found by exactly one member (**singletons**).
-- 🔹 `f2` = gaps found by exactly two members.
-- 🔹 `U = f1² / (2 · f2)` when `f2 > 0`, otherwise `U = f1 · (f1 − 1) / 2`.
+- `f1` = gaps found by exactly one member (**singletons**).
+- `f2` = gaps found by exactly two members.
+- `U = f1² / (2 · f2)` when `f2 > 0`, otherwise `U = f1 · (f1 − 1) / 2`.
 
 The report shows `f1`, `f2`, which formula branch was used, the unrounded `U`, and the input gap ids.
 
@@ -1119,10 +1224,10 @@ The report shows `f1`, `f2`, which formula branch was used, the unrounded `U`, a
 > Models share blind spots; the true number still unfound is at least this estimate.
 
 **Patches between passes:** after every pass except the last, the census waits for you.
-- 🗺️ `/continue` keeps the plan and runs the next pass.
-- 🗺️ `/continue "replacement plan"` **patches** the plan. The plan version goes up by one, and the next pass uses it. A replacement longer than the original plan is re-priced and may need confirmation.
-- 🗺️ Quote a plan message and send `/continue` to use that message as the patch.
-- 🔹 `/stop` releases the census's claim on the room.
+- `/continue` keeps the plan and runs the next pass.
+- `/continue "replacement plan"` **patches** the plan. The plan version goes up by one, and the next pass uses it. A replacement longer than the original plan is re-priced and may need confirmation.
+- Quote a plan message and send `/continue` to use that message as the patch.
+- `/stop` releases the census's claim on the room.
 
 **Discovery curve:** one row per pass, with the plan version, new confirmed gaps, cumulative confirmed gaps, and singletons. A gap repeated across passes counts once.
 
@@ -1134,7 +1239,7 @@ The report shows `f1`, `f2`, which formula branch was used, the unrounded `U`, a
 - 🚨 No hunts at all fails the census with `no_hunts`.
 - 🚨 No ratings at all fails it with `no_ratings`.
 - ⚖️ A judge that runs out of attempts fails it with `judge_attempts_exhausted`.
-- 🔹 A member that exhausts its attempts is skipped for that step, and the report lists it as `Missing: @nick · census.hunt`.
+- A member that exhausts its attempts is skipped for that step, and the report lists it as `Missing: @nick · census.hunt`.
 
 ##### 🔢 Calls and cost
 Normal calls are **`passes × (2m + 2)`**. Reserved attempts are **`passes × (4m + 6)`**.
@@ -1181,10 +1286,10 @@ Or quote the plan message and write the goal after the command:
 @all $crosscheck Goal: launch the product reliably. Constraints: one operator.
 ```
 
-- 🗺️ The plan comes from **one quoted** member reply or grill plan, from **pasted text** before `--`, or from **`@nick`** (that member's latest reply).
-- 🗺️ The goal comes from the text after `--`, or from the message body when you quote the plan. The parser stores the goal as one field.
+- The plan comes from **one quoted** member reply or grill plan, from **pasted text** before `--`, or from **`@nick`** (that member's latest reply).
+- The goal comes from the text after `--`, or from the message body when you quote the plan. The parser stores the goal as one field.
 - ⚖️ If you give **no goal**, Squad first extracts one from the plan with one extra judge call.
-- 🔹 At least **three** members.
+- At least **three** members.
 
 <details>
 <summary><b>✅ Crosscheck in full: steps, who sees what, calls, cost, failures, export</b></summary>
@@ -1226,19 +1331,19 @@ Once a crosscheck is **COMPLETE**, you can accept open cells and residual risks 
 /accept <cellId…> -- <reason>
 ```
 
-- 🔹 Residual risks go in the same id list as cells.
-- 🔹 The reason is required.
-- 🗺️ It is refused unless the crosscheck is COMPLETE and neither the plan nor the grid has changed since.
-- 🗺️ Each acceptance is recorded in the ledger with your reason and is bound to the plan, grid and state versions.
-- 🔹 Accepting a cell or risk closes it, and the bounded-stop status is recomputed.
+- Residual risks go in the same id list as cells.
+- The reason is required.
+- It is refused unless the crosscheck is COMPLETE and neither the plan nor the grid has changed since.
+- Each acceptance is recorded in the ledger with your reason and is bound to the plan, grid and state versions.
+- Accepting a cell or risk closes it, and the bounded-stop status is recomputed.
 
 ##### 🛑 Bounded stop
 `bounded_stop` is **true** only when **all** of these hold:
 - 🚨 both auditors finished, and none failed;
-- 🔹 every challenged closure and every audit-added cell is closed;
-- 🔹 every ledger cell is closed, either by acceptance or by a ruling or review that isn't a gap;
-- 🔹 every residual risk is accepted;
-- 🔹 every member produced an inventory.
+- every challenged closure and every audit-added cell is closed;
+- every ledger cell is closed, either by acceptance or by a ruling or review that isn't a gap;
+- every residual risk is accepted;
+- every member produced an inventory.
 
 > ⚠️ **COMPLETE is not proof of completeness.** It means the script finished. The report says so in plain text. Cells beyond the 200-cell cap are not reviewed, and missed cases that don't fit in the grid become residual risks.
 
@@ -1271,9 +1376,9 @@ Find what a group agrees on, what it doesn't, and what would settle the disagree
 @all $survey What should this product's first release include, and what should wait?
 @all $survey
 ```
-- 🔹 **With a question**, every named member answers it fresh.
-- 👉 **With no question**, Squad reuses the room's most recent multi-member question that got replies. It keeps the replies from the members you named, and makes **no new answer calls**. If there are no such replies, you get `No parallel answers are available for $survey. Add a question after $survey.`
-- 🔹 Between **one and 12** members.
+- **With a question**, every named member answers it fresh.
+- **With no question**, Squad reuses the room's most recent multi-member question that got replies. It keeps the replies from the members you named, and makes **no new answer calls**. If there are no such replies, you get `No parallel answers are available for $survey. Add a question after $survey.`
+- Between **one and 12** members.
 
 <details>
 <summary><b>📊 Survey in full: steps, who sees what, calls, cost, failures, export</b></summary>
@@ -1300,13 +1405,13 @@ A claim can sit in several bands. A claim in no band is marked **unresolved**.
 
 ##### 🎚️ Uncertainty
 - 📤 Every vote carries a **confidence from 1 to 5**, which the export shows.
-- 🔹 The report ends with a **limitations** note.
-- 🔹 Unresolved claims show where the group didn't settle.
+- The report ends with a **limitations** note.
+- Unresolved claims show where the group didn't settle.
 
 ##### 🩹 Revotes and DEGRADED status
-- 🔹 A member who misses a revote keeps its **first ballot** for that claim. That member is listed under "Not re-voted (retained first ballot)".
-- 📖 The report summary reads **`COMPLETE · all required survey participation accepted`**, or **`DEGRADED · missing answers: …; missing first votes: …; missing revotes (first ballot retained when available): …`**.
-- 📖 A **DEGRADED** survey still produces a report. Read its bands with care.
+- A member who misses a revote keeps its **first ballot** for that claim. That member is listed under "Not re-voted (retained first ballot)".
+- The report summary reads **`COMPLETE · all required survey participation accepted`**, or **`DEGRADED · missing answers: …; missing first votes: …; missing revotes (first ballot retained when available): …`**.
+- A **DEGRADED** survey still produces a report. Read its bands with care.
 - 🚨 A survey **fails** (rather than degrades) when no usable answers come back during collection, or when the extraction or report judge runs out of attempts.
 
 ##### 🔢 Calls and cost
@@ -1350,10 +1455,10 @@ Turn a symptom into a short list of **cheap checks** that separate the possible 
 ```text
 @all $probe Requests stall; inspect logs.
 ```
-- 🔹 The brief is required. It is the text after `$probe`.
-- 🔹 At least **four** members.
-- 🧱 With an **odd** count, the **last member in addressing order** sits out. The warning reads `@X sits out to keep equal groups`.
-- 👉 Every check may use only the resources you put in the brief.
+- The brief is required. It is the text after `$probe`.
+- At least **four** members.
+- With an **odd** count, the **last member in addressing order** sits out. The warning reads `@X sits out to keep equal groups`.
+- Every check may use only the resources you put in the brief.
 
 <details>
 <summary><b>🔬 Probe in full: steps, who sees what, calls, cost, failures, export</b></summary>
@@ -1412,23 +1517,23 @@ Every new-mode report says which members were skipped. Here is what happens when
   - A member fails or times out: Entrant forfeited, ranked last, eliminated first
   - A judge fails: Round replayed once. Then fails with `JUDGE_INVALID_VERDICT`.
   - Contest result: Continues, or fails
-- 🔹 **Grill**
+- **Grill**
   - A member fails or times out: Griller: automatic pass (not a voluntary PASS). Leader: fails with `leader_failed`.
   - A judge fails: No judge
   - Contest result: Continues, or fails
-- 🔹 **Census**
+- **Census**
   - A member fails or times out: Step skipped and listed as `Missing`
   - A judge fails: Fails with `judge_attempts_exhausted`
   - Contest result: Continues, or fails
-- ✅ **Crosscheck**
+- **Crosscheck**
   - A member fails or times out: Failed inventory, reviewer or auditor is listed. Bounded stop stays false.
   - A judge fails: Fails
   - Contest result: Reports as COMPLETE, but not bounded
-- 🔹 **Survey**
+- **Survey**
   - A member fails or times out: Missing answer, vote or revote makes it DEGRADED
   - A judge fails: Fails
   - Contest result: DEGRADED or fails
-- 🔹 **Probe**
+- **Probe**
   - A member fails or times out: Skipped, and its prediction row is missing
   - A judge fails: Report judge gets 3 attempts including one repair, then fails with `JUDGE_INVALID_VERDICT`
   - Contest result: Continues, or fails if nothing usable is left
@@ -1500,9 +1605,9 @@ Census, crosscheck, survey and probe set their own judge effort. Every judge cal
 #### 🔁 The shared engine
 
 - 🧪 **One active contest per room.** A competing start is refused with `A {kind} is already running. Stop it before starting another.`
-- 🚀 **Admission:** every start goes through parsing, then preflight. Preflight estimates the cost and checks it against what's left of the **daily maximum**. If it doesn't fit, the contest is refused with `DAILY_MAX_REACHED`.
+- **Admission:** every start goes through parsing, then preflight. Preflight estimates the cost and checks it against what's left of the **daily maximum**. If it doesn't fit, the contest is refused with `DAILY_MAX_REACHED`.
 - 🥊 **Confirmation:** if the estimate is above the confirmation threshold (`SQUAD_DEBATE_CONFIRM_USD`), Squad asks you to confirm. Every preflight, for every mode, expires after **10 minutes**.
-- 🥋 **Scripts:** all modes are scripts over the same moves. Those moves are fan-outs to members in parallel, barriers that commit a report, judge moves, tallies, and the final report.
+- **Scripts:** all modes are scripts over the same moves. Those moves are fan-outs to members in parallel, barriers that commit a report, judge moves, tallies, and the final report.
 - 🧪 **Holds and fences:** participants are held for the contest. Stopping fences outstanding work, cancels it, and releases reservations for work that never started.
 - 🗄️ **Recovery:** contest progress is stored in SQLite and recovers when you resume the session with `squad -r`.
 - 🙈 **Blind text:** before anything blind is shown to a member or judge, every nick, configured or resolved model name, provider or family token, and persona is replaced with `[redacted]`.
@@ -1721,12 +1826,12 @@ A participants list on the left, the conversation on the right. Everything below
 <p align="center"><sub><i>Scripted rehearsal (<a href="docs/demo/typeahead.tape"><code>docs/demo/typeahead.tape</code></a>); no API calls. Recorded before v0.3.0 (2026-11-26 or earlier); the live room now also has the <code>Ctrl+P</code> palette below.</i></sub></p>
 
 - 🧪 **Opens automatically** after `@` (live roster), `$` (19 contest modes), or `/` at the start (supported slash commands).
-- 🚀 **`Tab` always opens suggestions**, including a starter menu in an empty draft, or matches for an unmarked word (`gro` → `@grok`, `deb` → `$debate`).
-- 🔹 **Accept** with `Tab` again, which inserts the selection and a space. `Up`/`Down` and `Shift+Tab` choose entries; `Esc` dismisses.
-- 🔹 **`Enter` inserts the selection only** after you picked one with `Tab` or the arrows, or while the word under the cursor is a partial prefix (`gro`). A fully typed command always sends.
-- 🔹 **After `Enter`** the box clears (`Up` recalls it), the status line shows the message is sending, and a rejected request puts your text back with the reason.
-- 🔹 **Still works:** `F6` switches message/composer focus, `Up`/`Down` (or `Alt+Up`/`Alt+Down`) recalls history, and `Ctrl+J` / `Alt+Enter` (or `Shift+Enter` with enhanced keyboards) inserts a newline.
-- 🔹 **Tips:** `SQUAD_TIPS=off` disables the idle TIP line; tips hide while typing or completing.
+- **`Tab` always opens suggestions**, including a starter menu in an empty draft, or matches for an unmarked word (`gro` → `@grok`, `deb` → `$debate`).
+- **Accept** with `Tab` again, which inserts the selection and a space. `Up`/`Down` and `Shift+Tab` choose entries; `Esc` dismisses.
+- **`Enter` inserts the selection only** after you picked one with `Tab` or the arrows, or while the word under the cursor is a partial prefix (`gro`). A fully typed command always sends.
+- **After `Enter`** the box clears (`Up` recalls it), the status line shows the message is sending, and a rejected request puts your text back with the reason.
+- **Still works:** `F6` switches message/composer focus, `Up`/`Down` (or `Alt+Up`/`Alt+Down`) recalls history, and `Ctrl+J` / `Alt+Enter` (or `Shift+Enter` with enhanced keyboards) inserts a newline.
+- **Tips:** `SQUAD_TIPS=off` disables the idle TIP line; tips hide while typing or completing.
 
 ### 🧭 Command palette (`Ctrl+P`) and help search
 
@@ -1760,12 +1865,12 @@ Squad's effects (banners, the verdict reveal, motion in the room) scale down wit
 
 ### 🆘 Help, failed replies and the outcome bar
 
-- 🔑 **Help is one key away.** `F1` opens help for what you are looking at (composer, transcript, a pending question, a failure), and `?` does the same when focus is not in a text field. `/help [topic]` jumps to a topic. Inside help, `/` searches the full text of topics, commands and keys, `g` reveals the global keys, and `Enter` on a mode example inserts it as an editable draft (your existing draft is kept in history).
+- **Help is one key away.** `F1` opens help for what you are looking at (composer, transcript, a pending question, a failure), and `?` does the same when focus is not in a text field. `/help [topic]` jumps to a topic. Inside help, `/` searches the full text of topics, commands and keys, `g` reveals the global keys, and `Enter` on a mode example inserts it as an editable draft (your existing draft is kept in history).
 - 🚨 **Failed replies stay on screen as cards.** A reply that fails shows what went wrong and what to do next. Focus it with `F6` and the arrows, then press `t` to retry it once; siblings are not restarted, and a retry is single-use.
 - 🧪 **The outcome bar is pinned.** When a contest finishes, stops or fails, its result stays above the notices with `/save`, `/export` and `F7` actions. `/save` writes the headline result as Markdown; `Esc` dismisses the bar.
-- 🔹 **The composer behaves like a text box.** `Up` / `Down` recall earlier input (it survives `squad -r`), `Ctrl+J` or `Alt+Enter` adds a newline, `Ctrl+U`, `Ctrl+W`, `Ctrl+K` and `Ctrl+E` edit the line, and a paste lands in whichever field has focus (help filter, export path, search, then the composer).
+- **The composer behaves like a text box.** `Up` / `Down` recall earlier input (it survives `squad -r`), `Ctrl+J` or `Alt+Enter` adds a newline, `Ctrl+U`, `Ctrl+W`, `Ctrl+K` and `Ctrl+E` edit the line, and a paste lands in whichever field has focus (help filter, export path, search, then the composer).
 - 🧪 **Esc order:** it closes panels first; `Esc Esc` stops a running contest.
-- 🔑 **Try it with no key.** From a checkout, `scripts/offline-room.sh` runs the real TUI against a loopback fake provider with synthetic answers and no spend. See [docs/offline-fixture.md](docs/offline-fixture.md).
+- **Try it with no key.** From a checkout, `scripts/offline-room.sh` runs the real TUI against a loopback fake provider with synthetic answers and no spend. See [docs/offline-fixture.md](docs/offline-fixture.md).
 
 ### 🎨 Themes and colours
 
@@ -2116,8 +2221,8 @@ Before a contest runs, Squad works out what it will cost and shows you a preflig
 **Confirmation rules:**
 
 - 🥊 A debate **auto-confirms** when its estimate is at or below `SQUAD_DEBATE_CONFIRM_USD` (default `2`). Above that, the card shows `Y Confirm · N Cancel`.
-- 🔹 Other preflights show the same card. Anything above the threshold waits for you.
-- 🔹 `squad send` never confirms on its own. Without `--yes` it stops with `Confirmation required. Re-run with --yes in noninteractive mode.` and cancels the pending plan. Add `--yes` to pre-confirm.
+- Other preflights show the same card. Anything above the threshold waits for you.
+- `squad send` never confirms on its own. Without `--yes` it stops with `Confirmation required. Re-run with --yes in noninteractive mode.` and cancels the pending plan. Add `--yes` to pre-confirm.
 - 🧪 A preflight expires if you sit on it too long. Every contest plan, in every mode, lasts **10 minutes**. An expired debate plan reports `Debate plan expired`.
 - 🧪 A contest that cannot fit in what is left of today's cap is refused before it starts. See [The daily cap](#-the-daily-cap-and-daily_max_reached).
 
@@ -2139,8 +2244,8 @@ Squad tracks two numbers for each local day.
 - 💸 A `~` in front of the spent amount means at least one cost is unknown.
 - 💸 `· N unknown` after the bar gives the count of unknown-cost calls.
 - 💸 The bar warms as actual spend reaches **75%** of the cap, then **90%**, then the cap itself.
-- 🔹 At the cap the bar shows `DAILY_MAX_REACHED`.
-- 🔹 On narrow layouts, the labels shorten to `+ $P pending`.
+- At the cap the bar shows `DAILY_MAX_REACHED`.
+- On narrow layouts, the labels shorten to `+ $P pending`.
 
 Squad counts **only its own calls**. Usage on your OpenRouter key from other tools is not in the ledger.
 
@@ -2166,11 +2271,11 @@ Sonar Pro Search reserves its listed $0.018 fee once per provider attempt, inclu
 | `judge.round` | `512` | Fixed low effort, `1,024` |
 | Final judge | `4,096` | High, `8,192` by default |
 
-- 🔹 **Attempts reserved.** An ordinary reply reserves **2** attempts, which includes one automatic retry. Judge work reserves **3**, except `judge.round`, which reserves **2**. Each attempt is priced from its own prompt, and a retry re-prices the attempts that remain when it starts. The attempt limits come from one shared table, so retries and reservations cannot disagree.
+- **Attempts reserved.** An ordinary reply reserves **2** attempts, which includes one automatic retry. Judge work reserves **3**, except `judge.round`, which reserves **2**. Each attempt is priced from its own prompt, and a retry re-prices the attempts that remain when it starts. The attempt limits come from one shared table, so retries and reservations cannot disagree.
 - 💸 **Rounding.** Reservations round **up** to the next millionth of a dollar. Reported costs round to the nearest.
 - 🧪 **Contests** reserve their whole plan up front. As each call starts, its share is set aside from that plan.
 - 💸 **How a contest plan is sized.** Every planned step is priced from what that step can actually receive, never from the model's context window: its frozen prompt templates, its response schema, the frozen inputs (plan, brief, question), and the accepted artifacts of earlier steps, each capped by its own word limit or output ceiling (`4` bytes per output token, `8` per word). Only a step that cannot fit its model's window is refused (`CONTEXT_TOO_LARGE`). Each step reserves every attempt it is allowed (members 2, judge 3, tournament rounds twice for the replay), and every attempt can draw a frozen per-step share, so a started call is never under-reserved. A census plan that grows between passes (`/continue "<plan>"`) is re-priced and needs a revised preflight; a plan that does not grow keeps its frozen bounds.
-- 🗺️ **Estimate versus reserve.** The estimate is each planned call's first attempt at its ceilings. The reserve adds every retry, schema repair and replay the script allows, so it is the worst case and typically three to six times the estimate. Output ceilings (visible plus reasoning budget at the model's output price) are most of it, so a roster of Opus-class members and judge reserves far more than a cheap one even when prompts are tiny.
+- **Estimate versus reserve.** The estimate is each planned call's first attempt at its ceilings. The reserve adds every retry, schema repair and replay the script allows, so it is the worst case and typically three to six times the estimate. Output ceilings (visible plus reasoning budget at the model's output price) are most of it, so a roster of Opus-class members and judge reserves far more than a cheap one even when prompts are tiny.
 
 Text requests explicitly disable optional web search, so an optional search price in
 the catalog does not block an ordinary text model. Dedicated search models need a
@@ -2376,9 +2481,9 @@ Usage: 3 calls; known cost $0.012345; unknown-cost calls: 0
 
 #### Recovery and one-shot behaviour
 
-- 🔹 An interactive `squad -r` resumes unfinished work that it can recover in the selected session.
-- 🔹 A one-shot `send` **never resumes unrelated unfinished work**. It only waits for the work it created.
-- 🔹 A `send` without `--no-wait` waits for every addressed member to finish. If one member fails, the others still finish.
+- An interactive `squad -r` resumes unfinished work that it can recover in the selected session.
+- A one-shot `send` **never resumes unrelated unfinished work**. It only waits for the work it created.
+- A `send` without `--no-wait` waits for every addressed member to finish. If one member fails, the others still finish.
 
 </details>
 
@@ -2523,12 +2628,12 @@ Each member is one line:
 SQUAD_MODEL_<NICK>=<OpenRouter model slug>
 ```
 
-- 🔹 Your roster can have **1 to 12 members**.
-- 🔹 The nick is the lowercase form of `<NICK>`. You type it after `@`.
-- 👉 A nick starts with a lowercase letter. After that it uses lowercase letters, digits and `_`, and it can be at most 32 characters.
+- Your roster can have **1 to 12 members**.
+- The nick is the lowercase form of `<NICK>`. You type it after `@`.
+- A nick starts with a lowercase letter. After that it uses lowercase letters, digits and `_`, and it can be at most 32 characters.
 - ⚖️ These nicks are reserved: `me`, `all`, `judge`, `system`, `squad`.
 - 🤖 If you set no `SQUAD_MODEL_*` variables at all, Squad uses the default roster below.
-- 📄 A process variable with the same name replaces the file's value. Other file lines still count.
+- A process variable with the same name replaces the file's value. Other file lines still count.
 
 The seven default members span Anthropic, OpenAI, Google, xAI, Meta and Perplexity. If you already list `SQUAD_MODEL_*` entries in your environment file, add `SQUAD_MODEL_PERPLEXITY=perplexity/sonar-pro-search` to include the new member; explicit rosters keep their configured membership.
 
@@ -2578,8 +2683,8 @@ Use a concrete slug when you want the exact same model every time. Use an alias 
 
 Successful alias resolutions are stored in the local SQLite database. This avoids paid probes on every start.
 
-- 🔹 The default TTL is **86400 seconds (24 hours)**. Set it with `SQUAD_ALIAS_CACHE_TTL_SECONDS`.
-- 🔹 An entry older than the TTL is treated as expired.
+- The default TTL is **86400 seconds (24 hours)**. Set it with `SQUAD_ALIAS_CACHE_TTL_SECONDS`.
+- An entry older than the TTL is treated as expired.
 - 🤖 **`0` forces a refresh** on the next model-using command. Use it once, then go back to the normal value:
 
   ```bash
@@ -2703,6 +2808,30 @@ Headless runs return a structured model failure report and never prompt.
 
 ### 🧙 Guided setup and model selection
 
+Quick reference. Every rule is in the full text below.
+
+| ⌨️ Key | Where | Result |
+|:--|:--|:--|
+| `Enter` | Key screen | Checks the key. |
+| `o` | Key screen | Opens the key page (over SSH, Squad prints a link to copy). |
+| `↑` `↓` or `j` `k` | Model list | Move. |
+| `Space` | Model list | Tick or untick a model. |
+| `f` | Model list | Ticks the working free models. |
+| `Enter` | Model list | Confirms 1 to 12 members. |
+| `r` | Model list | Retries the check. |
+| `Esc` | Any setup screen | Goes back. |
+| `q` | Model list | Quits. |
+
+| 🚦 Status | What it means | Next action |
+|:--|:--|:--|
+| `✓ ok` | The model answered. | Free-tier accounts start with working free models selected. |
+| `✗ request limit` | A temporary rate limit. | It can be selected explicitly. |
+| `✗ not found` | The check failed. | Failed models are unticked; the highlighted row says what to do. |
+| `○ needs credits` | The model needs credit. | Press `a` for the credits link. |
+
+<details>
+<summary><b>📖 The full setup text: keys, prices, judges, failures and reopening</b></summary>
+
 Run `squad` in a terminal with no key to start guided setup, or use `squad setup`
 later. One free-to-create OpenRouter key runs both free and paid models. Paste it
 into the masked field; Enter checks it, `o` opens the key page, and Esc quits.
@@ -2749,11 +2878,11 @@ New room members say “ready”; zero scores, quotes and unused usage counters 
 hidden. On a later failed model check, the screen groups affected member names by reason
 and shows the available actions:
 
-- 🔹 **Enter/r: Retry** (selected by default).
+- **Enter/r: Retry** (selected by default).
 - 🤖 **m: Choose different models** in setup here; quitting setup exits directly.
 - 🚨 **c: Continue without failed members**, when enough working models remain.
 - 🚨 **a: Show the credits link**, when OpenRouter reports a credits failure; Enter/Esc returns.
-- 🆘 **q/Esc: Quit**; `?` opens help.
+- **q/Esc: Quit**; `?` opens help.
 
 Scan failures distinguish overloaded, unavailable, rejected, timed-out and
 unreadable responses. Only an explicit negative-balance response says the account
@@ -2762,6 +2891,8 @@ failed request. Unknown errors retain their numeric code and available next step
 Debate verdicts name the judge; expanded details retain the model identifier.
 Non-interactive commands never run setup: configure the key with `squad setup`
 in a terminal first. `squad models` remains the read-only cache inspector.
+
+</details>
 
 ### 🔎 Free model catalog
 
@@ -2809,9 +2940,9 @@ Squad keeps each member's private history separate. Here is who sees what.
 
 **Blind steps** are the places where members work without seeing each other:
 
-- 🔹 **Question-first collection.** Each member answers without seeing the others' answers.
+- **Question-first collection.** Each member answers without seeing the others' answers.
 - ⚖️ **Tournament rounds.** Labels are reshuffled every round. The judge sees anonymised labels, and nobody sees who wrote what until the results come in.
-- 🥋 **The four new modes.** Census, crosscheck, survey and probe run anonymised steps. Their reports are for you. They are not copied into member histories.
+- **The four new modes.** Census, crosscheck, survey and probe run anonymised steps. Their reports are for you. They are not copied into member histories.
 
 Model output cannot run commands, change settings, route messages or grant visibility. The router enforces those limits, not the prompts.
 
@@ -2829,7 +2960,7 @@ Question-first is a way to let members answer first, then choose who debates or 
 **Start one:**
 
 - 🥊 `$debate` plus a question, with `@all` or with **three or more** named members. Two named members is the direct debate form instead.
-- 🔹 `$grill` plus a question, with `@all` or with **two or more** named members.
+- `$grill` plus a question, with `@all` or with **two or more** named members.
 
 **The flow:**
 
@@ -2844,7 +2975,7 @@ Squad needs **at least two answers** before it asks for a pick. With fewer, the 
 
 **Using the room while a pick is pending.** You can keep using the room.
 
-- 🔹 A message with words in it goes to the room as an ordinary message.
+- A message with words in it goes to the room as an ordinary message.
 - ⚖️ A message made only of `@nicks` is read as a pick. `@all`, `@judge` and `@me` do not count as picks.
 
 **Wrong-pick feedback.** Nothing is committed when a pick is wrong, and the pick stays pending.
@@ -2857,10 +2988,10 @@ Squad needs **at least two answers** before it asks for a pick. With fewer, the 
 **Cancelling.**
 
 - 🧪 Press `Esc` twice within 2 seconds while a contest is active. The first press shows `Press Esc again within 2 s to stop the active contest.`
-- 🔹 Or send `/stop` with no nick.
-- 🔹 Either way the selection ends as `STOPPED` with the reason `pick_cancelled`.
-- 🔹 `/stop @<nick>` does not cancel a pick.
-- 📖 Answers already given stay in the transcript and in members' histories.
+- Or send `/stop` with no nick.
+- Either way the selection ends as `STOPPED` with the reason `pick_cancelled`.
+- `/stop @<nick>` does not cancel a pick.
+- Answers already given stay in the transcript and in members' histories.
 
 **Restart.** A pending pick is saved in the database, so it comes back when you resume the session with `squad -r`. No timer ends a pending pick.
 
@@ -2883,7 +3014,7 @@ Squad needs **at least two answers** before it asks for a pick. With fewer, the 
 **A case** is standalone judging. You quote one or more messages, ask your question, and address `@judge`.
 
 - ⚖️ The judge sees only your quotes and your question. It never reads a member's history.
-- 👉 Every case is fresh. It never reuses a member's reply work.
+- Every case is fresh. It never reuses a member's reply work.
 - ⚖️ A `@judge` message with no quote is refused: `Quote at least one message for @judge to rule on.`
 
 </details>
@@ -2893,12 +3024,12 @@ Squad needs **at least two answers** before it asks for a pick. With fewer, the 
 <details>
 <summary><b>What survives a crash</b></summary>
 
-- 🔹 **Every change commits in one transaction.** After a crash you get all of a change or none of it. Notifications go out only after the commit.
-- ▶️ **Work that was running goes back to the queue.** If the provider was never called, that attempt does not count. If it was called, it counts.
-- 🔹 **Money stays reserved until it is known.** A call that may have been billed keeps its reservation until its real cost arrives. See [Unknown costs](#-unknown-costs).
+- **Every change commits in one transaction.** After a crash you get all of a change or none of it. Notifications go out only after the commit.
+- **Work that was running goes back to the queue.** If the provider was never called, that attempt does not count. If it was called, it counts.
+- **Money stays reserved until it is known.** A call that may have been billed keeps its reservation until its real cost arrives. See [Unknown costs](#-unknown-costs).
 - 💾 **An interactive `squad -r` picks up unfinished work** in the selected session and carries on from where it stopped.
-- 🔹 **A one-shot `squad send` leaves unfinished work alone.** That work waits until you resume that session interactively with `squad -r`.
-- 📂 **Only one process can open a room.** A second one stops with `Room main is already open in another squad process (pid N).` Read-only export still works while the room is locked.
+- **A one-shot `squad send` leaves unfinished work alone.** That work waits until you resume that session interactively with `squad -r`.
+- **Only one process can open a room.** A second one stops with `Room main is already open in another squad process (pid N).` Read-only export still works while the room is locked.
 
 </details>
 
@@ -2909,12 +3040,12 @@ Squad needs **at least two answers** before it asks for a pick. With fewer, the 
 
 Regenerate a reply when you want a fresh take on it.
 
-- 🔹 `/regen` targets the **most recent** reply that has not been superseded. If that reply came from a contest, Squad refuses (see below).
-- 🔹 `/regen <messageId>` regenerates the reply you name.
-- 🔹 The old reply is marked as superseded and left out of history. The new reply comes from the same member.
-- 🔹 Your own messages are never edited.
+- `/regen` targets the **most recent** reply that has not been superseded. If that reply came from a contest, Squad refuses (see below).
+- `/regen <messageId>` regenerates the reply you name.
+- The old reply is marked as superseded and left out of history. The new reply comes from the same member.
+- Your own messages are never edited.
 - 🧪 Contest replies are refused: `Contest replies cannot be regenerated`. Only ordinary replies can be regenerated.
-- 📖 A reply that is already superseded cannot be regenerated again.
+- A reply that is already superseded cannot be regenerated again.
 
 </details>
 
@@ -2929,8 +3060,8 @@ Export a room or a contest as Markdown. You can do it from inside the room or fr
 
 **From the shell:** `squad export room`, or `squad export <scope> <contest-id>`.
 
-- 🔹 With no `-o`, the Markdown prints to stdout.
-- 📄 With `-o <file>`, Squad writes the file and prints its path. **This overwrites the file if it already exists.**
+- With no `-o`, the Markdown prints to stdout.
+- With `-o <file>`, Squad writes the file and prints its path. **This overwrites the file if it already exists.**
 
 | Scope | Needs an ID? | Exports |
 |-------|--------------|---------|
@@ -2958,7 +3089,7 @@ Export a room or a contest as Markdown. You can do it from inside the room or fr
 Good to know:
 
 - 📤 Exports are built from **one committed snapshot**, so they are consistent.
-- 🔹 Only **accepted, human-visible** content is written.
+- Only **accepted, human-visible** content is written.
 - 📤 Only the **current room epoch** is exported. After `/clear`, older content is gone from exports.
 - 🗄️ `squad export` reads the database read-only. It never takes the room lock, so it works while the room is open in another process.
 
@@ -2978,9 +3109,9 @@ Each session lives in its own SQLite file.
 | Write-ahead and journal files | `sessions/<session-id>/squad.db-wal`, `sessions/<session-id>/squad.db-shm`, `sessions/<session-id>/squad.db-journal` inside the data directory | `0600` |
 | Room lock | `sessions/<session-id>/main.lock` inside the data directory | `0600` |
 
-- 🔹 Point Squad somewhere else with `SQUAD_DATA_DIR=<path>` or `--data-dir <path>`.
+- Point Squad somewhere else with `SQUAD_DATA_DIR=<path>` or `--data-dir <path>`.
 - 🗄️ The database runs in WAL mode with full sync, so committed writes survive a crash.
-- 📂 Squad creates the data directory as `0700`, and sets it back to `0700` when the room opens.
+- Squad creates the data directory as `0700`, and sets it back to `0700` when the room opens.
 - 🗄️ Credentials never go into the database.
 - 🆓 **Storage ceiling:** the database is capped at **1 GiB** of live pages (free pages left by deletes do not count). Once it holds that much, new generation is refused with `STORAGE_LIMIT`: `Storage limit reached. History is preserved: export it with `squad export`, then free space with /clear.` This covers user messages that would start model work, confirmations, picks, judge requests, census continues, retries and regens. **Still available:** reading history, `squad export`, `/clear`, assignments and slash commands, `squad doctor` and `squad models`. `/clear` frees space (the database is compacted afterwards).
 
@@ -2996,8 +3127,8 @@ Each session lives in its own SQLite file.
 - 🧪 **Deleted:** messages, history, contests, cases, work and scores.
 - 🗄️ **Reset:** the stored contest variables go back to their configured defaults.
 - 💸 **Kept:** your spending totals and unknown-cost counts. `/clear` does **not** reset today's spend.
-- 🚀 **Released:** reservations for calls that never started. Calls already started keep theirs until their costs arrive.
-- ▶️ **Cancelled:** queued and running work. Late results cannot land in the cleared room.
+- **Released:** reservations for calls that never started. Calls already started keep theirs until their costs arrive.
+- **Cancelled:** queued and running work. Late results cannot land in the cleared room.
 - 🗄️ **Compacted:** the database runs `VACUUM` afterwards to shrink the file. If that fails, it is retried on the next write.
 
 </details>
@@ -3012,7 +3143,7 @@ Each session lives in its own SQLite file.
 Squad refuses new spending when either of these is true:
 
 - 💸 actual spend has already reached the cap, or
-- 🔹 actual + pending + the new reservation would go over the cap.
+- actual + pending + the new reservation would go over the cap.
 
 Squad reads the cap when it starts, so restart Squad after you change it.
 
@@ -3030,8 +3161,8 @@ Squad reads the cap when it starts, so restart Squad after you change it.
 
 ### 📅 Local days and the ledger
 
-- 🔑 **"Today" is your machine's local calendar day.** The totals are keyed by that date (`YYYY-MM-DD`).
-- 🚀 **Rollover.** When a new day starts, the totals start at zero. A reservation that has not started moves to the new day when its call starts. A call that has already started keeps the day it started on.
+- **"Today" is your machine's local calendar day.** The totals are keyed by that date (`YYYY-MM-DD`).
+- **Rollover.** When a new day starts, the totals start at zero. A reservation that has not started moves to the new day when its call starts. A call that has already started keeps the day it started on.
 - 💾 **Per session.** Each session keeps its ledger in `sessions/<session-id>/squad.db`. Resuming a session preserves its totals; a fresh session has its own ledger.
 
 ### 🔍 Unknown costs
@@ -3069,7 +3200,7 @@ Unknown costs are never treated as zero. When a cost shows up later, the reserva
 Terminal requirements:
 
 - 🖥️ At least **80 columns by 24 rows**. Smaller windows show `Terminal too small` until you resize; your draft is kept.
-- 🔹 `TERM` must be set and must not be `dumb`.
+- `TERM` must be set and must not be `dumb`.
 - 🎨 Colour follows `NO_COLOR`, `SQUAD_THEME`, `COLORTERM` and `TERM`. `squad doctor` reports the colour level and the terminal size.
 - 🎨 With `NO_COLOR` set (or `SQUAD_THEME=mono`), the room draws no foreground or background colours.
 - ⌨️ Ctrl+C inside the room quits and exits `0`. A SIGINT sent to the process exits `130`. Both leave the alternate screen, show the cursor and turn raw mode off.
@@ -3106,11 +3237,11 @@ Release-candidate validation targets v0.8.0 dated 2026-12-02. Offline checks and
 - 📋 **Clipboard is not confirmed:** `Ctrl+Y` sends an OSC 52 copy request and says so; whether text reaches your clipboard depends on your terminal. `/save` and `/export` write files instead. No host clipboard delivery has been tested in any terminal.
 - ⌨️ **Shift+Enter** inserts a newline only in terminals with the kitty keyboard protocol. Elsewhere it sends the message; use `Ctrl+J` or `Alt+Enter`.
 - 🆓 **Free models are limited:** OpenRouter rate-limits free models and some answer slowly or not at all. Squad checks them before the room opens and shows rate limits as temporary, but a model that passed can still fail later. Retry the reply, or pick another model with `/models`.
-- 📂 **`/set NAME value` leaves its notice open** and it swallows typing until you press `Esc` once.
+- **`/set NAME value` leaves its notice open** and it swallows typing until you press `Esc` once.
 - 🎬 **Recordings:** the peer-voted tournament clip is v0.7.0 and the hero, debate, tournament, palette, help and light-theme clips are v0.5.0, all **offline-fixture** output (synthetic answers, dated 2026-11-29 for the v0.5.0 ones). The other mode clips are live recordings on v0.1.x and v0.2.x (each caption names its version) and the scripted-rehearsal clips predate v0.3.0, so the screens differ from the current UI. Index: [docs/demo.md](docs/demo.md).
 - 💸 **Costs are estimates until the provider reports usage.** The reserve is an upper bound, and a call whose cost never arrives stays reserved and is marked unknown (`~`); see [Unknown costs](#-unknown-costs).
 - 💾 **One self-contained SQLite store per session** under `sessions/<session-id>/`. An older Squad binary cannot see sessions created by 0.3.0 or later, and the store is capped at 1 GiB; see [Storage](#-storage).
-- 💥 **Breaking changes can land before 1.0.** Read [CHANGELOG.md](CHANGELOG.md) when you upgrade.
+- **Breaking changes can land before 1.0.** Read [CHANGELOG.md](CHANGELOG.md) when you upgrade.
 
 ## 📍 Roadmap
 
