@@ -112,7 +112,7 @@ async fn composed_screens() {
             insta::assert_snapshot!(format!("composed_{stage}_{width}x{height}"), output);
             app.escape(Duration::ZERO);
             assert_eq!(
-                screen(&mut app, width, height).contains("Press Esc again within 2 s"),
+                screen(&mut app, width, height).contains("Enter: keep running"),
                 matches!(stage, "debate" | "pick")
             );
             app.expire(Duration::from_secs(3));

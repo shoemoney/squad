@@ -3370,6 +3370,14 @@ impl Session {
             }
         }
         self.work_started.contains_key(&id)
+            || (!self.work_states.contains_key(&id)
+                && self.snapshot.participants.iter().any(|p| {
+                    p.work_id == Some(id)
+                        && matches!(
+                            p.status,
+                            PresenceStatus::Thinking | PresenceStatus::Streaming
+                        )
+                }))
     }
     pub fn execution_in_flight(&self) -> bool {
         self.work_started.keys().any(|id| self.work_in_flight(*id))

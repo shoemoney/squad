@@ -733,18 +733,18 @@ impl App {
                 self.reply_action_hints(true)
             ),
             (false, Some(r)) => format!(
-                "{} {} · {} · ↑/↓ Move · Space Select · Enter Actions{}",
+                "{} {}{} · {} · ↑/↓ Move · Space Select · Enter Actions",
                 if self.msg_selected.contains(&r.event_id) {
                     "[x]"
                 } else {
                     "[ ]"
                 },
                 r.author,
+                self.reply_action_hints(false),
                 crate::markdown::sanitize(&r.content)
                     .chars()
                     .take(60)
-                    .collect::<String>(),
-                self.reply_action_hints(false)
+                    .collect::<String>()
             ),
             (false, None) => "No quotable message".into(),
         });

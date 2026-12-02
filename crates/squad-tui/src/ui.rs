@@ -109,8 +109,11 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         .session
         .provider_wait_hint(squad_protocol::DateTime::from(std::time::SystemTime::now()))
         .or_else(|| {
-            app.awaiting_ack
-                .then(|| "Waiting for acknowledgement…".into())
+            app.awaiting_ack.then(|| {
+                app.working
+                    .clone()
+                    .unwrap_or_else(|| "Waiting for acknowledgement…".into())
+            })
         });
     let mut notices: Vec<String> = notice.into_iter().collect();
     notices.extend(waits.iter().cloned());
@@ -122,20 +125,25 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     }
     app.status_notices.clone_from(&notices);
     let exceptional = notices.first().map(|text| {
-        let suffix = if notices.len() > 1 {
+        let mut suffix = if notices.len() > 1 {
             format!(" · +{} notices · F7", notices.len() - 1)
         } else {
             " · F7 details".into()
         };
-        let summary = if let Some(storage) = text.strip_prefix("Storage operation failed: ") {
+        let escape = app.escape_action(now).hint();
+        if !escape.is_empty() {
+            suffix.push_str(&format!(" · {escape}"));
+        }
+        let summary = if text.contains("Cost unknown: pending is a held reserve") {
+            "Cost unknown · Esc dismiss · F7: reserves and pending calls".to_owned()
+        } else if let Some(storage) = text.strip_prefix("Storage operation failed: ") {
             storage
                 .split(" [store:")
                 .next()
                 .unwrap_or(storage)
                 .to_owned()
         } else {
-            text.split_once("\nNext:")
-                .map_or_else(|| text.clone(), |(_, next)| format!("Next:{next}"))
+            text.clone()
         };
         compact_notice(&summary, area.width, &suffix)
     });
@@ -677,7 +685,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             .min(geometry.transcript.height);
         let rect = Rect::new(
             geometry.transcript.x,
-            geometry.input.y - height,
+            geometry.transcript.bottom() - height,
             geometry.transcript.width,
             height,
         );
@@ -701,7 +709,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             &app.completion,
             Rect::new(
                 geometry.input.x + 2,
-                geometry.input.y - height,
+                geometry.transcript.bottom() - height,
                 geometry.input.width.saturating_sub(2),
                 height,
             ),

@@ -291,7 +291,10 @@ async fn d71_mode_fixtures_restore_preflight_and_cancel_in_order() {
             pending: false,
         };
         assert!(view.model_calls() > 0);
-        assert!(view.text().contains("Y Confirm · N Cancel"));
+        assert!(
+            view.text()
+                .contains("▶ [N Cancel] · [Y Confirm] · Enter/Esc cancel; Y approves")
+        );
         assert!(matches!(
             room.submit(actions::preflight(&preflight, false)).await,
             RequestResult::Accepted { .. }

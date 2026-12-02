@@ -16,13 +16,13 @@ ready            ╰────────────────────
 
 
 
-
   /set  ROUNDS <1-20> | GRILL_ROUNDS <1-10> | CENSUS_PASSES <1-5> | NEGOTIATE_RO
   /answer  <literal text>
-Ne/stop  [@nick]
+  /stop  [@nick]
   /judge  [debateId]
   /regen  [messageId]
-Es/clear
+  /clear
+Next: Write @all and a question, then press Enter. · F7 details · Esc close
 ─ Input · To squad ─────────────────────────────────────────────────────────────
 > /
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
