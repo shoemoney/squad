@@ -68,26 +68,40 @@ fn material_with_policy(
             let implicit_safe = cwd.parent().is_some()
                 && home.as_deref() != Some(cwd)
                 && !data.as_ref().is_some_and(|d| cwd.starts_with(d));
+            // Keep the explicit root's spelling as well as its physical path:
+            // Darwin's /var alias need not spell the canonical /private/var root.
             let roots = implicit_safe
-                .then(|| cwd.to_path_buf())
+                .then(|| (cwd.to_path_buf(), cwd.to_path_buf()))
                 .into_iter()
-                .chain(allow.iter().filter_map(|p| cwd.join(p).canonicalize().ok()));
-            let allowed = roots.filter(|r| r.is_dir()).any(|root| {
-                let Ok(real) = path.strip_prefix(&root) else {
-                    return false;
-                };
-                let Ok(spelled) = input.strip_prefix(&root) else {
-                    return false;
-                };
-                safe_components(real)
-                    && safe_components(spelled)
-                    && !root.components().any(|c| {
-                        matches!(
-                            c.as_os_str().to_str(),
-                            Some(".ssh" | ".aws" | ".gnupg" | ".config" | ".git")
-                        )
-                    })
-            });
+                .chain(allow.iter().filter_map(|p| {
+                    let spelled = cwd.join(p);
+                    let real = spelled.canonicalize().ok()?;
+                    Some((spelled, real))
+                }));
+            let allowed =
+                roots
+                    .filter(|(_, real)| real.is_dir())
+                    .any(|(spelled_root, real_root)| {
+                        let Ok(real) = path.strip_prefix(&real_root) else {
+                            return false;
+                        };
+                        let Ok(spelled) = input
+                            .strip_prefix(&spelled_root)
+                            .or_else(|_| input.strip_prefix(&real_root))
+                        else {
+                            return false;
+                        };
+                        safe_components(real)
+                            && safe_components(spelled)
+                            && [&spelled_root, &real_root].iter().all(|root| {
+                                !root.components().any(|c| {
+                                    matches!(
+                                        c.as_os_str().to_str(),
+                                        Some(".ssh" | ".aws" | ".gnupg" | ".config" | ".git")
+                                    )
+                                })
+                            })
+                    });
             if !allowed {
                 return Err(refused());
             }
@@ -1125,6 +1139,24 @@ mod tests {
             )
             .unwrap();
             assert!(material(&args(json!({"path":"link.md"})), root.path(), &[]).is_err());
+            let alias = root.path().join("allowed-alias");
+            std::os::unix::fs::symlink(outside.path(), &alias).unwrap();
+            let aliased = args(json!({"path":alias.join("other.md")}));
+            assert!(material(&aliased, root.path(), &[]).is_err());
+            assert_eq!(
+                material(&aliased, root.path(), std::slice::from_ref(&alias)).unwrap(),
+                "Outside plan"
+            );
+            let credential_alias = root.path().join(".config");
+            std::os::unix::fs::symlink(outside.path(), &credential_alias).unwrap();
+            assert!(
+                material(
+                    &args(json!({"path":credential_alias.join("other.md")})),
+                    root.path(),
+                    &[credential_alias]
+                )
+                .is_err()
+            );
         }
     }
 }

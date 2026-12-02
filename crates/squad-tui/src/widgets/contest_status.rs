@@ -223,7 +223,6 @@ pub fn terminal_lines(state: &ContestState) -> Option<Vec<String>> {
         "JUDGE_INVALID_VERDICT" | "JUDGE_INVALID_MODE_OUTPUT" => {
             "The judge could not return a usable decision.".into()
         }
-        "no_shared_done" => "The models could not agree on shared completion criteria.".into(),
         "PROVIDER_ERROR" => "The model provider could not finish the request.".into(),
         "PROVIDER_TIMEOUT" => "The model timed out.".into(),
         "PROVIDER_NETWORK_ERROR" => "The connection dropped.".into(),

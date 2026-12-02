@@ -214,7 +214,11 @@ fn cost_is_visible_before_a_paid_followup_and_confirmation_can_back_out() {
     );
     for option in &app.now_what.menu.as_ref().unwrap().options {
         if let Some(price) = &option.price {
-            assert!(!price.contains('$'), "{} shows a numeric price before its material quote: {price}", option.label);
+            assert!(
+                !price.contains('$'),
+                "{} shows a numeric price before its material quote: {price}",
+                option.label
+            );
         }
     }
     app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);

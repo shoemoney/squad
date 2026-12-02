@@ -422,9 +422,20 @@ async fn enter_only_guided_chain_saves_prd_reads_and_leaves() {
                 serde_json::from_slice(&std::fs::read(manifest).unwrap()).unwrap();
             let path = chain["result"]["saved"]["path"].as_str().unwrap();
             assert!(path.ends_with("-prd.md"), "{path}");
-            assert!(!path.contains("rematch") && !path.contains("partial"), "{path}");
+            let filename = std::path::Path::new(path)
+                .file_name()
+                .unwrap()
+                .to_str()
+                .unwrap();
+            assert!(
+                !filename.contains("rematch") && !filename.contains("partial"),
+                "{filename}"
+            );
             let document = std::fs::read_to_string(path).unwrap();
-            assert!(document.starts_with("# "), "saved PRD must be readable Markdown: {document}");
+            assert!(
+                document.starts_with("# "),
+                "saved PRD must be readable Markdown: {document}"
+            );
             assert!(document.contains("## Requirements"), "{document}");
         }
         pty.send(b"\r");
