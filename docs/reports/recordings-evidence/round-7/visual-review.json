@@ -38,6 +38,18 @@
     "mcp/progress-420.png": "96671e8ceb7a0d28eb4793530fa5a3caaa16b201aef978255772f2c6b2f685f8",
     "mcp/gif-report-420.png": "af5a28d774fe57145255435172f401b77bf69c1731ce345068a3b308ba6d182b",
     "mcp/result-420.png": "5a0cadc4075f5ae12d71d42decc5fc794c9b36965d1dc8c10f63fcd2e3c55fdf",
-    "mcp/report-420.png": "7038dae94b1a87bdf3371233108b9715321194c1a65d9eeb4bc849cc7c8aaba1"
+    "mcp/report-420.png": "7038dae94b1a87bdf3371233108b9715321194c1a65d9eeb4bc849cc7c8aaba1",
+    "themes/contact.png": "2fe163b2547c5a34fc30c10c803317ca8f00e2eeb25a8fbe8e7fa7849d7ba7a0",
+    "themes/strip-light.png": "9a42365ef3e14e33423f17dbf368b9981f05625596a437b1a56c4c3e2bf7a308",
+    "themes/strip-everforest.png": "2e7ce764757760ef9d3ab421d3836ba338ee75d8344627ceb352451f2f0f98af",
+    "themes/strip-saved-theme.png": "6ee34d80f24bef0bee0692ff7a15cd97782639c8accd59c98791abc7ce3722b2",
+    "themes/strip-mocha.png": "70df45e89e528cd82cb0f207aa4c932f8aaaa26699b11031ae38e1978a7bde30",
+    "themes/strip-kept-theme.png": "c21905c40011a9bfa34c51d5ef0dbeb17e1ecb9b42c9364c343bbb7c706d8b7c",
+    "themes/saved-theme-420.png": "a5203840f1caab16bc173bce3fb470c7fce73c7f497a86a865b27ecd3d32e934",
+    "themes/kept-theme-420.png": "2c0bcdee98d4434eeb1f6c0ab8fcdd21214d8b6a0cd719f3a38ad62ab42f9abe",
+    "themes/mocha-420.png": "e23e6d63da0f2f4546530703d5fcfe3b2e7dc957550879580464d91f2aff65b6",
+    "themes/gif-light-420.png": "071fc2f59c3f242897c1238607df3c851f4b1bb2c5dae8082e6919fa7f691fad",
+    "themes/everforest-420.png": "9a162e74bd079121516504df257101c3c6886e4563e8242b7583b3d14bf26cb7",
+    "themes/light-420.png": "128407a0d162074c08a7e83d2d4a46c565ed388ff6110c0ad34513a068ba89fd"
   }
 }

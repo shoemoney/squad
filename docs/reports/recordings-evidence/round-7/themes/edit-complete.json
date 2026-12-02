@@ -1,0 +1,91 @@
+{
+  "capture": {
+    "binary": "7be64de8fe1b126cb19af6eba3430346e3d891f5018746af7186054713a61ab2",
+    "fixture_sha256": "dc61ef91b6917174a2eb5dec93eb8cc9298062802dd0a56deb4caa5534873032",
+    "tape": "6962ee4f58dc8a91c0701a3bb8aa15bd234b396014781c486ba75684c2085c67",
+    "mp4": "a1f2f6397a902fa9ed8712e82cea15d947eca5971d6e0def4c9ddcb6b5b5d084"
+  },
+  "plan": {
+    "payoff": "light",
+    "shots": [
+      {
+        "moment": "mocha",
+        "source": "mocha",
+        "panels": [
+          {
+            "anchor": "mocha",
+            "box": [
+              880,
+              222,
+              370,
+              34
+            ]
+          }
+        ],
+        "kind": "inset"
+      },
+      {
+        "moment": "everforest",
+        "source": "everforest",
+        "panels": [
+          {
+            "anchor": "everforest",
+            "box": [
+              880,
+              313,
+              370,
+              34
+            ]
+          }
+        ],
+        "kind": "inset"
+      },
+      {
+        "moment": "light",
+        "source": "light",
+        "panels": [
+          {
+            "anchor": "light",
+            "box": [
+              880,
+              588,
+              370,
+              31
+            ]
+          }
+        ],
+        "kind": "inset"
+      },
+      {
+        "moment": "saved-theme",
+        "source": "saved-theme",
+        "panels": [
+          {
+            "anchor": "saved-theme",
+            "box": [
+              44,
+              735,
+              388,
+              36
+            ],
+            "scale_width": 740
+          }
+        ],
+        "badge": "Enter"
+      },
+      {
+        "moment": "kept-theme",
+        "source": "kept-theme",
+        "panels": [],
+        "kind": "room",
+        "seconds": 2.5
+      }
+    ],
+    "canvas_height": 900
+  },
+  "scripts": {
+    "spotlight-camera-r7.py": "3f2f6b81f1671db5ec4f135b852d7f8caa14816c6821501f6cb279407e1892cc",
+    "evidence.py": "f6a5504153f43f68bc55aacbc97fd2ffd716f715ecac2ac166d6230f35a73414",
+    "scan.py": "59e546193a3fe638dfcc89b82164d118b49e353f66319defd72e1cd60f30951c"
+  }
+}
