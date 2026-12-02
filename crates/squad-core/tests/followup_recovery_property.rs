@@ -329,3 +329,43 @@ fn small_judge_uses_bounded_prd_stages_even_with_larger_members() {
         "{result:?}"
     );
 }
+
+#[test]
+fn prd_swaps_undersized_members_with_same_class_room_alternatives() {
+    let (mut router, mut source, _root) = fixture(8192, 4, 200_000_000, true);
+    source.participants.truncate(3);
+    let RequestResult::Rejected { error, .. } = router
+        .process(
+            Request::FollowupStart {
+                request_id: EventId::new(),
+                source,
+            },
+            None,
+        )
+        .unwrap()
+        .result
+    else {
+        panic!("must hit context wall")
+    };
+    let menu = error.recovery.unwrap();
+    let selected = menu.options.iter().find(|o| o.selected).unwrap();
+    assert_eq!(selected.action, RecoveryAction::Submit, "{menu:?}");
+    let source: SavedFollowup = serde_json::from_str(selected.draft.as_ref().unwrap()).unwrap();
+    assert_eq!(source.participants.len(), 3);
+    assert!(source.participants.iter().any(|n| n.as_str() == "member3"));
+    assert!(!source.participants.iter().any(|n| n.as_str() == "member0"));
+    let result = router
+        .process(
+            Request::FollowupStart {
+                request_id: EventId::new(),
+                source,
+            },
+            None,
+        )
+        .unwrap()
+        .result;
+    assert!(
+        !matches!(result, RequestResult::Rejected { .. }),
+        "{result:?}"
+    );
+}

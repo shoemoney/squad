@@ -491,7 +491,24 @@ async fn enter_only_chaos_chain_is_the_v090_release_bar() {
     if pty_deadline::run_test("guided_pty::enter_only_chaos_chain_is_the_v090_release_bar") {
         return;
     }
-    let server = guided_offline::OfflineServer::start("chaos-chain", 0, 0)
+    run_enter_only_chaos_chain(false).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn enter_only_paid_small_context_chaos_chain_saves_prd() {
+    if pty_deadline::run_test("guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd") {
+        return;
+    }
+    run_enter_only_chaos_chain(true).await;
+}
+
+async fn run_enter_only_chaos_chain(paid_small_context: bool) {
+    let scenario = if paid_small_context {
+        "chaos-chain-paid"
+    } else {
+        "chaos-chain"
+    };
+    let server = guided_offline::OfflineServer::start(scenario, 0, 0)
         .await
         .unwrap();
     let root = tempfile::tempdir().unwrap();
@@ -499,7 +516,7 @@ async fn enter_only_chaos_chain_is_the_v090_release_bar() {
     env.iter_mut()
         .find(|(key, _)| *key == "SQUAD_DAILY_MAX_USD")
         .unwrap()
-        .1 = "0";
+        .1 = if paid_small_context { "200" } else { "0" };
     let mut pty = Pty::spawn_sized(root.path(), None, &env, 80, 24);
     pty.wait_for("start", |s| s.contains("What are you here to do?"));
     pty.send(b"\r");
@@ -509,6 +526,13 @@ async fn enter_only_chaos_chain_is_the_v090_release_bar() {
     pty.send(b"NO_CONSENSUS Design a bounded offline marketplace\r");
     pty.wait_for("participants", |s| s.contains("Who takes part"));
     pty.send(b"\r");
+    if paid_small_context {
+        pty.wait_for("computed tournament context recovery", |s| {
+            s.contains("Shorter plans for all 3 entrants") && s.contains("selected")
+        });
+        capture(&pty, "chaos-paid-tournament-context-recovery");
+        pty.send(b"\r");
+    }
     for (stage, saved) in [
         ("tournament", "Congratulations!"),
         ("attack", "-blown-up.md"),
@@ -519,11 +543,53 @@ async fn enter_only_chaos_chain_is_the_v090_release_bar() {
         pty.wait_for(stage, |s| {
             s.contains(saved) && s.contains("Saved to") && s.contains("Now what?")
         });
-        capture(&pty, &format!("chaos-{stage}"));
+        capture(&pty, &format!("{scenario}-{stage}"));
         if stage != "prd" {
             pty.send(b"\r");
-            pty.wait_for("quoted next step", |s| s.contains("Continue to admission"));
-            pty.send(b"\r");
+            pty.wait_for("quoted next step or computed context recovery", |s| {
+                s.contains("Continue to admission")
+                    || (paid_small_context
+                        && stage == "nancy"
+                        && s.contains("Use an extractive summary")
+                        && s.contains("selected"))
+            });
+            if pty.contents().contains("Continue to admission") {
+                pty.send(b"\r");
+            }
+            if paid_small_context && stage == "nancy" {
+                pty.wait_for("computed PRD context recovery", |s| {
+                    s.contains("Use an extractive summary") && s.contains("selected")
+                });
+                capture(&pty, "chaos-paid-context-recovery");
+                pty.send(b"\r");
+                // The selected recovery already carries an authoritative quote
+                // and submits directly; no second estimate screen is required.
+                pty.wait_for("summary PRD admission", |s| {
+                    s.contains("Build spec")
+                        || s.contains("PRD saved:")
+                        || s.contains("BASS_ACKWARDS_PRD")
+                });
+                if pty.contents().contains("Build spec · Failed") {
+                    let db = rusqlite::Connection::open(
+                        super::session_dir(root.path()).join("squad.db"),
+                    )
+                    .unwrap();
+                    let mut q = db.prepare("SELECT kind,target,status,error_json FROM work WHERE kind LIKE 'bass_ackwards_prd.%'").unwrap();
+                    let rows = q
+                        .query_map([], |r| {
+                            Ok((
+                                r.get::<_, String>(0)?,
+                                r.get::<_, String>(1)?,
+                                r.get::<_, String>(2)?,
+                                r.get::<_, Option<String>>(3)?,
+                            ))
+                        })
+                        .unwrap()
+                        .collect::<Result<Vec<_>, _>>()
+                        .unwrap();
+                    panic!("paid PRD must recover its failed members: {rows:?}");
+                }
+            }
         }
     }
     let session = super::session_dir(root.path());
@@ -552,6 +618,41 @@ async fn enter_only_chaos_chain_is_the_v090_release_bar() {
         attack_failures, 1,
         "the attack must actually exhaust the injected bad-format member"
     );
+    if paid_small_context {
+        let contexts: i64 = db.query_row(
+            "SELECT COUNT(*) FROM catalog WHERE slug LIKE 'fixture/%' AND context_length=128000",
+            [], |r| r.get(0),
+        ).unwrap();
+        assert!(
+            contexts >= 4,
+            "paid run must retain its small-context catalog"
+        );
+        let paid_models: i64 = db.query_row(
+            "SELECT COUNT(*) FROM catalog WHERE slug LIKE 'fixture/%' AND CAST(json_extract(pricing_json,'$.prompt') AS REAL)>0",
+            [], |r| r.get(0),
+        ).unwrap();
+        assert!(paid_models >= 4, "fixture must actually use priced models");
+        let spent: i64 = db
+            .query_row("SELECT SUM(spent_micros) FROM spend_daily", [], |r| {
+                r.get(0)
+            })
+            .unwrap();
+        assert!(spent > 0, "paid accounting must record fixture spend");
+        let requests = server.chat_bodies();
+        assert!(
+            requests.iter().any(|request| {
+                let text = request["messages"].to_string();
+                text.contains("isolated backward PRD")
+                    && text.contains("extractive summary")
+                    && text.contains("Finding ledger")
+            }),
+            "PRD requests must carry the explicitly selected summary"
+        );
+        assert!(
+            prd.contains("partial coverage"),
+            "summary coverage must remain visible"
+        );
+    }
     let contests: i64 = db
         .query_row(
             "SELECT COUNT(*) FROM contests WHERE kind='bass_ackwards_prd'",
@@ -565,6 +666,26 @@ async fn enter_only_chaos_chain_is_the_v090_release_bar() {
     );
     assert!(server.chat_log().iter().any(|(_, status)| *status == 429));
     assert!(server.chat_log().iter().any(|(_, status)| *status == 400));
+    pty.send(b"\r");
+    pty.wait_for("PRD reader", |s| {
+        s.contains("back to room (selected)") && !s.contains("Now what?")
+    });
+    capture(&pty, &format!("{scenario}-reader"));
+    pty.send(b"\r");
+    pty.wait_for("room or guidance preference", |s| {
+        s.contains("Switch to expert mode?") || s.contains("What are you here to do?")
+    });
+    if pty.contents().contains("Switch to expert mode?") {
+        pty.send(b"\r");
+        pty.wait_for("back to start", |s| s.contains("What are you here to do?"));
+    }
+    capture(&pty, &format!("{scenario}-left"));
+    assert!(
+        work_statuses(root.path())
+            .iter()
+            .all(|(_, status)| { matches!(status.as_str(), "completed" | "failed" | "cancelled") }),
+        "every injected failure and replacement must settle"
+    );
     pty.send(b"\x03");
     assert_eq!(pty.wait_exit().exit_code(), 0);
     assert_restored(&pty);
