@@ -1,11 +1,11 @@
-//! Cell-level legacy style snapshots captured from d30852e071130f5146ecf025bb01ac2faba5b292.
+//! Cell-level legacy style contract, updated for the round-six readable quiet-text repair.
 use squad_tui::{
     fx::{ColorTier, ThemeMode},
     theme::Theme,
 };
 include!("support/legacy_theme_contract.rs");
 #[test]
-fn original_dark_light_and_mono_cells_are_unchanged_at_every_colour_depth() {
+fn dark_light_and_mono_cells_match_the_readable_style_contract_at_every_colour_depth() {
     let expected: std::collections::BTreeMap<String, String> =
         serde_json::from_str(include_str!("snapshots/legacy-theme-contract.json")).unwrap();
     for mode in [ThemeMode::Dark, ThemeMode::Light, ThemeMode::Mono] {

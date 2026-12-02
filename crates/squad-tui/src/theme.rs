@@ -218,7 +218,10 @@ impl Theme {
                     };
                     cell.modifier.remove(Modifier::BOLD);
                 } else {
-                    cell.modifier.insert(Modifier::DIM);
+                    let style = self.quiet_chrome();
+                    cell.fg = style.fg.unwrap_or(ratatui::style::Color::Reset);
+                    cell.modifier.remove(Modifier::DIM | Modifier::BOLD);
+                    cell.modifier.insert(style.add_modifier);
                 }
             }
         }
