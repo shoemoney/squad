@@ -54,6 +54,20 @@ fn key(a: &mut App, c: char) {
         KeyCode::Char(c),
         KeyModifiers::NONE,
     )));
+    // Complete only read-only pricing; admission still needs the next key.
+    if matches!(a.pending, Some(Request::FollowupQuote { .. })) {
+        assert!(a.now_what.quote_pending);
+        a.pending.take();
+        a.acknowledge(RequestResult::Internal(InternalResult::FollowupQuote {
+            estimate: DebateEstimate {
+                estimated_usd: 0.5,
+                reserved_usd: 1.25,
+                remaining_usd: 6.0,
+                model_calls: 9,
+            },
+        }));
+        assert!(a.pending.is_none(), "pricing must never admit a follow-up");
+    }
 }
 fn rendered(a: &App, height: u16) -> String {
     let area = Rect::new(0, 0, 80, height);
@@ -284,7 +298,10 @@ fn changed_file_and_manifest_write_failure_never_queue_a_followup() {
     a.rebuild_now_what();
     std::fs::write(&path, "CHANGED_FILE").unwrap();
     key(&mut a, 'w');
-    key(&mut a, 'y');
+    assert!(
+        a.now_what.confirmation.is_none(),
+        "changed files must fail before pricing or confirmation"
+    );
     assert!(a.pending.is_none());
     assert!(
         a.now_what
@@ -297,7 +314,12 @@ fn changed_file_and_manifest_write_failure_never_queue_a_followup() {
             .contains("changed")
     );
     assert!(rendered(&a, 24).contains("[q]"));
+    // A confirmation key queued before the refusal still cannot start work.
+    key(&mut a, 'y');
+    assert!(a.pending.is_none());
+    assert!(a.now_what.confirmation.is_none());
     std::fs::write(&path, "ORIGINAL_CHAIN_PLAN").unwrap();
+    a.rebuild_now_what();
     let blocked = dir.path().join("blocked");
     std::fs::write(&blocked, "not a directory").unwrap();
     a.now_what.chain_path = Some(blocked.join("plan-chains.json"));

@@ -1108,7 +1108,9 @@ fn saving_menus_keep_options_visible_but_wait_until_followups_are_ready() {
     let mut app = app();
     let mut result = plan(ContestKind::Tournament, LifecycleStatus::Complete);
     saved_followups::attach(&mut app, &mut result);
-    let saved = result.saved.take().unwrap();
+    let mut saved = result.saved.take().unwrap();
+    let directory = tempfile::tempdir().unwrap();
+    saved.path = directory.path().join("saved-plan.md");
     let id = result.id;
     app.now_what.result = Some(result);
     app.now_what.saving = true;
@@ -1132,6 +1134,7 @@ fn saving_menus_keep_options_visible_but_wait_until_followups_are_ready() {
             .as_deref()
             .is_some_and(|n| n.contains("Saving result"))
     );
+    std::fs::write(&saved.path, &saved.markdown).unwrap();
     app.finish_now_what_save(id, Ok(saved));
     assert!(
         app.notice.is_none(),
