@@ -1,0 +1,61 @@
+{
+  "gate_source": "1f85c55ec41f5c829175eaf3d71216faffafb1cc",
+  "integration_source": "2ad6324d99f11d88f4d4ae760d382fcdc21ca855",
+  "workspace_test_invocations": 1,
+  "workspace_exit_code": 101,
+  "workspace_suites": 389,
+  "workspace_passed": 2837,
+  "workspace_failed": 9,
+  "workspace_ignored": 13,
+  "failures": [
+    "mcp::backend::modes::tests::implicit_filesystem_home_and_data_roots_require_explicit_project_root",
+    "mcp::backend::modes::tests::paths_confine_symlinks_traversal_allow_roots_and_reject_environment",
+    "modes_tasks_extension_completes_and_cancels",
+    "modes_http_nancy_progress_and_chain",
+    "modes_http_tasks_are_bound_to_the_creating_session",
+    "modes_stdio_nancy_progress_report_chain_and_refusals",
+    "signals_during_stream_leave_work_resumable",
+    "resolution::tests::refused_connection_is_proven_unsent_and_releases_hold",
+    "compact_report_hides_diagnostics_but_preserves_answer"
+  ],
+  "final_fmt": "pass",
+  "final_clippy_all_targets_warnings_denied": "pass",
+  "final_product_focused_passed": 178,
+  "required_checks": {
+    "dead_end": 23,
+    "help_coverage": 46,
+    "palette_safety": 14
+  },
+  "rechecks": [
+    {
+      "name": "mcp-unit-canonical-tmp",
+      "exit_code": 0
+    },
+    {
+      "name": "mcp-canonical-tmp",
+      "exit_code": 0
+    },
+    {
+      "name": "signal-isolated",
+      "exit_code": 0
+    },
+    {
+      "name": "refused-connection-isolated",
+      "exit_code": 101
+    },
+    {
+      "name": "saved-artifacts-final",
+      "exit_code": 0
+    }
+  ],
+  "status": "unverified",
+  "reason": "The exact full workspace gate failed; the unrelated connection-refusal test still fails in isolation. MCP tests pass with canonical TMPDIR and the signal test passes with its original deadline.",
+  "cleanup": {
+    "target": "~/squad-targets/polish-e",
+    "removed": true,
+    "allocated_bytes_removed": 54519042048,
+    "allocated_gib_removed": 50.77,
+    "observed_available_bytes_increase": 52647837696,
+    "observed_available_gib_increase": 49.03
+  }
+}

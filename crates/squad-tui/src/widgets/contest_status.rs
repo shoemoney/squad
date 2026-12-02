@@ -593,13 +593,17 @@ pub fn compact_report_for_width(text: &str, width: usize) -> String {
         .map(|line| {
             for prefix in ["PRD saved to ", "Saved report: "] {
                 if let Some(path) = line.strip_prefix(prefix) {
-                    return format!(
-                        "{prefix}{}",
-                        crate::startup::path_line(
-                            std::path::Path::new(path),
-                            width.saturating_sub(prefix.len()),
-                        )
-                    );
+                    let path = std::path::Path::new(path);
+                    let available = width.saturating_sub(prefix.len());
+                    let name_width = path.file_name().map_or(0, |name| {
+                        unicode_width::UnicodeWidthStr::width(name.to_string_lossy().as_ref())
+                    });
+                    let shown = if name_width + 2 >= available {
+                        crate::startup::shorten_middle(&crate::startup::tidy_path(path), available)
+                    } else {
+                        crate::startup::path_line(path, available)
+                    };
+                    return format!("{prefix}{shown}");
                 }
             }
             line.to_owned()

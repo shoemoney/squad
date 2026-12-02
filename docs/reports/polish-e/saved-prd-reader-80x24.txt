@@ -1,4 +1,4 @@
-status-page-prd.md · ~/Library/Caches/s…sion-location/results/status-page-prd.md
+status-page-prd.md · ~/Library/Caches/squad/a-very…on/results/status-page-prd.md
 # Status page                                                                   
                                                                                 
 A hosted public page with alerts.                                               
