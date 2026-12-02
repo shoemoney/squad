@@ -1,0 +1,322 @@
+{
+  "commit": "d8bdc190676fe499108f03f2822973c665b1aeba",
+  "method": "Reviewed checkout d8bdc190676fe499108f03f2822973c665b1aeba. Opened all eight round-3 contact.png sheets and all 23 strip-*.png images, and read all eight tapes, captions.md, index.md, measure/timeline JSON and build/source metadata. Compared SHA-256 of every docs/media/v0.8.0 GIF/MP4 with round-3/media: all identical. Independently ffprobed all MP4s: 10 fps; hero 216 frames/21.6 s, guided-start 140/14 s, chain 296/29.6 s, themes 132/13.2 s, expert 120/12 s, first-run 140/14 s, failure 154/15.4 s, mcp 178/17.8 s. Used supplied GIF counts/durations (214/21.6, 139/14, 232/29.63, 131/13.2, 118/12, 125/14, 147/15.4, 175/17.8); lower GIF frame counts do not by themselves imply faster playback. Opened full-size key-frame content after Lanczos scaling to exactly 880 and 420 px side by side, preserving aspect ratio: hero elimination/entry-and-scores/champion-next-step; guided-start first-result; chain camera-prd-title/prd-content; themes mocha/kept-theme; expert expert; first-run free-scan/picker; failure cause-and-options; mcp result/report. Also decoded an actual GIF payoff frame for every clip and inspected it at 420 px. Readable and unreadable lines at each width are recorded in findings; no OCR substituted for looking. For temporal checks inspected the consecutive strips with their 0.1-second frame labels, contact progression, tape holds and timeline durations. Additionally extracted and opened MP4 frames every 0.1 s across guided-start 8.5–9.4 s (cut), first-run 10.5–11.8 s (wizard transition), expert 3.0–3.7 s (toggle/easing), and seven theme frames at 1.8/3.5/5.1/6.8/8.4/9.6/12.8 s. These show the cut badge, clean sampled opening transition, complete unzoomed expert strip before camera cropping, five palettes and saved-theme confirmation. No sampled half-drawn or shell-flash frame found; deductions concern visible framing/content/holds. All eight plainly show offline fixture and Squad v0.8.0; captions match the declared synthetic scenarios and visible outcomes, with no visible secret in inspected images. Honest scores assess that disclosure and supplied provenance, not live model performance. Temporary image derivatives/extractions were outside the checkout; no app run, recording, product edit or media edit. Each sub-10 score is supported by findings explicitly naming its criterion. Overall values are exact medians, including half points.",
+  "clips": {
+    "hero": {
+      "story": 9,
+      "legible": 7,
+      "pacing": 7,
+      "polish": 7,
+      "honest": 10,
+      "want": 9
+    },
+    "guided-start": {
+      "story": 10,
+      "legible": 7,
+      "pacing": 8,
+      "polish": 7,
+      "honest": 10,
+      "want": 8
+    },
+    "chain": {
+      "story": 8,
+      "legible": 7,
+      "pacing": 7,
+      "polish": 6,
+      "honest": 10,
+      "want": 9
+    },
+    "themes": {
+      "story": 10,
+      "legible": 8,
+      "pacing": 9,
+      "polish": 8,
+      "honest": 10,
+      "want": 7
+    },
+    "expert": {
+      "story": 10,
+      "legible": 6,
+      "pacing": 7,
+      "polish": 6,
+      "honest": 10,
+      "want": 6
+    },
+    "first-run": {
+      "story": 10,
+      "legible": 8,
+      "pacing": 9,
+      "polish": 8,
+      "honest": 10,
+      "want": 7
+    },
+    "failure": {
+      "story": 10,
+      "legible": 8,
+      "pacing": 8,
+      "polish": 7,
+      "honest": 10,
+      "want": 8
+    },
+    "mcp": {
+      "story": 9,
+      "legible": 8,
+      "pacing": 7,
+      "polish": 8,
+      "honest": 10,
+      "want": 8
+    }
+  },
+  "overall_per_criterion": {
+    "story": 10.0,
+    "legible": 7.5,
+    "pacing": 7.5,
+    "polish": 7.0,
+    "honest": 10.0,
+    "want": 8.0
+  },
+  "findings": [
+    {
+      "clip": "hero",
+      "evidence": "docs/reports/recordings-evidence/round-3/hero/contact.png @ 0–12 s; hero/strip-elimination.png @ 8.6–9.5 s",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Story/want: voting and elimination happen before any competing plan is opened; only the champion's answer is subsequently read.",
+      "why": "A stranger sees a scoreboard but cannot connect the eliminated model to an inferior idea in one viewing.",
+      "change": "Re-record with a short view of two contrasting entries before the blind scores; reclaim time from menu navigation and command typing."
+    },
+    {
+      "clip": "hero",
+      "evidence": "docs/reports/recordings-evidence/round-3/hero/frames/elimination.png @ 8.6 s; hero/frames/entry-and-scores.png @ 12.4 s; hero/strip-champion-next-step.png @ 19.0–19.9 s",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Legible/polish: at 880 px I can read 9/8/6 and ELIMINATED; at 420 px the unzoomed score block is fine type. The champion and Blow it up survive at both widths, but the plan zoom clips result prose and bullet endings; the champion zoom cuts the Finish section and the PRD end of the workflow.",
+      "why": "The headline lands on a phone, but the distinctive elimination and complete next-step workflow receive less readable framing than the generic winner screen.",
+      "change": "Reframe a labelled close-up around scores/elimination. Use a narrower terminal or less magnification for the result and champion menu so complete lines and the PRD destination fit."
+    },
+    {
+      "clip": "hero",
+      "evidence": "docs/reports/recordings-evidence/round-3/hero/contact.png @ 0–5 s and 12–17 s; hero/timeline.json (21.6 s, 216 MP4 frames)",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Pacing: roughly six seconds precede the contest, and the result reader occupies about six seconds with a zoom-out returning to substantially the same text.",
+      "why": "The clip spends a large fraction of its only viewing on navigation and repeated framing instead of competition.",
+      "change": "Re-record starting with a ready question; hold one complete result framing, then finish on the champion action. Label any removed time on screen."
+    },
+    {
+      "clip": "guided-start",
+      "evidence": "docs/reports/recordings-evidence/round-3/guided-start/frames/first-result.png @ 10.3 s; guided-start/strip-first-result.png @ 10.3–11.2 s",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Legible/polish/want: I can read claude won, the lease line and the crash-retry line at 880 and 420 px. The title and several answer lines run off the right edge throughout the close-up, including the acknowledgement and side-effect lines.",
+      "why": "The promised usable first answer is only partly readable even when paused, weakening the reason to try the guided flow.",
+      "change": "Re-record at fewer terminal columns with natural wrapping, or reduce the camera scale until the entire six-line answer fits; retain the fixture and cut labels."
+    },
+    {
+      "clip": "guided-start",
+      "evidence": "docs/reports/recordings-evidence/round-3/guided-start/strip-participants.png @ 7.0–7.9 s; guided-start/contact.png @ 9–13 s; guided-start/timeline.json",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Pacing: participant zoom lasts 1.5 s including easing; the dense completed-answer zoom lasts 3.2 s. The only removed wait is correctly labelled TIME CUT 6.4 s (also confirmed in MP4 frames 87–94).",
+      "why": "Recognizing three participant names is possible, but reading their selection instructions and then the answer in a single pass is demanding.",
+      "change": "Hold participants for about 2.5 s and a complete, shortened answer for about 5 s; shorten early static menus to balance the total duration."
+    },
+    {
+      "clip": "chain",
+      "evidence": "docs/reports/recordings-evidence/round-3/chain/contact.png @ 13–20 s; chain/timeline.json (29.6 s, 296 MP4 frames)",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Story/pacing: the clip chains attack, patch, Nancy and PRD through multiple admission/menu screens. Nancy's two surviving reasons get a count at 16 s, then room output and PRD generation replace it without an opened Nancy result.",
+      "why": "The broad outcome reaches a real PRD, but a first-time reader must infer an entire attack/revision step from counters and rapid screens.",
+      "change": "Re-record a simpler attack → one visible fix → PRD story, or add a clearly labelled Nancy stage and briefly open one surviving reason before saving the PRD. Trim redundant admission/menu holds with labelled cuts."
+    },
+    {
+      "clip": "chain",
+      "evidence": "docs/reports/recordings-evidence/round-3/chain/strip-findings.png @ 4.1–5.0 s; chain/strip-patched-plan.png @ 9.6–10.5 s; chain/strip-prd-content.png @ 25.7–26.6 s; chain/frames/camera-prd-title.png @ 21.7 s",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Legible/polish/want: at both 880 and 420 px I can read Stale worker can commit twice, Fence result writes with a monotonic lease token, Crash-safe Job Queue and all three short requirements. The close-ups crop mitigation, risk and Definition-of-done test instructions on the right.",
+      "why": "The compelling problem → repair → build-spec relationship is present, but the evidence and concrete acceptance tests cannot be fully read in their highlighted view.",
+      "change": "Re-record with shorter line width and wrap the saved report to the visible reader width before applying a smaller labelled zoom. Hold the complete test for one requirement instead of three cropped tests."
+    },
+    {
+      "clip": "chain",
+      "evidence": "docs/reports/recordings-evidence/round-3/chain/frames/camera-prd-title.png @ 21.7 s; chain/contact.png @ 21–24 s; chain/saved-report.md",
+      "kind": "product",
+      "severity": "cosmetic",
+      "what": "Polish: the same Durable jobs, fenced leases and bounded retries overview paragraph appears directly under the PRD title and again under Overview.",
+      "why": "Duplicate text uses the first page of the final deliverable and makes the payoff look less finished.",
+      "change": "Product change: render the overview once in the PRD Markdown, then re-record the actual saved file."
+    },
+    {
+      "clip": "hero",
+      "evidence": "docs/reports/recordings-evidence/round-3/hero/contact.png @ 15–17 s",
+      "kind": "product",
+      "severity": "cosmetic",
+      "what": "Polish: the result header repeats a cache path after the readable filename; chain also prints a long wrapped internal saved-report path in the room.",
+      "why": "Internal storage text competes with the result title; the long room path consumes several lines of the product demonstration.",
+      "change": "Product change: show the basename and an explicit open/copy-location action, keeping full storage paths behind details; re-record without hiding the remaining behavior."
+    },
+    {
+      "clip": "guided-start",
+      "evidence": "docs/reports/recordings-evidence/round-3/guided-start/contact.png @ 13 s",
+      "kind": "product",
+      "severity": "cosmetic",
+      "what": "Polish: the result header repeats a cache path after the readable filename; chain also prints a long wrapped internal saved-report path in the room.",
+      "why": "Internal storage text competes with the result title; the long room path consumes several lines of the product demonstration.",
+      "change": "Product change: show the basename and an explicit open/copy-location action, keeping full storage paths behind details; re-record without hiding the remaining behavior."
+    },
+    {
+      "clip": "chain",
+      "evidence": "docs/reports/recordings-evidence/round-3/chain/contact.png @ 18–19 s and 21–24 s; chain/strip-patched-plan.png @ 9.6–10.5 s",
+      "kind": "product",
+      "severity": "cosmetic",
+      "what": "Polish: the result header repeats a cache path after the readable filename; chain also prints a long wrapped internal saved-report path in the room.",
+      "why": "Internal storage text competes with the result title; the long room path consumes several lines of the product demonstration.",
+      "change": "Product change: show the basename and an explicit open/copy-location action, keeping full storage paths behind details; re-record without hiding the remaining behavior."
+    },
+    {
+      "clip": "themes",
+      "evidence": "docs/reports/recordings-evidence/round-3/themes/frames/mocha.png @ 1.3 s; themes/strip-dracula.png @ 4.6–5.5 s; themes/frames/kept-theme.png @ 10.5 s",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Legible/polish: at 880 px the palette names and Enter keep / Esc restore are readable. At 420 px those unzoomed palette rows are very small; the final zoom enlarges the completed contest instead, cropping its plan endings and omitting the selected theme name.",
+      "why": "Color changes are obvious, but a phone viewer gets less help identifying which palette was chosen and retained.",
+      "change": "Reframe a labelled close-up to include the palette selection and live preview together; finish with a readable github-dark saved confirmation and complete short room text."
+    },
+    {
+      "clip": "themes",
+      "evidence": "docs/reports/recordings-evidence/round-3/themes/contact.png @ 1–9 s; docs/media/v0.8.0/themes.tape (five approximately 1.5 s holds)",
+      "kind": "recording",
+      "severity": "cosmetic",
+      "what": "Pacing: five similar dark palettes each receive about 1.5 seconds.",
+      "why": "The colors are visible, but a once-through viewer has little time to associate five names with five looks.",
+      "change": "Re-record three clearly contrasting palettes at about two seconds each, retaining the final saved confirmation."
+    },
+    {
+      "clip": "themes",
+      "evidence": "docs/reports/recordings-evidence/round-3/themes/contact.png @ 0–13 s",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Want: the room contains an already completed, static tournament throughout; all new activity is palette selection.",
+      "why": "This supports customization but does not itself demonstrate the debate or plan-improvement moment that sells Squad.",
+      "change": "Re-record theme switching over a short active contest with readable changing output, then keep the theme on its final result; use it as supporting README footage."
+    },
+    {
+      "clip": "expert",
+      "evidence": "docs/reports/recordings-evidence/round-3/expert/frames/expert.png @ 4.1 s; expert/strip-expert.png @ 4.1–5.0 s; docs/media/v0.8.0/expert.mp4 @ 3.1–3.7 s",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Legible/polish: Ctrl+G and the left-hand blow up/nancy/patch actions are readable at 880 and 420 px. The zoom removes the rightmost Ask/PRD/Read/Room actions, even though they fit in the unzoomed screen. Most of the frame below the controls is empty.",
+      "why": "The camera hides the very compact action strip it is meant to demonstrate and gives the phone reader a large blank screen.",
+      "change": "Re-record or reframe with a shorter, wider composition containing the entire strip; zoom less, and retain enough guided context to make the transformation obvious."
+    },
+    {
+      "clip": "expert",
+      "evidence": "docs/reports/recordings-evidence/round-3/expert/contact.png @ 0–11 s; expert/timeline.json (12 s, 120 MP4 frames)",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Pacing/want: twelve seconds show guided → expert → guided with about three seconds before the first toggle, five in expert, and 3.7 after restoration; no action is executed.",
+      "why": "The toggle is understandable, but the holds and lack of a useful action make this the weakest standalone invitation to try the app.",
+      "change": "Re-record a six-to-eight-second toggle demonstration, or spend the expert hold invoking one action and show its useful result before restoring guidance."
+    },
+    {
+      "clip": "first-run",
+      "evidence": "docs/reports/recordings-evidence/round-3/first-run/frames/free-scan.png @ 2.3 s; first-run/strip-free-scan.png @ 2.3–3.2 s",
+      "kind": "product",
+      "severity": "hurts",
+      "what": "Want: the free-scan consent screen prominently says Scan: about $0.18 at most for 7 models while also offering a no-charge scan. The smaller explanation says paid calls require a.",
+      "why": "The free path can look billable to a stranger. This is ambiguous product copy, not evidence that a paid call happened; the captions disclose it accurately.",
+      "change": "Product change: label Free scan: $0 and put the estimate specifically beside the optional paid-scan action; re-record the real consent screen."
+    },
+    {
+      "clip": "failure",
+      "evidence": "docs/reports/recordings-evidence/round-3/failure/contact.png @ 7–9 s",
+      "kind": "product",
+      "severity": "hurts",
+      "what": "Want: the free-scan consent screen prominently says Scan: about $0.18 at most for 7 models while also offering a no-charge scan. The smaller explanation says paid calls require a.",
+      "why": "The free path can look billable to a stranger. This is ambiguous product copy, not evidence that a paid call happened; the captions disclose it accurately.",
+      "change": "Product change: label Free scan: $0 and put the estimate specifically beside the optional paid-scan action; re-record the real consent screen."
+    },
+    {
+      "clip": "first-run",
+      "evidence": "docs/reports/recordings-evidence/round-3/first-run/frames/picker.png @ 7.8 s; first-run/strip-picker.png @ 7.8–8.7 s",
+      "kind": "recording",
+      "severity": "cosmetic",
+      "what": "Legible/polish: at 880 and 420 px the selected names and FREE ready rows are readable. The zoom crops the warning and paid-model description to the right and the lower controls below the frame.",
+      "why": "The core roster payoff survives, but the enlarged screen looks cut off and does not show how to proceed while the viewer is reading it.",
+      "change": "Reduce the zoom or record fewer visible rows so the free roster, complete warning and Enter Save and open footer fit together."
+    },
+    {
+      "clip": "first-run",
+      "evidence": "docs/reports/recordings-evidence/round-3/first-run/contact.png @ 0–5 s and 12–13 s; first-run/timeline.json (14 s, 140 MP4 frames)",
+      "kind": "recording",
+      "severity": "cosmetic",
+      "what": "Pacing: the scan-consent screen holds roughly three seconds, while the opened room payoff holds only about two seconds.",
+      "why": "The clip gives a supporting setup choice more time than the successful arrival.",
+      "change": "Re-record with about two seconds on clear free-scan consent and three on the room; retain a visible Enter badge at the actual save/open action."
+    },
+    {
+      "clip": "first-run",
+      "evidence": "docs/reports/recordings-evidence/round-3/first-run/contact.png @ 12–13 s",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Want: the endpoint is an empty ready room, with no first answer or contest payoff.",
+      "why": "Setup looks achievable, but the clip alone does not show why acquiring a key and choosing models is worthwhile.",
+      "change": "Re-record a brief first question and completed result after setup, or follow this supporting clip immediately with the guided-start result in the README."
+    },
+    {
+      "clip": "failure",
+      "evidence": "docs/reports/recordings-evidence/round-3/failure/frames/cause-and-options.png @ 2.0 s; failure/strip-cause-and-options.png @ 2.0–2.9 s; failure/strip-repair.png @ 12.2–13.1 s",
+      "kind": "recording",
+      "severity": "cosmetic",
+      "what": "Legible/polish: Key rejected; create or paste another key, Enter Check key and Esc Quit remain readable at 880 and 420 px. The close-up has a large empty center and crops the right-hand Help text; the repaired roster zoom crops right-hand descriptions and lower controls.",
+      "why": "The repair story lands, but the composition wastes space and looks incomplete at its two key moments.",
+      "change": "Re-record a more compact wizard layout or use a smaller labelled zoom that includes complete controls; keep the masked replacement visible before advancing."
+    },
+    {
+      "clip": "failure",
+      "evidence": "docs/reports/recordings-evidence/round-3/failure/contact.png @ 7–11 s; failure/timeline.json (15.4 s, 154 MP4 frames)",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Pacing: after replacement-key entry the clip spends about five seconds on consent and waiting-for-answer rows before the repaired picker.",
+      "why": "The important repair is complete before a long supporting scan sequence; attention can drop before the green ready rows.",
+      "change": "Re-record with a shorter consent hold and remove a measured part of scan waiting using an on-screen TIME CUT label, preserving the actual scan-to-ready transition."
+    },
+    {
+      "clip": "mcp",
+      "evidence": "docs/reports/recordings-evidence/round-3/mcp/contact.png @ 1–8 s; mcp/strip-progress.png @ 1.1–2.0 s; mcp/frames/result.png @ 9.1 s",
+      "kind": "product",
+      "severity": "hurts",
+      "what": "Story: the request says rounds: 2, but progress labels Round 1 through Round 5. The caption explains selected events, not the meaning of these two counts.",
+      "why": "Even though the events are real fixture progress, a new reader can interpret the changing count as a request being ignored.",
+      "change": "Product change: distinguish attack/revision stages from requested rounds in MCP progress messages, then re-record the actual notifications."
+    },
+    {
+      "clip": "mcp",
+      "evidence": "docs/reports/recordings-evidence/round-3/mcp/frames/result.png @ 9.1 s; mcp/strip-report.png @ 13.4–14.3 s",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Legible/polish/want: at 880 and 420 px I can read both finding titles, their short evidence and job-queue-review.md in the result zoom. Its plan paragraph is cropped on the right. The saved-report excerpt returns to fine unzoomed text at 420 px.",
+      "why": "The useful finding survives, but the final proof of a usable saved report becomes harder to read just as the clip reaches its endpoint.",
+      "change": "Re-record the report excerpt at a narrower line width and include a labelled close-up of its title, one finding and saved basename; fit the whole short plan in the earlier result view."
+    },
+    {
+      "clip": "mcp",
+      "evidence": "docs/reports/recordings-evidence/round-3/mcp/contact.png @ 1–8 s and 13–17 s; mcp/timeline.json (17.8 s, 178 MP4 frames)",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Pacing: about seven seconds accumulate sparse progress events before the result; the final report contains several repeated evidence statements and is held for about four seconds.",
+      "why": "A README reader waits through low-information output and then has insufficient time to read the dense proof of the result.",
+      "change": "Re-record with a labelled measured cut in progress waiting and a shorter actual saved-report excerpt held for at least five seconds. Keep the visible report-reading command and original event transcript available."
+    }
+  ],
+  "best_clip": "hero",
+  "weakest_clip": "expert",
+  "not_assessed": [
+    "Continuous real-time browser/GIF playback, loading performance, physical-phone viewing, loop seams and subjective smoothness: this review used decoded still sequences and timing metadata, not a shared browser player.",
+    "All-frame absence of flicker/partial renders or secrets outside the opened strips and extracted transition windows; no independent exhaustive OCR/credential scan was run.",
+    "Live provider behavior, real model quality, billing, external key validation, and whether a real saved PRD passes its proposed acceptance tests; all clips are disclosed offline fixtures.",
+    "App binary execution/source-to-binary reproduction and product behavior at other terminal sizes; provenance was read from supplied build metadata and no app was run."
+  ]
+}
