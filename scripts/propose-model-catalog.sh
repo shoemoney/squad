@@ -8,9 +8,9 @@ if [[ "$branch" == "$DEFAULT_BRANCH" ]]; then
     printf 'Refusing to update the default branch.\n' >&2
     exit 1
 fi
-existing=$(gh pr list --state open --json headRefName --jq \
-    '[.[] | select(.headRefName | startswith("automation/model-catalog"))] | length')
-if [[ "$existing" != 0 ]]; then
+existing=$(gh api --paginate "repos/$GH_REPO/pulls?state=open&per_page=100" --jq \
+    '.[] | select(.head.ref | startswith("automation/model-catalog")) | .head.ref')
+if [[ -n "$existing" ]]; then
     printf 'A catalog update PR is already open. Review it in GitHub; no changes made.\n'
     exit 0
 fi

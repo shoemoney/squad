@@ -109,7 +109,7 @@ class CatalogTests(unittest.TestCase):
                 binary.mkdir()
                 log = work / "calls.log"
                 scripts = {
-                    "gh": '#!/bin/sh\nif [ "$1 $2" = "pr list" ]; then echo "$TEST_EXISTING"; else echo "PR $*" >> "$TEST_LOG"; exit "$TEST_PR_EXIT"; fi\n',
+                    "gh": '#!/bin/sh\nif [ "$1" = api ]; then\n  if [ "$TEST_EXISTING" = 1 ]; then echo automation/model-catalog; fi\nelse echo "PR $*" >> "$TEST_LOG"; exit "$TEST_PR_EXIT"; fi\n',
                     "curl": '#!/bin/sh\necho HTTP >> "$TEST_LOG"\ncat "$TEST_RESPONSE"\n',
                     "git": '#!/bin/sh\nif [ "$1" = push ]; then echo "PUSH $*" >> "$TEST_LOG"; elif [ "$1" = ls-remote ]; then echo "$TEST_REMOTE"; else exec "' + actual_git + '" "$@"; fi\n',
                 }

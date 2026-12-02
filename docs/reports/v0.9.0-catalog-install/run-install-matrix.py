@@ -27,6 +27,7 @@ assert b'key' in data.lower() and b'OpenRouter' in data, 'key prompt not observe
 print('PASS: first-run key screen observed; no key entered; network disconnected.')
 '''
 (out/'first-run-probe.py').write_text(smoke)
+failures=[]
 for image in ['debian:stable-slim','ubuntu:24.04','fedora:latest']:
  for method in (sys.argv[1:] or ['archive','installer']):
   name='squad-proof-'+image.split(':')[0]+'-'+method
@@ -55,5 +56,11 @@ for image in ['debian:stable-slim','ubuntu:24.04','fedora:latest']:
     run(['docker','network','disconnect','bridge',name])
     run(['docker','exec','-u','tester',name,'bash','-c',common+'squad --version; squad --help; python3 /tmp/probe.py'])
     print(name,'PASS',flush=True)
-   except Exception as e: print(name,'FAIL',e,flush=True)
+   except Exception as e:
+    failures.append(name)
+    print(name,'FAIL',e,flush=True)
    finally: run(['docker','rm','-f',name],False)
+
+if failures:
+ print("Failed install cases: "+", ".join(failures),file=sys.stderr)
+raise SystemExit(1 if failures else 0)
