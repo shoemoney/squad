@@ -4,9 +4,11 @@ Run under drive.sh's loopback-only namespace (see modes-a report). Uses only
 synthetic fixture exports, a private HOME and --env-file /dev/null.
 """
 import argparse
+from concurrent.futures import ProcessPoolExecutor, as_completed
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import shlex
 import subprocess
@@ -40,6 +42,7 @@ class Journey:
             (self.out/name).mkdir()
         self.journal = Journal(self.out/'events.jsonl')
         self.provider = Provider(Path(args.provider).resolve(), self.out, 'modes-a')
+        self.provider.review_kind = mode
         self.socket = f'modes-a-{os.getpid()}'
         self.n, self.previous, self.offset, self.state = 0, None, 0, {}
         self.picked = False
@@ -81,10 +84,11 @@ class Journey:
             text = self.capture(label)
             if 'CHOOSE YOUR DEBATE BROS' in text and not self.picked:
                 self.picked = True
+                names = re.search(r'Select: (.+?) · names only', text).group(1)
                 self.send('Enter', label='pick-default')
                 self.send('Escape', label='dismiss-empty-pick')
                 self.send('C-u', label='clear-restored-draft')
-                self.command('@member0 @member1')
+                self.command(names)
             if predicate(state, text):
                 time.sleep(.15)
                 return self.capture(label, True)
@@ -100,6 +104,7 @@ class Journey:
         return self.capture(label, True)
 
     def launch(self, resume=False):
+        self.state = {}
         env = {'PATH': os.environ['PATH'], 'HOME': str(self.out/'home'),
                'XDG_CONFIG_HOME': str(self.out/'home/config'),
                'XDG_DATA_HOME': str(self.out/'home/data'), 'TERM': 'xterm-256color',
@@ -199,8 +204,13 @@ class Journey:
                 self.send('y', label='confirm-discard')
             self.wait(lambda s,t: s.get('quit') is True, 'quit', 10)
             self.launch(True)
-            self.wait(lambda s,t: s.get('id') in ('decision.ready', 'room.ready'), 'resumed', 30)
+            self.wait(lambda s,t: s.get('id') in ('decision.ready', 'room.ready') and not s.get('quit'), 'resumed', 30)
+            time.sleep(.8)
+            self.observe()
             self.capture('resume-session', True)
+            result['resume_state'] = self.state
+            result['files'] = [{'name': p.name, 'bytes': p.stat().st_size, 'title': p.read_text().splitlines()[0]}
+                               for p in sorted((self.out/'results').glob('*.md'))]
             result['completed'] = True
         except Exception as error:
             result['error'] = str(error)
@@ -215,11 +225,17 @@ class Journey:
         return result
 
 
+def run_one(job):
+    args, mode, case, size = job
+    return Journey(args, mode, case, size).run()
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument('--binary', required=True)
     p.add_argument('--provider', required=True)
     p.add_argument('--output', required=True)
+    p.add_argument('--workers', type=int, default=1)
     p.add_argument('--modes', nargs='+', default=MODES)
     p.add_argument('--cases', nargs='+', default=['happy', 'rate', 'format', 'cancel'])
     p.add_argument('--sizes', nargs='+', default=['80x24', '120x36'])
@@ -230,11 +246,14 @@ def main():
                 for name in ('binary', 'provider')}
     manifest['source'] = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
     (out/'manifest.json').write_text(json.dumps(manifest, indent=2))
-    for mode in args.modes:
-        for size in args.sizes:
-            for case in args.cases:
-                result = Journey(args, mode, case, size).run()
-                print(mode, size, case, result['completed'], result.get('error',''), flush=True)
+    jobs = [(args, mode, case, size) for mode in args.modes
+            for size in args.sizes for case in args.cases]
+    with ProcessPoolExecutor(max_workers=args.workers) as pool:
+        for future in as_completed([pool.submit(run_one, job) for job in jobs]):
+            result = future.result()
+            print(result['mode'], result['size'], result['case'], result['completed'],
+                  result.get('error', ''), flush=True)
+
 
 
 if __name__ == '__main__':

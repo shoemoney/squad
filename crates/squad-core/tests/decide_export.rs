@@ -44,7 +44,7 @@ fn close_line_has_no_winner_and_keeps_failed_explanation_arithmetic() {
 #[test]
 fn terminal_report_names_options_and_criteria_in_every_comparison() {
     use serde_json::json;
-    let report: DecideReport = serde_json::from_value(json!({
+    let mut report: DecideReport = serde_json::from_value(json!({
         "proposers": {},
         "options": [
             {"optionId":"internal-option-a","name":"SQLite","description":"Local database"},
@@ -69,4 +69,11 @@ fn terminal_report_names_options_and_criteria_in_every_comparison() {
     assert!(!text.contains("internal-"), "{text}");
     assert!(text.contains("5.00*"));
     assert_eq!(report.matrix.winner.as_deref(), Some("internal-option-a"));
+    // Equal display names must not merge score cells or change committed arithmetic.
+    report.options[1].name = "SQLite".into();
+    let duplicate_names = squad_core::export::decide::report_text(&report);
+    assert!(
+        duplicate_names.contains("| Cost | 8.00 | 5.00* |"),
+        "{duplicate_names}"
+    );
 }

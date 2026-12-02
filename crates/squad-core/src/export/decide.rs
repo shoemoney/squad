@@ -2,14 +2,22 @@
 use squad_protocol::{decide::*, *};
 use std::fmt::Write;
 pub fn matrix_text(m: &DecideMatrix) -> String {
+    matrix_text_names(m, &str::to_owned, &str::to_owned)
+}
+fn matrix_text_names(
+    m: &DecideMatrix,
+    option: &impl Fn(&str) -> String,
+    criterion: &impl Fn(&str) -> String,
+) -> String {
     let mut s = String::new();
     if let Some(w) = &m.winner {
-        writeln!(s, "Winner: {w}").expect("string");
+        writeln!(s, "Winner: {}", option(w)).expect("string");
     } else {
         writeln!(
             s,
             "Too close to call between {} and {}.",
-            m.ranking[0].option_id, m.ranking[1].option_id
+            option(&m.ranking[0].option_id),
+            option(&m.ranking[1].option_id)
         )
         .expect("string");
     }
@@ -23,11 +31,11 @@ pub fn matrix_text(m: &DecideMatrix) -> String {
     .expect("string");
     s.push_str("\n| Option | Total |\n|---|---:|\n");
     for t in &m.ranking {
-        writeln!(s, "| {} | {:.4} |", t.option_id, t.total).expect("string");
+        writeln!(s, "| {} | {:.4} |", option(&t.option_id), t.total).expect("string");
     }
     s.push_str("\nSCORES (* contested: score range ≥ 4)\n\n| Criterion |");
     for t in &m.ranking {
-        write!(s, " {} |", t.option_id).expect("string");
+        write!(s, " {} |", option(&t.option_id)).expect("string");
     }
     s.push_str("\n|---|");
     for _ in &m.ranking {
@@ -41,7 +49,7 @@ pub fn matrix_text(m: &DecideMatrix) -> String {
         }
     }
     for c in cs {
-        write!(s, "| {c} |").expect("string");
+        write!(s, "| {} |", criterion(&c)).expect("string");
         for o in &m.ranking {
             let cell = m
                 .cells
@@ -63,10 +71,10 @@ pub fn matrix_text(m: &DecideMatrix) -> String {
         writeln!(
             s,
             "| {} | {} |",
-            l.criterion_id,
+            criterion(&l.criterion_id),
             l.ranking
                 .iter()
-                .map(|x| format!("{} ({:.4})", x.option_id, x.total))
+                .map(|x| format!("{} ({:.4})", option(&x.option_id), x.total))
                 .collect::<Vec<_>>()
                 .join(" > ")
         )
@@ -77,8 +85,8 @@ pub fn matrix_text(m: &DecideMatrix) -> String {
         writeln!(
             s,
             "| {} | {} | {} {:.4}% |",
-            f.criterion_id,
-            f.rival_option_id,
+            criterion(&f.criterion_id),
+            option(&f.rival_option_id),
             if f.above { "above" } else { "below" },
             100.0 * f.threshold
         )
@@ -183,25 +191,6 @@ pub fn report_text(r: &DecideReport) -> String {
                 |c| c.criterion.name.clone(),
             )
     };
-    let mut matrix = r.matrix.clone();
-    matrix.winner = matrix.winner.as_deref().map(option);
-    for total in &mut matrix.ranking {
-        total.option_id = option(&total.option_id);
-    }
-    for cell in &mut matrix.cells {
-        cell.option_id = option(&cell.option_id);
-        cell.criterion_id = criterion(&cell.criterion_id);
-    }
-    for row in &mut matrix.leave_one_out {
-        row.criterion_id = criterion(&row.criterion_id);
-        for total in &mut row.ranking {
-            total.option_id = option(&total.option_id);
-        }
-    }
-    for flip in &mut matrix.flips {
-        flip.criterion_id = criterion(&flip.criterion_id);
-        flip.rival_option_id = option(&flip.rival_option_id);
-    }
     let mut out = String::from("# Decide\n\n## Options\n\n");
     for o in &r.options {
         writeln!(out, "- {} — {}", o.name, o.description).expect("string");
@@ -219,7 +208,7 @@ pub fn report_text(r: &DecideReport) -> String {
         .expect("string");
     }
     out.push('\n');
-    out.push_str(&matrix_text(&matrix));
+    out.push_str(&matrix_text_names(&r.matrix, &option, &criterion));
     for c in &r.rubric.dropped {
         writeln!(
             out,

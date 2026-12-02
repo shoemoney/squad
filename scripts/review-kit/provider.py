@@ -89,8 +89,10 @@ def large_ranking(data):
 class Provider:
     def __init__(self, binary, root, scenario):
         self.mode = 'happy'
+        self.review_kind = None
         self.scenario = scenario
         self.requests = []
+        self.closing = threading.Event()
         self.proc_log = open(root/'provider.log', 'w+')
         self.proc = sp.Popen([str(binary), '--scenario', 'happy', '--members', '3'],
                              stdout=self.proc_log, env={'PATH': '/usr/bin:/bin'})
@@ -131,7 +133,10 @@ class Provider:
                          'model': value.get('model'), 'stream': stream}
                 owner.requests.append(stamp)
                 if stream and owner.mode == 'cancelled':
-                    time.sleep(30)
+                    owner.closing.wait(30)
+                    self.connection.close()
+                    stamp['status'] = 'cancelled-fixture-stream'
+                    return
                 if stream and owner.mode == 'dropped':
                     self.connection.close()
                     stamp['status'] = 'connection-dropped'
@@ -145,7 +150,13 @@ class Provider:
                     data = json.dumps({'error': {'code': status, 'message': f'Synthetic offline HTTP {status}'}}).encode()
                 elif member_fault and owner.mode == 'member-format':
                     content_type = 'text/event-stream'
-                    data = fixture_reply('This response does not match the requested format.')
+                    # Free-prose modes have no member JSON schema to violate.
+                    # Exercise a malformed provider event there; structured modes
+                    # receive valid SSE containing an invalid contract response.
+                    if owner.review_kind in ('tournament', 'debate'):
+                        data = b'data: {invalid-json\n\ndata: [DONE]\n\n'
+                    else:
+                        data = fixture_reply('This response does not match the requested format.')
                 elif self.path.endswith('/models'):
                     name = 'refused' if owner.scenario == 'context-refused' else 'fits'
                     data = (FIXTURES/f'roster-{name}.json').read_bytes()
@@ -190,6 +201,7 @@ class Provider:
         self.exports['OPENROUTER_BASE_URL'] = f'http://127.0.0.1:{self.server.server_port}/api/v1/'
 
     def close(self):
+        self.closing.set()
         if hasattr(self, 'server'):
             self.server.shutdown()
             self.server.server_close()
