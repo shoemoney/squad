@@ -173,6 +173,11 @@ impl Composed {
         self.outcome_bar.clear();
         self.signature = None;
     }
+    /// Theme-switch-only invalidation: retained report rows contain concrete colours.
+    pub(crate) fn invalidate_theme(&mut self) {
+        self.terminal_cache.clear();
+        self.invalidate_artifacts();
+    }
     pub fn invalidate_artifacts(&mut self) {
         self.signature = None;
         self.artifact_signature = None;

@@ -170,17 +170,7 @@ impl<A: Clone> Menu<A> {
             .as_ref()
             .map(|p| format!(" · {p}"))
             .unwrap_or_default();
-        let tail = format!(
-            "{}{price}{}",
-            option.label,
-            if let Some(reason) = self.unavailable.get(&i) {
-                format!(": {reason}")
-            } else if option.description.is_empty() {
-                String::new()
-            } else {
-                format!(": {}", option.description)
-            }
-        );
+        let tail = format!("{}{price}", option.label);
         let tail = compact_text(&tail, width.saturating_sub(prefix.width() + icon.width()));
         Line::from(vec![
             Span::styled(prefix, style),
@@ -215,7 +205,7 @@ impl<A: Clone> Menu<A> {
                 .take(3)
                 .map(|s| Line::from(compact_text(s, width)))
                 .collect();
-            title.push(Line::from("… result details retained"));
+            title.push(Line::from("Result details retained"));
             title.extend(
                 self.title
                     .iter()
@@ -272,7 +262,7 @@ impl<A: Clone> Menu<A> {
                 .map(|p| format!(" · {p}"))
                 .unwrap_or_default();
             let mut label = format!(
-                "{}{} [{}] {}{price}{}",
+                "{}{} [{}] {}{price}",
                 if i == self.selected { "> " } else { "  " },
                 if i < 9 {
                     format!("{}.", i + 1)
@@ -280,14 +270,7 @@ impl<A: Clone> Menu<A> {
                     "  ".into()
                 },
                 o.key,
-                o.label,
-                if let Some(reason) = self.unavailable.get(&i) {
-                    format!(": {reason}")
-                } else if o.description.is_empty() {
-                    String::new()
-                } else {
-                    format!(": {}", o.description)
-                }
+                o.label
             );
             if list_only {
                 label = format!(
@@ -314,18 +297,8 @@ impl<A: Clone> Menu<A> {
                     },
                 )));
             }
-            if i == self.selected
-                && let Some(reason) = self.unavailable.get(&i)
-            {
-                lines.push(Line::from(Span::styled(
-                    compact_text(&format!("    Unavailable: {reason}"), width),
-                    theme.quiet_chrome(),
-                )));
-                if i == self.selected {
-                    selected_row = lines.len() - 1;
-                }
-            }
         }
+
         let spare = usize::from(body_height).saturating_sub(lines.len());
         let offset = if lines.len() > usize::from(body_height) {
             selected_row.saturating_sub(usize::from(body_height).saturating_sub(1))
@@ -338,7 +311,11 @@ impl<A: Clone> Menu<A> {
             .render(Rect::new(area.x, body_y, area.width, body_height), buf);
         // Details occupy a separate bounded area after the list. Changing selection
         // never inserts rows between actions or moves their keys and names.
-        let description = &self.options[self.selected].description;
+        let description = self
+            .unavailable
+            .get(&self.selected)
+            .map(|reason| format!("Unavailable: {reason}"))
+            .unwrap_or_else(|| self.options[self.selected].description.clone());
         if spare > 0 && !description.is_empty() {
             let detail_height = Paragraph::new(description.as_str())
                 .wrap(Wrap { trim: true })
@@ -630,14 +607,11 @@ fn compact_text(text: &str, width: usize) -> String {
     let mut out = String::new();
     let mut cells = 0;
     for grapheme in text.graphemes(true) {
-        if cells + grapheme.width() + 1 > width {
+        if cells + grapheme.width() > width {
             break;
         }
         cells += grapheme.width();
         out.push_str(grapheme);
-    }
-    if width > 0 {
-        out.push('…');
     }
     out
 }

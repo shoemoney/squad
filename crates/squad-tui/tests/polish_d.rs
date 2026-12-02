@@ -369,3 +369,299 @@ fn attached_saved_material_scrolls_to_the_last_section_and_home() {
     );
     assert!(a.transient.is_none());
 }
+
+#[test]
+fn guided_action_rows_keep_only_keys_labels_prices_and_wrapped_selected_details() {
+    for width in [80, 98, 120, 140] {
+        let mut a = app();
+        let mut r = result(ContestKind::Tournament);
+        r.findings = None;
+        saved_followups::attach(&mut a, &mut r);
+        a.now_what.result = Some(r);
+        a.rebuild_now_what();
+        let menu = a.now_what.menu.as_mut().unwrap();
+        if width == 98 {
+            let theme = squad_tui::theme::Theme::with_mode(
+                squad_tui::fx::ColorTier::TrueColor,
+                squad_tui::fx::ThemeMode::Dark,
+            );
+            let mut b = ratatui::buffer::Buffer::empty(ratatui::layout::Rect::new(0, 0, width, 24));
+            menu.render(b.area, &mut b, &theme, false);
+            save_buffer(&b, width, 24, "guided-menu-rows");
+        }
+        menu.title.push("Provider failure detail ".repeat(20));
+        menu.unavailable.clear();
+        for (i, o) in menu.options.iter_mut().enumerate() {
+            o.description = format!(
+                "EXPLANATION {i}: {}",
+                "Complete readable detail. ".repeat(8)
+            );
+        }
+        menu.unavailable.insert(
+            2,
+            "No surviving findings yet. Run an attack, write the PRD, or leave the room.".into(),
+        );
+        let theme = squad_tui::theme::Theme::with_mode(
+            squad_tui::fx::ColorTier::TrueColor,
+            squad_tui::fx::ThemeMode::Dark,
+        );
+        for selected in 0..menu.options.len() {
+            menu.selected = selected;
+            let mut b = ratatui::buffer::Buffer::empty(ratatui::layout::Rect::new(0, 0, width, 24));
+            menu.render(b.area, &mut b, &theme, false);
+            let rows = (0..24)
+                .map(|y| (0..width).map(|x| b[(x, y)].symbol()).collect::<String>())
+                .collect::<Vec<_>>();
+            assert!(rows.iter().all(|row| !row.trim_end().ends_with('…')));
+            for option in &menu.options {
+                let row = rows
+                    .iter()
+                    .find(|row| row.contains(&format!("[{}]", option.key)))
+                    .unwrap();
+                assert!(row.contains(&option.label));
+                assert!(!row.contains("EXPLANATION"));
+                assert!(!row.contains("No surviving findings"));
+                if let Some(price) = &option.price {
+                    assert!(row.contains(price));
+                }
+            }
+            let text = rows.join("\n");
+            if selected == 2 {
+                assert!(text.contains("Unavailable: No surviving findings"));
+            } else {
+                assert!(text.contains(&format!("EXPLANATION {selected}")));
+            }
+        }
+    }
+}
+
+fn ready_picker() -> squad_tui::wizard::Picker {
+    let candidates = (0..5)
+        .map(|i| squad_protocol::roster::PickerCandidate {
+            id: format!("fixture/member{i}"),
+            nick: format!("member{i}"),
+            free: i < 3,
+            note: Some("Offline fixture model".into()),
+            order: i,
+            hidden: false,
+        })
+        .collect::<Vec<_>>();
+    let models = candidates
+        .iter()
+        .map(|c| squad_core::ping::PingResult {
+            readiness: Some(squad_core::ping::readiness::Check {
+                status: squad_core::ping::readiness::Readiness::Ready,
+                reason: "Strict ballot passed".into(),
+                catalog_version: squad_core::ping::readiness::VERSION.into(),
+                checked_at: 1,
+            }),
+            nick: c.nick.clone(),
+            model: c.id.clone(),
+            free: c.free,
+            price_known: true,
+            ok: true,
+            detail: "Answered".into(),
+            response: None,
+            latency_ms: 5,
+            cached_age_seconds: None,
+        })
+        .collect();
+    squad_tui::wizard::Picker::new(
+        candidates,
+        squad_core::ping::PingReport {
+            models,
+            notice: None,
+        },
+        false,
+    )
+}
+#[test]
+fn model_picker_footer_is_one_row_with_help_and_exit_at_every_supported_width() {
+    let picker = ready_picker();
+    let theme = squad_tui::theme::Theme::with_mode(
+        squad_tui::fx::ColorTier::TrueColor,
+        squad_tui::fx::ThemeMode::Dark,
+    );
+    for width in [80, 98, 120, 140] {
+        let mut b = ratatui::buffer::Buffer::empty(ratatui::layout::Rect::new(0, 0, width, 24));
+        picker.render_themed(&theme, b.area, &mut b);
+        let rows = (0..24)
+            .map(|y| (0..width).map(|x| b[(x, y)].symbol()).collect::<String>())
+            .collect::<Vec<_>>();
+        let help = rows.iter().position(|row| row.contains("? Help")).unwrap();
+        assert!(rows[help].contains("q Quit"));
+        assert!(rows[help].contains("Esc Back"));
+        assert!(rows[help].contains("Enter Save and open"));
+        assert_eq!(rows.iter().filter(|r| r.contains("Space Tick")).count(), 1);
+        assert!(rows[help].contains("Space Tick"));
+        assert!(!rows[help - 1].contains("↑/↓ Move"));
+        if width == 98 {
+            assert!(!rows[help].contains("r Retry scan"));
+            save_buffer(&b, width, 24, "model-picker-footer");
+        }
+    }
+}
+
+#[test]
+fn theme_preview_restore_and_keep_request_a_full_clear_and_paint_in_one_draw() {
+    use squad_tui::{fx::ColorTier, theme::Theme};
+    let mut caps = TerminalCaps::resolve(|_| None, false, (98, 24).into()).unwrap();
+    caps.color = ColorTier::TrueColor;
+    caps.available_color = ColorTier::TrueColor;
+    let mut a = App::new(caps);
+    a.fx.set_level(squad_tui::fx::FxLevel::Off);
+    a.guided.screen = None;
+    let dir = tempfile::tempdir().unwrap();
+    a.theme = Theme::named(ColorTier::TrueColor, "dracula", dir.path()).unwrap();
+    a.theme_manual = true;
+    let mut terminal = Terminal::new(TestBackend::new(98, 24)).unwrap();
+    terminal
+        .draw(|f| squad_tui::ui::render(&mut a, f, Duration::ZERO))
+        .unwrap();
+    let old_background = terminal.backend().buffer()[(97, 23)].bg;
+    a.open_themes();
+    a.redraw = false;
+    let picker = a.theme_picker.as_mut().unwrap();
+    picker.dir = dir.path().into();
+    picker.menu.selected = picker
+        .menu
+        .options
+        .iter()
+        .position(|o| o.action == "github-light")
+        .unwrap()
+        - 1;
+    a.handle(
+        Event::Key(KeyEvent::new(KeyCode::Down, KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    assert_eq!(a.theme.name(), "github-light");
+    assert!(std::mem::take(&mut a.redraw));
+    terminal.clear().unwrap();
+    terminal
+        .draw(|f| squad_tui::ui::render(&mut a, f, Duration::ZERO))
+        .unwrap();
+    assert!(
+        terminal
+            .backend()
+            .buffer()
+            .content
+            .iter()
+            .all(|cell| cell.bg != old_background)
+    );
+    save_buffer(terminal.backend().buffer(), 98, 24, "theme-single-paint");
+    let light_background = terminal.backend().buffer()[(97, 23)].bg;
+    a.handle(
+        Event::Key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    assert_eq!(a.theme.name(), "dracula");
+    assert!(std::mem::take(&mut a.redraw));
+    terminal.clear().unwrap();
+    terminal
+        .draw(|f| squad_tui::ui::render(&mut a, f, Duration::ZERO))
+        .unwrap();
+    assert_ne!(terminal.backend().buffer()[(97, 23)].bg, light_background);
+    a.open_themes();
+    let picker = a.theme_picker.as_mut().unwrap();
+    picker.dir = dir.path().into();
+    picker.menu.selected = picker
+        .menu
+        .options
+        .iter()
+        .position(|o| o.action == "github-light")
+        .unwrap()
+        - 1;
+    a.handle(
+        Event::Key(KeyEvent::new(KeyCode::Down, KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    a.redraw = false;
+    a.handle(
+        Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    assert!(a.redraw);
+    assert!(a.theme_picker.is_none());
+    assert_eq!(
+        std::fs::read_to_string(dir.path().join("theme")).unwrap(),
+        "github-light\n"
+    );
+}
+
+#[tokio::test(start_paused = true)]
+async fn theme_switch_recolours_retained_report_rows_like_a_fresh_frame() {
+    use squad_tui::{
+        fx::ColorTier,
+        session::{FakeRoom, RoomPort},
+        theme::Theme,
+    };
+    let room = FakeRoom::new();
+    room.start_demo().await.unwrap();
+    let snapshot = room.state().await;
+    let id: MessageId = snapshot
+        .events
+        .iter()
+        .find_map(|e| match &e.content {
+            EnvelopePayload::Verdict(v) => Some(v.completed.generation.message_id),
+            _ => None,
+        })
+        .unwrap();
+    let caps = || {
+        let mut c = TerminalCaps::resolve(|_| None, false, (98, 24).into()).unwrap();
+        c.color = ColorTier::TrueColor;
+        c.available_color = ColorTier::TrueColor;
+        c
+    };
+    let dir = tempfile::tempdir().unwrap();
+    let mut a = App::new(caps());
+    a.fx.set_level(squad_tui::fx::FxLevel::Off);
+    a.guided.screen = None;
+    a.session.restore(snapshot.clone());
+    a.theme = Theme::named(ColorTier::TrueColor, "dracula", dir.path()).unwrap();
+    a.theme_manual = true;
+    let mut terminal = Terminal::new(TestBackend::new(98, 24)).unwrap();
+    terminal
+        .draw(|f| squad_tui::ui::render(&mut a, f, Duration::ZERO))
+        .unwrap();
+    let old = a
+        .composed
+        .transcript
+        .message(id)
+        .unwrap()
+        .widget_rows
+        .clone();
+    assert!(!old.is_empty());
+    a.open_themes();
+    let picker = a.theme_picker.as_mut().unwrap();
+    picker.dir = dir.path().into();
+    picker.menu.selected = picker
+        .menu
+        .options
+        .iter()
+        .position(|o| o.action == "github-light")
+        .unwrap()
+        - 1;
+    a.handle(
+        Event::Key(KeyEvent::new(KeyCode::Down, KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    assert!(std::mem::take(&mut a.redraw));
+    terminal.clear().unwrap();
+    terminal
+        .draw(|f| squad_tui::ui::render(&mut a, f, Duration::ZERO))
+        .unwrap();
+    let actual = &a.composed.transcript.message(id).unwrap().widget_rows;
+    let mut fresh = App::new(caps());
+    fresh.fx.set_level(squad_tui::fx::FxLevel::Off);
+    fresh.guided.screen = None;
+    fresh.session.restore(snapshot);
+    fresh.theme = a.theme.clone();
+    fresh.theme_manual = true;
+    let mut reference = Terminal::new(TestBackend::new(98, 24)).unwrap();
+    reference
+        .draw(|f| squad_tui::ui::render(&mut fresh, f, Duration::ZERO))
+        .unwrap();
+    let expected = &fresh.composed.transcript.message(id).unwrap().widget_rows;
+    assert_ne!(&old, expected);
+    assert_eq!(actual, expected);
+}

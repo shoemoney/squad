@@ -67,31 +67,38 @@ pub fn hint_line(theme: &Theme, pairs: &[(&str, &str)]) -> Line<'static> {
     Line::from(spans)
 }
 
-/// Pack key hints into as few lines as fit, never splitting one hint.
+/// Keep one footer row. Retry, expert and bulk selection hints yield first;
+/// help and the direct exit are retained at supported terminal widths.
 fn hint_lines(theme: &Theme, pairs: &[(&str, &str)], width: usize) -> Vec<Line<'static>> {
-    let mut lines = Vec::new();
-    let mut row: Vec<(&str, &str)> = Vec::new();
-    let mut used = 0;
-    for pair in pairs {
-        let wide = pair.0.width() + 1 + pair.1.width();
-        let next = if row.is_empty() {
-            wide
-        } else {
-            used + 3 + wide
+    let mut kept = pairs.to_vec();
+    let priority = |key: &str| match key {
+        "?" | "F1" | "q" | "Ctrl+C" => 100,
+        "Esc" => 90,
+        "Enter" => 80,
+        "Space" => 70,
+        "↑/↓" => 60,
+        "f" => 30,
+        "e" => 20,
+        "r" => 10,
+        _ => 40,
+    };
+    while hint_line(theme, &kept).width() > width {
+        let Some(index) = kept
+            .iter()
+            .enumerate()
+            .filter(|(_, (key, _))| priority(key) < 100)
+            .min_by_key(|(_, (key, _))| priority(key))
+            .map(|(i, _)| i)
+        else {
+            break;
         };
-        if !row.is_empty() && next > width {
-            lines.push(hint_line(theme, &row));
-            row.clear();
-            used = wide;
-        } else {
-            used = next;
-        }
-        row.push(*pair);
+        kept.remove(index);
     }
-    if !row.is_empty() {
-        lines.push(hint_line(theme, &row));
+    if kept.is_empty() {
+        vec![]
+    } else {
+        vec![hint_line(theme, &kept)]
     }
-    lines
 }
 
 /// The frame every first-run screen shares: the overlay surface with its title, the key
