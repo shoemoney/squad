@@ -4,6 +4,7 @@ Release build at `b99d6bdd`, recorded 2026-12-02. Loopback offline fixtures thro
 
 | Clip | GIF bytes | GIF duration | Source dimensions | MP4 duration | MP4 frames / fps | Review evidence |
 |---|---:|---:|---|---:|---|---|
+| [expert](../../../media/v0.8.0/expert.gif) | 929,030 | 12.30 s | 1320 × 804 | 12.30 s | 123 / 10 | [contact](expert/contact.png), [measure](expert/measure.json), [scan](expert/credential-scan.json) |
 | [guided-start](../../../media/v0.8.0/guided-start.gif) | 971,108 | 12.30 s | 1320 × 804 | 12.30 s | 123 / 10 | [contact](guided-start/contact.png), [measure](guided-start/measure.json), [scan](guided-start/credential-scan.json) |
 | [hero](../../../media/v0.8.0/hero.gif) | 853,697 | 13.20 s | 1320 × 804 | 13.20 s | 132 / 10 | [contact](hero/contact.png), [measure](hero/measure.json), [scan](hero/credential-scan.json) |
 | [themes](../../../media/v0.8.0/themes.gif) | 582,735 | 12.10 s | 1320 × 804 | 12.10 s | 121 / 10 | [contact](themes/contact.png), [measure](themes/measure.json), [scan](themes/credential-scan.json) |
