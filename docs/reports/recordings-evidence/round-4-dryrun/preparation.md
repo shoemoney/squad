@@ -10,7 +10,7 @@ All 26 findings in the round-three Codex review were read. The recording changes
 | Whole lines and phone legibility | 80–81 columns, 26 px font, shortened fixture prose. Payoff windows isolate whole lines before easing their scale. Long controls and descriptions stay entirely outside those windows. The permanent fixture/version caption is unscaled. |
 | Guided start | Participant names held 2.5 seconds; actual completed six-bullet answer held five seconds; model wait cut is measured and labelled. |
 | Chain | Attack identifies a double-commit risk, patch fences stale workers, then the actual saved PRD title and Definition of done. Nancy omitted. Short test clauses are fixture data, rendered by the real app. |
-| Themes | Mocha, Everforest Dark and GitHub Light over answers arriving; two-second palette holds; selected names enlarged; finish with the light theme retained. |
+| Themes | Mocha, Everforest Dark and Gruvbox Light over answers arriving; two-second palette holds; selected names enlarged; finish with the light theme retained. |
 | Expert | Six-to-eight-second guided/expert/action/result/guided story. Entire compact strip is inside the window. Both Ctrl+G badges last two seconds. |
 | First run | Two-second consent, free picker, room, short first question and a real fixture answer. Fresh profile has zero proven models; the recording does not claim otherwise. |
 | Failure | Named rejection, masked replacement paste, short free scan with a labelled wait cut, repaired free roster. No real credential retrieved. |
