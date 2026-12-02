@@ -36,7 +36,7 @@ Enter
 Wait+Screen@15s /2 of 3/
 Sleep 3s
 Enter
-Wait+Screen@20s /3 of 3/
+Wait+Screen@20s /Choose models/
 # moment: repair
 Sleep 200ms
 Screenshot {{EVIDENCE}}/failure/steps/repair.png

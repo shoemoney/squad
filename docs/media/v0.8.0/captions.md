@@ -8,7 +8,7 @@ Each caption identifies its recording round. Round-three clips use integration 6
 
 - **expert:** Round 3. Squad v0.8.0, offline fixture, 2026-12-02, integration 6b9cbadf. One completed contest in guided controls, Ctrl+G expert controls, then Ctrl+G restores guidance. Both keystroke badges last two seconds; a labelled camera move enlarges the expert actions. No removed waits. No playback acceleration.
 
-- **failure:** Round 2. Squad v0.8.0, offline fixture, 2026-12-02. A pre-pasted synthetic key is rejected with a named cause and Check key / Quit controls. A single masked replacement entry repairs it; choose the free scan and reach answered free models with paid rows unchecked. Enter badges mark the transitions. No cuts or real credentials.
+- **failure:** Round 3. Squad v0.8.0, offline fixture, 2026-12-02, integration 6b9cbadf. Named key rejection and labelled repair controls; visibly paste and hold a synthetic masked replacement, scan free models and reach answered rows. Cause/options and repaired roster receive labelled close-ups. No removed waits. No playback acceleration.
 
 - **themes:** Round 3. Squad v0.8.0, offline fixture, 2026-12-02, integration 6b9cbadf. Five themes each preview for about 1.5 seconds over the populated live room; keep GitHub Dark. The camera closes in on the resulting room. Enter keep / Esc restore is labelled. No removed waits. No playback acceleration.
 
