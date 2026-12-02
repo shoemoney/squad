@@ -226,6 +226,10 @@ impl ContestView {
         out
     }
     pub fn report_header(&self) -> String {
+        if matches!(self.state.as_ref(), Some(ContestState::Census(s)) if s.status == CensusStatus::WaitingForPlan)
+        {
+            return "Waiting for your plan · /continue keeps this plan · /continue \"replacement plan\" revises it · /stop cancels".into();
+        }
         crate::widgets::contest_status::report_header(
             self.outcome()
                 .unwrap_or(crate::widgets::contest_status::RunOutcome::Running),
@@ -865,6 +869,11 @@ impl Session {
                 status = LifecycleStatus::CompleteWithOpenItems;
             }
             contest_status::action_row(self, state)
+        } else if matches!(state, ContestState::Census(s) if s.status == CensusStatus::WaitingForPlan)
+        {
+            status = LifecycleStatus::HumanWaiting;
+            "/continue keeps this plan · /continue \"replacement plan\" revises it · /stop cancels"
+                .into()
         } else if let Some(pending) = self
             .snapshot
             .context

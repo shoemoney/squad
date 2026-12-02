@@ -375,7 +375,7 @@ fn phase_answer(name: &str) -> &'static str {
             "Choose the eligible member names and press Enter. Use /stop to cancel this selection."
         }
         "WaitingForPlan" => {
-            "Read the findings. Supply a revised plan or use /continue to keep the current plan."
+            "Read the findings. /continue keeps this plan; /continue \"replacement plan\" revises it. /stop cancels."
         }
         "AwaitingHuman" | "WaitingForHuman" | "HumanReview" => {
             "Read the pending question and answer with /answer. Use /continue only after checking what skipping this answer means."

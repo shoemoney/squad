@@ -153,6 +153,21 @@ fn human_titles_and_saved_followups_keep_raw_material_private() {
         ),
         "Design a reliable job queue for"
     );
+    for fence in ["```", "```markdown", "~~~text"] {
+        let material = format!(
+            "@all $blow_it_up\n{fence}\nA reliable queue for overnight imports\n{}",
+            if fence.starts_with('`') { "```" } else { "~~~" }
+        );
+        assert_eq!(
+            room_title(None, Some(&material)),
+            "A reliable queue for overnight imports"
+        );
+        assert!(
+            material.contains(fence),
+            "title projection must preserve submitted material"
+        );
+    }
+    assert_eq!(room_title(Some("``` My room"), None), "``` My room");
     for mode in [
         FollowupMode::BlowItUp,
         FollowupMode::NegativeNancy,

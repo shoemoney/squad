@@ -155,6 +155,18 @@ fn chain_next(result: &ResultPlan, open_findings: bool) -> (usize, Action) {
     (current, next)
 }
 
+fn analytical_result(result: &ResultPlan) -> bool {
+    result.action.is_none()
+        && matches!(
+            result.kind,
+            ContestKind::Forecast
+                | ContestKind::Negotiate
+                | ContestKind::Decide
+                | ContestKind::Rank
+                | ContestKind::Survey
+        )
+}
+
 /// Both startup and result menus use the persisted guidance preference.
 pub fn expert_mode(app: &App) -> bool {
     !app.guided_menus_enabled()
@@ -1051,6 +1063,8 @@ impl App {
             ));
         } else if result.findings.is_some() {
             title.push("Findings remain. Review before using the plan.".into());
+        } else if good && analytical_result(result) {
+            title.push("Analysis ready. Review the saved result.".into());
         } else if good {
             title.push("Result ready · no unresolved findings recorded.".into());
         }
@@ -1085,7 +1099,7 @@ impl App {
         title.push("Now what?".into());
         if let Some(error) = &result.error {
             let first = error.lines().next().unwrap_or(error);
-            let summary = crate::widgets::menu::compact_text(first, 120);
+            let summary = first.to_owned();
             title.push(
                 summary
                     .replace(
@@ -1276,6 +1290,8 @@ impl App {
             repair
         } else if !good {
             retry
+        } else if analytical_result(result) {
+            Action::Read
         } else {
             next
         };
@@ -1331,6 +1347,11 @@ impl App {
         );
         if !good {
             menu.trail = Some("Suggested path: Recover → Review result → Write the PRD".into());
+        } else if analytical_result(result) {
+            menu.trail = Some(format!(
+                "[{}] → Read the result",
+                squad_protocol::human::label(&result.kind)
+            ));
         }
         menu.selected = selected;
         for (index, option) in menu.options.iter().enumerate() {

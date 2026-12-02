@@ -99,6 +99,62 @@ fn menu_keys_preselection_and_escape_exit() {
     );
 }
 #[test]
+fn analytical_results_default_to_read_with_their_own_trail_and_failure_recovery() {
+    for kind in [
+        ContestKind::Forecast,
+        ContestKind::Negotiate,
+        ContestKind::Decide,
+        ContestKind::Rank,
+        ContestKind::Survey,
+    ] {
+        for status in [LifecycleStatus::Complete, LifecycleStatus::Failed] {
+            let mut app = app();
+            let mut result = plan(kind, status);
+            if status == LifecycleStatus::Failed {
+                result.error = Some(format!(
+                    "{}Retry failed jobs and retain all accepted results.",
+                    "The provider could not finish this request. ".repeat(5)
+                ));
+            }
+            saved_followups::attach(&mut app, &mut result);
+            app.now_what.result = Some(result);
+            app.rebuild_now_what();
+            let menu = app.now_what.menu.as_ref().unwrap();
+            let selected = &menu.options[menu.selected];
+            if status == LifecycleStatus::Complete {
+                assert_eq!(selected.action, Action::Read, "{kind:?}");
+                assert!(
+                    menu.trail
+                        .as_deref()
+                        .unwrap()
+                        .contains(&squad_protocol::human::label(&kind))
+                );
+                assert!(!menu.trail.as_deref().unwrap().contains("Tournament"));
+                assert!(!menu.title.join(" ").contains("no unresolved findings"));
+                app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+                assert!(app.now_what.reading);
+                assert!(
+                    app.pending.is_none(),
+                    "reading must not start provider work"
+                );
+            } else {
+                assert_ne!(
+                    selected.action,
+                    Action::Read,
+                    "failure must lead with recovery"
+                );
+                assert_eq!(selected.key, 'r');
+                assert!(
+                    menu.title
+                        .join(" ")
+                        .contains("Retry failed jobs and retain all accepted results.")
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn help_coverage_commands_and_palette_leave_the_menu_without_losing_result() {
     for code in [
         KeyCode::Char('$'),
