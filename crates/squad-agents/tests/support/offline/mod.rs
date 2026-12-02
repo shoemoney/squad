@@ -36,6 +36,8 @@ mod tune;
 pub const SCENARIOS: &[&str] = &[
     "happy",
     "patch-champion-429",
+    "patch-format",
+    "patch-length",
     "judge-429",
     "patch-all-429",
     "attack-degraded",
@@ -353,14 +355,21 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
             })
         })
     }) {
-        if matches!(scenario, "patch-champion-429" | "patch-all-429") {
+        if matches!(
+            scenario,
+            "patch-champion-429" | "patch-format" | "patch-length" | "patch-all-429"
+        ) {
             let mut failed = contracts.patch_failed_model.lock().unwrap();
             let model = v["model"].as_str().unwrap().to_owned();
             if failed.is_none() {
                 *failed = Some(model.clone());
             }
             if scenario == "patch-all-429" || failed.as_ref() == Some(&model) {
-                return provider_error(429);
+                return match scenario {
+                    "patch-format" => streaming("Sorry, I cannot supply a patch.", "stop"),
+                    "patch-length" => streaming("Revised plan: incomplete", "length"),
+                    _ => provider_error(429),
+                };
             }
         }
         let attempt = contracts
@@ -607,25 +616,29 @@ async fn serve(
             };
             if matches!(
                 scenario,
-                "ping-free" |
-                    "ping-mixed" |
-                    "mcp-free" |
-                    "patch-champion-429" |
-                    "patch-all-429" |
-                    "recording-showcase" |
-                    "recording-compact" |
-                    "judge-429"
+                "ping-free"
+                    | "ping-mixed"
+                    | "mcp-free"
+                    | "patch-champion-429"
+                    | "patch-format"
+                    | "patch-length"
+                    | "patch-all-429"
+                    | "recording-showcase"
+                    | "recording-compact"
+                    | "judge-429"
             ) {
                 for model in catalog["data"].as_array_mut().unwrap() {
                     if matches!(
                         scenario,
-                        "ping-free" |
-                            "mcp-free" |
-                            "patch-champion-429" |
-                            "patch-all-429" |
-                            "recording-showcase" |
-                            "recording-compact" |
-                            "judge-429"
+                        "ping-free"
+                            | "mcp-free"
+                            | "patch-champion-429"
+                            | "patch-format"
+                            | "patch-length"
+                            | "patch-all-429"
+                            | "recording-showcase"
+                    | "recording-compact"
+                    | "judge-429"
                     ) || model["id"] == "fixture/member0"
                     {
                         model["pricing"] =
@@ -775,13 +788,15 @@ async fn serve(
             .is_some_and(|m| {
                 matches!(
                     scenario,
-                    "ping-free" |
-                        "mcp-free" |
-                        "patch-champion-429" |
-                        "patch-all-429" |
-                        "recording-showcase" |
-                        "recording-compact" |
-                        "judge-429"
+                    "ping-free"
+                        | "mcp-free"
+                        | "patch-champion-429"
+                        | "patch-format"
+                        | "patch-length"
+                        | "patch-all-429"
+                        | "recording-showcase"
+                    | "recording-compact"
+                    | "judge-429"
                 ) || (scenario == "ping-mixed" && m == "fixture/member0")
                     || m.ends_with(":free")
                     || m == "openrouter/free"

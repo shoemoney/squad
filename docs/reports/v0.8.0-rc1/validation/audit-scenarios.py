@@ -34,7 +34,7 @@ for size in ['80x24','140x42']:
         assert selected,(folder,'preselection missing')
         if scenario=='large-74k':
             remaining=int(re.search(r'(\d+) findings? remain',text)[1])
-            choice='Patch the holes' if remaining else 'Back to the room'
+            choice='Read the PRD'
             proof=json.loads((folder/'large-result-proof.json').read_text())
             assert proof['saved_bytes']>=74*1024 and proof['forfeits']==0
         assert choice in selected,(folder,choice,selected)

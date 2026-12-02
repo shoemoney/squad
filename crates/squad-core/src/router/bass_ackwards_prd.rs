@@ -862,7 +862,7 @@ pub fn drive_move(
         artifact(tx, g, id, &s, "checks", serde_json::to_value(&checks)?)?;
         store::put(tx, s.contest_id, "checks", &checks)?;
         let markdown = full_document(tx, &setup, &d, &checks)?;
-        let filename = format!("prd-{}-{}.md", script::slug(&d.title), s.contest_id);
+        let filename = format!("{}-{}-prd.md", script::slug(&d.title), s.contest_id);
         let review_log: Vec<Value> =
             store::optional(tx, s.contest_id, "review_log")?.unwrap_or_default();
         let dropped_quotes = review_log

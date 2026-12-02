@@ -44,8 +44,16 @@ pub fn render_document(
     for item in &done.items {
         let _ = writeln!(
             out,
-            "- {} — {} (verified by: {}; support: {})",
-            item.id, item.test, item.verified_by, item.support
+            "- {} — {} (verified by: {}; support: {}){}",
+            item.id,
+            item.test,
+            item.verified_by,
+            item.support,
+            if item.support < 2 {
+                "; not agreed by the squad"
+            } else {
+                ""
+            }
         );
     }
     let _ = write!(
@@ -228,15 +236,18 @@ pub fn readable_risks(material: &str) -> String {
             members.insert(member);
         }
         let who = if members.is_empty() {
-            "not recorded".into()
+            String::new()
         } else {
-            members.into_iter().collect::<Vec<_>>().join(", ")
+            format!(
+                " Raised by {}.",
+                members.into_iter().collect::<Vec<_>>().join(", ")
+            )
         };
         let handling = finding["handling"]
             .as_str()
             .unwrap_or("Unresolved; verify before release.");
         let line = format!(
-            "- **{title}:** {} Raised by {who}. {}\n",
+            "- **{title}:** {}{who} {}\n",
             evidence.replace('\n', " "),
             handling.replace('\n', " ")
         );

@@ -212,6 +212,19 @@ fn check_result(d: &Driven, ack: &str, saved: &str, topic: &str) {
         .find("\n## Appendix: evidence and provenance")
         .unwrap_or_else(|| panic!("{kind:?}: appendix heading missing"));
     let main = &saved[..appendix];
+    for width in [80, 82] {
+        let rendered = squad_tui::markdown::rendered_lines(main, width);
+        for line in rendered {
+            let text = line.to_string();
+            assert!(
+                !text.trim_start().starts_with("# ")
+                    && !text.trim_start().starts_with("##")
+                    && !text.contains("**"),
+                "{kind:?}: {text}"
+            );
+            assert!(line.width() <= width, "{kind:?}: {text}");
+        }
+    }
     let paragraph = if kind == ContestKind::BassAckwardsPrd {
         assert!(
             main.contains("## Overview")

@@ -193,9 +193,22 @@ pub fn record(
     }
     if let Some(report) = blow {
         for f in report.findings {
+            let mut detail = serde_json::to_value(&f.finding).expect("serializable finding");
+            let names = report
+                .provenance
+                .iter()
+                .filter(|p| f.finding.source_vector_ids.contains(&p.vector_id))
+                .map(|p| p.attacker.to_string())
+                .collect::<std::collections::BTreeSet<_>>()
+                .into_iter()
+                .collect::<Vec<_>>()
+                .join(", ");
+            if !names.is_empty() {
+                detail["raisedBy"] = names.into();
+            }
             chain.add_finding(
                 &saved.path,
-                serde_json::to_string_pretty(&f.finding).expect("serializable finding"),
+                serde_json::to_string_pretty(&detail).expect("serializable finding"),
                 false,
                 "Survived the attack; not yet resolved by a revision.".into(),
             );

@@ -188,7 +188,11 @@ impl WorkExecutor for BassAckwardsPrdExecutor {
                         repair,
                         error: ErrorPayload {
                             code,
-                            text: Text::new("Invalid bass_ackwards_prd response").expect("error"),
+                            text: Text::new(if output.finish_reason == FinishReason::Length {
+                                "The answer was cut off. A shorter complete answer is needed; retry with another member or leave."
+                            } else {
+                                "This member could not supply a usable build specification. Review the saved work, retry with another member, or leave."
+                            }).expect("error"),
                             retryable: false,
                             related_event_id: Some(grant.work.trigger_event_id),
                             work_id: Some(grant.work.work_id),

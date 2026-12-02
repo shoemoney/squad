@@ -358,6 +358,40 @@ pub fn rendered_lines(source: &str, width: usize) -> Vec<Line<'static>> {
     renderer.visible_rows(0..rows).lines
 }
 
+/// Render report Markdown while retaining semantic severity colours on headings.
+pub fn rendered_report_lines(source: &[Line<'_>], width: usize) -> Vec<Line<'static>> {
+    let text = source
+        .iter()
+        .map(ToString::to_string)
+        .collect::<Vec<_>>()
+        .join("\n");
+    let mut renderer = MarkdownRenderer::new();
+    renderer.update("report", &text, true, width.max(1));
+    let mut offset = 0;
+    for heading in source {
+        let text = heading.to_string();
+        if text.trim_start().starts_with('#') {
+            let style = heading
+                .spans
+                .first()
+                .map_or(heading.style, |span| heading.style.patch(span.style));
+            for block in &mut renderer.blocks {
+                if matches!(block.kind, BlockKind::Heading)
+                    && (offset..=offset + text.len()).contains(&block.source_range.start)
+                {
+                    for row in &mut block.wrapped {
+                        for span in &mut row.spans {
+                            span.style = style.patch(span.style);
+                        }
+                    }
+                }
+            }
+        }
+        offset += text.len() + 1;
+    }
+    renderer.visible_rows(0..renderer.row_count()).lines
+}
+
 pub fn sanitize(input: &str) -> String {
     let mut output = String::with_capacity(input.len());
     sanitize_into(input, &mut output);

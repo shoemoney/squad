@@ -1,6 +1,6 @@
 //! Resolve exact committed artifacts inside the authoritative transaction.
 use super::*;
-use rusqlite::Connection;
+use rusqlite::{Connection, OptionalExtension};
 use squad_protocol::followup::*;
 pub struct Resolved {
     pub patch_validation: Option<PatchValidation>,
@@ -11,7 +11,7 @@ pub struct Resolved {
 pub fn resolve(
     db: &Connection,
     id: EventId,
-    source: SavedFollowup,
+    mut source: SavedFollowup,
     roster: &[MemberNick],
 ) -> Result<Resolved> {
     if source.participants.is_empty()
@@ -70,6 +70,26 @@ pub fn resolve(
             ErrorCode::UNKNOWN_RECIPIENT,
             "The champion is not seated. Choose models, discuss the saved plan with @member, or leave",
         ));
+    }
+    // Manual retry must also leave a member whose Patch just exhausted repair.
+    if source.mode == FollowupMode::Patch {
+        let failed: Option<String> = db.query_row(
+            "SELECT CASE WHEN status='failed' THEN target END FROM work WHERE json_extract(scheduling_meta,'$.patchValidation') IS NOT NULL ORDER BY rowid DESC LIMIT 1",
+            [], |r| r.get::<_, Option<String>>(0),
+        ).optional()?.flatten();
+        if source
+            .leader
+            .as_ref()
+            .is_some_and(|n| failed.as_deref() == Some(n.as_str()))
+            && let Some(next) = roster
+                .iter()
+                .find(|n| failed.as_deref() != Some(n.as_str()))
+        {
+            source.leader = Some(next.clone());
+            if !source.participants.contains(next) {
+                source.participants.push(next.clone());
+            }
+        }
     }
     let content = resolve_saved_followup(&source, |event| payloads.get(&event).cloned())
         .map_err(|e| StoreError::DomainOwned(ErrorCode::INVALID_REFERENCE, e))?;

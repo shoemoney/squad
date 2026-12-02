@@ -71,6 +71,12 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         .session
         .last_error
         .clone()
+        .or_else(|| {
+            app.session
+                .phase_notice
+                .as_ref()
+                .map(|(_, text)| text.clone())
+        })
         .or_else(|| app.notice.clone());
     if app.guided.screen.is_none()
         && let Some(state) = crate::help::dead_end(app)
@@ -167,13 +173,32 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         } else {
             text.clone()
         };
-        compact_notice(
-            &summary,
-            area.width,
-            if complete_room { "" } else { &suffix },
-        )
+        if app.session.phase_notice.is_some()
+            || app
+                .session
+                .error_payload
+                .as_ref()
+                .is_some_and(|e| e.contest_id.is_some())
+        {
+            crate::markdown::wrap_lines(
+                &[Line::raw(format!("{summary}{suffix}"))],
+                usize::from(area.width),
+            )
+            .into_iter()
+            .map(|line| line.to_string())
+            .collect::<Vec<_>>()
+        } else {
+            vec![compact_notice(
+                &summary,
+                area.width,
+                if complete_room { "" } else { &suffix },
+            )]
+        }
     });
-    let notice = primary.into_iter().chain(exceptional).collect::<Vec<_>>();
+    let notice = primary
+        .into_iter()
+        .chain(exceptional.into_iter().flatten())
+        .collect::<Vec<_>>();
     let rows = notice.len() as u16;
     geometry.transcript.height = geometry.transcript.height.saturating_sub(rows);
     geometry.participants.height = geometry.participants.height.saturating_sub(rows);
@@ -734,7 +759,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             transcript_area.width,
             transcript_area.height.min(12),
         );
-        Clear.render(details, frame.buffer_mut());
+        clear_overlay_rows(details, area, frame.buffer_mut());
         let mut lines = vec![ratatui::text::Line::styled(
             format!("↑/↓ choose · {}", bindings::close_hint("F8")),
             theme.quiet_chrome(),
@@ -769,7 +794,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             geometry.transcript.width,
             height,
         );
-        Clear.render(rect, frame.buffer_mut());
+        clear_overlay_rows(rect, area, frame.buffer_mut());
         Paragraph::new(text).render(rect, frame.buffer_mut());
     }
     if app.completion_open
@@ -806,14 +831,14 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         let source = preflight::source_preview(plan, &app.session);
         let rect = preflight::dialog_rect(&view, &source, geometry.transcript, &theme);
         dialog = Some(rect);
-        Clear.render(rect, frame.buffer_mut());
+        clear_overlay_rows(rect, area, frame.buffer_mut());
         preflight::render_themed(&view, &source, rect, frame.buffer_mut(), &theme);
     }
     if let Some(text) = &app.transient {
         let ping = text.starts_with("Model ping check\n");
         let target = if ping { area } else { geometry.transcript };
         dialog = Some(target);
-        Clear.render(target, frame.buffer_mut());
+        clear_overlay_rows(target, area, frame.buffer_mut());
         let content = if ping {
             text.lines()
                 .map(|line| {
@@ -856,7 +881,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     }
     if let Some(path) = &mut app.export_path {
         dialog = Some(geometry.transcript.union(geometry.input));
-        Clear.render(geometry.transcript, frame.buffer_mut());
+        clear_overlay_rows(geometry.transcript, area, frame.buffer_mut());
         Paragraph::new(format!("Save Markdown export\n\nEnter a destination path below. Existing files are preserved.\nEnter Save · Esc Cancel\n{}", app.export_error.as_deref().unwrap_or(""))).wrap(Wrap { trim: false }).block(theme.overlay("Export")).render(geometry.transcript, frame.buffer_mut());
         frame.render_stateful_widget(InputWidget, geometry.input, path);
         if app.theme_picker.is_none()
@@ -896,7 +921,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     app.fx.post(frame.buffer_mut(), area, now);
     if app.debug_open || app.fx.debug_tag().is_some() {
         let debug_rect = if app.debug_open {
-            Clear.render(geometry.transcript, frame.buffer_mut());
+            clear_overlay_rows(geometry.transcript, area, frame.buffer_mut());
             let panel = theme.panel("Diagnostics");
             let inner = panel.inner(geometry.transcript);
             panel.render(geometry.transcript, frame.buffer_mut());
@@ -991,13 +1016,19 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
                 ))
                 .style(theme.body())
                 .render(Rect::new(area.x, area.y, area.width, 1), frame.buffer_mut());
-                Paragraph::new(crate::markdown::sanitize(
+                let reader = app
+                    .now_what
+                    .reader_markdown
+                    .get_or_insert_with(crate::markdown::MarkdownRenderer::new);
+                reader.update(
+                    "saved-result",
                     &crate::markdown::without_comments(&saved.markdown),
-                ))
-                .style(theme.body())
-                .wrap(Wrap { trim: false })
-                .scroll((app.now_what.read_scroll, 0))
-                .render(
+                    true,
+                    usize::from(area.width),
+                );
+                let start = usize::from(app.now_what.read_scroll);
+                reader.render_rows_themed(
+                    start..start + usize::from(area.height.saturating_sub(2)),
                     Rect::new(
                         area.x,
                         area.y + 1,
@@ -1005,9 +1036,10 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
                         area.height.saturating_sub(2),
                     ),
                     frame.buffer_mut(),
+                    &theme.palette,
                 );
                 Paragraph::new(
-                    "↑/↓ PgUp/PgDn scroll · v/Esc: result menu · q: room · Ctrl+C: exit Squad",
+                    "Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit",
                 )
                 .style(theme.body())
                 .render(
@@ -1041,11 +1073,17 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     }
     if let Some(help) = &app.help {
         if let Some(rect) = crate::widgets::help::modal_rect(area) {
+            clear_overlay_rows(rect, area, frame.buffer_mut());
             theme.dim_outside(frame.buffer_mut(), area, rect);
         }
         crate::widgets::help::render_themed(help, area, frame.buffer_mut(), &theme);
     }
     if let Some(palette) = &app.palette {
+        clear_overlay_rows(
+            crate::widgets::palette::modal_rect(area),
+            area,
+            frame.buffer_mut(),
+        );
         theme.dim_outside(
             frame.buffer_mut(),
             area,
@@ -1055,7 +1093,17 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     }
     crate::recovery::render(app, frame);
     if let Some(picker) = &app.theme_picker {
-        picker.render(area, frame.buffer_mut(), &theme);
+        let preview = Rect::new(
+            area.x,
+            area.y,
+            area.width,
+            outcome_area
+                .y
+                .saturating_sub(area.y)
+                .saturating_add(3)
+                .min(area.height),
+        );
+        picker.render(preview, frame.buffer_mut(), &theme);
     }
     theme.palette.finish_buffer(frame.buffer_mut());
 }
@@ -1502,4 +1550,11 @@ pub fn completion_hints(scope: &str, width: usize, follow: bool) -> String {
         row = row.replace("Esc back", "Esc");
     }
     row
+}
+
+pub fn clear_overlay_rows(rect: Rect, canvas: Rect, buffer: &mut ratatui::buffer::Buffer) {
+    Clear.render(
+        Rect::new(canvas.x, rect.y, canvas.width, rect.height).intersection(canvas),
+        buffer,
+    );
 }

@@ -1,0 +1,17 @@
+   Compiling squad-protocol v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-protocol)
+   Compiling squad-store v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-store)
+   Compiling squad-agents v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-agents)
+   Compiling squad-core v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-core)
+   Compiling squad-tui v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 29.95s
+     Running tests/negative_nancy_view.rs (/data/cache/targets/v080-rc1/debug/deps/negative_nancy_view-cda86abdc2b76e31)
+
+running 3 tests
+test saved_report_locator_hides_internal_uuid_directories_in_compact_view ... ok
+test registered_result_wraps_every_row_at_80_columns ... ok
+updated snapshot /home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-tui/tests/snapshots/negative_nancy_view__nancy_80x24.snap
+updated snapshot /home/shoemoney/.t3/worktrees/Squad/integration-v0.8.0-rc1-c8828282df606d5c/crates/squad-tui/tests/snapshots/negative_nancy_view__nancy_140x42.snap
+test result_screen_80x24_and_140x42 ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+

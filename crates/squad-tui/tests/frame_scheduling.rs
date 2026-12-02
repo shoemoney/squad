@@ -29,6 +29,57 @@ impl Write for Output {
         Ok(())
     }
 }
+// Keep real ANSI writers while fixing only the OS size query. A CI process
+// need not own a terminal, and resize must use the same geometry for both backends.
+struct SizedBackend<B> {
+    inner: B,
+    size: ratatui::layout::Size,
+}
+impl<B: ratatui::backend::Backend> ratatui::backend::Backend for SizedBackend<B> {
+    type Error = B::Error;
+    fn draw<'a, I>(&mut self, content: I) -> Result<(), Self::Error>
+    where
+        I: Iterator<Item = (u16, u16, &'a ratatui::buffer::Cell)>,
+    {
+        self.inner.draw(content)
+    }
+    fn hide_cursor(&mut self) -> Result<(), Self::Error> {
+        self.inner.hide_cursor()
+    }
+    fn show_cursor(&mut self) -> Result<(), Self::Error> {
+        self.inner.show_cursor()
+    }
+    fn get_cursor_position(&mut self) -> Result<ratatui::layout::Position, Self::Error> {
+        self.inner.get_cursor_position()
+    }
+    fn set_cursor_position<P: Into<ratatui::layout::Position>>(
+        &mut self,
+        p: P,
+    ) -> Result<(), Self::Error> {
+        self.inner.set_cursor_position(p)
+    }
+    fn clear(&mut self) -> Result<(), Self::Error> {
+        self.inner.clear()
+    }
+    fn clear_region(&mut self, kind: ratatui::backend::ClearType) -> Result<(), Self::Error> {
+        self.inner.clear_region(kind)
+    }
+    fn append_lines(&mut self, n: u16) -> Result<(), Self::Error> {
+        self.inner.append_lines(n)
+    }
+    fn size(&self) -> Result<ratatui::layout::Size, Self::Error> {
+        Ok(self.size)
+    }
+    fn window_size(&mut self) -> Result<ratatui::backend::WindowSize, Self::Error> {
+        Ok(ratatui::backend::WindowSize {
+            columns_rows: self.size,
+            pixels: ratatui::layout::Size::ZERO,
+        })
+    }
+    fn flush(&mut self) -> Result<(), Self::Error> {
+        self.inner.flush()
+    }
+}
 async fn painted(output: &Output, count: usize) {
     tokio::time::timeout(Duration::from_secs(2), async {
         while output.flushes.load(Ordering::SeqCst) < count {
@@ -272,15 +323,28 @@ fn queued_backend_preserves_every_ansi_byte_and_flushes_once_through_resize() {
     let options = TerminalOptions {
         viewport: Viewport::Fixed(Rect::new(0, 0, 80, 24)),
     };
-    let mut stock =
-        Terminal::with_options(CrosstermBackend::new(stock_output.clone()), options.clone())
-            .unwrap();
-    let mut batched =
-        Terminal::with_options(FrameBackend::new(frame_output.clone()), options).unwrap();
+    let mut stock = Terminal::with_options(
+        SizedBackend {
+            inner: CrosstermBackend::new(stock_output.clone()),
+            size: ratatui::layout::Size::new(80, 24),
+        },
+        options.clone(),
+    )
+    .unwrap();
+    let mut batched = Terminal::with_options(
+        SizedBackend {
+            inner: FrameBackend::new(frame_output.clone()),
+            size: ratatui::layout::Size::new(80, 24),
+        },
+        options,
+    )
+    .unwrap();
     let mut stock_app = quiet();
     let mut batched_app = quiet();
     for (index, (width, height)) in [(80, 24), (140, 42), (80, 24)].into_iter().enumerate() {
         if index > 0 {
+            stock.backend_mut().size = ratatui::layout::Size::new(width, height);
+            batched.backend_mut().size = ratatui::layout::Size::new(width, height);
             stock.resize(Rect::new(0, 0, width, height)).unwrap();
             batched.resize(Rect::new(0, 0, width, height)).unwrap();
             stock_app.handle(Event::Resize(width, height), Duration::ZERO);

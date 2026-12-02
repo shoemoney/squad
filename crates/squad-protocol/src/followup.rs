@@ -274,7 +274,7 @@ pub fn stored_findings(payload: &EnvelopePayload) -> Option<String> {
             let body = a.body.as_ref()?;
             (body.get("findings").is_some() || body.get("reasons").is_some()).then(|| body.to_string())
         }
-        EnvelopePayload::ContestReport(r) if r.data.get("findings").is_some()||r.data.get("reasons").is_some()=>Some(serde_json::json!({"findings":r.data.get("findings"),"reasons":r.data.get("reasons"),"dispositions":r.data.pointer("/revision/dispositions")}).to_string()),
+        EnvelopePayload::ContestReport(r) if r.data.get("findings").is_some()||r.data.get("reasons").is_some()=>Some(serde_json::json!({"findings":r.data.get("findings"),"reasons":r.data.get("reasons"),"dispositions":r.data.pointer("/revision/dispositions"),"provenance":r.data.get("provenance")}).to_string()),
         EnvelopePayload::MessageFinal(m)=>{
             let lines=m.content.as_str().lines().filter(|l|l.trim_start().starts_with("[F")).collect::<Vec<_>>().join("\n");
             (!lines.is_empty()).then_some(lines)
@@ -342,7 +342,22 @@ pub fn resolve_saved_followup(
             EnvelopePayload::ContestReport(r) => {
                 if let Some(rows) = r.data.get("findings").and_then(|v| v.as_array()) {
                     for row in rows {
-                        ledger.push(serde_json::json!({"id":format!("F{}",ledger.len()+1),"source":id,"detail":row.get("finding").unwrap_or(row),"status":"surviving","handling":if r.data["unruled"]==true {"Unruled: treat as surviving. Patch from the raised findings; no judge verified them."}else{"Survived the attack; not yet resolved."}}));
+                        let mut detail = row.get("finding").unwrap_or(row).clone();
+                        let ids = detail["sourceVectorIds"].as_array();
+                        let names = r.data["provenance"]
+                            .as_array()
+                            .into_iter()
+                            .flatten()
+                            .filter(|p| ids.is_some_and(|ids| ids.contains(&p["vectorId"])))
+                            .filter_map(|p| p["attacker"].as_str())
+                            .collect::<std::collections::BTreeSet<_>>()
+                            .into_iter()
+                            .collect::<Vec<_>>()
+                            .join(", ");
+                        if !names.is_empty() {
+                            detail["raisedBy"] = names.into();
+                        }
+                        ledger.push(serde_json::json!({"id":format!("F{}",ledger.len()+1),"source":id,"detail":detail,"status":"surviving","handling":if r.data["unruled"]==true {"Unruled: treat as surviving. Patch from the raised findings; no judge verified them."}else{"Survived the attack; not yet resolved."}}));
                     }
                 }
                 if let Some(rows) = r.data.get("reasons").and_then(|v| v.as_array()) {

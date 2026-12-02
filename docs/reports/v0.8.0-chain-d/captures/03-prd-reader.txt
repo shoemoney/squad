@@ -1,0 +1,24 @@
+bounded-service-prd.md                                                          
+# Bounded service PRD                                                           
+                                                                                
+Use bounded queues.                                                             
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit        

@@ -149,3 +149,21 @@ fn detailed_typed_report_remains_available_when_it_has_no_markdown_body() {
         data
     );
 }
+
+#[test]
+fn attack_provenance_survives_patch_and_prd_ledgers() {
+    let (mut source, mut events) = source();
+    let id = EventId::new();
+    events.insert(id, report(serde_json::json!({
+        "findings":[{"finding":{"title":"Capacity", "sourceVectorIds":["v1","v2"]}}],
+        "provenance":[{"vectorId":"v1","attacker":"beta"},{"vectorId":"v2","attacker":"alpha"},{"vectorId":"other","attacker":"unrelated"}]
+    })));
+    source.findings = vec![id];
+    for mode in [FollowupMode::Patch, FollowupMode::Prd] {
+        source.mode = mode;
+        let content = resolve_saved_followup(&source, |id| events.get(&id).cloned()).unwrap();
+        let row: serde_json::Value = serde_json::from_str(&content.findings[0]).unwrap();
+        assert_eq!(row["detail"]["raisedBy"], "alpha, beta");
+        assert!(!content.findings[0].contains("unrelated"));
+    }
+}

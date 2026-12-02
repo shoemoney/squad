@@ -289,4 +289,31 @@ fn report_replay_preserves_severity_and_collapses_killed_evidence() {
             .iter()
             .any(|l| l.to_string().contains("Defeating quote:"))
     );
+    if let Ok(dir) = std::env::var("POLISH_G_CAPTURE") {
+        use ratatui::{Terminal, backend::TestBackend};
+        let mut app = squad_tui::app::App::new(
+            squad_tui::fx::TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap(),
+        );
+        app.session = session;
+        app.composed.verdict_expanded = true;
+        let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+        terminal
+            .draw(|f| squad_tui::ui::render(&mut app, f, std::time::Duration::ZERO))
+            .unwrap();
+        let b = terminal.backend().buffer();
+        for row in b.content.chunks(80) {
+            let text = row.iter().map(|c| c.symbol()).collect::<String>();
+            assert!(
+                !text.trim_start().starts_with("###") && !text.contains("**"),
+                "{text}"
+            );
+        }
+        std::fs::create_dir_all(&dir).unwrap();
+        let cells = b.content.iter().map(|c|serde_json::json!({"text":c.symbol(),"fg":format!("{:?}",c.fg),"bg":format!("{:?}",c.bg)})).collect::<Vec<_>>();
+        std::fs::write(
+            format!("{dir}/expanded-attack-80.json"),
+            serde_json::to_vec(&cells).unwrap(),
+        )
+        .unwrap();
+    }
 }

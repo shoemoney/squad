@@ -357,3 +357,73 @@ async fn a_lone_attack_is_unruled_patch_material_even_without_quorum() {
     f.until("patch from a lone attacker",||f.db.query_row("SELECT EXISTS(SELECT 1 FROM events WHERE kind='message.final' AND json_extract(payload,'$.content') LIKE 'PATCHED_CHAIN_PLAN:%')",[],|r|r.get::<_,bool>(0)).unwrap()).await;
     f.room.shutdown().await.unwrap();
 }
+
+async fn format_failover_chain(scenario: &str) {
+    let f = Fixture::open(scenario).await;
+    f.command("@all $tournament NO_CONSENSUS Build an authenticated service.")
+        .await;
+    f.finished("tournament", "COMPLETE").await;
+    let question = f.event("user.message", None).base.id;
+    let plan = f.event("tournament.entry", None).base.id;
+    f.follow(FollowupMode::BlowItUp, question, plan, vec![])
+        .await;
+    f.finished("blow_it_up", "COMPLETE").await;
+    let attack = f
+        .event("contest.artifact", Some("blow_it_up.report"))
+        .base
+        .id;
+    f.follow(FollowupMode::Patch, question, plan, vec![attack])
+        .await;
+    f.until("alternate patch", || f.db.query_row("SELECT EXISTS(SELECT 1 FROM events WHERE kind='message.final' AND json_extract(payload,'$.content') LIKE 'PATCHED_CHAIN_PLAN:%')", [], |r| r.get::<_, bool>(0)).unwrap()).await;
+    let failed: i64 = f.db.query_row("SELECT COUNT(*) FROM work WHERE context_id LIKE 'followup:%' AND status='failed' AND attempt=2", [], |r| r.get(0)).unwrap();
+    assert_eq!(failed, 1, "champion must exhaust exactly one repair");
+    let switches: i64 = f.db.query_row("SELECT COUNT(*) FROM events WHERE kind='system.notice' AND json_extract(payload,'$.code')='MODEL_FAILOVER'", [], |r| r.get(0)).unwrap();
+    assert_eq!(switches, 1);
+    if scenario == "patch-length" {
+        let text: String = f.db.query_row("SELECT error_json FROM work WHERE context_id LIKE 'followup:%' AND status='failed'", [], |r| r.get(0)).unwrap();
+        assert!(text.contains("answer was cut off"), "{text}");
+        assert!(!text.contains("format"), "{text}");
+    }
+    let patched = f.event("message.final", None).base.id;
+    f.follow(
+        FollowupMode::NegativeNancy,
+        question,
+        patched,
+        vec![attack, patched],
+    )
+    .await;
+    f.finished("negative_nancy", "COMPLETE").await;
+    let revised = f.event("negative_nancy.state", None).base.id;
+    f.follow(FollowupMode::Prd, question, revised, vec![attack, patched])
+        .await;
+    f.finished("bass_ackwards_prd", "COMPLETE").await;
+    let EnvelopePayload::ContestArtifact(report) = f
+        .event("contest.artifact", Some("bass_ackwards_prd.report"))
+        .content
+    else {
+        panic!()
+    };
+    let report = report.body.unwrap();
+    let path = report["path"].as_str().unwrap();
+    assert!(path.ends_with("-prd.md"), "{path}");
+    assert!(!path.contains("rematch"));
+    let switches: i64 = f.db.query_row("SELECT COUNT(*) FROM events WHERE kind='system.notice' AND json_extract(payload,'$.code')='MODEL_FAILOVER'", [], |r| r.get(0)).unwrap();
+    assert_eq!(
+        switches, 3,
+        "Patch, Nancy revision and PRD finalization must each execute a replacement"
+    );
+    let saved = std::fs::read_to_string(path).unwrap();
+    assert!(
+        saved.contains("not agreed by the squad"),
+        "fallback must disclose lack of consensus"
+    );
+    f.room.shutdown().await.unwrap();
+}
+#[tokio::test]
+async fn format_exhaustion_switches_member_and_saves_prd_without_consensus() {
+    format_failover_chain("patch-format").await;
+}
+#[tokio::test]
+async fn length_cut_patch_asks_for_shorter_then_switches_member() {
+    format_failover_chain("patch-length").await;
+}
