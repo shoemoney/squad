@@ -706,6 +706,11 @@ def matrix(c, size, theme, full):
         c.measurements.append({'kind': 'happy-keystrokes', 'size': size, 'theme': theme,
                                'physical_actions_with_paste': len(happy_keys),
                                'key_events_if_typed': len(KEY)+len(happy_keys)-1, 'actions': happy_keys})
+        # The guided hand-off intentionally covers the room's settings notice.
+        # Choose its labelled chat door before auditing the unchanged path proof.
+        if 'What are you here to do?' in c.pane():
+            c.send('c')
+            c.wait(lambda t: 'What are you here to do?' not in t and 'settings.conf' in t, stable=True)
         c.shot('15-frame-04-room')
         # Default debate: no ROUNDS, budget, roster or other setting overrides.
         c.send(literal='@all $debate Compare designs @judge')
