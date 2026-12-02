@@ -1,6 +1,6 @@
 # v0.8.0 release candidate
 
-The candidate joins the guided, status, engine and review work on `integration/v0.8.0-rc1`. Release metadata targets 0.8.0 dated 2026-12-02. Validation is in progress; no release, tag or main push is authorized by this report.
+The candidate joins the guided, status, engine, MCP, TUI review, proven-models and eligible rendering work on `integration/v0.8.0-rc1`. Final Rust source is `c358779f3eaaf453e25e939df294ea8c4fde6914`, version 0.8.0 dated 2026-12-02. Validation is in progress. No main push, force push, tag or release publication was performed.
 
 ## Integration
 
@@ -36,6 +36,26 @@ Manual inspection of the first sixteen native final screens found that HTTP 429 
 
 The first full gate recorded 2,808 passed, 2 failed and 15 ignored (exit 101). It found the fixture inventory test still expecting 30 scenarios after the attack branch added five. Its exact count is updated to 35, and all five new names are asserted explicitly. The guided menu golden files also required the requested blank numeric column above nine; their only changes replace `-.` with aligned spaces. The initial failed log is retained; it is not passing evidence.
 
-The exact full gate passed on Rust source `b99d6bdd` with exit 0: formatting, all-target workspace Clippy with warnings denied, and Cargo test summaries of **2,811 passed, 0 failed, 15 ignored** (385 summaries). The three setup scripts and shellcheck also exited 0 before serial CI Nextest began. The exact serial CI Nextest command also exited 0: **2,809 passed, 0 failed, 15 skipped**, in **1,702.471 seconds**. Scenario captures remain in progress. Commands, full logs and persisted exits are under `validation/`.
+The final exact full gate passed on Rust source `c358779f` with exit 0: formatting, all-target workspace Clippy with warnings denied, and Cargo test summaries of **2,842 passed, 0 failed, 15 ignored** (388 summaries). This represents **2,840 distinct tests** plus two supervised child summaries, one each in WAL connection lifecycle and event-loop shell. The three setup scripts and shellcheck each exited 0. CI serial Nextest remains in progress.
 
-Cargo's summary total includes two extra supervised child successes: one each in `wal_connection_lifecycle` and `event_loop_shell`. The raw 2,811 passes therefore represent **2,809 distinct tests**; documentation tests add no passes. CI Nextest reports distinct test cases separately.
+The first serial Nextest process on the final union was interrupted with signal 143 after 249 passes and no reported failures. Its raw log is under `validation/interrupted-final-nextest/`; it is not a passing gate. The exact requested command was restarted in its own runner session, without changing Rust or retrying any failed assertion.
+
+Earlier passing Cargo and Nextest logs are retained with `-before-429` names as historical evidence only. Commands, raw logs, source provenance, JSON totals and persisted exits are under `validation/`.
+
+
+## Merge-first steering
+
+The required review-engine, review-MCP, review-TUI and proven-models branches were merged in order and pushed after focused checks: 15, 19, 48 and 32 passes respectively. Their merge commits are `71120df2`, `5c9dfe09`, `0dfa377d` and `9ae9e6a2`. Changelog conflicts retain every entry beneath the release lead. The proven-model module conflict retains both modules; its admission overlay renders before the final untrusted-cell sanitization.
+
+The green render-path branch was included at `e8ad6381` after its published full gate (2,814/0/15, exit 0). Three focused render/security checks passed after merging. Markdown retains the sanitization function plus the borrowed-painter equality test. `polish-d` at `99bb3edc` had no published gate report at its turn; event-loop at `d1294432` still reported its full gate being rerun. Both are skipped under the explicit green-gate condition; see `optional-merge-decisions.json`.
+
+No scenario or guided capture walk ran during this merge wave. The next full gate, serial CI run and regenerated captures target the final union. The interrupted 55e3 gate is retained under `validation/superseded-55e3/` with exit 143 and is not passing evidence.
+
+The large fixture audit also caught quota-forfeited answers in the first walk. The corrected fixture preserves the production 32 KiB entry limit, uses bounded valid plans and valid one-line ranking critiques, then checks the actual saved report is at least the named 74 KiB before follow-ups. It records accepted entry sizes, saved report bytes and zero forfeitures in `large-result-proof.json`; it does not claim a single 74 KiB tournament entry fits the 32 KiB limit.
+
+
+## Serial CI recovery finding
+
+The final-union serial CI run found the Grill deadline test reporting zero timeout-labelled passes instead of one. Generic lease recovery could clear an expired started attempt before the owning Grill driver recorded its cause. Lease recovery now stores the timeout cause first for expired started Grill work. The existing regression deterministically runs generic recovery in the same transaction as backdating the deadline; its original exact timeout count, retries, late-answer rejection, final state and accounting assertions remain intact. The regression and all 16 Grill workflows plus five store attempt-recovery tests passed.
+
+The failed serial attempt was stopped for this correction after 1,078 passes; its summary counts two failures, including the test interrupted by the stop. The actual assertion failure and interrupted run remain under `validation/grill-race-before-fix/`. The pre-correction passing Cargo gate and script checks are retained under `validation/before-grill-recovery/`. Final verification is repeated on the correction before captures.

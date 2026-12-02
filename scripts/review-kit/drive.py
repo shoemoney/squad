@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import shlex
 import shutil
+import sqlite3
 import signal
 import subprocess as sp
 import sys
@@ -180,6 +181,23 @@ class Capture:
             time.sleep(.1)
         raise RuntimeError('Tournament did not reach result menu')
 
+    def verify_large_result(self):
+        expected = int(self.args.scenario.removeprefix('large-').removesuffix('k'))*1024
+        databases = list((self.state/'data/sessions').glob('*/squad.db'))
+        assert len(databases)==1, databases
+        with sqlite3.connect(f'file:{databases[0]}?mode=ro', uri=True) as db:
+            entries = [json.loads(row[0])['outcome'] for row in db.execute("SELECT payload FROM events WHERE kind='tournament.entry'")]
+        assert entries and all(row['status']=='completed' and not row['content'].startswith('Did not answer:') for row in entries), 'Large entries were forfeited or missing'
+        plans = [len(row['content'].encode()) for row in entries]
+        saved = list((self.state/'results').glob('*.md'))
+        assert len(saved)==1, saved
+        actual = saved[0].stat().st_size
+        assert actual >= expected, f'Saved result is only {actual} bytes; expected at least {expected}'
+        proof = {'saved_file':saved[0].name,'saved_bytes':actual,'minimum_saved_bytes':expected,
+                 'accepted_entry_bytes':plans,'production_entry_limit_bytes':32768,'forfeits':0}
+        (self.out/'large-result-proof.json').write_text(json.dumps(proof,indent=2)+'\n')
+        self.emit({'type':'large-result-proof', **proof})
+
     def follow(self, key, label):
         self.send(key,label=label)
         deadline = time.monotonic()+120
@@ -210,6 +228,7 @@ class Capture:
                 (self.state/'results').chmod(0o500)
             self.tournament()
             if scenario.startswith('large-'):
+                self.verify_large_result()
                 for key,label in [('b','blow-it-up'),('p','patch-the-holes'),('n','negative-nancy'),('w','write-prd')]:
                     self.follow(key,label)
             elif scenario == 'context-refused' and 'Now what?' in self.pane():
