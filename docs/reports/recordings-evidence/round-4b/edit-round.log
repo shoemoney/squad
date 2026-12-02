@@ -1,0 +1,15 @@
+resume: hero
+resume: guided-start
+resume: chain
+resume: themes
+resume: expert
+resume: first-run
+edit: failure
+Crop check: 10 images, 0 failures; PASS
+completed: failure
+edit: mcp
+Crop check: 9 images, 0 failures; PASS
+completed: mcp
+Verified all eight artifact hashes, timelines, measurements, payoff checks and MCP transcript.
+Crop check: 101 images, 0 failures; PASS
+Complete: docs/reports/recordings-evidence/round-4b/index.md; visual inspection required.

@@ -1,0 +1,125 @@
+{
+  "clips": [
+    {
+      "clip": "hero",
+      "gif_bytes": 5559142,
+      "duration": 18.3,
+      "scan_hashes_current": true,
+      "expected_payoff_recognized": true,
+      "labelled_wait_cuts": [
+        {
+          "start_frame": 79,
+          "end_frame": 281,
+          "removed_seconds": 20.2,
+          "kind": "wait"
+        },
+        {
+          "start_frame": 331,
+          "end_frame": 555,
+          "removed_seconds": 22.4,
+          "kind": "wait"
+        },
+        {
+          "start_frame": 557,
+          "end_frame": 606,
+          "removed_seconds": 4.9,
+          "kind": "editorial",
+          "reason": "Repeated champion-plan reader omitted"
+        }
+      ],
+      "camera_moves": 4
+    },
+    {
+      "clip": "guided-start",
+      "gif_bytes": 3087500,
+      "duration": 13.8,
+      "scan_hashes_current": true,
+      "expected_payoff_recognized": true,
+      "labelled_wait_cuts": [],
+      "camera_moves": 2
+    },
+    {
+      "clip": "chain",
+      "gif_bytes": 6724056,
+      "duration": 25.4,
+      "scan_hashes_current": true,
+      "expected_payoff_recognized": true,
+      "labelled_wait_cuts": [],
+      "camera_moves": 4
+    },
+    {
+      "clip": "themes",
+      "gif_bytes": 7474448,
+      "duration": 12.8,
+      "scan_hashes_current": true,
+      "expected_payoff_recognized": true,
+      "labelled_wait_cuts": [],
+      "camera_moves": 4
+    },
+    {
+      "clip": "expert",
+      "gif_bytes": 2714937,
+      "duration": 7.4,
+      "scan_hashes_current": true,
+      "expected_payoff_recognized": true,
+      "labelled_wait_cuts": [],
+      "camera_moves": 2
+    },
+    {
+      "clip": "first-run",
+      "gif_bytes": 3682282,
+      "duration": 14.4,
+      "scan_hashes_current": true,
+      "expected_payoff_recognized": true,
+      "labelled_wait_cuts": [],
+      "camera_moves": 2
+    },
+    {
+      "clip": "failure",
+      "gif_bytes": 2371434,
+      "duration": 14.9,
+      "scan_hashes_current": true,
+      "expected_payoff_recognized": true,
+      "labelled_wait_cuts": [
+        {
+          "start_frame": 82,
+          "end_frame": 111,
+          "removed_seconds": 2.9,
+          "kind": "wait"
+        }
+      ],
+      "camera_moves": 2
+    },
+    {
+      "clip": "mcp",
+      "gif_bytes": 1662773,
+      "duration": 15.7,
+      "scan_hashes_current": true,
+      "expected_payoff_recognized": true,
+      "labelled_wait_cuts": [
+        {
+          "start_frame": 41,
+          "end_frame": 76,
+          "removed_seconds": 3.5,
+          "kind": "wait"
+        }
+      ],
+      "camera_moves": 2
+    }
+  ],
+  "all_fixture": true,
+  "credentials": "No real key loaded; all frame OCR and tape/media byte scans have zero prefix matches.",
+  "speed_changes": false,
+  "caption_unzoomed": true,
+  "pipeline_verified": true,
+  "visual_review": "complete; visual-review.json",
+  "mcp_progress_events_preserved": 41,
+  "recording_verified": true,
+  "edit_pipeline_verified": true,
+  "edit_pipeline_exit_code": 0,
+  "crop_checks_passed": 101,
+  "credential_matches": 0,
+  "source_capture_hash_matches": 8,
+  "spotlight_geometry_checks": 22,
+  "remaining_product_defects": 2
+}
