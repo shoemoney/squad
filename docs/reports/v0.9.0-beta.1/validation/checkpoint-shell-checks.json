@@ -1,0 +1,8 @@
+{
+  "source": "5ddf3ba2",
+  "test-setup": 0,
+  "test-setup-doctor": 0,
+  "test-update-homebrew-tap": 0,
+  "shellcheck": 0,
+  "notes": "Setup/tap/shellcheck ran on c82c3b4a. Doctor ran after snapshot-only repair 5ddf3ba2; docs count correction uncommitted."
+}
