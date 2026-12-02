@@ -225,6 +225,8 @@ async fn confirm_quit_setup(
     );
     menu.hint = "↑/↓ choose · Enter selects · Esc / n continue · q Quit setup".into();
     loop {
+        #[cfg(feature = "review-state")]
+        squad_tui::review_state::setup("setup.quit", menu.selected, false, false);
         let theme = setup_theme(guard.capabilities().background);
         terminal
             .draw(|f| menu.render(f.area(), f.buffer_mut(), &theme, false))
@@ -434,6 +436,13 @@ async fn run_inner(
     'setup: loop {
         let mut key_help: Option<squad_tui::widgets::help::HelpState> = None;
         while !validated {
+            #[cfg(feature = "review-state")]
+            squad_tui::review_state::setup(
+                "setup.key",
+                0,
+                tone == Tone::Problem,
+                key_help.is_some(),
+            );
             let theme = setup_theme(guard.capabilities().background);
             squad_tui::review_state::observe_setup(
                 "setup.key",
@@ -670,6 +679,13 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                 );
                 terminal
                     .draw(|f| {
+                        #[cfg(feature = "review-state")]
+                        squad_tui::review_state::setup(
+                            "setup.consent",
+                            0,
+                            false,
+                            scan_help.is_some(),
+                        );
                         squad_tui::wizard::render_scan_consent(
                             &theme,
                             f.area(),
@@ -973,6 +989,13 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
             );
             terminal
                 .draw(|f| {
+                    #[cfg(feature = "review-state")]
+                    squad_tui::review_state::setup(
+                        "setup.picker",
+                        picker.selected,
+                        picker.ready_count() == 0,
+                        picker_help.is_some(),
+                    );
                     picker.render_themed_with_judge(
                         &theme,
                         f.area(),

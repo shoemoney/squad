@@ -2595,7 +2595,7 @@ async fn help_coverage_live_results_and_reader_roundtrip() {
         if scenario == "happy" {
             pty.send(b"v");
             pty.wait_for("result reader", |_| {
-                review_latest(&channel)["id"] == "reader.result"
+                review_latest(&channel)["id"] == "reader.ready"
             });
             live_help_contract(
                 &mut pty,

@@ -39,12 +39,51 @@ class Tools(unittest.TestCase):
         with patch.object(mac_capture,"permission",side_effect=PermissionError("missing")),patch.object(mac_capture.subprocess,"run") as run:
             with self.assertRaises(PermissionError): mac_capture.capture(1,"out.png")
             run.assert_not_called()
+    def test_native_launch_failure_closes_only_owned_title(self):
+        with patch.object(mac_capture.subprocess,"check_output",side_effect=TimeoutError("launch")),patch.object(mac_capture.subprocess,"run") as cleanup:
+            with self.assertRaisesRegex(TimeoutError,"launch"): mac_capture.launch("true",80,24)
+            script=cleanup.call_args.args[0][2]
+            self.assertIn("Squad review kit ",script)
+            self.assertIn("custom title",script)
+            self.assertNotIn("front window",script)
     def test_egress_closed(self):
         with self.assertRaises(RuntimeError): validate([],set())
         with self.assertRaises(RuntimeError): validate([{"kind":"collector-ready"},{"address":"8.8.8.8","port":443}],set())
         self.assertEqual(validate([{"kind":"collector-ready"},{"address":"127.0.0.1","port":123}],{("127.0.0.1",123)}),[("127.0.0.1",123)])
     def test_inventory_visible_footer_only(self):
         self.assertEqual(visible_controls("Tab index · g globals · Esc close"),[{"key":"Tab"},{"key":"g"},{"key":"Escape"}])
-    def test_matrix_does_not_claim_execution(self):
-        rows=json.loads((Path(__file__).parent/"scenarios.json").read_text()); self.assertEqual(len(rows),10); self.assertFalse(any(r["implemented"] for r in rows.values()))
+    def test_key_matrix_waits_for_asynchronous_exit_receipt(self):
+        import journeys
+        with tempfile.TemporaryDirectory() as d:
+            class Run:
+                out=Path(d)
+                def shot(self,label): return {"id":"wizard.start"}
+                def send(self,*args,**kwargs):
+                    threading.Timer(.05,lambda:(self.out/"exit-code").write_text("0")).start()
+                    return {"id":"wizard.start"}
+            with patch.object(journeys,"prepare"):
+                row=journeys.matrix_case(Run(),"root","q")
+            self.assertTrue(row["exited"])
+            self.assertEqual(json.loads((Path(d)/"key-result.json").read_text())["exited"],True)
+    def test_missing_fixture_is_reported_as_failure(self):
+        from journeys import Suite
+        with tempfile.TemporaryDirectory() as d:
+            with patch.dict("os.environ", {"SQUAD_REVIEW_CAPTURE":"rasterised"}):
+                suite=Suite(Path(__file__),Path(d)/"run")
+            suite.execute("missing-fixture",(80,24),"happy",lambda run:None)
+            self.assertEqual(suite.rows[0]["result"],"kit-error")
+            self.assertEqual(json.loads((suite.out/"summary.json").read_text())["kit_errors"],1)
+    def test_raster_is_explicitly_labelled(self):
+        from harness import raster
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as d:
+            path=Path(d)/"frame.png";raster("hello",path,80,24)
+            with Image.open(path) as im:
+                self.assertEqual(im.size,(720,480))
+                self.assertGreater(len(set(im.crop((0,0,720,24)).getdata())),1)
+    def test_every_matrix_entry_has_an_executable(self):
+        rows=json.loads((Path(__file__).parent/"scenarios.json").read_text()); self.assertEqual(len(rows),10); self.assertTrue(all(r["implemented"] for r in rows.values()))
+        from journeys import SCENARIOS
+        self.assertTrue(set(rows).issubset(SCENARIOS))
+        self.assertTrue(all(callable(SCENARIOS[name][1]) for name in rows))
 if __name__=="__main__": unittest.main()
