@@ -24,8 +24,7 @@ Squad started as a room where models debate. In 0.8.0 it helps you finish a plan
 
 - Reduce transcript frame allocations by painting cached Markdown with borrowed spans, preparing headers once and sanitizing only clean streaming suffixes; preserve existing cells, wrapping and themes.
 - Recommend cause-specific recovery for missing judges, rejected keys and context refusals; mark unchanged Retry unavailable with its reason. Offer Save recovery only after a save fails, align letter keys above nine rows, and reserve accounting-only wait instructions for idle providers.
-- Repair unusable attack replies once, fall back from an unusable judge, retain unruled findings for Patch, and end attack steps with no work left in flight. Resume clocks exclude time spent offline.
-- Repair malformed attack, rebuttal, ruling and patch answers once with explicit examples, then disclose forfeits and answer counts. Retry failed rulings with a fallback judge, retain unruled findings for patching, and exclude offline gaps from resumed work clocks.
+- Repair unusable or malformed attack, rebuttal, ruling and patch answers once with explicit examples, then disclose forfeits and answer counts. Retry failed rulings with a fallback judge, retain unruled findings for Patch, and end attack steps with no work left in flight. Resume clocks exclude time spent offline.
 - Settle expired provider failures and abandoned work across contest steps; a watchdog releases stalled barriers instead of leaving the room waiting forever.
 
 - Show remaining findings and saved reports above every result menu, with a local report reader and the same actions in guided and expert forms. Follow the suggested plan trail, keep guidance preselected at the expert offer, and name the room/exit controls consistently.
