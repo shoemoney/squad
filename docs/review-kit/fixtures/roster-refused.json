@@ -61,8 +61,8 @@
       }
     },
     {
-      "id": "perplexity/sonar-pro-search",
-      "name": "Synthetic search member",
+      "id": "fixture/member3",
+      "name": "Synthetic fourth member",
       "context_length": 1024,
       "top_provider": {
         "max_completion_tokens": 256

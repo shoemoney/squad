@@ -35,6 +35,7 @@ class Provider:
             raise RuntimeError('Offline provider startup timed out')
         self.backend = int(match[1])
         self.exports = dict(re.findall(r'^export (\w+)=\x27?([^\x27\n]+)', exports, re.M))
+        self.exports['SQUAD_MODEL_PERPLEXITY'] = 'fixture/member3'
         owner = self
 
         class Handler(http.server.BaseHTTPRequestHandler):

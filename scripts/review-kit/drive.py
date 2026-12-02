@@ -155,7 +155,7 @@ class Capture:
         self.send('Enter',label='submit')
 
     def result(self):
-        self.wait(lambda t: 'Now what?' in t, 120)
+        self.wait(lambda t: 'Now what?' in t or 'Esc twice to cancel' in t or 'Request cannot start' in t, 120)
         self.shot('decision',None,time.monotonic())
 
     def tournament(self):
@@ -164,7 +164,7 @@ class Capture:
         deadline = time.monotonic()+120
         while time.monotonic() < deadline:
             text = self.pane()
-            if 'Now what?' in text:
+            if 'Now what?' in text or 'Request cannot start' in text or 'context' in text.lower() and 'cancel' in text.lower():
                 self.shot('result',None,time.monotonic())
                 return
             lower = text.lower()
@@ -202,12 +202,12 @@ class Capture:
             if scenario == 'save-failed':
                 # Exports are relative to the launch working directory. A file at
                 # the required directory path gives deterministic ENOTDIR, even as root.
-                (self.state/'results/squad-results').write_text('Synthetic disk fault\n')
+                (self.state/'results').chmod(0o500)
             self.tournament()
             if scenario.startswith('large-'):
                 for key,label in [('b','blow-it-up'),('p','patch-the-holes'),('n','negative-nancy'),('w','write-prd')]:
                     self.follow(key,label)
-            elif scenario == 'context-refused':
+            elif scenario == 'context-refused' and 'Now what?' in self.pane():
                 self.follow('b','context-refused')
         else:
             self.provider.mode = {'auth-401':'401','rate-429':'429','timeout-504':'504',
@@ -236,6 +236,7 @@ class Capture:
             self.xterm.terminate()
             self.xterm.wait(timeout=10)
         self.provider.close()
+        (self.state/'results').chmod(0o700)
         self.log.close()
 
 
