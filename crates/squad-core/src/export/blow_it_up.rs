@@ -136,14 +136,7 @@ pub fn render(
             }
             EnvelopePayload::BlowItUpState(s) if s.contest_id == id => {
                 found = true;
-                status = Some(format!(
-                    "Status: {}{}\n\n",
-                    squad_protocol::human::label(&s.state),
-                    s.terminal_reason
-                        .as_ref()
-                        .map(|r| format!(" · {r}"))
-                        .unwrap_or_default()
-                ));
+                status = Some(status_text(s));
             }
             EnvelopePayload::ContestArtifact(a)
                 if a.contest_id == id && a.kind == Some(ContestKind::BlowItUp) =>
@@ -182,4 +175,37 @@ pub fn render(
     }
     out.push_str(&evidence);
     Ok(out)
+}
+
+fn status_text(state: &BlowItUpState) -> String {
+    let reason = state
+        .terminal_reason
+        .as_ref()
+        .filter(|reason| reason.as_str() != "reported")
+        .map(|reason| format!(" · {}", human::humanize(reason.as_str())))
+        .unwrap_or_default();
+    format!("Status: {}{reason}\n\n", human::label(&state.state))
+}
+
+#[cfg(test)]
+mod review_tests {
+    use super::*;
+    #[test]
+    fn human_status_omits_reported_and_explains_failure_codes() {
+        let mut state = BlowItUpState {
+            contest_id: ContestId::new(),
+            state_version: 1,
+            state: BlowItUpStatus::Complete,
+            step_id: None,
+            round: 0,
+            artifact_event_ids: vec![],
+            terminal_reason: Some("reported".parse().unwrap()),
+        };
+        assert_eq!(status_text(&state), "Status: complete\n\n");
+        state.state = BlowItUpStatus::Failed;
+        state.terminal_reason = Some("insufficient_attacks".parse().unwrap());
+        let shown = status_text(&state);
+        assert!(shown.contains("Too few members supplied usable findings."));
+        assert!(!shown.contains("insufficient_attacks"));
+    }
 }
