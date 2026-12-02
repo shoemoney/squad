@@ -358,8 +358,35 @@ pub fn rendered_lines(source: &str, width: usize) -> Vec<Line<'static>> {
     renderer.visible_rows(0..rows).lines
 }
 
-/// Render report Markdown while retaining semantic severity colours on headings.
-pub fn rendered_report_lines(source: &[Line<'_>], width: usize) -> Vec<Line<'static>> {
+/// Render report Markdown while preserving native rows and semantic report colours.
+pub fn rendered_report_lines(source: &[Line<'static>], width: usize) -> Vec<Line<'static>> {
+    let has_markdown = source.iter().any(|line| {
+        let text = line.to_string();
+        let trimmed = text.trim_start();
+        trimmed.starts_with('#')
+            || trimmed.starts_with("- ")
+            || trimmed.starts_with("> ")
+            || trimmed.starts_with("+ ")
+            || trimmed.starts_with('_')
+            || text.contains(" _")
+            || trimmed
+                .split_once(". ")
+                .is_some_and(|(n, _)| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()))
+            || text.contains('*')
+            || text.contains('`')
+            || text.contains("](")
+    });
+    // Native tables and diagrams already carry their layout and semantic colours.
+    if !has_markdown {
+        return source.to_vec();
+    }
+    fn normalized(text: &str) -> String {
+        text.chars()
+            .filter(|c| {
+                !c.is_whitespace() && !matches!(c, '#' | '*' | '_' | '`' | '|' | '│' | '•' | '-')
+            })
+            .collect()
+    }
     let text = source
         .iter()
         .map(ToString::to_string)
@@ -367,22 +394,45 @@ pub fn rendered_report_lines(source: &[Line<'_>], width: usize) -> Vec<Line<'sta
         .join("\n");
     let mut renderer = MarkdownRenderer::new();
     renderer.update("report", &text, true, width.max(1));
+    let mut cursors = vec![0; renderer.blocks.len()];
     let mut offset = 0;
-    for heading in source {
-        let text = heading.to_string();
-        if text.trim_start().starts_with('#') {
-            let style = heading
-                .spans
-                .first()
-                .map_or(heading.style, |span| heading.style.patch(span.style));
-            for block in &mut renderer.blocks {
-                if matches!(block.kind, BlockKind::Heading)
-                    && (offset..=offset + text.len()).contains(&block.source_range.start)
-                {
-                    for row in &mut block.wrapped {
-                        for span in &mut row.spans {
-                            span.style = style.patch(span.style);
+    for original in source {
+        let text = original.to_string();
+        let needle = normalized(&text);
+        let style = original
+            .spans
+            .iter()
+            .find(|span| span.style != Style::default())
+            .map_or(original.style, |span| original.style.patch(span.style));
+        if !needle.is_empty() {
+            for (index, block) in renderer.blocks.iter_mut().enumerate() {
+                if !block.source_range.contains(&offset) {
+                    continue;
+                }
+                let contents = block
+                    .wrapped
+                    .iter()
+                    .map(ToString::to_string)
+                    .collect::<String>();
+                let contents = normalized(&contents);
+                let start = cursors[index].min(contents.len());
+                let Some(at) = contents[start..].find(&needle) else {
+                    continue;
+                };
+                let from = start + at;
+                let to = from + needle.len();
+                cursors[index] = to;
+                if style == Style::default() {
+                    continue;
+                }
+                let mut position = 0;
+                for row in &mut block.wrapped {
+                    for span in &mut row.spans {
+                        let end = position + normalized(&span.content).len();
+                        if position < to && end > from {
+                            span.style = span.style.patch(style);
                         }
+                        position = end;
                     }
                 }
             }
@@ -462,7 +512,24 @@ fn parse_blocks(source: &str, base: usize, fence: &mut FenceHighlighter) -> Vec<
     let mut events = Vec::new();
     let mut depth = 0usize;
     let mut start = 0;
-    for (event, range) in Parser::new_ext(source, options).into_offset_iter() {
+    let mut parser = Parser::new_ext(source, options)
+        .into_offset_iter()
+        .peekable();
+    while let Some((event, mut range)) = parser.next() {
+        // pulldown-cmark emits block HTML one line at a time. Treat the whole
+        // run as one block so multi-line comments cannot leak their tail.
+        let event = if let Event::Html(text) = event {
+            let mut html = text.to_string();
+            while matches!(parser.peek(), Some((Event::Html(_), _))) {
+                if let Some((Event::Html(next), next_range)) = parser.next() {
+                    html.push_str(&next);
+                    range.end = next_range.end;
+                }
+            }
+            Event::Html(html.into())
+        } else {
+            event
+        };
         if events.is_empty() {
             start = range.start;
         }
@@ -506,7 +573,11 @@ fn parse_blocks(source: &str, base: usize, fence: &mut FenceHighlighter) -> Vec<
                     })
                     .collect();
                 let mut lines = vec![Line::styled(
-                    format!("```{language}"),
+                    if language.is_empty() {
+                        "Code".to_owned()
+                    } else {
+                        language.to_string()
+                    },
                     Style::default().fg(crate::theme::legacy::QUIET),
                 )];
                 lines.extend(fence.render((base + start, 0), language, &code));
@@ -573,7 +644,11 @@ fn render_events(
                 }
             }
             let mut code_lines = vec![Line::styled(
-                format!("```{language}"),
+                if language.is_empty() {
+                    "Code".to_owned()
+                } else {
+                    language.to_string()
+                },
                 Style::default().fg(crate::theme::legacy::QUIET),
             )];
             code_lines.extend(fence.render((offset, index), language, &code));
@@ -681,7 +756,18 @@ fn render_events(
                 }
                 _ => {}
             },
-            Event::Text(text) | Event::Html(text) | Event::InlineHtml(text) => {
+            Event::Html(html) | Event::InlineHtml(html) => {
+                let text = html_text(html);
+                for (index, line) in text.trim().lines().enumerate() {
+                    if index > 0 {
+                        flush(&mut lines, &mut spans);
+                    }
+                    if !line.is_empty() {
+                        spans.push(Span::styled(line.to_owned(), style));
+                    }
+                }
+            }
+            Event::Text(text) => {
                 if spans.is_empty() && quote_depth > 0 {
                     spans.push(Span::styled(
                         "│ ".repeat(quote_depth),
@@ -864,6 +950,55 @@ pub fn sanitize_buffer(buffer: &mut ratatui::buffer::Buffer) {
 }
 
 /// HTML comments are metadata, including in older saved artifacts.
+/// HTML wrappers are not terminal text; retain their readable inner content.
+fn html_text(html: &str) -> String {
+    fn tag_end(text: &str) -> Option<usize> {
+        let name = text.strip_prefix('/').unwrap_or(text);
+        let name = name
+            .strip_prefix('!')
+            .or_else(|| name.strip_prefix('?'))
+            .unwrap_or(name);
+        if !name.starts_with(|c: char| c.is_ascii_alphabetic()) {
+            return None;
+        }
+        let end = name
+            .find(|c: char| !c.is_ascii_alphanumeric() && !matches!(c, '-' | ':'))
+            .unwrap_or(name.len());
+        if !name[end..].starts_with(|c: char| c.is_whitespace() || matches!(c, '/' | '>' | '?')) {
+            return None;
+        }
+        let mut quote = None;
+        for (index, c) in text.char_indices() {
+            if quote == Some(c) {
+                quote = None;
+            } else if quote.is_none() {
+                match c {
+                    '\'' | '"' => quote = Some(c),
+                    '>' => return Some(index + 1),
+                    '<' => return None,
+                    _ => {}
+                }
+            }
+        }
+        None
+    }
+    let source = without_comments(html);
+    let mut rest = source.as_str();
+    let mut out = String::new();
+    while let Some(open) = rest.find('<') {
+        out.push_str(&rest[..open]);
+        let after = &rest[open + 1..];
+        if let Some(end) = tag_end(after) {
+            rest = &after[end..];
+        } else {
+            out.push('<');
+            rest = after;
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
 pub fn without_comments(text: &str) -> String {
     let mut out = String::new();
     let mut rest = text;

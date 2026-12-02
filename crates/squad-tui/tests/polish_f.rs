@@ -111,7 +111,7 @@ fn captures_reflowed_room_and_consent_at_both_widths() {
         if let Ok(dir) = std::env::var("POLISH_F_CAPTURE") {
             std::fs::create_dir_all(&dir).unwrap();
             let save = |name: &str, b: &ratatui::buffer::Buffer| {
-                let cells=b.content.iter().map(|c|serde_json::json!({"text":c.symbol(),"fg":format!("{:?}",c.fg),"bg":format!("{:?}",c.bg)})).collect::<Vec<_>>();
+                let cells=b.content.iter().map(|c|serde_json::json!({"text":c.symbol(),"fg":format!("{:?}",c.fg),"bg":format!("{:?}",c.bg),"modifier":format!("{:?}",c.modifier)})).collect::<Vec<_>>();
                 std::fs::write(
                     format!("{dir}/{name}-{width}.json"),
                     serde_json::to_vec(&cells).unwrap(),
@@ -188,6 +188,19 @@ fn captures_reflowed_room_and_consent_at_both_widths() {
                 .draw(|f| ui::render(&mut app, f, Duration::ZERO))
                 .unwrap();
             save("reader", terminal.backend().buffer());
+            let layout = app.now_what.reader_markdown.as_ref().unwrap();
+            if let Some(row) = layout
+                .visible_rows(0..layout.row_count())
+                .lines
+                .iter()
+                .position(|line| line.to_string().contains("Risks addressed"))
+            {
+                app.now_what.read_scroll = row as u16;
+                terminal
+                    .draw(|f| ui::render(&mut app, f, Duration::ZERO))
+                    .unwrap();
+                save("reader-risks", terminal.backend().buffer());
+            }
         }
     }
 }

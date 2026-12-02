@@ -1378,13 +1378,15 @@ async fn wizard_rejected_key_retries_and_quit_leaves_no_config() {
         .await
         .unwrap();
     let root = tempfile::tempdir().unwrap();
-    let mut pty = Pty::spawn(
+    let mut pty = Pty::spawn_sized(
         root.path(),
         None,
         &[
             ("OPENROUTER_BASE_URL", &server.base_url),
             ("SSH_CONNECTION", "fixture"),
         ],
+        80,
+        24,
     );
     pty.wait_for("key wizard", |s| s.contains("Creating a key is free"));
     pty.send(b"o");
@@ -1396,6 +1398,14 @@ async fn wizard_rejected_key_retries_and_quit_leaves_no_config() {
         s.contains("Previous key was rejected. Press Enter to check this one.")
     });
     assert!(!pty.contents().contains("Key rejected;"));
+    onramp_capture("edited-key-80x24", &pty);
+    if let Some(dir) = std::env::var_os("SQUAD_ONRAMP_EVIDENCE") {
+        std::fs::write(
+            std::path::PathBuf::from(dir).join("edited-key-80x24.ansi"),
+            pty.raw(),
+        )
+        .unwrap();
+    }
     pty.send(b"\r");
     pty.wait_for("model picker", |s| s.contains("Choose models"));
     pty.send(b"q");

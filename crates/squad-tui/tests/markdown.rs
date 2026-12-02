@@ -232,7 +232,8 @@ fn nested_fences_are_highlighted_and_entity_controls_cannot_escape() {
         40,
     );
     let text = renderer.visible_rows(0..100);
-    assert!(rows(&renderer)[0].contains("│ ```rust"));
+    assert!(rows(&renderer)[0].contains("│ rust"));
+    assert!(rows(&renderer).iter().all(|row| !row.contains("```")));
     assert!(
         text.lines[1]
             .spans

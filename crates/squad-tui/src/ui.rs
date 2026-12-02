@@ -1022,7 +1022,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
                     .get_or_insert_with(crate::markdown::MarkdownRenderer::new);
                 reader.update(
                     "saved-result",
-                    &crate::markdown::without_comments(&saved.markdown),
+                    &saved.markdown,
                     true,
                     usize::from(area.width),
                 );

@@ -295,6 +295,14 @@ fn report_replay_preserves_severity_and_collapses_killed_evidence() {
             squad_tui::fx::TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap(),
         );
         app.session = session;
+        app.session.snapshot.context.active_contest = app
+            .session
+            .contests
+            .values()
+            .next()
+            .and_then(|view| view.state.clone());
+        app.session.snapshot.context.roster =
+            ["alpha", "beta"].map(|name| name.parse().unwrap()).into();
         app.composed.verdict_expanded = true;
         let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
         terminal
@@ -309,7 +317,7 @@ fn report_replay_preserves_severity_and_collapses_killed_evidence() {
             );
         }
         std::fs::create_dir_all(&dir).unwrap();
-        let cells = b.content.iter().map(|c|serde_json::json!({"text":c.symbol(),"fg":format!("{:?}",c.fg),"bg":format!("{:?}",c.bg)})).collect::<Vec<_>>();
+        let cells = b.content.iter().map(|c|serde_json::json!({"text":c.symbol(),"fg":format!("{:?}",c.fg),"bg":format!("{:?}",c.bg),"modifier":format!("{:?}",c.modifier)})).collect::<Vec<_>>();
         std::fs::write(
             format!("{dir}/expanded-attack-80.json"),
             serde_json::to_vec(&cells).unwrap(),

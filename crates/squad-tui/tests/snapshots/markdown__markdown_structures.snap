@@ -12,6 +12,6 @@ expression: rows(&renderer)
     "    • nested  ",
     "  A │ B  ",
     "  界 │ 👩\u{200d}💻  ",
-    "  ```unknown  ",
+    "  unknown  ",
     "  a   b  ",
 ]
