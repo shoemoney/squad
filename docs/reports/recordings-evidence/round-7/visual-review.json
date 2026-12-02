@@ -30,6 +30,14 @@
     "first-run/camera-scan-picker-420.png": "4da7148f61e303fb5a45cc04e41e3b5b3ab4d0728969bfec558c85ceff4815cf",
     "first-run/gif-first-answer-420.png": "70d6542546dad652c932bacb515a55bb26a2677e401ccdac9f200731e4c5a0e8",
     "first-run/key-screen-420.png": "fb261959e48f5bb253c5220552458013a3bd1ec5c998453ce15ad894220bcd47",
-    "first-run/first-answer-420.png": "695d3453b8cb319f28958211a8946f69fb6ff28f9156ccfa2766a34b4060333b"
+    "first-run/first-answer-420.png": "695d3453b8cb319f28958211a8946f69fb6ff28f9156ccfa2766a34b4060333b",
+    "mcp/contact.png": "fad68b7edc4a90609fe7a43f19ec7c9f4d7ffff0afb1e0ec10b00aeb3252051c",
+    "mcp/strip-report.png": "43770b07dc83d96e904858341ea28953c00de2fef4b576587d8fcf7026d41553",
+    "mcp/strip-progress.png": "cfbbfb3fe615fe0f5356635afa5ac58ca8508cd078d8e95580698e12b87d47d9",
+    "mcp/strip-result.png": "819a4158874b50e9734de000679d8af5428abffa148498fd1d60bde7252b9763",
+    "mcp/progress-420.png": "96671e8ceb7a0d28eb4793530fa5a3caaa16b201aef978255772f2c6b2f685f8",
+    "mcp/gif-report-420.png": "af5a28d774fe57145255435172f401b77bf69c1731ce345068a3b308ba6d182b",
+    "mcp/result-420.png": "5a0cadc4075f5ae12d71d42decc5fc794c9b36965d1dc8c10f63fcd2e3c55fdf",
+    "mcp/report-420.png": "7038dae94b1a87bdf3371233108b9715321194c1a65d9eeb4bc849cc7c8aaba1"
   }
 }

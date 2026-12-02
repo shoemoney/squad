@@ -2,8 +2,8 @@
 # Fixture: /data/cache/targets/recordings/release/examples/mock_openrouter sha256 dc61ef91b6917174a2eb5dec93eb8cc9298062802dd0a56deb4caa5534873032; loopback only
 # Progress display: first three distinct stage notifications; full JSONL retained.
 # Prepared recipe: supplied release binary via REC_BINARY, loopback fixture example via CARGO_TARGET_DIR.
-# Render with record-all.sh; camera/cut annotations are in camera-plan-r6.json. No real credentials.
-Output "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-6/media/mcp.mp4"
+# Render with record-all.sh; camera/cut annotations are in camera-plan-r7.json. No real credentials.
+Output "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-7/media/mcp.mp4"
 Set Shell "bash"
 Set FontFamily "DejaVu Sans Mono"
 Set FontSize 26
@@ -30,28 +30,28 @@ Sleep 700ms
 Enter
 Wait+Screen@20s /progress:/
 Sleep 200ms
-Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-6/mcp/steps/progress.png"
+Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-7/mcp/steps/progress.png"
 Sleep 4s
 Wait+Screen@20s /progress: (Round started: Round 2|Stage started: Attack 2)/
 Sleep 200ms
-Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-6/mcp/marks/progress-complete.png"
+Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-7/mcp/marks/progress-complete.png"
 Sleep 200ms
-Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-6/mcp/marks/wait-start.png"
+Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-7/mcp/marks/wait-start.png"
 Wait+Screen@40s /RESULT COMPLETE/
 Sleep 200ms
-Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-6/mcp/marks/wait-end.png"
+Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-7/mcp/marks/wait-end.png"
 Sleep 300ms
 Sleep 200ms
-Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-6/mcp/steps/result.png"
+Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-7/mcp/steps/result.png"
 Sleep 8s
 Type@1ms "python3 mcp-contest.py --read-report"
 Sleep 300ms
 Enter
 Sleep 500ms
 Sleep 200ms
-Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-6/mcp/steps/report.png"
+Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-7/mcp/steps/report.png"
 Sleep 8s
 Hide
-Type `cp mcp-progress.jsonl job-queue-review.md "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-6/mcp/"`
+Type `cp mcp-progress.jsonl job-queue-review.md "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-7/mcp/"`
 Enter
 Sleep 500ms

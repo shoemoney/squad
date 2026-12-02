@@ -1,0 +1,105 @@
+{
+  "capture": {
+    "binary": "7be64de8fe1b126cb19af6eba3430346e3d891f5018746af7186054713a61ab2",
+    "fixture_sha256": "dc61ef91b6917174a2eb5dec93eb8cc9298062802dd0a56deb4caa5534873032",
+    "tape": "e1ccb5b1eeceaacb49da30126c3ef68cd97bcf573b586f2008ef47f7bdc630b0",
+    "mp4": "75d0b655fbf6d64c1f561758338662ae01fb8c5c5c88b1687d1099c3bd3be567"
+  },
+  "plan": {
+    "payoff": "result",
+    "shots": [
+      {
+        "moment": "progress",
+        "source": "progress",
+        "panels": [
+          {
+            "anchor": "progress",
+            "box": [
+              30,
+              101,
+              740,
+              32
+            ],
+            "scale_width": 740
+          },
+          {
+            "anchor": "progress",
+            "box": [
+              390,
+              162,
+              390,
+              34
+            ],
+            "scale_width": 740
+          },
+          {
+            "anchor": "progress",
+            "box": [
+              60,
+              344,
+              300,
+              29
+            ],
+            "scale_width": 740
+          },
+          {
+            "anchor": "progress",
+            "box": [
+              420,
+              403,
+              280,
+              35
+            ],
+            "scale_width": 740
+          }
+        ],
+        "badge": "Demo client"
+      },
+      {
+        "moment": "result",
+        "source": "result",
+        "panels": [
+          {
+            "anchor": "result",
+            "box": [
+              30,
+              192,
+              740,
+              94
+            ]
+          }
+        ]
+      },
+      {
+        "moment": "report",
+        "source": "report",
+        "panels": [
+          {
+            "anchor": "report",
+            "box": [
+              30,
+              101,
+              740,
+              94
+            ]
+          },
+          {
+            "anchor": "report",
+            "box": [
+              30,
+              222,
+              740,
+              32
+            ]
+          }
+        ]
+      }
+    ],
+    "canvas_height": 340
+  },
+  "scripts": {
+    "spotlight-camera-r7.py": "3f2f6b81f1671db5ec4f135b852d7f8caa14816c6821501f6cb279407e1892cc",
+    "evidence.py": "f6a5504153f43f68bc55aacbc97fd2ffd716f715ecac2ac166d6230f35a73414",
+    "scan.py": "59e546193a3fe638dfcc89b82164d118b49e353f66319defd72e1cd60f30951c"
+  }
+}

@@ -1,0 +1,434 @@
+{
+  "schema": 7,
+  "source_width": 1320,
+  "source_height": 900,
+  "published_body_height": 340,
+  "fps": 10,
+  "raw_frame_count": 256,
+  "output_frame_count": 171,
+  "anchors": {
+    "progress": {
+      "raw_frame": 9,
+      "tape_line": 33,
+      "match_error": 0.0928030303030303,
+      "key_moment": true,
+      "output_frame": 8,
+      "source_anchor": "progress",
+      "spotlight_box": [
+        66,
+        105,
+        1188,
+        258
+      ],
+      "render_cell_px": 24.6242627027027,
+      "spotlight_panels": [
+        {
+          "box": [
+            78,
+            117,
+            1164,
+            50
+          ],
+          "render_cell_px": 24.6242627027027
+        },
+        {
+          "box": [
+            78,
+            177,
+            1164,
+            53
+          ],
+          "render_cell_px": 24.6242627027027
+        },
+        {
+          "box": [
+            78,
+            240,
+            1164,
+            46
+          ],
+          "render_cell_px": 24.6242627027027
+        },
+        {
+          "box": [
+            78,
+            296,
+            1164,
+            55
+          ],
+          "render_cell_px": 24.6242627027027
+        }
+      ]
+    },
+    "result": {
+      "raw_frame": 83,
+      "tape_line": 45,
+      "match_error": 0.05952380952380952,
+      "key_moment": true,
+      "output_frame": 63,
+      "source_anchor": "result",
+      "spotlight_box": [
+        66,
+        148,
+        1188,
+        172
+      ],
+      "render_cell_px": 24.6242627027027,
+      "spotlight_panels": [
+        {
+          "box": [
+            78,
+            160,
+            1164,
+            148
+          ],
+          "render_cell_px": 24.6242627027027
+        }
+      ]
+    },
+    "report": {
+      "raw_frame": 173,
+      "tape_line": 52,
+      "match_error": 0.04148629148629149,
+      "key_moment": true,
+      "output_frame": 125,
+      "source_anchor": "report",
+      "spotlight_box": [
+        66,
+        118,
+        1188,
+        232
+      ],
+      "render_cell_px": 24.6242627027027,
+      "spotlight_panels": [
+        {
+          "box": [
+            78,
+            130,
+            1164,
+            148
+          ],
+          "render_cell_px": 24.6242627027027
+        },
+        {
+          "box": [
+            78,
+            288,
+            1164,
+            50
+          ],
+          "render_cell_px": 24.6242627027027
+        }
+      ]
+    },
+    "progress-complete": {
+      "raw_frame": 51,
+      "tape_line": 37,
+      "match_error": 0.11868686868686867,
+      "key_moment": false,
+      "output_frame": 0,
+      "omitted": true
+    },
+    "wait-start": {
+      "raw_frame": 53,
+      "tape_line": 39,
+      "match_error": 0.11859668109668109,
+      "key_moment": false,
+      "output_frame": 0,
+      "omitted": true
+    },
+    "wait-end": {
+      "raw_frame": 78,
+      "tape_line": 42,
+      "match_error": 0.05988455988455989,
+      "key_moment": false,
+      "output_frame": 0,
+      "omitted": true
+    }
+  },
+  "cuts": [
+    {
+      "start_frame": 64,
+      "end_frame": 83,
+      "removed_seconds": 1.9,
+      "kind": "wait",
+      "reason": "Reading budget: navigation or excess source hold omitted",
+      "output_frame": 55
+    },
+    {
+      "start_frame": 145,
+      "end_frame": 173,
+      "removed_seconds": 2.8,
+      "kind": "editorial",
+      "reason": "Reading budget: navigation or excess source hold omitted",
+      "output_frame": 117
+    }
+  ],
+  "zooms": [
+    {
+      "moment": "progress",
+      "start": 0.0,
+      "end": 5.5,
+      "stable_start": 0.4,
+      "stable_end": 5.1,
+      "stable_seconds": 4.7,
+      "hold_end": false,
+      "ease_seconds": 0.4,
+      "exit_ease_seconds": 0.4,
+      "opaque": true,
+      "word_count": 14,
+      "word_limit": 35,
+      "reading_rate": 3,
+      "line_count": 4,
+      "panel_layout": [
+        {
+          "box": [
+            30,
+            101,
+            740,
+            32
+          ],
+          "source_anchor": "progress",
+          "source_frame": 9,
+          "ocr_text": "MCP stdio -> squad negative nancy",
+          "words": 5,
+          "scale_width": 740,
+          "dynamic": true,
+          "scale": 1.572972972972973,
+          "top": 12,
+          "height": 50,
+          "render_cell_px": 24.6242627027027
+        },
+        {
+          "box": [
+            390,
+            162,
+            390,
+            34
+          ],
+          "source_anchor": "progress",
+          "source_frame": 9,
+          "ocr_text": "crash-safe job queue\",",
+          "words": 3,
+          "scale_width": 740,
+          "dynamic": true,
+          "scale": 1.572972972972973,
+          "top": 72,
+          "height": 53,
+          "render_cell_px": 24.6242627027027
+        },
+        {
+          "box": [
+            60,
+            344,
+            300,
+            29
+          ],
+          "source_anchor": "progress",
+          "source_frame": 9,
+          "ocr_text": "\"rounds\": 2",
+          "words": 2,
+          "scale_width": 740,
+          "dynamic": true,
+          "scale": 1.572972972972973,
+          "top": 135,
+          "height": 46,
+          "render_cell_px": 24.6242627027027
+        },
+        {
+          "box": [
+            420,
+            403,
+            280,
+            35
+          ],
+          "source_anchor": "progress",
+          "source_frame": 9,
+          "ocr_text": "Attack 1 of 2",
+          "words": 4,
+          "scale_width": 740,
+          "dynamic": true,
+          "scale": 1.572972972972973,
+          "top": 191,
+          "height": 55,
+          "render_cell_px": 24.6242627027027
+        }
+      ],
+      "primary_panel": 0,
+      "render_cell_px": 24.6242627027027,
+      "kind": "spotlight",
+      "card_width": 1188,
+      "card_height": 258,
+      "card_box": [
+        66,
+        41,
+        1188,
+        258
+      ]
+    },
+    {
+      "moment": "result",
+      "start": 5.5,
+      "end": 11.7,
+      "stable_start": 5.9,
+      "stable_end": 11.299999999999999,
+      "stable_seconds": 5.4,
+      "hold_end": false,
+      "ease_seconds": 0.4,
+      "exit_ease_seconds": 0.4,
+      "opaque": true,
+      "word_count": 16,
+      "word_limit": 35,
+      "reading_rate": 3,
+      "line_count": 3,
+      "panel_layout": [
+        {
+          "box": [
+            30,
+            192,
+            740,
+            94
+          ],
+          "source_anchor": "result",
+          "source_frame": 83,
+          "ocr_text": "Finding: Failover may replay accepted work\nFinding: Side effects need idempotency\nSaved report copied to job-queue-review.md",
+          "words": 16,
+          "scale_width": 740,
+          "dynamic": true,
+          "scale": 1.572972972972973,
+          "top": 12,
+          "height": 148,
+          "render_cell_px": 24.6242627027027
+        }
+      ],
+      "primary_panel": 0,
+      "render_cell_px": 24.6242627027027,
+      "kind": "spotlight",
+      "card_width": 1188,
+      "card_height": 172,
+      "card_box": [
+        66,
+        84,
+        1188,
+        172
+      ]
+    },
+    {
+      "moment": "report",
+      "start": 11.7,
+      "end": 17.1,
+      "stable_start": 12.1,
+      "stable_end": 17.1,
+      "stable_seconds": 5.0,
+      "hold_end": true,
+      "ease_seconds": 0.4,
+      "exit_ease_seconds": 0,
+      "opaque": true,
+      "word_count": 15,
+      "word_limit": 35,
+      "reading_rate": 3,
+      "line_count": 4,
+      "panel_layout": [
+        {
+          "box": [
+            30,
+            101,
+            740,
+            94
+          ],
+          "source_anchor": "report",
+          "source_frame": 173,
+          "ocr_text": "Reasons this will fail\nAgreement: claude, gemini, openai\nTwo reasons survived both rounds.",
+          "words": 13,
+          "scale_width": 740,
+          "dynamic": true,
+          "scale": 1.572972972972973,
+          "top": 12,
+          "height": 148,
+          "render_cell_px": 24.6242627027027
+        },
+        {
+          "box": [
+            30,
+            222,
+            740,
+            32
+          ],
+          "source_anchor": "report",
+          "source_frame": 173,
+          "ocr_text": "Saved: job-queue-review.md",
+          "words": 2,
+          "scale_width": 740,
+          "dynamic": true,
+          "scale": 1.572972972972973,
+          "top": 170,
+          "height": 50,
+          "render_cell_px": 24.6242627027027
+        }
+      ],
+      "primary_panel": 0,
+      "render_cell_px": 24.6242627027027,
+      "kind": "spotlight",
+      "card_width": 1188,
+      "card_height": 232,
+      "card_box": [
+        66,
+        54,
+        1188,
+        232
+      ]
+    }
+  ],
+  "badges": [
+    {
+      "start": 0.0,
+      "end": 5.5,
+      "text": "Demo client"
+    }
+  ],
+  "shots": [
+    {
+      "moment": "progress",
+      "source_anchor": "progress",
+      "raw_start": 9,
+      "raw_end": 64,
+      "output_start": 0,
+      "output_end": 55,
+      "kind": "spotlight",
+      "words": 14,
+      "stable_seconds": 4.7
+    },
+    {
+      "moment": "result",
+      "source_anchor": "result",
+      "raw_start": 83,
+      "raw_end": 145,
+      "output_start": 55,
+      "output_end": 117,
+      "kind": "spotlight",
+      "words": 16,
+      "stable_seconds": 5.4
+    },
+    {
+      "moment": "report",
+      "source_anchor": "report",
+      "raw_start": 173,
+      "raw_end": 227,
+      "output_start": 117,
+      "output_end": 171,
+      "kind": "spotlight",
+      "words": 15,
+      "stable_seconds": 5.0
+    }
+  ],
+  "payoff": {
+    "name": "result",
+    "description": "result",
+    "begins": 5.9
+  },
+  "round_5_duration": 16.6,
+  "round_6_duration": 16.1,
+  "duration_limit": 17.6,
+  "source_capture_sha256": "75d0b655fbf6d64c1f561758338662ae01fb8c5c5c88b1687d1099c3bd3be567",
+  "camera": "Opaque whole-raster cards over 30% live context. Excerpts retain real-time 10 fps; comparisons cite separate source anchors. All internal omitted intervals labelled CUT. No freeze frames or speed changes. Short cards follow the word budget without empty padding."
+}
