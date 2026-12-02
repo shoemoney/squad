@@ -414,3 +414,7 @@ passes. Setup, setup-doctor, Homebrew updater and ShellCheck each exit0.
 This checkpoint retains the failed aggregate receipt separately from the passing
 repairs. A new aggregate workspace exit0 is not claimed. Independent checkpoint
 CI will run the repaired head; the final all-lane gate and CI remain required.
+
+## Modes C integration
+
+Source b9b17b5b merged75d50f28 cleanly. Its worker gate at9b0b2ad6 passed3121 tests, zero failures and16 existing ignores across406 targets. Parent checks pass283 cases:74 core workflows/exports,182 TUI contracts/views,24 saved-artifact goldens and3 Python utilities. Formatting and help audit pass. Parent already repairs the shared Read-first trail, Enter-Wait, Tune syntax and cancellation wording handoffs; larger reader/evidence, typed Probe export, Crosscheck selection and human-choice controller gaps remain. Worker execution receipts and gate are accurately separated from shared UI acceptance.
