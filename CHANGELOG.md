@@ -8,6 +8,9 @@ All notable changes to Squad will be documented in this file, following
 
 ### Added and changed
 
+- Keep guided and result-menu selections across F1, and open setup help without changing the key, highlighted model or checked roster. Show the current refusal choices and preselected action in help.
+- Explain finding dispositions, verification, member presence, reply completion and failed review states from exhaustive protocol inventories. Retain dynamic terminal causes with repair and exit instructions.
+
 - Open guided help on the current step; add phase-specific guidance for all nineteen modes and repairs for every protocol refusal. Explain mode choices and historical costs without inventing unmeasured totals.
 - Put the context answer first in the help index, search repairs and cost notes, restore prior reader position with Backspace, and show related topics. Correct cancellation defaults and offline doctor guidance.
 - Exercise help starters through the offline provider fixture, check phase/refusal inventories and prices, audit end-menu defaults and exits, and record ten 80×24 help frames plus widget-owner follow-ups.

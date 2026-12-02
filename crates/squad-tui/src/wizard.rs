@@ -185,7 +185,7 @@ pub fn render_key_at(
             ("o", "Open key page"),
             ("Enter", "Check key"),
             ("Esc", "Quit"),
-            ("?", "Help"),
+            ("F1/?", "Help"),
         ],
     );
     let link = match theme.palette.role(Role::Link) {
@@ -268,7 +268,7 @@ pub fn render_scan_consent(theme: &Theme, area: Rect, buffer: &mut Buffer, estim
             ("a", "Include paid models"),
             ("Esc", "Back to key"),
             ("q", "Quit"),
-            ("?", "Help"),
+            ("F1/?", "Help"),
         ],
     );
     Paragraph::new(vec![
@@ -315,6 +315,46 @@ pub struct Picker {
     top: Cell<usize>,
 }
 impl Picker {
+    pub fn help(&self) -> crate::widgets::help::HelpState {
+        let mut help = crate::widgets::help::HelpState::new(crate::help::HelpContext::ModelPicker);
+        let mut lines = vec![format!(
+            "Choose models: {} ready; {} selected.",
+            self.ready_count(),
+            self.count()
+        )];
+        if self.low_ready() {
+            let default = [
+                "use the ready models",
+                "include shaky models",
+                "return to the key",
+            ][self.low_ready_default()];
+            lines.push(format!("Too few ready models. Enter will {default} (preselected). u uses ready models when any exist; s includes shaky models; a returns to the key; e opens the expert picker. Esc or q exits."));
+        } else if self.nothing_works() {
+            lines.push(
+                "No model is usable. r rescans; Esc returns to the key; q exits. Nothing is saved."
+                    .into(),
+            );
+        } else if let Some(result) = self.results.get(self.selected) {
+            lines.push(format!(
+                "Highlighted member {}: {}",
+                result.nick,
+                result.explanation()
+            ));
+        }
+        if self.nothing_works() || self.low_ready() {
+            lines.extend(
+                self.results
+                    .iter()
+                    .map(|result| format!("{}: {}", result.nick, result.explanation())),
+            );
+        }
+        if !self.message.is_empty() {
+            lines.push(crate::markdown::sanitize(&self.message));
+        }
+        help.notice = Some(lines.join("\n"));
+        help
+    }
+
     pub fn new(mut candidates: Vec<PickerCandidate>, report: PingReport, free_only: bool) -> Self {
         candidates.retain(|c| !c.hidden);
         candidates.sort_by_key(|c| c.order);
@@ -670,7 +710,7 @@ impl Picker {
             ("r", "Retry scan"),
             ("Esc", "Back"),
             ("q", "Quit"),
-            ("?", "Help"),
+            ("F1/?", "Help"),
         ]);
         let body = frame(
             theme,
@@ -1118,7 +1158,7 @@ impl Picker {
                 ("r", "Retry scan"),
                 ("Esc", "Back to change key"),
                 ("q", "Quit"),
-                ("?", "Help"),
+                ("F1/?", "Help"),
             ],
         );
         let checked: Vec<&PingResult> = self

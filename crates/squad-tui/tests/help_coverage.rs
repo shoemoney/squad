@@ -1430,6 +1430,9 @@ fn help_coverage_guided_screens_leave_for_normal_help() {
             })
             .unwrap();
         assert!(text(&terminal).contains(help::topic(specific).title));
+        press(&mut app, KeyCode::Esc);
+        assert!(app.help.is_none());
+        assert_eq!(app.guided.screen.as_ref(), Some(&screen));
         assert!(app.pending.is_none());
     }
 }
@@ -1927,4 +1930,120 @@ fn checked_in_audit_covers_the_runtime_help_inventory() {
             "missing terminal repair: {state}"
         );
     }
+}
+
+#[test]
+fn detail_states_have_specific_explanations_in_their_help_contexts() {
+    let mut seen = std::collections::BTreeSet::new();
+    for state in help::details::all() {
+        assert!(
+            seen.insert(&state.id),
+            "duplicate detail state: {}",
+            state.id
+        );
+        assert!(!state.contexts.is_empty());
+        assert!(state.answer.len() > 40, "{}", state.id);
+        assert!(!state.title.contains('_'));
+        for &context in state.contexts {
+            assert!(
+                help::reference(context, &Default::default()).contains(state.answer),
+                "{}: {context:?}",
+                state.id
+            );
+            let mut search = HelpState::new(context);
+            search.filter = state.answer.into();
+            assert!(
+                search.topics().contains(&context),
+                "unsearchable detail: {}",
+                state.id
+            );
+        }
+    }
+}
+
+#[test]
+fn focused_member_f1_opens_on_the_actual_presence_answer() {
+    use squad_protocol::*;
+    for status in [
+        PresenceStatus::Idle,
+        PresenceStatus::Thinking,
+        PresenceStatus::Streaming,
+        PresenceStatus::Error,
+        PresenceStatus::Offline,
+    ] {
+        let mut a = app();
+        a.participant_details = true;
+        a.session.snapshot.participants.push(Presence {
+            nick: "alpha".parse().unwrap(),
+            status: status.clone(),
+            work_id: None,
+            queue_depth: 0,
+            error_code: None,
+            observed_at: "2026-11-29T00:00:00Z".parse().unwrap(),
+        });
+        press(&mut a, KeyCode::F(1));
+        let h = a.help.as_ref().unwrap();
+        let wire = serde_json::to_value(status).unwrap();
+        let expected = help::details::all()
+            .iter()
+            .find(|row| {
+                row.id.starts_with("detail/PresenceStatus/") && row.wire == wire.as_str().unwrap()
+            })
+            .unwrap();
+        assert!(h.notice.as_deref().unwrap().starts_with(&expected.title));
+        assert!(h.notice.as_deref().unwrap().contains(expected.answer));
+        press(&mut a, KeyCode::Esc);
+        assert!(a.participant_details);
+    }
+}
+
+#[test]
+fn dynamic_terminal_cause_is_preserved_with_a_repair_and_exit() {
+    let answer = help::recovery::terminal_explanation("The author could not finish the rewrite.");
+    assert!(answer.contains("The author could not finish the rewrite."));
+    assert!(answer.contains("/save") && answer.contains("Ctrl+C"));
+    let answer = help::recovery::terminal_explanation("new_terminal_cause");
+    assert!(answer.contains("new terminal cause") && !answer.contains("new_terminal_cause"));
+}
+
+#[test]
+fn detail_routing_uses_status_fields_not_words_in_user_text() {
+    assert!(!help::details::contains(
+        &serde_json::json!({"body":"failed", "nick":"error"}),
+        "failed"
+    ));
+    assert!(help::details::contains(
+        &serde_json::json!({"data":{"claims":[{"status":"failed"}]}}),
+        "failed"
+    ));
+}
+
+#[test]
+fn refusal_help_names_the_actual_preselected_option_without_consuming_it() {
+    use squad_protocol::*;
+    let mut a = app();
+    let error = squad_core::router::error(
+        ErrorCode::INVALID_COMMAND,
+        "The command is not supported here.",
+    );
+    a.session.error_payload = Some(error.clone());
+    a.session.last_error = Some(error.text.to_string());
+    press(&mut a, KeyCode::F(1));
+    let notice = a.help.as_ref().unwrap().notice.as_ref().unwrap();
+    let selected = error
+        .recovery
+        .as_ref()
+        .unwrap()
+        .options
+        .iter()
+        .find(|option| option.selected)
+        .unwrap();
+    assert!(notice.contains(&format!("> Enter / {}: {}", selected.key, selected.label)));
+    assert!(notice.contains("Esc cancels and keeps the draft"));
+    press(&mut a, KeyCode::Esc);
+    assert!(a.help.is_none() && a.pending.is_none());
+    assert_eq!(
+        a.session.error_payload.as_ref().unwrap().recovery,
+        error.recovery
+    );
 }

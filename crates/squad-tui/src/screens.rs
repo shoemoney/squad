@@ -46,13 +46,13 @@ pub fn room_locked(area: Rect, buffer: &mut Buffer, pid: u32) {
 }
 
 /// One centred sentence: the size the room needs, the size this terminal has, and the way out.
-/// Only a one-row viewport cannot hold it, so that row keeps the spend instead. Spend is
+/// A one-row viewport keeps resize and exit first, then accounting if it fits. Spend is
 /// already formatted from authoritative state by the budget widget.
 pub fn terminal_too_small(area: Rect, buffer: &mut Buffer, spend: &str) {
     Clear.render(area, buffer);
     let clean = |text: &str| -> String { text.chars().filter(|c| !c.is_control()).collect() };
     if area.height <= 1 {
-        Paragraph::new(clean(spend)).render(area, buffer);
+        Paragraph::new(format!("Resize · Ctrl+C exit · {}", clean(spend))).render(area, buffer);
         return;
     }
     let sentence = Paragraph::new(Line::styled(

@@ -10,6 +10,7 @@ mod content {
 }
 pub mod bindings;
 pub mod costs;
+pub mod details;
 pub mod recovery;
 pub mod states;
 #[derive(Debug)]
@@ -513,7 +514,11 @@ pub fn reference(
             })
             .collect::<Vec<_>>()
             .join("\n"),
-        _ => costs::reference(ctx),
+        _ => [costs::reference(ctx), details::reference(ctx)]
+            .into_iter()
+            .filter(|s| !s.is_empty())
+            .collect::<Vec<_>>()
+            .join("\n"),
     }
 }
 pub fn command_hint(name: &str) -> String {
@@ -647,8 +652,8 @@ pub fn task_context(app: &crate::app::App) -> Option<(HelpContext, String)> {
     let phase_answer = phase_help.as_ref().map_or(explanation, |p| p.answer);
     let terminal_repair = value["state"]["terminalReason"]
         .as_str()
-        .and_then(recovery::terminal_repair)
-        .map(|repair| format!("\n{repair}"))
+        .filter(|reason| !reason.trim().is_empty())
+        .map(|reason| format!("\n{}", recovery::terminal_explanation(reason)))
         .unwrap_or_default();
     let notice = if let squad_protocol::ContestState::Selection(selection) = state
         && selection.state == squad_protocol::ContestSelectionStatus::AwaitingPick

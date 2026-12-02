@@ -181,6 +181,11 @@ impl App {
                 .is_some_and(|(day, count)| *day == spend.day && spend.unknown_calls <= *count)
     }
     pub fn help_context(&self) -> crate::help::HelpContext {
+        if self.viewport_size.width < crate::layout::MIN_WIDTH
+            || self.viewport_size.height < crate::layout::MIN_HEIGHT
+        {
+            return crate::help::HelpContext::TooSmall;
+        }
         if self
             .transient
             .as_ref()

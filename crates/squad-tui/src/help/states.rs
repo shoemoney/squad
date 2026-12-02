@@ -355,7 +355,7 @@ fn build_mode_phases() -> Vec<ModePhase> {
     phases
 }
 
-fn words(name: &str) -> String {
+pub(crate) fn words(name: &str) -> String {
     let mut label = String::new();
     for (i, c) in name.chars().enumerate() {
         if i > 0 && c.is_uppercase() {

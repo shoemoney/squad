@@ -25,10 +25,14 @@ fn screen_snapshots() {
 }
 
 #[test]
-fn offset_render_preserves_surroundings_and_one_row_spend() {
+fn offset_render_preserves_surroundings_and_one_row_exit() {
     let mut buffer = Buffer::filled(Rect::new(0, 0, 80, 24), ratatui::buffer::Cell::new("x"));
     screens::terminal_too_small(Rect::new(4, 3, 30, 1), &mut buffer, "$3.42 / $20.00");
-    assert_eq!(buffer[(4, 3)].symbol(), "$");
+    let row: String = (4..34).map(|x| buffer[(x, 3)].symbol()).collect();
+    assert!(
+        row.contains("Resize") && row.contains("Ctrl+C exit"),
+        "{row}"
+    );
     assert_eq!(buffer[(3, 3)].symbol(), "x");
     assert_eq!(buffer[(4, 4)].symbol(), "x");
 }

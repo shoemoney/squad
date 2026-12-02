@@ -66,7 +66,10 @@ impl BackendError {
         Self {
             code: error.code,
             message: error.text.to_string(),
-            recovery: error.recovery.clone(),
+            recovery: error
+                .recovery
+                .clone()
+                .or_else(|| squad_core::router::error(error.code, error.text.to_string()).recovery),
         }
     }
 }

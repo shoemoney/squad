@@ -33,6 +33,10 @@ fn result(value: Result<Value, BackendError>) -> CallToolResult {
     match value {
         Ok(value) => CallToolResult::structured(value),
         Err(error) => {
+            let recovery = error
+                .recovery
+                .clone()
+                .or_else(|| squad_core::router::error(error.code, error.message.clone()).recovery);
             if error.message.starts_with(backend::ALIAS_PIN_REQUIRED) {
                 return CallToolResult::structured_error(
                     json!({"code":error.code,"message":error.message,"fix":"Run squad catalog, pin explicit model IDs and restart the server.","options":backend::modes::alias_options()}),
@@ -41,7 +45,7 @@ fn result(value: Result<Value, BackendError>) -> CallToolResult {
             if let Ok(report) = serde_json::from_str::<squad_core::ping::PingReport>(&error.message)
             {
                 return CallToolResult::structured_error(
-                    json!({"code":error.code,"message":"Model ping check failed. Run squad doctor or squad setup in a terminal.","models":report.models,"freeModelsNotice":report.notice,"recovery":error.recovery}),
+                    json!({"code":error.code,"message":"Model ping check failed. Run squad doctor or squad setup in a terminal.","models":report.models,"freeModelsNotice":report.notice,"recovery":recovery}),
                 );
             }
             let message = squad_tui::markdown::sanitize(&crate::explain::human(
@@ -55,7 +59,7 @@ fn result(value: Result<Value, BackendError>) -> CallToolResult {
                 .map(str::to_owned)
                 .unwrap_or_else(|| crate::explain::fix(error.code));
             CallToolResult::structured_error(json!({
-                "code": error.code, "message": squad_tui::markdown::sanitize(&crate::explain::scrub(&error.message)), "fix": fix, "recovery": error.recovery,
+                "code": error.code, "message": squad_tui::markdown::sanitize(&crate::explain::scrub(&error.message)), "fix": fix, "recovery": recovery,
             }))
         }
     }

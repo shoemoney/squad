@@ -115,6 +115,32 @@ impl HelpState {
                 None => fix,
             });
         }
+        if context == HelpContext::Error
+            && let Some(decision) = crate::recovery::decision(app)
+        {
+            let mut choices = vec!["Choose a repair: Up/Down changes the highlighted option; Enter chooses it. Esc cancels and keeps the draft.".to_owned()];
+            choices.extend(decision.options.iter().map(|option| {
+                format!(
+                    "{} {}{}: {}",
+                    if option.selected { ">" } else { " " },
+                    if option.selected { "Enter / " } else { "" },
+                    option.key,
+                    option.label
+                )
+            }));
+            let choices = choices.join("\n");
+            help.notice = Some(match help.notice.take() {
+                Some(cause) => format!("{cause}\n{choices}"),
+                None => choices,
+            });
+        }
+        let details = help::details::current(app, context);
+        if !details.is_empty() {
+            help.notice = Some(match help.notice.take() {
+                Some(notice) => format!("{details}\n{notice}"),
+                None => details,
+            });
+        }
         let limits = app.session.provider_limit_details();
         if !limits.is_empty() {
             help.notice = Some(match help.notice.take() {

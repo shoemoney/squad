@@ -330,6 +330,7 @@ async fn run_inner(
     let mut scan_session: Option<crate::sessions::Session> = None;
     let mut force_scan = false;
     'setup: loop {
+        let mut key_help: Option<squad_tui::widgets::help::HelpState> = None;
         while !validated {
             let theme = setup_theme(guard.capabilities().background);
             terminal
@@ -342,13 +343,51 @@ async fn run_inner(
                         &status,
                         tone,
                         &squad_tui::startup::tidy_path(&path),
-                    )
+                    );
+                    if let Some(help) = &key_help {
+                        squad_tui::widgets::help::render_themed(
+                            help,
+                            f.area(),
+                            f.buffer_mut(),
+                            &theme,
+                        );
+                    }
                 })
                 .map_err(|_| "Cannot draw setup.")?;
             guard.detect_background();
             let input = next_event(&mut guard, &mut pending)
                 .await
                 .map_err(|_| "Cannot read setup input.")?;
+            if let Event::Paste(text) = &input
+                && let Some(help) = &mut key_help
+            {
+                help.paste(text);
+                continue;
+            }
+            if let Event::Key(event) = &input {
+                if event.kind == KeyEventKind::Release {
+                    continue;
+                }
+                if let Some(help) = &mut key_help {
+                    if interrupted(&input) {
+                        return Ok(None);
+                    }
+                    if help.key(event) {
+                        key_help = None;
+                    }
+                    continue;
+                }
+                if matches!(event.code, KeyCode::F(1) | KeyCode::Char('?')) {
+                    let mut help = squad_tui::widgets::help::HelpState::new(
+                        squad_tui::help::HelpContext::WizardKey,
+                    );
+                    if tone == Tone::Problem {
+                        help.notice = Some(crate::explain::scrub(&status));
+                    }
+                    key_help = Some(help);
+                    continue;
+                }
+            }
             if stopped(&input) {
                 return Ok(None);
             }
@@ -642,6 +681,7 @@ async fn run_inner(
             }
         }
 
+        let mut picker_help: Option<squad_tui::widgets::help::HelpState> = None;
         loop {
             let theme = setup_theme(guard.capabilities().background);
             let judge_notice = debate_judge(&picker).and_then(|(_, notice)| notice);
@@ -652,7 +692,15 @@ async fn run_inner(
                         f.area(),
                         f.buffer_mut(),
                         judge_notice.as_deref(),
-                    )
+                    );
+                    if let Some(help) = &picker_help {
+                        squad_tui::widgets::help::render_themed(
+                            help,
+                            f.area(),
+                            f.buffer_mut(),
+                            &theme,
+                        );
+                    }
                 })
                 .map_err(|_| "Cannot draw model picker.")?;
             let input = next_event(&mut guard, &mut pending)
@@ -660,6 +708,27 @@ async fn run_inner(
                 .map_err(|_| "Cannot read picker input.")?;
             if interrupted(&input) {
                 return Ok(None);
+            }
+            if let Event::Paste(text) = &input
+                && let Some(help) = &mut picker_help
+            {
+                help.paste(text);
+                continue;
+            }
+            if let Event::Key(event) = &input {
+                if event.kind == KeyEventKind::Release {
+                    continue;
+                }
+                if let Some(help) = &mut picker_help {
+                    if help.key(event) {
+                        picker_help = None;
+                    }
+                    continue;
+                }
+                if matches!(event.code, KeyCode::F(1) | KeyCode::Char('?')) {
+                    picker_help = Some(picker.help());
+                    continue;
+                }
             }
             if stopped(&input) {
                 if picker.low_ready() {
