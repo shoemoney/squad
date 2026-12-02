@@ -7,8 +7,9 @@ The candidate joins the guided, status, engine and review work on `integration/v
 | Branch | Merge | Conflicts and resolution | Focused check |
 |---|---|---|---|
 | `integration/v0.8.0-merged` | `f6bf3892` | None | TUI result tests passed; all TUI targets compiled |
-| `fix/v0.8.0-round6` | `d2931c12` | CHANGELOG retains both entries; now_what keeps cause-specific recovery and limits room-card controls; session uses the newer scoped execution implementation, which retains terminal-clock suppression | now_what 32, round6_status 4, terminal_states 28 passed |
+| `fix/v0.8.0-round6` | `d2931c12` | CHANGELOG retains both entries; now_what keeps cause-specific recovery and limits room-card controls; session combines the newer scoped execution implementation with the presence-only fallback and terminal-clock suppression | now_what 32, round6_status 4, terminal_states 28 passed |
 | `fix/v0.8.0-attack-engine` | `e4e45aad` | None | Four offline attack-chain tests passed |
+| `fix/v0.8.0-attack-engine` refresh (`f18806a8`) | `b99d6bdd` | Fixture inventory named the same five scenarios in a different order; keep every name and exact count 35. Owning mode recovery runs before the watchdog, preserving admitted retries | 11 attack workflows, 1 all-work-kind watchdog, 13 recovery and 4 attack-chain tests passed |
 | `tools/review-kit` | `8cf8f934` | None | Shellcheck passed; docs/scripts only |
 | `docs/reference-tuis` | `3c79dc2c` | None | Docs only; unchanged compiled tree |
 
@@ -26,8 +27,12 @@ Each passing merge was pushed. Round-six and attack-engine tests had two old `Wo
 
 The draft was checked against guided start and MCP mode code: three start choices, five direct review tools alongside the legacy tools, and default three rounds only for Nancy and Grill. Leave is labelled Back to the room in current code, so the draft's proposed friendly leave quotation was corrected. Release-facing README and changelog contain no em dashes.
 
+The setup check exposed a stale final command when `CARGO_TARGET_DIR` was overridden. Setup now prints the actual absolute binary path with shell quoting. The real-doctor script parses and launches the displayed command with `--version`; both setup checks and shellcheck passed again after Nextest, including launching the displayed path. This shell-only correction does not change the Rust source tested at `b99d6bdd`.
+
 ## Validation
 
-The first full gate found the fixture inventory test still expecting 30 scenarios after the attack branch added five. Its exact count is updated to 35, and all five new names are asserted explicitly. The guided menu golden files also required the requested blank numeric column above nine; their only changes replace `-.` with aligned spaces. The initial failed log is retained; it is not passing evidence.
+The first full gate recorded 2,808 passed, 2 failed and 15 ignored (exit 101). It found the fixture inventory test still expecting 30 scenarios after the attack branch added five. Its exact count is updated to 35, and all five new names are asserted explicitly. The guided menu golden files also required the requested blank numeric column above nine; their only changes replace `-.` with aligned spaces. The initial failed log is retained; it is not passing evidence.
 
-Pending final gate and scenario captures. The commands and persisted exits are under `validation/`.
+The exact full gate passed on Rust source `b99d6bdd` with exit 0: formatting, all-target workspace Clippy with warnings denied, and Cargo test summaries of **2,811 passed, 0 failed, 15 ignored** (385 summaries). The three setup scripts and shellcheck also exited 0 before serial CI Nextest began. The exact serial CI Nextest command also exited 0: **2,809 passed, 0 failed, 15 skipped**, in **1,702.471 seconds**. Scenario captures remain in progress. Commands, full logs and persisted exits are under `validation/`.
+
+Cargo's summary total includes two extra supervised child successes: one each in `wal_connection_lifecycle` and `event_loop_shell`. The raw 2,811 passes therefore represent **2,809 distinct tests**; documentation tests add no passes. CI Nextest reports distinct test cases separately.
