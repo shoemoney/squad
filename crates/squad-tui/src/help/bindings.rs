@@ -719,14 +719,17 @@ pub fn close_hint(toggle: &str) -> String {
 }
 
 /// Guided menus use the same key labels as their dispatcher.
-pub fn guided_prompt_hint() -> String {
+pub fn guided_prompt_hint(text_entry: bool) -> String {
+    let help = if text_entry {
+        key(Action::Help).to_owned()
+    } else {
+        format!("{}/{}", key(Action::Help), parse("?").unwrap().key)
+    };
     format!(
-        "{} / {}: normal prompt · {} commands · {}/{} help · {}: expert/guided",
+        "{} / {}: normal prompt · {} commands · {help} help · {}: expert/guided",
         parse("$").unwrap().key,
         parse("@").unwrap().key,
         key(Action::Palette),
-        key(Action::Help),
-        parse("?").unwrap().key,
         key(Action::Guidance)
     )
 }

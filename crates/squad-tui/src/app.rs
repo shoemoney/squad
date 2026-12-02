@@ -693,7 +693,7 @@ impl App {
                         )
                     });
                     menu.unavailable.remove(&0);
-                    menu.hint = "Enter: continue to admission · q/Esc: back to the result · Ctrl+C: cancel work Squad".into();
+                    menu.hint = "Enter: continue to admission · q/Esc: back to the result · Ctrl+C: cancel / quit".into();
                 }
             }
             RequestResult::Internal(InternalResult::Text { text }) => {
@@ -981,7 +981,7 @@ impl App {
             .map(|id| format!("\n\nSession: {id}"))
             .unwrap_or_default();
         self.transient = Some(format!(
-            "Saved material\n{}\n\n{}{session}\n\nEsc: return to room · Ctrl+C: cancel work",
+            "Saved material\n{}\n\n{}{session}\n\nEsc: return to room · Ctrl+C: cancel / quit",
             display.message,
             display.rows.join("\n")
         ));
@@ -2121,7 +2121,7 @@ impl App {
                                 .map(|id| format!("Session: {id}\n"))
                                 .unwrap_or_default();
                             self.transient = Some(format!(
-                                "Status details\n{identity}{}\n{}\nEsc: close · Ctrl+C: cancel work",
+                                "Status details\n{identity}{}\n{}\nEsc: close · Ctrl+C: cancel / quit",
                                 self.status_notices.join("\n\n"),
                                 self.session.contest_call_details()
                             ));
@@ -2131,7 +2131,7 @@ impl App {
                         if !crate::widgets::contest_status::any_details(&self.session) {
                             if let Some(id) = &self.session_id {
                                 self.transient = Some(format!(
-                                    "{}\nSession: {id}\nEsc: return to room · Ctrl+C: cancel work",
+                                    "{}\nSession: {id}\nEsc: return to room · Ctrl+C: cancel / quit",
                                     self.room_title()
                                 ));
                                 self.dirty = true;

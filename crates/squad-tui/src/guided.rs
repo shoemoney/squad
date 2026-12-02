@@ -640,7 +640,7 @@ pub fn render(app: &App, area: Rect, buf: &mut Buffer) {
         }
         _ => unreachable!("decision menus rendered above"),
     }
-    lines.push(bindings::guided_prompt_hint());
+    lines.push(bindings::guided_prompt_hint(true));
     let rect = Rect::new(area.x, area.y, area.width, area.height);
     Clear.render(rect, buf);
     Paragraph::new(lines.join("\n"))
@@ -774,6 +774,6 @@ fn decision_menu(screen: &Screen) -> Option<crate::widgets::menu::Menu<usize>> {
             .collect(),
         exit,
     );
-    menu.hint = format!("{hint}\n{}", bindings::guided_prompt_hint());
+    menu.hint = format!("{hint}\n{}", bindings::guided_prompt_hint(false));
     Some(menu)
 }

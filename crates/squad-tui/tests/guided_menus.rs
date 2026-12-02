@@ -503,6 +503,14 @@ fn keyboard_contract_at_every_guided_journey_step() {
             };
             a.guided.selected = selected;
             assert_eq!(a.composer_active(), editing, "{screen:?}");
+            if code == KeyCode::Char('?') {
+                let visible = frame(&mut a, 80, 24);
+                assert_eq!(
+                    visible.contains("F1/? help"),
+                    !editing,
+                    "{screen:?}: {visible}"
+                );
+            }
             let modifiers = if code == KeyCode::Char('c') {
                 KeyModifiers::CONTROL
             } else {
