@@ -3,6 +3,9 @@
 import json,sys
 from pathlib import Path
 root=Path(sys.argv[1]); rows=[];samples=[];caption_collisions=[];clip=sys.argv[3] if len(sys.argv)==4 and sys.argv[2]=='--clip' else None
+if any(json.loads(p.read_text()).get('schema')==7 for p in root.glob('*/timeline.json')):
+ import subprocess
+ raise SystemExit(subprocess.call([sys.executable,str(Path(__file__).with_name('hold-check-seven.py')),*sys.argv[1:]]))
 if any(json.loads(p.read_text()).get('schema')==6 for p in root.glob('*/timeline.json')):
  import subprocess
  raise SystemExit(subprocess.call([sys.executable,str(Path(__file__).with_name('hold-check-six.py')),*sys.argv[1:]]))

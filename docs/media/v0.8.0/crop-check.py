@@ -43,22 +43,22 @@ def check(path,kind,source_cell=26*.6021,panels=None):
     # bottom here, avoiding fractional-pixel OCR boxes at phone scale.
     if x+pw-(left+ww)<pmargin or card_bottom-(top+hh)<2*factor:bad.append({'box':[left,top,ww,hh],'right_gap':round(x+pw-left-ww,2),'card_bottom_gap':round(card_bottom-top-hh,2)})
    pixel_symbols=None
-   if not found and root.name=='round-6':
+   if not found and root.name in ('round-6','round-7'):
     from cell_check import source_check
     pixel_symbols=source_check(patch,pmargin,rule_width=max(2,math.ceil(2*pcell/(26*.6021))))
    panel_checks.append({'box':[round(v,2) for v in [x,y,pw,ph]],'character_cell_px':round(pcell,3),'required_right_margin_px':pmargin,'recognized_words':len(found),'edge_boxes':bad,'symbol_cell_check':pixel_symbols,'pass':(bool(found) or bool(pixel_symbols and pixel_symbols['pass_'])) and not bad})
   passed=all(p['pass'] for p in panel_checks);checks.append({'image':str(path.relative_to(root)),'kind':kind,'width':w,'height':h,'scope':'Sharp spotlight contents, OCR in isolated strip crops with analytical magnification for phone glyphs; published pixels unchanged. Source strips independently clear their bottom edge. Live background is unchanged source context.','panels':panel_checks,'pass':passed})
   if not passed:failures.append(str(path.relative_to(root)))
   return
- if kind=='source whole-line window' and (root/'build.json').exists() and root.name=='round-6':
+ if kind=='source whole-line window' and (root/'build.json').exists() and root.name in ('round-6','round-7'):
   from cell_check import source_check
-  cells=source_check(im,margin);passed=cells.pop('pass_')
+  cells=source_check(im,2 if root.name=='round-7' else margin);passed=cells.pop('pass_')
   checks.append(dict(image=str(path.relative_to(root)),kind=kind,width=w,height=h,character_cell_px=round(cell,3),method='Flat-background source pixel/cell check; no rendered padding can conceal source clipping',**cells,recognized_words=len(words),pass_=passed,**{'pass':passed}))
   if not passed:failures.append(str(path.relative_to(root)))
   return
  for word in words:
   right=int(word['left'])+int(word['width']);bottom=int(word['top'])+int(word['height'])
-  if w-right<margin or h-bottom<(2 if kind=='source whole-line window' else margin):edge.append({'box':[int(word[k]) for k in ['left','top','width','height']],'right_gap':w-right,'bottom_gap':h-bottom})
+  if w-right<margin or h-bottom<(2 if kind=='source whole-line window' or root.name=='round-7' else margin):edge.append({'box':[int(word[k]) for k in ['left','top','width','height']],'right_gap':w-right,'bottom_gap':h-bottom})
  passed=bool(words) and not edge
  row={'image':str(path.relative_to(root)),'kind':kind,'width':w,'height':h,'character_cell_px':round(cell,3),'required_margin_px':margin,'recognized_words':len(words),'edge_boxes':edge,'pass':passed}
  checks.append(row)

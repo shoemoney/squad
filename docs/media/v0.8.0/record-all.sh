@@ -8,6 +8,9 @@ fi
 recording_binary=$(realpath -- "$1")
 recording_round=$2
 cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
+if [[ "$recording_round" == 7 ]]; then
+    exec /usr/bin/python3 docs/media/v0.8.0/record-round-seven.py "$recording_binary" "$recording_round"
+fi
 if [[ "$recording_round" == 6 ]]; then
     exec /usr/bin/python3 docs/media/v0.8.0/record-round-six.py "$recording_binary" "$recording_round"
 fi

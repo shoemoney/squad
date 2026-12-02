@@ -1,0 +1,563 @@
+{
+  "schema": 7,
+  "source_width": 1320,
+  "source_height": 900,
+  "published_body_height": 480,
+  "fps": 10,
+  "raw_frame_count": 652,
+  "output_frame_count": 202,
+  "anchors": {
+    "entry-a": {
+      "raw_frame": 13,
+      "tape_line": 35,
+      "match_error": 0.5578102453102454,
+      "key_moment": true,
+      "output_frame": 8,
+      "source_anchor": "entry-a",
+      "spotlight_box": [
+        66,
+        194,
+        1188,
+        220
+      ],
+      "render_cell_px": 25.308269999999997,
+      "spotlight_panels": [
+        {
+          "box": [
+            78,
+            206,
+            1164,
+            196
+          ],
+          "render_cell_px": 25.308269999999997
+        }
+      ]
+    },
+    "entry-b": {
+      "raw_frame": 124,
+      "tape_line": 40,
+      "match_error": 0.3558802308802309,
+      "key_moment": true,
+      "output_frame": 66,
+      "source_anchor": "entry-b",
+      "spotlight_box": [
+        66,
+        183,
+        1188,
+        241
+      ],
+      "render_cell_px": 25.308269999999997,
+      "spotlight_panels": [
+        {
+          "box": [
+            78,
+            195,
+            1164,
+            155
+          ],
+          "render_cell_px": 25.308269999999997
+        },
+        {
+          "box": [
+            78,
+            360,
+            1164,
+            52
+          ],
+          "render_cell_px": 25.308269999999997
+        }
+      ]
+    },
+    "elimination": {
+      "raw_frame": 280,
+      "tape_line": 50,
+      "match_error": 0.4219877344877345,
+      "key_moment": true,
+      "output_frame": 118,
+      "source_anchor": "elimination",
+      "spotlight_box": [
+        66,
+        199,
+        1188,
+        210
+      ],
+      "render_cell_px": 22.777442999999998,
+      "spotlight_panels": [
+        {
+          "box": [
+            78,
+            211,
+            1164,
+            42
+          ],
+          "render_cell_px": 22.777442999999998
+        },
+        {
+          "box": [
+            78,
+            263,
+            1164,
+            134
+          ],
+          "render_cell_px": 22.777442999999998
+        }
+      ]
+    },
+    "champion-next-step": {
+      "raw_frame": 552,
+      "tape_line": 56,
+      "match_error": 0.2077020202020202,
+      "key_moment": true,
+      "output_frame": 166,
+      "source_anchor": "champion",
+      "spotlight_box": [
+        66,
+        168,
+        1188,
+        272
+      ],
+      "render_cell_px": 24.6242627027027,
+      "spotlight_panels": [
+        {
+          "box": [
+            78,
+            180,
+            1164,
+            58
+          ],
+          "render_cell_px": 24.6242627027027
+        },
+        {
+          "box": [
+            78,
+            248,
+            1164,
+            53
+          ],
+          "render_cell_px": 24.6242627027027
+        },
+        {
+          "box": [
+            78,
+            311,
+            1164,
+            57
+          ],
+          "render_cell_px": 24.6242627027027
+        },
+        {
+          "box": [
+            78,
+            378,
+            1164,
+            50
+          ],
+          "render_cell_px": 24.6242627027027
+        }
+      ]
+    },
+    "vote-wait-start": {
+      "raw_frame": 228,
+      "tape_line": 45,
+      "match_error": 0.27380952380952384,
+      "key_moment": false,
+      "output_frame": 0,
+      "omitted": true
+    },
+    "vote-wait-end": {
+      "raw_frame": 276,
+      "tape_line": 48,
+      "match_error": 0.4444444444444444,
+      "key_moment": false,
+      "output_frame": 0,
+      "omitted": true
+    },
+    "final-wait-start": {
+      "raw_frame": 380,
+      "tape_line": 52,
+      "match_error": 0.32151875901875904,
+      "key_moment": false,
+      "output_frame": 0,
+      "omitted": true
+    },
+    "final-wait-end": {
+      "raw_frame": 550,
+      "tape_line": 54,
+      "match_error": 0.20743145743145744,
+      "key_moment": false,
+      "output_frame": 0,
+      "omitted": true
+    },
+    "champion": {
+      "raw_frame": 552,
+      "tape_line": 56,
+      "match_error": 0.2077020202020202,
+      "key_moment": false,
+      "output_frame": 0,
+      "omitted": true
+    }
+  },
+  "cuts": [
+    {
+      "start_frame": 71,
+      "end_frame": 124,
+      "removed_seconds": 5.3,
+      "kind": "editorial",
+      "reason": "Reading budget: navigation or excess source hold omitted",
+      "output_frame": 58
+    },
+    {
+      "start_frame": 176,
+      "end_frame": 280,
+      "removed_seconds": 10.4,
+      "kind": "wait",
+      "reason": "Reading budget: navigation or excess source hold omitted",
+      "output_frame": 110
+    },
+    {
+      "start_frame": 328,
+      "end_frame": 552,
+      "removed_seconds": 22.4,
+      "kind": "wait",
+      "reason": "Reading budget: navigation or excess source hold omitted",
+      "output_frame": 158
+    }
+  ],
+  "zooms": [
+    {
+      "moment": "entry-a",
+      "start": 0.0,
+      "end": 5.8,
+      "stable_start": 0.4,
+      "stable_end": 5.3999999999999995,
+      "stable_seconds": 5.0,
+      "hold_end": false,
+      "ease_seconds": 0.4,
+      "exit_ease_seconds": 0.4,
+      "opaque": true,
+      "word_count": 15,
+      "word_limit": 35,
+      "reading_rate": 3,
+      "line_count": 5,
+      "panel_layout": [
+        {
+          "box": [
+            314,
+            528,
+            720,
+            121
+          ],
+          "source_anchor": "entry-a",
+          "source_frame": 13,
+          "ocr_text": "@claude - complete\nLedgerQueue: durable jobs\n\n- Save jobs before saying OK.\n- Lease work for 30 seconds.",
+          "words": 15,
+          "scale_width": 720,
+          "dynamic": true,
+          "scale": 1.6166666666666667,
+          "top": 12,
+          "height": 196,
+          "render_cell_px": 25.308269999999997
+        }
+      ],
+      "primary_panel": 0,
+      "render_cell_px": 25.308269999999997,
+      "kind": "spotlight",
+      "card_width": 1188,
+      "card_height": 220,
+      "card_box": [
+        66,
+        130,
+        1188,
+        220
+      ]
+    },
+    {
+      "moment": "entry-b",
+      "start": 5.8,
+      "end": 11.0,
+      "stable_start": 6.2,
+      "stable_end": 10.6,
+      "stable_seconds": 4.4,
+      "hold_end": false,
+      "ease_seconds": 0.4,
+      "exit_ease_seconds": 0.4,
+      "opaque": true,
+      "word_count": 13,
+      "word_limit": 35,
+      "reading_rate": 3,
+      "line_count": 4,
+      "panel_layout": [
+        {
+          "box": [
+            314,
+            190,
+            720,
+            96
+          ],
+          "source_anchor": "entry-b",
+          "source_frame": 124,
+          "ocr_text": "@gemini - complete\nMemoryQueue: snapshots\n- Keep jobs in memory.",
+          "words": 8,
+          "scale_width": 720,
+          "dynamic": true,
+          "scale": 1.6166666666666667,
+          "top": 12,
+          "height": 155,
+          "render_cell_px": 25.308269999999997
+        },
+        {
+          "box": [
+            314,
+            405,
+            720,
+            32
+          ],
+          "source_anchor": "entry-b",
+          "source_frame": 124,
+          "ocr_text": "- A crash loses claimed jobs.",
+          "words": 5,
+          "scale_width": 720,
+          "dynamic": true,
+          "scale": 1.6166666666666667,
+          "top": 177,
+          "height": 52,
+          "render_cell_px": 25.308269999999997
+        }
+      ],
+      "primary_panel": 0,
+      "render_cell_px": 25.308269999999997,
+      "kind": "spotlight",
+      "card_width": 1188,
+      "card_height": 241,
+      "card_box": [
+        66,
+        119,
+        1188,
+        241
+      ]
+    },
+    {
+      "moment": "elimination",
+      "start": 11.0,
+      "end": 15.8,
+      "stable_start": 11.4,
+      "stable_end": 15.4,
+      "stable_seconds": 4.0,
+      "hold_end": false,
+      "ease_seconds": 0.4,
+      "exit_ease_seconds": 0.4,
+      "opaque": true,
+      "word_count": 12,
+      "word_limit": 35,
+      "reading_rate": 3,
+      "line_count": 4,
+      "panel_layout": [
+        {
+          "box": [
+            535,
+            222,
+            370,
+            29
+          ],
+          "source_anchor": "entry-a",
+          "source_frame": 13,
+          "ocr_text": "PEER VOTING",
+          "words": 2,
+          "scale_width": 800,
+          "dynamic": false,
+          "scale": 1.455,
+          "top": 12,
+          "height": 42,
+          "render_cell_px": 22.777442999999998
+        },
+        {
+          "box": [
+            465,
+            466,
+            800,
+            92
+          ],
+          "source_anchor": "elimination",
+          "source_frame": 280,
+          "ocr_text": "@claude - score 9.0/10\n@openai - score 8.0/10\n@gemini - score 6.0/10 - ELIMINATED",
+          "words": 10,
+          "scale_width": 800,
+          "dynamic": true,
+          "scale": 1.455,
+          "top": 64,
+          "height": 134,
+          "render_cell_px": 22.777442999999998
+        }
+      ],
+      "primary_panel": 0,
+      "render_cell_px": 22.777442999999998,
+      "kind": "spotlight",
+      "card_width": 1188,
+      "card_height": 210,
+      "card_box": [
+        66,
+        135,
+        1188,
+        210
+      ]
+    },
+    {
+      "moment": "champion-next-step",
+      "start": 15.8,
+      "end": 20.2,
+      "stable_start": 16.2,
+      "stable_end": 20.2,
+      "stable_seconds": 4.0,
+      "hold_end": true,
+      "ease_seconds": 0.4,
+      "exit_ease_seconds": 0,
+      "opaque": true,
+      "word_count": 12,
+      "word_limit": 35,
+      "reading_rate": 3,
+      "line_count": 4,
+      "panel_layout": [
+        {
+          "box": [
+            345,
+            65,
+            430,
+            37
+          ],
+          "source_anchor": "champion",
+          "source_frame": 552,
+          "ocr_text": "Claude is your champion.",
+          "words": 4,
+          "scale_width": 740,
+          "dynamic": true,
+          "scale": 1.572972972972973,
+          "top": 12,
+          "height": 58,
+          "render_cell_px": 24.6242627027027
+        },
+        {
+          "box": [
+            40,
+            161,
+            230,
+            34
+          ],
+          "source_anchor": "champion",
+          "source_frame": 552,
+          "ocr_text": "Now what?",
+          "words": 2,
+          "scale_width": 740,
+          "dynamic": true,
+          "scale": 1.572972972972973,
+          "top": 80,
+          "height": 53,
+          "render_cell_px": 24.6242627027027
+        },
+        {
+          "box": [
+            222,
+            280,
+            160,
+            36
+          ],
+          "source_anchor": "champion",
+          "source_frame": 552,
+          "ocr_text": "Blow it up",
+          "words": 3,
+          "scale_width": 740,
+          "dynamic": true,
+          "scale": 1.572972972972973,
+          "top": 143,
+          "height": 57,
+          "render_cell_px": 24.6242627027027
+        },
+        {
+          "box": [
+            222,
+            557,
+            210,
+            32
+          ],
+          "source_anchor": "champion",
+          "source_frame": 552,
+          "ocr_text": "Write the PRD",
+          "words": 3,
+          "scale_width": 740,
+          "dynamic": true,
+          "scale": 1.572972972972973,
+          "top": 210,
+          "height": 50,
+          "render_cell_px": 24.6242627027027
+        }
+      ],
+      "primary_panel": 0,
+      "render_cell_px": 24.6242627027027,
+      "kind": "spotlight",
+      "card_width": 1188,
+      "card_height": 272,
+      "card_box": [
+        66,
+        104,
+        1188,
+        272
+      ]
+    }
+  ],
+  "badges": [],
+  "shots": [
+    {
+      "moment": "entry-a",
+      "source_anchor": "entry-a",
+      "raw_start": 13,
+      "raw_end": 71,
+      "output_start": 0,
+      "output_end": 58,
+      "kind": "spotlight",
+      "words": 15,
+      "stable_seconds": 5.0
+    },
+    {
+      "moment": "entry-b",
+      "source_anchor": "entry-b",
+      "raw_start": 124,
+      "raw_end": 176,
+      "output_start": 58,
+      "output_end": 110,
+      "kind": "spotlight",
+      "words": 13,
+      "stable_seconds": 4.4
+    },
+    {
+      "moment": "elimination",
+      "source_anchor": "elimination",
+      "raw_start": 280,
+      "raw_end": 328,
+      "output_start": 110,
+      "output_end": 158,
+      "kind": "spotlight",
+      "words": 12,
+      "stable_seconds": 4.0
+    },
+    {
+      "moment": "champion-next-step",
+      "source_anchor": "champion",
+      "raw_start": 552,
+      "raw_end": 596,
+      "output_start": 158,
+      "output_end": 202,
+      "kind": "spotlight",
+      "words": 12,
+      "stable_seconds": 4.0
+    }
+  ],
+  "payoff": {
+    "name": "elimination",
+    "description": "elimination",
+    "begins": 11.4
+  },
+  "round_5_duration": 20.1,
+  "round_6_duration": 19.2,
+  "duration_limit": 20.7,
+  "source_capture_sha256": "2fbca8723389c0e795900d6c6e53f29682c17fcccda6d84635d2e1e708c8de22",
+  "camera": "Opaque whole-raster cards over 30% live context. Excerpts retain real-time 10 fps; comparisons cite separate source anchors. All internal omitted intervals labelled CUT. No freeze frames or speed changes. Short cards follow the word budget without empty padding."
+}

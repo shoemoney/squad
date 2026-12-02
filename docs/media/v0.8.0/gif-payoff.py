@@ -5,7 +5,7 @@ from pathlib import Path
 from PIL import Image
 name=sys.argv[1];root=Path(os.environ['REC_EVIDENCE_ROOT']);media=Path(os.environ['REC_MEDIA_DIR']);d=root/name
 moments={'hero':'champion-next-step','guided-start':'first-result','chain':'prd-content','themes':'light','expert':'expert','first-run':'picker','failure':'cause-and-options','mcp':'report'}
-m=moments[name];timeline=json.loads((d/'timeline.json').read_text());at=timeline['anchors'][m]['output_frame']/timeline['fps']
+m=('first-answer' if root.name=='round-7' and name=='first-run' else moments[name]);timeline=json.loads((d/'timeline.json').read_text());at=timeline['anchors'][m]['output_frame']/timeline['fps']
 g=Image.open(media/(name+'.gif'));elapsed=0
 for i in range(g.n_frames):
  g.seek(i);elapsed+=g.info.get('duration',100)/1000

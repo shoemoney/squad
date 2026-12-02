@@ -28,6 +28,12 @@ with tempfile.TemporaryDirectory(prefix='squad-match-') as tmp:
   target=Image.open(source).convert('RGB').resize((132,84))
   errors=[sum(ImageStat.Stat(ImageChops.difference(target,im)).mean) if i>=lower else float('inf') for i,im in enumerate(thumbs)]
   tolerance=.02 if source.stem in ('paste','paste-command') else .6
+  if name=='first-run' and source.stem=='question':
+   # A nearly matching whole screen can precede the final typed letters.
+   # Match the actual input row so an unfinished question is never selected.
+   box=(40,790,1240,835);target=Image.open(source).convert('RGB').crop(box).resize((1200,45))
+   errors=[sum(ImageStat.Stat(ImageChops.difference(target,Image.open(f).convert('RGB').crop(box).resize((1200,45)))).mean) if i>=lower else float('inf') for i,f in enumerate(files)]
+   tolerance=.03
   if name=='failure' and source.stem=='paste' and source_height==840:
    # Masked dots occupy too little of the whole frame for a global tolerance.
    target=Image.open(source).convert('RGB').crop((75,250,145,285)).resize((140,70))
