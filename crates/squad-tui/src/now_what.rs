@@ -1506,6 +1506,12 @@ impl App {
                 ],
                 1,
             ));
+            if self.now_what.quote_pending {
+                self.now_what.menu.as_mut().unwrap().unavailable.insert(
+                    0,
+                    "Calculating likely and maximum cost; Back cancels".into(),
+                );
+            }
             self.now_what.menu.as_mut().unwrap().hint =
                 "Enter: continue to admission · q/Esc: back to the result · Ctrl+C: exit Squad"
                     .into();

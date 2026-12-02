@@ -62,8 +62,13 @@ pub(crate) fn try_next(
         .unwrap_or_default();
     tried.push(binding.model.to_string());
     let mut ranks = std::collections::BTreeMap::new();
-    for event in squad_store::events::page(tx, None, usize::MAX)? {
-        if let EnvelopePayload::TournamentRanking(ranking) = event.content {
+    let mut rankings =
+        tx.prepare("SELECT payload FROM events WHERE kind='tournament.ranking' ORDER BY seq")?;
+    let rankings = rankings
+        .query_map([], |r| r.get::<_, String>(0))?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    for raw in rankings {
+        if let Ok(ranking) = serde_json::from_str::<TournamentRanking>(&raw) {
             for row in ranking.ranking {
                 if !row.forfeited {
                     ranks.insert(row.nick.to_string(), row.rank);
@@ -95,6 +100,9 @@ pub(crate) fn try_next(
                 |r| r.get(0),
             )
             .optional()?;
+        if pricing.is_none() {
+            continue;
+        }
         let free = pricing.is_some_and(|raw| {
             serde_json::from_str(&raw).is_ok_and(|p| squad_protocol::pricing_is_free(&p))
         });
@@ -168,6 +176,7 @@ pub(crate) fn try_next(
             None
         };
         super::executor::terminal(tx, group, id, work, failure.clone())?;
+        tx.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.replacedBy',?) WHERE work_id=?",params![replacement.work_id.to_string(),work.work_id.to_string()])?;
         if let Some(step) = work.step_id {
             tx.execute("UPDATE contest_assignments SET assignment_json=json_set(assignment_json,'$.workId',?) WHERE step_id=? AND target=? AND outcome='pending'", params![replacement.work_id.to_string(),step.to_string(),work.target.to_string()])?;
         }
@@ -191,6 +200,12 @@ pub(crate) fn try_next(
         squad_store::work::insert(tx, &replacement, &replacement_binding, None)?;
         if let Some(step) = work.step_id {
             tx.execute("UPDATE contest_assignments SET work_id=? WHERE step_id=? AND target=? AND outcome='pending'", params![replacement.work_id.to_string(),step.to_string(),work.target.to_string()])?;
+        }
+        if work.kind == WorkKind::JudgeTournament {
+            tx.execute(
+                "UPDATE tournament_rounds SET judge_work_id=? WHERE judge_work_id=?",
+                params![replacement.work_id.to_string(), work.work_id.to_string()],
+            )?;
         }
         let replacement_meta: String = tx.query_row(
             "SELECT scheduling_meta FROM work WHERE work_id=?",

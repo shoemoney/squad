@@ -1826,7 +1826,7 @@ async fn modes_material_cannot_change_members_rounds_or_commands() {
 async fn modes_context_fit_refusal_keeps_exact_counts_and_options() {
     let root = tempfile::tempdir().unwrap();
     let provider = FakeOpenRouter::start().await;
-    let catalog:Vec<_>=[MODEL,JUDGE].into_iter().map(|id|json!({"id":id,"context_length":1024,"top_provider":{"max_completion_tokens":512},"supported_parameters":["reasoning","response_format"],"pricing":{"prompt":"0.000001","completion":"0.000002"}})).collect();
+    let catalog:Vec<_>=[MODEL,JUDGE].into_iter().map(|id|json!({"id":id,"context_length":1024,"top_provider":{"max_completion_tokens":8192},"supported_parameters":["response_format"],"pricing":{"prompt":"0.000001","completion":"0.000002"}})).collect();
     provider.catalog(json!({"data":catalog})).await;
     let mut session = StdioMcp::start(&mut configured_squad(root.path(), &provider)).await;
     let error = session
