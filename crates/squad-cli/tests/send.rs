@@ -109,7 +109,7 @@ async fn noninteractive_preflight_never_confirms_or_admits() {
             cursor: Cursor::new(1).unwrap(),
         });
     let (code, output, errors) = send(&room, &args("@all hello", true, false), None).await;
-    assert_eq!(code, 1);
+    assert_eq!(code, 2);
     assert!(errors.is_empty());
     // The refused plan is cancelled so the --yes re-run is not rejected as busy.
     assert_eq!(room.requests.borrow().len(), 2);
@@ -134,7 +134,7 @@ async fn cancel_has_no_fabricated_receipt_or_cursor() {
             cursor: Cursor::new(1).unwrap(),
         });
     let (code, output, _) = send(&room, &args("@all hello", true, false), Some(false)).await;
-    assert_eq!(code, 1);
+    assert_eq!(code, 2);
     let last: serde_json::Value = serde_json::from_str(output.lines().last().unwrap()).unwrap();
     assert_eq!(last["type"], "error");
     assert_eq!(last["error"]["code"], "INVALID_COMMAND");
@@ -202,6 +202,7 @@ async fn interruption_returns_130_after_cleanup() {
         &room,
         &args("@all hello", true, false),
         &mut squad_cli::output::Output {
+            quiet: false,
             json: true,
             stdout: &mut stdout,
             stderr: &mut stderr,
@@ -224,6 +225,7 @@ async fn shutdown_failure_propagates_and_output_failure_still_shuts_down() {
         &room,
         &args("@all hello", true, true),
         &mut squad_cli::output::Output {
+            quiet: false,
             json: true,
             stdout: &mut stdout,
             stderr: &mut stderr,
@@ -239,6 +241,7 @@ async fn shutdown_failure_propagates_and_output_failure_still_shuts_down() {
         &room,
         &args("@all hello", true, true),
         &mut squad_cli::output::Output {
+            quiet: false,
             json: true,
             stdout: &mut stdout,
             stderr: &mut stderr,
@@ -399,7 +402,8 @@ async fn tournament_grill_collecting_and_pick_events_render_through_committed_fi
                 .borrow_mut()
                 .push(event(index as u32 + 2, kind, payload.clone()));
         }
-        let (code, output, _) = send(&room, &args("@all $grill hello", json, false), None).await;
+        let (code, output, progress) =
+            send(&room, &args("@all $grill hello", json, false), None).await;
         assert_eq!(code, 0);
         if json {
             let records = lines(&output);
@@ -414,6 +418,17 @@ async fn tournament_grill_collecting_and_pick_events_render_through_committed_fi
                 "[tournament.state]",
                 "[contest.collecting]",
                 "Plan the launch?",
+            ] {
+                assert!(
+                    progress.contains(needle),
+                    "{needle} missing from stderr: {progress}"
+                );
+                assert!(
+                    !output.contains(needle),
+                    "progress leaked to stdout: {output}"
+                );
+            }
+            for needle in [
                 "[contest.pick_requested]",
                 "Pick the leader",
                 "[contest.picked]",
@@ -590,7 +605,7 @@ async fn yes_confirms_each_mode_but_never_accepts_crosscheck_risks_and_cancel_is
         Some(false),
     )
     .await;
-    assert_eq!(code, 1);
+    assert_eq!(code, 2);
     assert!(matches!(
         room.requests.borrow()[1],
         Request::DebateCancel { .. }

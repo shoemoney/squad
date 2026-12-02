@@ -292,7 +292,7 @@ impl<C: Clock> FxManager<C> {
         self.streams = ctx.streams;
         // A pending pick is state, not an animation. Registered candidate
         // effects already wake through `active` while they are changing.
-        self.periodic = ctx.spinners || (!self.policy().snap && ctx.daily_spend_pulse);
+        self.periodic = !self.policy().snap && (ctx.spinners || ctx.daily_spend_pulse);
         self.ambience = ctx.ambience;
         if !ctx.pending_pick {
             self.active

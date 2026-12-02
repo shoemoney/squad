@@ -37,8 +37,10 @@ impl CliFailure {
 fn main() -> ExitCode {
     let cli = Cli::validated();
     resource_limits::warn_if_low();
-    let json = matches!(&cli.command, Some(Command::Send(args)) if args.json)
-        || matches!(&cli.command, Some(Command::Sessions { json: true }));
+    let json = cli.json
+        || matches!(&cli.command, Some(Command::Send(args)) if args.json)
+        || matches!(&cli.command, Some(Command::Sessions { json: true }))
+        || matches!(&cli.command, Some(Command::Run { command: cli::RunCommand::Plan(args) }) if args.json);
     let result = run(cli);
     squad_tui::startup::discard_handoff();
     match result {
@@ -46,6 +48,7 @@ fn main() -> ExitCode {
         Err(error) => {
             if json {
                 let _ = squad_cli::output::Output {
+                    quiet: false,
                     json: true,
                     stdout: &mut std::io::stdout(),
                     stderr: &mut std::io::stderr(),
@@ -55,11 +58,11 @@ fn main() -> ExitCode {
                 let args: Vec<String> = std::env::args().collect();
                 eprintln!(
                     "{}",
-                    squad_cli::explain::human(
+                    human_text(&squad_cli::explain::human(
                         error.code,
                         &error.message,
                         &squad_cli::explain::retry_command(&args)
-                    )
+                    ))
                 );
             }
             ExitCode::from(squad_cli::explain::exit_code(error.code))
@@ -67,24 +70,126 @@ fn main() -> ExitCode {
     }
 }
 
+fn human_text(text: &str) -> String {
+    let text = squad_tui::markdown::sanitize(text);
+    if squad_tui::accessibility::Presentation::detect().ascii {
+        squad_tui::accessibility::ascii(&text)
+    } else {
+        text
+    }
+}
+
+fn emit(json: bool, quiet: bool, command: &str, text: &str) -> Result<(), CliFailure> {
+    if json {
+        squad_cli::output::Output {
+            quiet: false,
+            json: true,
+            stdout: &mut std::io::stdout(),
+            stderr: &mut std::io::stderr(),
+        }
+        .record(serde_json::json!({"type":"command.result", "command":command, "text":text}))
+        .map_err(|_| CliFailure::from("Cannot write output"))?;
+    } else if !quiet {
+        print!("{}", human_text(text));
+    }
+    Ok(())
+}
+
 fn run(mut cli: Cli) -> Result<u8, CliFailure> {
+    // Refuse fullscreen before configuration, setup, session allocation or probes.
+    let presentation = squad_tui::accessibility::Presentation::detect();
+    if cli.mcp_http.is_none()
+        && matches!(cli.command, None | Some(Command::Setup))
+        && (cli.plain || !presentation.fullscreen)
+    {
+        let message = format!(
+            "Full-screen UI unavailable: plain mode, TERM=dumb, or no interactive TTY. {} Use squad run plan for a saved PRD.",
+            squad_cli::onboarding::TERMINAL_HELP
+        );
+        if (cli.plain || presentation.plain) && cli.command.is_none() {
+            println!(
+                "{message} Plain interactive menus are not yet available; use the headless commands."
+            );
+            return Ok(0);
+        }
+        return Err(CliFailure {
+            code: ErrorCode::INVALID_COMMAND,
+            message,
+        });
+    }
+    if cli.json && matches!(cli.command, None | Some(Command::Setup | Command::Mcp(_))) {
+        return Err(CliFailure {
+            code: ErrorCode::INVALID_COMMAND,
+            message: "--json is for headless commands; MCP uses its own JSON-RPC protocol".into(),
+        });
+    }
+    let mut plan = None;
+    if matches!(cli.command, Some(Command::Run { .. })) {
+        let Some(Command::Run {
+            command: cli::RunCommand::Plan(mut args),
+        }) = cli.command.take()
+        else {
+            unreachable!()
+        };
+        args.goal =
+            squad_cli::material::read(&args.goal, args.file.as_deref()).map_err(|message| {
+                CliFailure {
+                    code: ErrorCode::INVALID_COMMAND,
+                    message,
+                }
+            })?;
+        if args
+            .output
+            .as_ref()
+            .is_some_and(|p| !p.to_string_lossy().ends_with("-prd.md"))
+        {
+            return Err(CliFailure {
+                code: ErrorCode::INVALID_COMMAND,
+                message: "Plan output must end in -prd.md".into(),
+            });
+        }
+        cli.command = Some(Command::Send(cli::Send {
+            message: "@all plan".into(),
+            ..Default::default()
+        }));
+        plan = Some(args);
+    } else if let Some(Command::Send(args)) = &mut cli.command {
+        args.message =
+            squad_cli::material::read(&args.message, args.file.as_deref()).map_err(|message| {
+                CliFailure {
+                    code: ErrorCode::INVALID_COMMAND,
+                    message,
+                }
+            })?;
+    }
+
     if let Some(Command::Theme { command }) = &cli.command {
         let dir = squad_tui::theme::data::config_dir();
         match command {
             cli::ThemeCommand::List => {
-                for name in squad_tui::theme::data::names(&dir) {
-                    println!("{name}");
+                emit(
+                    cli.json,
+                    cli.quiet,
+                    "theme.list",
+                    &format!("{}\n", squad_tui::theme::data::names(&dir).join("\n")),
+                )?;
+                if !cli.quiet {
+                    eprintln!(
+                        "Next (recommended): squad --theme <name>\nCreate a theme: squad theme new my-theme --from dracula\nDone: this command has exited."
+                    );
                 }
-                eprintln!(
-                    "Next (recommended): squad --theme <name>\nCreate a theme: squad theme new my-theme --from dracula\nDone: this command has exited."
-                );
             }
             cli::ThemeCommand::New { name, from } => {
                 let path = squad_tui::theme::data::starter(name, from, &dir)?;
-                println!(
-                    "Created {}\nNext: edit the file, then squad --theme {name}. squad theme list lists alternatives.",
-                    path.display()
-                );
+                emit(
+                    cli.json,
+                    cli.quiet,
+                    "theme.new",
+                    &format!(
+                        "Created {}\nNext: edit the file, then squad --theme {name}. squad theme list lists alternatives.\n",
+                        path.display()
+                    ),
+                )?;
             }
         }
         return Ok(0);
@@ -143,29 +248,38 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             let config = effective
                 .validate(&options)
                 .map_err(|_| "Proof needs a valid key and configuration. Run squad doctor.")?;
-            eprintln!(
-                "Contest proof: four checks per model; paid calls require --max-usd.\n> Wait for the table and JSON patch (default, automatic)\n  Ctrl+C  Cancel and exit; completed requests remain accounted."
-            );
+            if !cli.quiet {
+                eprintln!(
+                    "Contest proof: four checks per model; paid calls require --max-usd.\n> Wait for the table and JSON patch (default, automatic)\n  Ctrl+C  Cancel and exit; completed requests remain accounted."
+                );
+            }
             let output = squad_cli::async_runtime::build()
                 .map_err(|_| "Cannot start async runtime.")?
                 .block_on(squad_cli::catalog::prove(
                     &config, *free, *cheap, model_ids, *max_usd,
                 ))?;
-            print!("{output}");
+            emit(cli.json, cli.quiet, "catalog.prove", &output)?;
             return Ok(0);
         }
         let root = effective.data_dir(&options).map_err(|e| e.to_string())?;
         let mut catalog_options = squad_agents::catalog::LoadOptions::new(root);
         catalog_options.enabled = effective.catalog_enabled() && !cli.no_catalog_update;
         catalog_options.refresh = *refresh;
-        println!("Loading model catalog");
+        if !cli.quiet {
+            eprintln!("Loading model catalog");
+        }
         let catalog = squad_cli::async_runtime::build()
             .map_err(|_| "Cannot start async runtime.")?
             .block_on(squad_cli::catalog::load_catalog(
                 &catalog_options,
                 &environment,
             ));
-        print!("{}", squad_cli::catalog::render(&catalog));
+        emit(
+            cli.json,
+            cli.quiet,
+            "catalog",
+            &squad_cli::catalog::render(&catalog),
+        )?;
         return Ok(0);
     }
     let mut config = effective.validate(&options).map_err(|mut errors| {
@@ -261,11 +375,18 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             message: error.message,
         })?;
         if *json {
-            let text = serde_json::to_string(&sessions)
-                .map_err(|_| "Could not format the session list.")?;
+            let text = serde_json::to_string(
+                &serde_json::json!({"schemaVersion":1,"type":"sessions","sessions":sessions}),
+            )
+            .map_err(|_| "Could not format the session list.")?;
             println!("{text}");
         } else {
-            print!("{}", squad_cli::sessions::render(&sessions));
+            emit(
+                false,
+                cli.quiet,
+                "sessions",
+                &squad_cli::sessions::render(&sessions),
+            )?;
         }
         return Ok(0);
     }
@@ -331,7 +452,9 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
     }
     if let Some(session) = &session {
         for notice in &session.notices {
-            eprintln!("{notice}");
+            if !cli.quiet {
+                eprintln!("{}", human_text(notice));
+            }
         }
         options.data_dir = Some(session.data_dir.clone());
         if let Ok(config) = &mut config {
@@ -357,19 +480,26 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
     } else {
         None
     };
-    if let Some(notice) = &upgrade_notice {
-        eprintln!("{notice}");
+    if let Some(notice) = &upgrade_notice
+        && !cli.quiet
+    {
+        eprintln!("{}", human_text(notice));
     }
     if let Some(Command::Export(export)) = &cli.command {
         let data_dir = effective
             .data_dir(&options)
             .map_err(|error| error.to_string())?;
-        squad_cli::export::run(&data_dir, export, &mut std::io::stdout()).map_err(|error| {
-            CliFailure {
-                code: error.code,
-                message: error.message,
-            }
+        let mut bytes = Vec::new();
+        squad_cli::export::run(&data_dir, export, &mut bytes).map_err(|error| CliFailure {
+            code: error.code,
+            message: error.message,
         })?;
+        emit(
+            cli.json,
+            cli.quiet,
+            "export",
+            &String::from_utf8_lossy(&bytes),
+        )?;
         return Ok(0);
     }
     if let Some(Command::Models) = &cli.command {
@@ -390,10 +520,12 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         let data_dir = effective
             .data_dir(&options)
             .map_err(|error| error.to_string())?;
-        print!(
-            "{}",
-            squad_cli::models::run(&data_dir, config.as_ref().ok())?
-        );
+        emit(
+            cli.json,
+            cli.quiet,
+            "models",
+            &squad_cli::models::run(&data_dir, config.as_ref().ok())?,
+        )?;
         return Ok(0);
     }
     if let Some(Command::Doctor {
@@ -488,8 +620,8 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         report
             .text
             .push_str(&doctor::summary(&report.text, report.code));
-        print!("{}", report.text);
-        if setup_status {
+        emit(cli.json, cli.quiet, "doctor", &report.text)?;
+        if setup_status && !cli.json {
             let status = if report.code == 0 {
                 "ready"
             } else if report.missing_key_only {
@@ -627,16 +759,42 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                         code
                     }),
                 Some(Command::Send(args)) => {
-                    if !args.json && std::io::stderr().is_terminal() {
-                        eprintln!("Resolving {} models…", config.agents.len() + 1);
+                    if !cli.quiet && !args.json && std::io::stderr().is_terminal() {
+                        eprintln!("Resolving {} models...", config.agents.len() + 1);
                     }
                     let mut stdout = std::io::stdout();
-                    let mut stderr = std::io::stderr();
+                    let json = plan.as_ref().map_or(args.json, |p| p.json);
+                    let mut human_stdout = squad_tui::accessibility::TextOutput { inner: std::io::stdout(), ascii: presentation.ascii };
+                    let mut human_stderr = squad_tui::accessibility::TextOutput { inner: std::io::stderr(), ascii: presentation.ascii };
+                    let mut sink_out = std::io::sink();
                     let mut output = squad_cli::output::Output {
-                        json: args.json,
-                        stdout: &mut stdout,
-                        stderr: &mut stderr,
+                        quiet: cli.quiet,
+                        json,
+                        stdout: if cli.quiet && !json {
+                            &mut sink_out
+                        } else if json {
+                            &mut stdout
+                        } else {
+                            &mut human_stdout
+                        },
+                        stderr: &mut human_stderr,
                     };
+                    if let Some(plan) = &plan {
+                        use squad_cli::lifecycle::Runtime as _;
+                        let interrupt = tokio::signal::ctrl_c();
+                        tokio::pin!(interrupt);
+                        let room = tokio::select! {
+                            biased;
+                            signal = &mut interrupt => return signal.map(|()| 130).map_err(|_| CliFailure { code: ErrorCode::NOT_READY, message: "Cannot install interrupt handler".into() }),
+                            room = runtime.open(config, squad_cli::room_api::OpenPolicy::send(false)) => room.map_err(|e| CliFailure { code: e.code, message: e.message })?,
+                        };
+                        return squad_cli::plan::run_until(&room, plan, &mut output, interrupt)
+                            .await
+                            .map_err(|e| CliFailure {
+                                code: e.code,
+                                message: e.message,
+                            });
+                    }
                     squad_cli::lifecycle::send(&runtime, config, &args, &mut output, || {
                         if args.json || !std::io::stdin().is_terminal() {
                             return None;
@@ -675,7 +833,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                 squad_cli::sessions::short_id(&id, &ids)
             })
             .unwrap_or(id);
-        eprintln!("{}", squad_cli::sessions::exit_hint(&short));
+        eprintln!("{}", human_text(&squad_cli::sessions::exit_hint(&short)));
     }
     result
 }

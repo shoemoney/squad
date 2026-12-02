@@ -12,6 +12,8 @@ pub fn exit_code(code: ErrorCode) -> u8 {
     use ErrorCode::*;
     match code {
         INVALID_COMMAND | INVALID_REFERENCE | RECIPIENT_REQUIRED | UNKNOWN_RECIPIENT => 2,
+        DAILY_MAX_REACHED | COST_UNKNOWN => 6,
+        WORK_CANCELLED => 130,
         CONFIG_INVALID | CREDENTIALS_MISSING => 3,
         DATA_DIR_NOT_WRITABLE | STORAGE_LIMIT | ROOM_NOT_FOUND | SESSION_NOT_FOUND => 4,
         UNAVAILABLE
@@ -19,6 +21,7 @@ pub fn exit_code(code: ErrorCode) -> u8 {
         | MODEL_CATALOG_UNAVAILABLE
         | PROVIDER_NETWORK_ERROR
         | PROVIDER_TIMEOUT
+        | PROVIDER_ERROR
         | RATE_LIMITED => 5,
         _ => 1,
     }

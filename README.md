@@ -3429,3 +3429,15 @@ Squad embeds two FIGlet fonts, **Standard** and **Small**, for its banners. They
 <sub>[⬆️ Back to the top](#top) · [🚀 Quick start](#-quick-start) · [🧱 Architecture](#-architecture) · [🐛 Open an issue](https://github.com/shoemoney/Squad/issues)</sub>
 
 </div>
+
+## Accessibility and scripting
+
+Use `squad send --file message.txt --json` or `squad run plan --file goal.txt -o service-prd.md`
+without opening the TUI. `--quiet` suppresses human output; JSON records carry
+`schemaVersion: 1`. SIGINT cancels with exit 130; budget refusal uses 6 and
+partial results use 1. `NO_COLOR`, `SQUAD_FX=off`, `SQUAD_REDUCED_MOTION=1`, and
+`LC_ALL=C` control colour, motion and ASCII presentation. `TERM=dumb` and
+redirected terminals receive headless alternatives. `--plain` / `SQUAD_PLAIN=1`
+prevent fullscreen startup; interactive linear menu wiring is still pending.
+See [Accessibility and scripting](docs/accessibility-and-scripting.md) for all
+commands, schemas, exit codes, tested fixture examples and the menu integration handoff.

@@ -20,3 +20,6 @@ pub mod sessions;
 pub mod onboarding;
 
 pub mod wizard;
+
+pub mod material;
+pub mod plan;

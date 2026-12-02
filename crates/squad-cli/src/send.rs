@@ -97,7 +97,7 @@ async fn execute<R: RoomApi>(
                 false,
             )
             .map_err(io_error)?;
-        return Ok(1);
+        return Ok(2);
     }
     for seq in &args.quote {
         let Some(record) = context
@@ -115,7 +115,7 @@ async fn execute<R: RoomApi>(
                     false,
                 )
                 .map_err(io_error)?;
-            return Ok(1);
+            return Ok(2);
         };
         meta.quote.push(record.event_id);
     }
@@ -125,7 +125,7 @@ async fn execute<R: RoomApi>(
             output
                 .error(Some(id), error.code, &error.message, false)
                 .map_err(io_error)?;
-            return Ok(1);
+            return Ok(crate::explain::exit_code(error.code));
         }
     };
     // Local commands retain their schemas and never invent durable receipts.
@@ -195,7 +195,7 @@ async fn execute<R: RoomApi>(
             output
                 .error(Some(id), error.code, &error.message, false)
                 .map_err(io_error)?;
-            return Ok(1);
+            return Ok(crate::explain::exit_code(error.code));
         }
     };
     // Capture a high watermark after subscribing, before creating this request.
@@ -228,7 +228,7 @@ async fn execute<R: RoomApi>(
                 output
                     .refusal(request_id, &error, &message)
                     .map_err(io_error)?;
-                return Ok(1);
+                return Ok(crate::explain::exit_code(error.code));
             }
             RequestResult::Internal(InternalResult::Text { text }) => {
                 if output.json && is_help {
@@ -287,7 +287,7 @@ async fn execute<R: RoomApi>(
                             false,
                         )
                         .map_err(io_error)?;
-                    return Ok(1);
+                    return Ok(2);
                 }
                 let next_id = EventId::new();
                 let yes = accepted == Some(true);
@@ -385,6 +385,8 @@ async fn execute<R: RoomApi>(
     let mut seen = BTreeSet::new();
     let mut rounds = std::collections::BTreeMap::<ContestId, u32>::new();
     let mut reported_failure = false;
+    let mut failure = None::<ErrorPayload>;
+    let mut produced_result = false;
     loop {
         let state = room.state().await;
         // Capture progress before history, then refresh relevance after reading it:
@@ -396,6 +398,26 @@ async fn execute<R: RoomApi>(
         for event in events {
             if R::relevant(&state, request_id, &event) && seen.insert(event.base.id) {
                 reported_failure |= matches!(event.content, EnvelopePayload::Error(_));
+                let event_error = match &event.content {
+                    EnvelopePayload::Error(error) => Some(error),
+                    EnvelopePayload::WorkState(work) => work.error.as_ref(),
+                    _ => None,
+                };
+                if let Some(error) = event_error
+                    && (failure.is_none()
+                        || matches!(
+                            error.code,
+                            ErrorCode::DAILY_MAX_REACHED | ErrorCode::COST_UNKNOWN
+                        ))
+                {
+                    failure = Some(error.clone());
+                }
+                produced_result |= matches!(
+                    event.content,
+                    EnvelopePayload::MessageFinal(_)
+                        | EnvelopePayload::AgentReply(_)
+                        | EnvelopePayload::ContestArtifact(_)
+                );
                 let latest_round = match &event.content {
                     EnvelopePayload::DebateState(state) => {
                         let round = rounds.entry(state.debate_id).or_default();
@@ -457,17 +479,33 @@ async fn execute<R: RoomApi>(
                     .map_err(io_error)?;
                 }
             }
-            if output.json && progress == Progress::Failed && !reported_failure {
-                output
-                    .error(
-                        Some(request_id),
+            if progress == Progress::Failed && !reported_failure {
+                let (code, message) = failure.as_ref().map_or(
+                    (
                         ErrorCode::PROVIDER_ERROR,
                         "One or more members failed; inspect the committed events for details.",
-                        false,
-                    )
+                    ),
+                    |error| (error.code, error.text.as_str()),
+                );
+                output
+                    .error(Some(request_id), code, message, false)
                     .map_err(io_error)?;
             }
-            return Ok(u8::from(progress == Progress::Failed));
+            return Ok(if progress == Progress::Failed {
+                if produced_result {
+                    1
+                } else {
+                    match failure.as_ref().map(|error| error.code) {
+                        Some(ErrorCode::DAILY_MAX_REACHED | ErrorCode::COST_UNKNOWN) => 6,
+                        Some(ErrorCode::WORK_CANCELLED) => 130,
+                        _ => 5,
+                    }
+                }
+            } else if progress == Progress::AwaitingHuman {
+                1
+            } else {
+                0
+            });
         }
         // Each evaluation re-reads and re-links the whole history, so wait for the
         // feed (a safety poll covers a missed wakeup) and coalesce bursts into one pass.

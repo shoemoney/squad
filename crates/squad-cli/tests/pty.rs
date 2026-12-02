@@ -934,6 +934,17 @@ async fn no_color_renders_without_colour_and_colour_is_the_default() {
     plain.send(b"@all hello\r");
     plain.wait_for("both replies", |s| s.matches("fixture answer").count() >= 2);
     assert!(!any_colour(&plain), "NO_COLOR draws no colour");
+    let raw = plain.raw();
+    assert_eq!(raw, squad_tui::accessibility::without_color_sgr(&raw));
+    plain.wait_for(
+        "both replies settled before monochrome idle quit",
+        |screen| {
+            let statuses = work_statuses(root.path());
+            statuses.len() == 2
+                && statuses.iter().all(|(_, state)| state == "completed")
+                && screen.contains("Ctrl+C quit")
+        },
+    );
     plain.send(b"\x03");
     assert_eq!(plain.wait_exit().exit_code(), 0);
     assert_restored(&plain);
@@ -2599,4 +2610,65 @@ async fn help_coverage_live_results_and_reader_roundtrip() {
         pty.send(b"\x03y");
         assert_eq!(pty.wait_exit().exit_code(), 0);
     }
+}
+
+#[test]
+fn dumb_terminal_refuses_fullscreen_before_configuration() {
+    let root = tempfile::tempdir().unwrap();
+    let mut pty = Pty::spawn(root.path(), None, &[("TERM", "dumb")]);
+    assert_eq!(pty.wait_exit().exit_code(), 2);
+    let raw = pty.raw();
+    let text = String::from_utf8_lossy(&raw);
+    assert!(text.contains("Full-screen UI unavailable"));
+    assert!(text.contains("squad run plan"));
+    assert!(!text.contains("\x1b[?1049h"));
+    assert!(!root.path().join("data").exists());
+}
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn c_locale_tui_draws_only_ascii_glyphs() {
+    if pty_deadline::run_test("c_locale_tui_draws_only_ascii_glyphs") {
+        return;
+    }
+    let server = provider(vec![
+        fake_openrouter::streaming(
+            "ASCII fixture answer",
+            "stop"
+        );
+        2
+    ])
+    .await;
+    let root = tempfile::tempdir().unwrap();
+    let mut pty = Pty::spawn(
+        root.path(),
+        Some(&server),
+        &[
+            ("LC_ALL", "C"),
+            ("NO_COLOR", "any"),
+            ("FORCE_COLOR", "1"),
+            ("SQUAD_REDUCED_MOTION", "1"),
+        ],
+    );
+    pty.wait_for("room", ready_screen);
+    pty.send(b"@all hello\r");
+    pty.wait_for("ASCII provider replies", |s| {
+        s.matches("ASCII fixture answer").count() >= 2
+    });
+    assert!(pty.raw().is_ascii(), "non-ASCII bytes reached the terminal");
+    let wire = pty.raw();
+    assert_eq!(wire, squad_tui::accessibility::without_color_sgr(&wire));
+    assert!(!any_colour(&pty));
+    let raw = pty.raw();
+    assert!(!raw.windows(2).any(|w| w == b"\xc2\xb7"));
+    pty.wait_for("both replies settled before ASCII idle quit", |screen| {
+        let statuses = work_statuses(root.path());
+        statuses.len() == 2
+            && statuses.iter().all(|(_, state)| state == "completed")
+            && screen.contains("Ctrl+C quit")
+    });
+    pty.send(b"\x03");
+    assert_eq!(pty.wait_exit().exit_code(), 0);
+    assert!(
+        pty.raw().is_ascii(),
+        "cleanup or exit hint emitted a non-ASCII glyph"
+    );
 }

@@ -578,7 +578,7 @@ async fn send_text_and_json_output_and_exit_codes() {
         text(&human)
     );
     assert!(text(&human).contains("a: Release answer"));
-    assert!(stderr(&human).is_empty());
+    assert_only_progress(&human.stderr);
 
     let json = run(
         root.path(),
@@ -609,7 +609,7 @@ async fn send_text_and_json_output_and_exit_codes() {
         2,
     )
     .await;
-    assert_eq!(failed.status.code(), Some(1), "{failed:?}");
+    assert_eq!(failed.status.code(), Some(5), "{failed:?}");
     assert!(json_records(&failed).iter().any(|r| r["type"] == "ack"));
 
     let invalid = run(
@@ -619,7 +619,7 @@ async fn send_text_and_json_output_and_exit_codes() {
         2,
     )
     .await;
-    assert_eq!(invalid.status.code(), Some(1));
+    assert_eq!(invalid.status.code(), Some(2));
     assert_eq!(
         stderr(&invalid).trim(),
         "Add at least one recipient: @nick or @all."
@@ -631,7 +631,7 @@ async fn send_text_and_json_output_and_exit_codes() {
         2,
     )
     .await;
-    assert_eq!(json_invalid.status.code(), Some(1));
+    assert_eq!(json_invalid.status.code(), Some(2));
     assert_eq!(
         json_records(&json_invalid)[0]["error"]["code"],
         "RECIPIENT_REQUIRED"
@@ -718,7 +718,7 @@ async fn rerun_with_yes_after_a_refused_preflight_is_admitted() {
         )
         .await
         .0;
-        assert_eq!(refused.status.code(), Some(1));
+        assert_eq!(refused.status.code(), Some(2));
         let rerun = run_env(
             root.path(),
             &[
@@ -771,7 +771,7 @@ async fn every_contest_requires_pre_confirmation_without_yes_and_admits_with_yes
         )
         .await
         .0;
-        assert_eq!(refused.status.code(), Some(1), "{kind}: {refused:?}");
+        assert_eq!(refused.status.code(), Some(2), "{kind}: {refused:?}");
         let records = json_records(&refused);
         assert_eq!(records[0]["type"], format!("{kind}.preflight"), "{kind}");
         assert_eq!(records[0]["confirmationRequired"], true, "{kind}");
@@ -853,7 +853,7 @@ async fn human_preflight_is_printed_and_not_confirmed_when_noninteractive() {
     )
     .await
     .0;
-    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(output.status.code(), Some(2));
     let out = text(&output);
     assert!(
         stderr(&output).contains("Confirmation required. Re-run with --yes"),
@@ -1204,7 +1204,7 @@ async fn census_passes_is_a_persistent_room_variable_that_overrides_the_environm
         3,
     )
     .await;
-    assert_eq!(bad.status.code(), Some(1));
+    assert_eq!(bad.status.code(), Some(2));
     assert!(doctor("5").contains("effective 3"));
     assert!(server.captured_bodies().await.is_empty());
     // The persisted value is what the census preflight reports, not the seed.
@@ -1487,5 +1487,28 @@ fn seeded_census_report_exports_offline_and_a_stopped_census_carries_its_caveat(
             .output_when_ready()
             .unwrap();
         assert_eq!(wrong.status.code(), Some(2));
+    }
+}
+
+fn assert_only_progress(bytes: &[u8]) {
+    let text = std::str::from_utf8(bytes).unwrap();
+    let mut rest = text.trim();
+    assert!(
+        !rest.is_empty(),
+        "human sends should expose progress on stderr"
+    );
+    while !rest.is_empty() {
+        let after = rest
+            .strip_prefix("system [")
+            .expect("unexpected stderr diagnostic");
+        let (kind, payload) = after.split_once("] ").unwrap();
+        assert!(
+            matches!(kind, "work.state" | "budget.state" | "presence"),
+            "unexpected progress: {kind}"
+        );
+        let mut records =
+            serde_json::Deserializer::from_str(payload).into_iter::<serde_json::Value>();
+        assert!(records.next().unwrap().unwrap().is_object());
+        rest = payload[records.byte_offset()..].trim_start();
     }
 }

@@ -23,6 +23,7 @@ All notable changes to Squad will be documented in this file, following
 - Add state-aware offline journeys and readable fixture prose for the seven Modes A review modes.
 - Keep Rank comparison identifiers and failure codes out of its compact report, name Nancy findings in revision dispositions, explain Blow it up export status, and keep Census estimator internals behind details.
 - Save Grill’s final plan as a document when its empty evidence heading is omitted by the document parser, including runs where every questioner passes.
+- Enforce terminal colour/ASCII and reduced-motion preferences, add a linear renderer and plain startup guard, and expose fixture-tested headless planning, file/stdin input, versioned JSON and cancellation/exit contracts.
 
 - Keep private key pastes out of setup help and reject credential-like help searches.
 - Prefer fresh fail-over models and disclose recently failed last resorts; report damaged Tune state without a panic.
