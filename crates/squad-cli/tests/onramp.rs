@@ -612,7 +612,17 @@ fn default_picker_caps_answering_models_and_keeps_distinctive_id_suffixes() {
         frame.contains("12 ticked. You can tick up to 12."),
         "{frame}"
     );
-    assert!(frame.contains("4 more models below ↓"), "{frame}");
+    assert!(frame.contains("3 more models below ↓"), "{frame}");
+    let visible = (0..b.area.height)
+        .map(|y| {
+            (0..b.area.width)
+                .map(|x| b[(x, y)].symbol())
+                .collect::<String>()
+        })
+        .filter(|row| row.contains("[x]") || row.contains("[ ]"))
+        .count();
+    assert_eq!(visible, 14, "one-row footer leaves 14 model rows");
+    assert_eq!(visible + 3, picker.candidates.len());
     assert!(frame.contains("suffix-0:free"), "{frame}");
     picker.selected = 12;
     picker.toggle();
@@ -1250,7 +1260,7 @@ async fn every_onramp_state_keeps_warnings_and_controls_at_80_columns() {
                     "No paid model is called unless you choose a.",
                     "Change it: quit, then run SQUAD_DAILY_MAX_USD=5 squad (sets $5/day).",
                     "Enter/f Check free models",
-                    "a Include paid models",
+                    "a Check paid models too (billed)",
                     "Esc Back to key",
                     "q Quit",
                     "? Help",
@@ -1358,7 +1368,19 @@ async fn every_onramp_state_keeps_warnings_and_controls_at_80_columns() {
                         let notice = squad_cli::wizard::debate_judge(&picker).and_then(|(_, n)| n);
                         let mut buf = Buffer::empty(area);
                         picker.render_themed_with_judge(&theme, area, &mut buf, notice.as_deref());
-                        check(&buf, &["r Retry scan", "q Quit", "? Help"]);
+                        check(&buf, &["q Quit", "? Help"]);
+                        let footer = (0..buf.area.height)
+                            .map(|y| {
+                                (0..buf.area.width)
+                                    .map(|x| buf[(x, y)].symbol())
+                                    .collect::<String>()
+                            })
+                            .find(|row| row.contains("? Help"))
+                            .expect("Help remains visible");
+                        assert!(footer.contains("q Quit"), "{footer}");
+                        if picker.nothing_works() {
+                            check(&buf, &["r Retry scan"]);
+                        }
                         if !picker.nothing_works() {
                             check(&buf, &["Space Tick", "Esc Back", &picker.message]);
                             if picker.count() >= 2

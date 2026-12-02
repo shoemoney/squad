@@ -503,6 +503,66 @@ fn model_picker_footer_is_one_row_with_help_and_exit_at_every_supported_width() 
 }
 
 #[test]
+fn picker_help_exposes_omitted_controls_and_consent_keeps_primary_action() {
+    use squad_tui::{
+        fx::{ColorTier, ThemeMode},
+        theme::Theme,
+        wizard,
+    };
+    let theme = Theme::with_mode(ColorTier::TrueColor, ThemeMode::Dark);
+    for width in [80, 98, 120, 140] {
+        let mut picker = ready_picker();
+        picker.message = wizard::PICKER_HELP.into();
+        let mut b = ratatui::buffer::Buffer::empty(ratatui::layout::Rect::new(0, 0, width, 24));
+        picker.render_themed(&theme, b.area, &mut b);
+        let rows = (0..24)
+            .map(|y| {
+                (1..width - 1)
+                    .map(|x| b[(x, y)].symbol())
+                    .collect::<String>()
+            })
+            .collect::<Vec<_>>();
+        let text = rows
+            .join(" ")
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ");
+        for action in [
+            "f All free",
+            "e Expert",
+            "r Retry scan",
+            "Space Tick",
+            "Enter Save and open",
+            "Esc Back",
+            "q Quit",
+            "FREE models cost nothing",
+            "PAID ones use your OpenRouter credits",
+        ] {
+            assert!(text.contains(action), "missing {action} at {width}: {text}");
+        }
+        wizard::render_scan_consent(&theme, b.area, &mut b, "Scan: free models cost nothing.");
+        let rows = (0..24)
+            .map(|y| {
+                (1..width - 1)
+                    .map(|x| b[(x, y)].symbol())
+                    .collect::<String>()
+            })
+            .collect::<Vec<_>>();
+        let footer = rows.iter().find(|row| row.contains("? Help")).unwrap();
+        for action in ["Enter/f Check free models", "Esc Back to key", "q Quit"] {
+            assert!(
+                footer.contains(action),
+                "missing {action} at {width}: {footer}"
+            );
+        }
+        assert!(
+            rows.iter()
+                .any(|r| r.contains("Check paid models too (billed)"))
+        );
+    }
+}
+
+#[test]
 fn theme_preview_restore_and_keep_request_a_full_clear_and_paint_in_one_draw() {
     use squad_tui::{fx::ColorTier, theme::Theme};
     let mut caps = TerminalCaps::resolve(|_| None, false, (98, 24).into()).unwrap();

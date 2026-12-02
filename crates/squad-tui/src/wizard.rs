@@ -23,6 +23,8 @@ pub const KEY_INTRO: &str =
 /// The most members one room can hold.
 pub const MAX_MEMBERS: usize = 12;
 pub const DEFAULT_ROSTER_SIZE: usize = squad_protocol::config::DEFAULT_MODELS.len();
+/// Full controls remain available when the one-row footer omits optional hints.
+pub const PICKER_HELP: &str = "↑/↓ Move · Space Tick · f All free · e Expert · r Retry scan · Enter Save and open · Esc Back · q Quit. Tick 1 to 12 members. FREE models cost nothing; PAID ones use your OpenRouter credits.";
 
 /// Keep a positive paid price from rounding down to an apparent zero charge.
 fn reply_price_hint(price: f64) -> String {
@@ -71,16 +73,26 @@ pub fn hint_line(theme: &Theme, pairs: &[(&str, &str)]) -> Line<'static> {
 /// help and the direct exit are retained at supported terminal widths.
 fn hint_lines(theme: &Theme, pairs: &[(&str, &str)], width: usize) -> Vec<Line<'static>> {
     let mut kept = pairs.to_vec();
-    let priority = |key: &str| match key {
-        "?" | "F1" | "q" | "Ctrl+C" => 100,
-        "Esc" => 90,
-        "Enter" => 80,
-        "Space" => 70,
-        "↑/↓" => 60,
-        "f" => 30,
-        "e" => 20,
-        "r" => 10,
-        _ => 40,
+    // Composite keys (for example Enter/f) inherit their strongest action.
+    let priority = |key: &str| {
+        if key == "↑/↓" {
+            60
+        } else {
+            key.split('/')
+                .map(|part| match part {
+                    "?" | "F1" | "q" | "Ctrl+C" => 100,
+                    "Esc" => 90,
+                    "Enter" => 80,
+                    "Space" => 70,
+                    "↑/↓" => 60,
+                    "f" => 30,
+                    "e" => 20,
+                    "r" => 10,
+                    _ => 40,
+                })
+                .max()
+                .unwrap_or(40)
+        }
     };
     while hint_line(theme, &kept).width() > width {
         let Some(index) = kept

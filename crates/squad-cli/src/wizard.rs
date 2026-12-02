@@ -698,29 +698,58 @@ async fn run_inner(
                     continue;
                 }
                 match event.code {
-                    KeyCode::Char('e')=>{picker.toggle_expert();},
-                    KeyCode::Char('q')=>return Ok(None),
-                    KeyCode::Char('r')=>{force_scan=true; continue 'setup;},
-                    KeyCode::Up|KeyCode::Char('k')=>picker.move_row(false),
-                    KeyCode::Down|KeyCode::Char('j')=>picker.move_row(true),
-                    KeyCode::Char(' ')=>picker.toggle(),
-                    KeyCode::Char('f')=>picker.select_free(),
-                    KeyCode::Char('?')=>picker.message="Tick 1 to 12 members. FREE models cost nothing; PAID ones are charged to your OpenRouter credits. Enter saves and opens the room.".into(),
-                    KeyCode::Enter if picker.valid()=>{
-                        let selected:Vec<_>=picker.candidates.iter().zip(&picker.checked).filter_map(|(c,t)|t.then_some(c)).collect();
-                        let judge=debate_judge(&picker).expect("valid picker").0;
-                        save(&path,&key,&picker.candidates,&picker.checked,judge)?;
-                        let selected_names=selected.iter().map(|c|c.nick.to_uppercase()).collect();
-                        env.retain(|k,_|!k.starts_with("SQUAD_MODEL_") && k!="SQUAD_JUDGE_FALLBACKS" && member_setting_kept(k,&selected_names));
-                        for c in selected {env.insert(format!("SQUAD_MODEL_{}",c.nick.to_uppercase()),c.id.clone());}
-                        env.insert("SQUAD_JUDGE_FALLBACKS".into(),fallback_names(&picker.candidates,&picker.checked,judge));
-                        env.insert("SQUAD_JUDGE_MODEL".into(),judge.into());
-                        guard.restore().map_err(|_|"Cannot restore setup terminal.")?;
-                        squad_tui::startup::announce_saved(&path);
-                        eprintln!("{}",squad_tui::startup::saved_line(&path));
-                        return Ok(Some(SavedSetup{environment:env,path,resume:scan_session.as_ref().map(|s|s.id.clone())}));
+                    KeyCode::Char('e') => {
+                        picker.toggle_expert();
                     }
-                    _=>(),
+                    KeyCode::Char('q') => return Ok(None),
+                    KeyCode::Char('r') => {
+                        force_scan = true;
+                        continue 'setup;
+                    }
+                    KeyCode::Up | KeyCode::Char('k') => picker.move_row(false),
+                    KeyCode::Down | KeyCode::Char('j') => picker.move_row(true),
+                    KeyCode::Char(' ') => picker.toggle(),
+                    KeyCode::Char('f') => picker.select_free(),
+                    KeyCode::Char('?') => picker.message = squad_tui::wizard::PICKER_HELP.into(),
+                    KeyCode::Enter if picker.valid() => {
+                        let selected: Vec<_> = picker
+                            .candidates
+                            .iter()
+                            .zip(&picker.checked)
+                            .filter_map(|(c, t)| t.then_some(c))
+                            .collect();
+                        let judge = debate_judge(&picker).expect("valid picker").0;
+                        save(&path, &key, &picker.candidates, &picker.checked, judge)?;
+                        let selected_names =
+                            selected.iter().map(|c| c.nick.to_uppercase()).collect();
+                        env.retain(|k, _| {
+                            !k.starts_with("SQUAD_MODEL_")
+                                && k != "SQUAD_JUDGE_FALLBACKS"
+                                && member_setting_kept(k, &selected_names)
+                        });
+                        for c in selected {
+                            env.insert(
+                                format!("SQUAD_MODEL_{}", c.nick.to_uppercase()),
+                                c.id.clone(),
+                            );
+                        }
+                        env.insert(
+                            "SQUAD_JUDGE_FALLBACKS".into(),
+                            fallback_names(&picker.candidates, &picker.checked, judge),
+                        );
+                        env.insert("SQUAD_JUDGE_MODEL".into(), judge.into());
+                        guard
+                            .restore()
+                            .map_err(|_| "Cannot restore setup terminal.")?;
+                        squad_tui::startup::announce_saved(&path);
+                        eprintln!("{}", squad_tui::startup::saved_line(&path));
+                        return Ok(Some(SavedSetup {
+                            environment: env,
+                            path,
+                            resume: scan_session.as_ref().map(|s| s.id.clone()),
+                        }));
+                    }
+                    _ => (),
                 }
             }
         }
