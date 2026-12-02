@@ -1,0 +1,44 @@
+# v0.9.0-beta.1 integration
+
+Integration branch: `integration/v0.9.0-rc1`, based on stable `0fb2f5cb`.
+This is a prerelease. Stable installation examples remain pinned to v0.8.0.
+
+## Source provenance
+
+| Lane | Integrated source | Verification |
+|---|---|---|
+| Round-seven UX review | `73ec28f3` | Documentation only; all 209 local report links resolve. |
+| Chain E | `65054487` | 93 focused tests passed, including chaos PTY (11.85 s). |
+| Review Kit v2 | `b98a5389` | An explicitly incomplete tooling checkpoint; native capture and scenario limits remain documented. |
+| Keyboard contract | Pending | Awaiting worker gate receipt. |
+| Help everywhere | Pending | Awaiting worker gate receipt. |
+| Layout and hierarchy | Pending | Awaiting worker gate receipt. |
+
+## Integration decisions
+
+The report renderer retains stable's source-span styles and Chain E's separation
+of semantic status rows. This preserves heading colours and eliminated/live row
+boundaries together. Incoming result snapshots retain current-roster retry labels.
+
+No real provider calls, credential-file reads, main pushes, force pushes or tags
+are part of this integration. All execution fixtures use synthetic local data.
+
+## Verification
+
+The first Chain E integration batch passed 89 tests: debugging view 3,
+result menus 42, result workflows 14, terminal states 30; zero failures.
+The recovery property target passed both tests, including its 192 generated
+configurations. Mocked setup, Homebrew updater and shellcheck exited zero.
+The schema-driven single-seat test passed all 292 internal cases.
+The chaos PTY passed (one test, 11.85 seconds). Review Kit v2 passed
+10 Python tests and its feature-enabled privacy/structural-state test.
+The full release gate is pending.
+
+## Remaining work
+
+Finish the six-lane union, beta metadata, exact workspace and shell gates,
+and explicit Linux/macOS branch CI. Remove `/data/cache/targets/rc09` after
+all checks finish. Native macOS review-kit capture remains limited by the
+checkpoint's recorded Screen Recording permission failure.
+
+unverified

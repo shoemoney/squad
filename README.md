@@ -66,7 +66,7 @@ curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | b
 [![Rust](https://img.shields.io/badge/Rust-Ratatui%20TUI-e57f84?style=flat-square&logo=rust&logoColor=white&labelColor=1e1e2e)](rust-toolchain.toml)
 ![Modes](https://img.shields.io/badge/contest%20modes-19%20available-4fae82?style=flat-square&labelColor=1e1e2e)
 ![Models](https://img.shields.io/badge/models-1%20to%2012-8b9cf0?style=flat-square&labelColor=1e1e2e)
-![Status](https://img.shields.io/badge/status-early%20beta%200.8.x-e0916f?style=flat-square&labelColor=1e1e2e)
+![Status](https://img.shields.io/badge/status-prerelease%200.9.0--beta.1-e0916f?style=flat-square&labelColor=1e1e2e)
 
 ![SQLite](https://img.shields.io/badge/store-SQLite%20event%20log-4fae82?style=flat-square&logo=sqlite&logoColor=white&labelColor=1e1e2e)
 ![MCP](https://img.shields.io/badge/MCP-stdio%20%2B%20Streamable%20HTTP-8b9cf0?style=flat-square&labelColor=1e1e2e)
@@ -80,7 +80,7 @@ curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | b
 
 | Topic | Links |
 |:--|:--|
-| **🚀 Get going** | [Quick start](#-quick-start) · [Architecture](#-architecture) · [Finish setup](#-finish-setup-key-doctor-first-message) · [At a glance](#-squad-at-a-glance) · [What's new](#-whats-new-in-v080) · [Guided mode](#-guided-mode) · [Start free](#-start-free) · [Now what?](#-now-what-v080) |
+| **🚀 Get going** | [Quick start](#-quick-start) · [Architecture](#-architecture) · [Finish setup](#-finish-setup-key-doctor-first-message) · [At a glance](#-squad-at-a-glance) · [What's new](#-whats-new-in-v090-beta1) · [Guided mode](#-guided-mode) · [Start free](#-start-free) · [Now what?](#-now-what-v080) |
 | **🥋 Play** | [The arena](#-the-arena-nineteen-contest-modes) · [New modes](#-new-modes-in-v020) · [The room](#-the-room) · [Commands and keys](#-commands-and-keys) · [Costs](#-costs-and-the-safety-net) |
 | **🔌 Plug in** | [Coding agents](#-use-squad-from-your-coding-agent) · [MCP server](#-mcp-server) · [CLI](#-cli-one-shot-use) · [Configuration](#-configuration) |
 | **🛟 Look up** | [Reference manual](#-reference-manual) · [Troubleshooting](#-troubleshooting) · [Known limits](#-known-limitations-beta) · [Roadmap](#-roadmap) · [Public repo](#-public-repository) · [Dev checks](#-development-checks) · [Contributing](#-contributing) · [Notices](#-notices) · [Licence](#-licence) |
@@ -150,7 +150,7 @@ curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh \
 
 </details>
 
-> 🚧 **Honest status:** Squad is an **early beta** (**v0.8.0**). There are **nineteen** contest modes. The original modes run end to end against OpenRouter; Negative Nancy is verified with the offline fixture. You need your own [OpenRouter key](https://openrouter.ai/keys); it needs credit only for paid models, and free models work without it. Every cost is measured and sourced in [docs/costs.md](docs/costs.md).
+> 🚧 **Honest status:** Squad is an **prerelease** (**v0.9.0-beta.1**). There are **nineteen** contest modes. The original modes run end to end against OpenRouter; Negative Nancy is verified with the offline fixture. You need your own [OpenRouter key](https://openrouter.ai/keys); it needs credit only for paid models, and free models work without it. Every cost is measured and sourced in [docs/costs.md](docs/costs.md).
 
 <details>
 <summary><b>📦 Other ways to install</b></summary>
@@ -587,7 +587,17 @@ Squad is a terminal chat room for several LLMs at once, through [OpenRouter](htt
 
 </details>
 
-## 🆕 What's new in v0.8.0
+## 🆕 What's new in v0.9.0-beta.1
+
+**Prerelease:** v0.8.0 remains the latest stable version used by the installation examples. This beta addresses the [round-seven UX review](docs/reports/ux-rounds/round-7.md).
+
+- **Retained recovery material:** Retry reconstructs the admitted input and uses the current room roster. Recovery alternatives are checked against member, context and budget rules before they become defaults.
+- **Broader fail-over:** every frozen single-member step can replace a failed model within its approved bounds. The offline Enter-only chaos chain verifies the path through injected failures to a saved PRD.
+- **Review tooling:** optional structural telemetry and help-control checker utilities support repeatable offline reviews. Review Kit v2 remains an [incomplete checkpoint](docs/review-kit/v2/README.md), with explicit native-capture and scenario limitations.
+
+Keyboard, state-preserving help and responsive-layout changes are being integrated; their final verification is recorded in the [beta report](docs/reports/v0.9.0-beta.1/report.md).
+
+### Guided workflow from v0.8.0
 
 Squad now opens with one question: **What are you here to do?** Pick **Build a plan** to compete for a plan and make it stronger, **Break something** to test or attack something that already exists, or **Just chat** to open the room.
 
@@ -3327,7 +3337,9 @@ Release-candidate validation targets v0.8.0 dated 2026-12-02. Offline checks and
 | ✅ | **v0.5.0** | `Ctrl+P` command palette, help that answers first, `SQUAD_THEME` (auto, dark, light, mono) with colour-depth and `NO_COLOR` handling, a composer that grows with its draft, one lifecycle per contest, answer-first `/save` files for all modes available in that release | 2026-11-29 |
 | ✅ | **v0.6.0** | `@perplexity` as the seventh default member with search-aware budgets and cited sources, one panel frame for every screen, retry and recovery fixes, versioned CLI JSON records, private exports | 2026-11-30 |
 | ✅ | **v0.7.0** | Guided free first run, model checks before the room opens, a live free-model catalog, peer-voted tournaments, `squad_ask` over MCP, an in-room session picker, and the fix for a vanished terminal leaving Squad spinning | 2026-12-01 |
-| 🚧 | **v0.8.0** | Three-choice guided start, Now what? after contests, Write the PRD at any step, expert mode (Ctrl+G), Negative Nancy (`$why_it_fails`), 19 colour themes and five direct MCP review tools | Release candidate, 2026-12-02 |
+| ✅ | **v0.8.0** | Three-choice guided start, Now what? after contests, Write the PRD at any step, expert mode (Ctrl+G), Negative Nancy (`$why_it_fails`), 19 colour themes and five direct MCP review tools | Stable, 2026-12-02 |
+
+| 🚧 | **v0.9.0-beta.1** | Round-seven keyboard, help and layout repairs; retained Retry material and checked recovery; broader member fail-over | Prerelease integration |
 
 The full history is in [CHANGELOG.md](CHANGELOG.md).
 
