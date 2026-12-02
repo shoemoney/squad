@@ -17,7 +17,6 @@ use ratatui::{
     widgets::Widget,
 };
 use unicode_segmentation::UnicodeSegmentation;
-use unicode_width::UnicodeWidthStr;
 
 use self::highlight::FenceHighlighter;
 
@@ -556,7 +555,8 @@ fn parse_styled_blocks(
                     .iter()
                     .map(|line| {
                         let text = line.to_string();
-                        text.width() + 4 * text.matches('\t').count()
+                        crate::text::display_width(&text)
+                            .saturating_add(text.matches('\t').count().saturating_mul(4))
                     })
                     .max()
                     .unwrap_or(0),
@@ -755,6 +755,25 @@ fn render_events(
 /// Greedy grapheme wrapping, shared by prose and code. Styling boundaries cannot
 /// split an extended grapheme. Tabs use four-cell stops at the content origin.
 pub fn wrap_lines(lines: &[Line<'_>], width: usize) -> Vec<Line<'static>> {
+    if lines.iter().flat_map(|l| &l.spans).any(|span| {
+        span.content
+            .chars()
+            .any(|c| crate::text::unsafe_control(c) && !matches!(c, '\n' | '\t'))
+    }) {
+        let clean: Vec<_> = lines
+            .iter()
+            .map(|line| {
+                let mut line = line.clone();
+                line.spans = line
+                    .spans
+                    .iter()
+                    .map(|span| Span::styled(sanitize(&span.content), span.style))
+                    .collect();
+                line
+            })
+            .collect();
+        return wrap_lines_policy(&clean, width, true);
+    }
     wrap_lines_policy(lines, width, true)
 }
 fn wrap_lines_policy(lines: &[Line<'_>], width: usize, prose: bool) -> Vec<Line<'static>> {
@@ -772,15 +791,15 @@ fn wrap_lines_policy(lines: &[Line<'_>], width: usize, prose: bool) -> Vec<Line<
             .collect();
         let mut row: Vec<Span<'static>> = Vec::new();
         let mut last_joinable = false;
-        let mut cells = 0;
-        let mut source_cells = 0;
+        let mut cells = 0usize;
+        let mut source_cells = 0usize;
         let mut soft_wrap = false;
         let mut span_index = 0;
         let mut span_end = line.spans.first().map_or(0, |span| span.content.len());
         let mut words = text
             .split_word_bound_indices()
             .filter(|(_, word)| !word.chars().all(char::is_whitespace))
-            .map(|(offset, word)| (offset, word.width()))
+            .map(|(offset, word)| (offset, crate::text::display_width(word)))
             .peekable();
         for (offset, grapheme) in text.grapheme_indices(true) {
             while words.peek().is_some_and(|(start, _)| *start < offset) {
@@ -789,7 +808,7 @@ fn wrap_lines_policy(lines: &[Line<'_>], width: usize, prose: bool) -> Vec<Line<
             if let Some((start, word_width)) = words.peek()
                 && *start == offset
                 && *word_width <= available
-                && cells + word_width > available
+                && cells.saturating_add(*word_width) > available
                 && !row.is_empty()
             {
                 if prose {
@@ -801,7 +820,7 @@ fn wrap_lines_policy(lines: &[Line<'_>], width: usize, prose: bool) -> Vec<Line<
             }
             while offset >= span_end && span_index + 1 < line.spans.len() {
                 span_index += 1;
-                span_end += line.spans[span_index].content.len();
+                span_end = span_end.saturating_add(line.spans[span_index].content.len());
             }
             let style = line
                 .spans
@@ -818,10 +837,23 @@ fn wrap_lines_policy(lines: &[Line<'_>], width: usize, prose: bool) -> Vec<Line<
             // graphemes borrowed and avoid allocating a Vec for every character.
             let tab = grapheme == "\t";
             let parts = if tab { 4 - source_cells % 4 } else { 1 };
-            let part = if tab { " " } else { grapheme };
+            let measured = if tab {
+                1
+            } else {
+                crate::text::grapheme_width(grapheme)
+            };
+            // An indivisible cluster cannot fit in a one-cell content pane.
+            // Show the omission explicitly rather than returning an overwide row.
+            let part = if tab {
+                " "
+            } else if measured > available {
+                "…"
+            } else {
+                grapheme
+            };
+            let size = if measured > available { 1 } else { measured };
             for _ in 0..parts {
-                let size = UnicodeWidthStr::width(part);
-                if cells + size > available && !row.is_empty() {
+                if cells.saturating_add(size) > available && !row.is_empty() {
                     if prose {
                         trim_delimiters(&mut row);
                     }
@@ -846,8 +878,8 @@ fn wrap_lines_policy(lines: &[Line<'_>], width: usize, prose: bool) -> Vec<Line<
                     row.push(Span::styled(part.to_owned(), style));
                 }
                 last_joinable = size > 0 && part.is_ascii();
-                cells += size;
-                source_cells += size;
+                cells = cells.saturating_add(size);
+                source_cells = source_cells.saturating_add(size);
             }
         }
         output.push(padded(row, padding));
@@ -887,12 +919,13 @@ fn trim_delimiters(row: &mut Vec<Span<'static>>) {
 /// catches unsafe symbols from any presenter that bypasses those boundaries.
 pub fn sanitize_buffer(buffer: &mut ratatui::buffer::Buffer) {
     for cell in &mut buffer.content {
-        if !cell.symbol().chars().any(|c| c.is_control() || matches!(c,
-            '\u{061c}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')) {
+        if !cell.symbol().chars().any(crate::text::unsafe_control) {
             continue;
         }
-        let clean = sanitize(cell.symbol());
-        cell.set_symbol(if clean.is_empty() { " " } else { &clean });
+        // A cell is one already-laid-out grapheme. Preserving fragments of an
+        // unsafe symbol could leave newlines/tabs or overwrite adjacent cells.
+        // Complete external strings are sanitized before layout instead.
+        cell.set_symbol("�");
     }
 }
 

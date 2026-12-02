@@ -47,15 +47,24 @@ pub fn tidy_path(path: &std::path::Path) -> String {
     }
 }
 
-/// Wrap at directory separators; never split a path component in the middle.
+/// Wrap at directory separators; mark oversized components without splitting
+/// graphemes or allowing path control characters into terminal output.
 pub fn wrap_path(path: &str, width: usize) -> String {
+    if width == 0 {
+        return String::new();
+    }
+    let path = crate::markdown::sanitize(path).replace(['\n', '\t'], " ");
     let mut lines = vec![String::new()];
     for part in path.split_inclusive('/') {
-        if lines.last().unwrap().width() + part.width() > width && !lines.last().unwrap().is_empty()
+        let part = shorten_middle(part, width);
+        if crate::text::display_width(lines.last().unwrap())
+            .saturating_add(crate::text::display_width(&part))
+            > width
+            && !lines.last().unwrap().is_empty()
         {
             lines.push(String::new());
         }
-        lines.last_mut().unwrap().push_str(part);
+        lines.last_mut().unwrap().push_str(&part);
     }
     lines.join("\n")
 }
@@ -377,15 +386,11 @@ impl StartupScreen {
 
 /// Cut to `width` columns with an ellipsis; only ever used on identifiers.
 fn clip(text: &str, width: usize) -> String {
-    if text.width() <= width {
-        return text.to_owned();
-    }
-    let kept: String = text.chars().take(width.saturating_sub(1)).collect();
-    format!("{kept}…")
+    crate::text::help_prefix(text, width)
 }
 
 fn fit_nick(nick: &str, width: usize) -> String {
-    nick.chars().take(width).collect()
+    crate::text::help_prefix(nick, width)
 }
 
 /// Terminal ownership begins synchronously, before the async worker pool and
@@ -1137,30 +1142,37 @@ pub async fn recover(
 
 /// Fit one locator line, retaining both ends (especially the filename suffix).
 pub fn shorten_middle(text: &str, width: usize) -> String {
-    use unicode_width::UnicodeWidthChar;
-    if text.width() <= width {
-        return text.into();
-    }
+    use unicode_segmentation::UnicodeSegmentation;
     if width == 0 {
         return String::new();
     }
+    let clean = crate::text::single_line(text);
+    let text = clean.as_ref();
+    if crate::text::display_width(text) <= width {
+        return text.into();
+    }
     let left = (width - 1) / 2;
     let right = width - 1 - left;
-    let take = |chars: Vec<char>, budget: usize| {
-        let mut used = 0;
-        chars
-            .into_iter()
-            .take_while(|c| {
-                used += c.width().unwrap_or(0);
-                used <= budget
-            })
-            .collect::<String>()
-    };
-    let prefix = take(text.chars().collect(), left);
-    let suffix = take(text.chars().rev().collect(), right)
-        .chars()
-        .rev()
-        .collect::<String>();
+    let mut used = 0usize;
+    let mut prefix_end = 0;
+    for (offset, grapheme) in text.grapheme_indices(true) {
+        used = used.saturating_add(crate::text::grapheme_width(grapheme));
+        if used > left {
+            break;
+        }
+        prefix_end = offset + grapheme.len();
+    }
+    let mut used = 0usize;
+    let mut suffix_start = text.len();
+    for (offset, grapheme) in text.grapheme_indices(true).rev() {
+        used = used.saturating_add(crate::text::grapheme_width(grapheme));
+        if used > right {
+            break;
+        }
+        suffix_start = offset;
+    }
+    let prefix = &text[..prefix_end];
+    let suffix = &text[suffix_start..];
     format!("{prefix}…{suffix}")
 }
 
