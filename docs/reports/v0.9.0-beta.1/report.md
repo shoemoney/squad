@@ -418,3 +418,7 @@ CI will run the repaired head; the final all-lane gate and CI remain required.
 ## Modes C integration
 
 Source b9b17b5b merged75d50f28 cleanly. Its worker gate at9b0b2ad6 passed3121 tests, zero failures and16 existing ignores across406 targets. Parent checks pass283 cases:74 core workflows/exports,182 TUI contracts/views,24 saved-artifact goldens and3 Python utilities. Formatting and help audit pass. Parent already repairs the shared Read-first trail, Enter-Wait, Tune syntax and cancellation wording handoffs; larger reader/evidence, typed Probe export, Crosscheck selection and human-choice controller gaps remain. Worker execution receipts and gate are accurately separated from shared UI acceptance.
+
+## Round-eight layout integration
+
+Source b15d6e3c merged aa11e3ce. Parent checks pass227 TUI cases and52 physical PTY cases, including free and paid Enter-only chaos chains; four existing manual benchmarks remain ignored. Strict CLI/TUI all-target Clippy passes. Full error wrapping retains the local scrollable details action, and folded result actions reveal restored focus after returning from details or a cost dialog. Recovery retains both dispatch reset and shorter-plan confirmation, full selected descriptions and reserved forecast prices. No assertion or deadline was relaxed. Native capture receipts remain worker evidence; final aggregate gate/CI and complete design score remain outstanding.

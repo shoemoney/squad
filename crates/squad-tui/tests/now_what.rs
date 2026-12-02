@@ -50,6 +50,31 @@ fn complete_cost_quote(app: &mut App) {
     }));
 }
 
+fn assert_menu_selection_is_visible(menu: &Menu<Action>) {
+    let shortcut = format!("[{}]", menu.options[menu.selected].key);
+    for expert in [false, true] {
+        let area = Rect::new(0, 0, 80, 24);
+        let mut buffer = Buffer::empty(area);
+        menu.render(
+            area,
+            &mut buffer,
+            &squad_tui::theme::Theme::new(ColorTier::NoColor),
+            expert,
+        );
+        let rows = buffer
+            .content
+            .chunks(80)
+            .map(|row| row.iter().map(|cell| cell.symbol()).collect::<String>())
+            .collect::<Vec<_>>();
+        assert!(
+            rows.iter()
+                .any(|row| row.trim_start().starts_with('>') && row.contains(&shortcut)),
+            "selected {shortcut} is hidden: {}",
+            rows.join("\n")
+        );
+    }
+}
+
 #[test]
 fn menu_keys_preselection_and_escape_exit() {
     let mut menu = Menu::new(
@@ -192,6 +217,7 @@ fn review_results_default_to_read_with_their_own_trail_and_failure_recovery() {
                 assert!(app.transient.is_none());
                 let menu = app.now_what.menu.as_ref().unwrap();
                 assert_eq!(menu.options[menu.selected].key, 'e');
+                assert_menu_selection_is_visible(menu);
             }
         }
     }
@@ -2194,6 +2220,7 @@ fn keyboard_contract_cost_dialog_returns_to_the_chosen_nondefault_action() {
             app.now_what.menu.as_ref().unwrap().options[origin].action,
             Action::Prd
         );
+        assert_menu_selection_is_visible(app.now_what.menu.as_ref().unwrap());
         if code == KeyCode::Esc {
             capture_keyboard_dialog(&mut app, "cost-dialog-back-prd-selected");
         }

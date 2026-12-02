@@ -82,6 +82,11 @@ impl<A: Clone> Menu<A> {
         }
         indices
     }
+    pub(crate) fn reveal_selection(&mut self) {
+        if !self.visible_indices().contains(&self.selected) {
+            self.full_list = true;
+        }
+    }
     pub fn content_height(&self, width: u16) -> u16 {
         let title = self
             .title
@@ -155,6 +160,7 @@ impl<A: Clone> Menu<A> {
                     });
                 if let Some(i) = index {
                     self.selected = i;
+                    self.reveal_selection();
                     return if self.unavailable.contains_key(&i) {
                         Choice::Pending
                     } else {
