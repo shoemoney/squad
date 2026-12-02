@@ -1,0 +1,573 @@
+{
+  "schema": 6,
+  "source_width": 1320,
+  "source_height": 1120,
+  "fps": 10,
+  "raw_frame_count": 462,
+  "output_frame_count": 216,
+  "anchors": {
+    "findings": {
+      "raw_frame": 19,
+      "tape_line": 45,
+      "match_error": 0.3298160173160173,
+      "key_moment": true,
+      "output_frame": 8,
+      "source_anchor": "findings",
+      "spotlight_box": [
+        66,
+        588,
+        1188,
+        72
+      ],
+      "render_cell_px": 20.706766363636362,
+      "spotlight_panels": [
+        {
+          "box": [
+            78,
+            600,
+            1164,
+            48
+          ],
+          "render_cell_px": 20.706766363636362
+        }
+      ]
+    },
+    "the-fix": {
+      "raw_frame": 133,
+      "tape_line": 62,
+      "match_error": 0.270021645021645,
+      "key_moment": true,
+      "output_frame": 41,
+      "source_anchor": "patched-plan",
+      "spotlight_box": [
+        66,
+        561,
+        1188,
+        125
+      ],
+      "render_cell_px": 20.706766363636362,
+      "spotlight_panels": [
+        {
+          "box": [
+            78,
+            573,
+            1164,
+            101
+          ],
+          "render_cell_px": 20.706766363636362
+        }
+      ]
+    },
+    "risk-closed": {
+      "raw_frame": 178,
+      "tape_line": 62,
+      "match_error": 0.270021645021645,
+      "key_moment": true,
+      "output_frame": 86,
+      "source_anchor": "patched-plan",
+      "spotlight_box": [
+        66,
+        586,
+        1188,
+        76
+      ],
+      "render_cell_px": 20.706766363636362,
+      "spotlight_panels": [
+        {
+          "box": [
+            78,
+            598,
+            1164,
+            52
+          ],
+          "render_cell_px": 20.706766363636362
+        }
+      ]
+    },
+    "prd-title": {
+      "raw_frame": 270,
+      "tape_line": 82,
+      "match_error": 0.18822150072150073,
+      "key_moment": true,
+      "output_frame": 124,
+      "source_anchor": "prd-title",
+      "spotlight_box": [
+        66,
+        521,
+        1188,
+        206
+      ],
+      "render_cell_px": 24.6242627027027,
+      "spotlight_panels": [
+        {
+          "box": [
+            78,
+            533,
+            1164,
+            182
+          ],
+          "render_cell_px": 24.6242627027027
+        }
+      ]
+    },
+    "prd-content": {
+      "raw_frame": 380,
+      "tape_line": 87,
+      "match_error": 0.28309884559884557,
+      "key_moment": true,
+      "output_frame": 166,
+      "source_anchor": "prd-content",
+      "spotlight_box": [
+        66,
+        520,
+        1188,
+        208
+      ],
+      "render_cell_px": 24.6242627027027,
+      "spotlight_panels": [
+        {
+          "box": [
+            78,
+            532,
+            1164,
+            184
+          ],
+          "render_cell_px": 24.6242627027027
+        }
+      ]
+    },
+    "attack-action": {
+      "raw_frame": 0,
+      "tape_line": 35,
+      "match_error": 0.11156204906204906,
+      "key_moment": false,
+      "output_frame": 0,
+      "omitted": true
+    },
+    "attack-wait-start": {
+      "raw_frame": 8,
+      "tape_line": 38,
+      "match_error": 0.32656926406926406,
+      "key_moment": false,
+      "output_frame": 0,
+      "omitted": true
+    },
+    "attack-wait-end": {
+      "raw_frame": 17,
+      "tape_line": 42,
+      "match_error": 0.3328823953823954,
+      "key_moment": false,
+      "output_frame": 0,
+      "omitted": true
+    },
+    "patch-action": {
+      "raw_frame": 121,
+      "tape_line": 52,
+      "match_error": 0.1121933621933622,
+      "key_moment": false,
+      "output_frame": 0,
+      "omitted": true
+    },
+    "patch-wait-start": {
+      "raw_frame": 127,
+      "tape_line": 55,
+      "match_error": 0.4046717171717172,
+      "key_moment": false,
+      "output_frame": 0,
+      "omitted": true
+    },
+    "patch-wait-end": {
+      "raw_frame": 131,
+      "tape_line": 59,
+      "match_error": 0.2703823953823954,
+      "key_moment": false,
+      "output_frame": 0,
+      "omitted": true
+    },
+    "patched-plan": {
+      "raw_frame": 133,
+      "tape_line": 62,
+      "match_error": 0.270021645021645,
+      "key_moment": true,
+      "output_frame": 0,
+      "omitted": true
+    },
+    "prd-action": {
+      "raw_frame": 235,
+      "tape_line": 69,
+      "match_error": 0.12788600288600288,
+      "key_moment": false,
+      "output_frame": 0,
+      "omitted": true
+    },
+    "prd-wait-start": {
+      "raw_frame": 242,
+      "tape_line": 72,
+      "match_error": 0.3347763347763348,
+      "key_moment": false,
+      "output_frame": 0,
+      "omitted": true
+    },
+    "prd-wait-end": {
+      "raw_frame": 261,
+      "tape_line": 76,
+      "match_error": 0.18614718614718614,
+      "key_moment": false,
+      "output_frame": 0,
+      "omitted": true
+    },
+    "saved-prd": {
+      "raw_frame": 263,
+      "tape_line": 78,
+      "match_error": 0.18533549783549783,
+      "key_moment": false,
+      "output_frame": 0,
+      "omitted": true
+    }
+  },
+  "cuts": [
+    {
+      "start_frame": 52,
+      "end_frame": 133,
+      "removed_seconds": 8.1,
+      "kind": "wait",
+      "reason": "Reading budget: navigation or excess source hold omitted",
+      "output_frame": 33
+    },
+    {
+      "start_frame": 216,
+      "end_frame": 270,
+      "removed_seconds": 5.4,
+      "kind": "wait",
+      "reason": "Reading budget: navigation or excess source hold omitted",
+      "output_frame": 116
+    },
+    {
+      "start_frame": 312,
+      "end_frame": 380,
+      "removed_seconds": 6.8,
+      "kind": "editorial",
+      "reason": "Reading budget: navigation or excess source hold omitted",
+      "output_frame": 158
+    }
+  ],
+  "zooms": [
+    {
+      "moment": "findings",
+      "start": 0.0,
+      "end": 3.3,
+      "stable_start": 0.4,
+      "stable_end": 2.9,
+      "stable_seconds": 2.5,
+      "hold_end": false,
+      "ease_seconds": 0.4,
+      "opaque": true,
+      "word_count": 5,
+      "word_limit": 35,
+      "reading_rate": 3,
+      "line_count": 1,
+      "panel_layout": [
+        {
+          "box": [
+            60,
+            478,
+            880,
+            36
+          ],
+          "source_anchor": "findings",
+          "source_frame": 19,
+          "ocr_text": "Stale worker can commit twice.",
+          "words": 5,
+          "dynamic": true,
+          "scale": 1.3227272727272728,
+          "top": 12,
+          "height": 48,
+          "render_cell_px": 20.706766363636362
+        }
+      ],
+      "primary_panel": 0,
+      "render_cell_px": 20.706766363636362,
+      "kind": "spotlight",
+      "card_width": 1188,
+      "card_height": 72,
+      "card_box": [
+        66,
+        524,
+        1188,
+        72
+      ]
+    },
+    {
+      "moment": "the-fix",
+      "start": 3.3,
+      "end": 7.8,
+      "stable_start": 3.6999999999999997,
+      "stable_end": 7.3999999999999995,
+      "stable_seconds": 3.7,
+      "hold_end": false,
+      "ease_seconds": 0.4,
+      "opaque": true,
+      "word_count": 11,
+      "word_limit": 35,
+      "reading_rate": 3,
+      "line_count": 2,
+      "panel_layout": [
+        {
+          "box": [
+            60,
+            236,
+            880,
+            76
+          ],
+          "source_anchor": "patched-plan",
+          "source_frame": 133,
+          "ocr_text": "\u00a2 Fence writes with a lease token.\n\u00a2 Reject writes from expired workers.",
+          "words": 11,
+          "dynamic": true,
+          "scale": 1.3227272727272728,
+          "top": 12,
+          "height": 101,
+          "render_cell_px": 20.706766363636362
+        }
+      ],
+      "primary_panel": 0,
+      "render_cell_px": 20.706766363636362,
+      "kind": "spotlight",
+      "card_width": 1188,
+      "card_height": 125,
+      "card_box": [
+        66,
+        497,
+        1188,
+        125
+      ]
+    },
+    {
+      "moment": "risk-closed",
+      "start": 7.8,
+      "end": 11.6,
+      "stable_start": 8.2,
+      "stable_end": 11.2,
+      "stable_seconds": 3.0,
+      "hold_end": false,
+      "ease_seconds": 0.4,
+      "opaque": true,
+      "word_count": 9,
+      "word_limit": 35,
+      "reading_rate": 3,
+      "line_count": 1,
+      "panel_layout": [
+        {
+          "box": [
+            60,
+            518,
+            880,
+            39
+          ],
+          "source_anchor": "patched-plan",
+          "source_frame": 178,
+          "ocr_text": "claude, gemini. fixed: Fence writes with a lease token.",
+          "words": 9,
+          "dynamic": true,
+          "scale": 1.3227272727272728,
+          "top": 12,
+          "height": 52,
+          "render_cell_px": 20.706766363636362
+        }
+      ],
+      "primary_panel": 0,
+      "render_cell_px": 20.706766363636362,
+      "kind": "spotlight",
+      "card_width": 1188,
+      "card_height": 76,
+      "card_box": [
+        66,
+        522,
+        1188,
+        76
+      ]
+    },
+    {
+      "moment": "prd-title",
+      "start": 11.6,
+      "end": 15.8,
+      "stable_start": 12.0,
+      "stable_end": 15.4,
+      "stable_seconds": 3.4,
+      "hold_end": false,
+      "ease_seconds": 0.4,
+      "opaque": true,
+      "word_count": 10,
+      "word_limit": 35,
+      "reading_rate": 3,
+      "line_count": 3,
+      "panel_layout": [
+        {
+          "box": [
+            60,
+            114,
+            740,
+            116
+          ],
+          "source_anchor": "prd-title",
+          "source_frame": 270,
+          "ocr_text": "Crash-safe Job Queue\nOverview\nSave jobs. Fence writes. Bound retries.",
+          "words": 10,
+          "dynamic": true,
+          "scale": 1.572972972972973,
+          "top": 12,
+          "height": 182,
+          "render_cell_px": 24.6242627027027
+        }
+      ],
+      "primary_panel": 0,
+      "render_cell_px": 24.6242627027027,
+      "kind": "spotlight",
+      "card_width": 1188,
+      "card_height": 206,
+      "card_box": [
+        66,
+        457,
+        1188,
+        206
+      ]
+    },
+    {
+      "moment": "prd-content",
+      "start": 15.8,
+      "end": 21.6,
+      "stable_start": 16.2,
+      "stable_end": 21.6,
+      "stable_seconds": 5.4,
+      "hold_end": true,
+      "ease_seconds": 0.4,
+      "opaque": true,
+      "word_count": 15,
+      "word_limit": 35,
+      "reading_rate": 3,
+      "line_count": 3,
+      "panel_layout": [
+        {
+          "box": [
+            60,
+            193,
+            740,
+            117
+          ],
+          "source_anchor": "prd-content",
+          "source_frame": 380,
+          "ocr_text": "Definition of done\n\u00a2 D1 \u2014 Accepted jobs survive a crash\n(verified by: crash worker; support: 3)",
+          "words": 15,
+          "dynamic": true,
+          "scale": 1.572972972972973,
+          "top": 12,
+          "height": 184,
+          "render_cell_px": 24.6242627027027
+        }
+      ],
+      "primary_panel": 0,
+      "render_cell_px": 24.6242627027027,
+      "kind": "spotlight",
+      "card_width": 1188,
+      "card_height": 208,
+      "card_box": [
+        66,
+        456,
+        1188,
+        208
+      ]
+    }
+  ],
+  "badges": [
+    {
+      "start": 0.0,
+      "end": 3.3,
+      "text": "Attack"
+    },
+    {
+      "start": 3.3,
+      "end": 7.8,
+      "text": "Patch"
+    },
+    {
+      "start": 7.8,
+      "end": 11.6,
+      "text": "Risk closed"
+    },
+    {
+      "start": 11.6,
+      "end": 15.8,
+      "text": "Saved PRD"
+    },
+    {
+      "start": 15.8,
+      "end": 21.6,
+      "text": "Definition of done"
+    }
+  ],
+  "shots": [
+    {
+      "moment": "findings",
+      "source_anchor": "findings",
+      "raw_start": 19,
+      "raw_end": 52,
+      "output_start": 0,
+      "output_end": 33,
+      "kind": "spotlight",
+      "words": 5,
+      "stable_seconds": 2.5
+    },
+    {
+      "moment": "the-fix",
+      "source_anchor": "patched-plan",
+      "raw_start": 133,
+      "raw_end": 178,
+      "output_start": 33,
+      "output_end": 78,
+      "kind": "spotlight",
+      "words": 11,
+      "stable_seconds": 3.7
+    },
+    {
+      "moment": "risk-closed",
+      "source_anchor": "patched-plan",
+      "raw_start": 178,
+      "raw_end": 216,
+      "output_start": 78,
+      "output_end": 116,
+      "kind": "spotlight",
+      "words": 9,
+      "stable_seconds": 3.0
+    },
+    {
+      "moment": "prd-title",
+      "source_anchor": "prd-title",
+      "raw_start": 270,
+      "raw_end": 312,
+      "output_start": 116,
+      "output_end": 158,
+      "kind": "spotlight",
+      "words": 10,
+      "stable_seconds": 3.4
+    },
+    {
+      "moment": "prd-content",
+      "source_anchor": "prd-content",
+      "raw_start": 380,
+      "raw_end": 438,
+      "output_start": 158,
+      "output_end": 216,
+      "kind": "spotlight",
+      "words": 15,
+      "stable_seconds": 5.4
+    }
+  ],
+  "payoff": {
+    "name": "prd-title",
+    "description": "prd-title",
+    "begins": 12.0
+  },
+  "round_5_duration": 22.1,
+  "source_capture_sha256": "f57db9af54dfc9fd5eec045c6ce805310b933075ba35e01e219885d9d06a6293",
+  "camera": "Opaque whole-raster cards over 30% live context. Excerpts retain real-time 10 fps; comparisons cite separate source anchors. All internal omitted intervals labelled CUT. No freeze frames or speed changes. Short cards follow the word budget without empty padding."
+}

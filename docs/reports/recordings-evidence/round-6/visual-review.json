@@ -53,7 +53,12 @@
     "guided-start/camera-question-participants-420.png": "c8fb0c55e4f15dfb61de3f449588f486690537100cea33cf3b4d910a143cb17d",
     "guided-start/first-result-420.png": "0c3c0a9bb51ef850de3a5cb1bce56f08ec252506160eebcf99ce0b25ca9b8e09",
     "guided-start/camera-setup-choices-420.png": "71656f642f3d5e2fd7885f5c807f27f55f6ab43c6062cd48df0edc67e5d0516d",
-    "guided-start/gif-first-result-420.png": "9b4aed4d7c9ea506400ed4d6c7c6d730e8d7a67331136adb385a7a4754867e4c"
+    "guided-start/gif-first-result-420.png": "9b4aed4d7c9ea506400ed4d6c7c6d730e8d7a67331136adb385a7a4754867e4c",
+    "hero/strip-entry-b.png": "9c3944faebe21c628242067dbe4593a2001c0b42b33e1875f3c9377719dcd50d",
+    "hero/strip-entry-a.png": "fc6b81ab9cca090b845469ae0c0d1cc1e5099ac1aaeb2c1cb323ea28437c24ce",
+    "chain/strip-the-fix.png": "e07a1d012ead36a64962df32a80b4e2d676b035686dc21c9c8f09ec88b650618",
+    "chain/strip-prd-title.png": "6506b7bcc338a199a3b478b7504d16a704baa323e477049a6f67c41a40779179",
+    "chain/strip-risk-closed.png": "076dc639f699107041f874444326c98d4ae9c3e856ac9b8ae41e80070db31f53"
   },
   "method": "Opened each contact sheet, every-frame strip and 420 px render using image viewer; hashes identify inspected pixels."
 }
