@@ -15,6 +15,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Publish MCP output schemas and direct-tool material constraints, return a concise contest summary, and keep private session cache paths out of review results.
+
 - Keep plain/quiet JSON behavior consistent, retain typed partial results in exit codes, and report plan destination errors as storage failures with the completed PRD retained.
 
 - Explain the standalone separator line in guided Negotiate input.

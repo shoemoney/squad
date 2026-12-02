@@ -70,10 +70,35 @@ fn result(value: Result<Value, BackendError>) -> CallToolResult {
 impl SquadMcp {
     pub fn new(backend: Arc<Backend>) -> Self {
         backend.disable_startup_pings();
+        let mut tool_router = Self::tool_router();
+        for route in tool_router.map.values_mut() {
+            let direct = matches!(
+                route.attr.name.as_ref(),
+                "squad_negative_nancy"
+                    | "squad_blow_it_up"
+                    | "squad_tournament"
+                    | "squad_grill"
+                    | "squad_forge"
+            );
+            if direct {
+                let schema = Arc::make_mut(&mut route.attr.input_schema);
+                schema.insert("oneOf".into(), json!([
+                    {"required":["subject"],"properties":{"subject":{"type":"string","minLength":1,"maxLength":1048576},"path":{"type":"null"}}},
+                    {"required":["path"],"properties":{"path":{"type":"string","minLength":1},"subject":{"type":"null"}}}
+                ]));
+                if !matches!(
+                    route.attr.name.as_ref(),
+                    "squad_negative_nancy" | "squad_grill"
+                ) {
+                    schema["properties"]["rounds"] = json!({"type":"null","description":"Omit: this mode determines its own steps."});
+                }
+            }
+            route.attr.output_schema = Some(Arc::new(types::output_schema(direct)));
+        }
         Self {
             backend,
             tasks: Arc::default(),
-            tool_router: Self::tool_router(),
+            tool_router,
         }
     }
 

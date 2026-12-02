@@ -665,6 +665,13 @@ impl Backend {
                 BackendError::new(ErrorCode::UNAVAILABLE, "Could not finish saving report.")
             })?;
         output["report_path"] = json!(path);
+        // The exported copy is the public locator. Core's cached result path
+        // contains private session/plan identifiers and cannot be chained safely.
+        if let Some(finished) = output["report"].get_mut("finished")
+            && let Some(object) = finished.as_object_mut()
+        {
+            object.remove("savedResultPath");
+        }
         output["options"][0]["call"]["arguments"]["path"] = json!(path);
         if let Some(members) = &args.members {
             output["options"][0]["call"]["arguments"]["members"] = json!(members);
@@ -863,6 +870,16 @@ fn mode_result(state: &State, id: ContestId, tool: &str) -> Value {
                 .as_str()
                 .unwrap_or("No terminal reason was recorded.")
         ));
+    } else {
+        out["summary"] = json!(
+            out["report"]["summary"]
+                .as_str()
+                .or_else(|| out["terminal_reason"].as_str())
+                .filter(|s| !s.trim().is_empty())
+                .unwrap_or(
+                    "Contest complete. Review the findings and saved report before using the plan."
+                )
+        );
     }
     out
 }

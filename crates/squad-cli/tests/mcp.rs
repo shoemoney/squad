@@ -150,6 +150,8 @@ fn check_tools(list: &Value) {
     ] {
         let tool = tools.iter().find(|tool| tool["name"] == name).unwrap();
         let description = tool["description"].as_str().unwrap();
+        jsonschema::validator_for(&tool["inputSchema"]).expect("valid input schema");
+        jsonschema::validator_for(&tool["outputSchema"]).expect("valid output schema");
         for instruction in ["max_usd", "daily cap", "cancellation", "report_path"] {
             assert!(
                 description.contains(instruction),
@@ -1429,6 +1431,8 @@ fn mode_call(name: &str, args: Value) -> Value {
 fn assert_review(root: &Path, result: &Value) {
     assert_ne!(result["isError"], true, "{result}");
     let result = &result["structuredContent"];
+    assert!(!result["summary"].as_str().unwrap().is_empty());
+    assert!(!result.to_string().contains("/sessions/"), "{result}");
     assert_eq!(result["status"], "COMPLETE", "{result}");
     assert!(
         !result["revised_plan"].as_str().unwrap().is_empty(),
@@ -1545,6 +1549,10 @@ async fn modes_other_fronts_use_existing_engines() {
         let response = session.call("tools/call", mode_call(name, args)).await;
         assert_ne!(response["isError"], true, "{name}: {response}");
         let result = &response["structuredContent"];
+        assert!(!result["summary"].as_str().unwrap().is_empty());
+        assert!(!result.to_string().contains("/sessions/"), "{result}");
+        let schema = squad_cli::mcp::types::output_schema(true);
+        jsonschema::validate(&json!(schema), result).unwrap();
         assert_eq!(result["status"], "COMPLETE", "{name}: {result}");
         assert!(Path::new(result["report_path"].as_str().unwrap()).is_file());
         if name == "squad_tournament" {

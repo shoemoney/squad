@@ -3746,6 +3746,7 @@ dependencies = [
  "crossterm",
  "filedescriptor",
  "insta",
+ "jsonschema",
  "jsonwebtoken",
  "libc",
  "p256",
