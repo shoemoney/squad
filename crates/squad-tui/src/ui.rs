@@ -702,7 +702,9 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     } else {
         format!("{prefix}{footer}")
     };
-    let footer = if complete_room {
+    let footer = if app.theme_picker.is_some() {
+        String::new()
+    } else if complete_room {
         "/save · /export · F7 details · Esc dismiss · Ctrl+G guidance · Ctrl+C quit".to_owned()
     } else {
         footer
