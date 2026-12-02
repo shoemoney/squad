@@ -1,4 +1,5 @@
 {
+  "checked_head": "b61e2ddec410dc8cdc97d1153d0424d70cb2bcc2",
   "workspace_version": "0.8.0",
   "members_inherit": true,
   "lockfile_packages": {
@@ -10,5 +11,9 @@
     "squad-test-support": "0.8.0",
     "squad-tui": "0.8.0"
   },
-  "schema_version": 26
+  "schema_version": 26,
+  "release_section": "0.8.0 / 2026-12-02 / lead first",
+  "readme": "nineteen modes, Ctrl+G, three start choices, five direct review tools, Nancy/Grill rounds default 3, fail-over/cost/PRD/theme/help changes",
+  "no_em_dash": true,
+  "ancestry": "17 required pins included; optional unverified polish-D round-two refresh excluded"
 }

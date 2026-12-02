@@ -8,10 +8,15 @@
     "perf/v0.8.0-event-loop"
   ],
   "final_gate_requires": [
-    "Parent confirmation that chain-a, chain-b and polish-f have each pushed their last commit"
+    "Parent confirmation that fix/v0.8.0-chain-c and fix/v0.8.0-chain-d are done",
+    "Merge both branches with focused checks",
+    "One more full gate and CI on their union"
   ],
   "merge_policy": "Merge as pushed, focused checks, push each passing merge",
   "event_loop_deadline_met": true,
-  "final_gate_authorized": true,
-  "completion_signal": "Parent confirmed chain-a 13fedbfb, chain-b ea8ac0c0 and polish-f 3feaa55d complete; fetch found no newer required heads"
+  "final_gate_authorized": false,
+  "completion_signal": "Parent confirmed chain-a 13fedbfb, chain-b ea8ac0c0 and polish-f 3feaa55d complete; fetch found no newer required heads",
+  "current_gate_head": "b61e2dde",
+  "current_gate_purpose": "Union checkpoint: finish this full gate and CI; do not cancel for new commits",
+  "capture_policy": "Run final scenario walk and regenerated captures once after chain-c/chain-d release gate and CI"
 }
