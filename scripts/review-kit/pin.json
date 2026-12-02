@@ -1,0 +1,7 @@
+{
+  "commit": "672cb9a45abe1770c0e637f1328fff47fa797a8a",
+  "binary": "/data/review-kit/bin/squad-672cb9a45abe1770c0e637f1328fff47fa797a8a",
+  "provider": "/data/review-kit/bin/mock_openrouter-672cb9a45abe1770c0e637f1328fff47fa797a8a",
+  "binary_sha256": "ac716e1b43410c3f8c3642bbdec867738ba5cf2ccb21a582d2042921f90d71b5",
+  "provider_sha256": "dd47f125011019067adb9f8c4a5e5fed1fd4b52f413f59f3e446c90dfcf2df97"
+}
