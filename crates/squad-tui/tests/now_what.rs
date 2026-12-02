@@ -1129,3 +1129,26 @@ fn icons_and_expert_choices_preserve_unavailable_style_and_reason() {
         assert!(text.contains("Esc leave"), "{text}");
     }
 }
+
+#[test]
+fn restored_result_keeps_startup_choices_from_covering_its_keys() {
+    let mut app = app();
+    let mut result = plan(ContestKind::Forge, LifecycleStatus::Complete);
+    saved_followups::attach(&mut app, &mut result);
+    app.now_what.result = Some(result);
+    // Match startup: restore the authoritative saved result, then offer startup
+    // only if nothing already owns the decision surface.
+    app.restore_now_what();
+    app.open_start_menu();
+    assert!(app.now_what.menu.is_some());
+    assert!(
+        app.guided.screen.is_none(),
+        "startup must not cover a restored menu while its keys still dispatch"
+    );
+    app.handle(key(KeyCode::Char('w')), std::time::Duration::ZERO);
+    assert_eq!(app.now_what.confirmation, Some(Action::Prd));
+    app.handle(key(KeyCode::Esc), std::time::Duration::ZERO);
+    app.handle(key(KeyCode::Char('q')), std::time::Duration::ZERO);
+    assert!(app.now_what.menu.is_none());
+    assert_eq!(app.guided.screen, Some(squad_tui::guided::Screen::Start));
+}

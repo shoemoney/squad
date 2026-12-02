@@ -191,7 +191,8 @@ impl App {
         self.dirty = true;
     }
     pub fn open_start_menu(&mut self) {
-        if self.session.snapshot.context.pending_human.is_none()
+        if self.now_what.menu.is_none()
+            && self.session.snapshot.context.pending_human.is_none()
             && self.session.snapshot.context.pending_pick.is_none()
             && self.session.snapshot.preflights.is_empty()
             && !self.session.active_contest()
