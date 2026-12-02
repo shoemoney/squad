@@ -1,5 +1,5 @@
 {
-  "complete": false,
+  "complete": true,
   "reviewed": {
     "hero/contact.png": "7e01e76565e9effc928b0f3d3ee2807fe9e8d5dcecf66436ea40307c30519f55",
     "hero/strip-champion-next-step.png": "44e3edbf8249533c2733391196512db641c7103a01b5db18180cc7bdef993654",
@@ -58,7 +58,17 @@
     "first-run/picker-420.png": "bb811c4e8d305e1105168e2748ea83e704c62ec694294fd077186342703fec83",
     "first-run/free-scan-420.png": "04e32f982181bbe943e2dab4ca899ba1c9c9698f84257dd45eb959f2668dffa6",
     "first-run/gif-picker-420.png": "84fe9c65f5804f47e8845f21954e5c577f366a9b62e428dbc9af6cd7182cc1bd",
-    "first-run/first-answer-420.png": "3ab2f799af78cdc245aeb40d95dbff605636f758d11e9e92c55e7759e81d5240"
+    "first-run/first-answer-420.png": "3ab2f799af78cdc245aeb40d95dbff605636f758d11e9e92c55e7759e81d5240",
+    "themes/contact.png": "5049734a5a07e839c785b43b11add5b3fe1d427735896a705fa7e2ea7738c744",
+    "themes/strip-light.png": "36aade54b49d60f680aa5a1779795a4e065d907479abc55081f7ea8ebfe9eabd",
+    "themes/strip-everforest.png": "f157efaaa1ccfc8835c83c669986e5614889ee975d999bbad39293212c0f27b8",
+    "themes/strip-mocha.png": "c15ae5d4e86f110d8f7a9d5d006ab3fac5ce21cf6e94fcb615139b87e459e65d",
+    "themes/strip-kept-theme.png": "10b3d5c8f4a356e547b6a744648bebeb59beb466d932e24fc477c2a499248821",
+    "themes/kept-theme-420.png": "15338734fe6304000a49e5f46783f2cdb02bbac709ee4f8200b63fdcdc89b1f1",
+    "themes/mocha-420.png": "3d5bc34b325d54cc5f2918b4ad134d0bfc343418436f41bbcdc54265a553e2b2",
+    "themes/gif-light-420.png": "4481cb9bac090955c249466dae52e1b3857c7ce89fdde41e68c98ee74f85933e",
+    "themes/everforest-420.png": "2b9d5986e40bc8568aff3c56103a6db34bb025e9d1fc5a4822c3a05b7ec2e872",
+    "themes/light-420.png": "fbd33af4a7191a99aaae8b8465ed550170a5ab4da545a7109383e23d7d80a6ca"
   },
   "method": "Every contact, strip and 420 px render viewed before publication; SHA256 binds inspected pixels."
 }

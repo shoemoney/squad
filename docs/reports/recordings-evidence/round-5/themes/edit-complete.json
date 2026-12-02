@@ -1,0 +1,77 @@
+{
+  "capture": {
+    "binary": "004dfde50b021abbbfb65d6599b863fb5c2241b97a5b00bc3a45694938945036",
+    "fixture_sha256": "b281f191cde6ea3edd64d7f655d63685ce149f41d3fd178c7f1559356acfda5e",
+    "tape": "87fe55aa296395ccb2aa538e83da4a90ca19ed77bb3d4197383ee37f7cadc89f",
+    "mp4": "6a19409fd71773dd7c362dcdec94ad3f2843e35c094985d5f4013ddb5cd2f112"
+  },
+  "plan": {
+    "zooms": [
+      {
+        "moment": "mocha",
+        "box": [
+          880,
+          222,
+          370,
+          34
+        ],
+        "seconds": 3.3,
+        "line_count": 1,
+        "kind": "inset",
+        "width_fraction": 0.38
+      },
+      {
+        "moment": "everforest",
+        "box": [
+          880,
+          313,
+          370,
+          34
+        ],
+        "seconds": 3.3,
+        "line_count": 1,
+        "kind": "inset",
+        "width_fraction": 0.38
+      },
+      {
+        "moment": "light",
+        "box": [
+          880,
+          588,
+          370,
+          31
+        ],
+        "seconds": 3.3,
+        "line_count": 1,
+        "kind": "inset",
+        "width_fraction": 0.38
+      }
+    ],
+    "badges": [],
+    "style": "spotlight",
+    "width_fraction": 0.9,
+    "min_height_fraction": 0.4,
+    "editorial_cuts": [
+      {
+        "from": "nav-one-start",
+        "from_offset": 0,
+        "to": "everforest",
+        "to_offset": 0,
+        "reason": "Direct palette preview; intervening navigation omitted"
+      },
+      {
+        "from": "nav-two-start",
+        "from_offset": 0,
+        "to": "light",
+        "to_offset": 0,
+        "reason": "Direct palette preview; intervening navigation omitted"
+      }
+    ]
+  },
+  "scripts": {
+    "match-capture.py": "1a1446d86383e319077c0e2e7fe39cb59c0a2a50c728d6826b80bfb433b4e467",
+    "spotlight-camera-r5.py": "a0c3315f42cab918a6cec150b7273c6501467a2231ec69fe8c779970768039b7",
+    "evidence.py": "222d756919831e3ef905d148e6b35b3039d53966563893495d3d2432db9a4324",
+    "scan.py": "e686daf7532433564707e07f4edfe78eabe81f41c3fb4b107fae242ece74985d"
+  }
+}
