@@ -22,10 +22,10 @@ pub fn save(db: &Connection, s: &NegotiateState, expected: Option<u64>, seq: Cur
             |r| r.get(0),
         )
         .optional()?;
-    if old != expected.map(|v| v as i64) {
+    if old != expected.map(crate::error::sqlite_integer).transpose()? {
         return Err(invalid());
     }
-    db.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active,updated_seq) VALUES (?,'negotiate',(SELECT epoch FROM room_meta),?,?,?,?) ON CONFLICT(contest_id) DO UPDATE SET state_version=excluded.state_version,state_json=excluded.state_json,active=excluded.active,updated_seq=excluded.updated_seq",params![s.contest_id.to_string(),s.state_version as i64,serde_json::to_string(s)?,!s.state.is_terminal(),seq.get()])?;
+    db.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active,updated_seq) VALUES (?,'negotiate',(SELECT epoch FROM room_meta),?,?,?,?) ON CONFLICT(contest_id) DO UPDATE SET state_version=excluded.state_version,state_json=excluded.state_json,active=excluded.active,updated_seq=excluded.updated_seq",params![s.contest_id.to_string(),crate::error::sqlite_integer(s.state_version)?,serde_json::to_string(s)?,!s.state.is_terminal(),seq.get()])?;
     crate::contests::associate(db, s.contest_id, ContestKind::Negotiate, seq)
 }
 pub fn put(db: &Connection, id: ContestId, key: &str, v: &serde_json::Value) -> Result<()> {

@@ -1,4 +1,12 @@
-#![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::panic))]
+#![cfg_attr(
+    not(test),
+    deny(
+        clippy::unwrap_used,
+        clippy::panic,
+        clippy::todo,
+        clippy::unimplemented
+    )
+)]
 //! Squad core: bus, router, contest engine, prompts, export and the room handle.
 // Vendored font rendering is screen code outside this audit.
 #[allow(clippy::unwrap_used, clippy::panic)]

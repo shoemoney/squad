@@ -206,11 +206,15 @@ pub fn prepare(
         plan_version: 1,
         plan: Text::new(source).map_err(|_| invalid())?,
         participants: participants.clone(),
-        goal: goal_constraints.map(|goal| CrosscheckGoal {
-            goal: Text::new(goal).expect("parser nonempty brief"),
-            constraints: vec![],
-            uncertainties: vec![],
-        }),
+        goal: goal_constraints
+            .map(|goal| {
+                Ok::<_, StoreError>(CrosscheckGoal {
+                    goal: Text::new(goal).map_err(|_| invalid())?,
+                    constraints: vec![],
+                    uncertainties: vec![],
+                })
+            })
+            .transpose()?,
     };
     setup.validate().map_err(|_| invalid())?;
     let redaction = crate::orchestrator::crosscheck_redaction::tokens(

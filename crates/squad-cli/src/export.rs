@@ -48,3 +48,33 @@ pub(crate) fn write_private(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     file.write_all(bytes)?;
     file.flush()
 }
+
+/// JSON paths must preserve the original filesystem name. json!(Path) panics
+/// when serde rejects a non-Unicode path, so validate before writing an export.
+pub(crate) fn json_path(path: &Path) -> Result<&str, crate::room_api::RoomError> {
+    path.to_str().ok_or_else(|| crate::room_api::RoomError {
+        code: squad_protocol::ErrorCode::INVALID_REFERENCE,
+        message: "Could not export report. The report path is not valid UTF-8.".into(),
+        retryable: false,
+    })
+}
+
+#[cfg(all(test, unix))]
+mod path_tests {
+    #[test]
+    fn json_paths_return_a_clear_error_for_non_unicode_names() {
+        use std::os::unix::ffi::OsStringExt;
+        let path =
+            std::path::PathBuf::from(std::ffi::OsString::from_vec(b"report-\xff.md".to_vec()));
+        assert!(
+            super::json_path(&path)
+                .unwrap_err()
+                .message
+                .contains("path is not valid UTF-8")
+        );
+        assert_eq!(
+            super::json_path(std::path::Path::new("résumé.md")).unwrap(),
+            "résumé.md"
+        );
+    }
+}

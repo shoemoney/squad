@@ -1,4 +1,12 @@
-#![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::panic))]
+#![cfg_attr(
+    not(test),
+    deny(
+        clippy::unwrap_used,
+        clippy::panic,
+        clippy::todo,
+        clippy::unimplemented
+    )
+)]
 //! Frontend command implementation. Runtime ownership stays with squad-core.
 pub mod args;
 pub mod async_runtime;

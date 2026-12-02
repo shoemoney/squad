@@ -186,7 +186,7 @@ pub fn before(
     if before.is_some_and(|c| {
         bounds
             .high_water
-            .is_none_or(|high| c.get() > high.get() + 1)
+            .is_none_or(|high| c.get() > high.get().saturating_add(1))
     }) {
         return Err(crate::StoreError::Domain(
             ErrorCode::CURSOR_INVALID,
@@ -258,4 +258,22 @@ fn commit_end(seq: i64, index: u32, size: u32) -> Result<i64> {
         .checked_sub(i64::from(index))
         .ok_or_else(invalid_group)?;
     group_end(start, i64::from(size))
+}
+
+#[cfg(test)]
+mod group_tests {
+    #[test]
+    fn commit_end_rejects_zero_underflow_and_overflow() {
+        for (seq, index, size) in [(1, 0, 0), (1, 1, 1), (1, 2, 3), (i64::MAX, 0, 2)] {
+            assert!(
+                super::commit_end(seq, index, size)
+                    .unwrap_err()
+                    .to_string()
+                    .contains("commit group")
+            );
+        }
+        assert_eq!(super::commit_end(1, 0, 1).unwrap(), 1);
+        assert_eq!(super::commit_end(i64::MAX, 0, 1).unwrap(), i64::MAX);
+        assert_eq!(super::commit_end(i64::MAX, 1, 2).unwrap(), i64::MAX);
+    }
 }

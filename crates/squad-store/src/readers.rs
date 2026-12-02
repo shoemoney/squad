@@ -61,7 +61,7 @@ impl ScopedReaders {
         self.store
             .call(move |db| {
                 let current: i64 = db.query_row("SELECT epoch FROM room_meta", [], |r| r.get(0))?;
-                if epoch as i64 != current {
+                if crate::error::sqlite_integer(epoch)? != current {
                     return Ok(Err(ReaderError::StaleWork));
                 }
                 Ok(job(db, &owner))
@@ -250,13 +250,13 @@ impl WorkReader for ScopedReaders {
             let work = record.executable.ok_or(ReaderError::NotRunnable)?;
             if work.kind.census_composition().is_some() {
                 let (fence,epoch):(i64,i64)=db.query_row("SELECT lease_fence,epoch FROM work WHERE work_id=?",[id.to_string()],|r|Ok((r.get(0)?,r.get(1)?))).map_err(|_|ReaderError::StaleWork)?;
-                crate::work::check_fence(db,id,owner,work.attempt,fence as u64,epoch as u64,chrono::Utc::now()).map_err(|_|ReaderError::StaleWork)?;
+                crate::work::check_fence(db,id,owner,work.attempt,u64::try_from(fence).map_err(|_| ReaderError::StaleWork)?,u64::try_from(epoch).map_err(|_| ReaderError::StaleWork)?,chrono::Utc::now()).map_err(|_|ReaderError::StaleWork)?;
                 return crate::census::input(db,id).map_err(map_error);
             }
             let mut values = std::collections::BTreeMap::new();
             if work.kind.grill_composition().is_some(){
                 let (fence,epoch):(i64,i64)=db.query_row("SELECT lease_fence,epoch FROM work WHERE work_id=?",[id.to_string()],|r|Ok((r.get(0)?,r.get(1)?))).map_err(|_|ReaderError::StaleWork)?;
-                crate::work::check_fence(db,id,owner,work.attempt,fence as u64,epoch as u64,chrono::Utc::now()).map_err(|_|ReaderError::StaleWork)?;
+                crate::work::check_fence(db,id,owner,work.attempt,u64::try_from(fence).map_err(|_| ReaderError::StaleWork)?,u64::try_from(epoch).map_err(|_| ReaderError::StaleWork)?,chrono::Utc::now()).map_err(|_|ReaderError::StaleWork)?;
                 let contest=work.contest_id.ok_or(ReaderError::Forbidden)?;
                 let state=crate::grill::state(db,contest).map_err(map_error)?;
                 if state.state.is_terminal(){return Err(ReaderError::StaleWork);}

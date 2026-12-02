@@ -1,4 +1,12 @@
-#![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::panic))]
+#![cfg_attr(
+    not(test),
+    deny(
+        clippy::unwrap_used,
+        clippy::panic,
+        clippy::todo,
+        clippy::unimplemented
+    )
+)]
 //! Squad SQLite store: schema, migrations and the transactional commit API.
 pub mod accounting;
 pub mod models;

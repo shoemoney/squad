@@ -28,10 +28,10 @@ pub fn save_state(
             |r| r.get(0),
         )
         .optional()?;
-    if old != expected.map(|n| n as i64) {
+    if old != expected.map(crate::error::sqlite_integer).transpose()? {
         return Err(invalid("Crosscheck state version changed"));
     }
-    db.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active,updated_seq) VALUES (?,'crosscheck',(SELECT epoch FROM room_meta),?,?,?,?) ON CONFLICT(contest_id) DO UPDATE SET state_version=excluded.state_version,state_json=excluded.state_json,active=excluded.active,updated_seq=excluded.updated_seq",params![state.contest_id.to_string(),state.state_version as i64,encode(state)?,!state.status.is_terminal(),seq.get()])?;
+    db.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active,updated_seq) VALUES (?,'crosscheck',(SELECT epoch FROM room_meta),?,?,?,?) ON CONFLICT(contest_id) DO UPDATE SET state_version=excluded.state_version,state_json=excluded.state_json,active=excluded.active,updated_seq=excluded.updated_seq",params![state.contest_id.to_string(),crate::error::sqlite_integer(state.state_version)?,encode(state)?,!state.status.is_terminal(),seq.get()])?;
     crate::contests::associate(db, state.contest_id, ContestKind::Crosscheck, seq)
 }
 pub fn save_grid(db: &Connection, grid: &CrosscheckGrid, seq: Cursor) -> Result<()> {

@@ -2,9 +2,8 @@
   "baseline": "feac70b5",
   "scope": "Original non-test library Clippy candidates; TUI and wizard excluded. Arithmetic and binary-only sites require a separate source audit.",
   "counts": {
-    "safe": 1439,
-    "rewritten": 244,
-    "pending": 37
+    "safe": 1475,
+    "rewritten": 245
   },
   "sites": [
     {
@@ -6596,8 +6595,8 @@
       "line": 276,
       "lint": "clippy::expect_used",
       "expression": "error.recovery.as_mut().expect(\"context recovery\")",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "bounds::price creates this Refusal only through error(CONTEXT_TOO_LARGE), whose admission_recovery always supplies a nonempty options vector. price assigns contextFailures from its own Vec<Value> into an object. This path only inserts options and edits existing object fields; no saved/provider recovery object enters it."
     },
     {
       "file": "crates/squad-core/src/router/bounds.rs",
@@ -6620,32 +6619,32 @@
       "line": 147,
       "lint": "clippy::indexing_slicing",
       "expression": "templates[0]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Admission constructs the template vector from the same fixed complete stage list before calling steps; no saved template vector enters this helper. The TUI preview callers pass fixed arrays of zeros at least as long as that list. Each table index is a fixed stage ordinal."
     },
     {
       "file": "crates/squad-core/src/router/census.rs",
       "line": 156,
       "lint": "clippy::indexing_slicing",
       "expression": "templates[2]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Admission constructs the template vector from the same fixed complete stage list before calling steps; no saved template vector enters this helper. The TUI preview callers pass fixed arrays of zeros at least as long as that list. Each table index is a fixed stage ordinal."
     },
     {
       "file": "crates/squad-core/src/router/census.rs",
       "line": 166,
       "lint": "clippy::indexing_slicing",
       "expression": "templates[1]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Admission constructs the template vector from the same fixed complete stage list before calling steps; no saved template vector enters this helper. The TUI preview callers pass fixed arrays of zeros at least as long as that list. Each table index is a fixed stage ordinal."
     },
     {
       "file": "crates/squad-core/src/router/census.rs",
       "line": 175,
       "lint": "clippy::indexing_slicing",
       "expression": "templates[3]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Admission constructs the template vector from the same fixed complete stage list before calling steps; no saved template vector enters this helper. The TUI preview callers pass fixed arrays of zeros at least as long as that list. Each table index is a fixed stage ordinal."
     },
     {
       "file": "crates/squad-core/src/router/census.rs",
@@ -6788,8 +6787,8 @@
       "line": 827,
       "lint": "clippy::expect_used",
       "expression": "Text::new(lens).expect(\"lens\")",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "script::lens selects a fixed nonempty CENSUS_LENSES literal after bounded modular rotation."
     },
     {
       "file": "crates/squad-core/src/router/census.rs",
@@ -6852,8 +6851,8 @@
       "line": 1117,
       "lint": "clippy::expect_used",
       "expression": "Text::new(step).expect(\"step\")",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "step iterates only the fixed nonempty census.hunt and census.rate literals."
     },
     {
       "file": "crates/squad-core/src/router/census.rs",
@@ -6892,16 +6891,16 @@
       "line": 1194,
       "lint": "clippy::expect_used",
       "expression": "outcome.as_object_mut().expect(\"typed outcome\")",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "final_data serializes Vec<CensusGapOutcome>, whose struct entries are JSON objects; saved raw additions are a separate field and never feed this loop."
     },
     {
       "file": "crates/squad-core/src/router/census.rs",
       "line": 1199,
       "lint": "clippy::expect_used",
       "expression": "data.as_object_mut().expect(\"object\")",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Every branch constructing data uses json! with an object, or calls rating_data/final_data which do the same, before this top-level field removal."
     },
     {
       "file": "crates/squad-core/src/router/census.rs",
@@ -7060,24 +7059,24 @@
       "line": 133,
       "lint": "clippy::indexing_slicing",
       "expression": "participants[0]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "CrosscheckSetup::validate requires admitted participants before prepare calls steps; the current steps callers are the validated core admission path and checked preview path."
     },
     {
       "file": "crates/squad-core/src/router/crosscheck.rs",
       "line": 134,
       "lint": "clippy::indexing_slicing",
       "expression": "participants[1..]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "CrosscheckSetup::validate requires admitted participants before prepare calls steps; the current steps callers are the validated core admission path and checked preview path."
     },
     {
       "file": "crates/squad-core/src/router/crosscheck.rs",
       "line": 210,
       "lint": "clippy::expect_used",
       "expression": "Text::new(goal).expect(\"parser nonempty brief\")",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "rewritten",
+      "reason": "The optional supplied goal now uses fallible Text construction and propagates the typed invalid-transition error."
     },
     {
       "file": "crates/squad-core/src/router/crosscheck.rs",
@@ -8092,72 +8091,72 @@
       "line": 510,
       "lint": "clippy::indexing_slicing",
       "expression": "error.recovery.as_ref().expect(\"context choices\").details[\"contextFailures\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "bounds::price creates this Refusal only through error(CONTEXT_TOO_LARGE), whose admission_recovery always supplies a nonempty options vector. price assigns contextFailures from its own Vec<Value> into an object. This path only inserts options and edits existing object fields; no saved/provider recovery object enters it."
     },
     {
       "file": "crates/squad-core/src/router/tournaments.rs",
       "line": 510,
       "lint": "clippy::expect_used",
       "expression": "error.recovery.as_ref().expect(\"context choices\")",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "bounds::price creates this Refusal only through error(CONTEXT_TOO_LARGE), whose admission_recovery always supplies a nonempty options vector. price assigns contextFailures from its own Vec<Value> into an object. This path only inserts options and edits existing object fields; no saved/provider recovery object enters it."
     },
     {
       "file": "crates/squad-core/src/router/tournaments.rs",
       "line": 514,
       "lint": "clippy::expect_used",
       "expression": "failures\n                        .as_array()\n                        .expect(\"failures\")",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "bounds::price creates this Refusal only through error(CONTEXT_TOO_LARGE), whose admission_recovery always supplies a nonempty options vector. price assigns contextFailures from its own Vec<Value> into an object. This path only inserts options and edits existing object fields; no saved/provider recovery object enters it."
     },
     {
       "file": "crates/squad-core/src/router/tournaments.rs",
       "line": 533,
       "lint": "clippy::expect_used",
       "expression": "error.recovery.as_mut().expect(\"context choices\")",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "bounds::price creates this Refusal only through error(CONTEXT_TOO_LARGE), whose admission_recovery always supplies a nonempty options vector. price assigns contextFailures from its own Vec<Value> into an object. This path only inserts options and edits existing object fields; no saved/provider recovery object enters it."
     },
     {
       "file": "crates/squad-core/src/router/tournaments.rs",
       "line": 534,
       "lint": "clippy::indexing_slicing",
       "expression": "recovery.options[0]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "bounds::price creates this Refusal only through error(CONTEXT_TOO_LARGE), whose admission_recovery always supplies a nonempty options vector. price assigns contextFailures from its own Vec<Value> into an object. This path only inserts options and edits existing object fields; no saved/provider recovery object enters it."
     },
     {
       "file": "crates/squad-core/src/router/tournaments.rs",
       "line": 535,
       "lint": "clippy::indexing_slicing",
       "expression": "recovery.options[0]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "bounds::price creates this Refusal only through error(CONTEXT_TOO_LARGE), whose admission_recovery always supplies a nonempty options vector. price assigns contextFailures from its own Vec<Value> into an object. This path only inserts options and edits existing object fields; no saved/provider recovery object enters it."
     },
     {
       "file": "crates/squad-core/src/router/tournaments.rs",
       "line": 552,
       "lint": "clippy::expect_used",
       "expression": "error.recovery.as_mut().expect(\"context choices\")",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "bounds::price creates this Refusal only through error(CONTEXT_TOO_LARGE), whose admission_recovery always supplies a nonempty options vector. price assigns contextFailures from its own Vec<Value> into an object. This path only inserts options and edits existing object fields; no saved/provider recovery object enters it."
     },
     {
       "file": "crates/squad-core/src/router/tournaments.rs",
       "line": 559,
       "lint": "clippy::indexing_slicing",
       "expression": "recovery.details[\"shorterEntryTokens\"]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "bounds::price creates this Refusal only through error(CONTEXT_TOO_LARGE), whose admission_recovery always supplies a nonempty options vector. price assigns contextFailures from its own Vec<Value> into an object. This path only inserts options and edits existing object fields; no saved/provider recovery object enters it."
     },
     {
       "file": "crates/squad-core/src/router/tournaments.rs",
       "line": 564,
       "lint": "clippy::expect_used",
       "expression": "error.recovery.as_mut().expect(\"context choices\")",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "bounds::price creates this Refusal only through error(CONTEXT_TOO_LARGE), whose admission_recovery always supplies a nonempty options vector. price assigns contextFailures from its own Vec<Value> into an object. This path only inserts options and edits existing object fields; no saved/provider recovery object enters it."
     },
     {
       "file": "crates/squad-core/src/router/tournaments.rs",
@@ -8332,16 +8331,16 @@
       "line": 674,
       "lint": "clippy::indexing_slicing",
       "expression": "participants[0]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "The immediately preceding GrillPlanPreview guard rejects fewer than two participants before constructing its first member and tail."
     },
     {
       "file": "crates/squad-core/src/router/mod.rs",
       "line": 674,
       "lint": "clippy::indexing_slicing",
       "expression": "participants[1..]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "The immediately preceding GrillPlanPreview guard rejects fewer than two participants before constructing its first member and tail."
     },
     {
       "file": "crates/squad-core/src/router/mod.rs",
@@ -8420,16 +8419,16 @@
       "line": 107,
       "lint": "clippy::indexing_slicing",
       "expression": "templates[t]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Admission constructs the template vector from the same fixed complete stage list before calling steps; no saved template vector enters this helper. The TUI preview callers pass fixed arrays of zeros at least as long as that list. Each table index is a fixed stage ordinal."
     },
     {
       "file": "crates/squad-core/src/router/forge.rs",
       "line": 136,
       "lint": "clippy::indexing_slicing",
       "expression": "participants[0]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Core admission validates its participant count before calling steps. TUI followup_prices::planned_steps returns None for an empty roster before calling these compatibility estimation helpers."
     },
     {
       "file": "crates/squad-core/src/router/forge.rs",
@@ -8725,7 +8724,7 @@
       "lint": "clippy::indexing_slicing",
       "expression": "NAMES[i]",
       "status": "safe",
-      "reason": "i enumerates the fixed five-element work-kind array; both NAMES and data are five-element arrays built in the same function."
+      "reason": "i enumerates four fixed work kinds; NAMES and data are both four-element arrays constructed alongside them."
     },
     {
       "file": "crates/squad-core/src/router/forecast.rs",
@@ -8733,7 +8732,7 @@
       "lint": "clippy::indexing_slicing",
       "expression": "data[i]",
       "status": "safe",
-      "reason": "i enumerates the fixed five-element work-kind array; both NAMES and data are five-element arrays built in the same function."
+      "reason": "i enumerates four fixed work kinds; NAMES and data are both four-element arrays constructed alongside them."
     },
     {
       "file": "crates/squad-core/src/router/forecast.rs",
@@ -8884,8 +8883,8 @@
       "line": 137,
       "lint": "clippy::indexing_slicing",
       "expression": "templates[i]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Admission constructs the template vector from the same fixed complete stage list before calling steps; no saved template vector enters this helper. The TUI preview callers pass fixed arrays of zeros at least as long as that list. Each table index is a fixed stage ordinal."
     },
     {
       "file": "crates/squad-core/src/router/decide.rs",
@@ -9244,16 +9243,16 @@
       "line": 131,
       "lint": "clippy::indexing_slicing",
       "expression": "participants[0]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Core admission validates its participant count before calling steps. TUI followup_prices::planned_steps returns None for an empty roster before calling these compatibility estimation helpers."
     },
     {
       "file": "crates/squad-core/src/router/negotiate.rs",
       "line": 142,
       "lint": "clippy::indexing_slicing",
       "expression": "templates[i]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Admission constructs the template vector from the same fixed complete stage list before calling steps; no saved template vector enters this helper. The TUI preview callers pass fixed arrays of zeros at least as long as that list. Each table index is a fixed stage ordinal."
     },
     {
       "file": "crates/squad-core/src/router/negotiate.rs",
@@ -9740,8 +9739,8 @@
       "line": 202,
       "lint": "clippy::indexing_slicing",
       "expression": "participants[0]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "The serialized router reparses user requests against authoritative context before prepare; NegativeNancy parsing requires participants, and stored followup resolution also supplies roster participants. The fallback uses that admitted nonempty set."
     },
     {
       "file": "crates/squad-core/src/router/negative_nancy.rs",
@@ -9924,24 +9923,24 @@
       "line": 143,
       "lint": "clippy::indexing_slicing",
       "expression": "templates[0]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Admission constructs the template vector from the same fixed complete stage list before calling steps; no saved template vector enters this helper. The TUI preview callers pass fixed arrays of zeros at least as long as that list. Each table index is a fixed stage ordinal."
     },
     {
       "file": "crates/squad-core/src/router/readback.rs",
       "line": 153,
       "lint": "clippy::indexing_slicing",
       "expression": "templates[1]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Admission constructs the template vector from the same fixed complete stage list before calling steps; no saved template vector enters this helper. The TUI preview callers pass fixed arrays of zeros at least as long as that list. Each table index is a fixed stage ordinal."
     },
     {
       "file": "crates/squad-core/src/router/readback.rs",
       "line": 161,
       "lint": "clippy::indexing_slicing",
       "expression": "templates[2]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Admission constructs the template vector from the same fixed complete stage list before calling steps; no saved template vector enters this helper. The TUI preview callers pass fixed arrays of zeros at least as long as that list. Each table index is a fixed stage ordinal."
     },
     {
       "file": "crates/squad-core/src/router/readback.rs",
@@ -10188,8 +10187,8 @@
       "line": 126,
       "lint": "clippy::indexing_slicing",
       "expression": "templates[i]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Admission constructs the template vector from the same fixed complete stage list before calling steps; no saved template vector enters this helper. The TUI preview callers pass fixed arrays of zeros at least as long as that list. Each table index is a fixed stage ordinal."
     },
     {
       "file": "crates/squad-core/src/router/debugging.rs",
@@ -10492,8 +10491,8 @@
       "line": 137,
       "lint": "clippy::indexing_slicing",
       "expression": "templates[t]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Admission constructs the template vector from the same fixed complete stage list before calling steps; no saved template vector enters this helper. The TUI preview callers pass fixed arrays of zeros at least as long as that list. Each table index is a fixed stage ordinal."
     },
     {
       "file": "crates/squad-core/src/router/trace.rs",
@@ -10796,8 +10795,8 @@
       "line": 408,
       "lint": "clippy::indexing_slicing",
       "expression": "templates[0]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Admission constructs the template vector from the same fixed complete stage list before calling steps; no saved template vector enters this helper. The TUI preview callers pass fixed arrays of zeros at least as long as that list. Each table index is a fixed stage ordinal."
     },
     {
       "file": "crates/squad-core/src/router/rank.rs",
@@ -10812,8 +10811,8 @@
       "line": 421,
       "lint": "clippy::indexing_slicing",
       "expression": "templates[1]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "Admission constructs the template vector from the same fixed complete stage list before calling steps; no saved template vector enters this helper. The TUI preview callers pass fixed arrays of zeros at least as long as that list. Each table index is a fixed stage ordinal."
     },
     {
       "file": "crates/squad-core/src/router/rank.rs",
@@ -11036,8 +11035,8 @@
       "line": 118,
       "lint": "clippy::indexing_slicing",
       "expression": "setup.participants[0]",
-      "status": "pending",
-      "reason": "Needs individual review; compiler candidate is not proof of reachability."
+      "status": "safe",
+      "reason": "prepare requires 3..=12 participants before constructing setup and calling steps; steps is not called with a deserialized TuneRun setup in replay."
     },
     {
       "file": "crates/squad-core/src/router/tune.rs",
