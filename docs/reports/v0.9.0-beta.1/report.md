@@ -448,3 +448,7 @@ Source94503b6d merged62def2fb cleanly. Parent validation passes747 focused insta
 ## Decoder and frozen-count integration
 
 Source789d371f mergedba039be2. All506 parent focused cases pass, covering agent/CLI libraries, six protocol targets and Grill/Survey/Negotiate/Tune workflows; strict workspace all-target review-state Clippy and formatting pass. All13 Tune workflows pass with eight test-runner threads; deadlines, assertions and internal workflow concurrency are unchanged, with no timeout multiplier. Static review found no actionable new regression or weakened test domains. The expanded scanner explicitly retains2913 pending classifications; this is not exhaustive no-panic certification. A fresh aggregate gate and final Linux/macOS CI remain required on the updated union.
+
+## Provider JSON bounds integration
+
+Sourcea2b4c41c merged1e0c561f. All111 parent focused cases pass:32 agent units,66 core units and13 doctor cases, with strict workspace all-target review-state Clippy and formatting. The non-streaming body reader enforces16MiB before append and rejects malformed/non-object JSON. Eight runner threads and unchanged deadlines were used without a timeout multiplier. The newly started894d6693 aggregate was interrupted (exit-2) after this completed batch raced its freeze check; it is separately archived and not counted as passing. Final validation must cover the bounded transport reader.
