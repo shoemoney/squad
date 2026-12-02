@@ -1,0 +1,12 @@
+{
+  "resolved": [
+    {
+      "clip": "guided-start",
+      "issue": "Formatted reader moved the complete plan below the previous camera; stale window cuts the next heading at its bottom. Camera correction pending.",
+      "evidence": "checks/guided-reader-before.png",
+      "located_from": "first-result key moment, derived from its VHS Screenshot step",
+      "resolution": "Camera follows the complete formatted Champion final answer block; inspected 420 px frame and every-frame strip show all six bullets and no next-heading fragment."
+    }
+  ],
+  "failures": []
+}
