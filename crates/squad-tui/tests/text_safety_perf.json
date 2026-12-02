@@ -1,0 +1,342 @@
+[
+  {
+    "viewport": "80x24",
+    "scenario": "unchanged",
+    "before_mean_us": 30.203,
+    "before_mean_us_range": [
+      29.883,
+      31.02
+    ],
+    "before_p95_us": 30.542,
+    "before_p95_us_range": [
+      30.375,
+      36.042
+    ],
+    "before_allocs": [
+      "4.0",
+      "6.0",
+      "1088.0"
+    ],
+    "after_mean_us": 30.075,
+    "after_mean_us_range": [
+      29.975,
+      36.364
+    ],
+    "after_p95_us": 30.792,
+    "after_p95_us_range": [
+      30.542,
+      91.5
+    ],
+    "after_allocs": [
+      "4.0",
+      "6.0",
+      "1088.0"
+    ]
+  },
+  {
+    "viewport": "80x24",
+    "scenario": "line",
+    "before_mean_us": 30.706,
+    "before_mean_us_range": [
+      30.663,
+      46.416
+    ],
+    "before_p95_us": 31.584,
+    "before_p95_us_range": [
+      31.459,
+      95.417
+    ],
+    "before_allocs": [
+      "4.3",
+      "7.5",
+      "1353.4"
+    ],
+    "after_mean_us": 31.195,
+    "after_mean_us_range": [
+      30.792,
+      33.131
+    ],
+    "after_p95_us": 32.0,
+    "after_p95_us_range": [
+      31.667,
+      33.25
+    ],
+    "after_allocs": [
+      "4.3",
+      "7.5",
+      "1353.4"
+    ]
+  },
+  {
+    "viewport": "80x24",
+    "scenario": "page",
+    "before_mean_us": 31.726,
+    "before_mean_us_range": [
+      31.401,
+      34.545
+    ],
+    "before_p95_us": 32.708,
+    "before_p95_us_range": [
+      32.208,
+      38.375
+    ],
+    "before_allocs": [
+      "4.3",
+      "7.3",
+      "1325.6"
+    ],
+    "after_mean_us": 31.712,
+    "after_mean_us_range": [
+      31.532,
+      32.192
+    ],
+    "after_p95_us": 32.708,
+    "after_p95_us_range": [
+      32.375,
+      33.917
+    ],
+    "after_allocs": [
+      "4.3",
+      "7.3",
+      "1325.6"
+    ]
+  },
+  {
+    "viewport": "80x24",
+    "scenario": "stream",
+    "before_mean_us": 32.848,
+    "before_mean_us_range": [
+      32.773,
+      33.088
+    ],
+    "before_p95_us": 38.333,
+    "before_p95_us_range": [
+      38.25,
+      38.708
+    ],
+    "before_allocs": [
+      "37.0",
+      "13.8",
+      "37318.6"
+    ],
+    "after_mean_us": 32.879,
+    "after_mean_us_range": [
+      32.804,
+      33.868
+    ],
+    "after_p95_us": 38.459,
+    "after_p95_us_range": [
+      38.125,
+      40.333
+    ],
+    "after_allocs": [
+      "37.0",
+      "13.8",
+      "37318.6"
+    ]
+  },
+  {
+    "viewport": "80x24",
+    "scenario": "theme",
+    "before_mean_us": 19.379,
+    "before_mean_us_range": [
+      19.299,
+      19.982
+    ],
+    "before_p95_us": 19.791,
+    "before_p95_us_range": [
+      19.75,
+      21.208
+    ],
+    "before_allocs": [
+      "5.0",
+      "6.0",
+      "800.0"
+    ],
+    "after_mean_us": 19.457,
+    "after_mean_us_range": [
+      19.43,
+      19.964
+    ],
+    "after_p95_us": 19.875,
+    "after_p95_us_range": [
+      19.75,
+      21.0
+    ],
+    "after_allocs": [
+      "5.0",
+      "6.0",
+      "800.0"
+    ]
+  },
+  {
+    "viewport": "140x42",
+    "scenario": "unchanged",
+    "before_mean_us": 64.858,
+    "before_mean_us_range": [
+      64.514,
+      75.18
+    ],
+    "before_p95_us": 66.667,
+    "before_p95_us_range": [
+      65.792,
+      69.125
+    ],
+    "before_allocs": [
+      "4.0",
+      "8.0",
+      "1600.0"
+    ],
+    "after_mean_us": 64.622,
+    "after_mean_us_range": [
+      64.548,
+      66.525
+    ],
+    "after_p95_us": 66.041,
+    "after_p95_us_range": [
+      65.708,
+      74.541
+    ],
+    "after_allocs": [
+      "4.0",
+      "8.0",
+      "1600.0"
+    ]
+  },
+  {
+    "viewport": "140x42",
+    "scenario": "line",
+    "before_mean_us": 65.197,
+    "before_mean_us_range": [
+      64.968,
+      65.632
+    ],
+    "before_p95_us": 66.75,
+    "before_p95_us_range": [
+      66.583,
+      68.541
+    ],
+    "before_allocs": [
+      "4.6",
+      "9.5",
+      "1951.8"
+    ],
+    "after_mean_us": 65.145,
+    "after_mean_us_range": [
+      65.103,
+      65.811
+    ],
+    "after_p95_us": 67.083,
+    "after_p95_us_range": [
+      66.583,
+      67.667
+    ],
+    "after_allocs": [
+      "4.6",
+      "9.5",
+      "1951.8"
+    ]
+  },
+  {
+    "viewport": "140x42",
+    "scenario": "page",
+    "before_mean_us": 68.942,
+    "before_mean_us_range": [
+      65.988,
+      101.605
+    ],
+    "before_p95_us": 67.959,
+    "before_p95_us_range": [
+      67.459,
+      69.291
+    ],
+    "before_allocs": [
+      "4.6",
+      "9.5",
+      "1961.9"
+    ],
+    "after_mean_us": 66.381,
+    "after_mean_us_range": [
+      66.198,
+      66.556
+    ],
+    "after_p95_us": 67.958,
+    "after_p95_us_range": [
+      67.666,
+      68.333
+    ],
+    "after_allocs": [
+      "4.6",
+      "9.5",
+      "1961.9"
+    ]
+  },
+  {
+    "viewport": "140x42",
+    "scenario": "stream",
+    "before_mean_us": 54.377,
+    "before_mean_us_range": [
+      54.247,
+      55.644
+    ],
+    "before_p95_us": 62.459,
+    "before_p95_us_range": [
+      61.042,
+      63.75
+    ],
+    "before_allocs": [
+      "37.0",
+      "15.8",
+      "37858.8"
+    ],
+    "after_mean_us": 57.801,
+    "after_mean_us_range": [
+      54.319,
+      64.937
+    ],
+    "after_p95_us": 63.25,
+    "after_p95_us_range": [
+      61.208,
+      65.292
+    ],
+    "after_allocs": [
+      "37.0",
+      "15.8",
+      "37858.8"
+    ]
+  },
+  {
+    "viewport": "140x42",
+    "scenario": "theme",
+    "before_mean_us": 40.149,
+    "before_mean_us_range": [
+      40.126,
+      40.352
+    ],
+    "before_p95_us": 40.958,
+    "before_p95_us_range": [
+      40.875,
+      41.041
+    ],
+    "before_allocs": [
+      "5.0",
+      "8.0",
+      "1312.0"
+    ],
+    "after_mean_us": 40.295,
+    "after_mean_us_range": [
+      40.141,
+      42.126
+    ],
+    "after_p95_us": 41.083,
+    "after_p95_us_range": [
+      40.917,
+      41.292
+    ],
+    "after_allocs": [
+      "5.0",
+      "8.0",
+      "1312.0"
+    ]
+  }
+]
