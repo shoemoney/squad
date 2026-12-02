@@ -12,6 +12,8 @@ use std::{
     path::PathBuf,
 };
 
+const ERROR_DETAILS_KEY: char = 'e';
+
 #[derive(
     Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, serde::Serialize, serde::Deserialize,
 )]
@@ -156,7 +158,7 @@ fn chain_next(result: &ResultPlan, open_findings: bool) -> (usize, Action) {
     (current, next)
 }
 
-fn analytical_result(result: &ResultPlan) -> bool {
+fn review_first_result(result: &ResultPlan) -> bool {
     result.action.is_none()
         && matches!(
             result.kind,
@@ -165,6 +167,12 @@ fn analytical_result(result: &ResultPlan) -> bool {
                 | ContestKind::Decide
                 | ContestKind::Rank
                 | ContestKind::Survey
+                | ContestKind::Probe
+                | ContestKind::Crosscheck
+                | ContestKind::Readback
+                | ContestKind::Tune
+                | ContestKind::Debugging
+                | ContestKind::Trace
         )
 }
 
@@ -1065,8 +1073,8 @@ impl App {
             ));
         } else if result.findings.is_some() {
             title.push("Findings remain. Review before using the plan.".into());
-        } else if good && analytical_result(result) {
-            title.push("Analysis ready. Review the saved result.".into());
+        } else if good && review_first_result(result) {
+            title.push("Result ready. Read the saved report.".into());
         } else if good {
             title.push("Result ready · no unresolved findings recorded.".into());
         }
@@ -1117,7 +1125,7 @@ impl App {
                 summary = crate::widgets::menu::compact_text(first, 100);
             }
             if summary != first {
-                summary.push_str("… Read full error: e.");
+                summary.push_str(&format!("… Read full error: {ERROR_DETAILS_KEY}."));
             }
             title.push(
                 summary
@@ -1309,7 +1317,7 @@ impl App {
             repair
         } else if !good {
             retry
-        } else if analytical_result(result) {
+        } else if review_first_result(result) {
             Action::Read
         } else {
             next
@@ -1335,7 +1343,7 @@ impl App {
             options.insert(
                 options.len() - 1,
                 row(
-                    'e',
+                    ERROR_DETAILS_KEY,
                     "Read full error",
                     "Open scrollable error details; Esc returns to these choices.",
                     None,
@@ -1378,7 +1386,7 @@ impl App {
         );
         if !good {
             menu.trail = Some("Suggested path: Recover → Review result → Write the PRD".into());
-        } else if analytical_result(result) {
+        } else if review_first_result(result) {
             menu.trail = Some(format!(
                 "[{}] → Read the result",
                 squad_protocol::human::label(&result.kind)

@@ -99,13 +99,19 @@ fn menu_keys_preselection_and_escape_exit() {
     );
 }
 #[test]
-fn analytical_results_default_to_read_with_their_own_trail_and_failure_recovery() {
+fn review_results_default_to_read_with_their_own_trail_and_failure_recovery() {
     for kind in [
         ContestKind::Forecast,
         ContestKind::Negotiate,
         ContestKind::Decide,
         ContestKind::Rank,
         ContestKind::Survey,
+        ContestKind::Probe,
+        ContestKind::Crosscheck,
+        ContestKind::Readback,
+        ContestKind::Tune,
+        ContestKind::Debugging,
+        ContestKind::Trace,
     ] {
         for status in [LifecycleStatus::Complete, LifecycleStatus::Failed] {
             let mut app = app();
@@ -173,6 +179,13 @@ fn analytical_results_default_to_read_with_their_own_trail_and_failure_recovery(
                 app.handle(key(KeyCode::Char('e')), std::time::Duration::ZERO);
                 assert!(app.transient.as_deref().unwrap().contains(&full_error));
                 assert!(app.pending.is_none());
+                app.handle(key(KeyCode::F(1)), std::time::Duration::ZERO);
+                assert_eq!(
+                    app.help.as_ref().unwrap().display_context(),
+                    squad_tui::help::HelpContext::StatusDetails
+                );
+                app.handle(key(KeyCode::Esc), std::time::Duration::ZERO);
+                assert!(app.transient.as_deref().unwrap().contains(&full_error));
                 app.handle(key(KeyCode::Down), std::time::Duration::ZERO);
                 assert!(app.status_scroll > 0);
                 app.handle(key(KeyCode::Esc), std::time::Duration::ZERO);
