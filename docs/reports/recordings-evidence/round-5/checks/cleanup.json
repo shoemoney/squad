@@ -1,0 +1,7 @@
+{
+  "command": "sudo -n env CARGO_TARGET_DIR=/data/cache/targets/recordings <installed-toolchain>/bin/cargo clean",
+  "exit_code": 0,
+  "target": "/data/cache/targets/recordings",
+  "target_removed": false,
+  "output": "error: could not execute process `rustc -vV` (never executed)\n\nCaused by:\n  No such file or directory (os error 2)\n"
+}

@@ -41,7 +41,8 @@
         "matched_frame": 0,
         "mean_rgb_error": 0.283008658008658,
         "start_frame": 0,
-        "seconds": 0.0
+        "seconds": 0.0,
+        "raw_match_frame": 0
       },
       {
         "name": "expert",
@@ -49,7 +50,8 @@
         "matched_frame": 28,
         "mean_rgb_error": 0.18533549783549785,
         "start_frame": 28,
-        "seconds": 2.8
+        "seconds": 2.8,
+        "raw_match_frame": 20
       },
       {
         "name": "attack-result",
@@ -57,7 +59,8 @@
         "matched_frame": 70,
         "mean_rgb_error": 0.4292929292929293,
         "start_frame": 70,
-        "seconds": 7.0
+        "seconds": 7.0,
+        "raw_match_frame": 69
       }
     ]
   },

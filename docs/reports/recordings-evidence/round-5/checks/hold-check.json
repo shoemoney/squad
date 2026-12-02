@@ -1,0 +1,369 @@
+{
+  "pass": true,
+  "method": "timeline end-start minus 0.4 s entrance and 0.4 s exit; no exit deducted for final held cards. Five or more source text lines require 3 s, other cards 2.5 s. Theme insets also satisfy this bound.",
+  "checks": [
+    {
+      "clip": "chain",
+      "moment": "findings",
+      "lines": 8,
+      "stable_seconds": 3.0,
+      "required_seconds": 3,
+      "opaque": true,
+      "pass_": true
+    },
+    {
+      "clip": "chain",
+      "moment": "patched-plan",
+      "lines": 8,
+      "stable_seconds": 3.0,
+      "required_seconds": 3,
+      "opaque": true,
+      "pass_": true
+    },
+    {
+      "clip": "chain",
+      "moment": "prd-title",
+      "lines": 8,
+      "stable_seconds": 3.0,
+      "required_seconds": 3,
+      "opaque": true,
+      "pass_": true
+    },
+    {
+      "clip": "chain",
+      "moment": "prd-content",
+      "lines": 8,
+      "stable_seconds": 3.3,
+      "required_seconds": 3,
+      "opaque": true,
+      "pass_": true
+    },
+    {
+      "clip": "expert",
+      "moment": "expert",
+      "lines": 8,
+      "stable_seconds": 3.0,
+      "required_seconds": 3,
+      "opaque": true,
+      "pass_": true
+    },
+    {
+      "clip": "expert",
+      "moment": "attack-result",
+      "lines": 8,
+      "stable_seconds": 3.0,
+      "required_seconds": 3,
+      "opaque": true,
+      "pass_": true
+    },
+    {
+      "clip": "failure",
+      "moment": "cause-and-options",
+      "lines": 8,
+      "stable_seconds": 3.0,
+      "required_seconds": 3,
+      "opaque": true,
+      "pass_": true
+    },
+    {
+      "clip": "failure",
+      "moment": "repair",
+      "lines": 8,
+      "stable_seconds": 3.4,
+      "required_seconds": 3,
+      "opaque": true,
+      "pass_": true
+    },
+    {
+      "clip": "first-run",
+      "moment": "free-scan",
+      "lines": 10,
+      "stable_seconds": 3.0,
+      "required_seconds": 3,
+      "opaque": true,
+      "pass_": true
+    },
+    {
+      "clip": "first-run",
+      "moment": "picker",
+      "lines": 8,
+      "stable_seconds": 3.0,
+      "required_seconds": 3,
+      "opaque": true,
+      "pass_": true
+    },
+    {
+      "clip": "first-run",
+      "moment": "first-answer",
+      "lines": 8,
+      "stable_seconds": 3.7,
+      "required_seconds": 3,
+      "opaque": true,
+      "pass_": true
+    },
+    {
+      "clip": "guided-start",
+      "moment": "start",
+      "lines": 7,
+      "stable_seconds": 3.0,
+      "required_seconds": 3,
+      "opaque": true,
+      "pass_": true
+    },
+    {
+      "clip": "guided-start",
+      "moment": "tournament",
+      "lines": 8,
+      "stable_seconds": 3.0,
+      "required_seconds": 3,
+      "opaque": true,
+      "pass_": true
+    },
+    {
+      "clip": "guided-start",
+      "moment": "question",
+      "lines": 8,
+      "stable_seconds": 3.0,
+      "required_seconds": 3,
+      "opaque": true,
+      "pass_": true
+    },
+    {
+      "clip": "guided-start",
+      "moment": "participants",
+      "lines": 8,
+      "stable_seconds": 3.0,
+      "required_seconds": 3,
+      "opaque": true,
+      "pass_": true
+    },
+    {
+      "clip": "guided-start",
+      "moment": "first-result",
+      "lines": 8,
+      "stable_seconds": 4.7,
+      "required_seconds": 3,
+      "opaque": true,
+      "pass_": true
+    },
+    {
+      "clip": "hero",
+      "moment": "entry-a",
+      "lines": 8,
+      "stable_seconds": 3.0,
+      "required_seconds": 3,
+      "opaque": true,
+      "pass_": true
+    },
+    {
+      "clip": "hero",
+      "moment": "entry-b",
+      "lines": 8,
+      "stable_seconds": 3.0,
+      "required_seconds": 3,
+      "opaque": true,
+      "pass_": true
+    },
+    {
+      "clip": "hero",
+      "moment": "elimination",
+      "lines": 12,
+      "stable_seconds": 3.0,
+      "required_seconds": 3,
+      "opaque": true,
+      "pass_": true
+    },
+    {
+      "clip": "hero",
+      "moment": "champion",
+      "lines": 8,
+      "stable_seconds": 3.7,
+      "required_seconds": 3,
+      "opaque": true,
+      "pass_": true
+    },
+    {
+      "clip": "mcp",
+      "moment": "progress",
+      "lines": 16,
+      "stable_seconds": 3.4,
+      "required_seconds": 3,
+      "opaque": true,
+      "pass_": true
+    },
+    {
+      "clip": "mcp",
+      "moment": "result",
+      "lines": 8,
+      "stable_seconds": 4.1,
+      "required_seconds": 3,
+      "opaque": true,
+      "pass_": true
+    },
+    {
+      "clip": "mcp",
+      "moment": "report",
+      "lines": 8,
+      "stable_seconds": 3.5,
+      "required_seconds": 3,
+      "opaque": true,
+      "pass_": true
+    },
+    {
+      "clip": "themes",
+      "moment": "mocha",
+      "lines": 1,
+      "stable_seconds": 2.5,
+      "required_seconds": 2.5,
+      "opaque": true,
+      "pass_": true
+    },
+    {
+      "clip": "themes",
+      "moment": "everforest",
+      "lines": 1,
+      "stable_seconds": 2.5,
+      "required_seconds": 2.5,
+      "opaque": true,
+      "pass_": true
+    },
+    {
+      "clip": "themes",
+      "moment": "light",
+      "lines": 1,
+      "stable_seconds": 2.5,
+      "required_seconds": 2.5,
+      "opaque": true,
+      "pass_": true
+    }
+  ],
+  "key_strip_samples": [
+    {
+      "clip": "chain",
+      "moment": "findings",
+      "seconds": 2.8,
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "chain",
+      "moment": "patched-plan",
+      "seconds": 8.1,
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "chain",
+      "moment": "prd-content",
+      "seconds": 19.2,
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "expert",
+      "moment": "expert",
+      "seconds": 2.8,
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "expert",
+      "moment": "attack-result",
+      "seconds": 7.0,
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "failure",
+      "moment": "cause-and-options",
+      "seconds": 1.4,
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "failure",
+      "moment": "repair",
+      "seconds": 8.0,
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "first-run",
+      "moment": "free-scan",
+      "seconds": 1.5,
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "first-run",
+      "moment": "picker",
+      "seconds": 6.3,
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "first-run",
+      "moment": "first-answer",
+      "seconds": 14.5,
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "guided-start",
+      "moment": "start",
+      "seconds": 0.8,
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "guided-start",
+      "moment": "participants",
+      "seconds": 15.6,
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "guided-start",
+      "moment": "first-result",
+      "seconds": 21.9,
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "hero",
+      "moment": "elimination",
+      "seconds": 12.7,
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "hero",
+      "moment": "champion-next-step",
+      "seconds": 16.8,
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "mcp",
+      "moment": "progress",
+      "seconds": 1.7,
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "mcp",
+      "moment": "result",
+      "seconds": 7.2,
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "mcp",
+      "moment": "report",
+      "seconds": 13.5,
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "themes",
+      "moment": "mocha",
+      "seconds": 1.8,
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "themes",
+      "moment": "everforest",
+      "seconds": 5.8,
+      "whole_strip_in_full_size_hold": true
+    },
+    {
+      "clip": "themes",
+      "moment": "light",
+      "seconds": 9.8,
+      "whole_strip_in_full_size_hold": true
+    }
+  ],
+  "caption_collisions": []
+}

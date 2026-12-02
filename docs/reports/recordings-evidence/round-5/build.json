@@ -7,8 +7,8 @@
   "binary_version": "squad 0.8.0",
   "binary_sha256": "004dfde50b021abbbfb65d6599b863fb5c2241b97a5b00bc3a45694938945036",
   "fixture_sha256": "b281f191cde6ea3edd64d7f655d63685ce149f41d3fd178c7f1559356acfda5e",
-  "camera_plan_sha256": "f3eb4481a70414c4608d4da09ff86f82fd1711136982f260c4074e369a11f90a",
+  "camera_plan_sha256": "93ed5a9392a6c473a890d18b0592403cc46fd13bbfe6407c95ed144ea5073c87",
   "fixture": true,
   "live_calls": false,
-  "visual_review": "pending"
+  "visual_review": "complete: 68 images inspected, exact hashes in visual-review.json"
 }

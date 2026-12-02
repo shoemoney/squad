@@ -41,7 +41,8 @@
         "matched_frame": 15,
         "mean_rgb_error": 0.25865800865800864,
         "start_frame": 15,
-        "seconds": 1.5
+        "seconds": 1.5,
+        "raw_match_frame": 7
       },
       {
         "name": "picker",
@@ -49,7 +50,8 @@
         "matched_frame": 63,
         "mean_rgb_error": 0.575937950937951,
         "start_frame": 63,
-        "seconds": 6.3
+        "seconds": 6.3,
+        "raw_match_frame": 55
       },
       {
         "name": "first-answer",
@@ -57,7 +59,8 @@
         "matched_frame": 145,
         "mean_rgb_error": 0.20995670995670995,
         "start_frame": 145,
-        "seconds": 14.5
+        "seconds": 14.5,
+        "raw_match_frame": 137
       }
     ]
   },

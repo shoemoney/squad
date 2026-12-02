@@ -15,4 +15,4 @@ Leave README.md to the restyling branch. Paths below are relative to the reposit
 
 Only swap clips that have a completed evidence directory and caption. Other existing mode GIFs remain historical and need their existing version labels.
 
-Use the evidence round named in each current caption. Fresh round-five clips are published only after their contacts, strips and phone frames pass inspection; their evidence is under `docs/reports/recordings-evidence/round-5/`. Earlier round evidence remains historical.
+All eight replacements are fresh round-five captures of integration fba392fe, with completed evidence in [round-5/index.md](../../reports/recordings-evidence/round-5/index.md). The dry run remains available in [round-5-dryrun/index.md](../../reports/recordings-evidence/round-5-dryrun/index.md).

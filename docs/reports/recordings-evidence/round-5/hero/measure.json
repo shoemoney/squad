@@ -41,7 +41,8 @@
         "matched_frame": 127,
         "mean_rgb_error": 0.37815656565656564,
         "start_frame": 127,
-        "seconds": 12.7
+        "seconds": 12.7,
+        "raw_match_frame": 281
       },
       {
         "name": "champion-next-step",
@@ -49,7 +50,8 @@
         "matched_frame": 168,
         "mean_rgb_error": 0.20797258297258298,
         "start_frame": 168,
-        "seconds": 16.8
+        "seconds": 16.8,
+        "raw_match_frame": 555
       }
     ]
   },
