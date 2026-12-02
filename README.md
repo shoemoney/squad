@@ -797,9 +797,6 @@ The reference matrix is split into four short tables so each fits a phone screen
 
 </details>
 
-<details>
-<summary><b>🥋 Deep dives: Debate, Tournament, Grill, Census, Crosscheck, Survey and Probe (open for each mode in full)</b></summary>
-
 ### 🥊 Debate
 
 💸 **~$2.81** historical `@claude @openai` measurement (10 rounds, judged) · 👥 exactly 2 debaters · 🧱 no blind steps
@@ -1400,8 +1397,6 @@ The export has the brief, the explainers and checkers, any sit-out, every explan
 ```text
 /export probe [id]
 ```
-
-</details>
 
 </details>
 
@@ -2796,10 +2791,6 @@ cost confirmation and the daily cap guarantee.
 
 Everything below is reference. Open what you need.
 
-<details>
-<summary><b>📚 Open the reference manual: privacy, picks, judging, recovery, export, storage, caps, platforms</b></summary>
-
-
 ### 🔒 Privacy and blind steps
 
 Squad keeps each member's private history separate. Here is who sees what.
@@ -3083,8 +3074,6 @@ Terminal requirements:
 - 🎨 With `NO_COLOR` set (or `SQUAD_THEME=mono`), the room draws no foreground or background colours.
 - ⌨️ Ctrl+C inside the room quits and exits `0`. A SIGINT sent to the process exits `130`. Both leave the alternate screen, show the cursor and turn raw mode off.
 - 🖥️ A terminal that closes mid-reply sends SIGHUP, which ends the process without a clean room shutdown. The unfinished replies stay queued in the database, and the next start runs them again.
-
-</details>
 
 </details>
 
