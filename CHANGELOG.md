@@ -15,6 +15,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Explain the standalone separator line in guided Negotiate input.
+
 - Preserve readable Census status sentences, keep estimator details behind expansion, and replace unsupported Nancy exit commands with idle Ctrl+C guidance.
 
 - Show option and criterion names in Decide reports and render Negotiate report sections as prose while retaining audit evidence. Preserve retained Decide report headings and fallback labels. Close stopped negotiation tables as unfinished with matching outcome counts.

@@ -249,3 +249,21 @@ has macOS Rust and all setup/shell jobs green; Linux Rust is still running.
 Real setup-doctor on repaired code `e063b8aa` exits0. Missing-key setup
 completes with labelled next steps; both obstructed-data cases fail correctly.
 No catalog network check was run. First-batch shell/install checks are all green.
+
+## Checkpoint CI and final Modes A follow-up
+
+[Checkpoint CI46944325374](https://github.com/shoemoney/squad/actions/runs/46944325374)
+on `5c72e83c` is **success on all seven jobs**. Linux Nextest: **3035 passed,
+zero failed, 16 default skipped**; macOS: **3033 passed, zero failed, 14 default
+skipped**. Formatting, strict Clippy, documentation tests, both setup jobs,
+both containers and ShellCheck are green. Full logs and job metadata are retained
+in validation. This independent result verifies the eight-review checkpoint;
+it does not cover the newer mode/help integrations.
+
+Final Modes A source `c12b5be5` merged via `c3fc8fe5`. Its worker full gate
+reported3039 passes and one shared palette count failure (already repaired
+here). All **57 focused checks pass**: seven Decide export/workflow, 28 guided
+menu and 22 palette tests. The parent closes S11 by explicitly requiring the
+Negotiate separator on its own line; existing Ctrl+J newline controls remain.
+An initial nonexistent target `guided` ran no tests; the proper `guided_menus`
+rerun passes. No zero-test or failed invocation is counted as verification.
