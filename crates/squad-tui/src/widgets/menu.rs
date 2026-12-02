@@ -198,16 +198,20 @@ impl<A: Clone> Menu<A> {
         } else {
             theme.body()
         };
-        let prefix = format!(
-            "{}{} [{}] ",
-            if selected { "> " } else { "  " },
-            if i < 9 {
-                format!("{}.", i + 1)
-            } else {
-                "  ".into()
-            },
-            option.key
-        );
+        let prefix = if self.folded_primary.is_some() && !self.full_list {
+            format!("{}[{}] ", if selected { "> " } else { "  " }, option.key)
+        } else {
+            format!(
+                "{}{} [{}] ",
+                if selected { "> " } else { "  " },
+                if i < 9 {
+                    format!("{}.", i + 1)
+                } else {
+                    "  ".into()
+                },
+                option.key
+            )
+        };
         let icon = self
             .icons
             .iter()
@@ -388,6 +392,14 @@ impl<A: Clone> Menu<A> {
                 o.key,
                 o.label
             );
+            if folded {
+                label = format!(
+                    "{}[{}] {}{price}",
+                    if i == self.selected { "> " } else { "  " },
+                    o.key,
+                    o.label
+                );
+            }
             if list_only {
                 label = format!(
                     "{}{}",

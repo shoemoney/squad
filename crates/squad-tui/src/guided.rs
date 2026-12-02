@@ -594,9 +594,10 @@ pub fn render(app: &App, area: Rect, buf: &mut Buffer) {
                         let inventory = modes(*door);
                         let mode = inventory[option.action].0;
                         option.description = format!(
-                            "{}\nYou provide: {}\nYou get: a saved result to read and continue.\nCost: {}.",
+                            "{}\nYou provide: {}\nYou get: {}.\nCost: {}.",
                             option.description,
                             input_hint(mode),
+                            mode_output(mode),
                             if app.free_room() {
                                 "free with free models"
                             } else {
@@ -708,6 +709,31 @@ fn mode_summary<'a>(mode: &str, fallback: &'a str) -> &'a str {
     }
 }
 
+fn mode_output(mode: &str) -> &'static str {
+    match mode {
+        "$tournament" => "a winning plan and the comparison behind it",
+        "$forge" => "one merged plan built from the drafts",
+        "$debate" => "opposing arguments and a judged conclusion",
+        "$decide" => "scored options and a recommended choice",
+        "$forecast" => "a probability estimate with risks and assumptions",
+        "$bass_ackwards_prd" => "a build specification you can save and read",
+        "$negotiate" => "a rehearsed negotiation and proposed agreement",
+        "$rank" => "an ordered list with reasons for its priorities",
+        "$survey" => "independent answers and a comparison",
+        "$census" => "independent plans refined against shared criteria",
+        "$blow_it_up" => "ranked findings about holes in the plan",
+        "$negative_nancy" => "a revised plan and findings that remain",
+        "$grill" => "cross-examination and a revised plan",
+        "$debug" => "testable hypotheses and a diagnosis",
+        "$trace" => "claims checked against your source text",
+        "$probe" => "an evidence-led investigation",
+        "$crosscheck" => "gaps and risks checked against your goal",
+        "$readback" => "ambiguities and a clearer specification",
+        "$tune" => "an improved prompt tested against your task",
+        _ => "a saved result to read and continue",
+    }
+}
+
 fn mode_key(index: usize) -> char {
     "abcdefghilmnoprstuvwxyz".chars().nth(index).unwrap_or('z')
 }
@@ -809,12 +835,12 @@ fn decision_menu(screen: &Screen) -> Option<crate::widgets::menu::Menu<usize>> {
     );
     menu.hint = match screen {
         Screen::Start => {
-            "↓ Enter · Esc chat · q quit · F1/? help · Ctrl+G: expert/guided · Ctrl+C quit"
+            "Enter/Esc · q quit · normal prompt $/@ · F1/? help · Ctrl+G: expert/guided"
         }
         Screen::Modes(_) => {
-            "↓ Enter · 0/[q] Back · $/@ normal prompt · F1/? help · Ctrl+G: expert/guided"
+            "Enter/Esc 0/[q] Back · normal prompt $/@ · F1/? help · Ctrl+G: expert/guided"
         }
-        _ => "↓ Enter · Esc back · F1/? help · Ctrl+G: expert/guided · Ctrl+C quit",
+        _ => "Enter/Esc · $/@ normal prompt · F1/? help · Ctrl+G: expert/guided · Ctrl+C",
     }
     .into();
     Some(menu)

@@ -134,6 +134,14 @@ fn write_prd_is_present_for_every_mode_and_terminal_state() {
                 .expect("PRD in every state");
             assert_eq!(option.key, 'w');
             assert!(option.label.contains("PRD"));
+            a.now_what
+                .menu
+                .as_mut()
+                .unwrap()
+                .key(crossterm::event::KeyEvent::new(
+                    crossterm::event::KeyCode::Tab,
+                    crossterm::event::KeyModifiers::NONE,
+                ));
             let text = rendered(&a, 24);
             assert!(
                 text.contains("Keep going")
@@ -459,6 +467,15 @@ fn unadmitted_intent_returns_to_choices_without_automatically_repeating_paid_wor
             .contains("not started")
     );
     resumed.rebuild_now_what();
+    resumed
+        .now_what
+        .menu
+        .as_mut()
+        .unwrap()
+        .key(crossterm::event::KeyEvent::new(
+            crossterm::event::KeyCode::Tab,
+            crossterm::event::KeyModifiers::NONE,
+        ));
     assert!(rendered(&resumed, 24).contains("[w]"));
     assert!(rendered(&resumed, 24).contains("[q]"));
 }

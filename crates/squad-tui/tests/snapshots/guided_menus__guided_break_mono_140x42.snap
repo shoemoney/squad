@@ -20,9 +20,9 @@ Free · paid requests disabled · request limits apply
 │                                                                                                                                          │
 │     Attack a plan and rank its holes                                                                                                     │
 │     You provide: Paste the plan inside triple backticks, or file:<path>.                                                                 │
-│     You get: a saved result to read and continue.                                                                                        │
+│     You get: ranked findings about holes in the plan.                                                                                    │
 │     Cost: priced when you start.                                                                                                         │
-│ Enter · 0/[q] Back · $/@ normal prompt · F1 · Ctrl+G: expert/guided · Ctrl+C                                                             │
+│ Enter/Esc 0/[q] Back · normal prompt $/@ · F1/? help · Ctrl+G: expert/guided                                                             │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 

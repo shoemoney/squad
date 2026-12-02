@@ -1,0 +1,23 @@
+ SQUAD / New room
+Free · paid requests disabled · request limits apply
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ What are you here to do?                                                     │
+│                                                                              │
+│ > 1. [p] Build a plan                                                        │
+│   2. [b] Break something                                                     │
+│   3. [c] Just chat                                                           │
+│                                                                              │
+│     Compete for the best plan; find risks, fix them, save the PRD            │
+│     You provide: a goal or question, then choose models.                     │
+│     You get: a plan you can test, improve and save as a PRD.                 │
+│     Cost: priced when you start.                                             │
+│ Enter/Esc · q quit · normal prompt $/@ · F1/? help · Ctrl+G: expert/guided   │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+
+
+
+
+
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…

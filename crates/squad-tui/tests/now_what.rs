@@ -2208,3 +2208,37 @@ fn layout_review_captures() {
     complete_cost_quote(&mut a);
     capture_keyboard_dialog(&mut a, "paid");
 }
+
+#[test]
+fn folded_result_help_lists_direct_keys_and_context_notice_wraps() {
+    let mut a = app();
+    let mut result = plan(ContestKind::Tournament, LifecycleStatus::Failed);
+    result.error = Some(format!(
+        "The model context limit cannot fit this material. {} Choose fewer models or a shorter summary. NOTICE_END",
+        "Keep the saved result. ".repeat(5)
+    ));
+    saved_followups::attach(&mut a, &mut result);
+    a.now_what.result = Some(result);
+    a.rebuild_now_what();
+    let menu = a.now_what.menu.as_ref().unwrap();
+    let keys: Vec<_> = menu
+        .options
+        .iter()
+        .map(|o| format!("[{}]", o.key))
+        .collect();
+    let mut buffer = Buffer::empty(Rect::new(0, 0, 80, 24));
+    menu.render(
+        buffer.area,
+        &mut buffer,
+        &squad_tui::theme::Theme::new(ColorTier::NoColor),
+        false,
+    );
+    let text: String = buffer.content.iter().map(|c| c.symbol()).collect();
+    assert!(text.contains("NOTICE_END"), "{text}");
+    assert!(text.contains("More actions"));
+    a.handle(key(KeyCode::F(1)), std::time::Duration::ZERO);
+    let help = a.help.as_ref().unwrap().notice.as_ref().unwrap();
+    for offered in keys {
+        assert!(help.contains(&offered), "{offered}: {help}");
+    }
+}

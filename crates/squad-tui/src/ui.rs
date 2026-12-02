@@ -154,12 +154,6 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
                 .provider_wait_hint(squad_protocol::DateTime::from(std::time::SystemTime::now()))
         })
         .or_else(|| {
-            app.session
-                .phase_notice
-                .as_ref()
-                .map(|(_, text)| text.clone())
-        })
-        .or_else(|| {
             app.awaiting_ack.then(|| {
                 app.working
                     .clone()

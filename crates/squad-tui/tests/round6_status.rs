@@ -226,9 +226,17 @@ async fn assignment_failure_counts_retry_and_replacement_notice_have_separate_ro
             contest_id: Some(id),
         })
     };
-    room.commit(Actor::System, event(1, WorkStatus::Failed, Some(error)));
+    room.commit(
+        Actor::System,
+        event(1, WorkStatus::Failed, Some(error.clone())),
+    );
+    room.commit(Actor::System, EnvelopePayload::Error(error.clone()));
     let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
     app.session.restore(room.state().await);
+    app.session.note_result(&RequestResult::Rejected {
+        request_id: EventId::new(),
+        error,
+    });
     assert!(
         app.session
             .last_error
@@ -241,7 +249,13 @@ async fn assignment_failure_counts_retry_and_replacement_notice_have_separate_ro
     assert!(screen.contains("Now running replacement member"));
     assert!(screen.contains("1/4 assignments failed"));
     room.commit(Actor::System, event(2, WorkStatus::Running, None));
-    app.session.restore(room.state().await);
+    let committed = room.state().await.events.last().unwrap().clone();
+    app.session.reduce(
+        FeedItem::Committed(committed),
+        squad_tui::fx::FeedOrigin::Live,
+        Duration::ZERO,
+        &mut squad_tui::fx::FxQueue::new(),
+    );
     assert!(app.session.last_error.is_none());
     app.session.last_error = Some("old failure".into());
     app.session.begin_request(&Request::Retry {
