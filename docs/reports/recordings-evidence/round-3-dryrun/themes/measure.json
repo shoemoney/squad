@@ -27,25 +27,28 @@
         "name": "mocha",
         "tape_line": 34,
         "matched_frame": 12,
-        "mean_rgb_error": 0.12928628389154706,
+        "mean_rgb_error": 0.1102092352092352,
         "start_frame": 12,
-        "seconds": 1.2
+        "seconds": 1.2,
+        "raw_match_frame": 12
       },
       {
         "name": "dracula",
         "tape_line": 40,
         "matched_frame": 45,
-        "mean_rgb_error": 0.20753588516746413,
+        "mean_rgb_error": 0.2095959595959596,
         "start_frame": 45,
-        "seconds": 4.5
+        "seconds": 4.5,
+        "raw_match_frame": 45
       },
       {
         "name": "kept-theme",
         "tape_line": 48,
         "matched_frame": 103,
-        "mean_rgb_error": 76.30283094098884,
+        "mean_rgb_error": 0.34893578643578643,
         "start_frame": 103,
-        "seconds": 10.3
+        "seconds": 10.3,
+        "raw_match_frame": 93
       }
     ]
   }

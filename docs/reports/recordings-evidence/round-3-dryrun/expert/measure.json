@@ -27,25 +27,28 @@
         "name": "guided",
         "tape_line": 29,
         "matched_frame": 0,
-        "mean_rgb_error": 0.5394736842105263,
+        "mean_rgb_error": 0.5008116883116883,
         "start_frame": 0,
-        "seconds": 0.0
+        "seconds": 0.0,
+        "raw_match_frame": 0
       },
       {
         "name": "expert",
         "tape_line": 33,
         "matched_frame": 41,
-        "mean_rgb_error": 27.786383572567782,
+        "mean_rgb_error": 0.20896464646464646,
         "start_frame": 41,
-        "seconds": 4.1
+        "seconds": 4.1,
+        "raw_match_frame": 31
       },
       {
         "name": "guided-restored",
         "tape_line": 37,
         "matched_frame": 83,
-        "mean_rgb_error": 0.41626794258373206,
+        "mean_rgb_error": 0.3547077922077922,
         "start_frame": 83,
-        "seconds": 8.3
+        "seconds": 8.3,
+        "raw_match_frame": 83
       }
     ]
   }

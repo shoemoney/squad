@@ -34,12 +34,16 @@ if (root/'build.json').exists():
 (root/'build.json').write_text(json.dumps(provenance,indent=2)+'\n')
 if not (root/'limitations.md').exists(): (root/'limitations.md').write_text('# Visual assessment pending\n\nInspect all contacts, strips and 420 px payoff derivatives. Record visible product issues and unexercised cases here before approving this round. Pipeline completion alone does not establish product polish.\n')
 def index():
- s='# '+round_id+' · '+provenance['purpose']+'\n\nAll clips are offline fixtures, with an unzoomed permanent caption. Camera moves are labelled “zoom”; every removed wait is labelled TIME CUT with its measured duration. No playback speed changes. [Build](build.json).\n\n| Clip | GIF bytes | Seconds | Evidence |\n|---|---:|---:|---|\n'
+ s='# '+round_id+' · '+provenance['purpose']+'\n\nAll clips are offline fixtures, with an unzoomed permanent caption. Camera moves are labelled “zoom”; every removed wait is labelled TIME CUT with its measured duration. No playback speed changes. [Build](build.json).\n\n| Clip | GIF bytes | MP4 bytes | Dimensions | GIF / MP4 seconds | GIF / MP4 frames | MP4 fps | Evidence |\n|---|---:|---:|---|---:|---:|---:|---|\n'
  for n in names:
   f=root/n/'measure.json'
   if not f.exists():continue
-  j=json.loads(f.read_text());s+=f'| [{n}](media/{n}.gif) | {j["gif"]["bytes"]:,} | {j["mp4"]["duration"]:.1f} | [contact]({n}/contact.png), [measure]({n}/measure.json), [edits]({n}/timeline.json), [scan]({n}/credential-scan.json) |\n'
+  j=json.loads(f.read_text());s+=f'| [{n}](media/{n}.gif) | {j["gif"]["bytes"]:,} | {j["mp4"]["bytes"]:,} | {j["mp4"]["width"]} × {j["mp4"]["height"]} | {j["gif"]["duration"]:.2f} / {j["mp4"]["duration"]:.2f} | {j["gif"]["frame_count"]} / {j["mp4"]["frame_count"]} | {j["mp4"]["fps"]:g} | [contact]({n}/contact.png), [measure]({n}/measure.json), [edits]({n}/timeline.json), [scan]({n}/credential-scan.json) |\n'
  s+='\nPhone checks: full-size key PNGs and 420 px derivatives accompany each clip. Inspect those and every contact/strip before marking visual review complete. The old integration UI is deliberately retained in a dry run; see [known limitations](limitations.md).\n'
+ for file,label in [('captions.md','Captions'),('preparation.md','Reviewer finding response'),('product-bugs.md','Retained product issues'),('verification.json','Artifact verification'),('visual-review.md','Visual inspection record')]:
+  if (root/file).exists(): s+='\n['+label+']('+file+').\n'
+ if (root/'mcp/mcp-progress.jsonl').exists(): s+='\nMCP: [all progress events](mcp/mcp-progress.jsonl), [actual saved report](mcp/job-queue-review.md).\n'
+ if (root/'chain/saved-report.md').exists(): s+='\nChain: [actual saved PRD](chain/saved-report.md).\n'
  (root/'index.md').write_text(s)
 for n in names:
  d=root/n;d.mkdir(exist_ok=True);(d/'steps').mkdir(exist_ok=True);(d/'marks').mkdir(exist_ok=True);(d/'cuts').mkdir(exist_ok=True)

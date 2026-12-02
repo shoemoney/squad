@@ -27,25 +27,28 @@
         "name": "elimination",
         "tape_line": 39,
         "matched_frame": 86,
-        "mean_rgb_error": 0.49571371610845294,
+        "mean_rgb_error": 0.4582431457431458,
         "start_frame": 86,
-        "seconds": 8.6
+        "seconds": 8.6,
+        "raw_match_frame": 86
       },
       {
         "name": "entry-and-scores",
         "tape_line": 43,
         "matched_frame": 124,
-        "mean_rgb_error": 69.68241626794259,
+        "mean_rgb_error": 0.35344516594516595,
         "start_frame": 124,
-        "seconds": 12.4
+        "seconds": 12.4,
+        "raw_match_frame": 114
       },
       {
         "name": "champion-next-step",
         "tape_line": 49,
         "matched_frame": 189,
-        "mean_rgb_error": 68.44178628389155,
+        "mean_rgb_error": 0.43434343434343436,
         "start_frame": 189,
-        "seconds": 18.9
+        "seconds": 18.9,
+        "raw_match_frame": 179
       }
     ]
   }

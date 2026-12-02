@@ -35,7 +35,8 @@
         "matched_frame": 22,
         "mean_rgb_error": 0.20598845598845597,
         "start_frame": 22,
-        "seconds": 2.2
+        "seconds": 2.2,
+        "raw_match_frame": 22
       },
       {
         "name": "picker",
@@ -43,7 +44,8 @@
         "matched_frame": 70,
         "mean_rgb_error": 0.6122835497835498,
         "start_frame": 70,
-        "seconds": 7.0
+        "seconds": 7.0,
+        "raw_match_frame": 60
       },
       {
         "name": "room-open",
@@ -51,7 +53,8 @@
         "matched_frame": 110,
         "mean_rgb_error": 0.3767135642135642,
         "start_frame": 110,
-        "seconds": 11.0
+        "seconds": 11.0,
+        "raw_match_frame": 110
       }
     ]
   }
