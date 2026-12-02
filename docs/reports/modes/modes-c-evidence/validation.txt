@@ -3,3 +3,7 @@ wrong: 6/6 complete; captures=465; changed PTY frames=723; pattern hits={'json':
 pauses: 4/4 complete; captures=295; changed PTY frames=423; pattern hits={'json': 0, 'markdown': 0, 'uuid': 17}; examples={'uuid': 'readback-happy-80x24:                 • Contest ID: 01a2388b-2a6b-77ea-a97c-ee193cb62738                               • Complete transcript and evidence: in '}
 wait: 12/12 complete; captures=708; changed PTY frames=932; pattern hits={'json': 0, 'markdown': 0, 'uuid': 18}; examples={'uuid': 'debug-cancel-80x24:                 • Contest ID: 01a23889-48d9-7311-a561-4cee46c9a0e1                               • Complete transcript and evidence: in '}
 All final contests inactive; 36 primary complete and 12 primary stopped.
+merged-happy: 12/12 complete; captures=939; changed PTY frames=1388; raw JSON object hits=0; all contests inactive and matching requested mode.
+merged-wrong: 6/6 complete; captures=525; changed PTY frames=783; raw JSON object hits=0; all contests inactive and matching requested mode.
+merged-wait: 12/12 complete; captures=716; changed PTY frames=932; raw JSON object hits=0; all contests inactive and matching requested mode.
+All 100 acceptance/recheck journeys passed; report links resolve.
