@@ -1,0 +1,6 @@
+{
+  "allowed_exit": 0,
+  "denied_exit": 77,
+  "allowed_log": "{\"kind\":\"collector-ready\"}\n{\"kind\":\"connect\",\"pid\":81960,\"address\":\"127.0.0.1\",\"port\":48894,\"allowed\":true}\n",
+  "denied_log": "{\"kind\":\"collector-ready\"}\n{\"kind\":\"connect\",\"pid\":81961,\"address\":\"203.0.113.1\",\"port\":443,\"allowed\":false}\n"
+}

@@ -1,6 +1,7 @@
 import json, tempfile, threading, unittest, sqlite3
+from contextlib import closing
 from pathlib import Path
-from core import Journal, States, Segments, acknowledge, help_contract
+from core import Journal, States, Segments, acknowledge, help_contract, visible_controls
 from transcript import persist
 from egress import validate
 from unittest.mock import patch
@@ -29,7 +30,7 @@ class Tools(unittest.TestCase):
     def test_exact_persistence(self):
         with tempfile.TemporaryDirectory() as d:
             p=Path(d)/"fixture.db"; self.assertEqual(persist(p)["bytes"],65536)
-            with sqlite3.connect(p) as db: body=db.execute("select body from transcript_fixture").fetchone()[0]
+            with closing(sqlite3.connect(p)) as db: body=db.execute("select body from transcript_fixture").fetchone()[0]
             self.assertEqual(len(body),65536); self.assertEqual(body.count(b"SCROLL-"),1024)
     def test_body_ack(self):
         state=[0]; self.assertGreaterEqual(acknowledge(lambda k:state.__setitem__(0,1),lambda:state[0],"Down"),0)
@@ -42,6 +43,8 @@ class Tools(unittest.TestCase):
         with self.assertRaises(RuntimeError): validate([],set())
         with self.assertRaises(RuntimeError): validate([{"kind":"collector-ready"},{"address":"8.8.8.8","port":443}],set())
         self.assertEqual(validate([{"kind":"collector-ready"},{"address":"127.0.0.1","port":123}],{("127.0.0.1",123)}),[("127.0.0.1",123)])
+    def test_inventory_visible_footer_only(self):
+        self.assertEqual(visible_controls("Tab index · g globals · Esc close"),[{"key":"Tab"},{"key":"g"},{"key":"Escape"}])
     def test_matrix_does_not_claim_execution(self):
         rows=json.loads((Path(__file__).parent/"scenarios.json").read_text()); self.assertEqual(len(rows),10); self.assertFalse(any(r["implemented"] for r in rows.values()))
 if __name__=="__main__": unittest.main()

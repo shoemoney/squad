@@ -2,11 +2,13 @@
 import argparse, json, os, shlex, subprocess, sys, tempfile, time
 from pathlib import Path
 from core import Journal, States, Segments
-from mac_capture import launch, capture
+from mac_capture import launch, capture, permission, metadata, close
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from provider import Provider
 
 def run(args):
+    if args.native: permission()
+    window=None
     out=Path(args.output).resolve(); out.mkdir(parents=True,exist_ok=False)
     journal=Journal(out/"events.jsonl"); provider=Provider(Path(args.provider).resolve(),out,"happy")
     socket="kit2-"+str(os.getpid())
@@ -14,6 +16,8 @@ def run(args):
     try:
         home=out/"home"; home.mkdir()
         env={"PATH":os.environ["PATH"],"HOME":str(home),"TERM":"xterm-256color", "SQUAD_FX":"off", "SQUAD_REVIEW_STATE":str(out/"state.jsonl"),**provider.exports}
+        if args.egress_library:
+            env.update(DYLD_INSERT_LIBRARIES=str(Path(args.egress_library).resolve()), KIT2_EGRESS_LOG=str(out/"egress.jsonl"),KIT2_ALLOWED_DESTINATIONS=f"127.0.0.1:{provider.server.server_port}")
         command=["env","-i",*[f"{k}={v}" for k,v in env.items()],str(Path(args.binary).resolve()),"--env-file","/dev/null","--data-dir",str(out/"data")]
         tm("new-session","-d","-s","review","-x",str(args.columns),"-y",str(args.rows),"sleep 86400")
         tm("set-option","-g","status","off")
@@ -27,15 +31,25 @@ def run(args):
         (out/"start.txt").write_text(tm("capture-pane","-p","-t","review"))
         if args.native:
             window=launch(shlex.join(["tmux","-L",socket,"attach","-t","review"]),args.columns,args.rows)
+            time.sleep(.2)
+            observed=tm("display-message","-p","-t","review","#{pane_width}x#{pane_height}").strip()
+            if observed!=geometry: raise RuntimeError("Native terminal changed geometry: "+observed)
+            (out/"native-metadata.json").write_text(json.dumps(metadata(),indent=2))
             capture(window,out/"start.png")
             journal.emit("native-capture",window=window,geometry=geometry)
+        journal.emit("dispatch",control="interrupt")
         tm("send-keys","-t","review","C-c")
+        if args.egress_library:
+            from egress import validate
+            records=[json.loads(l) for l in (out/"egress.jsonl").read_text().splitlines()]
+            validate(records,{("127.0.0.1",provider.server.server_port)})
     finally:
+        if window is not None: close(window)
         subprocess.run(["tmux","-L",socket,"kill-server"],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         provider.close(); journal.close()
         # Fixture exports are not review artifacts.
         (out/"provider.log").unlink(missing_ok=True)
 
 if __name__=="__main__":
-    p=argparse.ArgumentParser(); p.add_argument("--binary",required=True); p.add_argument("--provider",required=True); p.add_argument("--output",required=True); p.add_argument("--native",action="store_true"); p.add_argument("--columns",type=int,default=80); p.add_argument("--rows",type=int,default=24)
+    p=argparse.ArgumentParser(); p.add_argument("--binary",required=True); p.add_argument("--provider",required=True); p.add_argument("--output",required=True); p.add_argument("--native",action="store_true"); p.add_argument("--egress-library"); p.add_argument("--columns",type=int,default=80); p.add_argument("--rows",type=int,default=24)
     run(p.parse_args())

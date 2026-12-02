@@ -93,3 +93,9 @@ It checks cast v2, shared clock origin, ordered timestamps, every PNG/text/ANSI
 file and capture timestamps within the cast. The 11 sample runs and additional
 140×42 Dracula happy run passed. Self image/folder comparisons reported zero
 changed pixels. Shellcheck, Bash syntax and Python compilation passed.
+
+## V2 development checkpoint
+
+See [v2 status and commands](v2/README.md). This is incomplete tooling, not a
+replacement for the existing driver. Its native capture permission and egress
+coverage limits are explicit; do not use planned scenarios as execution proof.

@@ -71,3 +71,11 @@ def acknowledge(send, body, key, timeout=2):
         if body()!=before: return (time.monotonic_ns()-started)/1e6
         time.sleep(.001)
     raise TimeoutError("No body/cursor acknowledgement")
+
+
+def visible_controls(footer):
+    """Inventory the keys actually printed in a help footer, not global bindings."""
+    import re
+    names={"Esc":"Escape","PgUp":"PPage","PgDn":"NPage","Up":"Up","Down":"Down","Tab":"Tab","Enter":"Enter","F1":"F1","g":"g","q":"q","?":"?","/":"/","Backspace":"BSpace"}
+    tokens=re.findall(r"PgUp|PgDn|Backspace|Enter|Tab|Esc|F1|Up|Down|(?<![A-Za-z])[gq](?![A-Za-z])|[?/]",footer)
+    return [{"key":names[k]} for k in dict.fromkeys(tokens)]

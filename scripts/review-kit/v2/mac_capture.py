@@ -26,3 +26,7 @@ if __name__=="__main__":
 def metadata():
     script='tell application "Terminal" to return {version, font name of selected tab of front window, font size of selected tab of front window, background color of selected tab of front window, normal text color of selected tab of front window}'
     return {"terminal":subprocess.check_output(["osascript","-e",script],text=True).strip(),"platform":subprocess.check_output(["sw_vers"],text=True).strip(),"display":subprocess.check_output(["system_profiler","SPDisplaysDataType","-json"],text=True)}
+
+
+def close(window_id):
+    subprocess.run(["osascript","-e",'tell application "Terminal" to close (first window whose id is '+str(int(window_id))+') saving no'],check=True)

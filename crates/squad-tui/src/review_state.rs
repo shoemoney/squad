@@ -101,17 +101,22 @@ mod tests {
     use super::*;
     #[test]
     fn structural_payload_does_not_copy_material() {
-        // Check the only branch carrying user material destructures it away.
-        let screen = Screen::Participants(
+        let caps =
+            crate::fx::TerminalCaps::resolve(|_| None, false, ratatui::layout::Size::new(80, 24))
+                .unwrap();
+        let mut app = App::new(caps);
+        app.guided.screen = Some(Screen::Participants(
             crate::guided::Door::Build,
             "$tournament".into(),
             "PRIVATE SENTINEL".into(),
-        );
-        let mode = match &screen {
-            Screen::Participants(_, mode, _) => mode,
-            _ => unreachable!(),
-        };
-        assert_eq!(mode, "$tournament");
-        assert!(!json!({"mode": mode}).to_string().contains("PRIVATE"));
+        ));
+        app.notice = Some("PRIVATE NOTICE".into());
+        let mut help = crate::widgets::help::HelpState::new(crate::help::HelpContext::Composer);
+        help.filter = "PRIVATE FILTER".into();
+        app.help = Some(help);
+        let encoded = snapshot(&app).to_string();
+        assert!(!encoded.contains("PRIVATE"));
+        assert!(encoded.contains("wizard.participants"));
+        assert_eq!(snapshot(&app)["help"]["filter_length"], 14);
     }
 }
