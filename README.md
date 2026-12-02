@@ -420,32 +420,28 @@ sequenceDiagram
     participant T as 🖥️ TUI
     participant C as 🧠 Core
     participant S as 🗄️ SQLite log
-    participant M as 🤖 Members
-    participant O as 🌐 OpenRouter
+    participant M as 🤖 Members via OpenRouter
     U->>T: @all $tournament brief @peers
     T->>C: submit
-    C-->>U: cost preview, ask to confirm
+    C-->>U: cost preview
     U->>C: confirm
-    C->>S: commit the work, reserve spend
-    C->>M: fan out the brief to every entrant
-    M->>O: one call per entrant
-    O-->>M: answers stream back
-    M->>C: entries submitted
-    C->>S: commit the entries
+    C->>S: commit work, reserve spend
+    C->>M: fan out the brief, one call each
+    M->>C: entries
+    C->>S: commit entries
     loop each round, until one champion is left
-        C->>M: shuffled blind entries, own entry excluded
-        M->>C: scores 1 to 10 and critiques
-        Note over C: no quorum? the single judge decides that round
-        C->>S: commit the ballots
-        C->>C: eliminate the lowest entry
-        C->>M: survivors get all critiques, anonymously
+        C->>M: blind entries, not your own
+        M->>C: scores 1 to 10, critiques
+        Note over C: no quorum? the judge decides
+        C->>S: commit ballots
+        C->>C: eliminate the lowest
+        C->>M: all critiques, anonymous
         M->>C: revised entries
     end
-    C->>S: commit champion, save the result file
-    S-->>C: committed
-    C-->>T: notify, only after the commit
-    T-->>U: Congratulations, then Now what?
-    Note over U,T: 💣 Blow it up, 🚢 Patch the holes, 💁 Negative Nancy, 📋 Write the PRD
+    C->>S: commit champion, save result
+    C-->>T: notify, after the commit
+    T-->>U: Now what?
+    Note over T,C: 💣 Blow it up, 🚢 Patch the holes,<br/>💁 Negative Nancy, 📋 Write the PRD
 ```
 
 | Beat | What the code and docs say |
