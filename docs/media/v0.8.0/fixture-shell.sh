@@ -15,13 +15,20 @@ for ((i=0;i<200;i++)); do
     sleep .05
 done
 source "$REC_ROOT/environment"
+/usr/bin/python3 "$REC_REPO/docs/media/v0.8.0/pace-fixture.py" "${OPENROUTER_BASE_URL%api/v1/}" > "$REC_ROOT/proxy-url" &
+REC_PROXY_PID=$!
+disown "$REC_PROXY_PID"
+for ((i=0;i<100;i++)); do [[ -s "$REC_ROOT/proxy-url" ]] && break; sleep .05; done
+export OPENROUTER_BASE_URL=$(cat "$REC_ROOT/proxy-url")
+unset SQUAD_MODEL_MEMBER0 SQUAD_MODEL_MEMBER1 SQUAD_MODEL_MEMBER2
+export SQUAD_MODEL_CLAUDE=fixture/member0 SQUAD_MODEL_OPENAI=fixture/member1 SQUAD_MODEL_GEMINI=fixture/member2
 export SQUAD_DATA_DIR=$REC_ROOT/data SQUAD_THEME=catppuccin-mocha SQUAD_FX=off TERM=xterm-256color COLORTERM=truecolor
 # Exclude the unrelated default Perplexity seat: these stories use three entrants.
 unset SQUAD_MODEL_PERPLEXITY
 ln -s "$REC_TARGET/release/squad" "$REC_ROOT/bin/squad"
 export PATH=$REC_ROOT/bin:$PATH PS1='$ '
 export REC_REPO REC_ROOT
-trap 'kill "$REC_PID" 2>/dev/null; rm -rf "$REC_ROOT"' EXIT
+trap 'kill "$REC_PID" "$REC_PROXY_PID" 2>/dev/null; rm -rf "$REC_ROOT"' EXIT
 cd "$REC_ROOT/work"
 squad() { "$REC_TARGET/release/squad" --env-file /dev/null --data-dir "$REC_ROOT/data" "$@"; }
 if [[ ${2:-} == wizard ]]; then unset OPENROUTER_API_KEY; fi

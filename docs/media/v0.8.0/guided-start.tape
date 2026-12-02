@@ -1,43 +1,53 @@
-# Squad v0.8.0 release at b99d6bdd; run from repository root.
-# Needs /data/cache/targets/recordings/release/{squad,examples/mock_openrouter}.
-# Build once: CARGO_TARGET_DIR=/data/cache/targets/recordings CARGO_BUILD_JOBS=8 cargo build --release -p squad-cli --bin squad --example mock_openrouter
-# Loopback happy offline fixture; no real key, no paid calls; no time cuts.
-# vhs docs/media/v0.8.0/guided-start.tape (VHS 0.12.1, ttyd, ffmpeg; then tools.py evidence/optimisation).
+# Squad v0.8.0 release b99d6bdd. Run from repository root.
+# Requires /data/cache/targets/recordings/release/{squad,examples/mock_openrouter}.
+# Built once with CARGO_TARGET_DIR=/data/cache/targets/recordings CARGO_BUILD_JOBS=8 cargo build --release -p squad-cli --bin squad --example mock_openrouter
+# mcp-free loopback offline fixture; pace-fixture.py delays replies without rewriting them.
+# vhs docs/media/v0.8.0/guided-start.tape; /usr/bin/python3 docs/media/v0.8.0/evidence.py guided-start
+# evidence.py adds the persistent fixture/version caption, encodes GIF and generates evidence.
+# Launch is pre-roll. No cuts or acceleration inside the story.
 Output docs/media/v0.8.0/guided-start.mp4
 Set Shell "bash"
 Set FontFamily "DejaVu Sans Mono"
-Set FontSize 20
+Set FontSize 22
+Set LetterSpacing 0
 Set Width 1320
-Set Height 900
-Set Padding 12
+Set Height 760
+Set Padding 10
 Set Theme "Catppuccin Mocha"
 Set TypingSpeed 45ms
 Set Framerate 10
 Set WindowBar Colorful
 Hide
-Type `source docs/media/v0.8.0/fixture-shell.sh happy`
+Type `source docs/media/v0.8.0/fixture-shell.sh mcp-free`
 Enter
 Sleep 1s
-Show
-Type `printf 'Squad v0.8.0 | offline fixture\n'`
-Enter
-Sleep 2s
 Type "squad"
 Enter
 Sleep 2s
+Show
 # moment: start
-Sleep 300ms
-Screenshot docs/reports/recordings-evidence/round-1/guided-start/frames/start.png
+Sleep 200ms
+Screenshot docs/reports/recordings-evidence/round-1/guided-start/steps/start.png
 Sleep 1s
 Enter
-Sleep 2s
+Sleep 1s
+Down
+Sleep 900ms
+Up
+Sleep 900ms
 Enter
 Sleep 1s
 Type "Design a reliable job queue"
 Enter
 Sleep 1s
-# moment: participants
-Sleep 300ms
-Screenshot docs/reports/recordings-evidence/round-1/guided-start/frames/participants.png
 Type "1 2 3"
-Sleep 3s
+# moment: participants
+Sleep 200ms
+Screenshot docs/reports/recordings-evidence/round-1/guided-start/steps/participants.png
+Sleep 1s
+Enter
+Sleep 1s
+# moment: contest-started
+Sleep 200ms
+Screenshot docs/reports/recordings-evidence/round-1/guided-start/steps/contest-started.png
+Sleep 2s

@@ -11,6 +11,13 @@ media=Path('docs/media/v0.8.0'); out=Path('docs/reports/recordings-evidence/roun
 out.mkdir(parents=True,exist_ok=True); (out/'frames').mkdir(exist_ok=True)
 mp4=media/(name+'.mp4'); gif=media/(name+'.gif')
 def run(*args): return subprocess.run(args,check=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE).stdout
+# A permanent caption strip is part of both published formats, outside the terminal.
+height=int(run('ffprobe','-v','error','-select_streams','v:0','-show_entries','stream=height','-of','csv=p=0',str(mp4)).strip())
+if height == 760:
+ staged=mp4.with_suffix('.captioned.mp4')
+ vf="pad=iw:ih+44:0:44:color=0x11111b,drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf:text='offline fixture · Squad v0.8.0':fontcolor=0xcdd6f4:fontsize=22:x=20:y=9"
+ run('ffmpeg','-v','error','-i',str(mp4),'-vf',vf,'-r','10','-c:v','libx264','-crf','18','-pix_fmt','yuv420p','-y',str(staged))
+ staged.replace(mp4)
 probe=json.loads(run('ffprobe','-v','error','-show_streams','-show_format','-of','json',str(mp4)))
 s=next(s for s in probe['streams'] if s['codec_type']=='video')
 fps=eval(s['r_frame_rate'],{'__builtins__':{}}); duration=float(probe['format']['duration'])
@@ -22,11 +29,11 @@ with tempfile.TemporaryDirectory(prefix='squad-evidence-') as tmp:
  files=sorted(tmp.glob('frame-*.png'))
  # VHS Screenshot commands capture the action itself. Match each named screenshot
  # to decoded video frames using mean RGB error, independent of clock timing.
- thumbs=[Image.open(f).convert('RGB').resize((132,90)) for f in files]
+ thumbs=[Image.open(f).convert('RGB').crop((0,44,s['width'],s['height'])).resize((132,76)) for f in files]
  moments=[]
  for lineno,line in enumerate((media/(name+'.tape')).read_text().splitlines(),1):
   if line.startswith('Screenshot '):
-   source=Path(line.split(' ',1)[1]); target=Image.open(source).convert('RGB').resize((132,90))
+   source=Path(line.split(' ',1)[1]); target=Image.open(source).convert('RGB').resize((132,76))
    errors=[sum(ImageStat.Stat(ImageChops.difference(target,im)).mean) for im in thumbs]
    idx=min(range(len(errors)),key=errors.__getitem__)
    moments.append({'name':source.stem,'tape_line':lineno,'matched_frame':idx,'mean_rgb_error':errors[idx]})
@@ -42,10 +49,10 @@ with tempfile.TemporaryDirectory(prefix='squad-evidence-') as tmp:
  for m in moments:
   start=min(max(0,m['matched_frame']),len(files)-round(fps))
   m['start_frame']=start; m['seconds']=start/fps
-  # Preserve the tape's lossless screenshot as the full-size key frame.
+  Image.open(files[m['matched_frame']]).save(out/'frames'/(m['name']+'.png'))
   sheet(list(range(start,start+round(fps))),out/('strip-'+m['name']+'.png'),5)
  g=Image.open(gif)
- measure={'clip':name,'source_commit':'b99d6bdd','version':'0.8.0','fixture':True,'recorded':'2026-12-02','gif':{'bytes':gif.stat().st_size,'width':g.width,'height':g.height,'frame_count':g.n_frames,'duration':sum((g.seek(i) or g.info.get('duration',0))/1000 for i in range(g.n_frames))},'mp4':{'bytes':mp4.stat().st_size,'width':s['width'],'height':s['height'],'duration':duration,'frame_count':len(files),'fps':fps},'moment_derivation':{'method':'Match each named VHS Screenshot step to encoded frames by mean RGB error at 132x90. Every strip contains all consecutive encoded frames of one second.','moments':moments}}
+ measure={'clip':name,'source_commit':'b99d6bdd','version':'0.8.0','fixture':True,'recorded':'2026-12-02','gif':{'bytes':gif.stat().st_size,'width':g.width,'height':g.height,'frame_count':g.n_frames,'duration':sum((g.seek(i) or g.info.get('duration',0))/1000 for i in range(g.n_frames))},'mp4':{'bytes':mp4.stat().st_size,'width':s['width'],'height':s['height'],'duration':duration,'frame_count':len(files),'fps':fps},'moment_derivation':{'method':'Match each named VHS Screenshot step to encoded frames by mean RGB error at 132x76 after excluding the caption strip. Every strip contains all consecutive encoded frames of one second.','moments':moments}}
  measure['gif']['fps']=measure['gif']['frame_count']/measure['gif']['duration']
  (out/'measure.json').write_text(json.dumps(measure,indent=2)+'\n')
  print(json.dumps(measure))
