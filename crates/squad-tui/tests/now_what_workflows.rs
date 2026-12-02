@@ -20,6 +20,14 @@ async fn open_sized(
     server: &offline::OfflineServer,
     members: usize,
 ) -> RoomHandle {
+    open_with_limit(root, server, members, 200.).await
+}
+async fn open_with_limit(
+    root: &std::path::Path,
+    server: &offline::OfflineServer,
+    members: usize,
+    limit: f64,
+) -> RoomHandle {
     let options = config::LoadOptions {
         env_file: None,
         data_dir: Some(root.join("data")),
@@ -46,7 +54,7 @@ async fn open_sized(
         })
         .collect();
     cfg.judge.model = "fixture/judge".into();
-    cfg.budget.daily_max_usd = 200.;
+    cfg.budget.daily_max_usd = limit;
     cfg.budget.debate_confirm_usd = 100.;
     RoomHandle::open_with_client(
         cfg,
@@ -160,8 +168,38 @@ async fn accept_menu_request(app: &mut App, room: &RoomHandle, request: Request)
     );
     app.acknowledge(result);
 }
+async fn resolve_cost_quote(app: &mut App, room: &RoomHandle) {
+    if matches!(app.pending, Some(Request::FollowupQuote { .. })) {
+        let result = room.submit(app.pending.take().unwrap()).await;
+        assert!(
+            matches!(
+                result,
+                RequestResult::Internal(InternalResult::FollowupQuote { .. })
+            ),
+            "{result:?}"
+        );
+        app.acknowledge(result);
+    }
+}
 async fn select(app: &mut App, room: &RoomHandle, letter: char) -> EventId {
     key(app, letter);
+    let quote = if matches!(app.pending, Some(Request::FollowupQuote { .. })) {
+        let before = room.page_events(None, 500).await.unwrap().len();
+        let result = room.submit(app.pending.take().unwrap()).await;
+        let RequestResult::Internal(InternalResult::FollowupQuote { estimate }) = &result else {
+            panic!("{result:?}");
+        };
+        let estimate = estimate.clone();
+        assert_eq!(
+            room.page_events(None, 500).await.unwrap().len(),
+            before,
+            "quote commits no events"
+        );
+        app.acknowledge(result);
+        Some(estimate)
+    } else {
+        None
+    };
     if app.now_what.confirmation.is_some() {
         key(app, 'y');
     }
@@ -171,6 +209,25 @@ async fn select(app: &mut App, room: &RoomHandle, letter: char) -> EventId {
     };
     let request_id = *request_id;
     accept_menu_request(app, room, request).await;
+    if let Some(quote) = quote {
+        let admitted = room
+            .page_events(None, 500)
+            .await
+            .unwrap()
+            .into_iter()
+            .rev()
+            .find_map(|e| match e.content {
+                EnvelopePayload::ContestPreflight(p) => Some(p.estimate),
+                _ => None,
+            })
+            .unwrap();
+        assert_eq!(
+            (quote.reserved_usd * 100.0).ceil(),
+            (admitted.reserved_usd * 100.0).ceil(),
+            "quote and admission agree to the cent"
+        );
+        assert_eq!(quote.estimated_usd, admitted.estimated_usd);
+    }
     request_id
 }
 #[tokio::test]
@@ -787,6 +844,7 @@ async fn realistic_large_tournament_keeps_every_option_and_loads_only_selected_a
             }
         }
         key(&mut app, letter);
+        resolve_cost_quote(&mut app, &room).await;
         if app.now_what.confirmation.is_some() {
             key(&mut app, 'y');
         }
@@ -948,6 +1006,7 @@ async fn standalone_native_prd_can_be_revised_and_admitted_intent_survives_resum
     assert_eq!(source.mode, FollowupMode::Prd);
     // Persist the exact reference intent, then recreate the UI before completion.
     key(&mut app, 'w');
+    resolve_cost_quote(&mut app, &room).await;
     key(&mut app, 'y');
     let request = app.pending.take().unwrap();
     let accepted = room.submit(request).await;
@@ -1167,4 +1226,168 @@ async fn standalone_scripted_results_can_rematch_and_write_prd_from_canonical_se
         );
         room.shutdown().await.unwrap();
     }
+}
+
+#[tokio::test]
+async fn rate_limited_champion_fails_over_and_guided_chain_saves_prd() {
+    let root = tempfile::tempdir().unwrap();
+    let server = offline::OfflineServer::start("patch-champion-429", 0, 0)
+        .await
+        .unwrap();
+    let room = open_with_limit(root.path(), &server, 4, 0.).await;
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+    app.configure_guidance(&root.path().join("data"), Some(false));
+    send(&mut app, &room, "@all $tournament Design a bounded queue").await;
+    settle(&mut app, &room).await;
+    save(&mut app, &room, root.path()).await;
+    for letter in ['b', 'p', 'n', 'w'] {
+        select(&mut app, &room, letter).await;
+        settle(&mut app, &room).await;
+        save(&mut app, &room, root.path()).await;
+    }
+    assert!(app.session.snapshot.events.iter().any(|e| matches!(&e.content, EnvelopePayload::SystemNotice(n) if n.code.as_str()=="MODEL_FAILOVER" && n.text.as_str().contains("patching instead"))));
+    let result = app.now_what.result.as_ref().unwrap();
+    assert_eq!(result.kind, ContestKind::BassAckwardsPrd);
+    assert!(result.saved.as_ref().unwrap().path.is_file());
+    room.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn every_patch_member_rate_limited_returns_to_failure_menu() {
+    let root = tempfile::tempdir().unwrap();
+    let server = offline::OfflineServer::start("patch-all-429", 0, 0)
+        .await
+        .unwrap();
+    let room = open_with_limit(root.path(), &server, 4, 0.).await;
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+    app.configure_guidance(&root.path().join("data"), Some(false));
+    send(&mut app, &room, "@all $tournament Design a bounded queue").await;
+    settle(&mut app, &room).await;
+    save(&mut app, &room, root.path()).await;
+    select(&mut app, &room, 'b').await;
+    settle(&mut app, &room).await;
+    save(&mut app, &room, root.path()).await;
+    select(&mut app, &room, 'p').await;
+    settle(&mut app, &room).await;
+    assert!(
+        app.prepare_now_what().is_none(),
+        "a failed patch has no plan to save"
+    );
+    let menu = app.now_what.menu.as_ref().expect("failure options");
+    assert!(menu.options.iter().any(|o| o.action == Action::Models));
+    assert!(
+        menu.options
+            .iter()
+            .any(|o| o.action == Action::Back || o.action == Action::Leave)
+    );
+    assert_eq!(app.session.snapshot.events.iter().filter(|e| matches!(&e.content, EnvelopePayload::SystemNotice(n) if n.code.as_str()=="MODEL_FAILOVER")).count(), 3);
+    room.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn saved_budget_refusal_offers_a_computed_roster_raise_and_back() {
+    let root = tempfile::tempdir().unwrap();
+    let server = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    let room = open(root.path(), &server).await;
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+    app.configure_guidance(&root.path().join("data"), Some(false));
+    send(&mut app, &room, "@all $tournament Design a bounded queue").await;
+    settle(&mut app, &room).await;
+    save(&mut app, &room, root.path()).await;
+    let (source, _) = app
+        .followup_preview(app.now_what.result.as_ref().unwrap(), Action::BlowUp)
+        .unwrap();
+    async fn quote(room: &RoomHandle, source: SavedFollowup) -> DebateEstimate {
+        let result = room
+            .submit(Request::FollowupQuote {
+                request_id: EventId::new(),
+                source,
+            })
+            .await;
+        let RequestResult::Internal(InternalResult::FollowupQuote { estimate }) = result else {
+            panic!("{result:?}");
+        };
+        estimate
+    }
+    let original = quote(&room, source.clone()).await;
+    let mut two = source.clone();
+    two.participants.truncate(3);
+    two.leader = two.participants.first().cloned();
+    let reduced = quote(&room, two).await;
+    assert!(reduced.reserved_usd < original.reserved_usd);
+    let remaining = (original.reserved_usd + reduced.reserved_usd) / 2.;
+    let store = squad_store::Store::open(root.path().join("data/squad.db")).unwrap();
+    let day = room.state().await.daily_spend.day;
+    let spend_day = day.clone();
+    store
+        .call(move |db| {
+            db.execute(
+                "UPDATE spend_daily SET spent_micros=? WHERE day=?",
+                (((200. - remaining) * 1e6).ceil() as i64, &spend_day),
+            )?;
+            Ok(())
+        })
+        .unwrap();
+    let result = room
+        .submit(Request::FollowupStart {
+            request_id: EventId::new(),
+            source: source.clone(),
+        })
+        .await;
+    let RequestResult::Rejected { error, .. } = &result else {
+        panic!("{result:?}");
+    };
+    assert_eq!(error.code, ErrorCode::DAILY_MAX_REACHED);
+    assert!(error.text.as_str().starts_with("This step may cost up to"));
+    assert!(!error.text.as_str().contains("Daily max"));
+    let recovery = error.recovery.as_ref().unwrap();
+    assert_eq!(recovery.options.len(), 3);
+    assert!(recovery.options[0].selected);
+    assert_eq!(recovery.options[0].action, RecoveryAction::Submit);
+    let fitted: SavedFollowup =
+        serde_json::from_str(recovery.options[0].draft.as_ref().unwrap()).unwrap();
+    let fitted_quote = quote(&room, fitted).await;
+    assert!(fitted_quote.reserved_usd <= fitted_quote.remaining_usd);
+    assert_eq!(recovery.options[1].action, RecoveryAction::RaiseLimit);
+    assert_eq!(recovery.options[2].action, RecoveryAction::Cancel);
+    let limit: i64 = recovery.options[1].draft.as_ref().unwrap().parse().unwrap();
+    assert!(matches!(
+        room.submit(Request::RaiseDailyLimit {
+            request_id: EventId::new(),
+            limit_micros: limit
+        })
+        .await,
+        RequestResult::Accepted { .. }
+    ));
+    assert_eq!(room.state().await.daily_spend.limit_usd, limit as f64 / 1e6);
+    assert_eq!(
+        store
+            .call(move |db| squad_store::accounting::effective_daily_max(db, &day, 200_000_000))
+            .unwrap(),
+        limit
+    );
+    assert_eq!(
+        store
+            .call(move |db| squad_store::accounting::effective_daily_max(
+                db,
+                "2099-01-01",
+                200_000_000
+            ))
+            .unwrap(),
+        200_000_000
+    );
+    let result = room
+        .submit(Request::FollowupStart {
+            request_id: EventId::new(),
+            source,
+        })
+        .await;
+    assert!(
+        matches!(
+            result,
+            RequestResult::Accepted { .. } | RequestResult::PendingConfirmation { .. }
+        ),
+        "{result:?}"
+    );
+    room.shutdown().await.unwrap();
 }

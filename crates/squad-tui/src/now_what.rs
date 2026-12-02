@@ -106,6 +106,7 @@ pub struct NowWhat {
     pub lineage: Option<(ResultPlan, Action)>,
     pub pending_request: Option<Request>,
     pub confirmation: Option<Action>,
+    pub quote_pending: bool,
     pub saving: bool,
     pub reading: bool,
     pub read_scroll: u16,
@@ -212,6 +213,17 @@ fn price_for_targets(
     }
 }
 fn result_price_preview(app: &App, result: &ResultPlan, action: Action) -> String {
+    if matches!(
+        action,
+        Action::BlowUp | Action::Nancy | Action::Prd | Action::Forge
+    ) {
+        return if app.free_room() {
+            "free"
+        } else {
+            "quote at start"
+        }
+        .into();
+    }
     if let Ok((source, content)) = app.followup_preview(result, action) {
         price_for_targets(
             app,
@@ -1276,6 +1288,12 @@ impl App {
             return;
         }
 
+        if matches!(action, Action::Back | Action::Leave) {
+            self.now_what.quote_pending = false;
+            if matches!(self.pending, Some(Request::FollowupQuote { .. })) {
+                self.pending = None;
+            }
+        }
         if action == Action::Back {
             self.now_what.blocked_action = None;
             self.now_what.overrides = None;
@@ -1377,6 +1395,11 @@ impl App {
                 return;
             }
         }
+        if self.now_what.quote_pending && self.now_what.confirmation == Some(action) {
+            self.notice = Some("Calculating likely and maximum cost. Choose Back to cancel, or wait for the quote.".into());
+            self.dirty = true;
+            return;
+        }
         if (!self.free_room() || action != Action::Rematch)
             && self.now_what.confirmation != Some(action)
         {
@@ -1385,6 +1408,18 @@ impl App {
                 |r| result_price_preview(self, r, action),
             );
             self.now_what.confirmation = Some(action);
+            if matches!(
+                action,
+                Action::BlowUp | Action::Nancy | Action::Prd | Action::Forge
+            ) && let Some(result) = &self.now_what.result
+                && let Ok((source, _)) = self.followup_preview(result, action)
+            {
+                self.pending = Some(Request::FollowupQuote {
+                    request_id: EventId::new(),
+                    source,
+                });
+                self.now_what.quote_pending = true;
+            }
             self.now_what.menu = Some(Menu::new(
                 vec![
                     self.now_what
@@ -1456,7 +1491,7 @@ impl App {
                                 })
                         })
                         .unwrap_or_else(|| "Using: the same prompt and models".into()),
-                    format!("Follow-up worst case: {estimate}"),
+                    if self.now_what.quote_pending { "Calculating likely and maximum cost…".into() } else { format!("Follow-up worst case: {estimate}") },
                     "Normal budget admission still applies.".into(),
                 ],
                 vec![

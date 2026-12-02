@@ -91,7 +91,14 @@ pub fn insert(
                 .get("settings")
                 .or_else(|| value.get("base").and_then(|b| b.get("settings")))
                 .and_then(|s| s.get("attemptShares"))
-                .and_then(|s| s.get(kind.as_str().unwrap_or_default()))
+                .and_then(|s| {
+                    let target = match &work.target {
+                        Target::Member(n) => n.as_str(),
+                        Target::Judge => "judge",
+                    };
+                    s.get(format!("{}:{target}", kind.as_str().unwrap_or_default()))
+                        .or_else(|| s.get(kind.as_str().unwrap_or_default()))
+                })
                 .and_then(|n| n.as_i64())
                 .filter(|n| *n > 0);
             let (plan_id, reserved, calls) = if work.kind.grill_composition().is_some() {

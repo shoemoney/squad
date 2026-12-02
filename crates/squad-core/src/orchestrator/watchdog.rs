@@ -61,6 +61,7 @@ pub fn sweep(router: &mut Router, now: DateTime) -> Result<Vec<CommitOutcome>> {
             failure.contest_id = work.contest_id;
             failure.debate_id = work.debate_id;
             failure.case_id = work.case_id;
+            if crate::router::failover::try_next(tx, group, id, &work, &failure)? { continue; }
             crate::router::executor::terminal(tx, group, id, &work, failure)?;
             crate::router::tournaments::publish_forfeit(tx, group, id, &work)?;
         }

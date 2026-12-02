@@ -168,10 +168,9 @@ async fn over_cap_tournament_is_refused_without_creating_a_contest() {
     assert_eq!(error.code, ErrorCode::DAILY_MAX_REACHED);
     let text = error.text.as_str();
     assert!(
-        text.starts_with(
-            "Daily max of $0.05 reached. Raise SQUAD_DAILY_MAX_USD or wait until tomorrow. (Spent $"
-        ) && text.contains(" today; this request needs up to $")
-            && text.contains(" reserved.) Expected cost $")
+        text.starts_with("This step may cost up to $")
+            && text.contains("$0.05 is left of today's $0.05 limit")
+            && text.contains("Expected cost $")
             && text.contains("reservation $")
             && text.contains("daily limit $0.050000")
             && text.contains("Choose fewer or cheaper members"),

@@ -35,6 +35,21 @@ fn catalog(template: Model) -> Vec<Model> {
         })
         .collect()
 }
+fn complete_cost_quote(app: &mut App) {
+    assert!(matches!(
+        app.pending.take(),
+        Some(Request::FollowupQuote { .. })
+    ));
+    app.acknowledge(RequestResult::Internal(InternalResult::FollowupQuote {
+        estimate: DebateEstimate {
+            estimated_usd: 0.5,
+            reserved_usd: 1.25,
+            remaining_usd: 6.,
+            model_calls: 9,
+        },
+    }));
+}
+
 #[test]
 fn menu_keys_preselection_and_escape_exit() {
     let mut menu = Menu::new(
@@ -195,9 +210,19 @@ fn cost_is_visible_before_a_paid_followup_and_confirmation_can_back_out() {
             .price
             .as_deref()
             .unwrap()
-            .starts_with("up to $")
+            .starts_with("quote at start")
     );
     app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+    complete_cost_quote(&mut app);
+    assert!(
+        app.now_what
+            .menu
+            .as_ref()
+            .unwrap()
+            .title
+            .iter()
+            .any(|line| line.contains("Likely $0.50; at most $1.25"))
+    );
     assert!(app.pending.is_none());
     assert_eq!(app.now_what.confirmation, Some(Action::BlowUp));
     app.handle(key(KeyCode::Esc), std::time::Duration::ZERO);
@@ -587,7 +612,8 @@ fn expert_paid_confirmation_names_the_approval_and_keeps_its_price() {
     let menu = app.now_what.menu.as_ref().unwrap();
     assert!(menu.compact().contains("[y]Continue to admission"));
     assert_eq!(menu.options[0].price, estimate);
-    assert!(app.pending.is_none());
+    assert!(matches!(app.pending, Some(Request::FollowupQuote { .. })));
+    complete_cost_quote(&mut app);
 }
 
 #[path = "support/nancy_view.rs"]
@@ -859,6 +885,7 @@ fn oversized_plan_keeps_choices_and_recovery_changes_input_before_retry() {
         ['x', 'u', 'm', 'q']
     );
     app.handle(key(KeyCode::Char('u')), std::time::Duration::ZERO);
+    complete_cost_quote(&mut app);
     assert!(app.pending.is_none());
     assert!(
         app.now_what
