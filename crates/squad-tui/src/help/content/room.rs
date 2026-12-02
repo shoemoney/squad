@@ -19,7 +19,7 @@ pub static Composer: HelpTopic = HelpTopic {
 pub static Transcript: HelpTopic = HelpTopic {
     id: "transcript",
     title: "Transcript",
-    summary: "F6 moves focus to the transcript. With no current message it starts at the latest one; Up/Down chooses another. Select, copy, retry, regenerate or stop the focused reply. End returns live.",
+    summary: "F6 moves focus to the transcript. Up/Down selects a message. With no current message, Up starts at the latest and Down at the first. Select, copy, retry, regenerate or stop the focused reply. End returns live.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Focus),
         super::super::bindings::hint(super::super::bindings::Action::Select),

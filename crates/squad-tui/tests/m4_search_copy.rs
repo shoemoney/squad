@@ -150,9 +150,11 @@ fn ctrl_y_copies_focused_and_selected_messages_with_unconfirmed_feedback() {
     assert!(request.sequence.ends_with('\x07'));
     assert!(app.notice.as_deref().unwrap().contains("not confirmed"));
     assert!(app.take_copy().is_none());
-    assert_eq!(app.msg_focus, Some(ids.1));
-    app.handle(key(KeyCode::Up, KeyModifiers::NONE), Duration::ZERO);
-    assert_eq!(app.msg_focus, Some(ids.0));
+    assert_eq!(
+        app.msg_focus,
+        Some(ids.0),
+        "Down starts at the first message"
+    );
     app.handle(key(KeyCode::Char(' '), KeyModifiers::NONE), Duration::ZERO);
     app.handle(key(KeyCode::Down, KeyModifiers::NONE), Duration::ZERO);
     app.handle(key(KeyCode::Char(' '), KeyModifiers::NONE), Duration::ZERO);
