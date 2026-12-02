@@ -103,7 +103,7 @@ fn help_coverage_commands_and_palette_leave_the_menu_without_losing_result() {
             squad_tui::help::HelpContext::GuidedMenus
         );
         app.handle(key(code), std::time::Duration::ZERO);
-        assert!(app.now_what.menu.is_none());
+        assert_eq!(app.now_what.menu.is_some(), code == KeyCode::F(1));
         assert!(app.now_what.result.as_ref().unwrap().saved.is_some());
         if code == KeyCode::F(1) {
             assert_eq!(

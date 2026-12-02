@@ -1417,9 +1417,6 @@ impl App {
         {
             let mut help = crate::widgets::help::HelpState::from_app(self, self.help_context());
             self.add_recovery_help(&mut help);
-            self.guided.screen = None;
-            self.now_what.menu = None;
-            self.now_what.confirmation = None;
             self.help = Some(help);
             self.dirty = true;
             return;

@@ -1411,12 +1411,12 @@ fn help_coverage_guided_screens_leave_for_normal_help() {
         Screen::Offer,
     ] {
         let mut app = app();
-        app.guided.screen = Some(screen);
+        app.guided.screen = Some(screen.clone());
         assert_eq!(app.help_context(), HelpContext::GuidedMenus);
         let specific = help::surface_context(&app, app.help_context());
         assert_ne!(specific, HelpContext::GuidedMenus);
         press(&mut app, KeyCode::F(1));
-        assert!(app.guided.screen.is_none());
+        assert_eq!(app.guided.screen.as_ref(), Some(&screen));
         assert_eq!(app.help.as_ref().unwrap().context, HelpContext::GuidedMenus);
         assert_eq!(app.help.as_ref().unwrap().display_context(), specific);
         let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();

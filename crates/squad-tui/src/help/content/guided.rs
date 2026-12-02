@@ -17,7 +17,7 @@ pub static GuidedStart: HelpTopic = HelpTopic {
     ],
     commands: &[],
     tips: &[
-        "If a choice is refused, keep the material and follow its repair text before retrying. F1 currently leaves this menu; close help to reach the prompt.",
+        "If a choice is refused, keep the material and follow its repair text before retrying. Esc closes help and returns to this step with your selection and material kept.",
     ],
     see_also: &[HelpContext::GuidedMenus, HelpContext::Commands],
 };
@@ -36,7 +36,7 @@ pub static GuidedBuild: HelpTopic = HelpTopic {
     ],
     commands: &[],
     tips: &[
-        "If a choice is refused, keep the material and follow its repair text before retrying. F1 currently leaves this menu; close help to reach the prompt.",
+        "If a choice is refused, keep the material and follow its repair text before retrying. Esc closes help and returns to this step with your selection and material kept.",
     ],
     see_also: &[HelpContext::GuidedMenus, HelpContext::Commands],
 };
@@ -55,7 +55,7 @@ pub static GuidedBreak: HelpTopic = HelpTopic {
     ],
     commands: &[],
     tips: &[
-        "If a choice is refused, keep the material and follow its repair text before retrying. F1 currently leaves this menu; close help to reach the prompt.",
+        "If a choice is refused, keep the material and follow its repair text before retrying. Esc closes help and returns to this step with your selection and material kept.",
     ],
     see_also: &[HelpContext::GuidedMenus, HelpContext::Commands],
 };
@@ -72,7 +72,7 @@ pub static GuidedMaterial: HelpTopic = HelpTopic {
     ],
     commands: &[],
     tips: &[
-        "If a choice is refused, keep the material and follow its repair text before retrying. F1 currently leaves this menu; close help to reach the prompt.",
+        "If a choice is refused, keep the material and follow its repair text before retrying. Esc closes help and returns to this step with your selection and material kept.",
     ],
     see_also: &[HelpContext::GuidedMenus, HelpContext::Commands],
 };
@@ -91,7 +91,7 @@ pub static GuidedParticipants: HelpTopic = HelpTopic {
     ],
     commands: &[],
     tips: &[
-        "If a choice is refused, keep the material and follow its repair text before retrying. F1 currently leaves this menu; close help to reach the prompt.",
+        "If a choice is refused, keep the material and follow its repair text before retrying. Esc closes help and returns to this step with your selection and material kept.",
     ],
     see_also: &[HelpContext::GuidedMenus, HelpContext::Commands],
 };
@@ -110,7 +110,7 @@ pub static GuidedOffer: HelpTopic = HelpTopic {
     ],
     commands: &[],
     tips: &[
-        "If a choice is refused, keep the material and follow its repair text before retrying. F1 currently leaves this menu; close help to reach the prompt.",
+        "If a choice is refused, keep the material and follow its repair text before retrying. Esc closes help and returns to this step with your selection and material kept.",
     ],
     see_also: &[HelpContext::GuidedMenus, HelpContext::Commands],
 };
@@ -129,7 +129,7 @@ pub static ResultMenu: HelpTopic = HelpTopic {
     ],
     commands: &[],
     tips: &[
-        "If a choice is refused, keep the material and follow its repair text before retrying. F1 currently leaves this menu; close help to reach the prompt.",
+        "If a choice is refused, keep the material and follow its repair text before retrying. Esc closes help and returns to this step with your selection and material kept.",
     ],
     see_also: &[HelpContext::GuidedMenus, HelpContext::Commands],
 };
