@@ -1,0 +1,10 @@
+     Running tests/census.rs (/data/cache/targets/chain-d/debug/deps/census-4857c54a1362d77d)
+
+running 2 tests
+updated snapshot /home/shoemoney/.t3/worktrees/Squad/fix-v0.8.0-chain-d-766b9ad8d53f8cbb/crates/squad-tui/tests/snapshots/census__committed_states_and_nothing_found_snapshot.snap
+test committed_states_and_nothing_found_snapshot ... ok
+updated snapshot /home/shoemoney/.t3/worktrees/Squad/fix-v0.8.0-chain-d-766b9ad8d53f8cbb/crates/squad-tui/tests/snapshots/census__finder_drilldown_sources_and_lenses_at_both_widths.snap
+test finder_drilldown_sources_and_lenses_at_both_widths ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+

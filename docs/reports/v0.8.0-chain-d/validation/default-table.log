@@ -1,0 +1,9 @@
+   Compiling squad-tui v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.8.0-chain-d-766b9ad8d53f8cbb/crates/squad-tui)
+    Finished `test` profile [unoptimized] target(s) in 5.69s
+     Running unittests src/lib.rs (/data/cache/targets/chain-d/debug/deps/squad_tui-963567a933240058)
+
+running 1 test
+test now_what::chain_default_tests::every_chain_stage_uses_the_next_step_even_with_open_findings ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 31 filtered out; finished in 0.00s
+

@@ -1,0 +1,75 @@
+   Compiling squad-core v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.8.0-chain-d-766b9ad8d53f8cbb/crates/squad-core)
+   Compiling squad-tui v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.8.0-chain-d-766b9ad8d53f8cbb/crates/squad-tui)
+   Compiling squad-cli v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.8.0-chain-d-766b9ad8d53f8cbb/crates/squad-cli)
+    Finished `test` profile [unoptimized] target(s) in 18.08s
+     Running tests/offline_fixture.rs (/data/cache/targets/chain-d/debug/deps/offline_fixture-7fa89de90d5e74b2)
+
+running 63 tests
+test environment_block_loads_concrete_fixture_models ... ok
+test doctor_checks_fixture_key_validity_and_rejected_keys ... ok
+test auth_401 ... ok
+test catalog_down ... ok
+test accounting_timeout ... ok
+test happy_blow_it_up ... ok
+test happy_forecast ... ok
+test happy_debug ... ok
+test happy_decide ... ok
+test happy_debate ... ok
+test happy_forge ... ok
+test happy_negative_nancy_1 ... ok
+test happy_negative_nancy ... ok
+test happy_negative_nancy_3 ... ok
+test happy_rank ... ok
+test happy_readback ... ok
+test happy_negative_nancy_5 ... ok
+test happy_negotiate ... ok
+test happy_prd ... ok
+test happy_trace ... ok
+test happy_why_it_fails_alias ... ok
+test happy_tune ... ok
+test help_example_blow_it_up ... ok
+test happy_probe ... ok
+test help_example_debate ... ok
+test happy_crosscheck ... ok
+test help_example_debug ... ok
+test help_example_decide ... ok
+test help_example_forecast ... ok
+test help_example_forge ... ok
+test happy_survey ... ok
+test help_example_negative_nancy ... ok
+test help_example_negotiate ... ok
+test happy_census ... ok
+test help_example_prd ... ok
+test help_example_rank ... ok
+test help_example_readback ... ok
+test help_example_crosscheck ... ok
+test help_example_probe ... ok
+test help_example_trace ... ok
+test human_steps_reaches_real_answer_gate ... ok
+test leftover_slow_catalog_has_no_completion_delay ... ok
+test list_names_every_scenario ... ok
+test malformed ... ok
+test help_example_tune ... ok
+test one_member_offline ... ok
+test partial_stream ... ok
+test malformed_members_report_mode_invalid_output ... ok
+test happy_grill ... ok
+test server_500 ... ok
+test session_navigation_uses_real_index_and_failed_destination_keeps_current_room_usable ... ok
+eight replies: 32 UsageRecord events, 32 BudgetState events, 90 total events
+test seven_member_all_and_perplexity_replies_preserve_sources_and_actual_cost ... ok
+test rate_429 ... ok
+test slow_stream_delays_and_human_steps_preserves_happy_contract ... ok
+test stream_barrier_holds_finish_until_explicit_release ... ok
+test unknown_scenario_is_rejected ... ok
+test seven_member_room_completes_rank_without_response_format_and_debate_with_perplexity ... ok
+test help_example_census ... ok
+test help_example_survey ... ok
+test happy_tournament ... ok
+test help_example_grill ... ok
+test help_example_tournament has been running for over 60 seconds
+test peer_showcase_runs_a_full_peer_voted_tournament_without_failed_work ... ok
+test help_example_tournament ... ok
+
+test result: ok. 63 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 125.58s
+
