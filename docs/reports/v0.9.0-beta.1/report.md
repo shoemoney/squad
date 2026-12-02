@@ -94,13 +94,21 @@ The final six-lane release gate and branch CI are pending.
 | 7 | **fixed** | Finding deduplication examines at most 8192 bytes per title/body and 32 sentence candidates. Oversized findings remain byte-identical; a 100000-sentence single-line regression passes. |
 | 8 | **fixed** | The selected Retry/Rematch explanation and confirmation preview disclose a missing past member and use of the current room. Exact admitted material remains unchanged in the strengthened regression. |
 
-The latest focused affected targets pass **191 distinct tests, zero failures**.
-This includes 79 help, 14 context recovery, 28 dead-end, 15 palette safety,
+The latest focused affected targets pass **192 distinct tests, zero failures**.
+This includes 80 help, 14 context recovery, 28 dead-end, 15 palette safety,
 45 result-menu, four fail-over, two finding projection, three physical PTY,
 and one exact scenario inventory test. The single-seat test includes its
 292 internal transaction cases. Formatting and strict workspace/all-target
 Clippy pass. Initial failures and repaired reruns are retained separately.
 All snapshot changes were read; only the updated interrupt contract changed.
+
+An independent read-only entry-point review found two additional filter bypasses:
+`/help` assigned its query directly, and pasted text was checked before control
+characters were removed. Both now use the same exact sanitized candidate and
+credential guard. The full 80-test help suite passes, including command-query,
+split-paste, typed-prefix and control-character regressions. No other actionable
+defect was found in items 2–8. The earlier checkpoint sweep was stopped for these
+repairs and is not claimed complete.
 
 The initial candidate sweep was interrupted for this review, rather than
 claimed complete. It found a stale 47-scenario assertion (now exactly 50 with

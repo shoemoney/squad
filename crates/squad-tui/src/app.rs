@@ -470,10 +470,7 @@ impl App {
                 .unwrap_or_else(|| self.help_context());
             let mut help = crate::widgets::help::HelpState::from_app(self, context);
             if !query.is_empty() && crate::help::topic(context).id != query {
-                help.filter = query;
-                help.index_open = true;
-                help.filtering = true;
-                help.selected = 0;
+                help.paste(&query);
             }
             self.add_recovery_help(&mut help);
             self.help = Some(help);

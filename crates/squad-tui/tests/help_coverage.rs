@@ -3149,6 +3149,16 @@ fn credential_patterns_never_enter_any_help_filter_or_rendered_buffer() {
             assert!(state.filter.is_empty());
         }
     }
+    for separator in ['\t', '\u{0007}', '\u{001b}'] {
+        let mut state = HelpState::new(HelpContext::Composer);
+        state.paste(&format!("sk-{separator}or-fixture-private-only"));
+        assert!(state.filter.is_empty());
+        let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+        terminal
+            .draw(|f| squad_tui::widgets::help::render(&state, f.area(), f.buffer_mut()))
+            .unwrap();
+        assert!(!text(&terminal).contains("sk-or-fixture-private-only"));
+    }
     let mut state = HelpState::new(HelpContext::Composer);
     state.paste("sk-");
     state.paste("or-fixture-split-paste");
@@ -3162,4 +3172,36 @@ fn credential_patterns_never_enter_any_help_filter_or_rendered_buffer() {
         typed.key(&KeyEvent::new(KeyCode::Char(c), KeyModifiers::NONE));
     }
     assert!(typed.filter.is_empty());
+}
+
+#[test]
+fn help_command_search_uses_the_same_private_filter_guard() {
+    for secret in ["sk-or-fixture-command-only", "SK-OR-fixture-command-only"] {
+        let mut app = app();
+        app.guided.screen = None;
+        app.input
+            .apply(EditorAction::Insert(format!("/help {secret}")))
+            .unwrap();
+        app.submit();
+        assert!(app.help.as_ref().unwrap().filter.is_empty());
+        assert!(
+            app.help
+                .as_ref()
+                .unwrap()
+                .notice
+                .as_deref()
+                .unwrap()
+                .contains("Paste blocked")
+        );
+        let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+        terminal
+            .draw(|f| squad_tui::ui::render(&mut app, f, Duration::ZERO))
+            .unwrap();
+        assert!(
+            !text(&terminal)
+                .to_lowercase()
+                .contains(&secret.to_lowercase())
+        );
+        assert!(app.pending.is_none());
+    }
 }

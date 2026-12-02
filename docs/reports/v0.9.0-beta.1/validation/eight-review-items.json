@@ -3,7 +3,7 @@
     {
       "number": "1",
       "status": "fixed",
-      "evidence": "Secret-screen help rejects paste with a notice; every help filter blocks key-shaped pasted/typed input. All-topic buffer and both physical setup-screen tests pass."
+      "evidence": "Secret-screen help rejects paste with a notice; every help filter blocks key-shaped pasted/typed input. All-topic buffer and both physical setup-screen tests pass. Command-query routing and control-stripped paste use the same guarded API; bypass regressions pass."
     },
     {
       "number": "2",
@@ -41,7 +41,7 @@
       "evidence": "The selected Retry/Rematch explanation and confirmation preview disclose a missing past member and use of the current room. Exact admitted material remains unchanged in the strengthened regression."
     }
   ],
-  "focused_latest_distinct_passed": 191,
+  "focused_latest_distinct_passed": 192,
   "failed": 0,
   "format": "passed",
   "strict_workspace_clippy": "passed",

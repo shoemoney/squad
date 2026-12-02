@@ -650,7 +650,11 @@ impl HelpState {
     /// Literal bracketed paste belongs to this widget, never the room composer.
     /// Newlines become spaces and other control characters are dropped.
     pub fn paste(&mut self, text: &str) {
-        let candidate = format!("{}{}", self.filter, super::input::single_line(text));
+        let incoming: String = super::input::single_line(text)
+            .chars()
+            .filter(|c| !c.is_control())
+            .collect();
+        let candidate = format!("{}{incoming}", self.filter);
         if candidate
             .as_bytes()
             .windows(6)
@@ -665,11 +669,7 @@ impl HelpState {
         self.remember_reader();
         self.filtering = true;
         self.index_open = true;
-        self.filter.extend(
-            super::input::single_line(text)
-                .chars()
-                .filter(|c| !c.is_control()),
-        );
+        self.filter = candidate;
         self.selected = 0;
         self.scroll = 0;
     }
