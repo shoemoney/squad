@@ -1442,7 +1442,7 @@ fn assert_review(root: &Path, result: &Value) {
     assert!(result["findings"][0]["raised_by"].is_array());
     assert!(result["cost"]["calls"].as_u64().unwrap() > 0);
     let path = Path::new(result["report_path"].as_str().unwrap());
-    assert!(path.starts_with(root));
+    assert!(path.starts_with(root.canonicalize().unwrap()));
     assert!(path.is_file());
     assert!(
         !std::fs::read_to_string(path)

@@ -2,7 +2,6 @@
 use crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
 use ratatui::{
     Terminal,
-    backend::CrosstermBackend,
     widgets::{Paragraph, Widget, Wrap},
 };
 use squad_core::ping::PingResult;
@@ -264,8 +263,10 @@ async fn run_inner(
     let path = destination(options)?;
     let mut guard = squad_tui::terminal::TerminalGuard::enter_startup()
         .map_err(|_| "Cannot start setup terminal.")?;
-    let mut terminal = Terminal::new(CrosstermBackend::new(squad_tui::terminal::TerminalOutput))
-        .map_err(|_| "Cannot start setup screen.")?;
+    let mut terminal = Terminal::new(squad_tui::terminal::FrameBackend::new(
+        squad_tui::terminal::TerminalOutput::default(),
+    ))
+    .map_err(|_| "Cannot start setup screen.")?;
     let mut seed_env = environment.clone();
     seed_env.insert(
         "OPENROUTER_API_KEY".into(),
