@@ -80,6 +80,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     app.input_area = geometry.input;
     let theme = app.theme.clone();
     if geometry.viewport == layout::Viewport::TooSmall {
+        app.palette = None;
         crate::screens::terminal_too_small(
             area,
             frame.buffer_mut(),

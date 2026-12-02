@@ -1915,7 +1915,9 @@ async fn foreground_browser_opener_does_not_block_wizard_quit() {
         s.contains("Opening key page. Or copy:")
     });
     pty.send(b"\x1bOP");
-    pty.wait_for("responsive help", |s| s.contains("Paste your key"));
+    pty.wait_for("responsive help", |s| {
+        s.contains("OpenRouter key") && s.contains("What can I do here?")
+    });
     squad_test_support::timeout(Duration::from_secs(5), "pty.rs::opener_pidfile", async {
         while !pidfile.exists() {
             tokio::time::sleep(Duration::from_millis(10)).await;
@@ -1928,6 +1930,10 @@ async fn foreground_browser_opener_does_not_block_wizard_quit() {
         screen.contains("Opening key page. Or copy:") && !screen.contains("What can I do here?")
     });
     assert!(!pty.cooked(), "closing help must retain the setup terminal");
+    pty.send(b"\x1b");
+    pty.wait_for("explicit setup exit choices", |screen| {
+        screen.contains("Quit setup")
+    });
     pty.send(b"q");
     assert_eq!(pty.wait_exit().exit_code(), 0);
     assert!(

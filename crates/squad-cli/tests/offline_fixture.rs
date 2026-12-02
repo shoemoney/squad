@@ -235,45 +235,66 @@ mode!(
 
 #[test]
 fn list_names_every_scenario() {
-    assert_eq!(offline::SCENARIOS.len(), 47);
-    for name in [
-        "chaos-chain",
-        "nancy-all-format",
-        "singleton-429",
-        "patch-champion-429",
-        "patch-all-429",
-        "judge-429",
-        "ready-shaky",
-        "ready-repair",
-        "ready-unusable",
-        "proof-cheap",
-        "attack-degraded",
-        "attack-unusable",
-        "attack-single",
-        "attack-fallback",
-        "attack-unruled",
-        "happy",
-        "mcp-free",
-        "slow",
-        "auth-401",
-        "rate-429",
-        "server-500",
-        "malformed",
-        "partial-stream",
-        "catalog-down",
+    let mut expected = [
         "accounting-timeout",
-        "one-member-offline",
-        "human-steps",
+        "attack-degraded",
+        "attack-fallback",
+        "attack-single",
+        "attack-unruled",
+        "attack-unusable",
+        "auth-401",
+        "catalog-down",
+        "chaos-chain",
         "fail-once-429",
         "fail-once-500",
-        "soak",
+        "happy",
+        "human-steps",
+        "judge-429",
+        "large-plans",
+        "malformed",
+        "mcp-free",
+        "nancy-all-format",
+        "one-member-offline",
+        "partial-stream",
+        "patch-all-429",
+        "patch-champion-429",
+        "patch-format",
+        "patch-length",
         "peer-jury",
         "peer-showcase",
-        "large-plans",
+        "ping-all-pass",
+        "ping-free",
+        "ping-member-failed",
+        "ping-mixed",
+        "ping-rate-limited",
+        "ping-timeout",
         "ping-timeout-response",
-    ] {
-        assert!(offline::SCENARIOS.contains(&name));
-    }
+        "proof-cheap",
+        "rate-429",
+        "ready-repair",
+        "ready-shaky",
+        "ready-unusable",
+        "recording-compact",
+        "recording-showcase",
+        "server-500",
+        "singleton-429",
+        "slow",
+        "soak",
+        "stream-barrier",
+        "wizard-all-fail",
+        "wizard-bad-key",
+        "wizard-free",
+        "wizard-paid",
+        "wizard-recording-compact",
+    ];
+    let mut actual = offline::SCENARIOS.to_vec();
+    expected.sort_unstable();
+    actual.sort_unstable();
+    assert_eq!(
+        actual.as_slice(),
+        expected.as_slice(),
+        "the fixture list must name every scenario exactly once"
+    );
 }
 
 #[tokio::test]
