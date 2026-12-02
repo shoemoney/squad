@@ -10,7 +10,7 @@ use std::ops::Range;
 
 use pulldown_cmark::{CodeBlockKind, Event, Options, Parser, Tag, TagEnd};
 use ratatui::{
-    style::{Color, Modifier, Style},
+    style::{Modifier, Style},
     text::{Line, Span, Text},
 };
 use unicode_segmentation::UnicodeSegmentation;
@@ -206,6 +206,22 @@ impl MarkdownRenderer {
 
     /// Clone only requested cached rows. Out-of-range/empty ranges yield empty text.
     pub fn visible_rows(&self, rows: Range<usize>) -> Text<'static> {
+        self.visible_rows_with_palette(rows, None)
+    }
+    /// Resolve semantic block roles at paint time, so live theme previews do not
+    /// invalidate parsing, wrapping, source offsets or syntax-state caches.
+    pub fn visible_rows_themed(
+        &self,
+        rows: Range<usize>,
+        palette: &crate::fx::Palette,
+    ) -> Text<'static> {
+        self.visible_rows_with_palette(rows, Some(palette))
+    }
+    fn visible_rows_with_palette(
+        &self,
+        rows: Range<usize>,
+        palette: Option<&crate::fx::Palette>,
+    ) -> Text<'static> {
         let mut offset = 0;
         let mut lines = Vec::new();
         for block in &self.blocks {
@@ -217,7 +233,35 @@ impl MarkdownRenderer {
                 let start = rows.start.saturating_sub(offset);
                 let stop = rows.end.saturating_sub(offset).min(block.wrapped.len());
                 if start < stop {
-                    lines.extend_from_slice(&block.wrapped[start..stop]);
+                    for source in &block.wrapped[start..stop] {
+                        let mut line = source.clone();
+                        if let Some(palette) = palette.filter(|p| !p.legacy) {
+                            let role = match &block.kind {
+                                BlockKind::Heading => Some("heading"),
+                                BlockKind::Code { language } if language == "diff" => {
+                                    let text = line
+                                        .spans
+                                        .iter()
+                                        .map(|s| s.content.as_ref())
+                                        .collect::<String>();
+                                    match text.trim_start().chars().next() {
+                                        Some('+') => Some("diff_added"),
+                                        Some('-') => Some("diff_removed"),
+                                        _ => None,
+                                    }
+                                }
+                                _ => None,
+                            };
+                            if let Some(role) = role {
+                                let color = palette.semantic(role);
+                                line.style.fg = Some(color);
+                                for span in &mut line.spans {
+                                    span.style.fg = Some(color);
+                                }
+                            }
+                        }
+                        lines.push(line);
+                    }
                 }
             }
             offset = end;
@@ -346,7 +390,7 @@ fn parse_blocks(source: &str, base: usize, fence: &mut FenceHighlighter) -> Vec<
                     .collect();
                 let mut lines = vec![Line::styled(
                     format!("```{language}"),
-                    Style::default().fg(Color::DarkGray),
+                    Style::default().fg(crate::theme::legacy::QUIET),
                 )];
                 lines.extend(fence.render((base + start, 0), language, &code));
                 code_source = Some(code);
@@ -413,7 +457,7 @@ fn render_events(
             }
             let mut code_lines = vec![Line::styled(
                 format!("```{language}"),
-                Style::default().fg(Color::DarkGray),
+                Style::default().fg(crate::theme::legacy::QUIET),
             )];
             code_lines.extend(fence.render((offset, index), language, &code));
             for mut line in code_lines {
@@ -422,7 +466,7 @@ fn render_events(
                         0,
                         Span::styled(
                             "│ ".repeat(quote_depth),
-                            Style::default().fg(Color::DarkGray),
+                            Style::default().fg(crate::theme::legacy::QUIET),
                         ),
                     );
                 }
@@ -438,9 +482,11 @@ fn render_events(
                     styles.push(style.add_modifier(Modifier::BOLD))
                 }
                 Tag::Strikethrough => styles.push(style.add_modifier(Modifier::CROSSED_OUT)),
-                Tag::Link { .. } => {
-                    styles.push(style.fg(Color::Cyan).add_modifier(Modifier::UNDERLINED))
-                }
+                Tag::Link { .. } => styles.push(
+                    style
+                        .fg(crate::theme::legacy::LINK)
+                        .add_modifier(Modifier::UNDERLINED),
+                ),
                 Tag::BlockQuote(_) => {
                     flush(&mut lines, &mut spans);
                     quote_depth += 1;
@@ -454,7 +500,7 @@ fn render_events(
                     if quote_depth > 0 {
                         spans.push(Span::styled(
                             "│ ".repeat(quote_depth),
-                            Style::default().fg(Color::DarkGray),
+                            Style::default().fg(crate::theme::legacy::QUIET),
                         ));
                     }
                     spans.push(Span::raw("  ".repeat(lists.len().saturating_sub(1))));
@@ -478,7 +524,10 @@ fn render_events(
                 }
                 Tag::TableCell => {
                     if cell > 0 {
-                        spans.push(Span::styled(" │ ", Style::default().fg(Color::DarkGray)));
+                        spans.push(Span::styled(
+                            " │ ",
+                            Style::default().fg(crate::theme::legacy::QUIET),
+                        ));
                     }
                     cell += 1;
                     styles.push(if table_head {
@@ -519,7 +568,7 @@ fn render_events(
                 if spans.is_empty() && quote_depth > 0 {
                     spans.push(Span::styled(
                         "│ ".repeat(quote_depth),
-                        Style::default().fg(Color::DarkGray),
+                        Style::default().fg(crate::theme::legacy::QUIET),
                     ));
                 }
                 spans.push(Span::styled(text.to_string(), style));
@@ -528,15 +577,21 @@ fn render_events(
                 if spans.is_empty() && quote_depth > 0 {
                     spans.push(Span::styled(
                         "│ ".repeat(quote_depth),
-                        Style::default().fg(Color::DarkGray),
+                        Style::default().fg(crate::theme::legacy::QUIET),
                     ));
                 }
-                spans.push(Span::styled(code.to_string(), style.fg(Color::Yellow)));
+                spans.push(Span::styled(
+                    code.to_string(),
+                    style.fg(crate::theme::legacy::CODE),
+                ));
             }
             Event::SoftBreak | Event::HardBreak => {
                 lines.push(Line::from(std::mem::take(&mut spans)));
             }
-            Event::Rule => spans.push(Span::styled("────", Style::default().fg(Color::DarkGray))),
+            Event::Rule => spans.push(Span::styled(
+                "────",
+                Style::default().fg(crate::theme::legacy::QUIET),
+            )),
             Event::TaskListMarker(done) => {
                 spans.push(Span::raw(if *done { "[x] " } else { "[ ] " }))
             }

@@ -72,7 +72,16 @@ pub fn rank(candidate: &str, query: &str) -> Option<u8> {
         .then_some(2)
 }
 
+/// TUI-only slash commands; provider/protocol parsers never receive these.
+pub const LOCAL_COMMANDS: &[(&str, &str)] = &[
+    ("/sessions", "List and switch sessions"),
+    ("/theme", "Preview colour themes"),
+];
+
 pub fn describe(token: &str, models: &[Model]) -> String {
+    if token == "/theme" {
+        return "Preview colour themes · Enter keeps, Esc restores".into();
+    }
     if token == "/sessions" {
         return "List and switch sessions".into();
     }

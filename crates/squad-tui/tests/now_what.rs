@@ -434,7 +434,8 @@ fn a_long_failed_plan_cannot_push_the_menu_and_exit_off_screen() {
         .iter()
         .map(|c| c.symbol())
         .collect::<String>();
-    assert!(text.contains("[q] Leave with what exists"));
+    assert!(text.contains("[q] →  Leave with what exists"));
+    assert!(text.contains("Suggested path: Recover"));
     assert!(text.contains("normal prompt; result kept"));
 }
 
@@ -900,6 +901,144 @@ fn one_to_one_actions_use_only_their_recipient_for_context_and_price() {
     );
 }
 
+#[tokio::test]
+async fn a_restored_result_never_masks_newer_chat_and_current_reply_results_still_restore() {
+    use squad_tui::session::{FakeRoom, RoomPort};
+    let room = FakeRoom::new();
+    let mut app = app();
+    let result = plan(ContestKind::Debate, LifecycleStatus::Complete);
+    let commit = |message_id, contest_id| {
+        room.commit(
+            Actor::Me,
+            EnvelopePayload::UserMessage(UserMessage {
+                input: UserMessageInput {
+                    message_id,
+                    text: Text::new("@member0 question").unwrap(),
+                    quote: None,
+                    reply_to: None,
+                    tournament_entry_tokens: None,
+                },
+                body: "question".into(),
+                resolved_quotes: vec![],
+                debate_id: None,
+                case_id: None,
+                contest_id,
+            }),
+        )
+    };
+    commit(MessageId::new(), Some(result.id));
+    app.session.restore(room.state().await);
+    app.now_what.result = Some(result.clone());
+    app.restore_now_what();
+    assert!(app.now_what.menu.is_some());
+    let newer = MessageId::new();
+    commit(newer, None);
+    app.session.restore(room.state().await);
+    app.restore_now_what();
+    assert!(
+        app.now_what.menu.is_none(),
+        "the newer chat must remain visible after resume"
+    );
+    assert_eq!(
+        app.now_what.result.as_ref().unwrap().id,
+        result.id,
+        "retain the saved result and provenance"
+    );
+    app.rebuild_now_what();
+    assert!(
+        app.now_what.menu.is_some(),
+        "explicit historical plans remain usable"
+    );
+    app.restore_now_what();
+    assert!(
+        app.now_what.menu.is_none(),
+        "automatic resume remains guarded"
+    );
+    for action in [Action::Ask, Action::Patch] {
+        let mut reply = result.clone();
+        reply.id = newer.to_string().parse().unwrap();
+        reply.action = Some(action);
+        app.now_what.result = Some(reply);
+        app.restore_now_what();
+        assert!(
+            app.now_what.menu.is_some(),
+            "the current {action:?} reply still owns its menu"
+        );
+    }
+}
+
+#[tokio::test]
+async fn scripted_results_restore_without_a_user_event_but_late_updates_do_not_mask_new_work() {
+    use squad_tui::session::{FakeRoom, RoomPort};
+    let room = FakeRoom::new();
+    let mut app = app();
+    let result = plan(ContestKind::BassAckwardsPrd, LifecycleStatus::Complete);
+    let message = |text: &str| {
+        room.commit(
+            Actor::Me,
+            EnvelopePayload::UserMessage(UserMessage {
+                input: UserMessageInput {
+                    message_id: MessageId::new(),
+                    text: Text::new(text).unwrap(),
+                    quote: None,
+                    reply_to: None,
+                    tournament_entry_tokens: None,
+                },
+                body: text.into(),
+                resolved_quotes: vec![],
+                debate_id: None,
+                case_id: None,
+                contest_id: None,
+            }),
+        )
+    };
+    message("@all the previous plan");
+    let mut state = BassAckwardsPrdState {
+        contest_id: result.id,
+        state_version: 1,
+        state: BassAckwardsPrdStatus::Preflight,
+        step_id: None,
+        round: 0,
+        artifact_event_ids: vec![],
+        terminal_reason: None,
+    };
+    room.commit(
+        Actor::System,
+        EnvelopePayload::BassAckwardsPrdState(state.clone()),
+    );
+    state.state_version = 2;
+    state.state = BassAckwardsPrdStatus::Complete;
+    state.terminal_reason = Some(Text::new("complete").unwrap());
+    room.commit(
+        Actor::System,
+        EnvelopePayload::BassAckwardsPrdState(state.clone()),
+    );
+    app.session.restore(room.state().await);
+    app.now_what.result = Some(result);
+    app.restore_now_what();
+    assert!(
+        app.now_what.menu.is_some(),
+        "scripted admission owns its result"
+    );
+    message("/continue");
+    app.session.restore(room.state().await);
+    app.restore_now_what();
+    assert!(
+        app.now_what.menu.is_some(),
+        "workflow controls preserve the result"
+    );
+    message("@all a newer ordinary question");
+    state.state_version = 3;
+    room.commit(Actor::System, EnvelopePayload::BassAckwardsPrdState(state));
+    app.session.restore(room.state().await);
+    app.restore_now_what();
+    assert!(
+        app.now_what.menu.is_none(),
+        "late state updates cannot cover newer work"
+    );
+    assert!(app.now_what.result.as_ref().unwrap().saved.is_some());
+}
+
 #[test]
 fn saving_menus_keep_options_visible_but_wait_until_followups_are_ready() {
     let mut app = app();
@@ -937,4 +1076,54 @@ fn saving_menus_keep_options_visible_but_wait_until_followups_are_ready() {
     assert!(menu.options.iter().any(|row| row.action == Action::Prd));
     app.handle(key(KeyCode::Char('w')), std::time::Duration::ZERO);
     assert_eq!(app.now_what.confirmation, Some(Action::Prd));
+}
+
+#[test]
+fn icons_and_expert_choices_preserve_unavailable_style_and_reason() {
+    let mut app = app();
+    let mut result = plan(ContestKind::Tournament, LifecycleStatus::Complete);
+    saved_followups::attach(&mut app, &mut result);
+    app.now_what.result = Some(result);
+    app.rebuild_now_what();
+    let menu = app.now_what.menu.as_mut().unwrap();
+    assert!(!menu.icons.is_empty());
+    let patch = menu
+        .options
+        .iter()
+        .position(|o| o.action == Action::Patch)
+        .unwrap();
+    assert!(menu.unavailable[&patch].contains("No surviving findings"));
+    let theme = squad_tui::theme::Theme::new(ColorTier::TrueColor);
+    let area = Rect::new(0, 0, 80, 24);
+    for expert in [false, true] {
+        menu.selected = 0;
+        let mut buffer = Buffer::empty(area);
+        menu.render(area, &mut buffer, &theme, expert);
+        let row = buffer
+            .content
+            .chunks(80)
+            .find(|row| {
+                row.iter()
+                    .map(|c| c.symbol())
+                    .collect::<String>()
+                    .contains("[p]")
+            })
+            .expect("unavailable choice stays visible");
+        let text = row.iter().map(|c| c.symbol()).collect::<String>();
+        let x = text.find("[p]").unwrap();
+        assert_eq!(row[x].fg, theme.quiet_chrome().fg.unwrap());
+        menu.selected = patch;
+        let mut buffer = Buffer::empty(area);
+        menu.render(area, &mut buffer, &theme, expert);
+        let text = buffer
+            .content
+            .iter()
+            .map(|c| c.symbol())
+            .collect::<String>();
+        assert!(
+            text.contains("Unavailable: No surviving findings"),
+            "{text}"
+        );
+        assert!(text.contains("Esc leave"), "{text}");
+    }
 }

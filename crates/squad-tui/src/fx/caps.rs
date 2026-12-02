@@ -61,7 +61,10 @@ impl Background {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TerminalCaps {
     pub color: ColorTier,
+    /// Hardware tier available when a user switches away from the mono preference.
+    pub available_color: ColorTier,
     pub theme: ThemeMode,
+    pub theme_name: Option<String>,
     /// `SQUAD_THEME=auto` (or unset): the terminal background may still pick the theme.
     pub theme_auto: bool,
     pub synchronized_output: bool,
@@ -83,7 +86,7 @@ impl TerminalCaps {
         let preference = env("SQUAD_THEME").unwrap_or_default().to_ascii_lowercase();
         let mono = preference == "mono";
         let no_color = env("NO_COLOR").is_some_and(|v| !v.is_empty());
-        let color = if no_color || mono || term == "dumb" {
+        let available_color = if no_color || term == "dumb" {
             ColorTier::NoColor
         } else if colorterm == "truecolor" || colorterm == "24bit" || term.ends_with("-direct") {
             ColorTier::TrueColor
@@ -92,7 +95,12 @@ impl TerminalCaps {
         } else {
             ColorTier::Indexed256
         };
-        let theme_auto = !matches!(preference.as_str(), "dark" | "light" | "mono");
+        let color = if mono {
+            ColorTier::NoColor
+        } else {
+            available_color
+        };
+        let theme_auto = preference.is_empty() || preference == "auto";
         let theme = match (color, preference.as_str()) {
             (ColorTier::NoColor, _) => ThemeMode::Mono,
             (_, "dark") => ThemeMode::Dark,
@@ -105,8 +113,11 @@ impl TerminalCaps {
         let ssh = env("SSH_TTY").is_some();
         Ok(Self {
             color,
+            available_color,
             theme,
             theme_auto,
+            theme_name: (!theme_auto && !matches!(preference.as_str(), "dark" | "light" | "mono"))
+                .then_some(preference),
             synchronized_output,
             ssh,
             tmux: env("TMUX").is_some(),
@@ -117,8 +128,28 @@ impl TerminalCaps {
     }
     pub fn detect(synchronized_output: bool) -> Result<Self, InvalidFxLevel> {
         let (width, height) = crossterm::terminal::size().unwrap_or((80, 24));
+        let args = std::env::args().collect::<Vec<_>>();
+        let flag = args
+            .windows(2)
+            .find(|v| v[0] == "--theme")
+            .map(|v| v[1].clone())
+            .or_else(|| {
+                args.iter()
+                    .find_map(|v| v.strip_prefix("--theme=").map(str::to_owned))
+            });
+        let saved = std::fs::read_to_string(crate::theme::data::config_dir().join("theme"))
+            .ok()
+            .map(|s| s.trim().to_owned());
         Self::resolve(
-            |key| std::env::var(key).ok(),
+            |key| {
+                if key == "SQUAD_THEME" {
+                    flag.clone()
+                        .or_else(|| std::env::var(key).ok())
+                        .or_else(|| saved.clone())
+                } else {
+                    std::env::var(key).ok()
+                }
+            },
             synchronized_output,
             Size::new(width, height),
         )

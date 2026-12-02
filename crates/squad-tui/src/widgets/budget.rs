@@ -251,7 +251,10 @@ pub fn render_effect(
                 gold: palette.chrome(),
                 orange: palette.role(crate::fx::Role::Warning),
                 red: palette.role(crate::fx::Role::Error),
-                pending: crate::fx::palette::map_color(ratatui::style::Color::Gray, palette.tier),
+                pending: crate::fx::palette::map_color(
+                    crate::theme::legacy::SECONDARY,
+                    palette.tier,
+                ),
             },
         };
         // The existing effect renders labels on row one and graphics on row two.

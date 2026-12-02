@@ -326,7 +326,9 @@ fn every_help_token_is_registered() {
                         SLASH_COMMANDS
                             .iter()
                             .any(|(cmd, _)| *cmd == format!("/{word}"))
-                            || word == "sessions",
+                            || squad_tui::typeahead::LOCAL_COMMANDS
+                                .iter()
+                                .any(|(cmd, _)| *cmd == format!("/{word}")),
                         "{ctx:?}: /{word}"
                     );
                 } else {

@@ -118,6 +118,8 @@ pub struct App {
     pub input_events: InputEvents,
     pub preview: Result<validation::ValidatedInput, squad_protocol::parser::ParseError>,
     pub theme: crate::theme::Theme,
+    pub theme_picker: Option<crate::theme::picker::Picker>,
+    pub theme_manual: bool,
     pub draws: u64,
     pub feed_items: u64,
     pub max_feed_batch: usize,
@@ -275,10 +277,27 @@ impl App {
         H::Composer
     }
 
-    pub fn new(caps: TerminalCaps) -> Self {
+    pub fn new(mut caps: TerminalCaps) -> Self {
         let clock = SystemClock::default();
         let theme = crate::theme::Theme::with_mode(caps.color, caps.theme);
-        Self {
+        let (theme, theme_notice) = if let Some(name) = &caps.theme_name {
+            match crate::theme::Theme::named(caps.color, name, &crate::theme::data::config_dir()) {
+                Ok(theme) => (theme, None),
+                Err(error) => {
+                    caps.theme_auto = true;
+                    let notice = format!(
+                        "{error} · Falling back to {}. /theme chooses another; Esc returns.",
+                        theme.name()
+                    );
+                    (theme, Some(notice))
+                }
+            }
+        } else {
+            (theme, None)
+        };
+        let mut app = Self {
+            theme_picker: None,
+            theme_manual: !caps.theme_auto,
             guided: Default::default(),
             terminal_replies: Default::default(),
             palette_replay: false,
@@ -348,7 +367,11 @@ impl App {
             working: None,
             recovery_scroll: 0,
             recovery_entry_tokens: None,
+        };
+        if theme_notice.is_some() {
+            app.notice = theme_notice;
         }
+        app
     }
     pub fn now(&self) -> Duration {
         self.clock.now()
@@ -429,6 +452,11 @@ impl App {
             self.help = Some(help);
             self.clear_submitted_input();
             self.dirty = true;
+            return;
+        }
+        if self.input.text().trim() == "/theme" {
+            self.clear_submitted_input();
+            self.open_themes();
             return;
         }
         if self.input.text().trim() == "/sessions" {
@@ -1342,7 +1370,7 @@ impl App {
         let events = self.terminal_replies.push(event);
         let mut caps = self.fx.caps().clone();
         caps.apply_background(self.terminal_replies.background);
-        if caps.theme != self.theme.mode() {
+        if !self.theme_manual && caps.theme != self.theme.mode() {
             self.theme = crate::theme::Theme::with_mode(caps.color, caps.theme);
             self.dirty = true;
         }
@@ -1351,6 +1379,10 @@ impl App {
         }
     }
     fn handle_filtered(&mut self, event: Event, now: Duration) {
+        if self.theme_picker.is_some() {
+            self.theme_event(event);
+            return;
+        }
         if matches!(&event, Event::Paste(_))
             || matches!(&event, Event::Key(key) if key.kind == KeyEventKind::Press)
         {
@@ -1962,7 +1994,9 @@ impl App {
     }
     pub fn refresh_preview(&mut self) {
         let raw = self.input.text();
-        let source = if crate::help::command_query(raw).is_some() || raw.trim() == "/sessions" {
+        let source = if crate::help::command_query(raw).is_some()
+            || matches!(raw.trim(), "/sessions" | "/theme")
+        {
             "/help"
         } else {
             raw

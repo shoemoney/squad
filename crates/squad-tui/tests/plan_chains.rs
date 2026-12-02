@@ -506,7 +506,12 @@ fn resumed_result_does_not_cover_newer_ordinary_work_but_retains_patch_reply_ide
                 newest,
             )));
         resumed.restore_plan_chain_intent();
-        assert_eq!(resumed.now_what.result.is_some(), same_reply);
+        resumed.restore_now_what();
+        assert_eq!(resumed.now_what.menu.is_some(), same_reply);
+        assert!(
+            resumed.now_what.result.as_ref().unwrap().saved.is_some(),
+            "historical results remain available explicitly"
+        );
         assert_eq!(
             resumed.now_what.chains.len(),
             1,
@@ -562,7 +567,7 @@ fn scripted_prd_freshness_uses_its_first_state_not_later_workflow_progress() {
             vec![first, input, progress]
         };
         resumed.restore_plan_chain_intent();
-        resumed.rebuild_now_what();
+        resumed.restore_now_what();
         assert_eq!(resumed.now_what.menu.is_some(), started_after_input);
         assert_eq!(resumed.now_what.chains.len(), 1);
     }

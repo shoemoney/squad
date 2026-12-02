@@ -12,6 +12,7 @@ use squad_protocol::parser::{SLASH_COMMANDS, VARIABLE_INVENTORY, Verb};
 pub enum Effect {
     Key(usize),
     Sessions,
+    Theme,
     Local(String),
     Insert(String),
     Topic(HelpContext),
@@ -45,7 +46,9 @@ impl Palette {
         let context = app.help.as_ref().map_or(app.help_context(), |h| h.context);
         let mut entries = Vec::new();
         for (i, binding) in BINDINGS.iter().enumerate() {
-            if binding.context.is_some_and(|c| c != context) || binding.action == Action::Palette {
+            if binding.context.is_some_and(|c| c != context)
+                || matches!(binding.action, Action::Palette | Action::MenuChoice)
+            {
                 continue;
             }
             // Help aliases share a single destination; F1 works in every editor.
@@ -265,6 +268,13 @@ impl Palette {
                 unavailable,
             });
         }
+        entries.push(Entry {
+            title: "Themes".into(),
+            description: "Choose a colour theme with live preview".into(),
+            key: "/theme",
+            effect: Effect::Theme,
+            unavailable: None,
+        });
         entries.push(Entry {
             title: "Sessions".into(),
             description: "List and switch saved sessions; drafts stay with their room".into(),
@@ -547,6 +557,7 @@ impl App {
                 self.palette_edit_tail = Some(self.input.text().to_owned());
             }
             Effect::Sessions => self.open_sessions(),
+            Effect::Theme => self.open_themes(),
             Effect::Topic(context) => {
                 self.help = Some(crate::widgets::help::HelpState::new(*context));
             }

@@ -64,6 +64,27 @@ fn main() -> ExitCode {
 }
 
 fn run(mut cli: Cli) -> Result<u8, CliFailure> {
+    if let Some(Command::Theme { command }) = &cli.command {
+        let dir = squad_tui::theme::data::config_dir();
+        match command {
+            cli::ThemeCommand::List => {
+                for name in squad_tui::theme::data::names(&dir) {
+                    println!("{name}");
+                }
+                eprintln!(
+                    "Next (recommended): squad --theme <name>\nCreate a theme: squad theme new my-theme --from dracula\nDone: this command has exited."
+                );
+            }
+            cli::ThemeCommand::New { name, from } => {
+                let path = squad_tui::theme::data::starter(name, from, &dir)?;
+                println!(
+                    "Created {}\nNext: edit the file, then squad --theme {name}. squad theme list lists alternatives.",
+                    path.display()
+                );
+            }
+        }
+        return Ok(0);
+    }
     let cwd =
         std::env::current_dir().map_err(|_| "Cannot resolve working directory.".to_owned())?;
     // One snapshot is passed to the sole configuration loader. Terminal detection

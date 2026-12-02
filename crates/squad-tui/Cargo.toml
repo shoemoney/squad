@@ -12,6 +12,7 @@ serde.workspace = true
 squad-protocol = { workspace = true }
 squad-core = { workspace = true }
 serde_json = { workspace = true }
+toml = "1.2"
 ratatui = { version = "0.30", features = ["unstable-rendered-line-info"] }
 crossterm = { workspace = true }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "signal"] }

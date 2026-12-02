@@ -323,7 +323,6 @@ impl App {
                 self.now_what.seen = m.seen;
                 self.now_what.saved = m.saved;
                 self.now_what.chains = m.chains;
-                self.discard_stale_plan_menu();
             }
             Ok(None) => (),
             Err(e) => {
@@ -383,75 +382,8 @@ impl App {
         };
         save().map_err(|_| "Chain not saved. [s] retry saving · Esc: prompt · Ctrl+C: exit".into())
     }
-    /// An intent saved before admission is not permission to pay again on restart.
-    /// A saved result cannot mask work admitted after it (including ordinary replies).
-    fn discard_stale_plan_menu(&mut self) {
-        // Resolve an in-flight admission before comparing completed-result freshness.
-        if self.now_what.lineage.is_some() && self.now_what.pending_request.is_some() {
-            return;
-        }
-        let Some(latest) =
-            self.session
-                .snapshot
-                .events
-                .iter()
-                .rev()
-                .find_map(|e| match &e.content {
-                    EnvelopePayload::UserMessage(m) => Some(m),
-                    _ => None,
-                })
-        else {
-            return;
-        };
-        let pending = match &self.now_what.pending_request {
-            Some(Request::FollowupStart { request_id, .. }) => Some(request_id.to_string()),
-            Some(Request::FreshMessage { input, .. }) => Some(input.message_id.to_string()),
-            _ => None,
-        };
-        if pending.as_deref() == Some(latest.input.message_id.to_string().as_str()) {
-            return;
-        }
-        let Some(result) = &self.now_what.result else {
-            return;
-        };
-        let id = result.id.to_string();
-        let latest_input = self
-            .session
-            .snapshot
-            .events
-            .iter()
-            .rposition(|e| matches!(e.content, EnvelopePayload::UserMessage(_)))
-            .expect("latest input exists");
-        if self
-            .session
-            .snapshot
-            .events
-            .iter()
-            .position(|e| {
-                matches!(&e.content,
-            EnvelopePayload::BassAckwardsPrdState(state) if state.contest_id == result.id)
-            })
-            .is_some_and(|index| index > latest_input)
-        {
-            return;
-        }
-        if latest.contest_id == Some(result.id)
-            || latest.debate_id.is_some_and(|v| v.to_string() == id)
-            || latest.case_id.is_some_and(|v| v.to_string() == id)
-            || latest.input.message_id.to_string() == id
-        {
-            return;
-        }
-        self.now_what.result = None;
-        self.now_what.menu = None;
-        self.now_what.lineage = None;
-        self.now_what.pending_request = None;
-        self.now_what.pending_reply = None;
-        self.now_what.retry_save = None;
-        self.now_what.retry_save_requested = false;
-    }
+    /// Restore admission intent without automatically submitting it again.
     pub fn restore_plan_chain_intent(&mut self) {
-        self.discard_stale_plan_menu();
         let message_id = match self.now_what.pending_request.as_ref() {
             Some(Request::FreshMessage { input, .. }) => input.message_id,
             Some(Request::FollowupStart { request_id, .. }) => {

@@ -12,6 +12,9 @@ use squad_protocol::{ContestId, ExportScope};
     propagate_version = true
 )]
 pub struct Cli {
+    /// Colour theme (squad theme list shows available names)
+    #[arg(long, global = true)]
+    pub theme: Option<String>,
     /// Use compact decision menus (preference persists when toggled in the room)
     #[arg(long, global = true, conflicts_with = "guided")]
     pub expert: bool,
@@ -166,7 +169,7 @@ impl Parser for Cli {
 fn normalization_value_arg(arg: &str) -> bool {
     matches!(
         arg,
-        "--env-file" | "--data-dir" | "--bus-log" | "--quote" | "-o"
+        "--env-file" | "--data-dir" | "--bus-log" | "--quote" | "--theme" | "--from" | "-o"
     )
 }
 
@@ -187,6 +190,14 @@ fn has_positional(args: impl Iterator<Item = std::ffi::OsString>) -> bool {
 
 #[derive(Debug, Subcommand)]
 pub enum Command {
+    /// List themes or create a custom TOML theme
+    #[command(
+        after_help = "Examples:\n  squad theme list\n  squad theme new my-theme --from dracula"
+    )]
+    Theme {
+        #[command(subcommand)]
+        command: ThemeCommand,
+    },
     /// Set up an OpenRouter key and choose a roster interactively
     #[command(
         after_help = "Examples:\n  squad setup\n  squad setup --env-file ~/.config/squad/.env"
@@ -730,4 +741,22 @@ mod resume_tests {
                 .expert
         );
     }
+}
+
+#[derive(Debug, Subcommand)]
+pub enum ThemeCommand {
+    /// Print built-in and custom theme names without opening a room
+    #[command(after_help = "Examples:\n  squad theme list")]
+    List,
+    /// Create a TOML starter without replacing an existing file
+    #[command(
+        after_help = "Examples:\n  squad theme new my-theme --from dracula\n  squad --theme my-theme"
+    )]
+    New {
+        /// New theme name: lowercase letters, digits, hyphens or underscores
+        name: String,
+        /// Built-in palette to inherit and copy into the starter
+        #[arg(long, default_value = "dracula")]
+        from: String,
+    },
 }

@@ -142,6 +142,6 @@ fn highlight(
     }
     Line::styled(
         line.trim_end_matches('\n').to_owned(),
-        Style::default().fg(Color::Gray),
+        Style::default().fg(crate::theme::legacy::SECONDARY),
     )
 }

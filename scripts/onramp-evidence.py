@@ -50,6 +50,7 @@ class Provider:
     are added from the checked-out builtin-models.json, with synthetic capabilities.
     """
     def __init__(self, temp):
+        self.theme_markdown = False
         self.mode = 'free'
         self.delay = .35
         self.requests = []
@@ -142,7 +143,8 @@ class Provider:
                     names.update({'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free':'nano',
                                   'google/gemma-4-26b-a4b-it:free':'gemma_26b'})
                     nick = names.get(model, 'the selected member')
-                    data = data.replace(('SOURCE_'+model).encode(), ('Reply from '+nick+'.').encode())
+                    reply = ('## Theme preview\n\nReply from '+nick+'. **Readable** text and [docs](https://example.com).\n\n> Quiet quotation\n\n```rust\nfn main() { println!("hello"); }\n```\n\n- Success, warning and error keep their meaning. **Done.**') if owner.theme_markdown else ('Reply from '+nick+'.')
+                    data = data.replace(('SOURCE_'+model).encode(), json.dumps(reply)[1:-1].encode())
                     data = data.replace(('CURRENT_TURN_'+model).encode(), ('Argument from '+nick+'.').encode())
                 stamp.update(end=time.monotonic(), status=status)
                 try:
@@ -152,7 +154,11 @@ class Provider:
                     self.send_header('Content-Length', str(len(data)))
                     self.send_header('Connection', 'close')
                     self.end_headers()
-                    self.wfile.write(data)
+                    if owner.theme_markdown and content_type and 'text/event-stream' in content_type and not ping:
+                        for chunk in data.split(b'\n\n'):
+                            if chunk:
+                                self.wfile.write(chunk+b'\n\n'); self.wfile.flush(); time.sleep(.06)
+                    else: self.wfile.write(data)
                 except (BrokenPipeError, ConnectionResetError): pass
         self.server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
         self.server.daemon_threads = True
@@ -859,6 +865,34 @@ def matrix(c, size, theme, full):
         c.flush()
 
 
+def theme_matrix(c):
+    """Every built-in at 80x24, through real menus and streamed provider bytes."""
+    names=['dark','light','mono']+re.findall(r'\("([^"\n]+)",', (ROOT/'crates/squad-tui/src/theme/builtins.rs').read_text())
+    c.provider.theme_markdown=True
+    for theme in names:
+        c.bootstrap('80x24',theme)
+        c.wait(lambda t:'What are you here to do?' in t)
+        c.shot('theme-start')
+        c.send('Escape'); c.send(literal='@all Show a markdown and code example'); c.send('Enter')
+        c.wait(lambda t:'Theme preview' in t and 'hello' in t,timeout=40,stable=True)
+        c.shot('theme-markdown')
+        c.send(literal='@all $survey Why test software?'); c.send('Enter')
+        c.wait(lambda t:'Now what?' in t and 'Saved to' in t,timeout=60,stable=True)
+        c.shot('theme-now-what')
+        c.send('C-p'); c.send(literal='Themes'); c.send('Enter')
+        c.wait(lambda t:'Themes · live preview' in t and 'Esc restore previous' in t,stable=True)
+        c.shot('theme-picker')
+        c.send('Escape')
+    lines=['# Themes at 80×24','', 'Real terminal captures; synthetic offline streamed answers. Each row links all four full-size PNGs and their terminal text.','', '| Theme | Start | Markdown/code | Now what? | Picker |','|---|---|---|---|---|']
+    for theme in names:
+        cells=[]
+        for screen in ['start','markdown','now-what','picker']:
+            stem=f'80x24-{theme}-theme-{screen}'
+            cells.append(f'[![{theme} {screen}]({stem}.png)]({stem}.png) [text]({stem}.txt)')
+        lines.append('| '+theme+' | '+' | '.join(cells)+' |')
+    (c.out/'grid.md').write_text('\n'.join(lines)+'\n')
+
+
 def measurements(c, repeats):
     """Paired end-to-room timings on genuine later runs, relative to disabled steps.
 
@@ -956,6 +990,7 @@ def finalize(out):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--skip-build', action='store_true', help='Reuse this worktree debug binaries (development only)')
+    parser.add_argument('--themes', action='store_true', help='Capture all built-in themes at 80x24')
     parser.add_argument('--guided-only', action='store_true', help='Capture only the v0.8 guided menus in every size and theme')
     parser.add_argument('--large-only', action='store_true', help='Development smoke of realistic large-plan captures only')
     parser.add_argument('--contest-only', action='store_true', help='Development smoke of contest wording captures only')
@@ -984,7 +1019,8 @@ def main():
     with tempfile.TemporaryDirectory(prefix='squad-onramp-') as temporary:
         c = Capture(out, Path(temporary))
         try:
-            for size in ('80x24', '140x42'):
+            if args.themes: theme_matrix(c)
+            for size in (() if args.themes else ('80x24', '140x42')):
                 if args.large_only:
                     for theme in ('dark', 'light', 'mono'): large_plan_matrix(c, size, theme)
                     continue
@@ -1002,7 +1038,7 @@ def main():
                     for theme in ('dark', 'light', 'mono'):
                         guided_matrix(c, size, theme)
                         large_plan_matrix(c, size, theme)
-            if not args.quick and not args.guided_only and not args.contest_only and not args.large_only: measurements(c, args.repeats)
+            if not args.quick and not args.guided_only and not args.contest_only and not args.large_only and not args.themes: measurements(c, args.repeats)
         finally:
             c.flush()
             (out/'measurements.json').write_text(json.dumps(c.measurements, indent=2)+'\n')

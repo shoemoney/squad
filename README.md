@@ -1530,6 +1530,30 @@ Squad's effects (banners, the verdict reveal, motion in the room) scale down wit
 
 ### 🎨 Themes and colours
 
+Open `/theme` (or **Themes** in the command palette) to preview editor palettes
+live. **↑/↓** previews, **Enter** keeps and saves, **Esc** restores. Choose at
+launch with `squad --theme catppuccin-mocha` or `SQUAD_THEME=nord`.
+`squad theme list` lists every built-in and custom theme without credentials.
+
+Dracula, Gruvbox dark/light, Nord, Catppuccin Mocha/Latte, Solarized dark/light,
+Tokyo Night, One Dark, original Monokai, Rosé Pine, Everforest dark, Kanagawa and
+GitHub dark/light join the existing dark, light and mono palettes.
+
+[**Browse the 80×24 screenshot grid**](docs/reports/theme-evidence/grid.md):
+start menu, Markdown/code answer, “Now what?” and the picker for every theme.
+
+| Dracula | Catppuccin Mocha | Nord |
+|---|---|---|
+| ![Dracula](docs/reports/theme-evidence/80x24-dracula-theme-start.png) | ![Mocha](docs/reports/theme-evidence/80x24-catppuccin-mocha-theme-start.png) | ![Nord](docs/reports/theme-evidence/80x24-nord-theme-start.png) |
+| Gruvbox light | Solarized light | GitHub light |
+| ![Gruvbox light](docs/reports/theme-evidence/80x24-gruvbox-light-theme-start.png) | ![Solarized light](docs/reports/theme-evidence/80x24-solarized-light-theme-start.png) | ![GitHub light](docs/reports/theme-evidence/80x24-github-light-theme-start.png) |
+
+Make your own with `squad theme new my-theme --from dracula`, edit the generated
+TOML file, then use `squad --theme my-theme`.
+Files accept semantic `#RRGGBB` roles and optional built-in inheritance.
+[Theme format, palette credits, licences and contrast mapping](THEMES.md).
+
+
 Squad reads your terminal instead of assuming a black one. `SQUAD_THEME=auto` (the default) asks the terminal for its background colour (OSC 11, with a short timeout, so a terminal that does not answer costs a moment and nothing more), then falls back to `COLORFGBG`, then to dark. Set `SQUAD_THEME=dark` or `light` to choose yourself. The light palette keeps every label at 4.5:1 contrast against white and every rule and glyph at 3:1, and the dark palette is held to the same bar against black. A unit test computes the contrast of every palette entry, so a new colour cannot slip below it.
 
 | You set | You get |
@@ -1539,7 +1563,7 @@ Squad reads your terminal instead of assuming a black one. `SQUAD_THEME=auto` (t
 | `TERM=xterm-16color`, `linux`, `vt100`, `screen`… | the ANSI-16 mapping, which uses only hues that stay legible on your background |
 | `NO_COLOR=1` (any non-empty value) or `SQUAD_THEME=mono` | no colour at all |
 
-With no colour, nothing relies on hue: the focused input label is reversed, quiet text is dim, the headline of a result is bold, links stay underlined, inline code stays bold, and every member is named in text beside its rail.
+With no colour, nothing relies on hue: the focused input label is bold, the selected menu row is reversed, quiet text is dim, the headline of a result is bold, links stay underlined, inline code stays bold, and every member is named in text beside its rail.
 
 <table>
 <tr>
@@ -2325,7 +2349,7 @@ Every variable below is optional, except `OPENROUTER_API_KEY`. Run `squad doctor
 | `SQUAD_DATA_DIR` | Linux: `~/.local/share/squad` (or `$XDG_DATA_HOME/squad`). macOS: `~/Library/Application Support/squad` | Where the database, cache and logs live. `--data-dir` overrides it. |
 | `SQUAD_LOG_LEVEL` | `info` | `trace`, `debug`, `info`, `warn`, `error` or `off`. |
 | `NO_COLOR` | Unset | Any non-empty value turns colour off. An empty value is ignored. |
-| `SQUAD_THEME` | `auto` | `auto`, `dark`, `light` or `mono`. `auto` asks the terminal for its background colour and falls back to `COLORFGBG`, then to dark. `mono` is the same as `NO_COLOR`. See [Themes and colours](#-themes-and-colours). |
+| `SQUAD_THEME` | `auto` | Any name from `squad theme list`, or `auto`. `auto` asks the terminal for its background colour and falls back to `COLORFGBG`, then to dark. `mono` is the same as `NO_COLOR`. See [Themes and colours](#-themes-and-colours). |
 | `SQUAD_BANNERS` | `on` | `on`, `compact` or `off` for the startup banner. Headings inside a contest (Opening, Round 2, Verdict) are one line of text with a quiet rule; `off` drops the rule and keeps the label. |
 | `SQUAD_TIPS` | `on` | `on` or `off`; rotate parser-checked composer examples and keyboard tips every 8 seconds while the draft is empty. |
 | `SQUAD_FX` | `full` | Animation level: `full`, `lite` or `off`. `lite` is picked automatically only when this is unset. |

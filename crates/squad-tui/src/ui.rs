@@ -371,8 +371,12 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             .first()
             .map(ToString::to_string)
             .unwrap_or_else(|| "all".into());
+        let mode_count = [crate::guided::Door::Build, crate::guided::Door::Break]
+            .into_iter()
+            .map(|door| crate::guided::modes(door).len())
+            .sum::<usize>();
         let mut guide = format!(
-            "Ask everyone: @all <question>\nAsk one: @{first} …\nRun a contest: type $ to see 18 modes\n{} commands · {}",
+            "Ask everyone: @all <question>\nAsk one: @{first} …\nRun a contest: type $ to see {mode_count} modes\n{} commands · {}",
             bindings::key(bindings::Action::Palette),
             bindings::help_quit_hint()
         );
@@ -602,6 +606,15 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     }
     frame.render_stateful_widget(InputWidget, editor, &mut app.input);
     if app.focus_input
+        && app.theme_picker.is_none()
+        && app.now_what.menu.is_none()
+        && crate::recovery::decision(app).is_none()
+        && app.guided.screen.as_ref().is_none_or(|screen| {
+            matches!(
+                screen,
+                crate::guided::Screen::Input(..) | crate::guided::Screen::Participants(..)
+            )
+        })
         && let Some((x, y)) = app.input.cursor_in(editor)
     {
         frame.set_cursor_position((x, y));
@@ -776,7 +789,9 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         Clear.render(geometry.transcript, frame.buffer_mut());
         Paragraph::new(format!("Save Markdown export\n\nEnter a destination path below. Existing files are preserved.\nEnter Save · Esc Cancel\n{}", app.export_error.as_deref().unwrap_or(""))).wrap(Wrap { trim: false }).block(theme.overlay("Export")).render(geometry.transcript, frame.buffer_mut());
         frame.render_stateful_widget(InputWidget, geometry.input, path);
-        if let Some((x, y)) = path.cursor_in(geometry.input) {
+        if app.theme_picker.is_none()
+            && let Some((x, y)) = path.cursor_in(geometry.input)
+        {
             frame.set_cursor_position((x, y));
         }
     }
@@ -945,6 +960,9 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         crate::widgets::palette::render_themed(palette, area, frame.buffer_mut(), &theme);
     }
     crate::recovery::render(app, frame);
+    if let Some(picker) = &app.theme_picker {
+        picker.render(area, frame.buffer_mut(), &theme);
+    }
     theme.palette.finish_buffer(frame.buffer_mut());
 }
 

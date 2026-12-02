@@ -38,7 +38,12 @@ pub fn setup_theme(background: Option<Background>) -> Theme {
     match TerminalCaps::detect(false) {
         Ok(mut caps) => {
             caps.apply_background(background);
-            Theme::with_mode(caps.color, caps.theme)
+            caps.theme_name
+                .as_deref()
+                .and_then(|name| {
+                    Theme::named(caps.color, name, &crate::theme::data::config_dir()).ok()
+                })
+                .unwrap_or_else(|| Theme::with_mode(caps.color, caps.theme))
         }
         Err(_) => Theme::with_mode(ColorTier::NoColor, ThemeMode::Mono),
     }
@@ -124,9 +129,9 @@ pub fn frame(
 
 pub fn free_badge(theme: &Theme, free: bool) -> Span<'static> {
     if free {
-        Span::styled("FREE", theme.success())
+        Span::styled("FREE", theme.role_style("free"))
     } else {
-        Span::styled("PAID", theme.warning())
+        Span::styled("PAID", theme.role_style("paid"))
     }
 }
 

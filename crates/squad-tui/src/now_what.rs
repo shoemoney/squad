@@ -32,6 +32,24 @@ pub enum Action {
     UseSummary,
 }
 impl Action {
+    pub fn icon(self) -> &'static str {
+        match self {
+            Self::BlowUp => "💣",
+            Self::Nancy => "!",
+            Self::Grill => "♨",
+            Self::Patch => "✎",
+            Self::Forge => "⚒",
+            Self::Prd => "▤",
+            Self::Rematch => "↻",
+            Self::Ask => "?",
+            Self::Models => "⚙",
+            Self::Save => "↓",
+            Self::Leave => "→",
+            Self::Back => "←",
+            Self::WithoutSmallest => "−",
+            Self::UseSummary => "≡",
+        }
+    }
     pub fn suffix(self) -> &'static str {
         match self {
             Self::BlowUp => "blown-up",
@@ -247,6 +265,38 @@ pub fn mode_price_preview(app: &App, mode: &str, bytes: usize) -> String {
     price_preview(app, action, bytes)
 }
 impl App {
+    /// A restored result may own the screen only while it represents the newest
+    /// admitted user work. Scripted modes can start without a UserMessage event;
+    /// their first state must follow the latest ordinary question. Later state
+    /// updates cannot reclaim the screen from a newer question.
+    fn result_matches_latest_user(&self, id: ContestId) -> bool {
+        use crate::widgets::contest_status::{event_contest_id, is_contest_control};
+        let events = &self.session.snapshot.events;
+        let Some((latest, message)) = events.iter().enumerate().rev().find_map(|(i, event)| {
+            let EnvelopePayload::UserMessage(message) = &event.content else {
+                return None;
+            };
+            (!is_contest_control(message.input.text.as_str())).then_some((i, message))
+        }) else {
+            return true;
+        };
+        let expected = id.to_string();
+        if message
+            .contest_id
+            .is_some_and(|id| id.to_string() == expected)
+            || message
+                .debate_id
+                .is_some_and(|id| id.to_string() == expected)
+            || message.case_id.is_some_and(|id| id.to_string() == expected)
+            || message.input.message_id.to_string() == expected
+        {
+            return true;
+        }
+        events
+            .iter()
+            .position(|event| event_contest_id(&event.content) == Some(id))
+            .is_some_and(|first| first > latest)
+    }
     /// Called after committed feed reduction, also on resume. Exactly once per contest.
     pub fn prepare_now_what(&mut self) -> Option<(ContestId, SaveJob)> {
         if self.awaiting_ack || self.now_what.saving || self.session.active_contest() {
@@ -272,6 +322,10 @@ impl App {
             .map_or(0, |s| crate::widgets::contest_status::identity(s).1);
         if !lifecycle.status.is_terminal() || self.now_what.seen.contains(&(lifecycle.id, version))
         {
+            return None;
+        }
+        if !self.result_matches_latest_user(lifecycle.id) {
+            self.now_what.seen.insert((lifecycle.id, version));
             return None;
         }
         if self.now_what.seen.iter().any(|(id, _)| *id == lifecycle.id) {
@@ -638,6 +692,23 @@ impl App {
             self.guided.screen = guided_screen;
         }
     }
+    /// Restore a persisted menu only after receiving the authoritative room snapshot.
+    /// Explicitly opening a historical saved plan still uses rebuild_now_what.
+    pub fn restore_now_what(&mut self) {
+        if self.now_what.lineage.is_none()
+            && !self.session.active_contest()
+            && self
+                .now_what
+                .result
+                .as_ref()
+                .is_some_and(|result| self.result_matches_latest_user(result.id))
+        {
+            self.rebuild_now_what();
+        } else {
+            self.now_what.menu = None;
+            self.dirty = true;
+        }
+    }
     pub fn rebuild_now_what(&mut self) {
         let Some(result) = self.now_what.result.as_ref() else {
             return;
@@ -744,7 +815,7 @@ impl App {
         for (key, label, description, action) in [
             (
                 'b',
-                "Blow it up 💣",
+                "Blow it up",
                 "Everyone attacks the plan; keep the holes that survive",
                 Action::BlowUp,
             ),
@@ -837,7 +908,10 @@ impl App {
                 "I'm leaving with my patched plan"
             } else if good && result.action == Some(Action::Ask) {
                 "I'm leaving with my champion's reply"
-            } else if good && matches!(result.kind, ContestKind::Tournament | ContestKind::Debate) {
+            } else if good
+                && result.champion.is_some()
+                && matches!(result.kind, ContestKind::Tournament | ContestKind::Debate)
+            {
                 "I'm leaving with my winner as is"
             } else if good
                 && (result.kind == ContestKind::BlowItUp
@@ -887,6 +961,26 @@ impl App {
             .unwrap_or(0);
         let mut menu = Menu::new(title, options, exit);
         menu.groups = vec![(0, "Keep going".into()), (finish, "Finish".into())];
+        menu.icons = menu
+            .options
+            .iter()
+            .map(|row| (row.key, row.action.icon().to_owned()))
+            .collect();
+        menu.trail = Some(format!(
+            "Suggested path: {}",
+            if !good {
+                "Recover → Review result → Write the PRD"
+            } else if is_prd {
+                "PRD → Attack → Revise the PRD"
+            } else {
+                match menu.options[selected].action {
+                    Action::Prd => "Patched plan → Write the PRD",
+                    Action::Patch => "Findings → Patch → Write the PRD",
+                    Action::BlowUp => "Plan → Attack → Patch → Write the PRD",
+                    _ => "Review result → Rematch → Write the PRD",
+                }
+            }
+        ));
         menu.selected = selected;
         for (index, option) in menu.options.iter().enumerate() {
             if self.now_what.saving && option.action != Action::Leave {
@@ -1018,10 +1112,6 @@ impl App {
                 }
                 self.dirty = true;
             }
-            return;
-        }
-        if self.now_what.saving {
-            self.notice = Some("Saving result… · Esc leave · $ normal prompt".into());
             return;
         }
         if self.now_what.retry_save.is_some()

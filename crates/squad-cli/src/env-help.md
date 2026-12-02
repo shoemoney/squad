@@ -4,7 +4,7 @@
 | `OPENROUTER_API_KEY` | None | Required nonempty credential for generation and online model checks |
 | `SQUAD_CENSUS_PASSES` | `2` | Integer 1–5; seeds the number of census passes |
 | `SQUAD_ALIAS_CACHE_TTL_SECONDS` | `86400` | Nonnegative alias-cache lifetime in seconds |
-| `SQUAD_THEME` | `auto` | `auto`, `dark`, `light`, or `mono` |
+| `SQUAD_THEME` | `auto` | `auto` or a name from `squad theme list`; `--theme` overrides this |
 | `SQUAD_MOUSE` | `on` | `off` disables mouse capture for native terminal selection |
 | `SQUAD_ROUNDS` | `10` | Integer from 1 through 20; seeds `ROUNDS` only when no room value is stored |
 | `SQUAD_MODEL_<NICK>` | Seven defaults below when none are set | One member per variable; valid unique nick and nonempty OpenRouter slug |
