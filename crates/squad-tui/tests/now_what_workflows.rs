@@ -1433,3 +1433,75 @@ async fn unavailable_free_tournament_judge_is_replaced_in_the_same_round_slot() 
     );
     room.shutdown().await.unwrap();
 }
+
+#[tokio::test]
+async fn failed_nancy_retry_recovers_the_committed_admission_without_pending_ui_state() {
+    let root = tempfile::tempdir().unwrap();
+    let server = offline::OfflineServer::start("nancy-all-format", 0, 0)
+        .await
+        .unwrap();
+    let room = open(root.path(), &server).await;
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+    send(
+        &mut app,
+        &room,
+        "@all $tournament Synthetic original question",
+    )
+    .await;
+    settle(&mut app, &room).await;
+    save(&mut app, &room, root.path()).await;
+    let admitted = squad_tui::followup_sources::source(
+        app.now_what.result.as_ref().unwrap(),
+        Action::Nancy,
+        &app.session.snapshot.context,
+    )
+    .unwrap();
+    let material = resolve_saved_followup(&admitted, |id| {
+        app.session
+            .snapshot
+            .events
+            .iter()
+            .find(|e| e.base.id == id)
+            .map(|e| e.content.clone())
+    })
+    .unwrap()
+    .material(admitted.mode, admitted.summary);
+    let response = room
+        .submit(Request::FollowupStart {
+            request_id: EventId::new(),
+            source: admitted.clone(),
+        })
+        .await;
+    assert!(
+        matches!(response, RequestResult::Accepted { .. }),
+        "{response:?}"
+    );
+    settle(&mut app, &room).await;
+    // A completely new UI has no pending request or inherited chain intent.
+    let mut resumed = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+    refresh(&mut resumed, &room).await;
+    assert!(resumed.now_what.pending_request.is_none());
+    let _job = resumed
+        .prepare_now_what()
+        .expect("failed Nancy schedules a partial save");
+    let result = resumed.now_what.result.as_ref().unwrap();
+    assert_eq!(result.status, squad_tui::session::LifecycleStatus::Failed);
+    assert_eq!(result.repeat, Some(admitted.clone()));
+    let (retry, content) = resumed.followup_preview(result, Action::Rematch).unwrap();
+    assert_eq!(content.material(retry.mode, retry.summary), material);
+    assert_eq!(retry.plan, admitted.plan);
+    let quote = room
+        .submit(Request::FollowupQuote {
+            request_id: EventId::new(),
+            source: retry,
+        })
+        .await;
+    assert!(
+        matches!(
+            quote,
+            RequestResult::Internal(InternalResult::FollowupQuote { .. })
+        ),
+        "{quote:?}"
+    );
+    room.shutdown().await.unwrap();
+}

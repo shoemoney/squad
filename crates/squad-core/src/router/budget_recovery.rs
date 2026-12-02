@@ -125,3 +125,107 @@ impl Router {
         Ok(failure)
     }
 }
+
+impl Router {
+    /// Speculative admission checks all rules together: syntax/member minimum,
+    /// model context/output support, and the current remaining daily budget.
+    pub(super) fn followup_input_recovery(
+        &mut self,
+        source: SavedFollowup,
+        mut failure: ErrorPayload,
+    ) -> Result<ErrorPayload> {
+        let contextual = failure.code == ErrorCode::CONTEXT_TOO_LARGE;
+        let mut options = Vec::new();
+        let mut disabled = serde_json::Map::new();
+        if contextual {
+            let smallest = source
+                .participants
+                .iter()
+                .filter_map(|nick| {
+                    let model = self.bindings.get(nick.as_str())?.model.to_string();
+                    let size = self
+                        .store
+                        .call(move |db| {
+                            Ok(db.query_row(
+                                "SELECT context_length FROM catalog WHERE slug=?",
+                                [model],
+                                |r| r.get::<_, i64>(0),
+                            )?)
+                        })
+                        .ok()?;
+                    Some((size, nick.clone()))
+                })
+                .min_by_key(|(size, _)| *size)
+                .map(|(_, nick)| nick);
+            let mut candidates = Vec::new();
+            if let Some(smallest) = smallest {
+                let mut without = source.clone();
+                without.participants.retain(|n| n != &smallest);
+                if without.leader.as_ref() == Some(&smallest) {
+                    without.leader = without.participants.first().cloned();
+                }
+                candidates.push((format!("Run without {smallest}"), without));
+            }
+            if !source.summary {
+                let mut summary = source;
+                summary.summary = true;
+                candidates.push((
+                    "Use an extractive summary (partial coverage)".into(),
+                    summary,
+                ));
+            }
+            for (label, candidate) in candidates {
+                let reason = match self.quote_saved(candidate.clone()) {
+                    Some(q) if q.reserved_usd <= q.remaining_usd => None,
+                    Some(_) => Some("Exceeds the remaining daily budget".to_owned()),
+                    None => Some(
+                        "Does not meet this step's member, context or model requirements"
+                            .to_owned(),
+                    ),
+                };
+                let index = options.len();
+                if let Some(reason) = &reason {
+                    disabled.insert(index.to_string(), reason.clone().into());
+                }
+                options.push(RecoveryOption {
+                    entry_tokens: None,
+                    key: (index + 1).to_string(),
+                    label: if let Some(reason) = &reason {
+                        format!("{label} — unavailable: {reason}")
+                    } else {
+                        label
+                    },
+                    selected: reason.is_none()
+                        && options.iter().all(|o: &RecoveryOption| !o.selected),
+                    action: RecoveryAction::Submit,
+                    draft: Some(serde_json::to_string(&candidate)?),
+                });
+            }
+            failure.text = Text::new("The saved material does not fit every model for this step. Choose a checked alternative below; the full material remains stored.").map_err(|_| StoreError::Unavailable)?;
+        }
+        options.push(RecoveryOption {
+            entry_tokens: None,
+            key: "m".into(),
+            label: "Choose different models".into(),
+            selected: false,
+            action: RecoveryAction::Models,
+            draft: None,
+        });
+        // Returning to the result always works, even if every candidate is disabled
+        // or material is genuinely missing. Never default to a roster scan loop.
+        let selected = !options.iter().any(|o| o.selected);
+        options.push(RecoveryOption {
+            entry_tokens: None,
+            key: "q".into(),
+            label: "Back to the saved result".into(),
+            selected,
+            action: RecoveryAction::Cancel,
+            draft: None,
+        });
+        failure.recovery = Some(RecoveryDecision {
+            options,
+            details: serde_json::json!({"preStart":true,"savedFollowup":true,"disabled":disabled}),
+        });
+        Ok(failure)
+    }
+}

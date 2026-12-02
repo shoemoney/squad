@@ -118,7 +118,12 @@ async fn composed_differential_greys_only_eliminated_rows() {
         })
         .collect();
         let caps = TerminalCaps::resolve(
-            |k| (k == "SQUAD_FX").then(|| "off".into()),
+            |k| match k {
+                "SQUAD_FX" => Some("off".into()),
+                // This assertion checks the unquantized dark-palette swatch.
+                "COLORTERM" => Some("truecolor".into()),
+                _ => None,
+            },
             true,
             (140, 60).into(),
         )

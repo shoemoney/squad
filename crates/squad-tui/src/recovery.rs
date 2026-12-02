@@ -149,6 +149,17 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
         }
         .cloned();
         if let Some(option) = option {
+            let index = recovery
+                .options
+                .iter()
+                .position(|o| o.key == option.key)
+                .unwrap();
+            if recovery.details["disabled"]
+                .get(index.to_string())
+                .is_some()
+            {
+                return true;
+            }
             app.session.dismiss_error();
             app.notice = None;
             app.recovery_scroll = 0;
@@ -173,7 +184,13 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
                     app.quit = true;
                 }
                 RecoveryAction::Edit | RecoveryAction::Cancel => {
-                    if !app.return_to_guided_admission(option.action == RecoveryAction::Edit) {
+                    if option.action == RecoveryAction::Cancel
+                        && app.now_what.blocked_action.is_some()
+                        && app.now_what.result.is_some()
+                    {
+                        app.choose_now_what(crate::now_what::Action::Back);
+                    } else if !app.return_to_guided_admission(option.action == RecoveryAction::Edit)
+                    {
                         app.focus_input = true;
                     }
                 }
@@ -252,6 +269,13 @@ fn recovery_menu(recovery: &RecoveryDecision) -> crate::widgets::menu::Menu<usiz
         .iter()
         .position(|o| o.selected)
         .unwrap_or(0);
+    if let Some(disabled) = recovery.details["disabled"].as_object() {
+        for (index, reason) in disabled {
+            if let (Ok(index), Some(reason)) = (index.parse(), reason.as_str()) {
+                menu.unavailable.insert(index, reason.to_owned());
+            }
+        }
+    }
     menu.groups = vec![(0, "Ways forward".into())];
     menu.hint = String::new();
     menu

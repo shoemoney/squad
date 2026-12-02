@@ -64,8 +64,10 @@ pub async fn execute(
                 return failed_with(context, &grant, ErrorCode::PROVIDER_ERROR, Some(&e)).await;
             }
         };
-        let decoded = validation::json_object(&output.content);
-        let non_answer = grant.work.kind == WorkKind::NegativeNancyAttack
+        let cut_off = output.finish_reason == FinishReason::Length;
+        let decoded = complete_object(&output);
+        let non_answer = !cut_off
+            && grant.work.kind == WorkKind::NegativeNancyAttack
             && decoded.as_ref().map_or(true, |body| {
                 off_task(body) || validate_shape(&grant.work.kind, body).is_err()
             });
@@ -98,9 +100,15 @@ pub async fn execute(
         if non_answer {
             body = label(body);
         }
-        match validate_shape(&grant.work.kind, &body)
-            .and_then(|()| validate(&grant.work.kind, data, &body))
-        {
+        let valid = if cut_off {
+            Err(validation::ValidationError {
+                message: "The answer was cut off; return a shorter complete object".into(),
+            })
+        } else {
+            validate_shape(&grant.work.kind, &body)
+                .and_then(|()| validate(&grant.work.kind, data, &body))
+        };
+        match valid {
             Ok(()) => return submit_body(context, &grant, body).await,
             Err(reason) => {
                 let repair = (grant.work.attempt < 2).then(|| JudgeRepairData {

@@ -16,6 +16,7 @@ pub(crate) fn try_next(
                 | ErrorCode::RATE_LIMITED
                 | ErrorCode::PROVIDER_ERROR
                 | ErrorCode::PROVIDER_NETWORK_ERROR
+                | ErrorCode::CONTEXT_TOO_LARGE
                 | ErrorCode::MODE_INVALID_OUTPUT
                 | ErrorCode::JUDGE_INVALID_MODE_OUTPUT
                 | ErrorCode::JUDGE_INVALID_VERDICT
@@ -38,15 +39,10 @@ pub(crate) fn try_next(
             work.kind,
             WorkKind::Judge | WorkKind::JudgeRound | WorkKind::JudgeTournament
         )
-        && !(single
-            && matches!(
-                work.kind.new_mode_kind(),
-                Some(
-                    ContestKind::BlowItUp
-                        | ContestKind::NegativeNancy
-                        | ContestKind::BassAckwardsPrd
-                )
-            ))
+        && !single
+        // PRD needs independent usable trees and completion criteria on its first
+        // attempt too. Replace failed seats before the barrier counts quorum.
+        && !matches!(work.kind, WorkKind::BassAckwardsPrdDone | WorkKind::BassAckwardsPrdTree)
     {
         return Ok(false);
     }
@@ -85,13 +81,14 @@ pub(crate) fn try_next(
     let mut members = query
         .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?
         .collect::<rusqlite::Result<Vec<_>>>()?;
-    members.sort_by_key(|(nick, _)| ranks.get(nick).copied().unwrap_or(u32::MAX));
+    let mut ranked = Vec::new();
+    for (nick, model) in members.drain(..) {
+        ranked.push((recently_failed(tx, &model, group.accepted_at)?, nick, model));
+    }
+    ranked.sort_by_key(|(recent, nick, _)| (*recent, ranks.get(nick).copied().unwrap_or(u32::MAX)));
+    let members = ranked.into_iter().map(|(_, nick, model)| (nick, model));
     for (nick, model) in members {
         if tried.contains(&model) {
-            continue;
-        }
-        let recent = recently_failed(tx, &model, group.accepted_at)?;
-        if recent {
             continue;
         }
         // A replacement uses an already previewed attempt slot. Free rooms may
@@ -181,6 +178,49 @@ pub(crate) fn try_next(
                 &material,
             )?;
         }
+        if work.kind.new_mode_kind() == Some(ContestKind::Decide) {
+            let contest = work.contest_id.ok_or(StoreError::Unavailable)?;
+            let material: serde_json::Value =
+                squad_store::decide::get(tx, contest, &format!("input:{}", work.work_id))?;
+            squad_store::decide::put(
+                tx,
+                contest,
+                &format!("input:{}", replacement.work_id),
+                &material,
+            )?;
+        }
+        if let Some(contest) = work.contest_id {
+            // Legacy executors keep their scoped input outside history. A new
+            // work identity must inherit those exact per-work capabilities too.
+            for prefix in ["grill.work:", "crosscheck.input:", "survey.work:"] {
+                tx.execute("INSERT INTO contest_private_maps(contest_id,scope_key,map_json) SELECT contest_id,?,map_json FROM contest_private_maps WHERE contest_id=? AND scope_key=?", params![format!("{prefix}{}", replacement.work_id),contest.to_string(),format!("{prefix}{}",work.work_id)])?;
+            }
+
+            if work.kind.new_mode_kind() == Some(ContestKind::Tune) {
+                let raw: Option<String> = tx
+                    .query_row(
+                        "SELECT run_json FROM tune_runs WHERE contest_id=?",
+                        [contest.to_string()],
+                        |r| r.get(0),
+                    )
+                    .optional()?;
+                if let Some(raw) = raw {
+                    let mut run: serde_json::Value = serde_json::from_str(&raw)?;
+                    if let Some(jobs) = run["jobs"].as_array_mut() {
+                        for job in jobs
+                            .iter_mut()
+                            .filter(|j| j["workId"] == work.work_id.to_string())
+                        {
+                            job["workId"] = serde_json::json!(replacement.work_id);
+                        }
+                    }
+                    tx.execute(
+                        "UPDATE tune_runs SET run_json=? WHERE contest_id=?",
+                        params![run.to_string(), contest.to_string()],
+                    )?;
+                }
+            }
+        }
         let fallback_data = if work.kind == WorkKind::BlowItUpRule {
             let contest = work.contest_id.ok_or(StoreError::Unavailable)?;
             tx.execute("INSERT INTO contest_private_maps(contest_id,scope_key,map_json) VALUES (?,'blow_it_up.fallback',?) ON CONFLICT(contest_id,scope_key) DO UPDATE SET map_json=excluded.map_json",params![contest.to_string(),serde_json::json!({"member":nick,"binding":replacement_binding}).to_string()])?;
@@ -215,8 +255,22 @@ pub(crate) fn try_next(
             }
         }
         squad_store::work::insert(tx, &replacement, &replacement_binding, None)?;
+        tx.execute("INSERT INTO census_work_inputs(work_id,values_json) SELECT ?,values_json FROM census_work_inputs WHERE work_id=?",params![replacement.work_id.to_string(),work.work_id.to_string()])?;
+        for table in ["forge_inputs", "forecast_work_inputs", "negotiate_inputs"] {
+            tx.execute(&format!("INSERT INTO {table}(work_id,input_json) SELECT ?,input_json FROM {table} WHERE work_id=?"), params![replacement.work_id.to_string(), work.work_id.to_string()])?;
+        }
         if let Some(step) = work.step_id {
             tx.execute("UPDATE contest_assignments SET work_id=? WHERE step_id=? AND target=? AND outcome='pending'", params![replacement.work_id.to_string(),step.to_string(),work.target.to_string()])?;
+        }
+        if work.kind.census_composition().is_some() {
+            super::census::replace_work(
+                tx,
+                group,
+                id,
+                work.contest_id.ok_or(StoreError::Unavailable)?,
+                work.work_id,
+                replacement.work_id,
+            )?;
         }
         if work.kind == WorkKind::JudgeTournament {
             tx.execute(
@@ -323,3 +377,7 @@ mod tests {
         assert!(super::recently_failed(&db, "fixture/model", now).unwrap());
     }
 }
+
+#[cfg(test)]
+#[path = "failover_tests.rs"]
+mod coverage;

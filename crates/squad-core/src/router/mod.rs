@@ -268,28 +268,28 @@ impl Router {
             .store
             .call(move |db| squad_store::accounting::effective_daily_max(db, &day, baseline))?;
         let followup = match &request {
-            Request::FollowupStart { source, .. } => Some(source.clone()),
+            Request::FollowupStart { source, .. } | Request::FollowupQuote { source, .. } => {
+                Some(source.clone())
+            }
             _ => None,
         };
         let mut outcome = match self.process_request(request, owner) {
             Ok(outcome) => outcome,
-            Err(error)
-                if followup.is_some()
-                    && error.domain_code() == Some(ErrorCode::DAILY_MAX_REACHED) =>
-            {
-                CommitOutcome {
-                    result: rejected(original_id, error),
-                    events: vec![],
-                    duplicate: false,
-                }
-            }
+            Err(error) if followup.is_some() && error.domain_code().is_some() => CommitOutcome {
+                result: rejected(original_id, error),
+                events: vec![],
+                duplicate: false,
+            },
             Err(error) => return Err(error),
         };
         if let Some(source) = followup
             && let RequestResult::Rejected { error, .. } = &mut outcome.result
-            && error.code == ErrorCode::DAILY_MAX_REACHED
         {
-            *error = self.followup_budget_recovery(original_id, source, error.clone())?;
+            *error = if error.code == ErrorCode::DAILY_MAX_REACHED {
+                self.followup_budget_recovery(original_id, source, error.clone())?
+            } else {
+                self.followup_input_recovery(source, error.clone())?
+            };
         }
         if human
             && !outcome.duplicate

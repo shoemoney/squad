@@ -22,7 +22,7 @@ pub async fn execute(
             return failed_with(context, grant, ErrorCode::PROVIDER_ERROR, Some(&e)).await;
         }
     };
-    let result = validation::json_object(&output.content).and_then(|v| {
+    let result = complete_object(&output).and_then(|v| {
         validate_shape(&grant.work.kind, &v)
             .and_then(|()| validate(&grant.work.kind, data, &v))
             .map(|()| v)

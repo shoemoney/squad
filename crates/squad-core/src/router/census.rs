@@ -1447,3 +1447,23 @@ impl Router {
             })
     }
 }
+
+/// Replace the current call pointer as well as the generic assignment. Census's
+/// barrier consumes this journal, so retaining the failed ID would end the pass.
+pub(crate) fn replace_work(
+    tx: &Transaction<'_>,
+    group: &mut CommitGroup,
+    id: EventId,
+    contest: ContestId,
+    old: WorkId,
+    new: WorkId,
+) -> Result<()> {
+    let mut state = squad_store::census::state(tx, contest)?;
+    if let Some(slot) = state.unfinished_work_ids.iter_mut().find(|w| **w == old) {
+        *slot = new;
+        let version = state.state_version;
+        state.state_version += 1;
+        save(tx, group, id, &state, Some(version))?;
+    }
+    Ok(())
+}

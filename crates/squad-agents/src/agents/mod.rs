@@ -18,6 +18,28 @@ pub struct StreamOutput {
     pub finish_reason: FinishReason,
     pub usage: Option<squad_protocol::Usage>,
 }
+/// A syntactically closed object can still be a provider-truncated answer.
+fn complete_json(output: &StreamOutput) -> serde_json::Result<serde_json::Value> {
+    if output.finish_reason == FinishReason::Length {
+        return Err(<serde_json::Error as serde::de::Error>::custom(
+            "The answer was cut off; return a shorter complete object",
+        ));
+    }
+    serde_json::from_str(validation::strip_code_fence(&output.content))
+}
+
+/// Preserve the modes that already accept one unambiguous object inside prose.
+fn complete_object(
+    output: &StreamOutput,
+) -> Result<serde_json::Value, validation::ValidationError> {
+    if output.finish_reason == FinishReason::Length {
+        return Err(validation::ValidationError {
+            message: "The answer was cut off; return a shorter complete object".into(),
+        });
+    }
+    validation::json_object(&output.content)
+}
+
 #[derive(Debug)]
 pub enum ExecutionError {
     Reader(ReaderError),
@@ -670,4 +692,51 @@ pub async fn execute_bare(
     )
     .map_err(ExecutionError::Transport)?;
     executor_output(stream_attempt(context, grant, client, request, cancel, false).await?)
+}
+
+#[cfg(test)]
+mod complete_answer_tests {
+    use super::*;
+    #[test]
+    fn cutoff_guard_keeps_the_existing_wrapped_object_contract() {
+        let mut output = StreamOutput {
+            content: "Here is my answer:\n```json\n{\"plan\":\"complete\"}\n```\nEnd.".into(),
+            finish_reason: FinishReason::Stop,
+            usage: None,
+        };
+        assert_eq!(complete_object(&output).unwrap()["plan"], "complete");
+        assert!(
+            complete_json(&output).is_err(),
+            "strict modes retain their strict contract"
+        );
+        output.finish_reason = FinishReason::Length;
+        assert!(
+            complete_object(&output)
+                .unwrap_err()
+                .message
+                .contains("cut off")
+        );
+        output.finish_reason = FinishReason::Stop;
+        output.content = "{\"a\":1} and {\"b\":2}".into();
+        assert!(
+            complete_object(&output).is_err(),
+            "ambiguous objects remain invalid"
+        );
+    }
+    #[test]
+    fn provider_cutoff_is_rejected_even_when_json_is_closed() {
+        let mut output = StreamOutput {
+            content: "{\"plan\":\"partial\"}".into(),
+            finish_reason: FinishReason::Length,
+            usage: None,
+        };
+        assert!(
+            complete_json(&output)
+                .unwrap_err()
+                .to_string()
+                .contains("cut off")
+        );
+        output.finish_reason = FinishReason::Stop;
+        assert_eq!(complete_json(&output).unwrap()["plan"], "partial");
+    }
 }

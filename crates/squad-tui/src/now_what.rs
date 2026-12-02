@@ -474,13 +474,37 @@ impl App {
                 .lineage
                 .as_ref()
                 .and_then(|(p, _)| p.chain.clone()),
-            repeat: self.now_what.pending_request.as_ref().and_then(|r| {
-                if let Request::FollowupStart { source, .. } = r {
-                    Some(source.clone())
-                } else {
-                    None
-                }
-            }),
+            // Read the committed admission, including a fitting recovery variant.
+            // A volatile pending request may name the original rejected variant.
+            repeat: self
+                .session
+                .snapshot
+                .events
+                .iter()
+                .rev()
+                .find_map(|event| {
+                    let EnvelopePayload::UserMessage(message) = &event.content else {
+                        return None;
+                    };
+                    if message.contest_id != Some(lifecycle.id) {
+                        return None;
+                    }
+                    message
+                        .input
+                        .text
+                        .as_str()
+                        .strip_prefix(SAVED_FOLLOWUP_PREFIX)
+                        .and_then(|raw| serde_json::from_str(raw).ok())
+                })
+                .or_else(|| {
+                    self.now_what.pending_request.as_ref().and_then(|r| {
+                        if let Request::FollowupStart { source, .. } = r {
+                            Some(source.clone())
+                        } else {
+                            None
+                        }
+                    })
+                }),
             id: lifecycle.id,
             kind: lifecycle.kind,
             question,
@@ -878,6 +902,7 @@ impl App {
         let Some(result) = self.now_what.result.as_ref() else {
             return;
         };
+        let saving = self.now_what.saving || self.now_what.retry_save_requested;
         let good = matches!(
             result.status,
             LifecycleStatus::Complete
@@ -887,7 +912,7 @@ impl App {
         let deterministic = (!good)
             .then(|| self.deterministic_result_recovery(result))
             .flatten();
-        let save_failed = !self.now_what.saving
+        let save_failed = !saving
             && result.error.is_some()
             && (self
                 .now_what
@@ -958,7 +983,7 @@ impl App {
                 ),
             }
         };
-        let save_line = if self.now_what.saving {
+        let save_line = if saving {
             "Saving result".into()
         } else if let Some(saved) = &result.saved {
             format!(
@@ -1132,6 +1157,19 @@ impl App {
                 .ok()
                 .and_then(|s| s.leader)
                 .map(|n| format!("Retry with {}", display_member(n.as_str())))
+        } else if !good {
+            crate::followup_sources::source(result, retry, &self.session.snapshot.context)
+                .ok()
+                .map(|s| {
+                    format!(
+                        "Retry with {}",
+                        s.participants
+                            .iter()
+                            .map(|n| display_member(n.as_str()))
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                    )
+                })
         } else {
             None
         };
@@ -1147,7 +1185,7 @@ impl App {
                 "Rematch"
             },
             if retry_label.is_some() {
-                "Run the saved patch with the next available member"
+                "Run the admitted material with the current room members"
             } else {
                 "Same prompt, same models, run it again"
             },
@@ -1292,7 +1330,7 @@ impl App {
         }
         menu.selected = selected;
         for (index, option) in menu.options.iter().enumerate() {
-            if self.now_what.saving && option.action != Action::Leave {
+            if saving && option.action != Action::Leave {
                 menu.unavailable.insert(
                     index,
                     "Saving result… wait for the saved files, or leave while saving continues."
@@ -1325,6 +1363,18 @@ impl App {
             if let Some(reason) = self.now_what.unavailable_actions.get(&option.action) {
                 menu.unavailable.insert(index, reason.clone());
             }
+        }
+        if menu.unavailable.contains_key(&menu.selected) {
+            menu.selected = [Action::Prd, Action::Read, Action::Leave]
+                .iter()
+                .find_map(|action| {
+                    menu.options
+                        .iter()
+                        .enumerate()
+                        .find(|(i, o)| o.action == *action && !menu.unavailable.contains_key(i))
+                        .map(|(i, _)| i)
+                })
+                .unwrap_or(menu.exit);
         }
         menu.hint="↑/↓ choose · Enter select · q/Esc: back to the room · Ctrl+C: exit Squad\nCtrl+P palette · $ modes / @ model / F1 help: normal prompt; result kept".into();
         self.guided.screen = None;
@@ -1380,6 +1430,11 @@ impl App {
         }
         match self.now_what.menu.as_mut().unwrap().key(*key) {
             Choice::Pending => {
+                if let Some(menu) = &self.now_what.menu
+                    && let Some(reason) = menu.unavailable.get(&menu.selected)
+                {
+                    self.notice = Some(reason.clone());
+                }
                 self.dirty = true;
                 true
             }

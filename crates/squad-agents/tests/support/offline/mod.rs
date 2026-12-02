@@ -33,6 +33,9 @@ mod tune;
 
 pub const SCENARIOS: &[&str] = &[
     "happy",
+    "chaos-chain",
+    "nancy-all-format",
+    "singleton-429",
     "patch-champion-429",
     "patch-format",
     "patch-length",
@@ -151,6 +154,7 @@ struct Contracts {
     blow_it_up: blow_it_up::Answers,
     patch_calls: std::sync::atomic::AtomicUsize,
     patch_failed_model: std::sync::Mutex<Option<String>>,
+    chaos_failed_models: std::sync::Mutex<std::collections::BTreeMap<String, String>>,
     barrier_reached: std::sync::atomic::AtomicUsize,
     barrier_released: std::sync::atomic::AtomicBool,
 }
@@ -326,6 +330,70 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
         .and_then(|messages| messages.last())
         .and_then(|message| message["content"].as_str())
         .unwrap_or("");
+
+    if scenario == "singleton-429"
+        && v["model"] == "fixture/judge"
+        && !contracts.tune.is_execution(&v)
+    {
+        return provider_error(429);
+    }
+    if scenario == "singleton-429" && prompt.starts_with("Grill ") {
+        let phase = prompt.lines().take(2).collect::<Vec<_>>().join("\n");
+        let model = v["model"].as_str().unwrap_or("");
+        let mut failed = contracts.chaos_failed_models.lock().unwrap();
+        let first = failed.entry(phase).or_insert_with(|| model.to_owned());
+        if first == model {
+            return provider_error(429);
+        }
+    }
+    if scenario == "nancy-all-format" && prompt.contains("Rewrite the WHOLE") {
+        return streaming("Invalid rewrite after repair", "stop");
+    }
+    if scenario == "chaos-chain" {
+        let model = v["model"].as_str().unwrap_or("");
+        let all_text = v["messages"].to_string();
+        if prompt.contains("Tournament prompt and anonymized answers") && model == "fixture/judge" {
+            return provider_error(429);
+        }
+        if all_text.contains("Rewrite the current best plan against every unresolved finding.") {
+            let mut failed = contracts.chaos_failed_models.lock().unwrap();
+            let first = failed
+                .entry("patch".into())
+                .or_insert_with(|| model.to_owned());
+            if first == model {
+                return streaming("An incomplete patch", "length");
+            }
+        }
+        if all_text.contains("Negative Nancy: give ONLY concrete reasons")
+            && model == "fixture/member0"
+        {
+            return streaming(
+                "{\"reasons\":[],\"offTask\":\"partial critique\"}",
+                "length",
+            );
+        }
+        if prompt.contains("Rewrite the WHOLE") {
+            let mut failed = contracts.chaos_failed_models.lock().unwrap();
+            let first = failed
+                .entry("nancy".into())
+                .or_insert_with(|| model.to_owned());
+            if first == model {
+                return streaming("Invalid rewrite", "stop");
+            }
+        }
+        if all_text.contains("Attack the supplied target") && model == "fixture/member2" {
+            return streaming("Invalid critique", "stop");
+        }
+        if (name == "bass_ackwards_prd_response" || all_text.contains("isolated backward PRD"))
+            && (v["response_format"].to_string().contains("nodeId")
+                || prompt.contains("\"nodeId\""))
+            && matches!(model, "fixture/member0" | "fixture/member1")
+        {
+            return ResponseTemplate::new(400).set_body_json(
+                json!({"error":{"message":"context too small for this fixture tree","code":400}}),
+            );
+        }
+    }
 
     if scenario == "judge-429"
         && v["model"] == "fixture/judge"
@@ -603,6 +671,9 @@ async fn serve(
             if matches!(
                 scenario,
                 "ping-free"
+                    | "chaos-chain"
+                    | "nancy-all-format"
+                    | "singleton-429"
                     | "ping-mixed"
                     | "mcp-free"
                     | "patch-champion-429"
@@ -615,6 +686,9 @@ async fn serve(
                     if matches!(
                         scenario,
                         "ping-free"
+                            | "chaos-chain"
+                            | "nancy-all-format"
+                            | "singleton-429"
                             | "mcp-free"
                             | "patch-champion-429"
                             | "patch-format"
@@ -772,6 +846,9 @@ async fn serve(
                     scenario,
                     "ping-free"
                         | "mcp-free"
+                        | "chaos-chain"
+                        | "nancy-all-format"
+                        | "singleton-429"
                         | "patch-champion-429"
                         | "patch-format"
                         | "patch-length"

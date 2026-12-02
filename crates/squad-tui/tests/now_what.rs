@@ -875,41 +875,75 @@ fn oversized_plan_keeps_choices_and_recovery_changes_input_before_retry() {
         menu.options.iter().map(|o| o.key).collect::<Vec<_>>(),
         ['b', 'n', 'p', 'g', 'f', 'r', 'a', 'w', 'v', 'q']
     );
-    assert!(menu.unavailable[&0].contains("context"));
-    let area = Rect::new(0, 0, 80, 24);
-    let mut buffer = Buffer::empty(area);
-    menu.render(
-        area,
-        &mut buffer,
-        &squad_tui::theme::Theme::new(ColorTier::NoColor),
-        false,
-    );
-    let text = buffer
-        .content
-        .iter()
-        .map(|c| c.symbol())
-        .collect::<String>();
-    assert!(text.contains("Unavailable:") && text.contains("[w]") && text.contains("[q]"));
+    // Local byte checks cannot validate the actual PRD/Nancy prompts. The
+    // planner quote owns context, roster minimum and budget checks together.
     app.handle(key(KeyCode::Char('b')), std::time::Duration::ZERO);
-    assert!(app.pending.is_none());
-    let menu = app.now_what.menu.as_ref().unwrap();
-    assert_eq!(
-        menu.options.iter().map(|o| o.key).collect::<Vec<_>>(),
-        ['x', 'u', 'm', 'q']
-    );
-    app.handle(key(KeyCode::Char('u')), std::time::Duration::ZERO);
-    complete_cost_quote(&mut app);
-    assert!(app.pending.is_none());
-    assert!(
-        app.now_what
-            .menu
-            .as_ref()
-            .unwrap()
-            .title
-            .join(" ")
-            .contains("extractive summary")
-    );
-    app.handle(key(KeyCode::Char('y')), std::time::Duration::ZERO);
+    assert!(matches!(
+        app.pending.take(),
+        Some(Request::FollowupQuote { .. })
+    ));
+    let mut failure = ErrorPayload {
+        code: ErrorCode::CONTEXT_TOO_LARGE,
+        text: Text::new("The saved material does not fit").unwrap(),
+        retryable: false,
+        related_event_id: None,
+        work_id: None,
+        debate_id: None,
+        case_id: None,
+        earliest_cursor: None,
+        retry_action: None,
+        contest_id: None,
+        provider_status: None,
+        provider_message: None,
+        recovery: Some(RecoveryDecision {
+            options: vec![
+                RecoveryOption {
+                    entry_tokens: None,
+                    key: "1".into(),
+                    label: "Run without member0 — unavailable: member minimum".into(),
+                    selected: false,
+                    action: RecoveryAction::Submit,
+                    draft: None,
+                },
+                RecoveryOption {
+                    entry_tokens: None,
+                    key: "2".into(),
+                    label: "Use an extractive summary (partial coverage)".into(),
+                    selected: true,
+                    action: RecoveryAction::Submit,
+                    draft: None,
+                },
+                RecoveryOption {
+                    entry_tokens: None,
+                    key: "q".into(),
+                    label: "Back to the result".into(),
+                    selected: false,
+                    action: RecoveryAction::Cancel,
+                    draft: None,
+                },
+            ],
+            details: serde_json::json!({"preStart":true,"savedFollowup":true,"disabled":{"0":"member minimum"}}),
+        }),
+    };
+    let mut source = squad_tui::followup_sources::source(
+        app.now_what.result.as_ref().unwrap(),
+        Action::BlowUp,
+        &app.session.snapshot.context,
+    )
+    .unwrap();
+    source.summary = true;
+    failure.recovery.as_mut().unwrap().options[1].draft =
+        Some(serde_json::to_string(&source).unwrap());
+    app.acknowledge(RequestResult::Rejected {
+        request_id: EventId::new(),
+        error: failure,
+    });
+    app.handle(key(KeyCode::Char('1')), std::time::Duration::ZERO);
+    assert!(app.pending.is_none(), "disabled keys must not submit");
+    app.handle(key(KeyCode::Down), std::time::Duration::ZERO);
+    // Select the planner's recommended option explicitly after probing a
+    // disabled key. A fresh menu's Enter default is tested below.
+    app.handle(key(KeyCode::Char('2')), std::time::Duration::ZERO);
     assert!(matches!(
         app.pending,
         Some(Request::FollowupStart {
@@ -1327,10 +1361,26 @@ fn suggested_path_follows_findings_then_patch_nancy_and_build_spec() {
         if remaining {
             result.findings = Some("A missing bound".into());
         }
+        saved_followups::attach(&mut app, &mut result);
+        if remaining {
+            result
+                .chain
+                .as_mut()
+                .unwrap()
+                .findings
+                .push(squad_tui::plan_chain::ChainFinding {
+                    id: "F1".into(),
+                    source: PathBuf::from("saved-findings.md"),
+                    detail: "A missing bound".into(),
+                    fixed: false,
+                    handling: String::new(),
+                });
+        }
         app.now_what.result = Some(result);
         app.rebuild_now_what();
         let menu = app.now_what.menu.as_ref().unwrap();
         assert_eq!(menu.options[menu.selected].action, suggested);
+        assert!(!menu.unavailable.contains_key(&menu.selected));
         assert!(menu.trail.as_ref().unwrap().contains("Negative Nancy"));
         if kind == ContestKind::BlowItUp {
             assert!(!menu.options.iter().any(|o| o.action == Action::BlowUp));
@@ -1392,7 +1442,7 @@ fn failed_reply_and_revision_preselect_and_name_retry_in_both_forms() {
         let expected = if action == Action::Patch {
             "Retry with Member1"
         } else {
-            "Retry"
+            "Retry with Member0"
         };
         assert_eq!(menu.options[menu.selected].label, expected);
         assert!(menu.compact().contains(&format!(">[r]{expected}")));
@@ -1675,7 +1725,8 @@ fn failed_cost_quote_keeps_the_cause_and_model_repair_choices() {
             .iter()
             .any(|line| line.contains("No eligible judge"))
     );
-    assert_eq!(menu.options[menu.selected].action, Action::Models);
+    assert_eq!(menu.options[menu.selected].action, Action::Back);
+    assert!(menu.options.iter().any(|o| o.action == Action::Models));
     assert_eq!(menu.options[menu.exit].action, Action::Back);
     assert!(!menu.options.iter().any(
         |row| row.label.contains("Calculating") || row.label.contains("Continue to admission")
@@ -1734,4 +1785,136 @@ fn prd_failures_explain_the_cause_without_reason_codes() {
         !text.contains("no_shared_done") && !text.contains("no shared done"),
         "{text}"
     );
+}
+
+#[test]
+fn retry_keeps_exact_admitted_material_and_rebinds_to_the_current_roster_after_resume() {
+    let mut app = app();
+    let mut result = plan(ContestKind::NegativeNancy, LifecycleStatus::Failed);
+    saved_followups::attach(&mut app, &mut result);
+    let admitted =
+        squad_tui::followup_sources::source(&result, Action::Nancy, &app.session.snapshot.context)
+            .unwrap();
+    let before = resolve_saved_followup(&admitted, |id| {
+        app.session
+            .snapshot
+            .events
+            .iter()
+            .find(|e| e.base.id == id)
+            .map(|e| e.content.clone())
+    })
+    .unwrap()
+    .material(admitted.mode, admitted.summary);
+    result.repeat = Some(admitted.clone());
+    // This is the persisted result shape, not an in-memory pending request.
+    let result: ResultPlan = serde_json::from_slice(&serde_json::to_vec(&result).unwrap()).unwrap();
+    app.session.snapshot.context.roster = vec![
+        "newalpha".parse().unwrap(),
+        "newbeta".parse().unwrap(),
+        "newgamma".parse().unwrap(),
+    ];
+    let retry = squad_tui::followup_sources::source(
+        &result,
+        Action::Rematch,
+        &app.session.snapshot.context,
+    )
+    .unwrap();
+    assert_eq!(retry.participants, app.session.snapshot.context.roster);
+    assert_eq!(retry.leader, Some("newalpha".parse().unwrap()));
+    let after = resolve_saved_followup(&retry, |id| {
+        app.session
+            .snapshot
+            .events
+            .iter()
+            .find(|e| e.base.id == id)
+            .map(|e| e.content.clone())
+    })
+    .unwrap()
+    .material(retry.mode, retry.summary);
+    assert_eq!(before, after);
+    assert!(after.contains("Current best version:") && after.contains("Use a bounded queue"));
+    app.now_what.result = Some(result);
+    app.rebuild_now_what();
+    let menu = app.now_what.menu.as_ref().unwrap();
+    assert_eq!(menu.options[menu.selected].action, Action::Rematch);
+    assert!(menu.options[menu.selected].label.contains("Newalpha"));
+    app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+    // Rematch retains the same Nancy mode, so it gets a real admission quote.
+    assert!(app.now_what.confirmation.is_some() || app.pending.is_some());
+}
+
+#[test]
+fn a_disabled_menu_option_never_dispatches_on_enter_or_its_shortcut() {
+    let mut menu = Menu::new(
+        vec!["recover".into()],
+        vec![
+            OptionRow {
+                key: 'x',
+                label: "Run without a required member".into(),
+                compact_label: None,
+                description: String::new(),
+                price: None,
+                action: 1,
+            },
+            OptionRow {
+                key: 'u',
+                label: "Use summary".into(),
+                compact_label: None,
+                description: String::new(),
+                price: None,
+                action: 2,
+            },
+        ],
+        1,
+    );
+    menu.unavailable.insert(0, "needs three members".into());
+    menu.selected = 1;
+    assert_eq!(
+        menu.key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+        Choice::Selected(2)
+    );
+    assert_eq!(
+        menu.key(KeyEvent::new(KeyCode::Char('x'), KeyModifiers::NONE)),
+        Choice::Pending
+    );
+    assert_eq!(
+        menu.key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+        Choice::Pending
+    );
+}
+
+#[test]
+fn backing_out_of_an_authoritative_refusal_returns_to_an_executable_default() {
+    let mut app = app();
+    let mut result = plan(ContestKind::Tournament, LifecycleStatus::Complete);
+    saved_followups::attach(&mut app, &mut result);
+    app.now_what.result = Some(result);
+    app.rebuild_now_what();
+    app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+    assert!(matches!(
+        app.pending.take(),
+        Some(Request::FollowupQuote { .. })
+    ));
+    let error:ErrorPayload=serde_json::from_value(serde_json::json!({
+        "code":"INVALID_REFERENCE","text":"The admitted plan is unavailable","retryable":false,
+        "recovery":{"options":[{"key":"q","label":"Back to the saved result","selected":true,"action":"cancel"}],"details":{"preStart":true,"savedFollowup":true}}
+    })).unwrap();
+    app.acknowledge(RequestResult::Rejected {
+        request_id: EventId::new(),
+        error,
+    });
+    assert!(app.now_what.menu.is_none());
+    app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+    let menu = app
+        .now_what
+        .menu
+        .as_ref()
+        .expect("Back restores the result menu");
+    assert!(!menu.unavailable.contains_key(&menu.selected));
+    assert_ne!(
+        menu.options[menu.selected].action,
+        Action::BlowUp,
+        "do not default straight back into the same refusal"
+    );
+    assert!(app.session.error_payload.is_none());
 }

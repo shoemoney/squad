@@ -360,6 +360,22 @@ pub fn rendered_lines(source: &str, width: usize) -> Vec<Line<'static>> {
 
 /// Render report Markdown without losing semantic row colours during parsing.
 pub fn rendered_report_lines(source: &[Line<'_>], width: usize) -> Vec<Line<'static>> {
+    // Keep semantic status rows separate while preserving source span styles.
+    let mut out = Vec::new();
+    let mut start = 0;
+    for (index, line) in source.iter().enumerate() {
+        if line.style.fg.is_none() || line.to_string().trim_start().starts_with('#') {
+            continue;
+        }
+        out.extend(render_report_chunk(&source[start..index], width));
+        out.extend(render_report_chunk(&source[index..=index], width));
+        start = index + 1;
+    }
+    out.extend(render_report_chunk(&source[start..], width));
+    out
+}
+
+fn render_report_chunk(source: &[Line<'_>], width: usize) -> Vec<Line<'static>> {
     let mut text = String::new();
     let mut styles = Vec::new();
     for line in source {

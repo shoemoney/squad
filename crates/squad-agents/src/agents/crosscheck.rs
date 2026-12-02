@@ -35,10 +35,7 @@ impl WorkExecutor for CrosscheckExecutor {
                     return Err(ReaderError::NotRunnable);
                 }
             };
-            let data = serde_json::from_str::<serde_json::Value>(
-                squad_protocol::validation::strip_code_fence(&output.content),
-            )
-            .ok();
+            let data = complete_json(&output).ok();
             let mut reason = String::from("Response does not match the assigned crosscheck task");
             let valid = match &data {
                 None => {
