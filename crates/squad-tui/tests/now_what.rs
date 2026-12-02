@@ -25,6 +25,16 @@ fn plan(kind: ContestKind, status: LifecycleStatus) -> ResultPlan {
 fn key(code: KeyCode) -> Event {
     Event::Key(KeyEvent::new(code, KeyModifiers::NONE))
 }
+fn catalog(template: Model) -> Vec<Model> {
+    (0..4)
+        .map(|i| Actor::Member(format!("member{i}").parse().unwrap()))
+        .chain(std::iter::once(Actor::Judge))
+        .map(|nick| Model {
+            nick,
+            ..template.clone()
+        })
+        .collect()
+}
 #[test]
 fn menu_keys_preselection_and_escape_exit() {
     let mut menu = Menu::new(
@@ -178,14 +188,14 @@ fn cost_is_visible_before_a_paid_followup_and_confirmation_can_back_out() {
         saved_followups::attach(&mut app, &mut fixture_result);
         app.now_what.result = Some(fixture_result);
     }
-    app.session.snapshot.models = vec![model()];
+    app.session.snapshot.models = catalog(model());
     app.rebuild_now_what();
     assert!(
         app.now_what.menu.as_ref().unwrap().options[0]
             .price
             .as_deref()
             .unwrap()
-            .starts_with("~$")
+            .starts_with("up to $")
     );
     app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
     assert!(app.pending.is_none());
@@ -315,7 +325,7 @@ fn free_rooms_label_followups_free_and_patch_requires_findings() {
     let mut app = app();
     let mut free = model();
     free.pricing = serde_json::json!({"prompt":"0","completion":"0"});
-    app.session.snapshot.models = vec![free];
+    app.session.snapshot.models = catalog(free);
     {
         let mut fixture_result = plan(ContestKind::Tournament, LifecycleStatus::Complete);
         saved_followups::attach(&mut app, &mut fixture_result);
@@ -565,7 +575,7 @@ fn background_save_keeps_the_start_menu_open_after_leaving_the_result() {
 fn expert_paid_confirmation_names_the_approval_and_keeps_its_price() {
     let mut app = app();
     app.guided.enabled = false;
-    app.session.snapshot.models = vec![model()];
+    app.session.snapshot.models = catalog(model());
     {
         let mut fixture_result = plan(ContestKind::Tournament, LifecycleStatus::Complete);
         saved_followups::attach(&mut app, &mut fixture_result);
@@ -750,7 +760,7 @@ fn startup_shows_catalog_price_before_enter_and_keeps_normal_admission() {
         if free {
             selected.pricing = serde_json::json!({"prompt":"0","completion":"0"});
         }
-        app.session.snapshot.models = vec![selected];
+        app.session.snapshot.models = catalog(selected);
         app.guided.screen = Some(squad_tui::guided::Screen::Participants(
             squad_tui::guided::Door::Build,
             "$tournament".into(),
@@ -770,7 +780,7 @@ fn startup_shows_catalog_price_before_enter_and_keeps_normal_admission() {
             text.contains(if free {
                 "Who takes part in tournament? · free"
             } else {
-                "Who takes part in tournament? · ~$"
+                "Who takes part in tournament? · up to $"
             }),
             "{text}"
         );

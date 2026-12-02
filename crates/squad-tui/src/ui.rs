@@ -21,6 +21,7 @@ use std::time::Duration;
 
 pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     render_with_waits(app, frame, now, &squad_core::waiting_notices());
+    crate::markdown::sanitize_buffer(frame.buffer_mut());
 }
 
 fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits: &[String]) {
@@ -633,8 +634,13 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     {
         frame.set_cursor_position((x, y));
     }
-    Paragraph::new(notice.into_iter().map(Line::raw).collect::<Vec<_>>())
-        .render(notice_area, frame.buffer_mut());
+    Paragraph::new(
+        notice
+            .into_iter()
+            .map(|s| Line::raw(crate::markdown::sanitize(&s)))
+            .collect::<Vec<_>>(),
+    )
+    .render(notice_area, frame.buffer_mut());
     let footer = crate::help::bindings::key_strip(app.text_entry_focused());
     // The back-to-live prefix is part of the line, so the optional "commands" tail is
     // only added when everything still fits; it is never what gets clipped.
@@ -913,10 +919,13 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         if app.now_what.reading {
             Clear.render(area, frame.buffer_mut());
             if let Some(saved) = app.now_what.result.as_ref().and_then(|r| r.saved.as_ref()) {
-                Paragraph::new(format!("Result · {}", saved.path.display()))
-                    .style(theme.body())
-                    .render(Rect::new(area.x, area.y, area.width, 1), frame.buffer_mut());
-                Paragraph::new(saved.markdown.as_str())
+                Paragraph::new(crate::markdown::sanitize(&format!(
+                    "Result · {}",
+                    saved.path.display()
+                )))
+                .style(theme.body())
+                .render(Rect::new(area.x, area.y, area.width, 1), frame.buffer_mut());
+                Paragraph::new(crate::markdown::sanitize(&saved.markdown))
                     .style(theme.body())
                     .wrap(Wrap { trim: false })
                     .scroll((app.now_what.read_scroll, 0))

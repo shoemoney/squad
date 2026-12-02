@@ -327,11 +327,110 @@ impl App {
             Ok(None) => (),
             Err(e) => {
                 self.now_what.chain_error = Some(format!(
-                    "{e}. Preserve this file; repair it or start a new session. Esc: prompt · Ctrl+C: exit"
+                    "{e}. Choose a fresh chain, inspect the folder, or leave."
                 ));
-                self.notice.clone_from(&self.now_what.chain_error);
+                self.show_chain_recovery();
             }
         }
+    }
+    pub(crate) fn show_chain_recovery(&mut self) {
+        use crate::widgets::menu::{Menu, OptionRow};
+        let option = |key, label: &str, description: &str, action| OptionRow {
+            key,
+            label: label.into(),
+            compact_label: Some(label.into()),
+            description: description.into(),
+            price: Some("free".into()),
+            action,
+        };
+        self.now_what.menu = Some(Menu::new(
+            vec![
+                "Saved plan chain could not be loaded".into(),
+                self.now_what.chain_error.clone().unwrap_or_default(),
+            ],
+            vec![
+                option(
+                    'f',
+                    "Start a fresh chain from this result",
+                    "Preserve the bad file and enable follow-ups again.",
+                    Action::FreshChain,
+                ),
+                option(
+                    'o',
+                    "Open the file's folder path",
+                    "Show the folder path to inspect the saved file.",
+                    Action::ChainFolder,
+                ),
+                option(
+                    'q',
+                    "Leave",
+                    "Return to the room without changing the file.",
+                    Action::Leave,
+                ),
+            ],
+            2,
+        ));
+        self.dirty = true;
+    }
+    pub(crate) fn recover_plan_chain(&mut self, action: Action) {
+        match action {
+            Action::FreshChain => {
+                let Some(path) = self.now_what.chain_path.clone() else {
+                    return;
+                };
+                let stamp = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .unwrap_or_default()
+                    .as_nanos();
+                let bad = path.with_file_name(format!("plan-chains.json.bad-{stamp}"));
+                if let Err(error) = std::fs::rename(&path, &bad) {
+                    self.now_what.chain_error = Some(format!(
+                        "Cannot preserve the file: {error}. Choose retry, folder, or leave."
+                    ));
+                    self.show_chain_recovery();
+                    return;
+                }
+                self.now_what.chain_error = None;
+                self.now_what.chains.clear();
+                if let Some(result) = &mut self.now_what.result {
+                    // The visible result's committed references remain valid even
+                    // when the unrelated on-disk chain manifest is unreadable.
+                    let references = result.chain.as_ref().and_then(|c| c.references.clone());
+                    result.chain = None;
+                    record(result, None, None);
+                    if let Some(chain) = &mut result.chain {
+                        chain.references = references;
+                    }
+                }
+                self.notice = Some(format!(
+                    "Previous chain preserved at {}. Choose a follow-up or leave.",
+                    bad.display()
+                ));
+                if let Err(error) = self.persist_plan_chains() {
+                    self.notice = Some(error);
+                }
+                self.now_what.menu = None;
+                self.refresh_chain_references();
+                self.rebuild_now_what();
+            }
+            Action::ChainFolder => {
+                self.notice = Some(format!(
+                    "Folder: {} · [f] fresh chain · [q]/Esc leave",
+                    self.now_what
+                        .chain_path
+                        .as_ref()
+                        .and_then(|p| p.parent())
+                        .unwrap_or_else(|| std::path::Path::new("."))
+                        .display()
+                ));
+            }
+            Action::Leave => {
+                self.now_what.menu = None;
+                self.focus_input = true;
+            }
+            _ => self.show_chain_recovery(),
+        }
+        self.dirty = true;
     }
     pub fn persist_plan_chains(&mut self) -> Result<(), String> {
         let Some(path) = &self.now_what.chain_path else {

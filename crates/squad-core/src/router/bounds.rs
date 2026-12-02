@@ -365,3 +365,48 @@ mod fee_tests {
         assert!(failure.to_string().contains("perplexity/sonar-pro-search"));
     }
 }
+
+/// Catalog-only ceiling for an engine step list, before admission has frozen
+/// prompts/history and capabilities. Each attempt is bounded by the model's
+/// entire context for both input and output. Deliberately conservative: the
+/// authoritative reservation can only be smaller for an admissible plan.
+/// Missing/uncappable prices fail closed; callers must request an admission quote.
+pub fn catalog_ceiling(models: &[Model], steps: &[Step]) -> Result<f64> {
+    let mut shares = BTreeMap::<String, i64>::new();
+    let mut counts = BTreeMap::<String, i64>::new();
+    for step in steps {
+        let mut largest = 0;
+        for target in std::iter::once(&step.target).chain(&step.alternatives) {
+            let model = models
+                .iter()
+                .find(|m| m.nick.to_string() == *target)
+                .ok_or_else(|| invalid("Missing preview model"))?;
+            if model.context_length == 0 {
+                return Err(invalid("Missing model context"));
+            }
+            let prices = squad_store::accounting::CatalogPrices::for_model(
+                model.resolved_slug.as_str(),
+                &model.pricing,
+                &[],
+            )?;
+            let cost = prices.cost(model.context_length, model.context_length);
+            largest = largest.max(
+                squad_store::accounting::reservation_micros(cost)
+                    .map_err(|_| invalid("Invalid preview reservation"))?,
+            );
+        }
+        let kind = kind_key(&step.kind);
+        shares
+            .entry(kind.clone())
+            .and_modify(|v| *v = (*v).max(largest))
+            .or_insert(largest);
+        *counts.entry(kind).or_default() += i64::from(step.calls) * i64::from(step.attempts);
+    }
+    let total = shares
+        .iter()
+        .try_fold(0_i64, |sum, (kind, share)| {
+            sum.checked_add(share.checked_mul(counts[kind])?)
+        })
+        .ok_or_else(|| invalid("Preview overflow"))?;
+    Ok(total as f64 / 1e6)
+}
