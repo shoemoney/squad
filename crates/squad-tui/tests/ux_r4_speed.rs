@@ -274,6 +274,250 @@ fn legacy_wrap_lines(lines: &[Line<'_>], width: usize, prose: bool) -> Vec<Line<
     output
 }
 
+fn terminal_cells(text: &str) -> usize {
+    text.graphemes(true)
+        .map(|g| {
+            g.width()
+                + g.chars()
+                    .filter(|c| matches!(c, '\u{ff9e}' | '\u{ff9f}'))
+                    .count()
+        })
+        .sum()
+}
+
+// Independent eager policy oracle: consume terminal sequences from the entire
+// logical string, retaining source styles before the historical HashMap wrapper.
+fn safe_logical_lines(lines: &[Line<'_>]) -> Vec<Line<'static>> {
+    lines
+        .iter()
+        .map(|line| {
+            let text: String = line.spans.iter().map(|s| s.content.as_ref()).collect();
+            let chars: Vec<_> = text.char_indices().collect();
+            let mut spans = Vec::new();
+            let mut i = 0;
+            while i < chars.len() {
+                let (offset, mut ch) = chars[i];
+                i += 1;
+                let mut csi = ch == '\u{9b}';
+                let mut string = matches!(ch, '\u{90}' | '\u{98}' | '\u{9d}' | '\u{9e}' | '\u{9f}');
+                if ch == '\x1b' {
+                    if i == chars.len() {
+                        break;
+                    }
+                    let next = chars[i].1;
+                    i += 1;
+                    csi = next == '[';
+                    string = matches!(next, ']' | 'P' | 'X' | '^' | '_');
+                    if !csi && !string {
+                        if (' '..='/').contains(&next) {
+                            while i < chars.len() {
+                                let c = chars[i].1;
+                                i += 1;
+                                if ('0'..='~').contains(&c) {
+                                    break;
+                                }
+                            }
+                        }
+                        continue;
+                    }
+                }
+                if csi {
+                    while i < chars.len() {
+                        let c = chars[i].1;
+                        i += 1;
+                        if ('@'..='~').contains(&c) {
+                            break;
+                        }
+                    }
+                    continue;
+                }
+                if string {
+                    let mut escape = false;
+                    while i < chars.len() {
+                        let c = chars[i].1;
+                        i += 1;
+                        if c == '\u{9c}' || c == '\x07' || (escape && c == '\\') {
+                            break;
+                        }
+                        escape = c == '\x1b';
+                    }
+                    continue;
+                }
+                if ch == '\r' {
+                    if chars.get(i).is_some_and(|(_, c)| *c == '\n') {
+                        continue;
+                    }
+                    ch = '\n';
+                }
+                if ch != '\n' && ch != '\t' && unsafe_char(ch) {
+                    continue;
+                }
+                let mut end = 0;
+                let style = line
+                    .spans
+                    .iter()
+                    .find_map(|span| {
+                        end += span.content.len();
+                        (offset < end).then_some(span.style)
+                    })
+                    .unwrap_or_default();
+                spans.push(Span::styled(ch.to_string(), style));
+            }
+            let mut clean = Line::from(spans);
+            clean.style = line.style;
+            clean
+        })
+        .collect()
+}
+
+fn unsafe_char(c: char) -> bool {
+    c.is_control()
+        || matches!(c,
+        '\u{061c}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
+}
+
+fn policy_is_noop(lines: &[Line<'_>], width: usize) -> bool {
+    let padding = if width >= 5 { 2 } else { 0 };
+    let available = width - 2 * padding;
+    lines.iter().all(|line| {
+        let text: String = line.spans.iter().map(|s| s.content.as_ref()).collect();
+        text == squad_tui::markdown::sanitize(&text)
+            && text
+                .split_word_bounds()
+                .all(|word| terminal_cells(word) == word.width())
+            && (width == 0
+                || text
+                    .graphemes(true)
+                    .all(|g| matches!(g, "\t" | "\n" | "\r\n") || terminal_cells(g) <= available))
+    })
+}
+
+fn assert_safe_rows(lines: &[Line<'_>], source: &[Line<'_>], width: usize) {
+    let clean = safe_logical_lines(source);
+    let clusters: Vec<String> = clean
+        .iter()
+        .flat_map(|line| {
+            let text: String = line.spans.iter().map(|s| s.content.as_ref()).collect();
+            text.graphemes(true).map(str::to_owned).collect::<Vec<_>>()
+        })
+        .collect();
+    for line in lines {
+        assert!(line.width() <= width, "overwide at {width}: {line:?}");
+        assert!(
+            line.spans
+                .iter()
+                .map(|span| terminal_cells(&span.content))
+                .sum::<usize>()
+                <= width,
+            "overwide physical columns at {width}: {line:?}"
+        );
+        for span in &line.spans {
+            assert!(!span.content.chars().any(unsafe_char), "unsafe: {span:?}");
+            for g in span.content.graphemes(true) {
+                assert!(
+                    g == " " || g == "…" || clusters.iter().any(|s| s == g),
+                    "split or invented cluster: {g:?}"
+                );
+            }
+        }
+    }
+}
+
+fn safe_wrap_lines(lines: &[Line<'_>], width: usize, prose: bool) -> Vec<Line<'static>> {
+    if width == 0 {
+        return Vec::new();
+    }
+    let padding = if width >= 5 { 2 } else { 0 };
+    let available = width - 2 * padding;
+    let mut output = Vec::new();
+    let clean = safe_logical_lines(lines);
+    for line in &clean {
+        let text: String = line
+            .spans
+            .iter()
+            .map(|span| span.content.as_ref())
+            .collect();
+        let mut row = Vec::new();
+        let mut cells = 0;
+        let mut source_cells = 0;
+        let mut soft_wrap = false;
+        let mut span_index = 0;
+        let mut span_end = line.spans.first().map_or(0, |span| span.content.len());
+        let words: std::collections::HashMap<usize, usize> = text
+            .split_word_bound_indices()
+            .filter(|(_, word)| !word.chars().all(char::is_whitespace))
+            .map(|(offset, word)| (offset, terminal_cells(word)))
+            .collect();
+        for (offset, grapheme) in text.grapheme_indices(true) {
+            if let Some(word_width) = words.get(&offset)
+                && *word_width <= available
+                && cells + word_width > available
+                && !row.is_empty()
+            {
+                if prose {
+                    trim_delimiters(&mut row);
+                }
+                output.push(padded(std::mem::take(&mut row), padding));
+                cells = 0;
+                soft_wrap = true;
+            }
+            while offset >= span_end && span_index + 1 < line.spans.len() {
+                span_index += 1;
+                span_end += line.spans[span_index].content.len();
+            }
+            let style = line
+                .spans
+                .get(span_index)
+                .map_or(line.style, |span| line.style.patch(span.style));
+            if grapheme == "\n" || grapheme == "\r\n" {
+                output.push(padded(std::mem::take(&mut row), padding));
+                cells = 0;
+                source_cells = 0;
+                soft_wrap = false;
+                continue;
+            }
+            let expanded;
+            let grapheme = if grapheme == "\t" {
+                expanded = " ".repeat(4 - source_cells % 4);
+                expanded.as_str()
+            } else {
+                grapheme
+            };
+            // Expanded tab spaces may wrap individually; original graphemes never do.
+            let parts: Vec<&str> = if grapheme.starts_with(' ') {
+                grapheme.graphemes(true).collect()
+            } else {
+                vec![grapheme]
+            };
+            for part in parts {
+                let part = if terminal_cells(part) > available {
+                    "…"
+                } else {
+                    part
+                };
+                let size = terminal_cells(part);
+                if cells + size > available && !row.is_empty() {
+                    if prose {
+                        trim_delimiters(&mut row);
+                    }
+                    output.push(padded(std::mem::take(&mut row), padding));
+                    cells = 0;
+                    soft_wrap = true;
+                }
+                if prose && soft_wrap && row.is_empty() && squad_tui::text::is_wrap_delimiter(part)
+                {
+                    continue;
+                }
+                row.push(Span::styled(part.to_owned(), style));
+                cells += size;
+                source_cells += size;
+            }
+        }
+        output.push(padded(row, padding));
+    }
+    output
+}
+
 fn padded(mut spans: Vec<Span<'static>>, padding: usize) -> Line<'static> {
     if padding > 0 {
         spans.insert(0, Span::raw(" ".repeat(padding)));
@@ -306,17 +550,52 @@ fn wrapping_buffers_equal_original_after_resize_theme_and_edit() {
         Line::raw("tabs\t\tend\nnext\r\nlast"),
         Line::raw("a\u{200b}b لا 🇺🇸 e\u{301}"),
         Line::raw(""),
+        Line::from(
+            "界 🇺🇳 👩🏽‍💻 e\u{301}\t\r\nend"
+                .chars()
+                .enumerate()
+                .map(|(i, c)| {
+                    Span::styled(
+                        c.to_string(),
+                        Style::default().fg(if i % 2 == 0 { Color::Red } else { Color::Blue }),
+                    )
+                })
+                .collect::<Vec<_>>(),
+        ),
+        Line::from(vec![
+            Span::raw("safe\x1b]52;c;"),
+            Span::raw("PRIVATE\x07text\r"),
+            Span::raw("\n界"),
+        ]),
     ];
     for edit in [false, true] {
         if edit {
             lines[0] = Line::raw("edited earlier source: \t  世界 e\u{301}  evidence");
         }
-        for width in [1, 4, 5, 8, 15, 80, 140, 81, 80] {
-            let expected = legacy_wrap_lines(&lines, width, true);
+        for width in [0, 1, 4, 5, 6, 8, 15, 80, 140, 81, 80] {
+            let expected = safe_wrap_lines(&lines, width, true);
             let actual = squad_tui::markdown::wrap_lines(&lines, width);
+            assert_safe_rows(&actual, &lines, width);
+            assert_safe_rows(&expected, &lines, width);
             assert_eq!(actual.len(), expected.len(), "width={width} edit={edit}");
+            // Keep historical equivalence coverage for each unchanged logical line,
+            // even when another line in the fixture requires the safety policy.
+            for line in &lines {
+                if policy_is_noop(std::slice::from_ref(line), width) {
+                    let unchanged =
+                        squad_tui::markdown::wrap_lines(std::slice::from_ref(line), width);
+                    let legacy = legacy_wrap_lines(std::slice::from_ref(line), width, true);
+                    assert_eq!(unchanged.len(), legacy.len());
+                    let area = Rect::new(0, 0, width as u16, unchanged.len() as u16);
+                    let mut left = Buffer::empty(area);
+                    let mut right = Buffer::empty(area);
+                    Paragraph::new(unchanged).render(area, &mut left);
+                    Paragraph::new(legacy).render(area, &mut right);
+                    assert_eq!(left, right);
+                }
+            }
             for mode in [ThemeMode::Dark, ThemeMode::Light, ThemeMode::Mono] {
-                let area = Rect::new(0, 0, width as u16, 24);
+                let area = Rect::new(0, 0, width as u16, actual.len().max(24) as u16);
                 let palette = Palette::with_mode(ColorTier::TrueColor, mode);
                 let mut left = Buffer::empty(area);
                 let mut right = Buffer::empty(area);
@@ -325,6 +604,14 @@ fn wrapping_buffers_equal_original_after_resize_theme_and_edit() {
                 palette.finish_buffer(&mut left);
                 palette.finish_buffer(&mut right);
                 assert_eq!(left, right);
+                if policy_is_noop(&lines, width) {
+                    let legacy = legacy_wrap_lines(&lines, width, true);
+                    assert_eq!(actual.len(), legacy.len());
+                    let mut original = Buffer::empty(area);
+                    Paragraph::new(legacy).render(area, &mut original);
+                    palette.finish_buffer(&mut original);
+                    assert_eq!(left, original);
+                }
             }
         }
     }
@@ -368,7 +655,19 @@ proptest::proptest! {
         let lines = [line];
         use ratatui::{buffer::Buffer, layout::Rect, widgets::{Paragraph, Widget}};
         let actual = squad_tui::markdown::wrap_lines(&lines, width);
-        let expected = legacy_wrap_lines(&lines, width, true);
+        let expected = safe_wrap_lines(&lines, width, true);
+        assert_safe_rows(&actual, &lines, width);
+        assert_safe_rows(&expected, &lines, width);
+        if policy_is_noop(&lines, width) {
+            let legacy = legacy_wrap_lines(&lines, width, true);
+            proptest::prop_assert_eq!(actual.len(), legacy.len());
+            let area = Rect::new(0, 0, width as u16, actual.len() as u16);
+            let mut left = Buffer::empty(area);
+            let mut right = Buffer::empty(area);
+            Paragraph::new(actual.clone()).render(area, &mut left);
+            Paragraph::new(legacy).render(area, &mut right);
+            proptest::prop_assert_eq!(left, right);
+        }
         proptest::prop_assert_eq!(actual.len(), expected.len());
         let area = Rect::new(0, 0, width as u16, actual.len() as u16);
         let mut left = Buffer::empty(area);

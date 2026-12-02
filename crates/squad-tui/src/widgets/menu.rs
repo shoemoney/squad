@@ -136,7 +136,6 @@ impl<A: Clone> Menu<A> {
         width: usize,
         theme: &Theme,
     ) -> Line<'static> {
-        use unicode_width::UnicodeWidthStr;
         let selected = i == self.selected;
         let style = if selected {
             theme.selected().patch(theme.focus_label())
@@ -169,7 +168,7 @@ impl<A: Clone> Menu<A> {
         let icon = format!(
             "{}{} ",
             icon,
-            " ".repeat(2usize.saturating_sub(icon.width()))
+            " ".repeat(2usize.saturating_sub(crate::text::display_width(&icon)))
         );
         let price = if self.unavailable.contains_key(&i) {
             " · unavailable".to_owned()
@@ -181,8 +180,17 @@ impl<A: Clone> Menu<A> {
                 .unwrap_or_default()
         };
         let tail = format!("{}{price}", option.label);
-        let tail = compact_text(&tail, width.saturating_sub(prefix.width() + icon.width()));
-        let padding = width.saturating_sub(prefix.width() + icon.width() + tail.width());
+        let tail = compact_text(
+            &tail,
+            width.saturating_sub(
+                crate::text::display_width(&prefix) + crate::text::display_width(&icon),
+            ),
+        );
+        let padding = width.saturating_sub(
+            crate::text::display_width(&prefix)
+                + crate::text::display_width(&icon)
+                + crate::text::display_width(&tail),
+        );
         Line::from(vec![
             Span::styled(prefix, style),
             Span::styled(
@@ -390,8 +398,12 @@ impl<A: Clone> Menu<A> {
             .map(|o| o.compact_label.as_deref().unwrap_or(&o.label).to_owned())
             .collect::<Vec<_>>();
         let measure = |labels: &[String]| -> usize {
-            use unicode_width::UnicodeWidthStr;
-            labels.iter().map(|s| s.width() + 3).sum::<usize>() + labels.len().saturating_sub(1) + 1
+            labels
+                .iter()
+                .map(|s| crate::text::display_width(s) + 3)
+                .sum::<usize>()
+                + labels.len().saturating_sub(1)
+                + 1
         };
         // Shorten exit/read/save first, then longest labels; preserve action keys.
         let adaptive = self.options.iter().all(|o| o.compact_label.is_some());
@@ -464,10 +476,12 @@ impl<A: Clone> Menu<A> {
         lines
     }
     pub fn expert_height(&self, width: u16) -> u16 {
-        Paragraph::new(self.expert_lines(None, width))
-            .wrap(Wrap { trim: false })
-            .line_count(width.max(1))
-            .min(u16::MAX as usize) as u16
+        crate::markdown::wrap_chrome_lines(
+            &self.expert_lines(None, width),
+            usize::from(width.max(1)),
+        )
+        .len()
+        .min(u16::MAX as usize) as u16
     }
     pub fn render(&self, area: Rect, buf: &mut Buffer, theme: &Theme, expert: bool) {
         let mut clean = self.clone();
@@ -500,10 +514,12 @@ impl<A: Clone> Menu<A> {
     fn render_clean(&self, area: Rect, buf: &mut Buffer, theme: &Theme, expert: bool) {
         Clear.render(area, buf);
         if expert && !self.full_list {
-            Paragraph::new(self.expert_lines(Some(theme), area.width))
-                .style(theme.body())
-                .wrap(Wrap { trim: false })
-                .render(area, buf);
+            Paragraph::new(crate::markdown::wrap_chrome_lines(
+                &self.expert_lines(Some(theme), area.width),
+                usize::from(area.width),
+            ))
+            .style(theme.body())
+            .render(area, buf);
             return;
         }
         self.render_grouped(area, buf, theme);
@@ -558,17 +574,20 @@ impl<A: Clone> Step<A> {
 
 pub(crate) fn compact_text(text: &str, width: usize) -> String {
     use unicode_segmentation::UnicodeSegmentation;
-    use unicode_width::UnicodeWidthStr;
-    if text.width() <= width {
-        return text.into();
+    if width == 0 {
+        return String::new();
+    }
+    let text = crate::text::single_line(text);
+    if crate::text::display_width(&text) <= width {
+        return text.into_owned();
     }
     let mut out = String::new();
     let mut cells = 0;
     for grapheme in text.graphemes(true) {
-        if cells + grapheme.width() > width.saturating_sub(1) {
+        if cells + crate::text::grapheme_width(grapheme) > width.saturating_sub(1) {
             break;
         }
-        cells += grapheme.width();
+        cells += crate::text::grapheme_width(grapheme);
         out.push_str(grapheme);
     }
     if width > 0 {
@@ -579,11 +598,12 @@ pub(crate) fn compact_text(text: &str, width: usize) -> String {
 
 /// Wrap prose at word boundaries; long indivisible cells advertise shortening.
 fn wrapped_text(text: &str, width: usize) -> Vec<String> {
-    use unicode_width::UnicodeWidthStr;
     let mut rows = Vec::new();
     let mut row = String::new();
     for word in text.split_whitespace() {
-        if !row.is_empty() && row.width() + 1 + word.width() > width {
+        if !row.is_empty()
+            && crate::text::display_width(&row) + 1 + crate::text::display_width(word) > width
+        {
             rows.push(std::mem::take(&mut row));
         }
         if !row.is_empty() {
