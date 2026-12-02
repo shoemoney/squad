@@ -1,4 +1,4 @@
-"""Text-only, structural-state journeys for the seven modes-a review modes.
+"""Text-only, structural-state journeys for the six modes-c review modes.
 
 Run under drive.sh's loopback-only namespace (see modes-a report). Uses only
 synthetic fixture exports, a private HOME and --env-file /dev/null.
@@ -45,7 +45,7 @@ class Journey:
         self.provider.review_kind = mode
         self.socket = f'modes-c-{os.getpid()}'
         self.n, self.previous, self.offset, self.state = 0, None, 0, {}
-        self.picked = False
+        self.pending_help = False
         self.segments = Segments(self.journal, self.out, self.tm, self.cols, self.rows)
 
     def tm(self, *args):
@@ -82,17 +82,17 @@ class Journey:
         while time.monotonic() < deadline:
             state = self.observe()
             text = self.capture(label)
-            if 'CHOOSE YOUR DEBATE BROS' in text and not self.picked:
-                self.picked = True
-                names = re.search(r'Select: (.+?) · names only', text).group(1)
-                self.send('Enter', label='pick-default')
-                self.send('Escape', label='dismiss-empty-pick')
-                self.send('C-u', label='clear-restored-draft')
-                self.command(names)
+            pending = (self.mode == 'debug' and '/answer O1' in text or
+                       self.mode == 'readback' and 'READ IT BACK' in text and 'waiting for you' in text)
+            if pending and self.args.pending_help and not self.pending_help:
+                self.pending_help = True
+                self.send('F1', label='pending-mode-help')
+                self.send('NPage', label='pending-help-page')
+                self.send('Escape', label='close-pending-help')
             if self.mode == 'debug' and '/answer O1' in text and state.get('id') != 'decision.ready':
                 self.command('/answer O1 resolver returned no address')
             if self.mode == 'readback' and 'READ IT BACK' in text and 'waiting for you' in text and state.get('id') != 'decision.ready':
-                self.command('1a 2a 3a')
+                self.command('/continue' if self.args.leave_open else '1a 2a 3a')
             state = self.observe()
             text = self.capture(label)
             if predicate(state, text):
@@ -196,6 +196,8 @@ class Journey:
                 self.observe()
                 if self.state.get('surface') == 'cancellation':
                     self.send('Enter', label='confirm-cancel')
+                if self.args.wait_enter:
+                    self.send('Escape', label='dismiss-wait-error')
                 self.provider.mode = 'happy'
             self.wait(lambda s,t: s.get('id') == 'decision.ready' and s.get('surface') == 'decision' and 'Now what?' in t and 'Saving result' not in t,
                       'result', 150)
@@ -286,6 +288,8 @@ def main():
     p.add_argument('--provider', required=True)
     p.add_argument('--output', required=True)
     p.add_argument('--workers', type=int, default=1)
+    p.add_argument('--pending-help', action='store_true')
+    p.add_argument('--leave-open', action='store_true')
     p.add_argument('--wait-enter', action='store_true', help='Probe the displayed Wait default before cancelling')
     p.add_argument('--modes', nargs='+', default=MODES)
     p.add_argument('--cases', nargs='+', default=['happy', 'rate', 'format', 'cancel'])
@@ -295,6 +299,7 @@ def main():
     out.mkdir(parents=True, exist_ok=False)
     manifest = {name: hashlib.sha256(Path(getattr(args,name)).read_bytes()).hexdigest()
                 for name in ('binary', 'provider')}
+    manifest['driver_sha256'] = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
     manifest['source'] = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
     (out/'manifest.json').write_text(json.dumps(manifest, indent=2))
     jobs = [(args, mode, case, size) for mode in args.modes
