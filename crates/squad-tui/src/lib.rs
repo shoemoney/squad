@@ -47,3 +47,5 @@ pub mod plan_chain;
 pub mod followup_sources;
 
 pub mod followup_recovery;
+
+mod followup_prices;

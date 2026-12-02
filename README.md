@@ -2045,6 +2045,8 @@ as it evolves; no custom WebSocket transport is provided.
 
 ## 🔌 MCP server
 
+With `--allow-remote`, the listener uses plain HTTP and prints the bearer token to stderr once; use a TLS-terminating proxy for remote use.
+
 > 📱 **On a phone?** Wide commands and tables scroll sideways in this part: swipe → to read the whole line.
 
 Use Squad from Claude Code, Codex, ChatGPT, or the OpenAI API. The built-in MCP server exposes roster discovery, ordinary questions, five direct review tools, and tournament start, confirmation, status, result, cancellation and history tools. Tournaments use the configured room and its existing daily budget.
@@ -2858,6 +2860,8 @@ Logs are written to `<data directory>/logs/squad.jsonl`. The file is created wit
 <p align="center"><img src="docs/media/divider.svg" alt="" width="100%"></p>
 
 ## 🧪 Known limitations (beta)
+
+The first start of v0.8.0 upgrades the database schema from version 23 to 25 in one step, with no downgrade path. A v0.7.0 build cannot open the upgraded database; copy your data directory before upgrading.
 
 Release-candidate validation targets v0.8.0 dated 2026-12-02. Offline checks and captures are recorded in [the RC report](docs/reports/v0.8.0-rc1/report.md). The first three are the ones most likely to surprise you.
 

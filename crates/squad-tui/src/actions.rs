@@ -201,7 +201,7 @@ pub fn export_file_name(scope: &ExportScope, id: Option<ContestId>) -> String {
 }
 /// Export is successful only after the destination accepted all bytes.
 pub fn save_export(destination: &mut impl std::io::Write, markdown: &str) -> std::io::Result<()> {
-    destination.write_all(markdown.as_bytes())?;
+    destination.write_all(crate::markdown::sanitize(markdown).as_bytes())?;
     destination.flush()
 }
 
