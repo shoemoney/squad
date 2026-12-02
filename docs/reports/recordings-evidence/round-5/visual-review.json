@@ -50,7 +50,15 @@
     "chain/patched-plan-420.png": "a01439b953dbc8af3d8fdd1fa9b295f25c9ba3775f610d7b2023d48cfc06f02f",
     "chain/findings-420.png": "ea41a5d0fde46e4c03c9a6a4373dbdec2084a39930ac8ba0f7262dec56fec7da",
     "chain/prd-content-420.png": "4d9bbf0134dfa4e6fa2460cf2b207d5cdad9ac4106e3e4740f108861105b350c",
-    "chain/camera-prd-title-420.png": "f831cf15db529cc8444a3228b15ea3e05f72cf07d30885c39a16f9c1ae3d7707"
+    "chain/camera-prd-title-420.png": "f831cf15db529cc8444a3228b15ea3e05f72cf07d30885c39a16f9c1ae3d7707",
+    "first-run/contact.png": "c81f85b3b1c15e387480f8acfee5a24bd81b845d5e3e4941bdcbe50711fe26b3",
+    "first-run/strip-free-scan.png": "6e2be359c4ad67dfae70ea10352942a85cfba317239314ebf34c1798d0f42b2d",
+    "first-run/strip-first-answer.png": "fba5ae85c4d80a9841f1ae810ee4d2fe30cc49661798e7e59283b1be8edd3776",
+    "first-run/strip-picker.png": "8256bd17a627a1cd67a385f622f9216b72a0c9ae78280988e7c816e807b1ffa1",
+    "first-run/picker-420.png": "bb811c4e8d305e1105168e2748ea83e704c62ec694294fd077186342703fec83",
+    "first-run/free-scan-420.png": "04e32f982181bbe943e2dab4ca899ba1c9c9698f84257dd45eb959f2668dffa6",
+    "first-run/gif-picker-420.png": "84fe9c65f5804f47e8845f21954e5c577f366a9b62e428dbc9af6cd7182cc1bd",
+    "first-run/first-answer-420.png": "3ab2f799af78cdc245aeb40d95dbff605636f758d11e9e92c55e7759e81d5240"
   },
   "method": "Every contact, strip and 420 px render viewed before publication; SHA256 binds inspected pixels."
 }
