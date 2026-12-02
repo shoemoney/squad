@@ -33,4 +33,24 @@ Additional captures cover the theme preview, 429 and 504 recovery, no/empty/reje
 
 ## Verification
 
-Focused coverage includes all 19 mode terminal fixtures at 80×24 and 120×36, complete selected menu descriptions, wide grapheme truncation, full-row selection, no-result recovery, preselected authentication repair, resumed Patch retries, theme transactions, palette contrast and setup defaults. Snapshot diffs are reviewed before acceptance. The layout run passed 167 tests before the final findings addition. The follow-up focused runs passed 132 TUI tests, 28 export tests, 44 setup/onramp tests and two shared finding-projection tests, with four intentional ignored PTY children. The outer terminal-restoration tests exercised those children. Final workspace gate results are recorded below after completion.
+Focused coverage includes all 19 mode terminal fixtures at 80×24 and 120×36, complete selected menu descriptions, wide grapheme truncation, full-row selection, no-result recovery, preselected authentication repair, resumed Patch retries, theme transactions, palette contrast and setup defaults. Snapshot diffs are reviewed before acceptance. The layout run passed 167 tests before the final findings addition. The follow-up focused runs passed 132 TUI tests, 28 export tests, 44 setup/onramp tests and two shared finding-projection tests, with four intentional ignored PTY children. The outer terminal-restoration tests exercised those children. The final workspace gate passed on source commit `5eb1c8a5` with 2,937 tests passed, zero failed and 14 explicitly ignored. Formatting and workspace/all-target Clippy with warnings denied passed. [Machine-readable verification](validation.json).
+
+
+## Final status
+
+All seven layout items and the additional repeated-description defect are fixed.
+
+| Item | Status | Capture / check |
+|---|---|---|
+| Ellipses and complete selected/recovery details | Fixed | [Guided menu](guided-80x24.png), [full recovery path](recovery-details-80x24.png) |
+| Recovery first, result-dependent actions gated | Fixed | [401](failure-401-80x24.png), [429](failure-429-80x24.png), [504](failure-504-80x24.png) |
+| Narrow roster and useful reading width | Fixed | [Room](room-80x24.png), [theme overlay](theme-80x24.png) |
+| Consistent selection and pane focus | Fixed | [Selection](guided-80x24.png), [narrow transcript focus](transcript-focus-80x24.png) |
+| Neutral modal backdrop and readable secondary text | Fixed | [Preview](theme-120x36.png), [all 19 contrast checks](contrast.md) |
+| Visible setup and empty-state defaults | Fixed | [Default-action contact sheet](defaults-contact-sheet.png) |
+| Less repeated permanent chrome | Fixed | [Room](room-comparison.png), [guided menu](guided-comparison.png), [failure menu](failure-comparison.png), [reader](reader-comparison.png) comparisons |
+| Repeated finding descriptions | Fixed | [Patch transcript](patch-findings-80x24.png), [reader](reader-findings-80x24.png), [Nancy](distinct-findings-120x36.png) |
+
+Required suites in the final gate: `help_coverage` 46 passed, `dead_end` 23 passed, `palette_safety` 14 passed. All 19 themes pass the contrast kit under its stated assumptions; mono disabled text is 15.14:1. The unchanged fake clipboard test timed out once in the earlier run, then passed in focused verification and the final workspace run; its five-second timeout was retained.
+
+The dedicated build folder was removed (60.64 GiB allocated); measured filesystem free space increased by 60.33 GiB. Services were left running. Verification used offline fixtures and no real provider calls.
