@@ -7,13 +7,12 @@ known visual layout failures are a separate mandatory input to the same gate.
 import csv, hashlib, io, json, math, subprocess, sys, tempfile
 from pathlib import Path
 from PIL import Image
+from ocr_tools import word_boxes
 probe=len(sys.argv)==3 and sys.argv[1]=='--probe'
 root=Path(sys.argv[2]).parent if probe else Path(sys.argv[1]);out=root/'checks';out.mkdir(exist_ok=True)
 clips=['hero','guided-start','chain','themes','expert','first-run','failure','mcp']
 checks=[]; failures=[]
-def ocr(path):
- result=subprocess.check_output(['tesseract',str(path),'stdout','--psm','11','tsv'],stderr=subprocess.DEVNULL,text=True)
- return [r for r in csv.DictReader(io.StringIO(result),delimiter='\t') if r.get('text','').strip() and float(r.get('conf','-1'))>=0]
+def ocr(path): return word_boxes(path)
 def check(path,kind,source_cell=26*.6021):
  im=Image.open(path);w,h=im.size
  # DejaVu Sans Mono cell advance is 0.6021 × FontSize. The caption uses 32 too.
@@ -57,7 +56,7 @@ if layout.exists():
  for finding in json.loads(layout.read_text()).get('failures',[]):failures.append('visual layout: '+finding['issue'])
 preflight=root/'checks/narrow-preflight.json'
 if preflight.exists() and json.loads(preflight.read_text())['room_blocked']:failures.append('Application rejects both 63- and 66-column rooms (requires 80).')
-result={'pass':not failures,'method':'Tesseract word-box check with a two-character-cell right margin (source-window bottom: two pixels to exclude cut glyphs); every full-size key frame and every 420 px render. No zoom is exempt. App-level truncation is separately vetoed by visual findings.','no_silent_speed_changes':True,'checks':checks,'failures':failures,'visual_review_required':True}
+result={'pass':not failures,'method':'Original and contrast-normalized Tesseract word-box check with a two-character-cell right margin (source-window bottom: two pixels to exclude cut glyphs); every full-size key frame and every 420 px render. No zoom is exempt. App-level truncation is separately vetoed by visual findings.','no_silent_speed_changes':True,'checks':checks,'failures':failures,'visual_review_required':True}
 (out/'crop-check.json').write_text(json.dumps(result,indent=2)+'\n')
 print(f'Crop check: {len(checks)} images, {len(failures)} failures; '+('PASS' if result['pass'] else 'FAIL'))
 raise SystemExit(0 if result['pass'] else 1)

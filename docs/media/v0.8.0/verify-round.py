@@ -2,6 +2,7 @@
 """Check delivered artifacts against scans/timelines. Does not replace visual review."""
 import hashlib, json, subprocess, sys
 from pathlib import Path
+from ocr_tools import read_text
 from PIL import Image
 root=Path(sys.argv[1]); compact='round-4' in str(root); media=root/'media'; rows=[]
 checks={'hero':('champion-next-step','blow it up'),'guided-start':('first-result','save jobs'),'chain':('prd-content','definition of done'),'themes':('mocha','mocha'),'expert':('expert','[b]'),'first-run':('picker','free'),'failure':('cause-and-options','key rejected'),'mcp':('result','finding')}
@@ -26,7 +27,7 @@ for name,(moment,expected) in checks.items():
   assert (out/('strip-'+m['name']+'.png')).exists()
   assert Image.open(out/(m['name']+'-420.png')).width==420
  for z in timeline['zooms']: assert 0<=z['start']<z['end']<=j['mp4']['duration']
- recognized=subprocess.check_output(['tesseract',str(out/'frames'/(moment+'.png')),'stdout','--psm','11'],stderr=subprocess.DEVNULL,text=True).lower()
+ recognized=read_text(out/'frames'/(moment+'.png')).lower()
  assert expected in recognized,(name,'payoff missing')
  (out/'payoff-check.json').write_text(json.dumps({'moment':moment,'expected':expected,'recognized':True})+'\n')
  rows.append({'clip':name,'gif_bytes':j['gif']['bytes'],'duration':j['mp4']['duration'],'scan_hashes_current':True,'expected_payoff_recognized':True,'labelled_wait_cuts':timeline['cuts'],'camera_moves':len(timeline['zooms'])})

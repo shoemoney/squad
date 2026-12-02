@@ -5,6 +5,7 @@ mandatory: success is pipeline verification, not approval of the candidate UI.
 """
 import datetime, hashlib, json, os, re, shutil, subprocess, sys
 from pathlib import Path
+from ocr_tools import read_text
 if len(sys.argv)!=3 or not re.fullmatch(r'\d+(?:-dryrun)?',sys.argv[2]):
  raise SystemExit('Usage: record-all.sh <path-to-release-binary> <round-number> (e.g. 3-dryrun)')
 binary=Path(sys.argv[1]).resolve(); round_id='round-'+sys.argv[2]
@@ -117,7 +118,7 @@ for n in names:
     raise
  checks={'hero':('champion-next-step','blow it up'),'guided-start':('first-result','save jobs'),'chain':('prd-content','definition of done'),'themes':('mocha','mocha'),'expert':('expert','[b]'),'first-run':('picker','free'),'failure':('cause-and-options','key rejected'),'mcp':('result','finding')}
  moment,expected=checks[n]
- recognized=subprocess.check_output(['tesseract',str(d/'frames'/(moment+'.png')),'stdout','--psm','11'],stderr=subprocess.DEVNULL,text=True).lower()
+ recognized=read_text(d/'frames'/(moment+'.png')).lower()
  if expected not in recognized: raise SystemExit(n+': expected payoff not recognized; inspect the actual take')
  (d/'payoff-check.json').write_text(json.dumps({'moment':moment,'expected':expected,'recognized':True})+'\n')
  j=json.loads((d/'measure.json').read_text())
