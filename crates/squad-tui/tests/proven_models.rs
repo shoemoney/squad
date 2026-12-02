@@ -142,6 +142,45 @@ fn press(app: &mut App, code: KeyCode) {
     );
 }
 #[test]
+fn free_defaults_require_proof_and_reserve_a_distinct_judge() {
+    let mut p = picker(false, 5);
+    p.free_only = true;
+    let proof = p.results.iter().take(4).map(|r| r.model.clone()).collect();
+    p.apply_proven(proof);
+    assert_eq!(p.count(), 3);
+    assert!(
+        p.results
+            .iter()
+            .zip(&p.checked)
+            .all(|(r, checked)| !checked || p.proven.contains(&r.model))
+    );
+    assert!(
+        p.results
+            .iter()
+            .zip(&p.checked)
+            .any(|(r, checked)| !checked && p.proven.contains(&r.model))
+    );
+
+    p.apply_proven(Default::default());
+    assert_eq!(
+        p.count(),
+        0,
+        "ballot readiness alone cannot seed free defaults"
+    );
+    p.toggle_expert();
+    p.selected = 0;
+    p.toggle();
+    assert_eq!(p.count(), 1, "explicit expert selection remains available");
+
+    let proof = p.results.iter().map(|r| r.model.clone()).collect();
+    for r in &mut p.results {
+        r.readiness = Some(check(Readiness::NotReady));
+    }
+    p.apply_proven(proof);
+    assert_eq!(p.count(), 0, "current failure overrides catalog proof");
+}
+
+#[test]
 fn ready_defaults_shaky_warning_expert_fold_and_low_ready_choices() {
     let mut p = picker(false, 3);
     assert_eq!(p.count(), 3);

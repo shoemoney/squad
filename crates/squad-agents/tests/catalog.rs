@@ -433,6 +433,7 @@ fn proof_extension_accepts_old_catalogs_and_requires_all_contracts_and_valid_dat
             .all(|m| m.proven.is_none())
     );
     let proof = squad_agents::catalog::Proof {
+        squad_version: None,
         ballot: true,
         attack: true,
         ruling: true,
@@ -440,6 +441,17 @@ fn proof_extension_accepts_old_catalogs_and_requires_all_contracts_and_valid_dat
         checked: "2026-12-02".into(),
     };
     assert!(proof.complete());
+    let legacy = serde_json::to_value(&proof).unwrap();
+    assert!(legacy.get("squad_version").is_none());
+    let restored: squad_agents::catalog::Proof = serde_json::from_value(legacy).unwrap();
+    assert_eq!(restored.squad_version, None);
+    assert!(restored.complete());
+    let mut versioned = proof.clone();
+    versioned.squad_version = Some("0.8.0".into());
+    let restored: squad_agents::catalog::Proof =
+        serde_json::from_value(serde_json::to_value(&versioned).unwrap()).unwrap();
+    assert_eq!(restored.squad_version.as_deref(), Some("0.8.0"));
+    assert!(restored.complete());
     let mut partial = proof.clone();
     partial.attack = false;
     assert!(!partial.complete());
