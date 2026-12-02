@@ -779,6 +779,35 @@ async fn resume_settled_patch_reopens_same_menu_default_and_reminds_user() {
                 }),
             );
             let work = WorkId::new();
+            if outcome == WorkStatus::Completed {
+                let replaced = WorkId::new();
+                room.commit(
+                    Actor::System,
+                    EnvelopePayload::WorkState(WorkStateEvent {
+                        work_id: replaced,
+                        trigger_event_id: trigger,
+                        target: Target::Member("member1".parse().unwrap()),
+                        context_id: ContextId("main".into()),
+                        attempt: 2,
+                        status: WorkStatus::Failed,
+                        error: None,
+                        debate_id: None,
+                        case_id: None,
+                        contest_id: None,
+                    }),
+                );
+                room.commit(
+                    Actor::System,
+                    EnvelopePayload::SystemNotice(SystemNotice {
+                        code: Text::new("MODEL_FAILOVER").unwrap(),
+                        text: Text::new("Member0 is patching instead.").unwrap(),
+                        work_id: Some(replaced),
+                        debate_id: None,
+                        case_id: None,
+                        contest_id: None,
+                    }),
+                );
+            }
             if partial {
                 room.commit(
                     Actor::Member("member0".parse().unwrap()),

@@ -234,7 +234,7 @@ mode!(
 
 #[test]
 fn list_names_every_scenario() {
-    assert_eq!(offline::SCENARIOS.len(), 42);
+    assert_eq!(offline::SCENARIOS.len(), 44);
     for name in [
         "patch-champion-429",
         "patch-all-429",

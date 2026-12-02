@@ -133,7 +133,7 @@ fn row(
         label: label.into(),
         compact_label: Some(
             match action {
-                _ if label == "Retry" => "Retry",
+                _ if label.starts_with("Retry") => label,
                 Action::FreshChain => "Start a fresh chain from this result",
                 Action::ChainFolder => "Open the file's folder path",
                 Action::Read => "Read the result",
@@ -209,7 +209,7 @@ fn price_for_targets(
     let _ = bytes;
     match crate::followup_prices::preview(app, action, targets, leader) {
         Some(0.) => "free".into(),
-        Some(total) => format!("up to ${:.2}", (total * 100.).ceil() / 100.),
+        Some(_) => "priced when you start".into(),
         None => "quote at start".into(),
     }
 }
@@ -474,7 +474,20 @@ impl App {
                         .or_else(|| prior.saved.as_ref().map(|s| &s.path))
                 {
                     let stem = path.file_stem().unwrap_or_default().to_string_lossy();
-                    let mut next = path.with_file_name(format!("{stem}-{}.md", action.suffix()));
+                    let suffix = if lifecycle.kind == ContestKind::BassAckwardsPrd {
+                        "prd"
+                    } else {
+                        action.suffix()
+                    };
+                    let partial = matches!(
+                        job.source,
+                        crate::save::SaveSource::Partial { .. }
+                            | crate::save::SaveSource::PartialText(_)
+                    );
+                    let mut next = path.with_file_name(format!(
+                        "{stem}-{}{suffix}.md",
+                        if partial { "partial-" } else { "" }
+                    ));
                     if next.exists() {
                         next = crate::actions::next_export_path(&next);
                     }
@@ -503,6 +516,14 @@ impl App {
                 && w.trigger_event_id == trigger
             {
                 work.insert(w.work_id, w.status.clone());
+            }
+        }
+        for event in &self.session.snapshot.events {
+            if let EnvelopePayload::SystemNotice(notice) = &event.content
+                && notice.code.as_str() == "MODEL_FAILOVER"
+                && let Some(replaced) = notice.work_id
+            {
+                work.remove(&replaced);
             }
         }
         if work.is_empty()
@@ -542,6 +563,24 @@ impl App {
         result.action = Some(action);
         if action == Action::Patch {
             result.plan = Some(text.clone());
+            if let Some(member) =
+                self.session
+                    .snapshot
+                    .events
+                    .iter()
+                    .rev()
+                    .find_map(|event| match &event.content {
+                        EnvelopePayload::WorkState(state) if work.contains_key(&state.work_id) => {
+                            match &state.target {
+                                Target::Member(nick) => Some(nick.to_string()),
+                                _ => None,
+                            }
+                        }
+                        _ => None,
+                    })
+            {
+                result.champion = Some(member);
+            }
         }
         result.status = status;
         result.can_save = !text.is_empty();
@@ -1046,16 +1085,30 @@ impl App {
         } else {
             Action::Rematch
         };
+        let retry_label = if !good && retry == Action::Patch {
+            crate::followup_sources::source(result, retry, &self.session.snapshot.context)
+                .ok()
+                .and_then(|s| s.leader)
+                .map(|n| format!("Retry with {}", display_member(n.as_str())))
+        } else {
+            None
+        };
         options.push(row(
             'r',
-            if !good {
+            if let Some(label) = retry_label.as_deref() {
+                label
+            } else if !good {
                 "Retry"
             } else if result.kind == ContestKind::BlowItUp {
                 "Blow it up again"
             } else {
                 "Rematch"
             },
-            "Same prompt, same models, run it again",
+            if retry_label.is_some() {
+                "Run the saved patch with the next available member"
+            } else {
+                "Same prompt, same models, run it again"
+            },
             price(retry),
             retry,
         ));

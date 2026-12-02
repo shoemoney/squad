@@ -28,7 +28,11 @@ impl Router {
         };
         let mut fitted = source;
         let mut estimate = quote.clone();
-        let minimum = 3;
+        let minimum = if fitted.mode == FollowupMode::NegativeNancy {
+            1
+        } else {
+            3
+        };
         while estimate.reserved_usd > estimate.remaining_usd && fitted.participants.len() > minimum
         {
             let mut best: Option<(SavedFollowup, DebateEstimate)> = None;
