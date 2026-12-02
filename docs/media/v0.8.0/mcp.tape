@@ -2,7 +2,7 @@
 # Fixture: /data/cache/targets/recordings/release/examples/mock_openrouter
 # Prepared recipe: supplied release binary via REC_BINARY, loopback fixture example via CARGO_TARGET_DIR.
 # Render with record-all.sh; camera/cut annotations are in camera-plan-r4.json. No real credentials.
-Output "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-4/media/mcp.mp4"
+Output "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-4b/media/mcp.mp4"
 Set Shell "bash"
 Set FontFamily "DejaVu Sans Mono"
 Set FontSize 26
@@ -29,27 +29,29 @@ Sleep 700ms
 Enter
 Wait+Screen@20s /progress:/
 Sleep 200ms
-Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-4/mcp/steps/progress.png"
+Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-4b/mcp/steps/progress.png"
 Sleep 1200ms
 Wait+Screen@20s /progress: (Round started: Round 2|Stage started: Attack 2)/
 Sleep 1200ms
 Sleep 200ms
-Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-4/mcp/marks/wait-start.png"
+Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-4b/mcp/marks/wait-start.png"
 Wait+Screen@40s /RESULT COMPLETE/
 Sleep 200ms
-Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-4/mcp/marks/wait-end.png"
+Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-4b/mcp/marks/wait-end.png"
 Sleep 300ms
 Sleep 200ms
-Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-4/mcp/steps/result.png"
+Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-4b/mcp/steps/result.png"
 Sleep 4s
 Type@1ms "python3 mcp-contest.py --read-report"
 Sleep 1s
 Enter
 Sleep 500ms
 Sleep 200ms
-Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-4/mcp/steps/report.png"
+Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-4b/mcp/steps/report.png"
 Sleep 5s
 Hide
-Type `cp mcp-progress.jsonl job-queue-review.md "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-4/mcp/"`
+Type `cp mcp-progress.jsonl job-queue-review.md "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-4b/mcp/"`
 Enter
 Sleep 500ms
+
+# round-4b edit: run edit-round.sh 4 4b after capture; spotlight plan camera-plan-r4b.json.
