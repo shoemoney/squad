@@ -1,0 +1,14 @@
+{
+  "complete": false,
+  "reviewed": {
+    "hero/contact.png": "b89b3fdbc7a77e7607c1a2b05f08c6140f46e531d966157877fdf188c7466836",
+    "hero/strip-champion-next-step.png": "fc9ef2721fe5be2f97aecb6cc777508f5ad0676ad538dd358746ad0358552d71",
+    "hero/strip-elimination.png": "d5e1961736c2a440bbc35bda13be3da3bb40c68ad5b6b0662f07a13b22417418",
+    "hero/gif-champion-next-step-420.png": "5d5e1d80bc82eb38511bae98ae60edb766a4acdd05b929e11165f1765d6cca21",
+    "hero/champion-next-step-420.png": "f36f509cd064ab15ce2ecc99f1984f97dffb33b8e2c0e3a32a88d03491c6dad5",
+    "hero/camera-entry-b-420.png": "23dc512ffd77c6cc1a170982465f1184278398fd391db003813e1fba5a83db86",
+    "hero/camera-entry-a-420.png": "a18a37f5a816f40a626dede63bd98966916720a3571b682f96f2a1e6aa80ca82",
+    "hero/elimination-420.png": "dff032770778a3f4f489f4ab4cf6713745408695e2a3489ad090e6e263d21662"
+  },
+  "method": "Opened each contact sheet, every-frame strip and 420 px render using image viewer; hashes identify inspected pixels."
+}

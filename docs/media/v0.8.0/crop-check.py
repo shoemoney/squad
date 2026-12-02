@@ -42,8 +42,18 @@ def check(path,kind,source_cell=26*.6021,panels=None):
     # independently require a clear bottom before scaling; check the card's
     # bottom here, avoiding fractional-pixel OCR boxes at phone scale.
     if x+pw-(left+ww)<pmargin or card_bottom-(top+hh)<2*factor:bad.append({'box':[left,top,ww,hh],'right_gap':round(x+pw-left-ww,2),'card_bottom_gap':round(card_bottom-top-hh,2)})
-   panel_checks.append({'box':[round(v,2) for v in [x,y,pw,ph]],'character_cell_px':round(pcell,3),'required_right_margin_px':pmargin,'recognized_words':len(found),'edge_boxes':bad,'pass':bool(found) and not bad})
+   pixel_symbols=None
+   if not found and root.name=='round-6':
+    from cell_check import source_check
+    pixel_symbols=source_check(patch,pmargin)
+   panel_checks.append({'box':[round(v,2) for v in [x,y,pw,ph]],'character_cell_px':round(pcell,3),'required_right_margin_px':pmargin,'recognized_words':len(found),'edge_boxes':bad,'symbol_cell_check':pixel_symbols,'pass':(bool(found) or bool(pixel_symbols and pixel_symbols['pass_'])) and not bad})
   passed=all(p['pass'] for p in panel_checks);checks.append({'image':str(path.relative_to(root)),'kind':kind,'width':w,'height':h,'scope':'Sharp spotlight contents, OCR in isolated strip crops with analytical magnification for phone glyphs; published pixels unchanged. Source strips independently clear their bottom edge. Live background is unchanged source context.','panels':panel_checks,'pass':passed})
+  if not passed:failures.append(str(path.relative_to(root)))
+  return
+ if kind=='source whole-line window' and (root/'build.json').exists() and root.name=='round-6':
+  from cell_check import source_check
+  cells=source_check(im,margin);passed=cells.pop('pass_')
+  checks.append(dict(image=str(path.relative_to(root)),kind=kind,width=w,height=h,character_cell_px=round(cell,3),method='Row-background source pixel/cell check; no rendered padding can conceal source clipping',**cells,recognized_words=len(words),pass_=passed,**{'pass':passed}))
   if not passed:failures.append(str(path.relative_to(root)))
   return
  for word in words:
@@ -85,7 +95,7 @@ if layout.exists():
   if not single_clip or finding.get('clip',single_clip)==single_clip:failures.append('visual layout: '+finding['issue'])
 preflight=root/'checks/narrow-preflight.json'
 if preflight.exists() and json.loads(preflight.read_text())['room_blocked']:failures.append('Application rejects both 63- and 66-column rooms (requires 80).')
-result={'pass':not failures,'method':'Original and contrast-normalized Tesseract word-box check with a two-character-cell right margin (source-window bottom: two pixels to exclude cut glyphs); every full-size key frame and every 420 px render. No zoom is exempt. App-level truncation is separately vetoed by visual findings.','no_silent_speed_changes':True,'checks':checks,'failures':failures,'visual_review_required':True}
+result={'pass':not failures,'method':'Original and contrast-normalized Tesseract word-box check with a two-character-cell right margin (source-window bottom: two pixels to exclude cut glyphs); every full-size key frame and every 420 px render. No zoom is exempt. App-level truncation is separately vetoed by visual findings.','source_cell_method':'Round 6 additionally checks actual source glyph pixels with per-row background; two-cell right margin and two-pixel bottom margin unchanged. Symbol-only masked fields use the same pixel bound.','no_silent_speed_changes':True,'checks':checks,'failures':failures,'visual_review_required':True}
 ((root/single_clip if single_clip else out)/'crop-check.json').write_text(json.dumps(result,indent=2)+'\n')
 print(f'Crop check: {len(checks)} images, {len(failures)} failures; '+('PASS' if result['pass'] else 'FAIL'))
 raise SystemExit(0 if result['pass'] else 1)

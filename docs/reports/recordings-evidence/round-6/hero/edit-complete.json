@@ -1,0 +1,106 @@
+{
+  "capture": {
+    "binary": "7be64de8fe1b126cb19af6eba3430346e3d891f5018746af7186054713a61ab2",
+    "fixture_sha256": "dc61ef91b6917174a2eb5dec93eb8cc9298062802dd0a56deb4caa5534873032",
+    "tape": "1bf013d61504fedf76de493da105e69a32e3a4e5fedf4982c97222c8f54029c9",
+    "mp4": "2fbca8723389c0e795900d6c6e53f29682c17fcccda6d84635d2e1e708c8de22"
+  },
+  "plan": {
+    "payoff": "champion-next-step",
+    "shots": [
+      {
+        "moment": "entry-a",
+        "source": "entry-a",
+        "panels": [
+          {
+            "anchor": "entry-a",
+            "box": [
+              314,
+              555,
+              720,
+              65
+            ]
+          }
+        ]
+      },
+      {
+        "moment": "entry-b",
+        "source": "entry-b",
+        "panels": [
+          {
+            "anchor": "entry-b",
+            "box": [
+              314,
+              220,
+              720,
+              66
+            ]
+          }
+        ]
+      },
+      {
+        "moment": "elimination",
+        "source": "elimination",
+        "panels": [
+          {
+            "anchor": "elimination",
+            "box": [
+              465,
+              466,
+              800,
+              92
+            ]
+          }
+        ]
+      },
+      {
+        "moment": "champion-next-step",
+        "source": "champion",
+        "panels": [
+          {
+            "anchor": "champion",
+            "box": [
+              30,
+              65,
+              960,
+              37
+            ]
+          },
+          {
+            "anchor": "champion",
+            "box": [
+              30,
+              161,
+              740,
+              34
+            ]
+          },
+          {
+            "anchor": "champion",
+            "box": [
+              30,
+              281,
+              740,
+              34
+            ]
+          },
+          {
+            "anchor": "champion",
+            "box": [
+              30,
+              557,
+              1080,
+              32
+            ]
+          }
+        ],
+        "bonus": 0.8
+      }
+    ]
+  },
+  "scripts": {
+    "spotlight-camera-r6.py": "df438178cf591e02bc11055c9001a72c1b0e2ae678ce313a88b0328d6acc4652",
+    "evidence.py": "222d756919831e3ef905d148e6b35b3039d53966563893495d3d2432db9a4324",
+    "scan.py": "e686daf7532433564707e07f4edfe78eabe81f41c3fb4b107fae242ece74985d"
+  }
+}

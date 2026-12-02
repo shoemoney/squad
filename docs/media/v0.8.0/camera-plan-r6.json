@@ -1,0 +1,600 @@
+{
+  "hero": {
+    "payoff": "champion-next-step",
+    "shots": [
+      {
+        "moment": "entry-a",
+        "source": "entry-a",
+        "panels": [
+          {
+            "anchor": "entry-a",
+            "box": [
+              314,
+              555,
+              720,
+              65
+            ]
+          }
+        ]
+      },
+      {
+        "moment": "entry-b",
+        "source": "entry-b",
+        "panels": [
+          {
+            "anchor": "entry-b",
+            "box": [
+              314,
+              220,
+              720,
+              66
+            ]
+          }
+        ]
+      },
+      {
+        "moment": "elimination",
+        "source": "elimination",
+        "panels": [
+          {
+            "anchor": "elimination",
+            "box": [
+              465,
+              466,
+              800,
+              92
+            ]
+          }
+        ]
+      },
+      {
+        "moment": "champion-next-step",
+        "source": "champion",
+        "panels": [
+          {
+            "anchor": "champion",
+            "box": [
+              30,
+              65,
+              960,
+              37
+            ]
+          },
+          {
+            "anchor": "champion",
+            "box": [
+              30,
+              161,
+              740,
+              34
+            ]
+          },
+          {
+            "anchor": "champion",
+            "box": [
+              30,
+              281,
+              740,
+              34
+            ]
+          },
+          {
+            "anchor": "champion",
+            "box": [
+              30,
+              557,
+              1080,
+              32
+            ]
+          }
+        ],
+        "bonus": 0.8
+      }
+    ]
+  },
+  "guided-start": {
+    "payoff": "first-result",
+    "shots": [
+      {
+        "moment": "setup-choices",
+        "source": "start",
+        "panels": [
+          {
+            "anchor": "start",
+            "box": [
+              200,
+              274,
+              700,
+              37
+            ]
+          },
+          {
+            "anchor": "tournament",
+            "box": [
+              200,
+              275,
+              1060,
+              37
+            ]
+          }
+        ],
+        "badge": "Setup"
+      },
+      {
+        "moment": "question-participants",
+        "source": "participants",
+        "panels": [
+          {
+            "anchor": "question",
+            "box": [
+              30,
+              991,
+              1050,
+              42
+            ],
+            "source_offset": 0.5
+          },
+          {
+            "anchor": "participants",
+            "box": [
+              240,
+              275,
+              950,
+              39
+            ]
+          }
+        ],
+        "badge": "Participants"
+      },
+      {
+        "moment": "first-result",
+        "source": "first-result",
+        "panels": [
+          {
+            "anchor": "first-result",
+            "box": [
+              60,
+              557,
+              740,
+              39
+            ]
+          },
+          {
+            "anchor": "first-result",
+            "box": [
+              60,
+              759,
+              740,
+              39
+            ]
+          },
+          {
+            "anchor": "first-result",
+            "box": [
+              60,
+              801,
+              740,
+              117
+            ]
+          }
+        ],
+        "badge": "Winner",
+        "bonus": 0.9
+      }
+    ]
+  },
+  "chain": {
+    "payoff": "prd-title",
+    "shots": [
+      {
+        "moment": "findings",
+        "source": "findings",
+        "panels": [
+          {
+            "anchor": "findings",
+            "box": [
+              60,
+              478,
+              880,
+              36
+            ]
+          }
+        ],
+        "badge": "Attack"
+      },
+      {
+        "moment": "the-fix",
+        "source": "patched-plan",
+        "panels": [
+          {
+            "anchor": "patched-plan",
+            "box": [
+              60,
+              236,
+              880,
+              76
+            ]
+          }
+        ],
+        "badge": "Patch"
+      },
+      {
+        "moment": "risk-closed",
+        "source": "patched-plan",
+        "panels": [
+          {
+            "anchor": "patched-plan",
+            "box": [
+              60,
+              518,
+              880,
+              39
+            ]
+          }
+        ],
+        "offset": 4.5,
+        "badge": "Risk closed"
+      },
+      {
+        "moment": "prd-title",
+        "source": "prd-title",
+        "panels": [
+          {
+            "anchor": "prd-title",
+            "box": [
+              60,
+              114,
+              740,
+              116
+            ]
+          }
+        ],
+        "badge": "Saved PRD"
+      },
+      {
+        "moment": "prd-content",
+        "source": "prd-content",
+        "panels": [
+          {
+            "anchor": "prd-content",
+            "box": [
+              60,
+              193,
+              740,
+              117
+            ]
+          }
+        ],
+        "badge": "Definition of done",
+        "bonus": 0.4
+      }
+    ]
+  },
+  "themes": {
+    "payoff": "light",
+    "shots": [
+      {
+        "moment": "mocha",
+        "source": "mocha",
+        "panels": [
+          {
+            "anchor": "mocha",
+            "box": [
+              880,
+              222,
+              370,
+              34
+            ]
+          }
+        ],
+        "kind": "inset"
+      },
+      {
+        "moment": "everforest",
+        "source": "everforest",
+        "panels": [
+          {
+            "anchor": "everforest",
+            "box": [
+              880,
+              313,
+              370,
+              34
+            ]
+          }
+        ],
+        "kind": "inset"
+      },
+      {
+        "moment": "light",
+        "source": "light",
+        "panels": [
+          {
+            "anchor": "light",
+            "box": [
+              880,
+              588,
+              370,
+              31
+            ]
+          }
+        ],
+        "kind": "inset"
+      },
+      {
+        "moment": "kept-theme",
+        "source": "kept-theme",
+        "panels": [],
+        "kind": "room",
+        "seconds": 2.5
+      }
+    ]
+  },
+  "expert": {
+    "payoff": "expert",
+    "shots": [
+      {
+        "moment": "guided",
+        "source": "guided",
+        "panels": [],
+        "kind": "room",
+        "seconds": 0.5
+      },
+      {
+        "moment": "expert",
+        "source": "expert",
+        "panels": [
+          {
+            "anchor": "expert",
+            "box": [
+              30,
+              235,
+              780,
+              32
+            ]
+          }
+        ],
+        "badge": "Ctrl+G"
+      },
+      {
+        "moment": "attack-result",
+        "source": "attack-result",
+        "panels": [
+          {
+            "anchor": "attack-result",
+            "box": [
+              60,
+              390,
+              880,
+              32
+            ]
+          }
+        ],
+        "badge": "b"
+      },
+      {
+        "moment": "guided-menu",
+        "source": "guided-menu",
+        "panels": [
+          {
+            "anchor": "guided-menu",
+            "box": [
+              30,
+              173,
+              740,
+              32
+            ]
+          },
+          {
+            "anchor": "guided-menu",
+            "box": [
+              30,
+              329,
+              740,
+              31
+            ]
+          }
+        ],
+        "badge": "Ctrl+G"
+      }
+    ]
+  },
+  "first-run": {
+    "payoff": "first-answer",
+    "shots": [
+      {
+        "moment": "free-scan",
+        "source": "free-scan",
+        "panels": [
+          {
+            "anchor": "free-scan",
+            "box": [
+              60,
+              162,
+              900,
+              32
+            ]
+          }
+        ]
+      },
+      {
+        "moment": "picker",
+        "source": "picker",
+        "panels": [
+          {
+            "anchor": "picker",
+            "box": [
+              60,
+              132,
+              650,
+              32
+            ]
+          }
+        ]
+      },
+      {
+        "moment": "first-answer",
+        "source": "first-answer",
+        "panels": [
+          {
+            "anchor": "first-answer",
+            "box": [
+              314,
+              252,
+              700,
+              63
+            ]
+          },
+          {
+            "anchor": "first-answer",
+            "box": [
+              314,
+              405,
+              700,
+              32
+            ]
+          },
+          {
+            "anchor": "first-answer",
+            "box": [
+              310,
+              462,
+              700,
+              37
+            ]
+          }
+        ],
+        "bonus": 0.7
+      }
+    ]
+  },
+  "failure": {
+    "payoff": "cause-and-options",
+    "payoff_description": "Clear rejection cause and labelled repair control",
+    "shots": [
+      {
+        "moment": "cause-and-options",
+        "source": "cause-and-options",
+        "panels": [
+          {
+            "anchor": "cause-and-options",
+            "box": [
+              60,
+              365,
+              800,
+              54
+            ]
+          }
+        ]
+      },
+      {
+        "moment": "paste",
+        "source": "paste",
+        "panels": [
+          {
+            "anchor": "paste",
+            "box": [
+              100,
+              287,
+              350,
+              20
+            ]
+          },
+          {
+            "anchor": "paste",
+            "box": [
+              60,
+              371,
+              1190,
+              36
+            ]
+          }
+        ],
+        "badge": "Paste"
+      },
+      {
+        "moment": "repair",
+        "source": "repair",
+        "panels": [
+          {
+            "anchor": "repair",
+            "box": [
+              60,
+              132,
+              650,
+              32
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "mcp": {
+    "payoff": "result",
+    "shots": [
+      {
+        "moment": "progress",
+        "source": "progress",
+        "panels": [
+          {
+            "anchor": "progress",
+            "box": [
+              30,
+              65,
+              740,
+              38
+            ]
+          },
+          {
+            "anchor": "progress",
+            "box": [
+              30,
+              403,
+              740,
+              35
+            ]
+          }
+        ]
+      },
+      {
+        "moment": "result",
+        "source": "result",
+        "panels": [
+          {
+            "anchor": "result",
+            "box": [
+              30,
+              192,
+              740,
+              94
+            ]
+          }
+        ]
+      },
+      {
+        "moment": "report",
+        "source": "report",
+        "panels": [
+          {
+            "anchor": "report",
+            "box": [
+              30,
+              101,
+              740,
+              94
+            ]
+          },
+          {
+            "anchor": "report",
+            "box": [
+              30,
+              222,
+              740,
+              32
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
