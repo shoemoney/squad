@@ -122,9 +122,7 @@ impl WorkExecutor for DecideExecutor {
                     return failed_with(context, &grant, ErrorCode::PROVIDER_ERROR, Some(&e)).await;
                 }
             };
-            let word_limit = frozen["wordLimit"]
-                .as_u64()
-                .ok_or(ReaderError::NotRunnable)? as usize;
+            let word_limit = super::stored_usize(&frozen["wordLimit"])?;
             let mut reason = String::from(
                 "Response schema, references, citations or dispositions failed validation",
             );

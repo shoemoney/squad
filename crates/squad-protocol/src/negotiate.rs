@@ -48,7 +48,10 @@ impl NegotiateState {
             self.state.is_terminal() == self.terminal_reason.is_some(),
             "terminal reason mismatch",
         )?;
-        ensure(self.round <= 6, "invalid negotiate round")
+        ensure(
+            self.round <= 6 && (self.state != NegotiateStatus::Rehearsing || self.round > 0),
+            "invalid negotiate round",
+        )
     }
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]

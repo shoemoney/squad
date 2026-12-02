@@ -352,7 +352,7 @@ impl DecideScores {
     pub fn validate_against(&self, options: &[String], criteria: &[String]) -> ValidationResult {
         self.validate()?;
         ensure(
-            self.cells.len() == options.len() * criteria.len()
+            Some(self.cells.len()) == options.len().checked_mul(criteria.len())
                 && self
                     .cells
                     .iter()

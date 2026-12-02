@@ -29,7 +29,12 @@ pub mod sessions;
 pub mod onboarding;
 
 // Screen code is maintained by the wizard worker.
-#[allow(clippy::unwrap_used, clippy::panic)]
+#[allow(
+    clippy::unwrap_used,
+    clippy::panic,
+    clippy::todo,
+    clippy::unimplemented
+)]
 pub mod wizard;
 
 pub mod material;

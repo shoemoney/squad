@@ -403,7 +403,7 @@ impl GrillWorkInput {
                 let plan = GrillPlan {
                     contest_id: s.contest_id,
                     round: s.round,
-                    version: s.plan_version + 1,
+                    version: s.plan_version.checked_add(1).ok_or_else(invalid)?,
                     leader: s.leader.clone(),
                     text: raw.into(),
                 };

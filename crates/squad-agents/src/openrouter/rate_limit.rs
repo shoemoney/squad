@@ -76,7 +76,7 @@ async fn wait_inner(
     deadline: Instant,
     show_notice: bool,
 ) -> Result<(), super::TransportError> {
-    let mut waiter = None;
+    let mut waiter: Option<Waiter> = None;
     loop {
         if cancel.is_cancelled() {
             return Err(super::TransportError::Cancelled);
@@ -106,12 +106,15 @@ async fn wait_inner(
                 });
             }
             if show_notice {
-                let id = waiter
-                    .get_or_insert_with(|| {
-                        state.next += 1;
-                        Waiter(state.next)
-                    })
-                    .0;
+                let id = if let Some(waiter) = waiter.as_ref() {
+                    waiter.0
+                } else {
+                    state.next = state
+                        .next
+                        .checked_add(1)
+                        .ok_or(super::TransportError::Deadline)?;
+                    waiter.insert(Waiter(state.next)).0
+                };
                 state.waiters.insert(id, (key.clone(), attempt.clamp(1, 3)));
             }
             until

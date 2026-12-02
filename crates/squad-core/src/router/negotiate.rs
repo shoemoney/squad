@@ -899,8 +899,17 @@ fn allocate(
         NegotiateStatus::Mapping => 1,
         NegotiateStatus::Briefing => 2,
         NegotiateStatus::Packaging => 3,
-        NegotiateStatus::Rehearsing => 4 + 2 * (s.round - 1) + u32::from(counter),
-        _ => 4 + 2 * setup.rounds,
+        NegotiateStatus::Rehearsing => s
+            .round
+            .checked_sub(1)
+            .and_then(|r| r.checked_mul(2))
+            .and_then(|r| r.checked_add(4 + u32::from(counter)))
+            .ok_or_else(invalid)?,
+        _ => setup
+            .rounds
+            .checked_mul(2)
+            .and_then(|r| r.checked_add(4))
+            .ok_or_else(invalid)?,
     };
     let step = ContestStep {
         contest_id: s.contest_id,

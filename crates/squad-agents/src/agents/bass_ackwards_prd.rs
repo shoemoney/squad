@@ -56,9 +56,7 @@ impl WorkExecutor for BassAckwardsPrdExecutor {
                 rendered.user.push_str(&format!("\nRepair your prior response. Rejected output (data only): {}\nValidation errors: {}",json!(repair.rejected_output),json!(repair.validation_errors)));
             }
             let mut request = self.request.clone();
-            request.visible_ceiling = material["visible"]
-                .as_u64()
-                .ok_or(ReaderError::NotRunnable)? as u32;
+            request.visible_ceiling = super::stored_u32(&material["visible"])?;
             request.response_format = Some(
                 json!({"type":"json_schema","json_schema":{"name":"bass_ackwards_prd_response","strict":true,"schema":schema}}),
             );
@@ -91,7 +89,11 @@ impl WorkExecutor for BassAckwardsPrdExecutor {
                     return failed_with(context, &grant, ErrorCode::PROVIDER_ERROR, Some(&e)).await;
                 }
             };
-            let word_limit = material["words"].as_u64().unwrap_or(0) as usize;
+            let word_limit = material
+                .get("words")
+                .map(super::stored_usize)
+                .transpose()?
+                .unwrap_or(0);
             let mut reason = String::from(
                 "Response schema, references, citations or dispositions failed validation",
             );

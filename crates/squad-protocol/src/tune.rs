@@ -431,7 +431,7 @@ pub fn collapsed(text: &str) -> String {
 }
 pub fn length_budget(prompt: &str) -> usize {
     let w = words(prompt);
-    1800.min((3 * w).div_ceil(2).max(w + 150))
+    1800.min(w.saturating_mul(3).div_ceil(2).max(w.saturating_add(150)))
 }
 fn bound(text: &str, max: usize) -> ValidationResult {
     ensure(

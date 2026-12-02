@@ -103,7 +103,7 @@ where
         event.record(&mut fields);
         let metadata = event.metadata();
         let mut row = json!({
-            "timestamp_ms": SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis(),
+            "timestamp_ms": u64::try_from(SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis()).unwrap_or(u64::MAX),
             "level": metadata.level().as_str(), "target": metadata.target(),
             "name": metadata.name(), "fields": fields.0, "spans": spans,
         });

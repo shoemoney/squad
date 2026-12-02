@@ -858,7 +858,10 @@ fn validate_envelope(
                     && human_only
                     && s.entrants.len() >= 3
                     && unique(&s.entrants)
-                    && s.total_rounds == s.entrants.len() as u32 - 1
+                    && Some(s.total_rounds)
+                        == u32::try_from(s.entrants.len())
+                            .ok()
+                            .and_then(|n| n.checked_sub(1))
                     && !s.prompt.trim().is_empty(),
                 "invalid tournament setup",
             )?;
@@ -870,7 +873,10 @@ fn validate_envelope(
                     && p.base.kind == ContestKind::Tournament
                     && p.base.participants.len() >= 3
                     && unique(&p.base.participants)
-                    && p.total_rounds == p.base.participants.len() as u32 - 1
+                    && Some(p.total_rounds)
+                        == u32::try_from(p.base.participants.len())
+                            .ok()
+                            .and_then(|n| n.checked_sub(1))
                     && p.replays
                         == if p.base.settings["jury"] == "peers" {
                             0

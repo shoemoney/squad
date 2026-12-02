@@ -408,8 +408,16 @@ impl CensusReport {
             .iter()
             .filter(|g| g.disposition == CensusDisposition::Confirmed && !g.finders.is_empty())
             .collect::<Vec<_>>();
-        let f1 = inputs.iter().filter(|g| g.finders.len() == 1).count() as u32;
-        let f2 = inputs.iter().filter(|g| g.finders.len() == 2).count() as u32;
+        let f1 = u32::try_from(inputs.iter().filter(|g| g.finders.len() == 1).count()).map_err(
+            |_| validation::ValidationError {
+                message: "Census singleton count exceeds u32".into(),
+            },
+        )?;
+        let f2 = u32::try_from(inputs.iter().filter(|g| g.finders.len() == 2).count()).map_err(
+            |_| validation::ValidationError {
+                message: "Census doubleton count exceeds u32".into(),
+            },
+        )?;
         let (value, branch) = census_chao1(f1, f2);
         ensure(
             self.f1 == f1
@@ -418,10 +426,10 @@ impl CensusReport {
                 && self.formula_branch.as_str() == branch
                 && self.input_gap_ids
                     == inputs.iter().map(|g| g.gap.id.clone()).collect::<Vec<_>>()
-                && self
-                    .gaps
-                    .iter()
-                    .all(|g| unique(&g.finders) && g.finder_count == g.finders.len() as u32),
+                && self.gaps.iter().all(|g| {
+                    unique(&g.finders)
+                        && Some(g.finder_count) == u32::try_from(g.finders.len()).ok()
+                }),
             "invalid authoritative census tally",
         )?;
         let expected = census_range(f1, f2, self.found());
@@ -433,11 +441,14 @@ impl CensusReport {
     }
     /// Confirmed gaps found this pass: confirmed ledger gaps plus rating-stage additions.
     pub fn found(&self) -> u32 {
-        self.gaps
-            .iter()
-            .filter(|g| g.disposition == CensusDisposition::Confirmed)
-            .count() as u32
-            + self.additions.len() as u32
+        u32::try_from(
+            self.gaps
+                .iter()
+                .filter(|g| g.disposition == CensusDisposition::Confirmed)
+                .count(),
+        )
+        .unwrap_or(u32::MAX)
+        .saturating_add(u32::try_from(self.additions.len()).unwrap_or(u32::MAX))
     }
     /// `Found {n}; estimated {lo} to {hi} still unfound.`, or `Nothing found yet.`
     pub fn headline(&self) -> String {

@@ -13,6 +13,21 @@ use futures::StreamExt;
 use squad_protocol::*;
 use tokio_util::sync::CancellationToken;
 
+// Frozen JSON is saved data. These conversions reject wrong types and narrowing
+// overflow instead of letting casts silently change executor limits or rounds.
+fn stored_u32(value: &serde_json::Value) -> Result<u32, ReaderError> {
+    value
+        .as_u64()
+        .and_then(|v| u32::try_from(v).ok())
+        .ok_or(ReaderError::NotRunnable)
+}
+fn stored_usize(value: &serde_json::Value) -> Result<usize, ReaderError> {
+    value
+        .as_u64()
+        .and_then(|v| usize::try_from(v).ok())
+        .ok_or(ReaderError::NotRunnable)
+}
+
 pub struct StreamOutput {
     pub content: String,
     pub finish_reason: FinishReason,
@@ -747,5 +762,38 @@ mod complete_answer_tests {
         );
         output.finish_reason = FinishReason::Stop;
         assert_eq!(complete_json(&output).unwrap()["plan"], "partial");
+    }
+}
+
+#[cfg(test)]
+mod saved_count_tests {
+    #[test]
+    fn frozen_counts_reject_wrong_types_negative_and_oversized_values() {
+        for value in [
+            serde_json::Value::Null,
+            serde_json::json!(-1),
+            serde_json::json!(1.5),
+            serde_json::json!("1"),
+            serde_json::json!([]),
+            serde_json::json!({}),
+        ] {
+            assert_eq!(
+                super::stored_u32(&value),
+                Err(squad_protocol::ReaderError::NotRunnable)
+            );
+            assert_eq!(
+                super::stored_usize(&value),
+                Err(squad_protocol::ReaderError::NotRunnable)
+            );
+        }
+        for value in [0, 1, u64::from(u32::MAX)] {
+            assert_eq!(
+                super::stored_u32(&serde_json::json!(value)).unwrap(),
+                u32::try_from(value).unwrap()
+            );
+        }
+        for value in [u64::from(u32::MAX) + 1, u64::MAX] {
+            assert!(super::stored_u32(&serde_json::json!(value)).is_err());
+        }
     }
 }

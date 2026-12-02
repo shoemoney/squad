@@ -115,9 +115,7 @@ impl WorkExecutor for ReadbackExecutor {
                     return failed_with(context, &grant, ErrorCode::PROVIDER_ERROR, Some(&e)).await;
                 }
             };
-            let word_limit = bundle["wordLimit"]
-                .as_u64()
-                .ok_or(ReaderError::NotRunnable)? as usize;
+            let word_limit = super::stored_usize(&bundle["wordLimit"])?;
             let mut reason = String::from(
                 "Response schema, references, citations or dispositions failed validation",
             );
@@ -158,9 +156,7 @@ impl WorkExecutor for ReadbackExecutor {
                         epoch: grant.epoch,
                         output: EnvelopePayload::ContestArtifact(ContestArtifact {
                             kind: Some(ContestKind::Readback),
-                            round: Some(
-                                bundle["round"].as_u64().ok_or(ReaderError::NotRunnable)? as u32
-                            ),
+                            round: Some(super::stored_u32(&bundle["round"])?),
                             actor: Some(match &grant.work.target {
                                 Target::Judge => Actor::Judge,
                                 Target::Member(n) => Actor::Member(n.clone()),
