@@ -18,7 +18,7 @@ Enter
 Sleep 1s
 Type "squad"
 Enter
-Sleep 2s
+Wait+Screen@30s /Build a plan/
 Type "@all $tournament Design a job queue that survives a crash"
 Escape
 Enter

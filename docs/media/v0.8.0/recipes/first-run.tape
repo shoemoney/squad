@@ -38,6 +38,7 @@ Sleep 200ms
 Screenshot {{EVIDENCE}}/first-run/steps/picker.png
 Sleep 4s
 Enter
-Sleep 1s
+Wait+Screen@30s /Build a plan/
+Sleep 200ms
 Screenshot {{EVIDENCE}}/first-run/steps/room-open.png
-Sleep 1s
+Sleep 2s

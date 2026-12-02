@@ -1,0 +1,13 @@
+{
+  "integration_commit": "6b9cbadf76edf842ff1fede40623247a1aea795e",
+  "recording_branch_merge": "730061e99e8abe348696a587c60100770337b368",
+  "application_source_matches_integration": true,
+  "fixture_only_changes": [
+    "crates/squad-agents/tests/support/offline/mod.rs",
+    "crates/squad-agents/tests/support/offline/recording_showcase.rs"
+  ],
+  "release_command": "CARGO_TARGET_DIR=/data/cache/targets/recordings CARGO_BUILD_JOBS=8 cargo build --release -p squad-cli --bin squad --example mock_openrouter",
+  "binary_sha256": "cf29e82d525b7cc3469e78400ddbc2c1dbf6a2685779e1559b85cdfa1f46cb1a",
+  "fresh_captures": true,
+  "application_builds_this_round": 1
+}

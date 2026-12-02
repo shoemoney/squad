@@ -18,7 +18,7 @@ Enter
 Sleep 1s
 Type "squad"
 Enter
-Sleep 2s
+Wait+Screen@30s /Build a plan/
 Show
 Sleep 1s
 Enter

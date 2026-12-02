@@ -18,7 +18,7 @@ Enter
 Sleep 1s
 Type `python3 "$REC_REPO/docs/media/v0.8.0/reader-driver.py" squad`
 Enter
-Sleep 2s
+Wait+Screen@30s /Build a plan/
 Type "@all $tournament Design a job queue that survives a crash"
 Escape
 Enter
