@@ -8,6 +8,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import shlex
 import subprocess as sp
@@ -87,7 +88,9 @@ class Journey:
             elif '/continue keeps this plan' in t:
                 self.text('/continue');self.key('Enter');last_enter=time.monotonic()
             elif 'Choose 1 @names' in t and time.monotonic()-last_enter>1:
-                self.text('@member0');self.key('Enter');last_enter=time.monotonic()
+                pick=re.search(r'▸ (@[A-Za-z0-9_]+) · answered · eligible',t)
+                if not pick:raise RuntimeError('No eligible Grill leader is visible')
+                self.text(pick[1]);self.key('Enter');last_enter=time.monotonic()
             time.sleep(.15)
         raise TimeoutError(f'Contest did not reach result: {self.state()}')
     def run(self):
@@ -103,17 +106,20 @@ class Journey:
             self.key('Enter');self.capture('default-action');self.key('Escape')
         self.key('F1');self.key('NPage');self.key('Escape')
         # Read result via its labelled action; retain the initial default in telemetry.
-        self.key('v');self.wait(lambda s,t:s.get('surface')=='reader',5)
-        self.capture('reader-title')
-        for _ in range(100):
-            before=self.tm('capture-pane','-p','-t','review');self.key('NPage')
-            if self.tm('capture-pane','-p','-t','review')==before:break
-        self.key('Escape')
+        can_read='Read the result' in self.tm('capture-pane','-p','-t','review')
+        if can_read:
+            self.key('v');self.wait(lambda s,t:s.get('surface')=='reader',5)
+            self.capture('reader-title')
+            for _ in range(100):
+                before=self.tm('capture-pane','-p','-t','review');self.key('NPage')
+                if self.tm('capture-pane','-p','-t','review')==before:break
+            self.key('Escape')
+        else:self.emit('no-readable-result',reason='No partial result offered after interruption or failure')
         self.key('Escape');self.text('/save');self.key('Enter');time.sleep(.4);self.capture('save')
         self.key('Escape');self.text(f'/export {self.a.mode}');self.key('Enter');self.key('Enter');time.sleep(.4);self.capture('export')
         assert (self.out/'squad-export.md').exists(), 'Export did not save a file'
         saved=[p for p in self.out.glob('*.md') if p.name!='squad-export.md']
-        assert saved, 'No saved result'
+        assert saved or not can_read, 'No saved result'
         assert all(p.read_text().startswith('# ') for p in saved), 'Saved result has no title'
         self.key('Escape');self.text('/quit');self.key('Enter');time.sleep(.4);self.capture('quit')
         self.launch(True);self.wait(lambda s,t:s.get('id') in ('room.ready','decision.ready','wizard.start') and 'Opening your room' not in t and ('SQUAD' in t or s.get('surface')=='decision'),10);self.capture('resumed')

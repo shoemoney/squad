@@ -115,3 +115,29 @@ pub fn render(view: &CensusView, area: Rect, buf: &mut Buffer, palette: &Palette
         content_height,
     }
 }
+
+#[cfg(test)]
+mod mode_b_review_tests {
+    use super::*;
+    #[test]
+    fn terminal_census_reason_uses_words_instead_of_wire_code() {
+        let view = CensusView {
+            state: Some(CensusState {
+                contest_id: ContestId::new(),
+                state_version: 1,
+                status: CensusStatus::Failed,
+                pass: 1,
+                plan_version: 1,
+                step_id: None,
+                artifact_event_ids: vec![],
+                unfinished_work_ids: vec![],
+                terminal_reason: Some("insufficient_attacks".parse().unwrap()),
+            }),
+            ..Default::default()
+        };
+        let text = view.text();
+        assert!(text.contains("Too few members supplied usable findings."));
+        assert!(!text.contains("insufficient_attacks"));
+        assert!(!text.contains("/continue keeps this plan"));
+    }
+}
