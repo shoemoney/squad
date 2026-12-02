@@ -1,0 +1,8 @@
+flowchart TD
+    Q["❓ @all $debate question"] --> A["1 Answer<br/>each member answers privately"]
+    A --> P["2 Pick<br/>you send @nick @nick"]
+    P -->|wrong pick| W["✋ Squad says what to fix<br/>the pick stays pending"]
+    W --> P
+    P --> C["3 Confirm<br/>cost preview: y or n"]
+    C -->|yes| D["🥊 Debate runs"]
+    C -->|no| X["🛑 Cancelled"]

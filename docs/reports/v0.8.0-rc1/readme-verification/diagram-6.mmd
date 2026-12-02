@@ -1,0 +1,21 @@
+sequenceDiagram
+    autonumber
+    participant U as 🧑 You
+    participant C as 🧠 Core
+    participant S as 🗄️ Store
+    participant M as 🤖 Members
+    U->>C: $tournament brief @peers
+    C-->>U: cost preview, confirm
+    C->>S: commit work, reserve spend
+    C->>M: fan out the brief
+    M->>C: entries
+    loop each round
+        C->>M: blind ballots
+        M->>C: scores, critiques
+        Note over C: no quorum? judge decides
+        C->>C: drop the lowest
+        C->>M: critiques, revise
+    end
+    C->>S: commit champion, save result
+    C-->>U: notify, then Now what?
+    Note over U,C: 💣 🚢 💁 📋 follow-ups

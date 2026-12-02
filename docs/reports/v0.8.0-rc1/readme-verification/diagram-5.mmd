@@ -1,0 +1,15 @@
+flowchart TB
+    p1["1 🧑 Prompt<br/>cost preview, confirm"] --> p2["2 🔒 Commit<br/>work saved, spend reserved"]
+    p2 --> p3["3 🤖 Fan out<br/>every entrant answers"]
+    p3 --> p4["4 🙈 Blind ballots<br/>scores and critiques"]
+    p4 --> p5["5 ✂️ Eliminate<br/>the lowest goes out"]
+    p5 --> p6["6 ✍️ Revise<br/>from the critiques"]
+    p6 -->|"next round"| p4
+    p6 --> p7["7 🏆 Champion<br/>result saved"]
+    p7 --> p8["8 🎯 Now what?<br/>💣 🚢 💁 📋"]
+    classDef a fill:#4c5bd4,stroke:#2f3a9a,color:#fff
+    classDef b fill:#7a4fd0,stroke:#4d2f96,color:#fff
+    classDef c fill:#2f8f6b,stroke:#1d6148,color:#fff
+    class p1,p8 a
+    class p2,p3,p4,p5,p6 b
+    class p7 c

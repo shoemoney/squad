@@ -1,0 +1,1325 @@
+{
+  "readme_sha256": "f838320f9ceab13891a295383ee1f8e27925a2e58332f3d339cd2fd12fe953d9",
+  "rendered_head": "8b42e1ebad91fe7fd393dfd197100d4b28f546da",
+  "render_source": "GitHub readme HTML API on integration/v0.8.0-rc1; only subsequent changes are en-dash-to-hyphen substitutions in non-heading prose/tables",
+  "flare_6b8118d1_is_ancestor": true,
+  "navigation": [
+    {
+      "anchor": "-quick-start",
+      "closed_fold": false,
+      "heading": "🚀 Quick start"
+    },
+    {
+      "anchor": "-architecture",
+      "closed_fold": false,
+      "heading": "🧱 Architecture"
+    },
+    {
+      "anchor": "-finish-setup-key-doctor-first-message",
+      "closed_fold": false,
+      "heading": "🔑 Finish setup: key, doctor, first message"
+    },
+    {
+      "anchor": "-squad-at-a-glance",
+      "closed_fold": false,
+      "heading": "📟 Squad at a glance"
+    },
+    {
+      "anchor": "-whats-new-in-v080",
+      "closed_fold": false,
+      "heading": "🆕 What's new in v0.8.0"
+    },
+    {
+      "anchor": "-guided-mode",
+      "closed_fold": false,
+      "heading": "🧭 Guided mode"
+    },
+    {
+      "anchor": "-start-free",
+      "closed_fold": false,
+      "heading": "🆓 Start free"
+    },
+    {
+      "anchor": "-now-what-v080",
+      "closed_fold": false,
+      "heading": "🎯 Now what? (v0.8.0)"
+    },
+    {
+      "anchor": "-the-arena-nineteen-contest-modes",
+      "closed_fold": false,
+      "heading": "🥋 The arena: nineteen contest modes"
+    },
+    {
+      "anchor": "-new-modes-in-v020",
+      "closed_fold": false,
+      "heading": "🆕 New modes in v0.2.0"
+    },
+    {
+      "anchor": "-the-room",
+      "closed_fold": false,
+      "heading": "🎬 The room"
+    },
+    {
+      "anchor": "-commands-and-keys",
+      "closed_fold": false,
+      "heading": "🔑 Commands and keys"
+    },
+    {
+      "anchor": "-costs-and-the-safety-net",
+      "closed_fold": false,
+      "heading": "💸 Costs and the safety net"
+    },
+    {
+      "anchor": "-use-squad-from-your-coding-agent",
+      "closed_fold": false,
+      "heading": "🤖 Use Squad from your coding agent"
+    },
+    {
+      "anchor": "-mcp-server",
+      "closed_fold": false,
+      "heading": "🔌 MCP server"
+    },
+    {
+      "anchor": "-cli-one-shot-use",
+      "closed_fold": false,
+      "heading": "💻 CLI one-shot use"
+    },
+    {
+      "anchor": "-configuration",
+      "closed_fold": false,
+      "heading": "🔩 Configuration"
+    },
+    {
+      "anchor": "-reference-manual",
+      "closed_fold": false,
+      "heading": "📚 Reference manual"
+    },
+    {
+      "anchor": "-troubleshooting",
+      "closed_fold": false,
+      "heading": "🔧 Troubleshooting"
+    },
+    {
+      "anchor": "-known-limitations-beta",
+      "closed_fold": false,
+      "heading": "🧪 Known limitations (beta)"
+    },
+    {
+      "anchor": "-roadmap",
+      "closed_fold": false,
+      "heading": "📍 Roadmap"
+    },
+    {
+      "anchor": "-public-repository",
+      "closed_fold": false,
+      "heading": "🔓 Public repository"
+    },
+    {
+      "anchor": "-development-checks",
+      "closed_fold": false,
+      "heading": "🧪 Development checks"
+    },
+    {
+      "anchor": "-contributing",
+      "closed_fold": false,
+      "heading": "🤝 Contributing"
+    },
+    {
+      "anchor": "-notices",
+      "closed_fold": false,
+      "heading": "📜 Notices"
+    },
+    {
+      "anchor": "-licence",
+      "closed_fold": false,
+      "heading": "📄 Licence"
+    }
+  ],
+  "relative_paths": [
+    {
+      "kind": "href",
+      "url": "docs/media/banner.svg",
+      "path": "docs/media/banner.svg",
+      "exists": true
+    },
+    {
+      "kind": "src",
+      "url": "docs/media/banner.svg",
+      "path": "docs/media/banner.svg",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/costs.md",
+      "path": "docs/costs.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/squad-demo.gif",
+      "path": "docs/media/squad-demo.gif",
+      "exists": true
+    },
+    {
+      "kind": "src",
+      "url": "docs/media/squad-demo.gif",
+      "path": "docs/media/squad-demo.gif",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/costs.md",
+      "path": "docs/costs.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/demo/squad.tape",
+      "path": "docs/demo/squad.tape",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/demo.md",
+      "path": "docs/demo.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/squad-demo.gif",
+      "path": "docs/media/squad-demo.gif",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/onboarding-checklist.md",
+      "path": "docs/onboarding-checklist.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/terminal-support.md",
+      "path": "docs/terminal-support.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/terminal-support.md",
+      "path": "docs/terminal-support.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "LICENSE",
+      "path": "LICENSE",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "rust-toolchain.toml",
+      "path": "rust-toolchain.toml",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/costs.md",
+      "path": "docs/costs.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/homebrew.md",
+      "path": "docs/homebrew.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/doctor-pass.png",
+      "path": "docs/media/doctor-pass.png",
+      "exists": true
+    },
+    {
+      "kind": "src",
+      "url": "docs/media/doctor-pass.png",
+      "path": "docs/media/doctor-pass.png",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/terminal-support.md",
+      "path": "docs/terminal-support.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/reports/v0.8.0-rc1/guided/80x24-dark-21-guided-start.png",
+      "path": "docs/reports/v0.8.0-rc1/guided/80x24-dark-21-guided-start.png",
+      "exists": true
+    },
+    {
+      "kind": "src",
+      "url": "docs/reports/v0.8.0-rc1/guided/80x24-dark-21-guided-start.png",
+      "path": "docs/reports/v0.8.0-rc1/guided/80x24-dark-21-guided-start.png",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/reports/v0.8.0-rc1/guided/80x24-dark-21-guided-break.png",
+      "path": "docs/reports/v0.8.0-rc1/guided/80x24-dark-21-guided-break.png",
+      "exists": true
+    },
+    {
+      "kind": "src",
+      "url": "docs/reports/v0.8.0-rc1/guided/80x24-dark-21-guided-break.png",
+      "path": "docs/reports/v0.8.0-rc1/guided/80x24-dark-21-guided-break.png",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/reports/v0.8.0-rc1/guided/80x24-dark-23-guided-tournament-result.png",
+      "path": "docs/reports/v0.8.0-rc1/guided/80x24-dark-23-guided-tournament-result.png",
+      "exists": true
+    },
+    {
+      "kind": "src",
+      "url": "docs/reports/v0.8.0-rc1/guided/80x24-dark-23-guided-tournament-result.png",
+      "path": "docs/reports/v0.8.0-rc1/guided/80x24-dark-23-guided-tournament-result.png",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/reports/v0.8.0-rc1/guided/80x24-dark-01-no-key.png",
+      "path": "docs/reports/v0.8.0-rc1/guided/80x24-dark-01-no-key.png",
+      "exists": true
+    },
+    {
+      "kind": "src",
+      "url": "docs/reports/v0.8.0-rc1/guided/80x24-dark-01-no-key.png",
+      "path": "docs/reports/v0.8.0-rc1/guided/80x24-dark-01-no-key.png",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/reports/v0.8.0-rc1/guided/80x24-dark-06-free-picker.png",
+      "path": "docs/reports/v0.8.0-rc1/guided/80x24-dark-06-free-picker.png",
+      "exists": true
+    },
+    {
+      "kind": "src",
+      "url": "docs/reports/v0.8.0-rc1/guided/80x24-dark-06-free-picker.png",
+      "path": "docs/reports/v0.8.0-rc1/guided/80x24-dark-06-free-picker.png",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/reports/v0.8.0-rc1/guided/index.md",
+      "path": "docs/reports/v0.8.0-rc1/guided/index.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": ".env.example.free",
+      "path": ".env.example.free",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/modes/negative_nancy.md",
+      "path": "docs/modes/negative_nancy.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/full/",
+      "path": "docs/media/full",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/modes/forge.md",
+      "path": "docs/modes/forge.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/modes/forecast.md",
+      "path": "docs/modes/forecast.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/modes/decide.md",
+      "path": "docs/modes/decide.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/modes/negotiate.md",
+      "path": "docs/modes/negotiate.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/modes/negative_nancy.md",
+      "path": "docs/modes/negative_nancy.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/modes/blow_it_up.md",
+      "path": "docs/modes/blow_it_up.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/modes/readback.md",
+      "path": "docs/modes/readback.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/modes/debug.md",
+      "path": "docs/modes/debug.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/modes/trace.md",
+      "path": "docs/modes/trace.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/modes/rank.md",
+      "path": "docs/modes/rank.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/modes/tune.md",
+      "path": "docs/modes/tune.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/modes/bass_ackwards_prd.md",
+      "path": "docs/modes/bass_ackwards_prd.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/debate.gif",
+      "path": "docs/media/debate.gif",
+      "exists": true
+    },
+    {
+      "kind": "src",
+      "url": "docs/media/debate.gif",
+      "path": "docs/media/debate.gif",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/demo/debate.tape",
+      "path": "docs/demo/debate.tape",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/costs.md",
+      "path": "docs/costs.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/debate.gif",
+      "path": "docs/media/debate.gif",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/tournament.gif",
+      "path": "docs/media/tournament.gif",
+      "exists": true
+    },
+    {
+      "kind": "src",
+      "url": "docs/media/tournament.gif",
+      "path": "docs/media/tournament.gif",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/demo/tournament.tape",
+      "path": "docs/demo/tournament.tape",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/demo.md",
+      "path": "docs/demo.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/tournament.gif",
+      "path": "docs/media/tournament.gif",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/tournament-peers.gif",
+      "path": "docs/media/tournament-peers.gif",
+      "exists": true
+    },
+    {
+      "kind": "src",
+      "url": "docs/media/tournament-peers.gif",
+      "path": "docs/media/tournament-peers.gif",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/full/tournament-peers.gif",
+      "path": "docs/media/full/tournament-peers.gif",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/grill.gif",
+      "path": "docs/media/grill.gif",
+      "exists": true
+    },
+    {
+      "kind": "src",
+      "url": "docs/media/grill.gif",
+      "path": "docs/media/grill.gif",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/demo.md",
+      "path": "docs/demo.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/grill.gif",
+      "path": "docs/media/grill.gif",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/census.gif",
+      "path": "docs/media/census.gif",
+      "exists": true
+    },
+    {
+      "kind": "src",
+      "url": "docs/media/census.gif",
+      "path": "docs/media/census.gif",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/full/",
+      "path": "docs/media/full",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/census.gif",
+      "path": "docs/media/census.gif",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/crosscheck.gif",
+      "path": "docs/media/crosscheck.gif",
+      "exists": true
+    },
+    {
+      "kind": "src",
+      "url": "docs/media/crosscheck.gif",
+      "path": "docs/media/crosscheck.gif",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/demo.md",
+      "path": "docs/demo.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/crosscheck.gif",
+      "path": "docs/media/crosscheck.gif",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/survey.gif",
+      "path": "docs/media/survey.gif",
+      "exists": true
+    },
+    {
+      "kind": "src",
+      "url": "docs/media/survey.gif",
+      "path": "docs/media/survey.gif",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/demo.md#survey-and-probe-follow-up-2026-11-26-v012",
+      "path": "docs/demo.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/survey.gif",
+      "path": "docs/media/survey.gif",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/probe.gif",
+      "path": "docs/media/probe.gif",
+      "exists": true
+    },
+    {
+      "kind": "src",
+      "url": "docs/media/probe.gif",
+      "path": "docs/media/probe.gif",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/demo.md#survey-and-probe-follow-up-2026-11-26-v012",
+      "path": "docs/demo.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/probe.gif",
+      "path": "docs/media/probe.gif",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/costs.md",
+      "path": "docs/costs.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/modes/",
+      "path": "docs/modes",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/forge.gif",
+      "path": "docs/media/forge.gif",
+      "exists": true
+    },
+    {
+      "kind": "src",
+      "url": "docs/media/forge.gif",
+      "path": "docs/media/forge.gif",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/modes/forge.md",
+      "path": "docs/modes/forge.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/forge.gif",
+      "path": "docs/media/forge.gif",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/forecast.gif",
+      "path": "docs/media/forecast.gif",
+      "exists": true
+    },
+    {
+      "kind": "src",
+      "url": "docs/media/forecast.gif",
+      "path": "docs/media/forecast.gif",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/modes/forecast.md",
+      "path": "docs/modes/forecast.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/forecast.gif",
+      "path": "docs/media/forecast.gif",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/decide.gif",
+      "path": "docs/media/decide.gif",
+      "exists": true
+    },
+    {
+      "kind": "src",
+      "url": "docs/media/decide.gif",
+      "path": "docs/media/decide.gif",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/modes/decide.md",
+      "path": "docs/modes/decide.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/decide.gif",
+      "path": "docs/media/decide.gif",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/negotiate.gif",
+      "path": "docs/media/negotiate.gif",
+      "exists": true
+    },
+    {
+      "kind": "src",
+      "url": "docs/media/negotiate.gif",
+      "path": "docs/media/negotiate.gif",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/modes/negotiate.md",
+      "path": "docs/modes/negotiate.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/negotiate.gif",
+      "path": "docs/media/negotiate.gif",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/blow_it_up.gif",
+      "path": "docs/media/blow_it_up.gif",
+      "exists": true
+    },
+    {
+      "kind": "src",
+      "url": "docs/media/blow_it_up.gif",
+      "path": "docs/media/blow_it_up.gif",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/modes/blow_it_up.md",
+      "path": "docs/modes/blow_it_up.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/blow_it_up.gif",
+      "path": "docs/media/blow_it_up.gif",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/readback.gif",
+      "path": "docs/media/readback.gif",
+      "exists": true
+    },
+    {
+      "kind": "src",
+      "url": "docs/media/readback.gif",
+      "path": "docs/media/readback.gif",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/modes/readback.md",
+      "path": "docs/modes/readback.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/readback.gif",
+      "path": "docs/media/readback.gif",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/debug.gif",
+      "path": "docs/media/debug.gif",
+      "exists": true
+    },
+    {
+      "kind": "src",
+      "url": "docs/media/debug.gif",
+      "path": "docs/media/debug.gif",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/modes/debug.md",
+      "path": "docs/modes/debug.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/debug.gif",
+      "path": "docs/media/debug.gif",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/trace.gif",
+      "path": "docs/media/trace.gif",
+      "exists": true
+    },
+    {
+      "kind": "src",
+      "url": "docs/media/trace.gif",
+      "path": "docs/media/trace.gif",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/modes/trace.md",
+      "path": "docs/modes/trace.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/trace.gif",
+      "path": "docs/media/trace.gif",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/rank.gif",
+      "path": "docs/media/rank.gif",
+      "exists": true
+    },
+    {
+      "kind": "src",
+      "url": "docs/media/rank.gif",
+      "path": "docs/media/rank.gif",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/modes/rank.md",
+      "path": "docs/modes/rank.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/rank.gif",
+      "path": "docs/media/rank.gif",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/tune.gif",
+      "path": "docs/media/tune.gif",
+      "exists": true
+    },
+    {
+      "kind": "src",
+      "url": "docs/media/tune.gif",
+      "path": "docs/media/tune.gif",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/modes/tune.md",
+      "path": "docs/modes/tune.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/tune.gif",
+      "path": "docs/media/tune.gif",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/bass_ackwards_prd.gif",
+      "path": "docs/media/bass_ackwards_prd.gif",
+      "exists": true
+    },
+    {
+      "kind": "src",
+      "url": "docs/media/bass_ackwards_prd.gif",
+      "path": "docs/media/bass_ackwards_prd.gif",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/modes/bass_ackwards_prd.md",
+      "path": "docs/modes/bass_ackwards_prd.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/bass_ackwards_prd.gif",
+      "path": "docs/media/bass_ackwards_prd.gif",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/room-streaming.gif",
+      "path": "docs/media/room-streaming.gif",
+      "exists": true
+    },
+    {
+      "kind": "src",
+      "url": "docs/media/room-streaming.gif",
+      "path": "docs/media/room-streaming.gif",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/demo/free/room.tape",
+      "path": "docs/demo/free/room.tape",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/typeahead.gif",
+      "path": "docs/media/typeahead.gif",
+      "exists": true
+    },
+    {
+      "kind": "src",
+      "url": "docs/media/typeahead.gif",
+      "path": "docs/media/typeahead.gif",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/demo/typeahead.tape",
+      "path": "docs/demo/typeahead.tape",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/palette.gif",
+      "path": "docs/media/palette.gif",
+      "exists": true
+    },
+    {
+      "kind": "src",
+      "url": "docs/media/palette.gif",
+      "path": "docs/media/palette.gif",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/demo/palette.tape",
+      "path": "docs/demo/palette.tape",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/help-search.gif",
+      "path": "docs/media/help-search.gif",
+      "exists": true
+    },
+    {
+      "kind": "src",
+      "url": "docs/media/help-search.gif",
+      "path": "docs/media/help-search.gif",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/demo/help-search.tape",
+      "path": "docs/demo/help-search.tape",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/panels-f7-f8.gif",
+      "path": "docs/media/panels-f7-f8.gif",
+      "exists": true
+    },
+    {
+      "kind": "src",
+      "url": "docs/media/panels-f7-f8.gif",
+      "path": "docs/media/panels-f7-f8.gif",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/narrow-80x24.gif",
+      "path": "docs/media/narrow-80x24.gif",
+      "exists": true
+    },
+    {
+      "kind": "src",
+      "url": "docs/media/narrow-80x24.gif",
+      "path": "docs/media/narrow-80x24.gif",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/effects-reel.gif",
+      "path": "docs/media/effects-reel.gif",
+      "exists": true
+    },
+    {
+      "kind": "src",
+      "url": "docs/media/effects-reel.gif",
+      "path": "docs/media/effects-reel.gif",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/offline-fixture.md",
+      "path": "docs/offline-fixture.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/reports/theme-evidence/grid.md",
+      "path": "docs/reports/theme-evidence/grid.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/reports/theme-evidence/80x24-dracula-theme-start.png",
+      "path": "docs/reports/theme-evidence/80x24-dracula-theme-start.png",
+      "exists": true
+    },
+    {
+      "kind": "src",
+      "url": "docs/reports/theme-evidence/80x24-dracula-theme-start.png",
+      "path": "docs/reports/theme-evidence/80x24-dracula-theme-start.png",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/reports/theme-evidence/80x24-catppuccin-mocha-theme-start.png",
+      "path": "docs/reports/theme-evidence/80x24-catppuccin-mocha-theme-start.png",
+      "exists": true
+    },
+    {
+      "kind": "src",
+      "url": "docs/reports/theme-evidence/80x24-catppuccin-mocha-theme-start.png",
+      "path": "docs/reports/theme-evidence/80x24-catppuccin-mocha-theme-start.png",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/reports/theme-evidence/80x24-nord-theme-start.png",
+      "path": "docs/reports/theme-evidence/80x24-nord-theme-start.png",
+      "exists": true
+    },
+    {
+      "kind": "src",
+      "url": "docs/reports/theme-evidence/80x24-nord-theme-start.png",
+      "path": "docs/reports/theme-evidence/80x24-nord-theme-start.png",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/reports/theme-evidence/80x24-gruvbox-light-theme-start.png",
+      "path": "docs/reports/theme-evidence/80x24-gruvbox-light-theme-start.png",
+      "exists": true
+    },
+    {
+      "kind": "src",
+      "url": "docs/reports/theme-evidence/80x24-gruvbox-light-theme-start.png",
+      "path": "docs/reports/theme-evidence/80x24-gruvbox-light-theme-start.png",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/reports/theme-evidence/80x24-solarized-light-theme-start.png",
+      "path": "docs/reports/theme-evidence/80x24-solarized-light-theme-start.png",
+      "exists": true
+    },
+    {
+      "kind": "src",
+      "url": "docs/reports/theme-evidence/80x24-solarized-light-theme-start.png",
+      "path": "docs/reports/theme-evidence/80x24-solarized-light-theme-start.png",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/reports/theme-evidence/80x24-github-light-theme-start.png",
+      "path": "docs/reports/theme-evidence/80x24-github-light-theme-start.png",
+      "exists": true
+    },
+    {
+      "kind": "src",
+      "url": "docs/reports/theme-evidence/80x24-github-light-theme-start.png",
+      "path": "docs/reports/theme-evidence/80x24-github-light-theme-start.png",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "THEMES.md",
+      "path": "THEMES.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/themes/kitty-dark.png",
+      "path": "docs/media/themes/kitty-dark.png",
+      "exists": true
+    },
+    {
+      "kind": "src",
+      "url": "docs/media/themes/kitty-dark.png",
+      "path": "docs/media/themes/kitty-dark.png",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/themes/xterm-light.png",
+      "path": "docs/media/themes/xterm-light.png",
+      "exists": true
+    },
+    {
+      "kind": "src",
+      "url": "docs/media/themes/xterm-light.png",
+      "path": "docs/media/themes/xterm-light.png",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/themes/no-color.png",
+      "path": "docs/media/themes/no-color.png",
+      "exists": true
+    },
+    {
+      "kind": "src",
+      "url": "docs/media/themes/no-color.png",
+      "path": "docs/media/themes/no-color.png",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/themes/ansi16.png",
+      "path": "docs/media/themes/ansi16.png",
+      "exists": true
+    },
+    {
+      "kind": "src",
+      "url": "docs/media/themes/ansi16.png",
+      "path": "docs/media/themes/ansi16.png",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/light-theme.gif",
+      "path": "docs/media/light-theme.gif",
+      "exists": true
+    },
+    {
+      "kind": "src",
+      "url": "docs/media/light-theme.gif",
+      "path": "docs/media/light-theme.gif",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/demo/light-theme.tape",
+      "path": "docs/demo/light-theme.tape",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/offline-fixture.md",
+      "path": "docs/offline-fixture.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/terminal-support.md",
+      "path": "docs/terminal-support.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/costs.md",
+      "path": "docs/costs.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/costs.md#seven-member-roster-update",
+      "path": "docs/costs.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/costs.md",
+      "path": "docs/costs.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/costs.md#v020-integrated-default-roster-measurements",
+      "path": "docs/costs.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/mcp.md",
+      "path": "docs/mcp.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/mcp.md",
+      "path": "docs/mcp.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/divider.svg",
+      "path": "docs/media/divider.svg",
+      "exists": true
+    },
+    {
+      "kind": "src",
+      "url": "docs/media/divider.svg",
+      "path": "docs/media/divider.svg",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/offline-fixture.md",
+      "path": "docs/offline-fixture.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": ".env.example.free",
+      "path": ".env.example.free",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/model-catalog.md",
+      "path": "docs/model-catalog.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/costs.md",
+      "path": "docs/costs.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/terminal-support.md",
+      "path": "docs/terminal-support.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/onboarding-checklist.md#when-something-goes-wrong",
+      "path": "docs/onboarding-checklist.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/reports/v0.8.0-rc1/report.md",
+      "path": "docs/reports/v0.8.0-rc1/report.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/terminal-support.md",
+      "path": "docs/terminal-support.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/demo.md",
+      "path": "docs/demo.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "CHANGELOG.md",
+      "path": "CHANGELOG.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "CHANGELOG.md",
+      "path": "CHANGELOG.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/prd/08-contests-debate-tournament-grill-census-crosscheck-survey-probe.md",
+      "path": "docs/prd/08-contests-debate-tournament-grill-census-crosscheck-survey-probe.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/prd/milestones/M5-contests-seven-modes.md",
+      "path": "docs/prd/milestones/M5-contests-seven-modes.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/ci.md",
+      "path": "docs/ci.md",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "NOTICE",
+      "path": "NOTICE",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "LICENSE",
+      "path": "LICENSE",
+      "exists": true
+    },
+    {
+      "kind": "href",
+      "url": "docs/media/divider.svg",
+      "path": "docs/media/divider.svg",
+      "exists": true
+    },
+    {
+      "kind": "src",
+      "url": "docs/media/divider.svg",
+      "path": "docs/media/divider.svg",
+      "exists": true
+    }
+  ],
+  "missing_paths": [],
+  "em_dash_lines": [],
+  "en_dash_lines": [],
+  "mermaid_blocks_rendered": 15,
+  "gif_paths_changed": false,
+  "all_readme_facts_preserved": true,
+  "structure_and_layout_preserved": true,
+  "only_readme_change": "17 lines normalize inherited en dashes to ASCII hyphens; no GIF/image paths changed",
+  "merge_commit": "c67b39dbfe04701f790a0ef0dbbef875bb1e8d17"
+}

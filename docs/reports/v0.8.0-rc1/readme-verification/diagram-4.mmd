@@ -1,0 +1,17 @@
+flowchart TD
+    U["🧑 You send a message"] --> T["🖥️ TUI submits it"]
+    T --> K1["🧠 Core commits message and work<br/>in one transaction"]
+    K1 --> K2["🗄️ Spend reserved against the daily cap"]
+    K2 --> A["🤖 Worker dispatched, bound to<br/>what was addressed"]
+    A --> O["🌐 OpenRouter streams the reply"]
+    O --> K3["🧠 Reply committed,<br/>reservation settled"]
+    K3 --> N["🖥️ UI notified only after the commit"]
+    N --> R["🧑 Reply appears in the room"]
+    classDef you fill:#9a6700,stroke:#6b4700,color:#fff
+    classDef core fill:#7a4fd0,stroke:#4d2f96,color:#fff
+    classDef ui fill:#4c5bd4,stroke:#2f3a9a,color:#fff
+    classDef net fill:#c2693c,stroke:#8a4521,color:#fff
+    class U,R you
+    class K1,K2,K3,A core
+    class T,N ui
+    class O net

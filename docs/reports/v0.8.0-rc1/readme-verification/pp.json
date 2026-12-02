@@ -1,0 +1,7 @@
+{
+  "executablePath": "/usr/bin/google-chrome",
+  "headless": "new",
+  "args": [
+    "--no-sandbox"
+  ]
+}

@@ -1,0 +1,18 @@
+flowchart TD
+    cli["🧰 squad-cli<br/>binary: squad"] --> tui["🖥️ squad-tui"]
+    cli --> core["🧠 squad-core"]
+    cli --> store["🗄️ squad-store"]
+    cli --> proto["📜 squad-protocol"]
+    tui --> core
+    tui --> proto
+    core --> agents["🤖 squad-agents"]
+    core --> store
+    core --> proto
+    agents --> proto
+    store --> proto
+    classDef top fill:#4c5bd4,stroke:#2f3a9a,color:#fff
+    classDef mid fill:#7a4fd0,stroke:#4d2f96,color:#fff
+    classDef leaf fill:#2f8f6b,stroke:#1d6148,color:#fff
+    class cli,tui top
+    class core,agents mid
+    class store,proto leaf

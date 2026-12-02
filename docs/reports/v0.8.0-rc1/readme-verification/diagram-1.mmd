@@ -1,0 +1,17 @@
+flowchart TB
+    you["🧑 You<br/>or a coding agent"] --> ui["🖥️ Screens and tools<br/>TUI, CLI, MCP"]
+    ui --> core["🧠 Core<br/>bus, router, engine"]
+    core --> store["🗄️ Store<br/>SQLite event log"]
+    core --> agents["🤖 Agents<br/>model workers"]
+    agents --> or["🌐 OpenRouter"]
+    core -.->|"after the commit"| ui
+    classDef edge fill:#4c5bd4,stroke:#2f3a9a,color:#fff
+    classDef brain fill:#7a4fd0,stroke:#4d2f96,color:#fff
+    classDef disk fill:#2f8f6b,stroke:#1d6148,color:#fff
+    classDef net fill:#c2693c,stroke:#8a4521,color:#fff
+    classDef human fill:#9a6700,stroke:#6b4700,color:#fff
+    class ui edge
+    class core,agents brain
+    class store disk
+    class or net
+    class you human

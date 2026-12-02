@@ -1,0 +1,12 @@
+flowchart TD
+    S(["▶️ You start a contest"]) --> Pa["Parse"] --> Pf["🧾 Preflight<br/>estimate · reserve · remaining"]
+    Pf -->|"would pass the daily cap"| R["⛔ DAILY_MAX_REACHED"]
+    Pf -->|"estimate at or below SQUAD_DEBATE_CONFIRM_USD"| Run["🏃 Script runs<br/>spend shown live"]
+    Pf -->|"estimate above it"| Cf{"Y or N?<br/>plan expires in 10 min"}
+    Cf -->|Y| Run
+    Cf -->|N| X["🛑 Cancelled"]
+    Run --> Rep["📄 Report"] --> Ex["📤 /export"]
+    classDef warn fill:#b3261e,stroke:#7a1812,color:#fff
+    classDef ok fill:#1f7a4d,stroke:#14532f,color:#fff
+    class R,X warn
+    class Run,Rep,Ex ok

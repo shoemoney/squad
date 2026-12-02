@@ -1,0 +1,18 @@
+sequenceDiagram
+    autonumber
+    participant C as 🤖 MCP client
+    participant M as 🔌 squad mcp
+    participant R as 🏠 the room
+    participant O as 🌐 OpenRouter
+    C->>M: squad_tournament_start(prompt)
+    M->>R: prepare tournament, price it
+    R-->>M: pending_confirmation, estimatedUsd, reservedUsd
+    M-->>C: status + cost estimate
+    Note over C,M: Spend needs a human, or --allow-self-confirm
+    C->>M: squad_contest_confirm(run_id, true)
+    M->>R: admit under the daily cap
+    R->>O: entrants answer, blind judge ranks
+    C->>M: squad_contest_status(run_id), poll
+    R-->>M: complete
+    C->>M: squad_contest_result(run_id)
+    M-->>C: champion, winning plan, rankings

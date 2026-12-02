@@ -135,4 +135,10 @@ Earlier cleanup reclaimed 274.7 GiB and another 168.7 GiB with helper binaries r
 
 [Earlier checkpoint history](checkpoint-history.md) retains superseded validation and diagnostic decisions; [initial integration history](integration-history.md) retains earlier reports. Current release claims are only those in this report and its linked final proof artifacts.
 
+## README flare follow-up validation
+
+The queued flare request is already integrated at merge `c67b39db`, with incoming `6b8118d1` verified as an ancestor. Its opening, two-column navigation, Architecture after installation, six-boundary overview, emoji headings and folds remain. All later README facts remain, including proven/ready models, the one-way schema upgrade, confined MCP paths and secret blocks, TLS guidance and corrupt plan-chain recovery. This follow-up changes only 17 README lines to replace inherited en dashes with ASCII hyphens. No GIF or image path changed.
+
+[Exact README verification](readme-verification/navigation-paths.json): all **26 Where to go targets** resolve to GitHub-rendered headings outside closed folds; all **196 relative link/image references** exist. There are no em or en dashes. All **15 Mermaid blocks** were extracted and successfully rendered with `npx -y @mermaid-js/mermaid-cli@11 -q -p pp.json`, using installed `/usr/bin/google-chrome`, headless new and `--no-sandbox`. [Per-diagram exit results](readme-verification/mermaid-results.json), sources, logs and SVG renders are retained in that folder. Extracted sources exactly match the final README. No check was skipped and the application Rust tree still matches green CI `0d52c7df`.
+
 verified

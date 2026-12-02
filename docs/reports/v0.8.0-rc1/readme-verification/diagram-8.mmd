@@ -1,0 +1,10 @@
+flowchart LR
+    T["🏆 Tournament<br/>[a]"] --> B["💣 Blow it up<br/>[b]"]
+    B --> P["🚢 Patch the holes<br/>[p]"]
+    P --> N["💁 Negative Nancy<br/>[n]"]
+    N --> W["📋 Write the PRD<br/>[w]"]
+    T -.->|"any step"| W
+    classDef step fill:#4c5bd4,stroke:#2f3a9a,color:#fff
+    classDef fin fill:#2f8f6b,stroke:#1d6148,color:#fff
+    class T,B,P,N step
+    class W fin

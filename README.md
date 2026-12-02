@@ -899,7 +899,7 @@ The reference matrix is split into four short tables so each fits a phone screen
 | ⚖️ Decide | `2m + 2 given options; 3m + 3 generated` |
 | 🤝 Negotiate | `2m - P + 2PR + 2 maximum` |
 | 💣 Blow It Up | `2m + 1` |
-| Negative Nancy: every model lists the reasons it will fail, the plan is revised, then they try again | `2Nm + 1` (N=1–5 attack rounds per half, default 3) |
+| Negative Nancy: every model lists the reasons it will fail, the plan is revised, then they try again | `2Nm + 1` (N=1-5 attack rounds per half, default 3) |
 | 📖 Readback | `R(m + 2) maximum` |
 | 🔍 Trace | `2m + 2 maximum` |
 | 🐛 Debug | `(R + 1)(m + 1) + 1 maximum` |
@@ -927,7 +927,7 @@ The reference matrix is split into four short tables so each fits a phone screen
 | 📖 Readback | Revised spec and open ambiguities |
 | 🔍 Trace | Cited brief and source ledger |
 | 🐛 Debug | Evidence differential and patch advice when justified |
-| 🏅 Rank | Bradley–Terry order and cycle audit |
+| 🏅 Rank | Bradley-Terry order and cycle audit |
 | 🎛️ Tune | Held-out winner, diff and reusable suite |
 | 🍑 Bass Ackwards PRD | Saved dependency-ordered PRD |
 
@@ -1083,7 +1083,7 @@ A timeout retry announces the cause before starting another paid attempt.
 
 Use `@all $tournament <brief> @peers` to have every original entrant vote in
 every round, including eliminated entrants. Each voter sees shuffled blind
-entries excluding its own. Valid ballots score each entry 1–10 and provide
+entries excluding its own. Valid ballots score each entry 1-10 and provide
 critiques; survivors receive all critiques anonymously before revising.
 
 The round uses the mean with at least five actual voters, otherwise the median.
@@ -2196,20 +2196,20 @@ xychart-beta horizontal
 </details>
 
 <details>
-<summary><b>🧾 Full measurement table (min–max, time, reserve, cap fit)</b></summary>
+<summary><b>🧾 Full measurement table (min-max, time, reserve, cap fit)</b></summary>
 
 Measured on 2026-11-25 and 2026-11-26 (the original seven modes) and on 2026-11-27 (the eleven v0.2.0 modes) with the default roster and settings, one fresh data directory per run. Full method, estimates, per-run numbers and failures are in [docs/costs.md](docs/costs.md). Grill includes its seed-plan call; census includes both default passes. Times reflect parallel load and sum active sends.
 
-| Run | Mean real cost (min–max) | Mean time (min–max) | Peak reserved | Reserved ÷ actual | Fits the $150 default cap? |
+| Run | Mean real cost (min-max) | Mean time (min-max) | Peak reserved | Reserved ÷ actual | Fits the $150 default cap? |
 |---|---|---|---|---|---|
-| Ordinary `@all` (3 runs) | $0.09 ($0.04–$0.17) | 17 s (12–23) | $43.72 | 490.0× | yes |
-| Debate (10 rounds, judged) (2 runs) | $2.81 ($2.78–$2.85) | 365 s (215–515) | $27.87 | 9.9× | yes |
-| Survey (2 runs) | $1.61 ($1.50–$1.72) | 249 s (223–275) | $27.05 | 16.8× | yes |
-| Tournament (2 runs) | $1.75 ($1.71–$1.78) | 286 s (279–292) | $89.69 | 51.4× | yes |
-| Probe (2 runs) | $0.91 ($0.85–$0.96) | 166 s (165–167) | $10.61 | 11.7× | yes |
-| Grill (2 runs) | $0.93 ($0.90–$0.97) | 279 s (259–300) | $31.69–$31.72 | 34.0× | yes |
-| Census (2 passes) (2 runs) | $2.33 ($2.24–$2.42) | 332 s (320–344) | $30.85 | 13.2× | yes |
-| Crosscheck (2 runs) | $2.53 ($2.52–$2.54) | 260 s (246–274) | $19.67 | 7.8× | yes |
+| Ordinary `@all` (3 runs) | $0.09 ($0.04-$0.17) | 17 s (12-23) | $43.72 | 490.0× | yes |
+| Debate (10 rounds, judged) (2 runs) | $2.81 ($2.78-$2.85) | 365 s (215-515) | $27.87 | 9.9× | yes |
+| Survey (2 runs) | $1.61 ($1.50-$1.72) | 249 s (223-275) | $27.05 | 16.8× | yes |
+| Tournament (2 runs) | $1.75 ($1.71-$1.78) | 286 s (279-292) | $89.69 | 51.4× | yes |
+| Probe (2 runs) | $0.91 ($0.85-$0.96) | 166 s (165-167) | $10.61 | 11.7× | yes |
+| Grill (2 runs) | $0.93 ($0.90-$0.97) | 279 s (259-300) | $31.69-$31.72 | 34.0× | yes |
+| Census (2 passes) (2 runs) | $2.33 ($2.24-$2.42) | 332 s (320-344) | $30.85 | 13.2× | yes |
+| Crosscheck (2 runs) | $2.53 ($2.52-$2.54) | 260 s (246-274) | $19.67 | 7.8× | yes |
 | Rank (1 run) | $0.16 | 34 s | $18.02 | 115.7× | yes |
 | Forge (1 run) | $0.44 | 80 s | $24.74 | 56.0× | yes |
 | Forecast (1 run) | $0.47 | 128 s | $20.19 | 42.8× | yes |
@@ -2223,7 +2223,7 @@ Measured on 2026-11-25 and 2026-11-26 (the original seven modes) and on 2026-11-
 | Trace (1 run) | $0.36 | 72 s | $23.80 | 66.8× | yes |
 
 
-The eleven v0.2.0 rows are single runs from the [integrated measurement table](docs/costs.md#v020-integrated-default-roster-measurements) (2026-11-27, eleven contests in parallel), so they have no min–max. All seven grill/census/crosscheck/probe runs completed. Both crosschecks and the new probe each needed one paid judge repair; those calls are included. Probe averages one older successful run and one on the merged release build; current reservations use the latest measured build per mode.
+The eleven v0.2.0 rows are single runs from the [integrated measurement table](docs/costs.md#v020-integrated-default-roster-measurements) (2026-11-27, eleven contests in parallel), so they have no min-max. All seven grill/census/crosscheck/probe runs completed. Both crosschecks and the new probe each needed one paid judge repair; those calls are included. Probe averages one older successful run and one on the merged release build; current reservations use the latest measured build per mode.
 
 Reservations are held back while a run is in flight and are released as calls finish, so the reserved amount is far above what you are charged.
 
@@ -2863,7 +2863,7 @@ catalog and key endpoints, without generating billed requests.
 `SQUAD_PING=off` or `--no-ping` skips the check;
 `SQUAD_PING=force` or `--ping` ignores cached passes.
 `SQUAD_PING_CACHE_TTL_SECONDS=900` changes the cache window and
-`SQUAD_PING_TIMEOUT_SECONDS=15` changes the per-model timeout (1–60 seconds).
+`SQUAD_PING_TIMEOUT_SECONDS=15` changes the per-model timeout (1-60 seconds).
 On failure, retry, explicitly continue without failed members, or quit.
 A working judge and at least one member are required; contests retain their
 own minimum roster sizes. Rate limits are temporary and shown as such.
@@ -2908,7 +2908,7 @@ The next screen checks the candidates before listing them. Free-tier accounts
 start with working free models selected. Other accounts can scan free models
 alone or explicitly approve tiny paid probes against the daily budget.
 Move with arrows or `j`/`k`, toggle with Space, select working free models with
-`f`, and confirm 1–12 members with Enter. `r` retries, Esc goes back, and `q`
+`f`, and confirm 1-12 members with Enter. `r` retries, Esc goes back, and `q`
 quits. Free models are listed first and paid models below, each marked `FREE` or
 `PAID` with a status (`✓ ok`, `✗ not found`, `✗ request limit`, `○ needs credits`); the
 highlighted row shows the full model name and what to do about a failure, and the
@@ -3145,7 +3145,7 @@ Export a room or a contest as Markdown. You can do it from inside the room or fr
 | `readback` | Yes, the contest ID | Revised spec and open ambiguities. |
 | `debug` | Yes, the contest ID | Differential, selected tests, results and report. |
 | `trace` | Yes, the contest ID | Cited brief, numbered packet, claim ledger and verifier evidence. |
-| `rank` | Yes, the contest ID | Bradley–Terry order and cycle audit. |
+| `rank` | Yes, the contest ID | Bradley-Terry order and cycle audit. |
 | `tune` | Yes, the contest ID | Held-out winner, diff and reusable suite. |
 | `bass_ackwards_prd` | Yes, the contest ID | Saved dependency-ordered PRD. |
 

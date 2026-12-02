@@ -1,0 +1,45 @@
+flowchart TB
+    you["🧑 You, in a terminal"]
+    client["🤖 Coding agent<br/>Claude Code, Codex, ChatGPT"]
+    subgraph bin["📦 the squad binary"]
+        cli["🧰 squad-cli<br/>arguments, one-shot commands,<br/>doctor, models, export"]
+        mcp["🔌 MCP server<br/>stdio or Streamable HTTP"]
+        tui["🖥️ squad-tui<br/>Ratatui"]
+        subgraph core["🧠 squad-core"]
+            room["🏠 room handle"]
+            bus["🚌 in-process bus"]
+            router["🧭 router<br/>serialized authority<br/>for room changes"]
+            engine["🥋 contest engine<br/>and prompts"]
+        end
+        agents["🤖 squad-agents<br/>OpenRouter client, registry,<br/>context-bound workers"]
+        store["🗄️ squad-store<br/>transactional commits"]
+        proto["📜 squad-protocol<br/>wire types used by every crate"]
+    end
+    db[("💾 SQLite event log<br/>one store per session")]
+    or["🌐 OpenRouter"]
+    you --> cli
+    cli --> tui
+    client -->|"stdio or Streamable HTTP"| mcp
+    cli --- mcp
+    tui --> room
+    mcp --> room
+    room --> bus
+    bus --> router
+    engine -->|"contest moves"| router
+    router -->|"commits"| store
+    store --> db
+    router -->|"leases work"| agents
+    agents -->|"one call per attempt"| or
+    agents -->|"submits results"| router
+    bus -.->|"events, only after the commit"| tui
+    proto -.- bin
+    classDef edge fill:#4c5bd4,stroke:#2f3a9a,color:#fff
+    classDef brain fill:#7a4fd0,stroke:#4d2f96,color:#fff
+    classDef disk fill:#2f8f6b,stroke:#1d6148,color:#fff
+    classDef net fill:#c2693c,stroke:#8a4521,color:#fff
+    classDef human fill:#9a6700,stroke:#6b4700,color:#fff
+    class cli,mcp,tui edge
+    class room,bus,router,engine,agents brain
+    class store,db,proto disk
+    class or net
+    class you,client human

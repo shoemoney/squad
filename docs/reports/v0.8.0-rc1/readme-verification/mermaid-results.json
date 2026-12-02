@@ -1,0 +1,95 @@
+{
+  "command": "npx -y @mermaid-js/mermaid-cli@11 -q -p pp.json -i INPUT -o OUTPUT.svg",
+  "results": [
+    {
+      "input": "diagram-1.mmd",
+      "sha256": "b5dcfa716fc9aff27a0112dcd86e19f2dc7b86aab3a85ce4b1e26c336be1e45a",
+      "exit": 0,
+      "output": "diagram-1.svg"
+    },
+    {
+      "input": "diagram-2.mmd",
+      "sha256": "80efdba866db5d94bb11e001789cf9f1f39604e2c5e35214912fe95c6ca912d3",
+      "exit": 0,
+      "output": "diagram-2.svg"
+    },
+    {
+      "input": "diagram-3.mmd",
+      "sha256": "6b94f2401ad62b4a55acf19cba86b6293b389aafff18c76b018f4fe44565d76c",
+      "exit": 0,
+      "output": "diagram-3.svg"
+    },
+    {
+      "input": "diagram-4.mmd",
+      "sha256": "f5998360816535872d225c1e44a2d21d8f9593f5261b2a4cf68cfb5307f26efe",
+      "exit": 0,
+      "output": "diagram-4.svg"
+    },
+    {
+      "input": "diagram-5.mmd",
+      "sha256": "9613533668c32496948ba54ae23bab00419db24733399d7c2818343103c18cfd",
+      "exit": 0,
+      "output": "diagram-5.svg"
+    },
+    {
+      "input": "diagram-6.mmd",
+      "sha256": "c8e3317c65e1d04a51a50558e566b9b14f9d0b922a626898c6a7735ac18a6949",
+      "exit": 0,
+      "output": "diagram-6.svg"
+    },
+    {
+      "input": "diagram-7.mmd",
+      "sha256": "39d6f133c03eb20984b26d67f5e24aae6675f256f01af88fbb9e49dfcb4c951f",
+      "exit": 0,
+      "output": "diagram-7.svg"
+    },
+    {
+      "input": "diagram-8.mmd",
+      "sha256": "5c7f0778f01fccc11324f5fef863cf14eb2f5bff1ea0c56b5371b028b50bd810",
+      "exit": 0,
+      "output": "diagram-8.svg"
+    },
+    {
+      "input": "diagram-9.mmd",
+      "sha256": "a5156bf815f1c7c7688503b4b3f85c689521753e12337e41e224ec7c8afe3526",
+      "exit": 0,
+      "output": "diagram-9.svg"
+    },
+    {
+      "input": "diagram-10.mmd",
+      "sha256": "8693910a44a1cfa2667b8fa0201bc51048df685646df930eb4d1fbb08f3792c0",
+      "exit": 0,
+      "output": "diagram-10.svg"
+    },
+    {
+      "input": "diagram-11.mmd",
+      "sha256": "87e541cd9933486b026567746298eeae56a74cac4cf998e4db0df54d9e1ba600",
+      "exit": 0,
+      "output": "diagram-11.svg"
+    },
+    {
+      "input": "diagram-12.mmd",
+      "sha256": "87d296df53095b2e180dd00cf68fd34e22e4e7670a41ed0f59b4a617bb51a825",
+      "exit": 0,
+      "output": "diagram-12.svg"
+    },
+    {
+      "input": "diagram-13.mmd",
+      "sha256": "9f154caf848daee25481a868317f0b75e8e6bd6f61d1124029917697faa26850",
+      "exit": 0,
+      "output": "diagram-13.svg"
+    },
+    {
+      "input": "diagram-14.mmd",
+      "sha256": "e467864a6902c9353daf69159c6621b273199bddf7023e2ed7934c0107d2a3c2",
+      "exit": 0,
+      "output": "diagram-14.svg"
+    },
+    {
+      "input": "diagram-15.mmd",
+      "sha256": "aaf5420807d1cbf51f0649bcadcf75ee1e4b75344826dfc77d144a6a861efb07",
+      "exit": 0,
+      "output": "diagram-15.svg"
+    }
+  ]
+}

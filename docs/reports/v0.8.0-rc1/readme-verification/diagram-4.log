@@ -1,0 +1,2 @@
+npm notice run npx
+npm notice run 'mmdc' -q -p docs/reports/v0.8.0-rc1/readme-verification/pp.json -i docs/reports/v0.8.0-rc1/readme-verification/diagram-4.mmd -o docs/reports/v0.8.0-rc1/readme-verification/diagram-4.svg
