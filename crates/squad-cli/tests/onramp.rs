@@ -591,6 +591,15 @@ fn default_picker_caps_answering_models_and_keeps_distinctive_id_suffixes() {
         false,
     );
     assert!(picker.valid());
+    assert_eq!(
+        picker.count(),
+        7,
+        "preselect the default roster size, not the room maximum"
+    );
+    assert!(picker.checked[..7].iter().all(|tick| *tick));
+    assert!(picker.checked[7..].iter().all(|tick| !*tick));
+    // Explicit All free may fill the room; the maximum-selection checks below stay intact.
+    picker.select_free();
     assert_eq!(picker.checked.iter().filter(|v| **v).count(), 12);
     assert!(picker.checked[..12].iter().all(|v| *v));
     assert!(picker.checked[12..].iter().all(|v| !*v));

@@ -118,7 +118,7 @@ squad
 That is the whole path. With no key, `squad` opens a guided setup in three short screens, marked "1 of 3", "2 of 3" and "3 of 3": paste a free-to-create
 [OpenRouter key](https://openrouter.ai/keys) (masked; `o` opens the key page, and over SSH
 Squad prints a link to copy instead), watch Squad check that each model answers, then choose
-your models. Proven or ready models are listed first and ticked up to the roster limit; paid models sit
+your models. Proven or ready models are listed first and ticked up to the default seven-model roster; paid models sit
 below, marked `PAID`, and are never scanned or billed until you approve it. Paid checks show
 an estimate for the models it can price, the count it cannot price, and your daily
 budget, including the small contest ballot check and one possible repair. Fetching prices stays cancellable and gives up after three seconds. Approved paid scans also preselect ready models; untick any you do not want. Setup prefers a free debate judge and names its price tier. Press Enter and the

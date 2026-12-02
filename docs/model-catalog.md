@@ -42,7 +42,8 @@ accounting store, respects the daily limit, stops on uncertain paid accounting,
 prints a table and emits an RFC 7396 JSON merge patch; it does not modify the catalog.
 Review the patch before applying it to both the root and packaged fallback catalog.
 
-The picker prefers proven or ready models, warns that shaky models may fumble
+The picker preselects up to the default seven proven or ready models (explicit selection
+can still reach twelve), warns that shaky models may fumble
 contests but are fine for chat, and folds not-ready models behind expert mode. With
 fewer than three ready models it offers ready-only, shaky, paid-key and exit paths;
 when none are ready, the useful available recovery is preselected. Contest admission

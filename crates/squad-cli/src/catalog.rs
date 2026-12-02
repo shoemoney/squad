@@ -312,6 +312,7 @@ pub async fn prove(
             );
             continue;
         }
+        eprintln!("Checking ballot, attack, ruling and revise: {}", model.id);
         let mut passed = [false; 4];
         let mut stop_after_model = false;
         for (index, probe) in Probe::ALL.into_iter().enumerate() {

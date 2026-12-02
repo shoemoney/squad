@@ -141,6 +141,9 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             let config = effective
                 .validate(&options)
                 .map_err(|_| "Proof needs a valid key and configuration. Run squad doctor.")?;
+            eprintln!(
+                "Contest proof: four checks per model; paid calls require --max-usd.\n> Wait for the table and JSON patch (default, automatic)\n  Ctrl+C  Cancel and exit; completed requests remain accounted."
+            );
             let output = squad_cli::async_runtime::build()
                 .map_err(|_| "Cannot start async runtime.")?
                 .block_on(squad_cli::catalog::prove(

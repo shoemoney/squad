@@ -22,6 +22,7 @@ pub const KEY_INTRO: &str =
     "Squad needs one OpenRouter key for free and paid models.\nCreating a key is free.";
 /// The most members one room can hold.
 pub const MAX_MEMBERS: usize = 12;
+pub const DEFAULT_ROSTER_SIZE: usize = squad_protocol::config::DEFAULT_MODELS.len();
 
 /// Keep a positive paid price from rounding down to an apparent zero charge.
 fn reply_price_hint(price: f64) -> String {
@@ -351,7 +352,7 @@ impl Picker {
         // Free models first, paid below; each group keeps the catalog's own order.
         pairs.sort_by_key(|(c, r)| (readiness_order(r), !c.free, c.order));
         let (candidates, results): (Vec<_>, Vec<_>) = pairs.into_iter().unzip();
-        let mut remaining = MAX_MEMBERS;
+        let mut remaining = DEFAULT_ROSTER_SIZE;
         let checked = results
             .iter()
             .map(|r| {
@@ -409,7 +410,7 @@ impl Picker {
             (priority, !c.free, c.order)
         });
         (self.candidates, self.results) = pairs.into_iter().unzip();
-        let mut remaining = MAX_MEMBERS;
+        let mut remaining = DEFAULT_ROSTER_SIZE;
         self.checked = self
             .results
             .iter()
@@ -465,7 +466,7 @@ impl Picker {
     }
     pub fn include_shaky(&mut self) {
         self.low_ready_ack = true;
-        let mut remaining = MAX_MEMBERS.saturating_sub(self.count());
+        let mut remaining = DEFAULT_ROSTER_SIZE.saturating_sub(self.count());
         for (tick, r) in self.checked.iter_mut().zip(&self.results) {
             if !*tick
                 && remaining > 0
