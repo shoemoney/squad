@@ -1,0 +1,24 @@
+ SQUAD / Design a bounded offline queue
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+Members · member0 · member1 · member2 · perplexity
+┏ ↑/↓ PgUp/PgDn Home/End scroll · F7/Esc/q close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃   Saved material                                                             ┃
+┃   Negative Nancy: using the saved plan and original question                 ┃
+┃   Original question: Design a bounded offline queue                          ┃
+┃   Saved plan:                                                                ┃
+┃   PATCHED_CHAIN_PLAN: authenticate requests and enforce a bounded queue.     ┃
+┃   [F1] fixed: requests now require authorization.                            ┃
+┃   Session: 01a237cc-d283-72c3-8fb7-0d7d147eb3fb                              ┃
+┃   Esc: return to room · Ctrl+C: cancel / quit                                ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> ?
+/save · /export bass_ackwards_prd · F7 · Esc back · Ctrl+G mode · Ctrl+C quit

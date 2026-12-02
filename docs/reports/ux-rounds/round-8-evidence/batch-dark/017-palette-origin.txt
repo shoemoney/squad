@@ -1,0 +1,24 @@
+ SQUAD / Design a bounded offline queue
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+  ┏ Commands ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+  ┃ Filter:                                                                  ┃
+  ┃ > Toggle expert / guided menus                              runs Ctrl+G  ┃
+  ┃   Clear and repaint the screen                              runs Ctrl+L  ┃
+  ┃   Suspend unavailable: notice explains Ctrl+C to quit       runs Ctrl+Z  ┃
+  ┃   Help                                                          runs F1  ┃
+  ┃   Back one step; press twice to stop a contest                 runs Esc  ┃
+  ┃   Focus                                                         runs F6  ┃
+  ┃   Models                                                        runs F8  ┃
+  ┃   Details                                                       runs F7  ┃
+  ┃   Grid                                                   unavailable F5  ┃
+  ┃   Trace claim                                            unavailable F9  ┃
+  ┃   Diagnostics                                                  runs F12  ┃
+  ┃ Toggle expert / guided menus                                             ┃
+  ┃                                                                          ┃
+  ┃                                                                          ┃
+  ┃ Up / Down move · PgUp / PgDn page                                        ┃
+  ┃ Enter run / insert · Esc close · 1 of 175                                ┃
+  ┃                                                                          ┃
+  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+> ?
+/save · /export bass_ackwards_prd · F7 · Esc back · Ctrl+G mode · Ctrl+C quit
