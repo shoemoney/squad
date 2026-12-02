@@ -1,8 +1,8 @@
-# Binary: /data/cache/targets/recordings/release/squad sha256 004dfde50b021abbbfb65d6599b863fb5c2241b97a5b00bc3a45694938945036
-# Fixture: /data/cache/targets/recordings/release/examples/mock_openrouter sha256 b281f191cde6ea3edd64d7f655d63685ce149f41d3fd178c7f1559356acfda5e; loopback only
+# Binary: /data/cache/targets/recordings/release/squad sha256 7be64de8fe1b126cb19af6eba3430346e3d891f5018746af7186054713a61ab2
+# Fixture: /data/cache/targets/recordings/release/examples/mock_openrouter sha256 dc61ef91b6917174a2eb5dec93eb8cc9298062802dd0a56deb4caa5534873032; loopback only
 # Prepared recipe: supplied release binary via REC_BINARY, loopback fixture example via CARGO_TARGET_DIR.
-# Render with record-all.sh; camera/cut annotations are in camera-plan-r5.json. No real credentials.
-Output "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-5/media/failure.mp4"
+# Render with record-all.sh; camera/cut annotations are in camera-plan-r6.json. No real credentials.
+Output "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-6/media/failure.mp4"
 Set Shell "bash"
 Set FontFamily "DejaVu Sans Mono"
 Set FontSize 26
@@ -29,24 +29,24 @@ Sleep 600ms
 Enter
 Wait+Screen@15s /Key rejected/
 Sleep 200ms
-Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-5/failure/steps/cause-and-options.png"
-Sleep 4s
+Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-6/failure/steps/cause-and-options.png"
+Sleep 10s
 Type@1ms "fixture-key"
 Sleep 200ms
 Sleep 200ms
-Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-5/failure/marks/paste.png"
-Sleep 500ms
+Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-6/failure/steps/paste.png"
+Sleep 8s
 Enter
 Wait+Screen@15s /2 of 3/
 Sleep 200ms
 Type "f"
 Sleep 200ms
 Sleep 200ms
-Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-5/failure/marks/wait-start.png"
+Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-6/failure/marks/wait-start.png"
 Wait+Screen@20s /Choose models/
 Sleep 200ms
-Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-5/failure/marks/wait-end.png"
+Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-6/failure/marks/wait-end.png"
 Sleep 300ms
 Sleep 200ms
-Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-5/failure/steps/repair.png"
-Sleep 3600ms
+Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-6/failure/steps/repair.png"
+Sleep 8s

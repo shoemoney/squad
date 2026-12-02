@@ -58,7 +58,15 @@
     "hero/strip-entry-a.png": "fc6b81ab9cca090b845469ae0c0d1cc1e5099ac1aaeb2c1cb323ea28437c24ce",
     "chain/strip-the-fix.png": "e07a1d012ead36a64962df32a80b4e2d676b035686dc21c9c8f09ec88b650618",
     "chain/strip-prd-title.png": "6506b7bcc338a199a3b478b7504d16a704baa323e477049a6f67c41a40779179",
-    "chain/strip-risk-closed.png": "076dc639f699107041f874444326c98d4ae9c3e856ac9b8ae41e80070db31f53"
+    "chain/strip-risk-closed.png": "076dc639f699107041f874444326c98d4ae9c3e856ac9b8ae41e80070db31f53",
+    "failure/contact.png": "a21360ed4c771f25cd3e1f5c9c3590ceac0ef86be8902b8cfc6fd802a5f9060c",
+    "failure/strip-cause-and-options.png": "39db9e34a06e2a7a8189a497799b6c81b35bc63f89fc462d2e0a6ffc11f76e8b",
+    "failure/strip-paste.png": "49ae20e2c924ba3b078e67bcb140beadacd48a5df53ea81584c1f46217433697",
+    "failure/strip-repair.png": "e78c82760e15d8c51e9a6b12b0f0f5f29fc28adfd2bebc7d77923591ccab6e8b",
+    "failure/cause-and-options-420.png": "1f2cdcaacfe19e6254148f017770882fc0110a420b1b32a4b03e2512e9491c7f",
+    "failure/repair-420.png": "3c4228e82941a2e1fb9891b0bf20523f6721cea251592a95afe970faf29ac6f6",
+    "failure/gif-cause-and-options-420.png": "8c65a63ea46e6e8fae96cbabeda7f5976c49324e393c007810dd8aaf6cc7409a",
+    "failure/paste-420.png": "b5f379358fb872eb02909a6f585e29dcc90a185183ff0c81c09f4b9e564455ec"
   },
   "method": "Opened each contact sheet, every-frame strip and 420 px render using image viewer; hashes identify inspected pixels."
 }

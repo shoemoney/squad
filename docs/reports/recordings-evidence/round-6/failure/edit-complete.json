@@ -1,0 +1,74 @@
+{
+  "capture": {
+    "binary": "7be64de8fe1b126cb19af6eba3430346e3d891f5018746af7186054713a61ab2",
+    "fixture_sha256": "dc61ef91b6917174a2eb5dec93eb8cc9298062802dd0a56deb4caa5534873032",
+    "tape": "bf38bce5c2ae59f20b56b540f458637a394899c5e8733fce7e02949507a48238",
+    "mp4": "8b73ff65b74fc8799ccef7422caedebdec0c2d15660b6cfec574728a364caf1f"
+  },
+  "plan": {
+    "payoff": "cause-and-options",
+    "payoff_description": "Clear rejection cause and labelled repair control",
+    "shots": [
+      {
+        "moment": "cause-and-options",
+        "source": "cause-and-options",
+        "panels": [
+          {
+            "anchor": "cause-and-options",
+            "box": [
+              60,
+              365,
+              800,
+              54
+            ]
+          }
+        ]
+      },
+      {
+        "moment": "paste",
+        "source": "paste",
+        "panels": [
+          {
+            "anchor": "paste",
+            "box": [
+              100,
+              287,
+              350,
+              20
+            ]
+          },
+          {
+            "anchor": "paste",
+            "box": [
+              60,
+              371,
+              920,
+              36
+            ]
+          }
+        ],
+        "badge": "Paste"
+      },
+      {
+        "moment": "repair",
+        "source": "repair",
+        "panels": [
+          {
+            "anchor": "repair",
+            "box": [
+              60,
+              132,
+              650,
+              32
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "scripts": {
+    "spotlight-camera-r6.py": "647714cce73048ad4e24c5669d3e22ea582c667a6fa52804d6e9e798395f1ef0",
+    "evidence.py": "3aa33e8c3dc891128029077e6134d40afabc186c1406dea5afe10b1cec9f262e",
+    "scan.py": "59e546193a3fe638dfcc89b82164d118b49e353f66319defd72e1cd60f30951c"
+  }
+}
