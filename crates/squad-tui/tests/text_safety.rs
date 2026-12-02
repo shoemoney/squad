@@ -181,7 +181,7 @@ fn split_terminal_sequences_and_crlf_match_whole_logical_text_with_styles() {
         ("A\x1b]unfinished", "A"),
     ] {
         assert_eq!(markdown::sanitize(source), expected);
-        let whole = markdown::wrap_lines(&[Line::raw(source)], 4);
+        let whole = markdown::wrap_lines(&[Line::from(vec![Span::raw(source)])], 4);
         assert_eq!(
             whole
                 .iter()

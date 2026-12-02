@@ -3175,6 +3175,35 @@ fn credential_patterns_never_enter_any_help_filter_or_rendered_buffer() {
 }
 
 #[test]
+fn invisible_key_separators_never_reach_help_filter_or_screen() {
+    let invisible = ['\u{200b}', '\u{200c}', '\u{200d}', '\u{2060}', '\u{feff}'];
+    for separator in invisible {
+        for typed in [false, true] {
+            let secret = format!("sk-{separator}or-fixture-private-only");
+            let mut state = HelpState::new(HelpContext::Composer);
+            if typed {
+                state.paste("");
+                for c in secret.chars() {
+                    state.key(&KeyEvent::new(KeyCode::Char(c), KeyModifiers::NONE));
+                }
+            } else {
+                state.paste(&secret);
+            }
+            let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+            terminal
+                .draw(|f| squad_tui::widgets::help::render(&state, f.area(), f.buffer_mut()))
+                .unwrap();
+            let visible = text(&terminal).replace(invisible, "");
+            assert!(
+                !visible.contains("sk-or-fixture-private-only"),
+                "private key is visible: {visible}"
+            );
+            assert!(state.filter.is_empty(), "private text retained in filter");
+        }
+    }
+}
+
+#[test]
 fn help_command_search_uses_the_same_private_filter_guard() {
     for secret in ["sk-or-fixture-command-only", "SK-OR-fixture-command-only"] {
         let mut app = app();

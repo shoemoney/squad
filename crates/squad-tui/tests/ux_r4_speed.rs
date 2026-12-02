@@ -276,7 +276,12 @@ fn legacy_wrap_lines(lines: &[Line<'_>], width: usize, prose: bool) -> Vec<Line<
 
 fn terminal_cells(text: &str) -> usize {
     text.graphemes(true)
-        .map(|g| g.width() + g.chars().filter(|c| matches!(c, '\u{ff9e}' | '\u{ff9f}')).count())
+        .map(|g| {
+            g.width()
+                + g.chars()
+                    .filter(|c| matches!(c, '\u{ff9e}' | '\u{ff9f}'))
+                    .count()
+        })
         .sum()
 }
 
@@ -377,7 +382,9 @@ fn policy_is_noop(lines: &[Line<'_>], width: usize) -> bool {
     lines.iter().all(|line| {
         let text: String = line.spans.iter().map(|s| s.content.as_ref()).collect();
         text == squad_tui::markdown::sanitize(&text)
-            && text.split_word_bounds().all(|word| terminal_cells(word) == word.width())
+            && text
+                .split_word_bounds()
+                .all(|word| terminal_cells(word) == word.width())
             && (width == 0
                 || text
                     .graphemes(true)
@@ -396,8 +403,14 @@ fn assert_safe_rows(lines: &[Line<'_>], source: &[Line<'_>], width: usize) {
         .collect();
     for line in lines {
         assert!(line.width() <= width, "overwide at {width}: {line:?}");
-        assert!(line.spans.iter().map(|span| terminal_cells(&span.content)).sum::<usize>() <= width,
-            "overwide physical columns at {width}: {line:?}");
+        assert!(
+            line.spans
+                .iter()
+                .map(|span| terminal_cells(&span.content))
+                .sum::<usize>()
+                <= width,
+            "overwide physical columns at {width}: {line:?}"
+        );
         for span in &line.spans {
             assert!(!span.content.chars().any(unsafe_char), "unsafe: {span:?}");
             for g in span.content.graphemes(true) {

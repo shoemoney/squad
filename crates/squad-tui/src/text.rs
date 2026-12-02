@@ -30,7 +30,7 @@ pub(crate) fn grapheme_width(grapheme: &str) -> usize {
 }
 
 pub fn normalize_newlines(text: &str) -> String {
-    text.replace("\r\n", "\n")
+    text.replace("\r\n", "\n").replace('\r', "\n")
 }
 
 pub fn boundaries(text: &str) -> Vec<usize> {

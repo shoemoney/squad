@@ -761,6 +761,15 @@ fn render_events(
 /// Greedy grapheme wrapping, shared by prose and code. Styling boundaries cannot
 /// split an extended grapheme. Tabs use four-cell stops at the content origin.
 pub fn wrap_lines(lines: &[Line<'_>], width: usize) -> Vec<Line<'static>> {
+    wrap_safe_lines(lines, width, None)
+}
+
+/// Chrome uses the same safe column policy without document side padding.
+pub(crate) fn wrap_chrome_lines(lines: &[Line<'_>], width: usize) -> Vec<Line<'static>> {
+    wrap_safe_lines(lines, width, Some(0))
+}
+
+fn wrap_safe_lines(lines: &[Line<'_>], width: usize, padding: Option<usize>) -> Vec<Line<'static>> {
     if lines.iter().flat_map(|l| &l.spans).any(|span| {
         span.content
             .chars()
@@ -794,15 +803,24 @@ pub fn wrap_lines(lines: &[Line<'_>], width: usize) -> Vec<Line<'static>> {
                 clean
             })
             .collect();
-        return wrap_lines_policy(&clean, width, true);
+        return wrap_lines_with_padding(&clean, width, true, padding);
     }
-    wrap_lines_policy(lines, width, true)
+    wrap_lines_with_padding(lines, width, true, padding)
 }
 fn wrap_lines_policy(lines: &[Line<'_>], width: usize, prose: bool) -> Vec<Line<'static>> {
+    wrap_lines_with_padding(lines, width, prose, None)
+}
+
+fn wrap_lines_with_padding(
+    lines: &[Line<'_>],
+    width: usize,
+    prose: bool,
+    padding: Option<usize>,
+) -> Vec<Line<'static>> {
     if width == 0 {
         return Vec::new();
     }
-    let padding = if width >= 5 { 2 } else { 0 };
+    let padding = padding.unwrap_or(if width >= 5 { 2 } else { 0 });
     let available = width - 2 * padding;
     let mut output = Vec::new();
     for line in lines {
