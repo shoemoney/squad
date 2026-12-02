@@ -1609,7 +1609,7 @@ async fn resumed_work_clock_excludes_the_offline_gap_and_keeps_live_catchup_time
         session
             .provider_wait_hint(now)
             .unwrap()
-            .starts_with("Working 0:00")
+            .starts_with("openai: this attempt 0:00")
     );
     let before = session.provider_wait_hint(now + std::time::Duration::from_secs(8));
     session.restore(snapshot);

@@ -7,7 +7,7 @@
 [![Rust](https://img.shields.io/badge/Rust-Ratatui%20TUI-e57f84?style=flat-square&logo=rust&logoColor=white&labelColor=1e1e2e)](rust-toolchain.toml)
 ![Modes](https://img.shields.io/badge/contest%20modes-19%20available-4fae82?style=flat-square&labelColor=1e1e2e)
 ![Models](https://img.shields.io/badge/models-1%20to%2012-8b9cf0?style=flat-square&labelColor=1e1e2e)
-![Status](https://img.shields.io/badge/status-early%20beta%200.7.x-e0916f?style=flat-square&labelColor=1e1e2e)
+![Status](https://img.shields.io/badge/status-early%20beta%200.8.x-e0916f?style=flat-square&labelColor=1e1e2e)
 
 </div>
 
@@ -15,6 +15,38 @@
 > 🖥️ **Builds exist for macOS arm64 and Linux x64 only.** Which terminals are verified, and which are guesses, is in the [terminal support matrix](docs/terminal-support.md). Native macOS and Windows terminals and screen readers have not been verified.
 > 💸 **It spends real money on your own OpenRouter key,** guarded by a daily cap (default `$150`) and a cost preview before anything runs.
 > 🐛 **Found a bug?** [Open an issue](https://github.com/shoemoney/Squad/issues). More in [Known limitations](#-known-limitations-beta).
+
+
+## 🆕 What's new in v0.8.0
+
+Squad now opens with one question: **What are you here to do?** Pick **Build a plan** to compete for a plan and make it stronger, **Break something** to test or attack something that already exists, or **Just chat** to open the room.
+
+When a contest ends, **Now what?** suggests the next step and keeps the rest a key away. This is the suggested path:
+
+| Step | Option | What it does |
+|:--:|:--|:--|
+| 1 | **Tournament** `[a]` | Models compete to choose the best plan. |
+| 2 | **Blow it up** `[b]` | Everyone attacks the plan, and the holes that survive stay on the list. |
+| 3 | **Patch the holes** `[p]` | The plan is rewritten against the findings so far. It appears once findings exist. |
+| 4 | **Negative Nancy** `[n]` | Every model lists why the plan will fail, the plan is revised, then attacked again. |
+| 5 | **Write the PRD** `[w]` | Everything so far becomes a build spec, saved as a file. It is available at any step. |
+
+Choose **Back to the room** `[q]` or Esc to keep the result and return; Ctrl+C exits Squad.
+
+- **Expert mode:** press **Ctrl+G** to switch guidance off. Decisions then take one line each, and every existing command, `$` mode, `@` member and palette entry still works. `squad --expert` and `squad --guided` override the saved choice for one run.
+- **Negative Nancy:** `$negative_nancy`, or its plain alias `$why_it_fails`. Three attack-only rounds, one full revision, then three more. Choose one to five rounds per half with `--rounds`.
+- **Themes:** 19 built-in palettes, from dark, light and mono to editor themes such as Dracula, Nord and Tokyo Night. Preview them with `/theme`; Enter keeps one and Esc goes back.
+- **MCP tools:** the same contests are available to coding agents. Five direct review tools take a plan or a file path and an optional `max_usd` cap. Only Negative Nancy and Grill accept `rounds`.
+
+| MCP tool | What it does | `rounds` |
+|:--|:--|:--|
+| `squad_negative_nancy` | Attack, full revision, attack again. | Default 3 per half, 1 to 5. |
+| `squad_blow_it_up` | Attack, challenge, ruling, ranked surviving findings. | Not settable. |
+| `squad_tournament` | Peer-voted elimination, with the judge as fallback. | Follows the number of entrants. |
+| `squad_grill` | The first member leads the plan; others cross-examine it. | Default 3, 1 to 10. |
+| `squad_forge` | The plan becomes a design brief for drafts, critique and fusion. | Not settable. |
+
+Without a `max_usd` cap, MCP runs use verified free members only. Paid runs need an explicit cap.
 
 
 ## Guided mode
@@ -33,7 +65,7 @@ Census belongs to Build because it collects and refines independent plans. Trace
 
 **Expert mode:** Ctrl+G toggles guidance and saves the choice to `menu-preferences.json` in the effective data directory. The command palette includes the same toggle. `squad --expert` and `squad --guided` override that saved choice for the current run. Expert startup shows `[p]lan  [b]reak  [c]hat  ·  $ lists every mode`. After three successful contests across sessions, guidance offers expert mode once: `[y] yes`, `[n] not now`, `[d] don't ask again`; any answer (including Esc) prevents future offers. Failed, stopped and cancelled runs do not count. Ctrl+C exits from every menu.
 
-A chain can start with a tournament or a standalone mode such as Forge; either can go straight to a PRD. When a contest finishes, **Now what?** groups choices into **Keep going** and **Finish**. You can **Write the PRD** under `[w]` at any step, including directly after a tournament. Attack or revise as much as useful, then finish the build spec with the existing `$bass_ackwards_prd` mode. After an attack, Patch is selected when findings remain; after a patch, Write the PRD is selected. After a PRD is saved, its filename is the headline and Keep going offers attacks and **Revise the PRD**.
+A chain can start with a tournament or a standalone mode such as Forge; either can go straight to a PRD. When a contest finishes, **Now what?** groups choices into **Keep going** and **Finish**. You can **Write the PRD** under `[w]` at any step, including directly after a tournament. Attack or revise as much as useful, then finish the build spec with the existing `$bass_ackwards_prd` mode. After an attack, Patch is selected when findings remain; after a patch, Negative Nancy is selected. After a PRD is saved, its filename is the headline and Keep going offers attacks and **Revise the PRD**.
 
 **Saved so far** lists the work in the current plan chain. The private `plan-chains.json` file inside the session directory preserves the original question, saved files, latest plan, and fixed, surviving or deliberately accepted findings across quit/resume. The confirmation names what goes into the PRD and its price (or free). Follow-ups use this saved context without earlier chat. A patch's explicit finding dispositions are retained; missing dispositions stay unresolved. Starting a plan from the start menu starts a separate chain. Choose leave to return to startup (guided) or the prompt (expert); Ctrl+C exits.
 
@@ -172,7 +204,7 @@ bash install.sh
 Pin a release, or choose the directory:
 
 ```bash
-bash install.sh --version v0.7.0
+bash install.sh --version v0.8.0
 bash install.sh --dir ~/bin
 ```
 
@@ -180,16 +212,16 @@ Piped, pass options after `bash -s --`:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh \
-  | bash -s -- --version v0.7.0
+  | bash -s -- --version v0.8.0
 ```
 
 `--dry-run` prints what it would do and changes nothing. `bash install.sh --uninstall` removes the binary and leaves your key, config and sessions alone. `bash install.sh --help` lists every option.
 
 </details>
 
-> 🚧 **Honest status:** Squad is an **early beta** (**released behavior is v0.7.0; guided mode and Negative Nancy describe v0.8.0 development**). There are **nineteen** contest modes. The original modes run end to end against OpenRouter; Negative Nancy is verified with the offline fixture. You need your own [OpenRouter key](https://openrouter.ai/keys); it needs credit only for paid models, and free models work without it. Every cost is measured and sourced in [docs/costs.md](docs/costs.md).
+> 🚧 **Honest status:** Squad is an **early beta** (**v0.8.0**). There are **nineteen** contest modes. The original modes run end to end against OpenRouter; Negative Nancy is verified with the offline fixture. You need your own [OpenRouter key](https://openrouter.ai/keys); it needs credit only for paid models, and free models work without it. Every cost is measured and sourced in [docs/costs.md](docs/costs.md).
 
-**Jump to:** [Install](#-quick-start) · [Contest modes](#-the-arena-nineteen-contest-modes) · [New modes](#-new-modes-in-v020) · [The room](#-the-room) · [Costs](#-costs-and-the-safety-net) · [MCP](#-mcp-server) · [CLI](#-cli-one-shot-use) · [Config](#-configuration) · [Architecture](#-architecture) · [Manual](#-reference-manual) · [Troubleshooting](#-troubleshooting) · [Known limitations](#-known-limitations-beta) · [Roadmap](#-roadmap)
+**Jump to:** [What's new in v0.8.0](#-whats-new-in-v080) · [Install](#-quick-start) · [Contest modes](#-the-arena-nineteen-contest-modes) · [New modes](#-new-modes-in-v020) · [The room](#-the-room) · [Costs](#-costs-and-the-safety-net) · [MCP](#-mcp-server) · [CLI](#-cli-one-shot-use) · [Config](#-configuration) · [Architecture](#-architecture) · [Manual](#-reference-manual) · [Troubleshooting](#-troubleshooting) · [Known limitations](#-known-limitations-beta) · [Roadmap](#-roadmap)
 
 ## 📟 Squad at a glance
 
@@ -397,7 +429,7 @@ preference as startup and puts the available follow-ups on a compact line.
 
 > 📱 **On a phone?** Wide commands and tables scroll sideways in this part: swipe → to read the whole line.
 
-Squad has **nineteen contest modes**: the seven original ones, the [eleven added in v0.2.0](#-new-modes-in-v020), and [Negative Nancy](docs/modes/negative_nancy.md), added on the v0.8.0 development branch and verified offline. Each one is a script on the same shared engine, and **only one contest runs per room at a time**. Start one with a `$command` in a message. Every clip below is a real recording with the idle startup trimmed and the long model waits cut; full-length originals are in [`docs/media/full/`](docs/media/full/).
+Squad has **nineteen contest modes**: the seven original ones, the [eleven added in v0.2.0](#-new-modes-in-v020), and [Negative Nancy](docs/modes/negative_nancy.md), added in v0.8.0 and verified offline. Each one is a script on the same shared engine, and **only one contest runs per room at a time**. Start one with a `$command` in a message. Every clip below is a real recording with the idle startup trimmed and the long model waits cut; full-length originals are in [`docs/media/full/`](docs/media/full/).
 
 ### 🧭 Which one? Pick by the job
 
@@ -1638,7 +1670,7 @@ Commands start with `$` (contests) or `/` (room controls). `$` commands are only
 | `/regen [messageId]` | Regenerates a reply; see [Regeneration](#-regeneration). |
 | `/accept <cellId…> -- <reason>` | Accepts residual crosscheck risks on purpose. |
 | `/export <scope> [id]` | Writes the complete transcript and evidence as Markdown; its first line says so and points at `/save` for the shareable result. Scopes: `room`, `debate`, `grill`, `tournament`, `census`, `crosscheck`, `survey`, `probe`, `forge`, `forecast`, `decide`, `negotiate`, `blow_it_up`, `negative_nancy`, `readback`, `debug`, `trace`, `rank`, `tune`, `bass_ackwards_prd`. |
-| `/save [path]` | Saves the headline result of the newest finished contest, not the evidence, as a shareable Markdown file in the folder squad was launched from. Every one of the nineteen modes uses the same layout: a title (the mode and your topic), a one-paragraph result, the full deliverable, a *How this was produced* section (members, judge, rounds, cost, date, session), then an appendix with the evidence and IDs. No raw JSON appears in the body, structured data is rendered as tables and lists, and no ID appears before the appendix. A contest that stopped, failed or was cancelled is saved with `PARTIAL — stopped before completion` at the top and what exists rendered in plain terms. The first line of the file says it is the `/save` result and how to get the complete `/export`. With no contest it saves the last reply, or the focused message. The name is the first 20 characters of the contest's own topic (mentions and `$mode` dropped) as a slug plus a number, e.g. `write-a-full-plan-fo-1.md`, with `-partial` added for a partial; the number is one past the highest already there. The acknowledgement says what was saved: `Saved Survey result (38 lines) → /abs/path`. Never overwrites, and an existing explicit path is refused with the next free name suggested; file mode `0600`. |
+| `/save [path]` | Saves the headline result of the newest finished contest, not the evidence, as a shareable Markdown file in the folder squad was launched from. Every one of the nineteen modes uses the same layout: a title (the mode and your topic), a one-paragraph result, the full deliverable, a *How this was produced* section (members, judge, rounds, cost, date, session), then an appendix with the evidence and IDs. No raw JSON appears in the body, structured data is rendered as tables and lists, and no ID appears before the appendix. A contest that stopped, failed or was cancelled is saved with `PARTIAL ,  stopped before completion` at the top and what exists rendered in plain terms. The first line of the file says it is the `/save` result and how to get the complete `/export`. With no contest it saves the last reply, or the focused message. The name is the first 20 characters of the contest's own topic (mentions and `$mode` dropped) as a slug plus a number, e.g. `write-a-full-plan-fo-1.md`, with `-partial` added for a partial; the number is one past the highest already there. The acknowledgement says what was saved: `Saved Survey result (38 lines) → /abs/path`. Never overwrites, and an existing explicit path is refused with the next free name suggested; file mode `0600`. |
 | `/clear` | **Wipes the stored room.** It is not a display-only action. |
 
 Each mode has its own rules and cost preview. Those are covered in the mode sections of this README.
@@ -1706,6 +1738,8 @@ The bottom bar shows the most useful keys for your terminal width.
 | `Up` / `Down` | Moves through open completion. With focus on the room, moves between messages. |
 | `Space` | With focus on the room, selects or deselects the focused message for quoting. |
 | `Ctrl+P` | Opens the command palette from any focus. Type to filter, Enter runs or inserts, `Esc` closes. |
+| `Ctrl+G` | Toggles guided/expert mode and saves the preference. |
+| `/theme` | Previews colour themes; Enter keeps one, Esc restores the previous choice. |
 | `Ctrl+L` | Clears and repaints the screen. |
 | `Ctrl+Z` | Does nothing on purpose: Squad cannot be suspended. Quit with `Ctrl+C` and come back with `squad -r`. |
 | `Ctrl+R` | Inserts the last recipients. |
@@ -2012,7 +2046,7 @@ as it evolves; no custom WebSocket transport is provided.
 
 > 📱 **On a phone?** Wide commands and tables scroll sideways in this part: swipe → to read the whole line.
 
-Use Squad from Claude Code, Codex, ChatGPT, or the OpenAI API. The built-in MCP server exposes roster discovery and tournament start, confirmation, status, result, cancellation, and history tools. Tournaments use the configured room and its existing daily budget.
+Use Squad from Claude Code, Codex, ChatGPT, or the OpenAI API. The built-in MCP server exposes roster discovery, ordinary questions, five direct review tools, and tournament start, confirmation, status, result, cancellation and history tools. Tournaments use the configured room and its existing daily budget.
 
 In short: **the client starts a tournament, Squad prices it, a human confirms the spend, the room runs, the client polls status and reads the result.**
 
@@ -2054,6 +2088,11 @@ Local clients use stdio. Remote clients use Streamable HTTP through an HTTPS pro
 |:--|:--|
 | `squad_roster` | Configured roster to use when selecting entrants. |
 | `squad_ask` | Asks selected members, or everyone, one question. No judging and no elimination; returns a durable `runId`, and the result tool returns each member's reply or failure. |
+| `squad_negative_nancy` | Attack, full revision, attack again; `rounds` defaults to 3 per half (1 to 5). |
+| `squad_blow_it_up` | Attack, challenge, ruling and surviving findings; no rounds argument. |
+| `squad_tournament` | Peer-voted elimination with judge fallback; rounds follow entrant count. |
+| `squad_grill` | Lead plan and cross-examination; `rounds` defaults to 3 (1 to 10). |
+| `squad_forge` | Drafts, critique and fusion from a design brief; no rounds argument. |
 | `squad_tournament_start` | Starts or prepares a tournament, with an optional `jury: "peers"`; returns `runId`, `contestId`, status and cost estimates. |
 | `squad_contest_confirm` | Approves or declines a pending estimate. Approving needs `--allow-self-confirm`. |
 | `squad_contest_status` | Current status, phase, work and usage. |
@@ -2068,6 +2107,8 @@ Local clients use stdio. Remote clients use Streamable HTTP through an HTTPS pro
 ## 💻 CLI one-shot use
 
 > 📱 **On a phone?** Wide commands and tables scroll sideways in this part: swipe → to read the whole line.
+
+`squad --expert` and `squad --guided` override the saved guidance choice for this run.
 
 A bare `squad` starts a fresh session and keeps all older sessions. Use `squad -r`
 (or `--resume`) to reopen the last opened session, or `squad -r <session-id>` for
@@ -2817,7 +2858,7 @@ Logs are written to `<data directory>/logs/squad.jsonl`. The file is created wit
 
 ## 🧪 Known limitations (beta)
 
-Reviewed against v0.7.0 on 2026-11-30. The first three are the ones most likely to surprise you.
+Release-candidate validation targets v0.8.0 dated 2026-12-02. Offline checks and captures are recorded in [the RC report](docs/reports/v0.8.0-rc1/report.md). The first three are the ones most likely to surprise you.
 
 - **Terminals:** builds exist for macOS arm64 and Linux x64 only. Real-terminal checks cover kitty and xterm on Linux and tmux on Linux; everything else (macOS Terminal.app and iTerm2, other Linux terminals, Windows, SSH, screen readers) is **unverified**. The per-feature matrix, with how and when each cell was checked, is in [docs/terminal-support.md](docs/terminal-support.md). Key bindings follow the table in [Keyboard](#-keyboard-tui) and may differ in terminals that do not pass Ctrl, Alt or function keys through.
 - **Clipboard is not confirmed:** `Ctrl+Y` sends an OSC 52 copy request and says so; whether text reaches your clipboard depends on your terminal. `/save` and `/export` write files instead. No host clipboard delivery has been tested in any terminal.
@@ -2848,6 +2889,7 @@ Reviewed against v0.7.0 on 2026-11-30. The first three are the ones most likely 
 | ✅ | **v0.5.0** | `Ctrl+P` command palette, help that answers first, `SQUAD_THEME` (auto, dark, light, mono) with colour-depth and `NO_COLOR` handling, a composer that grows with its draft, one lifecycle per contest, answer-first `/save` files for all modes available in that release | 2026-11-29 |
 | ✅ | **v0.6.0** | `@perplexity` as the seventh default member with search-aware budgets and cited sources, one panel frame for every screen, retry and recovery fixes, versioned CLI JSON records, private exports | 2026-11-30 |
 | ✅ | **v0.7.0** | Guided free first run, model checks before the room opens, a live free-model catalog, peer-voted tournaments, `squad_ask` over MCP, an in-room session picker, and the fix for a vanished terminal leaving Squad spinning | 2026-12-01 |
+| 🚧 | **v0.8.0** | Three-choice guided start, Now what? after contests, Write the PRD at any step, expert mode (Ctrl+G), Negative Nancy (`$why_it_fails`), 19 colour themes and five direct MCP review tools | Release candidate, 2026-12-02 |
 
 The full history is in [CHANGELOG.md](CHANGELOG.md).
 
@@ -2993,11 +3035,11 @@ New room members say “ready”; zero scores, quotes and unused usage counters 
 hidden. On a later failed model check, the screen groups affected member names by reason
 and shows the available actions:
 
-- **Enter/r — Retry** (selected by default).
-- **m — Choose different models** in setup here; quitting setup exits directly.
-- **c — Continue without failed members**, when enough working models remain.
-- **a — Show the credits link**, when OpenRouter reports a credits failure; Enter/Esc returns.
-- **q/Esc — Quit**; `?` opens help.
+- **Enter/r ,  Retry** (selected by default).
+- **m ,  Choose different models** in setup here; quitting setup exits directly.
+- **c ,  Continue without failed members**, when enough working models remain.
+- **a ,  Show the credits link**, when OpenRouter reports a credits failure; Enter/Esc returns.
+- **q/Esc ,  Quit**; `?` opens help.
 
 Scan failures distinguish overloaded, unavailable, rejected, timed-out and
 unreadable responses. Only an explicit negative-balance response says the account

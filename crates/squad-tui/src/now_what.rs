@@ -26,6 +26,7 @@ pub enum Action {
     Rematch,
     Ask,
     Models,
+    CheckKey,
     Save,
     Leave,
     Back,
@@ -44,7 +45,7 @@ impl Action {
             Self::Prd => "▤",
             Self::Rematch => "↻",
             Self::Ask => "?",
-            Self::Models => "⚙",
+            Self::Models | Self::CheckKey => "⚙",
             Self::Save => "↓",
             Self::Leave => "→",
             Self::Back => "←",
@@ -150,6 +151,7 @@ fn row(
                 }
                 Action::Ask => "sk",
                 Action::Models => "odels",
+                Action::CheckKey => "Check key",
                 Action::Save => "ave",
                 Action::Leave => "Back to the room",
                 Action::Back => "back",
@@ -750,6 +752,58 @@ impl App {
             self.dirty = true;
         }
     }
+    /// An unchanged attempt cannot repair configuration failures. Derive this from
+    /// committed errors so restored result menus make the same recommendation.
+    fn deterministic_result_recovery(&self, result: &ResultPlan) -> Option<(Action, &'static str)> {
+        let terminal_reason = self
+            .session
+            .contests
+            .get(&result.id)
+            .and_then(|view| view.state.as_ref())
+            .and_then(|state| serde_json::to_value(state).ok())
+            .and_then(|state| state["state"]["terminalReason"].as_str().map(str::to_owned));
+        let errors = self
+            .session
+            .contest_work_errors(result.id)
+            .chain(
+                self.session
+                    .error_payload
+                    .iter()
+                    .filter(|error| error.contest_id == Some(result.id)),
+            )
+            .collect::<Vec<_>>();
+        if errors.iter().any(|error| {
+            matches!(error.provider_status, Some(401 | 403))
+                || error.code == ErrorCode::CREDENTIALS_MISSING
+        }) || terminal_reason.as_deref() == Some("CREDENTIALS_MISSING")
+        {
+            return Some((
+                Action::CheckKey,
+                "The key was rejected. Check and correct it before retrying.",
+            ));
+        }
+        if terminal_reason.as_deref() == Some("MODEL_UNAVAILABLE")
+            || errors
+                .iter()
+                .any(|error| error.code == ErrorCode::MODEL_UNAVAILABLE)
+        {
+            return Some((
+                Action::Models,
+                "No eligible judge/model is available. Choose working models before retrying.",
+            ));
+        }
+        if terminal_reason.as_deref() == Some("CONTEXT_TOO_LARGE")
+            || errors
+                .iter()
+                .any(|error| error.code == ErrorCode::CONTEXT_TOO_LARGE)
+        {
+            return Some((
+                Action::Models,
+                "The context does not fit. Choose larger-context models or shorten the material before retrying.",
+            ));
+        }
+        None
+    }
     pub fn rebuild_now_what(&mut self) {
         let Some(result) = self.now_what.result.as_ref() else {
             return;
@@ -760,6 +814,20 @@ impl App {
                 | LifecycleStatus::CompleteWithOpenItems
                 | LifecycleStatus::Unjudged
         );
+        let deterministic = (!good)
+            .then(|| self.deterministic_result_recovery(result))
+            .flatten();
+        let save_failed = !self.now_what.saving
+            && result.error.is_some()
+            && (self
+                .now_what
+                .retry_save
+                .as_ref()
+                .is_some_and(|(id, _)| *id == result.id)
+                || result
+                    .error
+                    .as_deref()
+                    .is_some_and(|error| error.starts_with("Chain not saved.")));
         let is_prd = good
             && result.saved.is_some()
             && (result.action == Some(Action::Prd)
@@ -827,10 +895,17 @@ impl App {
                 "Saved to {}",
                 saved.path.file_name().unwrap_or_default().to_string_lossy()
             )
+        } else if save_failed {
+            "Save failed. Choose Save what exists to retry.".into()
         } else if result.can_save {
-            "No saved result yet. Choose Save what exists to retry.".into()
+            "No saved result yet.".into()
         } else {
             "No result produced · retry, change models or leave".into()
+        };
+        let headline = if let Some((_, reason)) = deterministic {
+            reason.into()
+        } else {
+            headline
         };
         let mut title = vec![headline];
         if let Some(finished) =
@@ -989,6 +1064,15 @@ impl App {
             price(retry),
             retry,
         ));
+        if deterministic.is_some_and(|(action, _)| action == Action::CheckKey) {
+            options.push(row(
+                'c',
+                "Check the OpenRouter key",
+                "Open key repair instructions; your draft is kept",
+                None,
+                Action::CheckKey,
+            ));
+        }
         if !good {
             options.push(row(
                 'm',
@@ -1007,10 +1091,7 @@ impl App {
                 Action::Ask,
             ));
         }
-        if result.can_save
-            && (result.error.is_some() || (!good && result.saved.is_some()))
-            && !self.now_what.saving
-        {
+        if save_failed {
             options.push(row(
                 's',
                 "Save what exists",
@@ -1052,12 +1133,10 @@ impl App {
             .as_ref()
             .map(|c| c.surviving())
             .unwrap_or(usize::from(result.findings.is_some()));
-        let recommended = if !self.now_what.saving
-            && self.now_what.retry_save.is_some()
-            && result.error.is_some()
-            && result.can_save
-        {
+        let recommended = if save_failed {
             Action::Save
+        } else if let Some((repair, _)) = deterministic {
+            repair
         } else if !good {
             retry
         } else if remaining > 0 {
@@ -1145,8 +1224,14 @@ impl App {
             }
             if matches!(
                 option.action,
-                Action::Leave | Action::Models | Action::Save | Action::Read
+                Action::Leave | Action::Models | Action::CheckKey | Action::Save | Action::Read
             ) {
+                continue;
+            }
+            if option.key == 'r'
+                && let Some((_, reason)) = deterministic
+            {
+                menu.unavailable.insert(index, reason.into());
                 continue;
             }
             if option.action == Action::Rematch {
@@ -1280,6 +1365,11 @@ impl App {
             self.dirty = true;
             return;
         }
+        if action == Action::CheckKey {
+            self.transient = Some("Repair the OpenRouter key\nThe provider rejected the configured key. Your draft and result are kept.\n1. Run squad doctor in another terminal using the same --env-file and environment.\n2. Correct the configured OPENROUTER_API_KEY, then restart Squad with -r to resume.\n3. Check models before retrying.\nEsc: back to this result (selected) · Ctrl+C: exit Squad".into());
+            self.dirty = true;
+            return;
+        }
         if action == Action::Models {
             self.picker_requested = true;
             self.quit = true;
@@ -1317,6 +1407,19 @@ impl App {
         }
         {
             let result = self.now_what.result.as_ref().unwrap();
+            if matches!(action, Action::Rematch | Action::Ask | Action::Patch)
+                && !matches!(
+                    result.status,
+                    LifecycleStatus::Complete
+                        | LifecycleStatus::CompleteWithOpenItems
+                        | LifecycleStatus::Unjudged
+                )
+                && let Some((_, reason)) = self.deterministic_result_recovery(result)
+            {
+                self.notice = Some(reason.into());
+                self.dirty = true;
+                return;
+            }
             let preview = self.followup_preview(result, action);
             if let Some(reason) = self.now_what.unavailable_actions.get(&action).cloned() {
                 self.show_followup_recovery(action, reason);

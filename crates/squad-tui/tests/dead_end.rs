@@ -792,3 +792,41 @@ fn theme_picker_shows_keep_restore_and_exit_without_work() {
     assert_eq!(a.theme.name(), previous);
     assert!(a.theme_picker.is_none() && a.pending.is_none());
 }
+
+#[tokio::test]
+async fn accounting_wait_is_only_offered_after_provider_execution_ends() {
+    use squad_protocol::*;
+    use squad_tui::session::{FakeRoom, RoomPort};
+    let room = FakeRoom::default();
+    let work_id = WorkId::new();
+    let mut work = WorkStateEvent {
+        work_id,
+        trigger_event_id: EventId::new(),
+        target: Target::Member("member0".parse().unwrap()),
+        context_id: ContextId("main".into()),
+        attempt: 1,
+        status: WorkStatus::Running,
+        error: None,
+        debate_id: None,
+        case_id: None,
+        contest_id: None,
+    };
+    room.commit(Actor::System, EnvelopePayload::WorkState(work.clone()));
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, Size::new(80, 24)).unwrap());
+    app.session.restore(room.state().await);
+    app.session.snapshot.daily_spend.unknown_calls = 1;
+    assert!(app.session.execution_in_flight());
+    assert_ne!(help::dead_end(&app), Some(DeadEnd::Accounting));
+    let message = help::recovery_message(&app, DeadEnd::Accounting);
+    assert!(message.contains("Models are working"));
+    assert!(!message.contains("Wait for accounting to settle"));
+    work.status = WorkStatus::Completed;
+    room.commit(Actor::System, EnvelopePayload::WorkState(work));
+    app.session.restore(room.state().await);
+    app.session.snapshot.daily_spend.unknown_calls = 1;
+    assert!(!app.session.execution_in_flight());
+    assert_eq!(help::dead_end(&app), Some(DeadEnd::Accounting));
+    assert!(
+        help::recovery_message(&app, DeadEnd::Accounting).contains("Wait for accounting to settle")
+    );
+}

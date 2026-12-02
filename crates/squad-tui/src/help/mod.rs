@@ -163,6 +163,9 @@ pub fn next_action(state: DeadEnd) -> NextAction {
     }
 }
 pub fn recovery_message(app: &crate::app::App, dead_end: DeadEnd) -> String {
+    if dead_end == DeadEnd::Accounting && app.session.execution_in_flight() {
+        return "Models are working. /stop cancels the active work · Esc dismisses this notice · F7 shows accounting details.".into();
+    }
     if matches!(
         dead_end,
         DeadEnd::ContestFailure
@@ -397,7 +400,7 @@ pub fn dead_end(app: &crate::app::App) -> Option<DeadEnd> {
     {
         return None;
     }
-    if app.accounting_visible() {
+    if app.accounting_visible() && !app.session.execution_in_flight() {
         return Some(DeadEnd::Accounting);
     }
     if app.session.snapshot.events.is_empty()

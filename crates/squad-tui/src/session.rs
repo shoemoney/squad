@@ -3405,7 +3405,22 @@ impl Session {
                 }))
     }
     pub fn execution_in_flight(&self) -> bool {
-        self.work_started.keys().any(|id| self.work_in_flight(*id))
+        self.work_started
+            .keys()
+            .copied()
+            .chain(
+                self.snapshot
+                    .participants
+                    .iter()
+                    .filter_map(|presence| presence.work_id),
+            )
+            .any(|id| self.work_in_flight(id))
+    }
+    pub(crate) fn contest_work_errors(&self, id: ContestId) -> impl Iterator<Item = &ErrorPayload> {
+        self.work_states
+            .values()
+            .filter(move |(_, work)| self.work_contest_id(work) == Some(id))
+            .filter_map(|(_, work)| work.error.as_ref())
     }
     pub fn provider_failure_summary(&self, id: ContestId) -> Option<(String, String)> {
         let errors: Vec<_> = self

@@ -1381,3 +1381,112 @@ fn selected_details_do_not_move_action_rows_and_icons_are_single_code_points() {
     }
     assert_eq!(positions[0], positions[1]);
 }
+
+#[test]
+fn deterministic_failures_select_repair_and_disable_unchanged_retry() {
+    for (code, status, repair, cause) in [
+        (ErrorCode::MODEL_UNAVAILABLE, None, Action::Models, "judge"),
+        (
+            ErrorCode::PROVIDER_ERROR,
+            Some(401),
+            Action::CheckKey,
+            "key",
+        ),
+        (
+            ErrorCode::CONTEXT_TOO_LARGE,
+            None,
+            Action::Models,
+            "context",
+        ),
+    ] {
+        let mut app = app();
+        let result = plan(ContestKind::Debate, LifecycleStatus::Failed);
+        app.session.error_payload = Some(
+            serde_json::from_value(serde_json::json!({
+                "code":code,"text":"fixture failure","retryable":false,
+                "contestId":result.id,"providerStatus":status
+            }))
+            .unwrap(),
+        );
+        app.now_what.result = Some(result);
+        app.rebuild_now_what();
+        let menu = app.now_what.menu.as_ref().unwrap();
+        assert_eq!(menu.options[menu.selected].action, repair);
+        assert!(menu.title[0].contains(cause));
+        let retry = menu.options.iter().position(|o| o.key == 'r').unwrap();
+        assert!(menu.unavailable[&retry].contains(cause));
+        assert!(menu.options.iter().all(|o| o.action != Action::Save));
+        assert_eq!(menu.options[menu.exit].action, Action::Leave);
+        app.handle(key(KeyCode::Char('r')), std::time::Duration::ZERO);
+        assert!(app.now_what.confirmation.is_none());
+        assert!(app.now_what.pending_request.is_none());
+        if repair == Action::CheckKey {
+            app.handle(key(KeyCode::Char('c')), std::time::Duration::ZERO);
+            assert!(app.transient.as_ref().unwrap().contains("squad doctor"));
+            assert!(app.transient.as_ref().unwrap().contains("Ctrl+C"));
+        }
+    }
+}
+
+#[test]
+fn failed_contest_with_saved_material_does_not_offer_save_recovery() {
+    let mut app = app();
+    let mut result = plan(ContestKind::Tournament, LifecycleStatus::Failed);
+    result.error = Some("The provider failed".into());
+    app.now_what.result = Some(result);
+    app.rebuild_now_what();
+    assert!(
+        app.now_what
+            .menu
+            .as_ref()
+            .unwrap()
+            .options
+            .iter()
+            .all(|o| o.action != Action::Save)
+    );
+}
+
+#[test]
+fn tenth_and_later_menu_rows_use_aligned_letter_keys_only() {
+    let mut menu = Menu::new(
+        vec!["Choose".into()],
+        (0..12)
+            .map(|i| OptionRow {
+                key: char::from(b'a' + i),
+                label: format!("Option {}", i + 1),
+                compact_label: None,
+                description: String::new(),
+                price: None,
+                action: i,
+            })
+            .collect(),
+        11,
+    );
+    let theme = squad_tui::theme::Theme::with_mode(ColorTier::TrueColor, ThemeMode::Dark);
+    for grouped in [false, true] {
+        for icons in [false, true] {
+            menu.groups = if grouped {
+                vec![(0, "Options".into())]
+            } else {
+                vec![]
+            };
+            menu.icons = if icons {
+                vec![('a', "!".into())]
+            } else {
+                vec![]
+            };
+            let area = Rect::new(0, 0, 100, 30);
+            let mut buffer = Buffer::empty(area);
+            menu.render(area, &mut buffer, &theme, false);
+            let rows: Vec<String> = (0..30)
+                .map(|y| (0..100).map(|x| buffer[(x, y)].symbol()).collect())
+                .collect();
+            let ninth = rows.iter().find(|row| row.contains("[i]")).unwrap();
+            let tenth = rows.iter().find(|row| row.contains("[j]")).unwrap();
+            assert!(ninth.contains("9. [i]"));
+            assert!(tenth.contains("   [j]"));
+            assert!(!tenth.contains("-."));
+            assert_eq!(ninth.find("[i]"), tenth.find("[j]"));
+        }
+    }
+}

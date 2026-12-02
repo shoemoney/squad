@@ -134,12 +134,12 @@ impl<A: Clone> Menu<A> {
             theme.body()
         };
         let prefix = format!(
-            "{}{}. [{}] ",
+            "{}{} [{}] ",
             if selected { "> " } else { "  " },
             if i < 9 {
-                (i + 1).to_string()
+                format!("{}.", i + 1)
             } else {
-                "-".into()
+                "  ".into()
             },
             option.key
         );
@@ -266,12 +266,12 @@ impl<A: Clone> Menu<A> {
                 .map(|p| format!(" · {p}"))
                 .unwrap_or_default();
             let mut label = format!(
-                "{}{}. [{}] {}{price}{}",
+                "{}{} [{}] {}{price}{}",
                 if i == self.selected { "> " } else { "  " },
                 if i < 9 {
-                    (i + 1).to_string()
+                    format!("{}.", i + 1)
                 } else {
-                    "-".into()
+                    "  ".into()
                 },
                 o.key,
                 o.label,
@@ -432,12 +432,12 @@ impl<A: Clone> Menu<A> {
                 .map(|p| format!(" · {p}"))
                 .unwrap_or_default();
             let mut label = format!(
-                "{}{}. [{}] {}{price}",
+                "{}{} [{}] {}{price}",
                 if i == self.selected { "> " } else { "  " },
                 if i < 9 {
-                    (i + 1).to_string()
+                    format!("{}.", i + 1)
                 } else {
-                    "-".into()
+                    "  ".into()
                 },
                 o.key,
                 o.label
