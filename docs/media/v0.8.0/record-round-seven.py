@@ -39,5 +39,6 @@ if not only:
  for s in ['hold-check.py','crop-check.py']:run([sys.executable,str(b/s),str(r)])
  (r/'camera-plan.json').write_bytes(plan.read_bytes())
  build=json.loads((r/'build.json').read_text());build['camera_plan_sha256']=sha(plan);(r/'build.json').write_text(json.dumps(build,indent=2)+'\n')
+ run([sys.executable,str(b/'check-theme-seven.py'),str(r)])
  run([sys.executable,str(b/'verify-seven.py'),str(r)])
  print('Complete round seven. Visual inspection required before publication.',flush=True)

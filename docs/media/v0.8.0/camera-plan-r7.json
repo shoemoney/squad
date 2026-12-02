@@ -201,7 +201,7 @@
             ]
           }
         ],
-        "badge": "Peer scores"
+        "badge": "Scores"
       },
       {
         "moment": "first-result",
@@ -386,9 +386,9 @@
           {
             "anchor": "saved-theme",
             "box": [
-              40,
+              44,
               735,
-              390,
+              388,
               36
             ],
             "scale_width": 740
@@ -415,7 +415,8 @@
         "panels": [],
         "kind": "room",
         "seconds": 2,
-        "badge": "Guided"
+        "badge": "Guided",
+        "context_y": 170
       },
       {
         "moment": "expert",
@@ -426,7 +427,7 @@
             "box": [
               30,
               235,
-              630,
+              634,
               32
             ],
             "scale_width": 780
@@ -438,6 +439,16 @@
         "moment": "attack-result",
         "source": "attack-result",
         "panels": [
+          {
+            "anchor": "guided",
+            "box": [
+              120,
+              294,
+              270,
+              35
+            ],
+            "scale_width": 880
+          },
           {
             "anchor": "attack-result",
             "box": [
@@ -466,9 +477,9 @@
           {
             "anchor": "guided-menu",
             "box": [
-              222,
+              225,
               329,
-              220,
+              240,
               31
             ],
             "scale_width": 740
@@ -653,9 +664,9 @@
             "anchor": "progress",
             "box": [
               60,
-              338,
+              344,
               300,
-              36
+              29
             ],
             "scale_width": 740
           },

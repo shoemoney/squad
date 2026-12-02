@@ -514,7 +514,8 @@
       "output_end": 58,
       "kind": "spotlight",
       "words": 15,
-      "stable_seconds": 5.0
+      "stable_seconds": 5.0,
+      "context_y": 0
     },
     {
       "moment": "entry-b",
@@ -525,7 +526,8 @@
       "output_end": 110,
       "kind": "spotlight",
       "words": 13,
-      "stable_seconds": 4.4
+      "stable_seconds": 4.4,
+      "context_y": 0
     },
     {
       "moment": "elimination",
@@ -536,7 +538,8 @@
       "output_end": 158,
       "kind": "spotlight",
       "words": 12,
-      "stable_seconds": 4.0
+      "stable_seconds": 4.0,
+      "context_y": 0
     },
     {
       "moment": "champion-next-step",
@@ -547,7 +550,8 @@
       "output_end": 202,
       "kind": "spotlight",
       "words": 12,
-      "stable_seconds": 4.0
+      "stable_seconds": 4.0,
+      "context_y": 0
     }
   ],
   "payoff": {

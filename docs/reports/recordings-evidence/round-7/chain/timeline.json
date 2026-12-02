@@ -526,7 +526,8 @@
       "output_end": 33,
       "kind": "spotlight",
       "words": 5,
-      "stable_seconds": 2.5
+      "stable_seconds": 2.5,
+      "context_y": 0
     },
     {
       "moment": "the-fix",
@@ -537,7 +538,8 @@
       "output_end": 78,
       "kind": "spotlight",
       "words": 11,
-      "stable_seconds": 3.7
+      "stable_seconds": 3.7,
+      "context_y": 0
     },
     {
       "moment": "risk-closed",
@@ -548,7 +550,8 @@
       "output_end": 116,
       "kind": "spotlight",
       "words": 9,
-      "stable_seconds": 3.0
+      "stable_seconds": 3.0,
+      "context_y": 0
     },
     {
       "moment": "prd-title",
@@ -559,7 +562,8 @@
       "output_end": 158,
       "kind": "spotlight",
       "words": 10,
-      "stable_seconds": 3.4
+      "stable_seconds": 3.4,
+      "context_y": 0
     },
     {
       "moment": "prd-content",
@@ -570,7 +574,8 @@
       "output_end": 216,
       "kind": "spotlight",
       "words": 15,
-      "stable_seconds": 5.4
+      "stable_seconds": 5.4,
+      "context_y": 0
     }
   ],
   "payoff": {

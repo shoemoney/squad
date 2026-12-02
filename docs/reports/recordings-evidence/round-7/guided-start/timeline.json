@@ -570,7 +570,8 @@
       "output_end": 33,
       "kind": "spotlight",
       "words": 5,
-      "stable_seconds": 2.5
+      "stable_seconds": 2.5,
+      "context_y": 0
     },
     {
       "moment": "question-participants",
@@ -581,7 +582,8 @@
       "output_end": 81,
       "kind": "spotlight",
       "words": 12,
-      "stable_seconds": 4.0
+      "stable_seconds": 4.0,
+      "context_y": 0
     },
     {
       "moment": "scores",
@@ -592,7 +594,8 @@
       "output_end": 123,
       "kind": "spotlight",
       "words": 10,
-      "stable_seconds": 3.4
+      "stable_seconds": 3.4,
+      "context_y": 0
     },
     {
       "moment": "first-result",
@@ -603,7 +606,8 @@
       "output_end": 194,
       "kind": "spotlight",
       "words": 20,
-      "stable_seconds": 6.7
+      "stable_seconds": 6.7,
+      "context_y": 0
     }
   ],
   "payoff": {

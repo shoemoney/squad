@@ -377,7 +377,8 @@
       "output_end": 25,
       "kind": "inset",
       "words": 1,
-      "stable_seconds": 2.5
+      "stable_seconds": 2.5,
+      "context_y": 0
     },
     {
       "moment": "everforest",
@@ -388,7 +389,8 @@
       "output_end": 50,
       "kind": "inset",
       "words": 1,
-      "stable_seconds": 2.5
+      "stable_seconds": 2.5,
+      "context_y": 0
     },
     {
       "moment": "light",
@@ -399,7 +401,8 @@
       "output_end": 75,
       "kind": "inset",
       "words": 1,
-      "stable_seconds": 2.5
+      "stable_seconds": 2.5,
+      "context_y": 0
     },
     {
       "moment": "saved-theme",
@@ -410,7 +413,8 @@
       "output_end": 108,
       "kind": "spotlight",
       "words": 3,
-      "stable_seconds": 2.5
+      "stable_seconds": 2.5,
+      "context_y": 0
     },
     {
       "moment": "kept-theme",
@@ -421,7 +425,8 @@
       "output_end": 133,
       "kind": "room",
       "words": 0,
-      "stable_seconds": 2.5
+      "stable_seconds": 2.5,
+      "context_y": 0
     }
   ],
   "payoff": {

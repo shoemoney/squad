@@ -333,7 +333,8 @@
       "output_end": 15,
       "kind": "room",
       "words": 0,
-      "stable_seconds": 1.5
+      "stable_seconds": 1.5,
+      "context_y": 0
     },
     {
       "moment": "scan-picker",
@@ -344,7 +345,8 @@
       "output_end": 50,
       "kind": "spotlight",
       "words": 8,
-      "stable_seconds": 2.7
+      "stable_seconds": 2.7,
+      "context_y": 0
     },
     {
       "moment": "first-answer",
@@ -355,7 +357,8 @@
       "output_end": 134,
       "kind": "spotlight",
       "words": 24,
-      "stable_seconds": 8.0
+      "stable_seconds": 8.0,
+      "context_y": 0
     }
   ],
   "payoff": {

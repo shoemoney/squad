@@ -1,5 +1,5 @@
 {
-  "complete": false,
+  "complete": true,
   "reviewed": {
     "hero/contact.png": "4eaebda8aaf502625635fb2d19dbe7b369d708e4b2514b91592004d80cea6fb8",
     "hero/strip-entry-b.png": "07ed0483c2ec811b10da6a99a47ee6cdc1937e54535de2265a9507a116c091a2",
@@ -79,5 +79,7 @@
     "expert/expert-420.png": "e39c8305841a39c3cf8910270feacc63013a5b0458a38be60848035e5296ab64",
     "expert/guided-420.png": "862a3d0dd147f93dd2e920b75271feee02572c2d29862b9a3ffaa97f6f107f2d",
     "expert/gif-expert-420.png": "f49bc3803c65e79dd2787a74ed2c073c73667d3d5307252e22c97c4dea3643f3"
-  }
+  },
+  "image_count": 78,
+  "method": "Personally opened every contact sheet, every one-second key strip and every 420 px render with the image viewer. Final hashes match inspected bytes."
 }

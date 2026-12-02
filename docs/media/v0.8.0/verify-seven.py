@@ -5,7 +5,8 @@ from pathlib import Path
 r=Path(sys.argv[1]);b=Path('docs/media/v0.8.0');names=list(json.loads((b/'camera-plan-r7.json').read_text()));build=json.loads((r/'build.json').read_text());rows=[]
 sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
 for n in names:
- d=r/n;t=json.loads((d/'timeline.json').read_text());m=json.loads((d/'measure.json').read_text());s=json.loads((d/'credential-scan.json').read_text());c=json.loads((d/'source-capture.json').read_text());prior=json.loads((r.parent/'round-6'/n/'measure.json').read_text())['mp4']['duration']
+ d=r/n;stamp=json.loads((d/'edit-complete.json').read_text());assert stamp['plan']==json.loads((b/'camera-plan-r7.json').read_text())[n]
+ t=json.loads((d/'timeline.json').read_text());m=json.loads((d/'measure.json').read_text());s=json.loads((d/'credential-scan.json').read_text());c=json.loads((d/'source-capture.json').read_text());prior=json.loads((r.parent/'round-6'/n/'measure.json').read_text())['mp4']['duration']
  assert m['gif']['bytes']<8000000 and m['mp4']['fps']==10
  assert m['mp4']['height']==t['published_body_height']+64
  assert m['mp4']['frame_count']==t['output_frame_count'] and abs(m['mp4']['duration']-t['output_frame_count']/10)<.01
@@ -28,7 +29,9 @@ for n in names:
  if n=='first-run':
   text='\n'.join(p['ocr_text'] for p in z['first-answer']['panel_layout']);assert all(s in text.lower() for s in ['ernie','super','complete','@all'])
   assert shots[0]['stable_seconds']==1.5
- if n=='expert':assert shots[0]['stable_seconds']==2 and any('b · Blow it up'==a['text'] for a in t['badges']) and any('Guided' in a['text'] for a in t['badges'])
+ if n=='expert':
+  mapping=' '.join(p['ocr_text'] for p in z['attack-result']['panel_layout']).lower();assert 'blow it up' in mapping and 'stale worker' in mapping
+  assert shots[0]['stable_seconds']==2 and any('b · Blow it up'==a['text'] for a in t['badges']) and any('Guided' in a['text'] for a in t['badges'])
  if n=='guided-start':assert 'ELIMINATED' in '\n'.join(p['ocr_text'] for p in z['scores']['panel_layout'])
  if n=='mcp':
   text='\n'.join(p['ocr_text'] for p in z['progress']['panel_layout']);assert all(s in text.lower() for s in ['mcp','stdio','negative','nancy','crash-safe','rounds'])
@@ -36,7 +39,7 @@ for n in names:
   reuse=json.loads((d/'reused-capture.json').read_text());assert reuse['raw_sha256']==c['mp4']==json.loads((r.parent/'round-6'/n/'source-capture.json').read_text())['mp4']
  else:assert c['mp4']!=json.loads((r.parent/'round-6'/n/'source-capture.json').read_text())['mp4']
  rows.append(dict(clip=n,gif_bytes=m['gif']['bytes'],mp4_bytes=m['mp4']['bytes'],duration=m['mp4']['duration'],round_6_duration=prior,delta_seconds=round(m['mp4']['duration']-prior,1),payoff=t['payoff'],max_words=max(x['word_count'] for x in t['zooms']),credential_matches=0))
-(r/'verification.json').write_text(json.dumps(dict(pass_=True,clips=rows),indent=2)+'\n')
+(r/'verification.json').write_text(json.dumps(dict(**{'pass':True},clips=rows),indent=2)+'\n')
 stories=json.loads((r/'stories.json').read_text());(r/'captions.md').write_text('\n\n'.join('- **'+n+':** '+stories[n]+' Squad v0.8.0; offline fixture; recorded 2026-12-02. Round-seven finishing edit of the verified v0.8.0 binary. Four named retakes and four retained round-six captures; synthetic responses/votes, masked fixture keys, no real credentials or paid calls. Opaque raster excerpt cards, labelled cuts, no speed changes.' for n in names)+'\n')
 s='# Round 7 · finishing pass\n\nAll eight clips: Squad v0.8.0, offline fixture, recorded 2026-12-02. [Build](build.json), [verification](verification.json), [captions](captions.md).\n\n| Clip | GIF bytes | MP4 bytes | Seconds | R6 delta | Max words | Evidence |\n|---|---:|---:|---:|---:|---:|---|\n'
 for a in rows:

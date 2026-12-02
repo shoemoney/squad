@@ -98,7 +98,7 @@
     "canvas_height": 340
   },
   "scripts": {
-    "spotlight-camera-r7.py": "3f2f6b81f1671db5ec4f135b852d7f8caa14816c6821501f6cb279407e1892cc",
+    "spotlight-camera-r7.py": "78b2f74379ee5fd472606341a5ebeab878febcfc3393e3a51f6c1944b5367f19",
     "evidence.py": "f6a5504153f43f68bc55aacbc97fd2ffd716f715ecac2ac166d6230f35a73414",
     "scan.py": "59e546193a3fe638dfcc89b82164d118b49e353f66319defd72e1cd60f30951c"
   }
