@@ -26,6 +26,40 @@ use std::{
 use tokio::time::{Instant, sleep_until};
 use tokio_util::sync::CancellationToken;
 
+const MAX_JSON_RESPONSE_BYTES: usize = 16 * 1024 * 1024;
+fn oversized_json() -> TransportError {
+    TransportError::ProviderResponse {
+        status: None,
+        message: "Provider JSON response exceeded the 16 MiB limit; request a smaller response or try another model".into(),
+        raw: String::new(),
+    }
+}
+fn extend_json_body(body: &mut Vec<u8>, chunk: &[u8]) -> Result<(), TransportError> {
+    if chunk.len() > MAX_JSON_RESPONSE_BYTES.saturating_sub(body.len()) {
+        return Err(oversized_json());
+    }
+    body.extend_from_slice(chunk);
+    Ok(())
+}
+async fn bounded_json(response: reqwest::Response) -> Result<Value, TransportError> {
+    if response
+        .content_length()
+        .is_some_and(|len| len > MAX_JSON_RESPONSE_BYTES as u64)
+    {
+        return Err(oversized_json());
+    }
+    let mut stream = response.bytes_stream();
+    let mut body = Vec::new();
+    while let Some(chunk) = stream.next().await {
+        extend_json_body(&mut body, &chunk.map_err(|_| TransportError::Network)?)?;
+    }
+    let value: Value = serde_json::from_slice(&body).map_err(|_| TransportError::MalformedEvent)?;
+    if !value.is_object() {
+        return Err(TransportError::MalformedEvent);
+    }
+    Ok(value)
+}
+
 /// A provider message already assembled by the context/prompt layer.
 #[derive(Clone, Debug, Serialize)]
 pub struct ChatMessage {
@@ -691,10 +725,7 @@ impl OpenRouterClient {
         if !response.status().is_success() {
             return Err(self.http_error(response).await);
         }
-        let value: Value = response
-            .json()
-            .await
-            .map_err(|_| TransportError::MalformedEvent)?;
+        let value = bounded_json(response).await?;
         if value.get("error").is_some() {
             return Err(self.provider_error(&value, None, &value.to_string()));
         }
@@ -1043,6 +1074,57 @@ fn model_not_found(value: &Value) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[tokio::test]
+    async fn non_streaming_json_rejects_malformed_types_utf8_and_oversized_bodies() {
+        use wiremock::{
+            Mock, MockServer, ResponseTemplate,
+            matchers::{method, path},
+        };
+        let server = MockServer::start().await;
+        let client = OpenRouterClient::new(&format!("{}/", server.uri()), "fixture").unwrap();
+        for body in [
+            b"".to_vec(),
+            b"{".to_vec(),
+            b"null".to_vec(),
+            b"[]".to_vec(),
+            b"true".to_vec(),
+            b"1".to_vec(),
+            b"{\"text\":\"\xff\"}".to_vec(),
+        ] {
+            server.reset().await;
+            Mock::given(method("GET"))
+                .and(path("/models"))
+                .respond_with(ResponseTemplate::new(200).set_body_bytes(body))
+                .mount(&server)
+                .await;
+            assert_eq!(
+                client.fetch_catalog().await,
+                Err(TransportError::MalformedEvent)
+            );
+        }
+        server.reset().await;
+        Mock::given(method("GET"))
+            .and(path("/models"))
+            .respond_with(ResponseTemplate::new(200).set_body_bytes(vec![
+                b' ';
+                MAX_JSON_RESPONSE_BYTES
+                    + 1
+            ]))
+            .mount(&server)
+            .await;
+        let error = client.fetch_catalog().await.unwrap_err();
+        assert!(error.to_string().contains("16 MiB limit"), "{error}");
+    }
+
+    #[test]
+    fn json_body_limit_is_checked_before_appending_the_extra_byte() {
+        let mut body = vec![b' '; MAX_JSON_RESPONSE_BYTES - 1];
+        extend_json_body(&mut body, b" ").unwrap();
+        assert_eq!(body.len(), MAX_JSON_RESPONSE_BYTES);
+        assert!(extend_json_body(&mut body, b" ").is_err());
+        assert_eq!(body.len(), MAX_JSON_RESPONSE_BYTES);
+    }
+
     #[tokio::test]
     async fn http_error_keeps_status_and_message_without_credentials_or_headers() {
         use wiremock::{

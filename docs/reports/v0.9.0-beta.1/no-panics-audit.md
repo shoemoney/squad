@@ -6,7 +6,7 @@ Scope: squad-protocol, squad-store, squad-agents, squad-core, and non-screen squ
 
 This is a hardening patch, **not a completed exhaustive no-panic certification**. The machine inventory contains 1,720 original library candidates: 1,463 owned cases with recorded invariants, 245 rewritten owned expressions and 12 observed screen-owner expressions, with no pending classifications in this original Clippy list. Rewritten expression counts are not independent vulnerability counts. Binary/example-only code, byte/string slicing and arithmetic require additional source-level classification beyond these four Clippy diagnostics. See [the inventory](no-panics-inventory.json) for original locations, expressions and the limits of the automated classification.
 
-The broader reproducible AST scan currently records 4,319 candidates with zero parse errors: 1,406 matched reviewed expressions and 2,913 still pending source-level classification. It includes arithmetic, casts, bounds methods and opaque macro bodies, so its counts are not comparable to unique Clippy warning counts. See [the source inventory](no-panics-source-inventory.json) and [the scanner](../../../scripts/no-panics-audit/README.md). The stored file hashes identify its current source snapshot.
+The broader reproducible AST scan currently records 4,322 candidates with zero parse errors: 1,678 reviewed expressions, four observed CLI screen lifecycle expressions and 2,640 still pending source-level classification. It includes arithmetic, casts, bounds methods and opaque macro bodies, so its counts are not comparable to unique Clippy warning counts. See [the source inventory](no-panics-source-inventory.json) and [the scanner](../../../scripts/no-panics-audit/README.md). The stored file hashes identify its current source snapshot.
 
 ## Implemented
 
@@ -31,6 +31,8 @@ The broader reproducible AST scan currently records 4,319 candidates with zero p
 
 - Check frozen executor JSON limits/rounds before narrowing them, reject zero saved Negotiate rehearsal rounds, and check ordinal calculation. Saturate Survey count APIs, Census report counts and Tune length budgets; reject exhausted saved Grill rebuild versions. Bound diagnostic clock milliseconds to JSON's unsigned integer range.
 
+- Bound successful non-streaming provider JSON to 16 MiB before parsing; reject non-object roots, invalid UTF-8 and malformed JSON. Oversized Content-Length and streamed-body overflow return a typed provider error with a clear size diagnostic; the extra byte is rejected before appending it.
+
 ## Remaining source audit
 
 The pending work includes the wider arithmetic/cast and UTF-8 slicing inventory and further source-level clock/decoder review beyond the original four Clippy diagnostics. The original library map/index/expect list is now fully classified, with the per-site proofs retained in its JSON inventory. The deadline helper and executor wait-credit extension now check persisted timestamp/duration boundaries and return typed errors. Remaining timestamp paths still need individual review. Test success must not be interpreted as covering unreviewed extremes.
@@ -43,12 +45,14 @@ Accounting, history, round-score, human-answer, PRD orchestration and provider S
 
 ## Validation
 
+- The non-streaming JSON bounds passed workspace Clippy, all agent library tests, all core library tests with eight runner threads, and all 13 CLI doctor tests. New transport tests cover empty/truncated/scalar/array/invalid-UTF-8 responses, an oversized body and the exact byte boundary.
+
 - After merging integration `03885b3e` through `94503b6d`, workspace Clippy, agent library tests, protocol Grill/Survey/Census and malformed-data tests, and core Grill/Survey workflows passed. The new Negotiate state/ordinal checks passed all 15 workflow tests.
 - Default test parallelism caused several Tune cases to exceed their existing 15-second deadlines. An isolated happy-path case passed in 1.56 seconds; an own-process sample showed substantial SQLite allocator-mutex waiting during the concurrent run. Limiting the test runner to eight threads passed all 13 Tune cases with the same deadlines/assertions and their internal concurrency intact. Other services were not stopped. The final gate will retain this shared-host runner limit.
 
 The arithmetic/replay batch passed workspace Clippy, all workspace library tests, 305 protocol malformed-data tests, and the focused store/core integration checks except one unchanged 15-second tournament case (`peer_below_quorum_is_labelled_as_judge_fallback`). That case passed independently in 2.70 seconds under its original deadline. No deadline, assertion, retry policy or test multiplier was changed. The subsequent SQLite-counter/token-limit/export-path batch passed workspace Clippy, store unit/replay/lease/visibility checks, the catalog-limit and CLI path unit tests, and that exact tournament recheck.
 
-- 305 protocol integration tests passed, exercising 300 schema-bearing provider/contest structs with empty/truncated JSON, wrong types, invalid UTF-8 and oversized Unicode fields, plus JSON extraction properties and corrupted object containers.
+- 306 protocol integration tests passed, exercising 300 schema-bearing provider/contest structs with empty/truncated JSON, wrong types, invalid UTF-8 and oversized Unicode fields, plus JSON extraction properties and corrupted object containers.
 - Targeted core replay tests passed for malformed Rank designs/tallies, missing Tune rotations/scores, oversized identity redaction and Unicode quote restoration.
 - Targeted store tests passed for corrupted mode/Tune rows and invalid sequence/history positions.
 - Additional unit tests cover ledger overflow/underflow, zero and adjacent micro-dollar admission boundaries, hostile configuration, SSE invalid UTF-8 at every chunk boundary, oversized events and call-count overflow.
