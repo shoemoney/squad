@@ -1,0 +1,14 @@
+{
+  "recorded": "2026-12-02",
+  "purpose": "candidate recording; requires visual inspection",
+  "source_commit": "7a502f8588ced2b7e719a6ccec8f7c90930cf00f",
+  "binary": "/data/cache/targets/recordings/release/squad",
+  "binary_version": "squad 0.8.0",
+  "binary_sha256": "eb1feac8ef5232cfd60f7e5c2c63abea9a6e0f48bc978962d7b228e5456d5d46",
+  "fixture_sha256": "d1d087092fa043a9ee771f965784adb5a26230a135e8dd1289db1a2f02703194",
+  "camera_plan_sha256": "63a0c20a0a330580f980cd4c54fc337da4175c8e82cc63b5279058a0e125d898",
+  "round": "round-4",
+  "fixture": true,
+  "live_calls": false,
+  "visual_review": "pending"
+}
