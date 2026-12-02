@@ -14,3 +14,5 @@ Release build at `b99d6bdd`, recorded 2026-12-02. Loopback offline fixtures thro
 | [themes](../../../media/v0.8.0/themes.gif) | 582,735 | 12.10 s | 1320 × 804 | 12.10 s | 121 / 10 | [contact](themes/contact.png), [measure](themes/measure.json), [scan](themes/credential-scan.json) |
 
 All listed contact sheets and moment strips were opened with the image viewer before committing. [Product issues](product-bugs.md). [Captions](../../../media/v0.8.0/captions.md). [README swaps](../../../media/v0.8.0/README-swap.md).
+
+All eight requested clip files are supplied. The exact one-line expert strip cannot be shown at this width because the shipped strip wraps; the clip and caption retain that behavior. Proven-model-first ordering is absent in this base, so first-run shows catalog order with free answered models first. Only the chain removes waits: [measured cuts](chain/edits.json). [Build identity](build.json) and [final verification](verification.json).

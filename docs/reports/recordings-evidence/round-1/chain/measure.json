@@ -40,54 +40,6 @@
         "seconds": 4.6
       },
       {
-        "name": "patch-start",
-        "tape_line": 47,
-        "matched_frame": 55,
-        "mean_rgb_error": 2.9906299840510364,
-        "start_frame": 55,
-        "seconds": 5.5
-      },
-      {
-        "name": "patch-end",
-        "tape_line": 53,
-        "matched_frame": 81,
-        "mean_rgb_error": 2.9820574162679425,
-        "start_frame": 81,
-        "seconds": 8.1
-      },
-      {
-        "name": "nancy-start",
-        "tape_line": 57,
-        "matched_frame": 89,
-        "mean_rgb_error": 2.9824561403508776,
-        "start_frame": 89,
-        "seconds": 8.9
-      },
-      {
-        "name": "nancy-end",
-        "tape_line": 63,
-        "matched_frame": 92,
-        "mean_rgb_error": 2.9431818181818183,
-        "start_frame": 92,
-        "seconds": 9.2
-      },
-      {
-        "name": "prd-start",
-        "tape_line": 67,
-        "matched_frame": 127,
-        "mean_rgb_error": 2.968500797448166,
-        "start_frame": 127,
-        "seconds": 12.7
-      },
-      {
-        "name": "prd-end",
-        "tape_line": 73,
-        "matched_frame": 133,
-        "mean_rgb_error": 2.944377990430622,
-        "start_frame": 133,
-        "seconds": 13.3
-      },
-      {
         "name": "saved-prd",
         "tape_line": 76,
         "matched_frame": 133,

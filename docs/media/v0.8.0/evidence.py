@@ -38,7 +38,7 @@ with tempfile.TemporaryDirectory(prefix='squad-evidence-') as tmp:
  thumbs=[Image.open(f).convert('RGB').crop((0,44,s['width'],s['height'])).resize((132,76)) for f in files]
  moments=[]
  for lineno,line in enumerate((media/(name+'.tape')).read_text().splitlines(),1):
-  if line.startswith('Screenshot '):
+  if line.startswith('Screenshot ') and '/steps/' in line:
    source=Path(line.split(' ',1)[1]); target=Image.open(source).convert('RGB').resize((132,76))
    errors=[sum(ImageStat.Stat(ImageChops.difference(target,im)).mean) for im in thumbs]
    idx=min(range(len(errors)),key=errors.__getitem__)

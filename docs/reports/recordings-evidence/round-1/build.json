@@ -11,6 +11,18 @@
   "real_key_loaded": false,
   "theme_choice": "Compared Catppuccin Mocha and Dracula in real app previews; chose Catppuccin Mocha for general clips.",
   "readability": "Start menu descriptions visually checked on a key frame scaled to 880 pixels wide.",
-  "source_terminal": {"width": 1320, "height": 760, "font": "DejaVu Sans Mono", "font_size": 22, "letter_spacing": 0},
-  "published_frame": {"width": 1320, "height": 804, "caption_height": 44}
+  "source_terminal": {
+    "width": 1320,
+    "height": 760,
+    "font": "DejaVu Sans Mono",
+    "font_size": 22,
+    "letter_spacing": 0
+  },
+  "published_frame": {
+    "width": 1320,
+    "height": 804,
+    "caption_height": 44
+  },
+  "cargo_clean_completed": true,
+  "target_directory_removed": true
 }
