@@ -1,11 +1,8 @@
-# Squad v0.8.0 release current integration merge (see round-2/build.json). Run from repository root.
-# Requires /data/cache/targets/recordings/release/{squad,examples/mock_openrouter}.
-# Built once with CARGO_TARGET_DIR=/data/cache/targets/recordings CARGO_BUILD_JOBS=8 cargo build --release -p squad-cli --bin squad --example mock_openrouter
-# recording-showcase loopback offline fixture; pace-fixture.py delays replies without rewriting them.
-# vhs docs/media/v0.8.0/hero.tape; /usr/bin/python3 docs/media/v0.8.0/evidence.py hero
-# evidence.py adds the persistent fixture/version caption, encodes GIF and generates evidence.
-# Launch is pre-roll. No cuts or acceleration inside the story.
-Output docs/media/v0.8.0/hero.mp4
+# Binary: /data/cache/targets/recordings/release/squad sha256 cf29e82d525b7cc3469e78400ddbc2c1dbf6a2685779e1559b85cdfa1f46cb1a
+# Fixture: /data/cache/targets/recordings/release/examples/mock_openrouter
+# Prepared recipe: supplied release binary via REC_BINARY, loopback fixture example via CARGO_TARGET_DIR.
+# Render with record-all.sh; camera/cut annotations are in camera-plan.json. No real credentials.
+Output "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-3/media/hero.mp4"
 Set Shell "bash"
 Set FontFamily "DejaVu Sans Mono"
 Set FontSize 26
@@ -17,13 +14,15 @@ Set Theme "Catppuccin Mocha"
 Set TypingSpeed 45ms
 Set Framerate 10
 Set WindowBar Colorful
+Env REC_BINARY "/data/cache/targets/recordings/release/squad"
+Env CARGO_TARGET_DIR "/data/cache/targets/recordings"
 Hide
 Type `source docs/media/v0.8.0/fixture-shell.sh recording-showcase`
 Enter
 Sleep 1s
 Type "squad"
 Enter
-Sleep 2s
+Wait+Screen@30s /Build a plan/
 Show
 Sleep 1s
 Enter
@@ -41,15 +40,15 @@ Wait+Screen@15s /ELIMINATED/
 Sleep 300ms
 # moment: elimination
 Sleep 200ms
-Screenshot docs/reports/recordings-evidence/round-2/hero/steps/elimination.png
+Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-3/hero/steps/elimination.png"
 Wait+Screen@15s /Now what\?/
 Type "v"
 Sleep 1s
-Screenshot docs/reports/recordings-evidence/round-2/hero/steps/entry-and-scores.png
-Sleep 2s
+Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-3/hero/steps/entry-and-scores.png"
+Sleep 5s
 Escape
 Up@70ms 8
 # moment: champion-next-step
 Sleep 200ms
-Screenshot docs/reports/recordings-evidence/round-2/hero/steps/champion-next-step.png
-Sleep 4s
+Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-3/hero/steps/champion-next-step.png"
+Sleep 3500ms
