@@ -245,6 +245,7 @@ fn list_names_every_scenario() {
         "auth-401",
         "catalog-down",
         "chaos-chain",
+        "chaos-chain-paid",
         "fail-once-429",
         "fail-once-500",
         "happy",

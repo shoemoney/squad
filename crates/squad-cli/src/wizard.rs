@@ -1097,6 +1097,7 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                         for c in selected {env.insert(format!("SQUAD_MODEL_{}",c.nick.to_uppercase()),c.id.clone());}
                         env.insert("SQUAD_JUDGE_FALLBACKS".into(),fallback_names(&picker.candidates,&picker.checked,judge));
                         env.insert("SQUAD_JUDGE_MODEL".into(),judge.into());
+                        remember_selected_roster(&scan, options, &env, &path)?;
                         squad_tui::startup::announce_saved(&path);
                         squad_tui::startup::handoff(guard, terminal);
                         return Ok(Some(SavedSetup{environment:env,path,resume:scan_session.as_ref().map(|s|s.id.clone())}));
@@ -1106,6 +1107,19 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
             }
         }
     }
+}
+
+fn remember_selected_roster(
+    scan: &SquadConfig,
+    options: &LoadOptions,
+    environment: &BTreeMap<String, String>,
+    path: &Path,
+) -> Result<(), String> {
+    let mut selected_options = options.clone();
+    selected_options.env_file = Some(path.to_path_buf());
+    selected_options.data_dir = Some(scan.data_dir.clone());
+    let selected = load_scan_config(&selected_options, environment)?;
+    crate::sessions::remember_config(&selected).map_err(|error| error.message)
 }
 
 fn prepare_scan_session(
@@ -1479,6 +1493,51 @@ fn setting_name(line: &str) -> &str {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn fresh_picker_confirmation_beats_paid_provisional_scan() {
+        let root = tempfile::tempdir().unwrap();
+        let options = LoadOptions {
+            env_file: Some("/dev/null".into()),
+            data_dir: Some(root.path().into()),
+            working_dir: root.path().into(),
+            config_dir: None,
+            default_data_dir: root.path().into(),
+        };
+        let env = BTreeMap::from([("OPENROUTER_API_KEY".into(), "synthetic".into())]);
+        let scan = load_scan_config(&options, &env).unwrap();
+        let db = squad_store::open(root.path().join("squad.db")).unwrap();
+        db.execute_batch(
+            "CREATE TABLE startup_resolution (id INTEGER PRIMARY KEY, snapshot_json TEXT NOT NULL)",
+        )
+        .unwrap();
+        let scanned_seat = serde_json::json!({
+            "nick":"paid", "configured":"fixture/paid", "model":null,
+            "error":null, "probes":[], "free":false
+        });
+        let provisional = serde_json::json!({
+            "catalog":{"fetched_at":0,"models":{}}, "cached":false,
+            "members":[scanned_seat], "judge":scanned_seat, "diagnostics":[]
+        });
+        db.execute(
+            "INSERT INTO startup_resolution VALUES (1, ?1)",
+            [provisional.to_string()],
+        )
+        .unwrap();
+        let mut selected_env = env.clone();
+        selected_env.insert("SQUAD_MODEL_FREE".into(), "fixture/free".into());
+        selected_env.insert("SQUAD_JUDGE_MODEL".into(), "fixture/free".into());
+        remember_selected_roster(&scan, &options, &selected_env, Path::new("/dev/null")).unwrap();
+        // Main treats the scan's allocated session as a resume. Its restore
+        // must use the confirmed ticks rather than all provisional candidates.
+        let mut resumed = load_scan_config(&options, &env).unwrap();
+        crate::sessions::restore_config(&mut resumed).unwrap();
+        assert_eq!(resumed.agents.len(), 1);
+        assert_eq!(resumed.agents[0].nick.as_str(), "free");
+        assert_eq!(resumed.agents[0].model, "fixture/free");
+        assert_eq!(resumed.judge.model, "fixture/free");
+        assert!(!session_scan_includes_paid(Some(&resumed), false));
+    }
+
     #[test]
     fn paid_recovery_restores_session_roster_before_scan() {
         let root = tempfile::tempdir().unwrap();

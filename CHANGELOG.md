@@ -16,8 +16,9 @@ All notable changes to Squad will be documented in this file, following
 ### Fixed
 
 - Admit small-context PRD follow-ups with an explicitly selected, context-sized extractive summary of the question, plan and findings, and bounded staged document generation. Check larger-context room replacements, select a forward recovery action, and explain unavailable alternatives.
+- Keep peer ballots attached to their assigned voter during model recovery, while allowing the separate quorum judge to fail over.
 - Automatically replace paid Nancy rewrite authors after invalid output while retaining completed critiques, and describe exhausted rewrites without claiming other members are still working.
-- Restore a resumed room's own roster and paid scan class, preserving working saved model selections during recovery.
+- Restore a resumed room's own roster and paid scan class, preserving working saved model selections during recovery and keeping fresh setup's confirmed roster separate from provisional scans.
 - Carry a guided shorter-tournament recovery choice through confirmation so Enter does not cancel it.
 - Exercise the Enter-only chaos chain with a priced, small-context roster through a saved complete PRD and reader exit.
 
