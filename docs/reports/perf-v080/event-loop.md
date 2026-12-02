@@ -246,3 +246,10 @@ Final release executable SHA-256:
 Final focused suite: 138 outer tests passed, seven ignored; the strengthened
 eight-test scheduling suite was rerun separately and passed (`focused-final.log`,
 `heartbeat-final.log`).
+
+The first full gate stopped at a pre-existing `needless_range_loop` error in
+`squad-core/tests/bass_ackwards_prd_tallies.rs:158` under this Mac's Clippy.
+The equivalent `iter_mut().enumerate().take(2)` loop preserves the fixture and
+every assertion. All 18 tests in that target passed. The initial failure and
+focused result are retained; the complete gate is rerun after that test-only
+compatibility fix. No TUI production code changed after performance sampling.

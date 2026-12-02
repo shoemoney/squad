@@ -155,7 +155,7 @@ fn large_prd_revision_output_does_not_repeat_the_document() {
     let seed = doc.lines()[0].clone();
     doc.milestones[0].phases.clear();
     doc.milestones[1].phases.clear();
-    for m in 0..2 {
+    for (m, milestone) in doc.milestones.iter_mut().enumerate().take(2) {
         for p in 0..4 {
             let mut phase = BassAckwardsPrdPhase {
                 key: None,
@@ -173,7 +173,7 @@ fn large_prd_revision_output_does_not_repeat_the_document() {
                 line.serves = vec!["D1".into(), "D2".into()];
                 phase.line_items.push(line);
             }
-            doc.milestones[m].phases.push(phase);
+            milestone.phases.push(phase);
         }
     }
     mint_keys(&mut doc);
