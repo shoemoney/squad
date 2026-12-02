@@ -1,8 +1,20 @@
 //! Shared grapheme layout. Width policy: Cargo.lock's unicode-width 0.2.3,
-//! non-CJK widths (ambiguous characters occupy one cell), four-cell tab stops.
+//! measured per extended grapheme as Ratatui writes cells, non-CJK widths
+//! (ambiguous characters occupy one cell), four-cell tab stops.
 use std::ops::Range;
 use unicode_segmentation::UnicodeSegmentation;
 use unicode_width::UnicodeWidthStr;
+
+/// Cells written by Ratatui for a line, without whole-string ligature folding
+/// across grapheme boundaries. Callers lay out newlines and expand tabs first.
+pub fn display_width(text: &str) -> usize {
+    if text.is_ascii() {
+        return text.bytes().filter(|byte| !byte.is_ascii_control()).count();
+    }
+    text.graphemes(true)
+        .map(UnicodeWidthStr::width)
+        .fold(0usize, usize::saturating_add)
+}
 
 pub fn normalize_newlines(text: &str) -> String {
     text.replace("\r\n", "\n")
@@ -137,7 +149,7 @@ pub fn help_prefix(text: &str, width: usize) -> String {
     }
     let clean = single_line(text);
     let text = clean.as_ref();
-    if text.width() <= width {
+    if display_width(text) <= width {
         return text.into();
     }
     let mut used = 0usize;

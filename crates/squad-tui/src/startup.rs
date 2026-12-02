@@ -57,7 +57,9 @@ pub fn wrap_path(path: &str, width: usize) -> String {
     let mut lines = vec![String::new()];
     for part in path.split_inclusive('/') {
         let part = shorten_middle(part, width);
-        if lines.last().unwrap().width().saturating_add(part.width()) > width
+        if crate::text::display_width(lines.last().unwrap())
+            .saturating_add(crate::text::display_width(&part))
+            > width
             && !lines.last().unwrap().is_empty()
         {
             lines.push(String::new());
@@ -1146,7 +1148,7 @@ pub fn shorten_middle(text: &str, width: usize) -> String {
     }
     let clean = crate::text::single_line(text);
     let text = clean.as_ref();
-    if text.width() <= width {
+    if crate::text::display_width(text) <= width {
         return text.into();
     }
     let left = (width - 1) / 2;

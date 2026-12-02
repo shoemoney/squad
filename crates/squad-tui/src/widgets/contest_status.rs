@@ -869,7 +869,7 @@ pub fn fit_summary(text: &str, width: usize) -> String {
     let plain = crate::markdown::plain_summary(text);
     let plain = crate::markdown::rendered_lines(
         &plain,
-        unicode_width::UnicodeWidthStr::width(plain.as_str()).saturating_add(8),
+        crate::text::display_width(&plain).saturating_add(8),
     )
     .into_iter()
     .map(|line| line.to_string().trim().to_owned())
@@ -879,7 +879,7 @@ pub fn fit_summary(text: &str, width: usize) -> String {
     let text = plain.as_str();
     use unicode_segmentation::UnicodeSegmentation;
     use unicode_width::UnicodeWidthStr;
-    if text.width() <= width {
+    if crate::text::display_width(text) <= width {
         return text.into();
     }
     let mut used = 0usize;

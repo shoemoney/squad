@@ -556,7 +556,8 @@ fn parse_styled_blocks(
                     .iter()
                     .map(|line| {
                         let text = line.to_string();
-                        text.width() + 4 * text.matches('\t').count()
+                        crate::text::display_width(&text)
+                            .saturating_add(text.matches('\t').count().saturating_mul(4))
                     })
                     .max()
                     .unwrap_or(0),
@@ -799,7 +800,7 @@ fn wrap_lines_policy(lines: &[Line<'_>], width: usize, prose: bool) -> Vec<Line<
         let mut words = text
             .split_word_bound_indices()
             .filter(|(_, word)| !word.chars().all(char::is_whitespace))
-            .map(|(offset, word)| (offset, word.width()))
+            .map(|(offset, word)| (offset, crate::text::display_width(word)))
             .peekable();
         for (offset, grapheme) in text.grapheme_indices(true) {
             while words.peek().is_some_and(|(start, _)| *start < offset) {
@@ -915,12 +916,13 @@ fn trim_delimiters(row: &mut Vec<Span<'static>>) {
 /// catches unsafe symbols from any presenter that bypasses those boundaries.
 pub fn sanitize_buffer(buffer: &mut ratatui::buffer::Buffer) {
     for cell in &mut buffer.content {
-        if !cell.symbol().chars().any(|c| c.is_control() || matches!(c,
-            '\u{061c}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')) {
+        if !cell.symbol().chars().any(crate::text::unsafe_control) {
             continue;
         }
-        let clean = sanitize(cell.symbol());
-        cell.set_symbol(if clean.is_empty() { " " } else { &clean });
+        // A cell is one already-laid-out grapheme. Preserving fragments of an
+        // unsafe symbol could leave newlines/tabs or overwrite adjacent cells.
+        // Complete external strings are sanitized before layout instead.
+        cell.set_symbol("�");
     }
 }
 

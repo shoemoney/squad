@@ -12,7 +12,7 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
-- Preserve graphemes and visible ellipses in footer/path clipping, bound narrow Markdown/editor rows, and sanitize direct styled wrapping; add hostile-content and streaming-resize regression coverage.
+- Preserve graphemes and visible ellipses in footer/path clipping, match Ratatui cell widths for contextual ligatures, bound narrow Markdown/editor rows, and sanitize direct styled wrapping and residual cells; add hostile-content and streaming-resize regression coverage.
 - Keep private key pastes out of setup help and reject credential-like help searches.
 - Prefer fresh fail-over models and disclose recently failed last resorts; report damaged Tune state without a panic.
 - Dismiss recovery with one Escape, provide safe empty-control fallbacks, and keep read-only price previews from sending Stop.
