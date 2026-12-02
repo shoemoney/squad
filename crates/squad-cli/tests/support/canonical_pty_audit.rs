@@ -217,9 +217,21 @@ async fn canonical_flow_commands_quotes_recall_search_regeneration_export_stop_a
     });
     let latest: String = rusqlite::Connection::open(super::session_dir(root.path()).join("squad.db")).unwrap()
         .query_row("SELECT json_extract(payload,'$.content') FROM events WHERE kind='message.final' ORDER BY seq DESC LIMIT 1", [], |row| row.get(0)).unwrap();
-    pty.wait_for("ordinary reply rendered", |screen| screen.contains(&latest));
-    // F6, Up focuses the newest reply; Space selects it; Enter opens then quotes.
-    pty.send(b"\x1b[17~\x1b[A \r");
+    pty.wait_for("ordinary reply rendered complete", |screen| {
+        screen
+            .lines()
+            .zip(screen.lines().skip(1))
+            .any(|(header, body)| header.contains("a · complete") && body.contains(&latest))
+    });
+    // F6 now focuses the latest durable reply itself. Verify its identity before
+    // quoting so an extra Up cannot silently quote the preceding user message.
+    pty.send(b"\x1b[17~");
+    pty.wait_for("ordinary member reply focused", |screen| {
+        screen
+            .lines()
+            .any(|line| line.contains(&latest) && line.contains("r Regen"))
+    });
+    pty.send(b" \r");
     pty.wait_for("quote action menu", |screen| {
         screen.contains("Actions") && screen.contains("Quote")
     });
