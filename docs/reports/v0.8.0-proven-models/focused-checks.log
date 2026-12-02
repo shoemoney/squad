@@ -269,4 +269,3 @@ test admission_defaults_to_swap_and_chat_stays_open ... ok
 test captures_every_requested_screen_at_both_sizes ... ok
 
 test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
-
