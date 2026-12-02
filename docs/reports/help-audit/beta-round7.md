@@ -71,3 +71,22 @@ Nineteen 80×24 mode frames and setup help frames are in `beta-round7-captures/`
 
 
 Focused review found and corrected two additional issues: the active guided editor now lists Enter/Ctrl+J/Esc instead of live-contest keys, and complete-result errors are called save failures only when the menu actually offers saving as a repair. The save fixture uses the application's real `Chain not saved.` failure signal. Reviewed snapshots change only the corrected context-limit repair and the added help-topic count (173 to 174).
+
+
+## Final gate and targeted repair
+
+The required full workspace chain ran once at `ba00dbca`, with two Cargo build jobs and two test threads to bound host PTY demand. Format and workspace Clippy passed. Tests completed with **2,958 passed, 2 failed, 14 ignored**, across **393 root harness summaries**. [The gate receipt](beta-round7-gate.json) records the command and log hash. Only these mandatory integration contracts failed:
+
+- `checked_in_audit_covers_the_runtime_help_inventory`: theme help must close to the same preview. Topic and full modal rendering passed; the old theme dispatcher still takes the close key.
+- `palette_help_preserves_the_palette_query_and_selection`: palette F1 must call the shared controller. The topic factory, origin-aware rendering and retained palette metadata are ready; delivery awaits keys integration.
+
+No guard is ignored or waived. Geometry, focus, cancellation/quit policies and failure-menu ordering were not changed by this lane. Help compositing changes are isolated in small commits.
+
+Review during the immutable gate found that successful failover can leave earlier failed work in history. A new regression first reproduced the wrong credential repair on a retained result, then passed after scoping provider prefixes to the result menu's actual outcome. Complete, Complete-with-open-items and Unjudged outcomes now retain their appropriate save repair rather than inheriting an old provider error. A current blocked follow-up can still explain its own rejection. Logs: `/tmp/help-beta-stale-before.log` and `/tmp/help-beta-stale-after.log`.
+
+After that repair, focused `help_coverage`, `dead_end` and `palette_safety` completed with **118 passed, 2 failed, 0 ignored**; only the same keys-lane contracts fail. The physical scan-consent PTY contract passed, and nearby palette/context-recovery suites passed **22/10** after reviewing their exact snapshot changes. Mode, status, shared-control and newly introduced-dialog contracts passed. Captures were inspected at 80×24, including all five syntax/prerequisite modes called out in the weakest ten.
+
+The full gate is evidence for its named commit; the later targeted repair is recorded separately. A green integrated release gate is not claimed before keys/layout integration and new-state review.
+
+
+The targeted completed-result repair is committed as `da867acf`. Final `cargo fmt --all --check` and affected-package Clippy (`squad-tui` and `squad-cli`, all targets, `-D warnings`) passed after it. The full gate remains tied to `ba00dbca`; its two integration failures are still explicit. No snapshot assertion or deadline was weakened. After all builds ended, the dedicated `/Users/shoemoney/squad-targets/help-everywhere` directory (46 GB) was removed and its absence verified. Production services were not stopped. Code, captures and receipts are pushed on `feat/v0.9.0-help-everywhere`; no main push, force push or tag was used.
