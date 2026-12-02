@@ -1,0 +1,81 @@
+{
+  "source_width": 1320,
+  "source_height": 900,
+  "fps": 10,
+  "raw_frame_count": 138,
+  "output_frame_count": 138,
+  "anchors": {
+    "start": {
+      "raw_frame": 0,
+      "tape_line": 28,
+      "match_error": 0.36354617604617606,
+      "key_moment": true,
+      "output_frame": 0
+    },
+    "participants": {
+      "raw_frame": 39,
+      "tape_line": 40,
+      "match_error": 0.8261183261183261,
+      "key_moment": true,
+      "output_frame": 49,
+      "render_cell_px": 25.871286315789472
+    },
+    "wait-start": {
+      "raw_frame": 74,
+      "tape_line": 45,
+      "match_error": 0.5638528138528138,
+      "key_moment": false,
+      "output_frame": 74
+    },
+    "wait-end": {
+      "raw_frame": 83,
+      "tape_line": 48,
+      "match_error": 0.2875180375180375,
+      "key_moment": false,
+      "output_frame": 83
+    },
+    "first-result": {
+      "raw_frame": 88,
+      "tape_line": 52,
+      "match_error": 0.28436147186147187,
+      "key_moment": true,
+      "output_frame": 98,
+      "render_cell_px": 28.08882514285714
+    }
+  },
+  "cuts": [],
+  "zooms": [
+    {
+      "moment": "participants",
+      "box": [
+        60,
+        223,
+        760,
+        31
+      ],
+      "seconds": 2.5,
+      "start": 3.9,
+      "end": 6.4,
+      "max_scale": 1.6526315789473685,
+      "source_cell_px": 15.654599999999999,
+      "render_cell_px": 25.871286315789472
+    },
+    {
+      "moment": "first-result",
+      "box": [
+        30,
+        284,
+        700,
+        196
+      ],
+      "seconds": 5,
+      "start": 8.8,
+      "end": 13.8,
+      "max_scale": 1.7942857142857143,
+      "source_cell_px": 15.654599999999999,
+      "render_cell_px": 28.08882514285714
+    }
+  ],
+  "badges": [],
+  "camera": "Whole-line isolated window on a matte; 0.4 s cosine scale ease; no retiming; caption unzoomed"
+}
