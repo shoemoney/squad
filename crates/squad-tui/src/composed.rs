@@ -403,7 +403,19 @@ impl Composed {
                     squad_protocol::human::deduplicate_finding_descriptions(&model.source);
             }
             if let Some(display) = session.followup_cards.get(&card.id) {
-                model.after_body.push(Line::raw(display.attachment.clone()));
+                let attachment = if session.execution_in_flight() {
+                    let title = display
+                        .attachment
+                        .split_once(" · ")
+                        .map_or(display.attachment.as_str(), |(title, _)| title);
+                    format!(
+                        "{title} · {} to view",
+                        crate::help::bindings::key(crate::help::bindings::Action::Detail)
+                    )
+                } else {
+                    display.attachment.clone()
+                };
+                model.after_body.push(Line::raw(attachment));
             }
             model.slot = session
                 .snapshot

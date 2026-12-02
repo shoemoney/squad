@@ -975,7 +975,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         } else {
             crate::markdown::rendered_lines(&content, usize::from(target.width.saturating_sub(4)))
         };
-        let status = text.starts_with("Status details\n") || text.starts_with("Saved material\n");
+        let status = app.scrollable_details();
         let paragraph = Paragraph::new(rendered).wrap(Wrap { trim: false });
         if status {
             let max = paragraph

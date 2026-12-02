@@ -771,6 +771,13 @@ pub fn surface_context(app: &crate::app::App, fallback: HelpContext) -> HelpCont
     if app.theme_picker.is_some() {
         return HelpContext::ThemePicker;
     }
+    if app
+        .transient
+        .as_ref()
+        .is_some_and(|text| text.starts_with("Full error\n"))
+    {
+        return HelpContext::StatusDetails;
+    }
     if app.awaiting_ack
         && matches!(
             fallback,
@@ -783,7 +790,6 @@ pub fn surface_context(app: &crate::app::App, fallback: HelpContext) -> HelpCont
         && app.transient.as_ref().is_some_and(|text| {
             text.starts_with("Status details\n")
                 || text.starts_with("Saved material\n")
-                || text.starts_with("Full error\n")
                 || text.contains("\nSession:")
         })
     {

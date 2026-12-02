@@ -222,7 +222,8 @@ fn human_titles_and_saved_followups_keep_raw_material_private() {
         assert!(!text.contains("Saved evidence") && !text.contains("sourceVectorIds"));
         assert!(text.contains("Design a reliable job queue for"));
         assert!(text.contains("Patch the holes: fixing 1 surviving"));
-        assert!(text.contains("1 finding · Enter or F7 to view"));
+        assert!(text.contains("1 finding · F7 to view"));
+        assert!(!text.contains("Enter or F7 to view"));
         let snapshot = a.session.snapshot.clone();
         a.session.restore(snapshot);
         assert_eq!(a.session.followup_cards.len(), 1);
@@ -271,6 +272,15 @@ fn human_titles_and_saved_followups_keep_raw_material_private() {
         assert!(!text.contains(a.session_id.as_ref().unwrap()));
         a.handle(
             Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+            Duration::ZERO,
+        );
+        assert!(
+            a.transient.is_none(),
+            "Enter must keep waiting while the patch runs"
+        );
+        assert!(a.pending.is_none());
+        a.handle(
+            Event::Key(KeyEvent::new(KeyCode::F(7), KeyModifiers::NONE)),
             Duration::ZERO,
         );
         assert!(a.transient.as_ref().unwrap().contains("raised by alice"));
