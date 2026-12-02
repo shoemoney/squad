@@ -1,0 +1,24 @@
+/var/tmp/ref-tuis-demo/yazi-80x24/project
+  proj…│  docs                               │          No items
+          │ empty                             │
+          │  src                                │
+          │  big.bin                            │
+          │  Cargo.toml                         │
+          │  data.json                          │
+          │  main.rs                            │
+          │ 󰈙 notes.txt                          │
+          │ 󰂺 README.md                          │
+          │  script.sh                          │
+          │                                      │
+          │                                      │
+          │                                      │
+          │                                      │
+          │                                      │
+          │                                      │
+ ╭────────────────────────────────────────────────────────────────────────────╮
+ │         g  Go to top            h  Go home               c  Go to ~/.con│
+ │         d  Go to ~/Down         t  Go to trash b   <Space>  Jump interac│
+ │         f  Follow hover                                                   │
+ ╰────────────────────────────────────────────────────────────────────────────╯
+          │                                      │
+ NOR  2B  empty                                    drwxrwxr-x  20%   2/10 

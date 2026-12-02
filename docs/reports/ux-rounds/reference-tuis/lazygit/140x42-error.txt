@@ -1,0 +1,42 @@
+╭─[1]─Status──────────────────────────────────╮╭─[0]─Unstaged changes──────────────────────────────────────────────────────────────────────╮
+│repo-lazygit-140x42 → main                   ││diff --git a/notes.txt b/notes.txt                                                         ▐
+╰─────────────────────────────────────────────╯│new file mode 100644                                                                       ▐
+╭─[2]─Files - Worktrees - Submodules──────────╮│index 0000000..c533ba1                                                                     ▐
+│▼ /                                          ││--- /dev/null                                                                              ▐
+│  ?? notes.txt                               ││+++ b/notes.txt                                                                            ▐
+│  ▼ src                                      ││@@ -0,0 +1 @@                                                                              ▐
+│    M  lib.rs                                ││+todo: write tests                                                                         ▐
+│     M main.rs                               ││                                                                                           ▐
+│                                             ││                                                                                           ▐
+│                                             ││                                                                                           ▐
+│                                             ││                                                                                           ▐
+│                                             ││                                                                                           ▐
+│                                             ││                                                                                           ▐
+╰──────────────────────────────────────2 of 5─╯│                                                                                           ▐
+╭─[3]─Local branches - Remotes - Tags─────────╮│                                                                                           ▐
+│  * main                                     ││                                                                                           ▐
+│13s feature/greeting         ╭─Error────────────────────────────────────────────────────────────────────────╮                             ▐
+│                             │fatal: 'origin' does not appear to be a git repository                        │                             ▐
+│                             │fatal: Could not read from remote repository.                                 │                             ▐
+│                             │                                                                              │                             ▐
+│                             │Please make sure you have the correct access rights                           │                             ▐
+│                             │and the repository exists.                                                    │                             ▐
+│                             ╰──────────────────────────────────────────────────────────────────────────────╯                             ▐
+│                                             ││                                                                                           ▐
+│                                             ││                                                                                           │
+╰──────────────────────────────────────1 of 2─╯│                                                                                           │
+╭─[4]─Commits - Reflog────────────────────────╮│                                                                                           │
+│e238b1d2 AD ○ docs: add usage section        ││                                                                                           │
+│85ad0c0d AD ○ feat: add the add function     ││                                                                                           │
+│7667360d AD ○ feat: initial commit           │╰───────────────────────────────────────────────────────────────────────────────────────────╯
+│                                             │╭─Command log───────────────────────────────────────────────────────────────────────────────╮
+│                                             ││  git push --set-upstream origin refs/heads/main:main                                      │
+│                                             ││                                                                                           │
+│                                             ││Git output:                                                                                │
+│                                             ││fatal: 'origin' does not appear to be a git repository                                     ▐
+│                                             ││fatal: Could not read from remote repository.                                              ▐
+╰──────────────────────────────────────1 of 3─╯│                                                                                           ▐
+╭─[5]─Stash───────────────────────────────────╮│Please make sure you have the correct access rights                                        ▐
+│                                             ││and the repository exists.                                                                 ▐
+╰──────────────────────────────────────0 of 0─╯╰───────────────────────────────────────────────────────────────────────────────────────────╯
+Confirm: <enter> | Close/Cancel: <esc> | Copy to clipboard: <ctrl+o>                                              Donate Ask Question 0.66.3
