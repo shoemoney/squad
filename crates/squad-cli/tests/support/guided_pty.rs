@@ -25,11 +25,12 @@ fn environment(url: &str) -> Vec<(&str, &str)> {
         ("SQUAD_CATALOG", "off"),
     ]
 }
-fn capture(pty: &Pty, name: &str) {
+pub(super) fn capture(pty: &Pty, name: &str) {
     if let Ok(path) = std::env::var("SQUAD_M3_CAPTURE_DIR") {
         let path = std::path::PathBuf::from(path);
         std::fs::create_dir_all(&path).unwrap();
         std::fs::write(path.join(format!("{name}.txt")), pty.contents()).unwrap();
+        std::fs::write(path.join(format!("{name}.ansi")), pty.raw()).unwrap();
     }
 }
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -480,4 +481,62 @@ async fn enter_only_guided_chain_saves_prd_reads_and_leaves() {
     pty.send(b"\x03");
     assert_eq!(pty.wait_exit().exit_code(), 0);
     assert_restored(&pty);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn keyboard_contract_root_exits_restore_terminal() {
+    if pty_deadline::run_test("guided_pty::keyboard_contract_root_exits_restore_terminal") {
+        return;
+    }
+    let server = guided_offline::OfflineServer::start("happy", 0, 0)
+        .await
+        .unwrap();
+    for route in [
+        "root-q",
+        "idle-interrupt",
+        "help-interrupt",
+        "discard-draft",
+        "sigterm",
+    ] {
+        let root = tempfile::tempdir().unwrap();
+        let mut pty = Pty::spawn_sized(root.path(), None, &environment(&server.base_url), 80, 24);
+        pty.wait_for("root", |s| s.contains("What are you here"));
+        match route {
+            "root-q" => pty.send(b"q"),
+            "help-interrupt" => {
+                pty.send(b"?");
+                pty.wait_for("menu question mark help", |s| {
+                    s.contains("Help") && s.contains("Tab index")
+                });
+                capture(&pty, "root-question-mark-help");
+                pty.send(b"\x03");
+            }
+            "discard-draft" => {
+                pty.send(b"c");
+                pty.wait_for("chat", |s| !s.contains("What are you here"));
+                pty.send(b"keep this draft");
+                pty.wait_for("draft", |s| s.contains("keep this draft"));
+                pty.send(b"\x03");
+                pty.wait_for("discard choice", |s| s.contains("Discard unsaved draft?"));
+                capture(&pty, "discard-draft");
+                pty.send(b"\r");
+                pty.wait_for("default keeps editing", |s| {
+                    !s.contains("Discard unsaved draft?") && s.contains("keep this draft")
+                });
+                pty.send(b"\x03");
+                pty.wait_for("discard choice again", |s| {
+                    s.contains("Discard unsaved draft?")
+                });
+                pty.send(b"y");
+            }
+            "sigterm" => pty.signal("TERM"),
+            _ => pty.send(b"\x03"),
+        }
+        assert_eq!(
+            pty.wait_exit().exit_code(),
+            if route == "sigterm" { 143 } else { 0 },
+            "{route}"
+        );
+        assert_restored(&pty);
+    }
 }

@@ -717,7 +717,22 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             .collect::<Vec<_>>(),
     )
     .render(notice_area, frame.buffer_mut());
-    let footer = crate::help::bindings::key_strip(app.text_entry_focused());
+    let mut footer = crate::help::bindings::key_strip(app.text_entry_focused());
+    if !app.composer_active() && !app.text_entry_focused() {
+        let owner = if app.help.is_some() {
+            "HELP"
+        } else if app.guided.screen.is_some() || app.now_what.menu.is_some() {
+            "MENU"
+        } else if app.read_only_surface() {
+            "PANEL"
+        } else {
+            "TRANSCRIPT"
+        };
+        footer = footer.replacen("TRANSCRIPT", owner, 1);
+    }
+    if app.session.active_contest() || app.session.execution_in_flight() {
+        footer = footer.replace("Ctrl+C quit", "Ctrl+C stop");
+    }
     // The back-to-live prefix is part of the line, so the optional "commands" tail is
     // only added when everything still fits; it is never what gets clipped.
     let prefix = if app.session.transcript.follow {
@@ -1112,6 +1127,19 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             theme.dim_outside(frame.buffer_mut(), area, rect);
         }
         crate::widgets::help::render_themed(help, area, frame.buffer_mut(), &theme);
+    }
+    if app.quit_confirmation {
+        let rect = Rect::new(
+            area.x + area.width.saturating_sub(66) / 2,
+            area.y + area.height.saturating_sub(7) / 2,
+            area.width.min(66),
+            area.height.min(7),
+        );
+        clear_overlay_rows(rect, area, frame.buffer_mut());
+        Paragraph::new("Unsaved text will be lost.\n\n▶ [Enter / Esc / n] Keep editing\n  [y] Discard and quit")
+            .block(theme.overlay("Discard unsaved draft?"))
+            .wrap(Wrap { trim: false })
+            .render(rect, frame.buffer_mut());
     }
     theme.palette.finish_buffer(frame.buffer_mut());
 }

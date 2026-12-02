@@ -274,7 +274,7 @@ pub fn render_scan_consent(theme: &Theme, area: Rect, buffer: &mut Buffer, estim
             ("Enter/f", "Check free models"),
             ("a", "Include paid models"),
             ("Esc", "Back to key"),
-            ("q", "Quit"),
+            ("q", "Back"),
             ("?", "Help"),
         ],
     );
@@ -657,7 +657,7 @@ impl Picker {
                     "  a       Add a key for paid models"
                 }),
                 Line::raw("  e       Expert: choose not-ready models"),
-                Line::raw("  Esc/q  Leave setup"),
+                Line::raw("  Esc/q  Back"),
             ])
             .wrap(Wrap { trim: false })
             .render(body, buffer);
@@ -677,7 +677,7 @@ impl Picker {
         footer.extend([
             ("r", "Retry scan"),
             ("Esc", "Back"),
-            ("q", "Quit"),
+            ("q", "Back"),
             ("?", "Help"),
         ]);
         let body = frame(
@@ -733,7 +733,7 @@ impl Picker {
                 theme.warning(),
             ));
             bottom.push(Line::raw(
-                "> Space Tick a paid model · r Retry the check · q Quit",
+                "> Space Tick a paid model · r Retry the check · q Back",
             ));
         } else if paid_n + paid_judge > 0 || free_n > 0 {
             bottom.push(self.notice(
@@ -1125,7 +1125,7 @@ impl Picker {
             &[
                 ("r", "Retry scan"),
                 ("Esc", "Back to change key"),
-                ("q", "Quit"),
+                ("q", "Back"),
                 ("?", "Help"),
             ],
         );

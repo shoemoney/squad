@@ -1335,6 +1335,10 @@ impl App {
         if self.now_what.menu.is_none() {
             return false;
         }
+        if self.read_only_surface() || self.search_open || self.export_path.is_some() {
+            return false;
+        }
+
         let Event::Key(key) = event else {
             if matches!(event, Event::Paste(_)) {
                 self.now_what.menu = None;
@@ -1343,6 +1347,9 @@ impl App {
         };
         if key.kind == KeyEventKind::Release {
             return true;
+        }
+        if matches!(key.code, KeyCode::F(_)) || !key.modifiers.is_empty() {
+            return false;
         }
         if self.now_what.reading {
             match key.code {
@@ -1369,9 +1376,7 @@ impl App {
             self.dirty = true;
             return true;
         }
-        if matches!(key.code, KeyCode::Char('$' | '@' | '/') | KeyCode::F(1))
-            || !key.modifiers.is_empty()
-        {
+        if matches!(key.code, KeyCode::Char('$' | '@' | '/')) {
             self.now_what.menu = None;
             self.now_what.confirmation = None;
             self.focus_input = true;

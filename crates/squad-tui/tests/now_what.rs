@@ -118,7 +118,7 @@ fn help_coverage_commands_and_palette_leave_the_menu_without_losing_result() {
             squad_tui::help::HelpContext::GuidedMenus
         );
         app.handle(key(code), std::time::Duration::ZERO);
-        assert!(app.now_what.menu.is_none());
+        assert_eq!(app.now_what.menu.is_some(), code == KeyCode::F(1));
         assert!(app.now_what.result.as_ref().unwrap().saved.is_some());
         if code == KeyCode::F(1) {
             assert_eq!(
@@ -1734,4 +1734,68 @@ fn prd_failures_explain_the_cause_without_reason_codes() {
         !text.contains("no_shared_done") && !text.contains("no shared done"),
         "{text}"
     );
+}
+
+#[test]
+fn keyboard_contract_result_journeys_keep_menu_reader_and_selection() {
+    for kind in [
+        ContestKind::Tournament,
+        ContestKind::BlowItUp,
+        ContestKind::NegativeNancy,
+        ContestKind::BassAckwardsPrd,
+    ] {
+        for status in [
+            LifecycleStatus::Complete,
+            LifecycleStatus::Failed,
+            LifecycleStatus::Stopped,
+        ] {
+            for reading in [false, true] {
+                for code in [
+                    KeyCode::Esc,
+                    KeyCode::Char('q'),
+                    KeyCode::Char('c'),
+                    KeyCode::Char('?'),
+                    KeyCode::F(1),
+                ] {
+                    let mut app = app();
+                    let mut result = plan(kind, status);
+                    saved_followups::attach(&mut app, &mut result);
+                    app.now_what.result = Some(result);
+                    app.rebuild_now_what();
+                    app.now_what.reading = reading;
+                    app.now_what.read_scroll = 3;
+                    app.now_what.menu.as_mut().unwrap().selected = 1;
+                    assert!(!app.composer_active());
+                    let modifiers = if code == KeyCode::Char('c') {
+                        KeyModifiers::CONTROL
+                    } else {
+                        KeyModifiers::NONE
+                    };
+                    app.handle(
+                        Event::Key(KeyEvent::new(code, modifiers)),
+                        std::time::Duration::ZERO,
+                    );
+                    match code {
+                        KeyCode::Char('c') => assert!(app.quit && !app.quit_confirmation),
+                        KeyCode::F(1) | KeyCode::Char('?') => {
+                            assert!(app.help.is_some(), "{kind:?} {status:?} {reading}");
+                            app.handle(key(KeyCode::Esc), std::time::Duration::ZERO);
+                            assert!(app.help.is_none());
+                            assert_eq!(app.now_what.reading, reading);
+                            assert_eq!(app.now_what.read_scroll, 3);
+                            assert_eq!(app.now_what.menu.as_ref().unwrap().selected, 1);
+                            assert!(!app.composer_active());
+                        }
+                        KeyCode::Esc if reading => {
+                            assert!(!app.now_what.reading && app.now_what.menu.is_some());
+                            assert!(!app.quit);
+                        }
+                        KeyCode::Esc | KeyCode::Char('q') => assert!(!app.quit),
+                        _ => unreachable!(),
+                    }
+                    assert!(app.now_what.result.as_ref().unwrap().saved.is_some());
+                }
+            }
+        }
+    }
 }

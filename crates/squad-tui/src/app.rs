@@ -1469,7 +1469,9 @@ impl App {
     pub fn text_entry_focused(&self) -> bool {
         self.palette.is_some()
             || self.help.as_ref().is_some_and(|help| help.filtering)
-            || self.search_open || self.export_path.is_some() || self.composer_active()
+            || self.search_open
+            || self.export_path.is_some()
+            || self.composer_active()
     }
     /// Paste goes to the top-most focused text field and nowhere else: the help
     /// filter, the export path, the search query, then the composer. Single-line
@@ -1523,6 +1525,20 @@ impl App {
                 false,
             ));
         } else if self.contest_running() || self.reply_running() || self.awaiting_ack {
+            // Let the settled cancellation and its recovery menu own the room.
+            if self.theme_picker.is_some() {
+                self.theme_event(Event::Key(crossterm::event::KeyEvent::new(
+                    bindings::ESCAPE,
+                    KeyModifiers::NONE,
+                )));
+            }
+            self.help = None;
+            self.palette = None;
+            self.session_picker = None;
+            self.debug_open = false;
+            self.participant_details = false;
+            self.transient = None;
+            self.action_menu = false;
             self.stop_confirmation = None;
             if self.awaiting_ack {
                 self.interrupt_pending = true;

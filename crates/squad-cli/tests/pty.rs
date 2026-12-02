@@ -829,6 +829,7 @@ fn missing_key_starts_masked_wizard_and_quit_restores_terminal_without_saving() 
     pty.wait_for("setup key screen", |screen| {
         screen.contains("Creating a key is free") && screen.contains("Esc Quit")
     });
+    guided_pty::capture(&pty, "setup-root");
     pty.send(b"offline-masked-value");
     pty.wait_for("masked field", |screen| screen.contains("•••"));
     assert!(!String::from_utf8_lossy(&pty.raw()).contains("offline-masked-value"));
@@ -836,6 +837,7 @@ fn missing_key_starts_masked_wizard_and_quit_restores_terminal_without_saving() 
     pty.wait_for("explicit setup quit choices", |s| {
         s.contains("Continue setup") && s.contains("Quit setup")
     });
+    guided_pty::capture(&pty, "setup-quit-options");
     pty.send(b"\r");
     pty.wait_for("safe default keeps setup", |s| {
         s.contains("Key: paste it here")
@@ -1852,3 +1854,36 @@ async fn foreground_browser_opener_does_not_block_wizard_quit() {
 mod guided_offline;
 #[path = "support/guided_pty.rs"]
 mod guided_pty;
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn keyboard_contract_interrupt_retains_completed_sibling_output() {
+    if pty_deadline::run_test("keyboard_contract_interrupt_retains_completed_sibling_output") {
+        return;
+    }
+    let server = provider(vec![
+        fake_openrouter::streaming("Retained fixture output", "stop"),
+        fake_openrouter::delayed(Duration::from_secs(120)),
+    ])
+    .await;
+    let root = tempfile::tempdir().unwrap();
+    let mut pty = Pty::spawn_sized(root.path(), Some(&server), &[], 80, 24);
+    pty.wait_for("room", ready_screen);
+    pty.send(b"@all hello\r");
+    pty.wait_for("completed sibling", |s| {
+        s.contains("Retained fixture output")
+    });
+    pty.send(b"\x03");
+    pty.wait_for("unfinished sibling cancelled", |_| {
+        work_statuses(root.path())
+            .iter()
+            .any(|(_, status)| status == "cancelled")
+    });
+    assert!(pty.child.try_wait().unwrap().is_none());
+    pty.wait_for("partial output retained and cancellation settled", |s| {
+        s.contains("Retained fixture output") && s.contains("Ctrl+C quit")
+    });
+    guided_pty::capture(&pty, "cancelled-reply-partial-output");
+    pty.send(b"\x03");
+    assert_eq!(pty.wait_exit().exit_code(), 0);
+    assert_restored(&pty);
+}

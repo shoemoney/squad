@@ -67,6 +67,22 @@ macro_rules! b {
 use KeyModifiers as M;
 pub const BINDINGS: &[Binding] = &[
     Binding {
+        context: Some(HelpContext::GuidedMenus),
+        key: "$",
+        code: KeyCode::Char('$'),
+        modifiers: M::NONE,
+        action: Action::Setup,
+        description: "Switch to the mode prompt",
+    },
+    Binding {
+        context: Some(HelpContext::GuidedMenus),
+        key: "@",
+        code: KeyCode::Char('@'),
+        modifiers: M::NONE,
+        action: Action::Setup,
+        description: "Switch to the member prompt",
+    },
+    Binding {
         context: Some(HelpContext::WizardKey),
         key: "o",
         code: KeyCode::Char('o'),
@@ -580,6 +596,9 @@ const fn named_code(name: &str) -> KeyCode {
 pub const HELP_QUESTION: KeyCode = named_code("?");
 pub const HELP_FUNCTION: KeyCode = code(Action::Help);
 pub const QUIT_LETTER: KeyCode = TRANSCRIPT_QUIT;
+pub const COMMAND_PREFIX: KeyCode = named_code("$");
+pub const MEMBER_PREFIX: KeyCode = named_code("@");
+pub const FILTER_PREFIX: KeyCode = code(Action::Filter);
 pub const OPEN_KEY_PAGE: KeyCode = named_code("o");
 pub const EXPERT: KeyCode = named_code("e");
 pub const FREE_MODELS: KeyCode = named_code("f");

@@ -485,7 +485,10 @@ async fn run_inner(
             .await
             .map_err(|_| "Cannot read setup input.")?
             else {
-                return Ok(None);
+                validated = false;
+                status = "Model lookup cancelled. Key kept; Enter retries · Esc opens Quit setup."
+                    .into();
+                continue 'setup;
             };
             let mut scan_help = false;
             loop {
@@ -568,7 +571,10 @@ async fn run_inner(
         .await
         .map_err(|_| "Cannot read catalog input.")?
         else {
-            return Ok(None);
+            validated = false;
+            status =
+                "Model lookup cancelled. Key kept; Enter retries · Esc opens Quit setup.".into();
+            continue 'setup;
         };
         let candidates = crate::catalog::picker_candidates(&catalog);
         let mut env = environment.clone();
@@ -648,7 +654,7 @@ async fn run_inner(
                     let input=input.map_err(|_| "Cannot read scan input.")?;
                     if scan_help && matches!(&input, Event::Key(k) if k.kind!=KeyEventKind::Release && k.code==bindings::ESCAPE) {scan_help=false;}
                     else if setup_quit(&input) {
-                        validated = false;
+                        validated = !free_only;
                         status = "Model scan cancelled. Key kept; Enter retries · Esc opens Quit setup.".into();
                         continue 'setup;
                     }
@@ -749,7 +755,7 @@ async fn run_inner(
                 .await
                 .map_err(|_| "Cannot read picker input.")?;
             if stopped(&input) {
-                validated = false;
+                validated = !free_only;
                 status = "Nothing saved. Check your key again; Esc opens Quit setup.".into();
                 tone = Tone::Plain;
                 continue 'setup;
@@ -769,7 +775,7 @@ async fn run_inner(
                         bindings::INCLUDE_SHAKY => 1,
                         bindings::APPROVE_PAID => 2,
                         bindings::ESCAPE | bindings::QUIT_LETTER => {
-                            validated = false;
+                            validated = !free_only;
                             continue 'setup;
                         }
                         _ => continue,
@@ -778,7 +784,7 @@ async fn run_inner(
                         0 => picker.low_ready_ack = true,
                         1 => picker.include_shaky(),
                         _ => {
-                            validated = false;
+                            validated = !free_only;
                             continue 'setup;
                         }
                     }
@@ -786,7 +792,7 @@ async fn run_inner(
                 }
                 match event.code {
                     bindings::EXPERT=>{picker.toggle_expert();},
-                    bindings::QUIT_LETTER=>{validated=false; continue 'setup;},
+                    bindings::QUIT_LETTER=>{validated= !free_only; continue 'setup;},
                     bindings::RETRY=>{force_scan=true; continue 'setup;},
                     bindings::UP|bindings::PREVIOUS_ROW=>picker.move_row(false),
                     bindings::DOWN|bindings::NEXT_ROW=>picker.move_row(true),

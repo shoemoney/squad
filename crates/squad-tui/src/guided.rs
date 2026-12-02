@@ -317,6 +317,10 @@ impl App {
         let Some(screen) = self.guided.screen.clone() else {
             return false;
         };
+        if self.read_only_surface() || self.search_open || self.export_path.is_some() {
+            return false;
+        }
+
         if let Event::Paste(text) = event {
             if matches!(screen, Screen::Input(..) | Screen::Participants(..)) {
                 let _ = self.input.apply(EditorAction::Paste(text.clone()));
@@ -330,10 +334,14 @@ impl App {
         if key.kind != KeyEventKind::Press {
             return false;
         }
-        if matches!(key.code, KeyCode::Char('$' | '@') | KeyCode::F(_))
-            || (key.code == KeyCode::Char('/') && self.input.text().is_empty())
-            || crate::help::bindings::matches(key, crate::help::bindings::Action::Palette)
-            || crate::help::bindings::matches(key, crate::help::bindings::Action::Search)
+        if matches!(key.code, KeyCode::F(_))
+            || bindings::matches(key, Action::Palette)
+            || bindings::matches(key, Action::Search)
+        {
+            return false;
+        }
+        if matches!(key.code, bindings::COMMAND_PREFIX | bindings::MEMBER_PREFIX)
+            || (key.code == bindings::FILTER_PREFIX && self.input.text().is_empty())
         {
             self.menu_screen(None);
             return false;
@@ -345,7 +353,9 @@ impl App {
             self.request_quit();
             return true;
         }
-        if bindings::matches(key, Action::Escape) {
+        if bindings::matches(key, Action::Escape)
+            || (key.code == bindings::QUIT_LETTER && screen == Screen::Offer)
+        {
             if screen == Screen::Offer {
                 self.guided.answered_offer = true;
                 self.save_guidance();

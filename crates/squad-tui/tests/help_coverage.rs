@@ -1398,7 +1398,7 @@ fn startup_teaches_ping_recovery_and_free_notice() {
 }
 
 #[test]
-fn help_coverage_guided_screens_leave_for_normal_help() {
+fn help_coverage_guided_screens_return_from_help() {
     use squad_tui::guided::{Door, Screen};
     for screen in [
         Screen::Start,
@@ -1409,11 +1409,14 @@ fn help_coverage_guided_screens_leave_for_normal_help() {
         Screen::Offer,
     ] {
         let mut app = app();
-        app.guided.screen = Some(screen);
+        app.guided.screen = Some(screen.clone());
         assert_eq!(app.help_context(), HelpContext::GuidedMenus);
         press(&mut app, KeyCode::F(1));
-        assert!(app.guided.screen.is_none());
+        assert_eq!(app.guided.screen, Some(screen.clone()));
         assert_eq!(app.help.as_ref().unwrap().context, HelpContext::GuidedMenus);
+        press(&mut app, KeyCode::Esc);
+        assert_eq!(app.guided.screen, Some(screen));
+        assert!(app.help.is_none());
         assert!(app.pending.is_none());
     }
 }
