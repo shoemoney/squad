@@ -46,6 +46,33 @@ pub fn freeze(
     }
     qualified.sort_by_key(|(i, s, _, _)| (std::cmp::Reverse(*s), *i));
     qualified.truncate(12);
+    // Lack of consensus must not discard the judge's usable merged criteria.
+    // Preserve actual support; exports explicitly distinguish these assumptions.
+    if qualified.len() < 2 {
+        for (i, g) in grouping.groups.iter().enumerate() {
+            if qualified.iter().any(|(index, _, _, _)| *index == i) {
+                continue;
+            }
+            let sources = items
+                .iter()
+                .filter(|x| g.source_refs.iter().any(|r| x["ref"] == *r))
+                .collect::<Vec<_>>();
+            let support = sources
+                .iter()
+                .filter_map(|x| x["label"].as_str())
+                .collect::<BTreeSet<_>>()
+                .len();
+            let verified_by = sources
+                .first()
+                .and_then(|x| x["verifiedBy"].as_str())
+                .unwrap_or("")
+                .to_owned();
+            qualified.push((i, support, g.clone(), verified_by));
+            if qualified.len() == 12 {
+                break;
+            }
+        }
+    }
     BassAckwardsPrdDone {
         items: qualified
             .into_iter()

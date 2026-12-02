@@ -477,7 +477,12 @@ pub async fn failed_with(
     let rejected = transport.is_some_and(|error| error.request_rejected() || error.size_rejected());
     let retryable =
         grant.work.kind == WorkKind::Reply && !rejected && code != ErrorCode::CONTEXT_TOO_LARGE;
-    let text = if code == ErrorCode::MODE_INVALID_OUTPUT
+    let text = if provider_message
+        .as_deref()
+        .is_some_and(|s| s.contains("The answer was cut off"))
+    {
+        "The answer was cut off, including after a request for a shorter patch. Try another member, review the saved plan, or leave.".to_owned()
+    } else if code == ErrorCode::MODE_INVALID_OUTPUT
         && grant.work.context_id.0.starts_with("followup:")
     {
         "The patch was forfeited: no usable revised plan with finding dispositions after one repair. Review the saved plan, retry with different models, or leave.".to_owned()

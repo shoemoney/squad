@@ -86,6 +86,7 @@ impl WorkExecutor for MemberExecutor {
             let mut shorter_entry = false;
             let patch_validation = context.work.patch_validation(grant.work.work_id).await?;
             let mut patch_reminder: Option<String> = None;
+            let mut patch_cut_off = false;
             let result = async {
                 loop {
                     if cancel.is_cancelled() {
@@ -133,7 +134,7 @@ impl WorkExecutor for MemberExecutor {
                     }
                     if let Some(previous) = &patch_reminder {
                         request.messages.push(ChatMessage {role:"assistant".into(),name:None,content:previous.clone()});
-                        request.messages.push(ChatMessage {role:"user".into(),name:Some("squad".into()),content:"Repair the patch answer once. Return the WHOLE revised plan, followed by one disposition for EVERY supplied finding ID. Exact Markdown format, filled example: \nRevised plan:\nAuthenticate and authorize every write before committing it.\n\n[F1] fixed: Every write now checks the caller's permission.\n[F2] accepted: Stolen credentials remain a risk; the operator monitors abuse.\nUse the actual finding IDs and explain each change or acceptance. No refusal, placeholder or commentary instead of the plan.".into()});
+                        request.messages.push(ChatMessage {role:"user".into(),name:Some("squad".into()),content:"Repair the patch answer once. Return the WHOLE revised plan, followed by one disposition for EVERY supplied finding ID. Exact Markdown format, filled example: \nRevised plan:\nAuthenticate and authorize every write before committing it.\n\n[F1] fixed: Every write now checks the caller's permission.\n[F2] accepted: Stolen credentials remain a risk; the operator monitors abuse.\nUse the actual finding IDs and explain each change or acceptance. Keep the complete answer under 3,000 tokens: shorten plan prose so every finding disposition fits. No refusal, placeholder or commentary instead of the plan.".into()});
                     }
                     if shorter_entry {
                         request.messages.push(ChatMessage { role: "user".into(), name: Some("squad".into()), content: format!("Your previous answer exceeded the plan allowance. Give the complete plan once more, shorter: at most {} JSON-encoded bytes, including quotes and escapes. Aim for half that size. Do not acknowledge this instruction.", u64::from(grant.work.max_output_tokens.unwrap_or(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS)) * 4) });
@@ -176,11 +177,18 @@ impl WorkExecutor for MemberExecutor {
                     };
                     match outcome {
                         Ok(mut output) => {
-                            if patch && !usable_patch(&output.content, expected_patch_ids.unwrap_or_default()) {
+                            if patch && (output.finish_reason == FinishReason::Length || !usable_patch(&output.content, expected_patch_ids.unwrap_or_default())) {
+                                patch_cut_off |= output.finish_reason == FinishReason::Length;
+                                if output.finish_reason == FinishReason::Length {
+                                    provider_status(context, &grant, false, "The answer was cut off. Asking for a shorter complete patch within the same output allowance.".into()).await?;
+                                }
                                 if grant.work.attempt == 1 {
                                     patch_reminder = Some(output.content);
                                     grant = crate::worker::start_attempt_sized(context,&grant,2,None).await?;
                                     continue;
+                                }
+                                if patch_cut_off {
+                                    return failed_with(context, &grant, ErrorCode::MODE_INVALID_OUTPUT, Some(&TransportError::EmptyResponse("The answer was cut off".into()))).await;
                                 }
                                 return failed(context,&grant,ErrorCode::MODE_INVALID_OUTPUT).await;
                             }

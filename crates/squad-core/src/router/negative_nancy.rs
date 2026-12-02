@@ -67,18 +67,16 @@ pub fn steps(
     use super::bounds::*;
     // Provider inputs carry one bounded digest per reason. Full member/round
     // provenance stays in the report rather than growing every later prompt.
-    let base = json_text(&setup.original_question)
-        + json_text(&setup.target)
-        + json_text(&setup.scope)
-        + 4096;
+    let base = json_text(&setup.original_question) + json_text(&setup.scope) + 4096;
     // JSON can double quote/backslash bytes; fixed keys, severity and an R720 id
     // fit in the additional 96 bytes per digest.
     let digest = 2 * (REASON_TITLE_BYTES + REASON_EVIDENCE_BYTES) as u64 + 96;
+    let attack_digest = 2 * u64::from(REASON_TITLE_BYTES) + 96;
     let m = setup.participants.len() as u64;
     let attack_data = base
-        + (2 * u64::from(setup.rounds) - 1) * m * 6 * digest
-        + project(artifact(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS));
-    let revision_data = base + u64::from(setup.rounds) * m * 6 * digest;
+        + (2 * u64::from(setup.rounds) - 1) * m * 6 * attack_digest
+        + json_text(&setup.target).max(project(artifact(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS)));
+    let revision_data = base + json_text(&setup.target) + u64::from(setup.rounds) * m * 6 * digest;
     let mut out = vec![];
     for n in &setup.participants {
         out.push(Step {
@@ -433,7 +431,11 @@ pub fn resolve(
 fn stage_input(db: &Connection, s: &NegativeNancyState, _target: &Target) -> Result<Value> {
     let setup = squad_store::negative_nancy::setup(db, s.contest_id)?;
     let reasons=script::collected_before(db,s.contest_id,s.round)?.into_iter().map(|r|{
-        json!({"reasonId":r.reason_id,"title":r.title,"severity":r.severity,"evidence":r.occurrences.last().map(|o|&o.evidence)})
+        if s.state == NegativeNancyStatus::Revising {
+            json!({"reasonId":r.reason_id,"title":r.title,"severity":r.severity,"evidence":r.occurrences.last().map(|o|&o.evidence)})
+        } else {
+            json!({"reasonId":r.reason_id,"title":r.title,"severity":r.severity})
+        }
     }).collect::<Vec<_>>();
     let revision = squad_store::negative_nancy::ballots::<NegativeNancyRevision>(
         db,

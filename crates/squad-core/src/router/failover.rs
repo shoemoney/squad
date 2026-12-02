@@ -16,6 +16,9 @@ pub(crate) fn try_next(
                 | ErrorCode::RATE_LIMITED
                 | ErrorCode::PROVIDER_ERROR
                 | ErrorCode::PROVIDER_NETWORK_ERROR
+                | ErrorCode::MODE_INVALID_OUTPUT
+                | ErrorCode::JUDGE_INVALID_MODE_OUTPUT
+                | ErrorCode::JUDGE_INVALID_VERDICT
         ))
     {
         return Ok(false);
