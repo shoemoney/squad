@@ -30,16 +30,26 @@ fn view_has_house_dividers_collapsed_trees_last_look_and_saved_path() {
         source_refs: vec![],
         data: body,
     };
-    v.apply(EventId::new(), &EnvelopePayload::ContestArtifact(a));
+    let saved_event = EventId::new();
+    v.apply(saved_event, &EnvelopePayload::ContestArtifact(a));
+    assert_eq!(
+        v.artifacts[&saved_event].body.as_ref().unwrap()["path"],
+        "/private/exports/prd-test.md"
+    );
+    assert_eq!(
+        v.artifacts[&saved_event].data["path"],
+        "/private/exports/prd-test.md"
+    );
     let text = render(&v).join("\n");
     for marker in [
         "BASS ACKWARDS",
         "SAVED",
         "LAST LOOK",
-        "PRD saved to /private/exports/prd-test.md",
+        "PRD saved to prd-test.md",
     ] {
         assert!(text.contains(marker), "{marker}");
     }
+    assert!(!text.contains("/private/exports/"), "{text}");
     for empty in [
         "DONE FIRST",
         "BACKWARD TREES",

@@ -17,3 +17,4 @@ squad-ci-linux
 squad-ci-linux
 20 /usr/bin/dockerd -p /var/run/docker.pid
 1.57
+1.57
