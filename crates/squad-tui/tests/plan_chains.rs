@@ -146,7 +146,7 @@ fn write_prd_is_present_for_every_mode_and_terminal_state() {
     }
 }
 #[test]
-fn patch_preserves_ledger_and_recommends_patch_while_findings_remain() {
+fn patch_preserves_ledger_and_recommends_nancy_while_findings_remain() {
     let dir = tempfile::tempdir().unwrap();
     let mut r = result(&dir.path().join("plan.md"));
     let chain = r.chain.as_mut().unwrap();
@@ -206,7 +206,7 @@ fn patch_preserves_ledger_and_recommends_patch_while_findings_remain() {
     a.now_what.result = Some(r);
     a.rebuild_now_what();
     let m = a.now_what.menu.as_ref().unwrap();
-    assert_eq!(m.options[m.selected].action, Action::Patch);
+    assert_eq!(m.options[m.selected].action, Action::Nancy);
     key(&mut a, 'w');
     assert!(
         matches!(&a.pending,Some(Request::FollowupQuote {source,..}) if source.mode==FollowupMode::Prd)
@@ -400,7 +400,7 @@ fn nine_choices_and_group_labels_fit_and_scroll_without_losing_exit() {
 }
 
 #[test]
-fn saved_prd_with_open_findings_recommends_patch_and_groups_revision_under_keep_going() {
+fn saved_prd_with_open_findings_recommends_read_and_groups_revision_under_keep_going() {
     let dir = tempfile::tempdir().unwrap();
     let mut r = result(&dir.path().join("prd.md"));
     r.action = Some(Action::Prd);
@@ -411,7 +411,7 @@ fn saved_prd_with_open_findings_recommends_patch_and_groups_revision_under_keep_
     a.now_what.result = Some(r);
     a.rebuild_now_what();
     let m = a.now_what.menu.as_ref().unwrap();
-    assert_eq!(m.options[m.selected].action, Action::Patch);
+    assert_eq!(m.options[m.selected].action, Action::Read);
     assert!(m.compact().contains("[w]Revise PRD"));
     assert!(!m.compact().contains("[w]rite PRD"));
     let revise = m

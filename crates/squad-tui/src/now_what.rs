@@ -119,12 +119,12 @@ pub struct NowWhat {
 /// One ordered chain table owns both the breadcrumb position and the Enter default.
 /// Recovery overrides this only when the latest attempt or its save failed.
 fn chain_next(result: &ResultPlan, open_findings: bool) -> (usize, Action) {
-    const STEPS: [(&str, Action); 5] = [
-        ("plan", Action::BlowUp),
-        ("attack", Action::Nancy),
-        ("patched plan", Action::Nancy),
-        ("nancy", Action::Prd),
-        ("PRD", Action::Read),
+    const STEPS: [(&str, Action, Action); 5] = [
+        ("plan", Action::BlowUp, Action::BlowUp),
+        ("attack", Action::Nancy, Action::Patch),
+        ("patched plan", Action::Nancy, Action::Nancy),
+        ("nancy", Action::Prd, Action::Prd),
+        ("PRD", Action::Read, Action::Read),
     ];
     let current = match (result.action, result.kind) {
         (Some(Action::Prd), _) | (_, ContestKind::BassAckwardsPrd) => 4,
@@ -137,14 +137,17 @@ fn chain_next(result: &ResultPlan, open_findings: bool) -> (usize, Action) {
         STEPS
             .iter()
             .enumerate()
-            .filter(|(_, (label, _))| chain.files.iter().any(|file| file.label == *label))
+            .filter(|(_, (label, _, _))| chain.files.iter().any(|file| file.label == *label))
             .map(|(index, _)| index)
             .fold(current, usize::max)
     });
-    let next = match (current, open_findings, result.saved.is_some()) {
-        (1, true, _) => Action::Patch,
-        (4, _, false) => Action::Leave,
-        _ => STEPS[current].1,
+    let (_, closed, open) = STEPS[current];
+    let next = if current == 4 && result.saved.is_none() {
+        Action::Leave
+    } else if open_findings {
+        open
+    } else {
+        closed
     };
     (current, next)
 }
@@ -1023,6 +1026,10 @@ impl App {
             let summary = first.chars().take(120).collect::<String>();
             title.push(
                 summary
+                    .replace(
+                        "no_shared_done",
+                        "No shared completion criteria. Enter: Retry; m: models; q: room.",
+                    )
                     .replace("bass_ackwards_prd", "build spec")
                     .replace("blow_it_up", "Blow it up")
                     .replace("negative_nancy", "Negative Nancy")

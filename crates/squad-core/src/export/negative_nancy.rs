@@ -69,7 +69,7 @@ pub fn report_text(r: &NegativeNancyReport, expanded: bool) -> String {
                 .as_deref()
                 .unwrap_or("not written; use /save to keep the result")
         } else if r.finished.saved_result_path.is_some() {
-            "available in this session's folder; F7 for the path"
+            "session folder · F7 path"
         } else {
             "not written; use /save to keep the result"
         }

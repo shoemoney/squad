@@ -840,19 +840,17 @@ mode!(
     "@all $why_it_fails --rounds 1 All requests are accepted without authentication."
 );
 
-// Exercise the production transcript projection for every mode above, including
-// intermediate states. The raw artifacts remain available through F7.
+// Exercise every mode's production transcript after every event and in
+// saved history. Raw artifacts remain available through F7.
 async fn assert_fixture_transcript_is_human(room: &RoomHandle, command: &str) {
-    use ratatui::{buffer::Buffer, layout::Rect};
     use squad_tui::{
         composed::Composed,
-        fx::{ColorTier, FeedOrigin, FxQueue, Palette},
+        fx::{FeedOrigin, FxQueue},
         session::Session,
     };
     let mut session = Session::default();
     let mut composed = Composed::default();
     let mut queue = FxQueue::new();
-    let palette = Palette::new(ColorTier::NoColor);
     let mut cursor = None;
     loop {
         let page = room.events_after(cursor, 500).await.unwrap();
@@ -867,26 +865,37 @@ async fn assert_fixture_transcript_is_human(room: &RoomHandle, command: &str) {
                 Duration::ZERO,
                 &mut queue,
             );
-            composed.prepare(&session, 80, &palette);
-            let area = Rect::new(0, 0, 80, 24);
-            for top in (0..composed.transcript.total_rows()).step_by(24) {
-                let mut buffer = Buffer::empty(area);
-                squad_tui::widgets::transcript::render(
-                    &composed.transcript,
-                    top,
-                    area,
-                    &mut buffer,
-                    &palette,
-                );
-                for y in 0..24 {
-                    let line = (0..80).map(|x| buffer[(x, y)].symbol()).collect::<String>();
-                    assert_human_line(command, &line);
-                }
-            }
-            if let Some(notice) = &session.last_error {
-                assert_human_line(command, notice);
-            }
+            assert_rendered_transcript(&session, &mut composed, command);
         }
+    }
+    assert_rendered_transcript(&session, &mut composed, command);
+}
+fn assert_rendered_transcript(
+    session: &squad_tui::session::Session,
+    composed: &mut squad_tui::composed::Composed,
+    command: &str,
+) {
+    use ratatui::{buffer::Buffer, layout::Rect};
+    use squad_tui::fx::{ColorTier, Palette};
+    let palette = Palette::new(ColorTier::NoColor);
+    composed.prepare(session, 80, &palette);
+    let area = Rect::new(0, 0, 80, 24);
+    for top in (0..composed.transcript.total_rows()).step_by(24) {
+        let mut buffer = Buffer::empty(area);
+        squad_tui::widgets::transcript::render(
+            &composed.transcript,
+            top,
+            area,
+            &mut buffer,
+            &palette,
+        );
+        for y in 0..24 {
+            let line = (0..80).map(|x| buffer[(x, y)].symbol()).collect::<String>();
+            assert_human_line(command, &line);
+        }
+    }
+    if let Some(notice) = &session.last_error {
+        assert_human_line(command, notice);
     }
 }
 fn assert_human_line(command: &str, line: &str) {
