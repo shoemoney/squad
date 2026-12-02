@@ -1049,12 +1049,15 @@ fn negative_nancy(doc: &Doc, _meta: &ResultMeta) -> Option<Parts> {
             .and_then(|l| l.split_once(": ").map(|(_, why)| why))
             .unwrap_or("Unresolved; verify before release.");
         let who = if members.is_empty() {
-            "not recorded".into()
+            String::new()
         } else {
-            members.into_iter().collect::<Vec<_>>().join(", ")
+            format!(
+                " Raised by {}.",
+                members.into_iter().collect::<Vec<_>>().join(", ")
+            )
         };
         let line = format!(
-            "- **{}:** {} Raised by {who}. {handling}\n",
+            "- **{}:** {}{who} {handling}\n",
             fields[2],
             evidence.unwrap_or("Review before release.")
         );

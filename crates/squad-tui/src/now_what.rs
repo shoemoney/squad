@@ -111,6 +111,7 @@ pub struct NowWhat {
     pub saving: bool,
     pub reading: bool,
     pub read_scroll: u16,
+    pub reader_markdown: Option<crate::markdown::MarkdownRenderer>,
     pub return_to_start: bool,
     pub pending_reply: Option<(MessageId, EventId)>,
     pub retry_save: Option<(ContestId, SaveJob)>,
