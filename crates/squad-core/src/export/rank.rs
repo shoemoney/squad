@@ -3,8 +3,9 @@ use squad_protocol::{rank::*, *};
 use std::fmt::Write;
 fn result_description(reason: &str) -> String {
     match reason {
-        "ranked" => "Ranking complete.".into(),
+        "ranked" => "ranked by the accepted pairwise comparisons.".into(),
         "insufficient_comparisons" => "Too few usable comparisons to produce an order.".into(),
+        other if other.chars().any(char::is_whitespace) && !other.contains('_') => other.into(),
         _ => squad_protocol::human::humanize(reason),
     }
 }

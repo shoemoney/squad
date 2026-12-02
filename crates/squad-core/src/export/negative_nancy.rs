@@ -3,7 +3,7 @@ use squad_protocol::{negative_nancy::*, *};
 use std::fmt::Write;
 pub fn report_text(r: &NegativeNancyReport, expanded: bool) -> String {
     let mut out = format!("Reasons this will fail\n\n{}\n\n", r.summary);
-    for reason in &r.reasons {
+    for (index, reason) in r.reasons.iter().enumerate() {
         let _ = writeln!(
             out,
             "### {} · {}{} · {} members · {}\nAlready raised: {}\n",
@@ -11,7 +11,7 @@ pub fn report_text(r: &NegativeNancyReport, expanded: bool) -> String {
             if expanded {
                 format!("{} · ", reason.reason_id)
             } else {
-                String::new()
+                format!("Finding {} · ", index + 1)
             },
             reason.title,
             reason.member_count,
@@ -44,12 +44,15 @@ pub fn report_text(r: &NegativeNancyReport, expanded: bool) -> String {
             out,
             "- {} · {}: {}",
             if expanded {
-                d.reason_id.as_str()
+                d.reason_id.to_string()
             } else {
                 r.reasons
                     .iter()
-                    .find(|reason| reason.reason_id == d.reason_id)
-                    .map_or("Finding", |reason| reason.title.as_str())
+                    .position(|reason| reason.reason_id == d.reason_id)
+                    .map_or_else(
+                        || "Finding".into(),
+                        |index| format!("Finding {}", index + 1),
+                    )
             },
             if d.addressed { "addressed" } else { "rejected" },
             d.why

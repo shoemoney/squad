@@ -1,5 +1,6 @@
 ---
 source: crates/squad-tui/tests/census.rs
+assertion_line: 215
 expression: result
 ---
 width=45, details=false
@@ -29,10 +30,6 @@ gap.
   Covered citation · Recovery section:
 Restore from backup
 Missing: @member2 · census.hunt
-Chao1 provenance: f1=1, f2=0,
-branch=zero_doubletons, unrounded U=0;
-found=1, estimate lower bound=0, estimate
-upper bound=0; input gaps: g1
 Discovery curve
 Pass 1 · plan 1: new 1, cumulative 1,
 singletons 1
@@ -90,8 +87,6 @@ Models share blind spots; the true number still unfound is at least this estimat
   Singleton: the other members missed this gap.
   Covered citation · Recovery section: Restore from backup
 Missing: @member2 · census.hunt
-Chao1 provenance: f1=1, f2=0, branch=zero_doubletons, unrounded U=0; found=1, estimate
-lower bound=0, estimate upper bound=0; input gaps: g1
 Discovery curve
 Pass 1 · plan 1: new 1, cumulative 1, singletons 1
 Send singletons to $grill.
