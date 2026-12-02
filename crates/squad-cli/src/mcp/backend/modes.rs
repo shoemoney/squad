@@ -591,7 +591,7 @@ impl Backend {
             tokio::select! { biased; ()=ctx.ct.cancelled()=>{}, ()=tokio::time::sleep(std::time::Duration::from_millis(50))=>{} }
         };
         cleanup.armed = false;
-        progress(&ctx, &mut count, "Round finished; saving report.".into()).await;
+        progress(&ctx, &mut count, "Review finished; saving report.".into()).await;
         let scope = match tool {
             "squad_negative_nancy" => ExportScope::NegativeNancy,
             "squad_blow_it_up" => ExportScope::BlowItUp,
@@ -1140,15 +1140,23 @@ mod tests {
             )
             .unwrap();
             assert!(material(&args(json!({"path":"link.md"})), root.path(), &[]).is_err());
-            std::os::unix::fs::symlink(outside.path(), root.path().join(".ssh")).unwrap();
+            let alias = root.path().join("allowed-alias");
+            std::os::unix::fs::symlink(outside.path(), &alias).unwrap();
+            let aliased = args(json!({"path":alias.join("other.md")}));
+            assert!(material(&aliased, root.path(), &[]).is_err());
+            assert_eq!(
+                material(&aliased, root.path(), std::slice::from_ref(&alias)).unwrap(),
+                "Outside plan"
+            );
+            let credential_alias = root.path().join(".config");
+            std::os::unix::fs::symlink(outside.path(), &credential_alias).unwrap();
             assert!(
                 material(
-                    &args(json!({"path":".ssh/other.md"})),
+                    &args(json!({"path":credential_alias.join("other.md")})),
                     root.path(),
-                    &[root.path().join(".ssh")]
+                    &[credential_alias]
                 )
-                .is_err(),
-                "an explicit root must not hide a credential-directory spelling"
+                .is_err()
             );
         }
     }

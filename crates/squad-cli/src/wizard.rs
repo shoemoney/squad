@@ -359,7 +359,7 @@ async fn run_inner(
                     0,
                     "Checking saved key…",
                     Tone::Working,
-                    &squad_tui::startup::tidy_path(&path),
+                    &squad_tui::startup::path_line(&path, 48),
                 )
             })
             .map_err(|_| "Cannot draw setup.")?;
@@ -391,7 +391,7 @@ async fn run_inner(
                         key.chars().count(),
                         &status,
                         tone,
-                        &squad_tui::startup::tidy_path(&path),
+                        &squad_tui::startup::path_line(&path, 48),
                     );
                     if let Some(help) = &key_help {
                         squad_tui::widgets::help::render_themed(
@@ -472,7 +472,7 @@ async fn run_inner(
                                     key.chars().count(),
                                     "Checking your key with OpenRouter… Esc quits",
                                     Tone::Working,
-                                    &squad_tui::startup::tidy_path(&path),
+                                    &squad_tui::startup::path_line(&path, 48),
                                 )
                             })
                             .map_err(|_| "Cannot draw setup.")?;
@@ -549,6 +549,10 @@ async fn run_inner(
                     _ => (),
                 },
                 _ => (),
+            }
+            if status.starts_with("Key rejected") && !key.is_empty() {
+                status = "Previous key was rejected. Press Enter to check this one.".into();
+                tone = Tone::Plain;
             }
         }
         let mut include_paid = false;

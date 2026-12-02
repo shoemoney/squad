@@ -1,0 +1,24 @@
+ SQUAD / New room                                                               
+Free · paid requests disabled · request limits apply                            
+                 │  Complete                                                    
+                 │  The contest has finished.                                   
+                 │WHAT SURVIVED                                                 
+                 │                                                              
+                 │No surviving findings were reported. This does not establish  
+                 │safety.                                                       
+                 │                                                              
+                 │Unchallenged vectors (2): the false-positive filter did not   
+                 │run on these.                                                 
+                 │Unbounded queue overload, Missing release verification        
+                 │                                                              
+                 │Killed appendix · 0 vectors (collapsed)                       
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+blow_it_up · Complete · Surviving findings: 0                                   
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help                                               
+/save · /export blow_it_up · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit  

@@ -1172,7 +1172,26 @@ pub fn path_line(path: &std::path::Path, width: usize) -> String {
     {
         tidy
     } else if path.is_absolute() {
-        format!("{name} · in this session's folder")
+        let internal = path.starts_with(std::env::temp_dir())
+            || [
+                "/tmp/",
+                "/private/tmp/",
+                "/var/folders/",
+                "/private/var/folders/",
+            ]
+            .iter()
+            .any(|root| tidy.starts_with(root))
+            || path.components().any(|part| {
+                matches!(
+                    part.as_os_str().to_str(),
+                    Some("Caches" | "cache" | ".cache" | "sessions")
+                )
+            });
+        if internal {
+            format!("{name} · in this session's folder")
+        } else {
+            name.to_string()
+        }
     } else {
         path.display().to_string()
     };

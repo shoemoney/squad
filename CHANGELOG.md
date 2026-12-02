@@ -30,7 +30,16 @@ Squad started as a room where models debate. In 0.8.0 it helps you finish a plan
 
 ### Added and changed
 
-- Hide internal cache roots in result locators, avoid repeated PRD overviews, distinguish free scan consent from paid estimates, and reflow live theme previews with concise result summaries and consolidated completion hints.
+- Keep live status lines clear of overlays, refresh rejected-key guidance on edits, and carry attack authors through patched-plan risks while omitting unknown attribution.
+
+- Render saved readers and expanded review reports with the shared Markdown layout, preserving cached wrapping and live theme styles.
+
+- Replace exhausted single-member format failures automatically; identify cut-off patches and request a shorter complete answer. Retry names the next member.
+- Price Nancy attacks per member and omit repeated evidence from attack prompts; offer a computed cheaper roster within the remaining daily limit. Defer catalog-only menu prices until material is quoted.
+- Recover PRD completion criteria without consensus, disclose criteria not agreed by the squad, and save finished documents with `-prd.md` while keeping partial filenames separate.
+- Advance the guided chain with Enter through saved PRD, reading and return; keep rejected critiques in details, name unchallenged vectors, and scope failure notices to their step with readable PRD retry guidance.
+
+- Hide internal cache roots in result locators, avoid repeated PRD overviews, distinguish free scan consent from paid estimates, and reflow live theme previews with concise result summaries and one scoped completion hint row. Name MCP attack, revision and ruling stages without inflating the requested round count.
 
 - Show committed tournament judging results, scope footer actors and clocks to current work, restore settled Patch recovery menus on resume, and keep retry hints executable. Retire waiting rows when debates, replays and votes end.
 - Preserve failed judge calls as billable history while allowing an explicit replacement to take the unique judging slot; current and completed judge slots remain unique.
@@ -83,7 +92,7 @@ Squad started as a room where models debate. In 0.8.0 it helps you finish a plan
 - Expose Negative Nancy, Blow It Up, peer-voted tournaments, Grill and Forge as direct MCP review tools with bounded paid authorization, free-only defaults, confined file inputs, structured results and chainable saved reports.
 - Emit contest progress and honor request/task cancellation through core reservation cleanup; support the tasks extension available in the pinned rmcp 3.11.0.
 - Add `--mcp-http` with generated private bearer credentials and explicit non-loopback opt-in, retaining stdio and Streamable HTTP.
-- Write the PRD from any result, or keep improving the plan. Group next steps into Keep going and Finish; recommend Patch after findings and Nancy after a patch. Saved PRDs offer attacks, revision and leave.
+- Write the PRD from any result, or keep improving the plan. Group next steps into Keep going and Finish; recommend Patch after findings and Nancy after a patch. Saved PRDs preselect their reader, with attacks, revision and return-to-room actions also available.
 - Resume PRD drafting without starting it again, and revise a PRD that was started on its own.
 - Remember each plan’s saved files, current version and finding dispositions across quit/resume. PRDs use the latest plan, fixed and surviving reasons, accepted risks and original question in fresh context; the confirmation names the inputs and price. New plans start separate chains.
 - Detect macOS terminal loss during startup as well as room use; support Darwin terminal-loss fixtures without TIOCNOTTY, use native wizard config paths, and preserve the user's saved-plan directory spelling.
@@ -94,7 +103,7 @@ Squad started as a room where models debate. In 0.8.0 it helps you finish a plan
 - Use at most four asynchronous worker threads by default on many-core machines, reducing spare allocator memory while keeping all members concurrent. `TOKIO_WORKER_THREADS` remains an explicit override.
 - Add offline memory-growth and terminal-timing checks, with pauses recorded when builds or low available RAM interrupt measurement.
 
-- Show a preselected “Now what?” menu when any contest completes, fails, stops or is cancelled. Save results automatically, reuse prior saves, and offer applicable follow-ups with catalog price previews and normal budget admission.
+- Show a preselected “Now what?” menu when any contest completes, fails, stops or is cancelled. Save results automatically, reuse prior saves, and offer applicable follow-ups with material-specific price previews and normal budget admission.
 - Chain attacks, champion revisions, Forge, PRD, rematches and champion chat using isolated contexts and suffixed result files. Negative Nancy is available in the Break door and after saved results.
 - Use the same numbered choices, letter keys, back controls and compact expert lines throughout guidance. Existing commands, help and the palette remain available.
 
@@ -114,6 +123,7 @@ Squad started as a room where models debate. In 0.8.0 it helps you finish a plan
 
 ### Fixed
 
+- Preserve eliminated differential row colours through formatted Markdown, including wrapped text, inline code and table cells.
 - Name exhausted rate-limit failures as HTTP 429 in live and restored result menus, with retry-after guidance.
 - Print a copyable setup command for the actual built binary, including custom Cargo target directories and paths containing spaces.
 - CI: the `rust` job now installs cargo-nextest 0.9.152 itself (prebuilt binary, `cargo install` fallback, skipped when already present), so a brand-new self-hosted runner or a hosted runner no longer fails with "no such command: nextest".

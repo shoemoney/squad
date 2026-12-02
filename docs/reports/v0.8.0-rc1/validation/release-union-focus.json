@@ -1,0 +1,184 @@
+{
+  "targets": {
+    "Running unittests src/lib.rs [squad_cli]": {
+      "executable": "Running unittests src/lib.rs (/data/cache/targets/v080-rc1/debug/deps/squad_cli-526abb19bc2b38cb)",
+      "log": "release-union-focus.log",
+      "passed": 69,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/attack_chain.rs": {
+      "executable": "Running tests/attack_chain.rs (/data/cache/targets/v080-rc1/debug/deps/attack_chain-421b2d2f75311f94)",
+      "log": "release-union-focus.log",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/offline_fixture.rs": {
+      "executable": "Running tests/offline_fixture.rs (/data/cache/targets/v080-rc1/debug/deps/offline_fixture-107adc7b4d482327)",
+      "log": "release-union-focus.log",
+      "passed": 63,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/onramp.rs": {
+      "executable": "Running tests/onramp.rs (/data/cache/targets/v080-rc1/debug/deps/onramp-ae3a53522776cc48)",
+      "log": "release-union-focus.log",
+      "passed": 44,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/pty.rs": {
+      "executable": "Running tests/pty.rs (/data/cache/targets/v080-rc1/debug/deps/pty-899b971d69f0c939)",
+      "log": "release-union-focus.log",
+      "passed": 33,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running unittests examples/mock_openrouter.rs": {
+      "executable": "Running unittests examples/mock_openrouter.rs (/data/cache/targets/v080-rc1/debug/examples/mock_openrouter-a525133e4dc82b93)",
+      "log": "release-union-focus.log",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running unittests src/lib.rs [squad_core]": {
+      "executable": "Running unittests src/lib.rs (/data/cache/targets/v080-rc1/debug/deps/squad_core-d3cfb66c2ed7f252)",
+      "log": "release-union-focus.log",
+      "passed": 55,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/bass_ackwards_prd_export.rs": {
+      "executable": "Running tests/bass_ackwards_prd_export.rs (/data/cache/targets/v080-rc1/debug/deps/bass_ackwards_prd_export-d890f333870cf0b3)",
+      "log": "release-union-focus.log",
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/blow_it_up_export.rs": {
+      "executable": "Running tests/blow_it_up_export.rs (/data/cache/targets/v080-rc1/debug/deps/blow_it_up_export-78cbc2410bb1be70)",
+      "log": "release-union-focus.log",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/census_workflows.rs": {
+      "executable": "Running tests/census_workflows.rs (/data/cache/targets/v080-rc1/debug/deps/census_workflows-cccdf8c77a450f97)",
+      "log": "release-union-focus.log",
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/contest_reservations.rs": {
+      "executable": "Running tests/contest_reservations.rs (/data/cache/targets/v080-rc1/debug/deps/contest_reservations-cad2373a8ba7ba10)",
+      "log": "release-union-focus.log",
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running unittests src/lib.rs [squad_tui]": {
+      "executable": "Running unittests src/lib.rs (/data/cache/targets/v080-rc1/debug/deps/squad_tui-dd617e1b180f063d)",
+      "log": "release-union-focus.log",
+      "passed": 32,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/bass_ackwards_prd_view.rs": {
+      "executable": "Running tests/bass_ackwards_prd_view.rs (/data/cache/targets/v080-rc1/debug/deps/bass_ackwards_prd_view-12b85399ad76c30d)",
+      "log": "release-union-cause-corrected.log",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/chain_d.rs": {
+      "executable": "Running tests/chain_d.rs (/data/cache/targets/v080-rc1/debug/deps/chain_d-1a27d254563da1ad)",
+      "log": "release-union-cause-corrected.log",
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/frame_scheduling.rs": {
+      "executable": "Running tests/frame_scheduling.rs (/data/cache/targets/v080-rc1/debug/deps/frame_scheduling-196fea5edb783c99)",
+      "log": "release-union-focus.log",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 1
+    },
+    "Running tests/help_coverage.rs": {
+      "executable": "Running tests/help_coverage.rs (/data/cache/targets/v080-rc1/debug/deps/help_coverage-0df5ac1880288062)",
+      "log": "release-union-focus.log",
+      "passed": 46,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/negative_nancy_view.rs": {
+      "executable": "Running tests/negative_nancy_view.rs (/data/cache/targets/v080-rc1/debug/deps/negative_nancy_view-3514fb6a4382f62c)",
+      "log": "release-union-focus.log",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/now_what.rs": {
+      "executable": "Running tests/now_what.rs (/data/cache/targets/v080-rc1/debug/deps/now_what-84e1091521c2bbc8)",
+      "log": "release-union-cause-corrected.log",
+      "passed": 39,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/now_what_workflows.rs": {
+      "executable": "Running tests/now_what_workflows.rs (/data/cache/targets/v080-rc1/debug/deps/now_what_workflows-2f5f742ade3b3822)",
+      "log": "release-union-focus.log",
+      "passed": 13,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/palette_safety.rs": {
+      "executable": "Running tests/palette_safety.rs (/data/cache/targets/v080-rc1/debug/deps/palette_safety-baa8d87352b39aa5)",
+      "log": "release-union-focus.log",
+      "passed": 14,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/plan_chains.rs": {
+      "executable": "Running tests/plan_chains.rs (/data/cache/targets/v080-rc1/debug/deps/plan_chains-5577a2194ff7d218)",
+      "log": "release-union-focus.log",
+      "passed": 13,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/polish_f.rs": {
+      "executable": "Running tests/polish_f.rs (/data/cache/targets/v080-rc1/debug/deps/polish_f-4db5c0f75670c1cd)",
+      "log": "release-union-focus.log",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/terminal_states.rs": {
+      "executable": "Running tests/terminal_states.rs (/data/cache/targets/v080-rc1/debug/deps/terminal_states-1cfc08eb961462a4)",
+      "log": "release-union-focus.log",
+      "passed": 30,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/ui_composed.rs": {
+      "executable": "Running tests/ui_composed.rs (/data/cache/targets/v080-rc1/debug/deps/ui_composed-cd92cdc1273d3413)",
+      "log": "release-union-focus.log",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/ux_r4_outcomes.rs": {
+      "executable": "Running tests/ux_r4_outcomes.rs (/data/cache/targets/v080-rc1/debug/deps/ux_r4_outcomes-5fa2e263e7259a07)",
+      "log": "release-union-cause-corrected.log",
+      "passed": 19,
+      "failed": 0,
+      "ignored": 0
+    }
+  },
+  "totals": {
+    "passed": 538,
+    "failed": 0,
+    "ignored": 1
+  }
+}

@@ -34,12 +34,23 @@ for size in ['80x24','140x42']:
         assert selected,(folder,'preselection missing')
         if scenario=='large-74k':
             remaining=int(re.search(r'(\d+) findings? remain',text)[1])
-            choice='Patch the holes' if remaining else 'Back to the room'
+            choice='Read the PRD'
             proof=json.loads((folder/'large-result-proof.json').read_text())
             assert proof['saved_bytes']>=74*1024 and proof['forfeits']==0
         assert choice in selected,(folder,choice,selected)
         if scenario=='auth-401':
-            assert 'Unavailable:' in text and '[r]' in text
+            details=list(folder.glob('*-retry-unavailable.txt'))
+            assert len(details)==1,(folder,'disabled Retry detail missing')
+            detail=details[0].read_text()
+            assert 'Unavailable:' in detail and 'key' in detail.lower() and '[r]' in detail
+            assert '[r]' in text
+        if scenario=='large-74k':
+            attacks=list(folder.glob('*-blow-it-up-result.txt'))
+            assert len(attacks)==1,(folder,'attack result missing')
+            attack=attacks[0].read_text()
+            attack_choice=next((line for line in attack.splitlines() if line.lstrip().startswith('>')), '')
+            assert 'Patch the holes' in attack_choice,(folder,attack_choice)
+            assert re.search(r'[1-9]\d* findings? remain',attack),(folder,'remaining findings missing')
         if scenario not in ['save-failed']:
             assert '[s]' not in text,(folder,'impossible save recovery')
         manifest=json.loads((folder/'events.jsonl').read_text().splitlines()[0])

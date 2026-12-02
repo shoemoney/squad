@@ -11,6 +11,9 @@ pub fn reason(error: &ErrorPayload) -> String {
     {
         return format!("its provider rejected the request: {reason}");
     }
+    if error.text.as_str().contains("answer was cut off") {
+        return "the answer was cut off".into();
+    }
     let message = error.provider_message.as_deref().unwrap_or("");
     let lower = message.to_lowercase();
     if error.code == ErrorCode::PROVIDER_TIMEOUT {

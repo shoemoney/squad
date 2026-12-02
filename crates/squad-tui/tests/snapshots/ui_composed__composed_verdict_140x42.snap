@@ -4,22 +4,23 @@ expression: output
 ---
  SQUAD / How should we build a reliable · Resumed: 10 messages
 $1.57 ▰▰▰▰▰▰▱▱ $2.00 · pending $0.10 · remaining $0.33
-claude · claude-opus │  is lost or charged twice.
-ready                │  Round 1 · @openai
-1 win, 0 losses      │  Opening: protect the human loop. A durable answer is useful only if the person can still type while all models
-fable · claude-fable │  stream. Drain a bounded feed batch, paint the newest prepared rows, and service input first. Put a measurable
-ready                │  latency target in the contract.
-openai · gpt-sol-lat │  Round 2 · @claude
-ready                │  Your scheduling contract is necessary, but what does it preserve after a crash? Keep transient deltas outside the
-0 wins, 1 loss       │  authoritative log. The reducer must replace previews with committed outcomes by message and attempt, so a
-gemini · 4-neon      │  reconnect cannot turn one answer into three copies.
-ready                │  Round 2 · @openai
-grok · grok-latest   │  Agreed on identities. Now test the hostile path: a long code fence, a resize, and a delayed verdict while twelve
-ready                │  replies arrive. Cache Markdown blocks, virtualize visible rows, and reserve a frame deadline. Correct recovery and
-muse · muse-wonder   │  responsive presentation should share one test harness.
-ready                │  Round 3 · @claude
-perplexity · sonar-p │  Closing: start with one source of truth. Commit receipts, usage, and final outcomes atomically. Replay
-ready                │  reconstructs the room without replaying celebrations. I accept the input-first scheduler as part of the delivery
+claude · claude-opus │  dies between those steps, the client retries with the same identity and receives the original receipt. No answer
+ready                │  is lost or charged twice.
+1 win, 0 losses      │  Round 1 · @openai
+fable · claude-fable │  Opening: protect the human loop. A durable answer is useful only if the person can still type while all models
+ready                │  stream. Drain a bounded feed batch, paint the newest prepared rows, and service input first. Put a measurable
+openai · gpt-sol-lat │  latency target in the contract.
+ready                │  Round 2 · @claude
+0 wins, 1 loss       │  Your scheduling contract is necessary, but what does it preserve after a crash? Keep transient deltas outside the
+gemini · 4-neon      │  authoritative log. The reducer must replace previews with committed outcomes by message and attempt, so a
+ready                │  reconnect cannot turn one answer into three copies.
+grok · grok-latest   │  Round 2 · @openai
+ready                │  Agreed on identities. Now test the hostile path: a long code fence, a resize, and a delayed verdict while twelve
+muse · muse-wonder   │  replies arrive. Cache Markdown blocks, virtualize visible rows, and reserve a frame deadline. Correct recovery and
+ready                │  responsive presentation should share one test harness.
+perplexity · sonar-p │  Round 3 · @claude
+ready                │  Closing: start with one source of truth. Commit receipts, usage, and final outcomes atomically. Replay
+                     │  reconstructs the room without replaying celebrations. I accept the input-first scheduler as part of the delivery
                      │  contract: durability is the foundation, and latency is how people experience it.
                      │  Round 3 · @openai
                      │  Closing: make both promises observable. Track commit receipts and p99 draw time in the same rehearsal. Fail the
@@ -37,10 +38,9 @@ ready                │  reconstructs the room without replaying celebrations. 
                      ││responsive room that survives restarts.                                                                             │
                      ││Takeaway · What to steal from the loser                                                                             │
                      ││• Bounded input-first scheduling                                                                                    │
-                     ││F7 Expand scores & reasons · Follow up with @judge                                                                  │
                      │╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 debate · Complete · Winner: @claude
 ─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 > @all your question…  ·  F1 help
-/save · /export · F7 details · Esc dismiss · Ctrl+G guidance · Ctrl+C quit
+/save · /export debate · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit

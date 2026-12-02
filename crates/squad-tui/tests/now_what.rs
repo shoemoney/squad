@@ -218,6 +218,15 @@ fn cost_is_visible_before_a_paid_followup_and_confirmation_can_back_out() {
             .unwrap()
             .starts_with("quote at start")
     );
+    for option in &app.now_what.menu.as_ref().unwrap().options {
+        if let Some(price) = &option.price {
+            assert!(
+                !price.contains('$'),
+                "{} shows a numeric price before its material quote: {price}",
+                option.label
+            );
+        }
+    }
     app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
     complete_cost_quote(&mut app);
     assert!(
@@ -726,14 +735,7 @@ fn nancy_patch_targets_revised_plan_and_remains_listed_without_findings() {
         } else {
             "0 failure reasons remain. The revision addressed"
         })));
-        assert_eq!(
-            menu.options[menu.selected].action,
-            if survivors {
-                Action::Patch
-            } else {
-                Action::Prd
-            }
-        );
+        assert_eq!(menu.options[menu.selected].action, Action::Prd);
         assert!(
             app.now_what
                 .menu
@@ -796,7 +798,7 @@ fn leaving_a_result_waits_for_presence_then_returns_with_the_draft_intact() {
 }
 
 #[test]
-fn startup_shows_catalog_price_before_enter_and_keeps_normal_admission() {
+fn startup_defers_paid_prices_until_material_admission() {
     for free in [false, true] {
         let mut app = app();
         let mut selected = model();
@@ -823,7 +825,7 @@ fn startup_shows_catalog_price_before_enter_and_keeps_normal_admission() {
             text.contains(if free {
                 "Who takes part in tournament? · free"
             } else {
-                "Who takes part in tournament? · up to $"
+                "Who takes part in tournament? · priced when you start"
             }),
             "{text}"
         );
@@ -1316,7 +1318,7 @@ fn suggested_path_follows_findings_then_patch_nancy_and_build_spec() {
     for (kind, action, remaining, suggested) in [
         (ContestKind::Tournament, None, false, Action::BlowUp),
         (ContestKind::BlowItUp, None, true, Action::Patch),
-        (ContestKind::NegativeNancy, None, true, Action::Patch),
+        (ContestKind::NegativeNancy, None, true, Action::Prd),
         (
             ContestKind::Tournament,
             Some(Action::Patch),
@@ -1393,8 +1395,22 @@ fn failed_reply_and_revision_preselect_and_name_retry_in_both_forms() {
         app.rebuild_now_what();
         let menu = app.now_what.menu.as_ref().unwrap();
         assert_eq!(menu.options[menu.selected].key, 'r');
-        assert_eq!(menu.options[menu.selected].label, "Retry");
-        assert!(menu.compact().contains(">[r]Retry"));
+        let expected = if action == Action::Patch {
+            "Retry with Member1"
+        } else {
+            "Retry"
+        };
+        assert_eq!(menu.options[menu.selected].label, expected);
+        assert!(menu.compact().contains(&format!(">[r]{expected}")));
+        if action == Action::Patch {
+            let source = squad_tui::followup_sources::source(
+                app.now_what.result.as_ref().unwrap(),
+                action,
+                &app.session.snapshot.context,
+            )
+            .unwrap();
+            assert_eq!(source.leader.as_ref().unwrap().as_str(), "member1");
+        }
     }
 }
 
@@ -1700,4 +1716,28 @@ fn a_cancelled_cost_quotes_late_reply_cannot_edit_the_result_menu() {
     assert_eq!(app.now_what.menu.as_ref().unwrap().compact(), before);
     assert!(app.pending.is_none());
     assert!(!app.now_what.quote_pending);
+}
+
+#[test]
+fn prd_failures_explain_the_cause_without_reason_codes() {
+    let state = ContestState::BassAckwardsPrd(BassAckwardsPrdState {
+        contest_id: ContestId::new(),
+        state_version: 1,
+        state: BassAckwardsPrdStatus::Failed,
+        step_id: None,
+        round: 0,
+        artifact_event_ids: vec![],
+        terminal_reason: Some(Text::new("no_shared_done").unwrap()),
+    });
+    let text = squad_tui::widgets::contest_status::terminal_lines(&state)
+        .unwrap()
+        .join("\n");
+    assert!(
+        text.contains("did not agree on completion criteria"),
+        "{text}"
+    );
+    assert!(
+        !text.contains("no_shared_done") && !text.contains("no shared done"),
+        "{text}"
+    );
 }

@@ -1,0 +1,83 @@
+   Compiling syn v3.0.10
+   Compiling mio v1.2.5
+   Compiling getrandom v0.4.3
+   Compiling hashbrown v0.17.2
+   Compiling tracing v0.1.44
+   Compiling rustix v1.1.6
+   Compiling rand_chacha v0.9.0
+   Compiling flate2 v1.1.11
+   Compiling indexmap v2.14.2
+   Compiling uuid v1.29.3
+   Compiling rand v0.9.5
+   Compiling sharded-slab v0.1.7
+   Compiling zip v0.6.6
+   Compiling tracing-subscriber v0.3.23
+   Compiling figlet-rs v1.0.0
+   Compiling tempfile v3.27.0
+   Compiling synstructure v0.14.0
+   Compiling serde_derive_internals v0.30.0
+   Compiling zerovec-derive v0.11.7
+   Compiling displaydoc v0.2.7
+   Compiling serde_derive v1.0.229
+   Compiling tokio-macros v2.7.2
+   Compiling futures-macro v0.3.34
+   Compiling ref-cast-impl v1.0.27
+   Compiling zerofrom-derive v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling ref-cast v1.0.27
+   Compiling tokio v1.54.1
+   Compiling futures-util v0.3.34
+   Compiling schemars_derive v1.2.3
+   Compiling zerofrom v0.1.8
+   Compiling yoke v0.8.4
+   Compiling zerovec v0.11.9
+   Compiling zerotrie v0.2.5
+   Compiling tinystr v0.8.5
+   Compiling potential_utf v0.1.6
+   Compiling icu_collections v2.4.0
+   Compiling icu_locale_core v2.4.0
+   Compiling serde v1.0.229
+   Compiling fluent-uri v0.4.1
+   Compiling ahash v0.8.13
+   Compiling email_address v0.2.10
+   Compiling chrono v0.4.45
+   Compiling icu_provider v2.4.0
+   Compiling serde_urlencoded v0.7.1
+   Compiling assert-json-diff v2.0.2
+   Compiling insta v1.49.0
+   Compiling icu_normalizer v2.4.0
+   Compiling icu_properties v2.4.0
+   Compiling referencing v0.46.10
+   Compiling futures-executor v0.3.34
+   Compiling futures v0.3.34
+   Compiling schemars v1.2.3
+   Compiling idna_adapter v1.2.2
+   Compiling idna v1.1.0
+   Compiling url v2.5.9
+   Compiling jsonschema v0.46.10
+   Compiling tokio-util v0.7.20
+   Compiling tokio-rustls v0.26.6
+   Compiling tower v0.5.3
+   Compiling deadpool v0.12.3
+   Compiling squad-test-support v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.8.0-chain-d-766b9ad8d53f8cbb/crates/squad-test-support)
+   Compiling tower-http v0.6.11
+   Compiling h2 v0.4.21
+   Compiling squad-protocol v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.8.0-chain-d-766b9ad8d53f8cbb/crates/squad-protocol)
+   Compiling hyper v1.13.0
+   Compiling hyper-util v0.1.21
+   Compiling hyper-rustls v0.27.10
+   Compiling wiremock v0.6.5
+   Compiling reqwest v0.12.28
+   Compiling squad-store v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.8.0-chain-d-766b9ad8d53f8cbb/crates/squad-store)
+   Compiling squad-agents v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.8.0-chain-d-766b9ad8d53f8cbb/crates/squad-agents)
+   Compiling squad-core v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.8.0-chain-d-766b9ad8d53f8cbb/crates/squad-core)
+    Finished `test` profile [unoptimized] target(s) in 48.26s
+     Running tests/blow_it_up_export.rs (/data/cache/targets/chain-d/debug/deps/blow_it_up_export-ec9b56eb9f47872e)
+
+running 3 tests
+test killed_appendix_is_collapsed_by_default_and_contains_quotes_when_expanded ... ok
+test report_discloses_unchallenged_additions_and_skipped_members ... ok
+test unchallenged_vectors_use_their_titles_instead_of_internal_ids ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

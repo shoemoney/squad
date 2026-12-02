@@ -18,6 +18,7 @@ pub struct VerdictView {
     pub substitution_warning: Option<String>,
     pub round_scores: Vec<DebateRoundScore>,
     pub show_criterion_reasons: bool,
+    pub show_hints: bool,
     pub scroll: usize,
     pub winner_art: Option<std::sync::Arc<squad_core::banner::RenderedBanner>>,
 }
@@ -37,6 +38,7 @@ impl VerdictView {
             substitution_warning: None,
             round_scores: vec![],
             show_criterion_reasons: false,
+            show_hints: true,
             scroll: 0,
             winner_art: None,
         })
@@ -273,14 +275,16 @@ pub fn render(view: &VerdictView, area: Rect, buf: &mut Buffer, palette: &Palett
             }
         }
     }
-    c.line(
-        if view.show_criterion_reasons {
-            "F7 Collapse details · Follow up with @judge"
-        } else {
-            "F7 Expand scores & reasons · Follow up with @judge"
-        },
-        body,
-    );
+    if view.show_hints {
+        c.line(
+            if view.show_criterion_reasons {
+                "F7 Collapse details · Follow up with @judge"
+            } else {
+                "F7 Expand scores & reasons · Follow up with @judge"
+            },
+            body,
+        );
+    }
     c.line("", body);
     out.content_height = c.row;
     out.card = Rect::new(

@@ -123,7 +123,15 @@ fn reader_starts_at_title_hides_legacy_comments_and_preserves_filename() {
         "{}",
         rows[0]
     );
-    assert!(rows[1].starts_with("# "), "{visible}");
+    assert_eq!(
+        rows[1].trim(),
+        markdown
+            .lines()
+            .find(|line| line.starts_with("# "))
+            .unwrap()
+            .trim_start_matches("# "),
+        "{visible}"
+    );
     assert!(
         !visible.contains("<!--")
             && !visible.contains("metadata")

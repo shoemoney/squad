@@ -555,6 +555,7 @@ fn every_binding_drives_real_dispatch() {
                     matches!(&a.pending,Some(Request::FollowupQuote {source,..}) if source.mode==FollowupMode::Prd),
                     "the menu requests a read-only quote before approving provider work"
                 );
+                assert!(a.now_what.quote_pending);
             }
             Action::Confirm => assert!(matches!(a.pending, Some(Request::DebateConfirm { .. }))),
             Action::Cancel => assert!(matches!(a.pending, Some(Request::DebateCancel { .. }))),

@@ -79,7 +79,11 @@ fn house_style_includes_check_findings_and_positions_not_keys() {
     );
     let opening = shareable.lines().take(20).collect::<Vec<_>>().join("\n");
     assert!(
-        !opening.contains('{') && !opening.contains("<!--") && !opening.contains("01900000-0000")
+        !opening.contains('{')
+            && !opening.contains("<!--")
+            && !regex::Regex::new(r"(?i)[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
+                .unwrap()
+                .is_match(&opening)
     );
     assert!(shareable.contains("## Risks still open") && shareable.contains("<details>"));
     if let Ok(dir) = std::env::var("POLISH_E_CAPTURE") {
@@ -144,4 +148,26 @@ fn full_evidence_keeps_the_exact_source_ledger_without_exporting_arbitrary_setti
     assert_eq!(source["endResult"], goal);
     assert_eq!(source["today"], "Prototype");
     assert!(!exported.contains("private-setting-sentinel") && !exported.contains("privateField"));
+}
+
+#[test]
+fn readable_risks_keep_recorded_attackers_and_omit_unknown_attribution() {
+    for name in [Some("alpha, beta"), None] {
+        let mut detail =
+            serde_json::json!({"title":"Capacity", "exploit":"Burst load exceeds storage"});
+        if let Some(name) = name {
+            detail["raisedBy"] = name.into();
+        }
+        let material = format!(
+            "Goal\nSaved evidence fixture\n{}",
+            serde_json::json!({"detail":detail,"status":"surviving","handling":"Bound admission"})
+        );
+        let text = squad_core::export::bass_ackwards_prd::readable_risks(&material);
+        assert!(text.contains("Capacity") && text.contains("Bound admission"));
+        if let Some(name) = name {
+            assert!(text.contains(&format!("Raised by {name}.")));
+        } else {
+            assert!(!text.contains("Raised by") && !text.contains("not recorded"));
+        }
+    }
 }

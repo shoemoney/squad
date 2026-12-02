@@ -1,0 +1,1072 @@
+Refreshing run status every 15 seconds. Press Ctrl+C to quit.
+
+* integration/v0.8.0-rc1 CI · 46866335163
+Triggered via workflow_dispatch less than a minute ago
+
+JOBS
+* rust (macos-latest) (ID 143408607029)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install pinned toolchain and development tools
+  ✓ Isolate application state
+  ✓ Check formatting
+  * Clippy
+  * Ensure cargo-nextest
+  * Nextest
+  * Documentation tests
+  * Prune self-hosted build artifacts
+  * Post Run actions/checkout@v4
+* setup-containers (debian:stable-slim) (ID 143408607384)
+  ✓ Set up job
+  ✓ Set up runner
+  ✓ Initialize containers
+  ✓ Prepare non-root installer user
+  ✓ Run actions/checkout@v4
+  * Full setup with dummy credential
+  * Missing key completes setup; broken data directory fails
+  * Post Run actions/checkout@v4
+  * Stop containers
+* setup (ubuntu-latest) (ID 143408607407)
+* rust (ubuntu-latest) (ID 143408607527)
+  ✓ Set up job
+  ✓ Set up runner
+  ✓ Run actions/checkout@v4
+  ✓ Install pinned toolchain and development tools
+  ✓ Isolate application state
+  ✓ Check formatting
+  * Clippy
+  * Ensure cargo-nextest
+  * Nextest
+  * Documentation tests
+  * Prune self-hosted build artifacts
+  * Post Run actions/checkout@v4
+* shellcheck (ID 143408607693)
+* setup-containers (fedora:latest) (ID 143408607758)
+* setup (macos-latest) (ID 143408608072)
+Refreshing run status every 15 seconds. Press Ctrl+C to quit.
+
+* integration/v0.8.0-rc1 CI · 46866335163
+Triggered via workflow_dispatch less than a minute ago
+
+JOBS
+* rust (macos-latest) (ID 143408607029)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install pinned toolchain and development tools
+  ✓ Isolate application state
+  ✓ Check formatting
+  * Clippy
+  * Ensure cargo-nextest
+  * Nextest
+  * Documentation tests
+  * Prune self-hosted build artifacts
+  * Post Run actions/checkout@v4
+* setup-containers (debian:stable-slim) (ID 143408607384)
+  ✓ Set up job
+  ✓ Set up runner
+  ✓ Initialize containers
+  ✓ Prepare non-root installer user
+  ✓ Run actions/checkout@v4
+  * Full setup with dummy credential
+  * Missing key completes setup; broken data directory fails
+  * Post Run actions/checkout@v4
+  * Stop containers
+* setup (ubuntu-latest) (ID 143408607407)
+* rust (ubuntu-latest) (ID 143408607527)
+  ✓ Set up job
+  ✓ Set up runner
+  ✓ Run actions/checkout@v4
+  ✓ Install pinned toolchain and development tools
+  ✓ Isolate application state
+  ✓ Check formatting
+  * Clippy
+  * Ensure cargo-nextest
+  * Nextest
+  * Documentation tests
+  * Prune self-hosted build artifacts
+  * Post Run actions/checkout@v4
+* shellcheck (ID 143408607693)
+* setup-containers (fedora:latest) (ID 143408607758)
+* setup (macos-latest) (ID 143408608072)
+Refreshing run status every 15 seconds. Press Ctrl+C to quit.
+
+* integration/v0.8.0-rc1 CI · 46866335163
+Triggered via workflow_dispatch about 1 minute ago
+
+JOBS
+* rust (macos-latest) (ID 143408607029)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install pinned toolchain and development tools
+  ✓ Isolate application state
+  ✓ Check formatting
+  * Clippy
+  * Ensure cargo-nextest
+  * Nextest
+  * Documentation tests
+  * Prune self-hosted build artifacts
+  * Post Run actions/checkout@v4
+* setup-containers (debian:stable-slim) (ID 143408607384)
+  ✓ Set up job
+  ✓ Set up runner
+  ✓ Initialize containers
+  ✓ Prepare non-root installer user
+  ✓ Run actions/checkout@v4
+  * Full setup with dummy credential
+  * Missing key completes setup; broken data directory fails
+  * Post Run actions/checkout@v4
+  * Stop containers
+* setup (ubuntu-latest) (ID 143408607407)
+* rust (ubuntu-latest) (ID 143408607527)
+  ✓ Set up job
+  ✓ Set up runner
+  ✓ Run actions/checkout@v4
+  ✓ Install pinned toolchain and development tools
+  ✓ Isolate application state
+  ✓ Check formatting
+  * Clippy
+  * Ensure cargo-nextest
+  * Nextest
+  * Documentation tests
+  * Prune self-hosted build artifacts
+  * Post Run actions/checkout@v4
+* shellcheck (ID 143408607693)
+* setup-containers (fedora:latest) (ID 143408607758)
+* setup (macos-latest) (ID 143408608072)
+Refreshing run status every 15 seconds. Press Ctrl+C to quit.
+
+* integration/v0.8.0-rc1 CI · 46866335163
+Triggered via workflow_dispatch about 1 minute ago
+
+JOBS
+* rust (macos-latest) (ID 143408607029)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install pinned toolchain and development tools
+  ✓ Isolate application state
+  ✓ Check formatting
+  ✓ Clippy
+  ✓ Ensure cargo-nextest
+  * Nextest
+  * Documentation tests
+  * Prune self-hosted build artifacts
+  * Post Run actions/checkout@v4
+* setup-containers (debian:stable-slim) (ID 143408607384)
+  ✓ Set up job
+  ✓ Set up runner
+  ✓ Initialize containers
+  ✓ Prepare non-root installer user
+  ✓ Run actions/checkout@v4
+  * Full setup with dummy credential
+  * Missing key completes setup; broken data directory fails
+  * Post Run actions/checkout@v4
+  * Stop containers
+* setup (ubuntu-latest) (ID 143408607407)
+* rust (ubuntu-latest) (ID 143408607527)
+  ✓ Set up job
+  ✓ Set up runner
+  ✓ Run actions/checkout@v4
+  ✓ Install pinned toolchain and development tools
+  ✓ Isolate application state
+  ✓ Check formatting
+  ✓ Clippy
+  ✓ Ensure cargo-nextest
+  * Nextest
+  * Documentation tests
+  * Prune self-hosted build artifacts
+  * Post Run actions/checkout@v4
+* shellcheck (ID 143408607693)
+* setup-containers (fedora:latest) (ID 143408607758)
+* setup (macos-latest) (ID 143408608072)
+Refreshing run status every 15 seconds. Press Ctrl+C to quit.
+
+* integration/v0.8.0-rc1 CI · 46866335163
+Triggered via workflow_dispatch about 1 minute ago
+
+JOBS
+* rust (macos-latest) (ID 143408607029)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install pinned toolchain and development tools
+  ✓ Isolate application state
+  ✓ Check formatting
+  ✓ Clippy
+  ✓ Ensure cargo-nextest
+  * Nextest
+  * Documentation tests
+  * Prune self-hosted build artifacts
+  * Post Run actions/checkout@v4
+* setup-containers (debian:stable-slim) (ID 143408607384)
+  ✓ Set up job
+  ✓ Set up runner
+  ✓ Initialize containers
+  ✓ Prepare non-root installer user
+  ✓ Run actions/checkout@v4
+  * Full setup with dummy credential
+  * Missing key completes setup; broken data directory fails
+  * Post Run actions/checkout@v4
+  * Stop containers
+* setup (ubuntu-latest) (ID 143408607407)
+* rust (ubuntu-latest) (ID 143408607527)
+  ✓ Set up job
+  ✓ Set up runner
+  ✓ Run actions/checkout@v4
+  ✓ Install pinned toolchain and development tools
+  ✓ Isolate application state
+  ✓ Check formatting
+  ✓ Clippy
+  ✓ Ensure cargo-nextest
+  * Nextest
+  * Documentation tests
+  * Prune self-hosted build artifacts
+  * Post Run actions/checkout@v4
+* shellcheck (ID 143408607693)
+* setup-containers (fedora:latest) (ID 143408607758)
+* setup (macos-latest) (ID 143408608072)
+Refreshing run status every 15 seconds. Press Ctrl+C to quit.
+
+* integration/v0.8.0-rc1 CI · 46866335163
+Triggered via workflow_dispatch about 1 minute ago
+
+JOBS
+* rust (macos-latest) (ID 143408607029)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install pinned toolchain and development tools
+  ✓ Isolate application state
+  ✓ Check formatting
+  ✓ Clippy
+  ✓ Ensure cargo-nextest
+  * Nextest
+  * Documentation tests
+  * Prune self-hosted build artifacts
+  * Post Run actions/checkout@v4
+* setup-containers (debian:stable-slim) (ID 143408607384)
+  ✓ Set up job
+  ✓ Set up runner
+  ✓ Initialize containers
+  ✓ Prepare non-root installer user
+  ✓ Run actions/checkout@v4
+  * Full setup with dummy credential
+  * Missing key completes setup; broken data directory fails
+  * Post Run actions/checkout@v4
+  * Stop containers
+* setup (ubuntu-latest) (ID 143408607407)
+* rust (ubuntu-latest) (ID 143408607527)
+  ✓ Set up job
+  ✓ Set up runner
+  ✓ Run actions/checkout@v4
+  ✓ Install pinned toolchain and development tools
+  ✓ Isolate application state
+  ✓ Check formatting
+  ✓ Clippy
+  ✓ Ensure cargo-nextest
+  * Nextest
+  * Documentation tests
+  * Prune self-hosted build artifacts
+  * Post Run actions/checkout@v4
+* shellcheck (ID 143408607693)
+* setup-containers (fedora:latest) (ID 143408607758)
+* setup (macos-latest) (ID 143408608072)
+Refreshing run status every 15 seconds. Press Ctrl+C to quit.
+
+* integration/v0.8.0-rc1 CI · 46866335163
+Triggered via workflow_dispatch about 2 minutes ago
+
+JOBS
+* rust (macos-latest) (ID 143408607029)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install pinned toolchain and development tools
+  ✓ Isolate application state
+  ✓ Check formatting
+  ✓ Clippy
+  ✓ Ensure cargo-nextest
+  * Nextest
+  * Documentation tests
+  * Prune self-hosted build artifacts
+  * Post Run actions/checkout@v4
+* setup-containers (debian:stable-slim) (ID 143408607384)
+  ✓ Set up job
+  ✓ Set up runner
+  ✓ Initialize containers
+  ✓ Prepare non-root installer user
+  ✓ Run actions/checkout@v4
+  * Full setup with dummy credential
+  * Missing key completes setup; broken data directory fails
+  * Post Run actions/checkout@v4
+  * Stop containers
+* setup (ubuntu-latest) (ID 143408607407)
+* rust (ubuntu-latest) (ID 143408607527)
+  ✓ Set up job
+  ✓ Set up runner
+  ✓ Run actions/checkout@v4
+  ✓ Install pinned toolchain and development tools
+  ✓ Isolate application state
+  ✓ Check formatting
+  ✓ Clippy
+  ✓ Ensure cargo-nextest
+  * Nextest
+  * Documentation tests
+  * Prune self-hosted build artifacts
+  * Post Run actions/checkout@v4
+* shellcheck (ID 143408607693)
+* setup-containers (fedora:latest) (ID 143408607758)
+* setup (macos-latest) (ID 143408608072)
+Refreshing run status every 15 seconds. Press Ctrl+C to quit.
+
+* integration/v0.8.0-rc1 CI · 46866335163
+Triggered via workflow_dispatch about 2 minutes ago
+
+JOBS
+* rust (macos-latest) (ID 143408607029)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install pinned toolchain and development tools
+  ✓ Isolate application state
+  ✓ Check formatting
+  ✓ Clippy
+  ✓ Ensure cargo-nextest
+  * Nextest
+  * Documentation tests
+  * Prune self-hosted build artifacts
+  * Post Run actions/checkout@v4
+* setup-containers (debian:stable-slim) (ID 143408607384)
+  ✓ Set up job
+  ✓ Set up runner
+  ✓ Initialize containers
+  ✓ Prepare non-root installer user
+  ✓ Run actions/checkout@v4
+  * Full setup with dummy credential
+  * Missing key completes setup; broken data directory fails
+  * Post Run actions/checkout@v4
+  * Stop containers
+* setup (ubuntu-latest) (ID 143408607407)
+* rust (ubuntu-latest) (ID 143408607527)
+  ✓ Set up job
+  ✓ Set up runner
+  ✓ Run actions/checkout@v4
+  ✓ Install pinned toolchain and development tools
+  ✓ Isolate application state
+  ✓ Check formatting
+  ✓ Clippy
+  ✓ Ensure cargo-nextest
+  * Nextest
+  * Documentation tests
+  * Prune self-hosted build artifacts
+  * Post Run actions/checkout@v4
+* shellcheck (ID 143408607693)
+* setup-containers (fedora:latest) (ID 143408607758)
+* setup (macos-latest) (ID 143408608072)
+Refreshing run status every 15 seconds. Press Ctrl+C to quit.
+
+* integration/v0.8.0-rc1 CI · 46866335163
+Triggered via workflow_dispatch about 2 minutes ago
+
+JOBS
+* rust (macos-latest) (ID 143408607029)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install pinned toolchain and development tools
+  ✓ Isolate application state
+  ✓ Check formatting
+  ✓ Clippy
+  ✓ Ensure cargo-nextest
+  * Nextest
+  * Documentation tests
+  * Prune self-hosted build artifacts
+  * Post Run actions/checkout@v4
+* setup-containers (debian:stable-slim) (ID 143408607384)
+  ✓ Set up job
+  ✓ Set up runner
+  ✓ Initialize containers
+  ✓ Prepare non-root installer user
+  ✓ Run actions/checkout@v4
+  * Full setup with dummy credential
+  * Missing key completes setup; broken data directory fails
+  * Post Run actions/checkout@v4
+  * Stop containers
+* setup (ubuntu-latest) (ID 143408607407)
+* rust (ubuntu-latest) (ID 143408607527)
+  ✓ Set up job
+  ✓ Set up runner
+  ✓ Run actions/checkout@v4
+  ✓ Install pinned toolchain and development tools
+  ✓ Isolate application state
+  ✓ Check formatting
+  ✓ Clippy
+  ✓ Ensure cargo-nextest
+  * Nextest
+  * Documentation tests
+  * Prune self-hosted build artifacts
+  * Post Run actions/checkout@v4
+* shellcheck (ID 143408607693)
+* setup-containers (fedora:latest) (ID 143408607758)
+* setup (macos-latest) (ID 143408608072)
+Refreshing run status every 15 seconds. Press Ctrl+C to quit.
+
+* integration/v0.8.0-rc1 CI · 46866335163
+Triggered via workflow_dispatch about 3 minutes ago
+
+JOBS
+* rust (macos-latest) (ID 143408607029)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install pinned toolchain and development tools
+  ✓ Isolate application state
+  ✓ Check formatting
+  ✓ Clippy
+  ✓ Ensure cargo-nextest
+  * Nextest
+  * Documentation tests
+  * Prune self-hosted build artifacts
+  * Post Run actions/checkout@v4
+* setup-containers (debian:stable-slim) (ID 143408607384)
+  ✓ Set up job
+  ✓ Set up runner
+  ✓ Initialize containers
+  ✓ Prepare non-root installer user
+  ✓ Run actions/checkout@v4
+  * Full setup with dummy credential
+  * Missing key completes setup; broken data directory fails
+  * Post Run actions/checkout@v4
+  * Stop containers
+* setup (ubuntu-latest) (ID 143408607407)
+* rust (ubuntu-latest) (ID 143408607527)
+  ✓ Set up job
+  ✓ Set up runner
+  ✓ Run actions/checkout@v4
+  ✓ Install pinned toolchain and development tools
+  ✓ Isolate application state
+  ✓ Check formatting
+  ✓ Clippy
+  ✓ Ensure cargo-nextest
+  * Nextest
+  * Documentation tests
+  * Prune self-hosted build artifacts
+  * Post Run actions/checkout@v4
+* shellcheck (ID 143408607693)
+* setup-containers (fedora:latest) (ID 143408607758)
+* setup (macos-latest) (ID 143408608072)
+Refreshing run status every 15 seconds. Press Ctrl+C to quit.
+
+* integration/v0.8.0-rc1 CI · 46866335163
+Triggered via workflow_dispatch about 3 minutes ago
+
+JOBS
+* rust (macos-latest) (ID 143408607029)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install pinned toolchain and development tools
+  ✓ Isolate application state
+  ✓ Check formatting
+  ✓ Clippy
+  ✓ Ensure cargo-nextest
+  * Nextest
+  * Documentation tests
+  * Prune self-hosted build artifacts
+  * Post Run actions/checkout@v4
+* setup-containers (debian:stable-slim) (ID 143408607384)
+  ✓ Set up job
+  ✓ Set up runner
+  ✓ Initialize containers
+  ✓ Prepare non-root installer user
+  ✓ Run actions/checkout@v4
+  * Full setup with dummy credential
+  * Missing key completes setup; broken data directory fails
+  * Post Run actions/checkout@v4
+  * Stop containers
+* setup (ubuntu-latest) (ID 143408607407)
+* rust (ubuntu-latest) (ID 143408607527)
+  ✓ Set up job
+  ✓ Set up runner
+  ✓ Run actions/checkout@v4
+  ✓ Install pinned toolchain and development tools
+  ✓ Isolate application state
+  ✓ Check formatting
+  ✓ Clippy
+  ✓ Ensure cargo-nextest
+  * Nextest
+  * Documentation tests
+  * Prune self-hosted build artifacts
+  * Post Run actions/checkout@v4
+* shellcheck (ID 143408607693)
+* setup-containers (fedora:latest) (ID 143408607758)
+* setup (macos-latest) (ID 143408608072)
+Refreshing run status every 15 seconds. Press Ctrl+C to quit.
+
+* integration/v0.8.0-rc1 CI · 46866335163
+Triggered via workflow_dispatch about 3 minutes ago
+
+JOBS
+* rust (macos-latest) (ID 143408607029)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install pinned toolchain and development tools
+  ✓ Isolate application state
+  ✓ Check formatting
+  ✓ Clippy
+  ✓ Ensure cargo-nextest
+  * Nextest
+  * Documentation tests
+  * Prune self-hosted build artifacts
+  * Post Run actions/checkout@v4
+* setup-containers (debian:stable-slim) (ID 143408607384)
+  ✓ Set up job
+  ✓ Set up runner
+  ✓ Initialize containers
+  ✓ Prepare non-root installer user
+  ✓ Run actions/checkout@v4
+  * Full setup with dummy credential
+  * Missing key completes setup; broken data directory fails
+  * Post Run actions/checkout@v4
+  * Stop containers
+* setup (ubuntu-latest) (ID 143408607407)
+* rust (ubuntu-latest) (ID 143408607527)
+  ✓ Set up job
+  ✓ Set up runner
+  ✓ Run actions/checkout@v4
+  ✓ Install pinned toolchain and development tools
+  ✓ Isolate application state
+  ✓ Check formatting
+  ✓ Clippy
+  ✓ Ensure cargo-nextest
+  * Nextest
+  * Documentation tests
+  * Prune self-hosted build artifacts
+  * Post Run actions/checkout@v4
+* shellcheck (ID 143408607693)
+* setup-containers (fedora:latest) (ID 143408607758)
+* setup (macos-latest) (ID 143408608072)
+Refreshing run status every 15 seconds. Press Ctrl+C to quit.
+
+* integration/v0.8.0-rc1 CI · 46866335163
+Triggered via workflow_dispatch about 3 minutes ago
+
+JOBS
+* rust (macos-latest) (ID 143408607029)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install pinned toolchain and development tools
+  ✓ Isolate application state
+  ✓ Check formatting
+  ✓ Clippy
+  ✓ Ensure cargo-nextest
+  * Nextest
+  * Documentation tests
+  * Prune self-hosted build artifacts
+  * Post Run actions/checkout@v4
+* setup-containers (debian:stable-slim) (ID 143408607384)
+  ✓ Set up job
+  ✓ Set up runner
+  ✓ Initialize containers
+  ✓ Prepare non-root installer user
+  ✓ Run actions/checkout@v4
+  * Full setup with dummy credential
+  * Missing key completes setup; broken data directory fails
+  * Post Run actions/checkout@v4
+  * Stop containers
+* setup (ubuntu-latest) (ID 143408607407)
+* rust (ubuntu-latest) (ID 143408607527)
+  ✓ Set up job
+  ✓ Set up runner
+  ✓ Run actions/checkout@v4
+  ✓ Install pinned toolchain and development tools
+  ✓ Isolate application state
+  ✓ Check formatting
+  ✓ Clippy
+  ✓ Ensure cargo-nextest
+  * Nextest
+  * Documentation tests
+  * Prune self-hosted build artifacts
+  * Post Run actions/checkout@v4
+* shellcheck (ID 143408607693)
+* setup-containers (fedora:latest) (ID 143408607758)
+* setup (macos-latest) (ID 143408608072)
+Refreshing run status every 15 seconds. Press Ctrl+C to quit.
+
+* integration/v0.8.0-rc1 CI · 46866335163
+Triggered via workflow_dispatch about 4 minutes ago
+
+JOBS
+* rust (macos-latest) (ID 143408607029)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install pinned toolchain and development tools
+  ✓ Isolate application state
+  ✓ Check formatting
+  ✓ Clippy
+  ✓ Ensure cargo-nextest
+  * Nextest
+  * Documentation tests
+  * Prune self-hosted build artifacts
+  * Post Run actions/checkout@v4
+* setup-containers (debian:stable-slim) (ID 143408607384)
+  ✓ Set up job
+  ✓ Set up runner
+  ✓ Initialize containers
+  ✓ Prepare non-root installer user
+  ✓ Run actions/checkout@v4
+  * Full setup with dummy credential
+  * Missing key completes setup; broken data directory fails
+  * Post Run actions/checkout@v4
+  * Stop containers
+* setup (ubuntu-latest) (ID 143408607407)
+* rust (ubuntu-latest) (ID 143408607527)
+  ✓ Set up job
+  ✓ Set up runner
+  ✓ Run actions/checkout@v4
+  ✓ Install pinned toolchain and development tools
+  ✓ Isolate application state
+  ✓ Check formatting
+  ✓ Clippy
+  ✓ Ensure cargo-nextest
+  * Nextest
+  * Documentation tests
+  * Prune self-hosted build artifacts
+  * Post Run actions/checkout@v4
+* shellcheck (ID 143408607693)
+* setup-containers (fedora:latest) (ID 143408607758)
+* setup (macos-latest) (ID 143408608072)
+Refreshing run status every 15 seconds. Press Ctrl+C to quit.
+
+* integration/v0.8.0-rc1 CI · 46866335163
+Triggered via workflow_dispatch about 4 minutes ago
+
+JOBS
+* rust (macos-latest) (ID 143408607029)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install pinned toolchain and development tools
+  ✓ Isolate application state
+  ✓ Check formatting
+  ✓ Clippy
+  ✓ Ensure cargo-nextest
+  * Nextest
+  * Documentation tests
+  * Prune self-hosted build artifacts
+  * Post Run actions/checkout@v4
+* setup-containers (debian:stable-slim) (ID 143408607384)
+  ✓ Set up job
+  ✓ Set up runner
+  ✓ Initialize containers
+  ✓ Prepare non-root installer user
+  ✓ Run actions/checkout@v4
+  ✓ Full setup with dummy credential
+  X Missing key completes setup; broken data directory fails
+  ✓ Post Run actions/checkout@v4
+  ✓ Stop containers
+  ✓ Complete job
+* setup (ubuntu-latest) (ID 143408607407)
+* rust (ubuntu-latest) (ID 143408607527)
+  ✓ Set up job
+  ✓ Set up runner
+  ✓ Run actions/checkout@v4
+  ✓ Install pinned toolchain and development tools
+  ✓ Isolate application state
+  ✓ Check formatting
+  ✓ Clippy
+  ✓ Ensure cargo-nextest
+  * Nextest
+  * Documentation tests
+  * Prune self-hosted build artifacts
+  * Post Run actions/checkout@v4
+* shellcheck (ID 143408607693)
+* setup-containers (fedora:latest) (ID 143408607758)
+* setup (macos-latest) (ID 143408608072)
+Refreshing run status every 15 seconds. Press Ctrl+C to quit.
+
+* integration/v0.8.0-rc1 CI · 46866335163
+Triggered via workflow_dispatch about 4 minutes ago
+
+JOBS
+* rust (macos-latest) (ID 143408607029)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install pinned toolchain and development tools
+  ✓ Isolate application state
+  ✓ Check formatting
+  ✓ Clippy
+  ✓ Ensure cargo-nextest
+  * Nextest
+  * Documentation tests
+  * Prune self-hosted build artifacts
+  * Post Run actions/checkout@v4
+X setup-containers (debian:stable-slim) in 4m21s (ID 143408607384)
+  ✓ Set up job
+  ✓ Set up runner
+  ✓ Initialize containers
+  ✓ Prepare non-root installer user
+  ✓ Run actions/checkout@v4
+  ✓ Full setup with dummy credential
+  X Missing key completes setup; broken data directory fails
+  ✓ Post Run actions/checkout@v4
+  ✓ Stop containers
+  ✓ Complete job
+* setup (ubuntu-latest) (ID 143408607407)
+  ✓ Set up job
+  ✓ Set up runner
+  ✓ Run actions/checkout@v4
+  ✓ Test installer without host changes
+  ✓ Check installer shell on both platforms
+  ✓ Test Homebrew updater without network access
+  * Run full setup with fixture credential
+  * Missing key completes setup; broken data directory fails
+  * Prune self-hosted build artifacts
+  * Post Run actions/checkout@v4
+* rust (ubuntu-latest) (ID 143408607527)
+  ✓ Set up job
+  ✓ Set up runner
+  ✓ Run actions/checkout@v4
+  ✓ Install pinned toolchain and development tools
+  ✓ Isolate application state
+  ✓ Check formatting
+  ✓ Clippy
+  ✓ Ensure cargo-nextest
+  * Nextest
+  * Documentation tests
+  * Prune self-hosted build artifacts
+  * Post Run actions/checkout@v4
+* shellcheck (ID 143408607693)
+* setup-containers (fedora:latest) (ID 143408607758)
+* setup (macos-latest) (ID 143408608072)
+Refreshing run status every 15 seconds. Press Ctrl+C to quit.
+
+* integration/v0.8.0-rc1 CI · 46866335163
+Triggered via workflow_dispatch about 4 minutes ago
+
+JOBS
+* rust (macos-latest) (ID 143408607029)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install pinned toolchain and development tools
+  ✓ Isolate application state
+  ✓ Check formatting
+  ✓ Clippy
+  ✓ Ensure cargo-nextest
+  * Nextest
+  * Documentation tests
+  * Prune self-hosted build artifacts
+  * Post Run actions/checkout@v4
+X setup-containers (debian:stable-slim) in 4m21s (ID 143408607384)
+  ✓ Set up job
+  ✓ Set up runner
+  ✓ Initialize containers
+  ✓ Prepare non-root installer user
+  ✓ Run actions/checkout@v4
+  ✓ Full setup with dummy credential
+  X Missing key completes setup; broken data directory fails
+  ✓ Post Run actions/checkout@v4
+  ✓ Stop containers
+  ✓ Complete job
+* setup (ubuntu-latest) (ID 143408607407)
+  ✓ Set up job
+  ✓ Set up runner
+  ✓ Run actions/checkout@v4
+  ✓ Test installer without host changes
+  ✓ Check installer shell on both platforms
+  ✓ Test Homebrew updater without network access
+  * Run full setup with fixture credential
+  * Missing key completes setup; broken data directory fails
+  * Prune self-hosted build artifacts
+  * Post Run actions/checkout@v4
+* rust (ubuntu-latest) (ID 143408607527)
+  ✓ Set up job
+  ✓ Set up runner
+  ✓ Run actions/checkout@v4
+  ✓ Install pinned toolchain and development tools
+  ✓ Isolate application state
+  ✓ Check formatting
+  ✓ Clippy
+  ✓ Ensure cargo-nextest
+  * Nextest
+  * Documentation tests
+  * Prune self-hosted build artifacts
+  * Post Run actions/checkout@v4
+* shellcheck (ID 143408607693)
+* setup-containers (fedora:latest) (ID 143408607758)
+* setup (macos-latest) (ID 143408608072)
+Refreshing run status every 15 seconds. Press Ctrl+C to quit.
+
+* integration/v0.8.0-rc1 CI · 46866335163
+Triggered via workflow_dispatch about 5 minutes ago
+
+JOBS
+* rust (macos-latest) (ID 143408607029)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install pinned toolchain and development tools
+  ✓ Isolate application state
+  ✓ Check formatting
+  ✓ Clippy
+  ✓ Ensure cargo-nextest
+  * Nextest
+  * Documentation tests
+  * Prune self-hosted build artifacts
+  * Post Run actions/checkout@v4
+X setup-containers (debian:stable-slim) in 4m21s (ID 143408607384)
+  ✓ Set up job
+  ✓ Set up runner
+  ✓ Initialize containers
+  ✓ Prepare non-root installer user
+  ✓ Run actions/checkout@v4
+  ✓ Full setup with dummy credential
+  X Missing key completes setup; broken data directory fails
+  ✓ Post Run actions/checkout@v4
+  ✓ Stop containers
+  ✓ Complete job
+* setup (ubuntu-latest) (ID 143408607407)
+  ✓ Set up job
+  ✓ Set up runner
+  ✓ Run actions/checkout@v4
+  ✓ Test installer without host changes
+  ✓ Check installer shell on both platforms
+  ✓ Test Homebrew updater without network access
+  * Run full setup with fixture credential
+  * Missing key completes setup; broken data directory fails
+  * Prune self-hosted build artifacts
+  * Post Run actions/checkout@v4
+* rust (ubuntu-latest) (ID 143408607527)
+  ✓ Set up job
+  ✓ Set up runner
+  ✓ Run actions/checkout@v4
+  ✓ Install pinned toolchain and development tools
+  ✓ Isolate application state
+  ✓ Check formatting
+  ✓ Clippy
+  ✓ Ensure cargo-nextest
+  * Nextest
+  * Documentation tests
+  * Prune self-hosted build artifacts
+  * Post Run actions/checkout@v4
+* shellcheck (ID 143408607693)
+* setup-containers (fedora:latest) (ID 143408607758)
+* setup (macos-latest) (ID 143408608072)
+Refreshing run status every 15 seconds. Press Ctrl+C to quit.
+
+* integration/v0.8.0-rc1 CI · 46866335163
+Triggered via workflow_dispatch about 5 minutes ago
+
+JOBS
+* rust (macos-latest) (ID 143408607029)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install pinned toolchain and development tools
+  ✓ Isolate application state
+  ✓ Check formatting
+  ✓ Clippy
+  ✓ Ensure cargo-nextest
+  * Nextest
+  * Documentation tests
+  * Prune self-hosted build artifacts
+  * Post Run actions/checkout@v4
+X setup-containers (debian:stable-slim) in 4m21s (ID 143408607384)
+  ✓ Set up job
+  ✓ Set up runner
+  ✓ Initialize containers
+  ✓ Prepare non-root installer user
+  ✓ Run actions/checkout@v4
+  ✓ Full setup with dummy credential
+  X Missing key completes setup; broken data directory fails
+  ✓ Post Run actions/checkout@v4
+  ✓ Stop containers
+  ✓ Complete job
+* setup (ubuntu-latest) (ID 143408607407)
+  ✓ Set up job
+  ✓ Set up runner
+  ✓ Run actions/checkout@v4
+  ✓ Test installer without host changes
+  ✓ Check installer shell on both platforms
+  ✓ Test Homebrew updater without network access
+  * Run full setup with fixture credential
+  * Missing key completes setup; broken data directory fails
+  * Prune self-hosted build artifacts
+  * Post Run actions/checkout@v4
+* rust (ubuntu-latest) (ID 143408607527)
+  ✓ Set up job
+  ✓ Set up runner
+  ✓ Run actions/checkout@v4
+  ✓ Install pinned toolchain and development tools
+  ✓ Isolate application state
+  ✓ Check formatting
+  ✓ Clippy
+  ✓ Ensure cargo-nextest
+  * Nextest
+  * Documentation tests
+  * Prune self-hosted build artifacts
+  * Post Run actions/checkout@v4
+* shellcheck (ID 143408607693)
+* setup-containers (fedora:latest) (ID 143408607758)
+* setup (macos-latest) (ID 143408608072)
+Refreshing run status every 15 seconds. Press Ctrl+C to quit.
+
+* integration/v0.8.0-rc1 CI · 46866335163
+Triggered via workflow_dispatch about 5 minutes ago
+
+JOBS
+* rust (macos-latest) (ID 143408607029)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install pinned toolchain and development tools
+  ✓ Isolate application state
+  ✓ Check formatting
+  ✓ Clippy
+  ✓ Ensure cargo-nextest
+  X Nextest
+  - Documentation tests
+  ✓ Prune self-hosted build artifacts
+  * Post Run actions/checkout@v4
+X setup-containers (debian:stable-slim) in 4m21s (ID 143408607384)
+  ✓ Set up job
+  ✓ Set up runner
+  ✓ Initialize containers
+  ✓ Prepare non-root installer user
+  ✓ Run actions/checkout@v4
+  ✓ Full setup with dummy credential
+  X Missing key completes setup; broken data directory fails
+  ✓ Post Run actions/checkout@v4
+  ✓ Stop containers
+  ✓ Complete job
+* setup (ubuntu-latest) (ID 143408607407)
+  ✓ Set up job
+  ✓ Set up runner
+  ✓ Run actions/checkout@v4
+  ✓ Test installer without host changes
+  ✓ Check installer shell on both platforms
+  ✓ Test Homebrew updater without network access
+  X Run full setup with fixture credential
+  - Missing key completes setup; broken data directory fails
+  ✓ Prune self-hosted build artifacts
+  ✓ Post Run actions/checkout@v4
+  ✓ Complete job
+* rust (ubuntu-latest) (ID 143408607527)
+  ✓ Set up job
+  ✓ Set up runner
+  ✓ Run actions/checkout@v4
+  ✓ Install pinned toolchain and development tools
+  ✓ Isolate application state
+  ✓ Check formatting
+  ✓ Clippy
+  ✓ Ensure cargo-nextest
+  * Nextest
+  * Documentation tests
+  * Prune self-hosted build artifacts
+  * Post Run actions/checkout@v4
+X shellcheck in 5m31s (ID 143408607693)
+X setup-containers (fedora:latest) in 5m31s (ID 143408607758)
+X setup (macos-latest) in 5m30s (ID 143408608072)
+Refreshing run status every 15 seconds. Press Ctrl+C to quit.
+
+* integration/v0.8.0-rc1 CI · 46866335163
+Triggered via workflow_dispatch about 6 minutes ago
+
+JOBS
+X rust (macos-latest) in 5m46s (ID 143408607029)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install pinned toolchain and development tools
+  ✓ Isolate application state
+  ✓ Check formatting
+  ✓ Clippy
+  ✓ Ensure cargo-nextest
+  X Nextest
+  - Documentation tests
+  ✓ Prune self-hosted build artifacts
+  ✓ Post Run actions/checkout@v4
+  ✓ Complete job
+X setup-containers (debian:stable-slim) in 4m21s (ID 143408607384)
+  ✓ Set up job
+  ✓ Set up runner
+  ✓ Initialize containers
+  ✓ Prepare non-root installer user
+  ✓ Run actions/checkout@v4
+  ✓ Full setup with dummy credential
+  X Missing key completes setup; broken data directory fails
+  ✓ Post Run actions/checkout@v4
+  ✓ Stop containers
+  ✓ Complete job
+X setup (ubuntu-latest) in 1m23s (ID 143408607407)
+  ✓ Set up job
+  ✓ Set up runner
+  ✓ Run actions/checkout@v4
+  ✓ Test installer without host changes
+  ✓ Check installer shell on both platforms
+  ✓ Test Homebrew updater without network access
+  X Run full setup with fixture credential
+  - Missing key completes setup; broken data directory fails
+  ✓ Prune self-hosted build artifacts
+  ✓ Post Run actions/checkout@v4
+  ✓ Complete job
+* rust (ubuntu-latest) (ID 143408607527)
+  ✓ Set up job
+  ✓ Set up runner
+  ✓ Run actions/checkout@v4
+  ✓ Install pinned toolchain and development tools
+  ✓ Isolate application state
+  ✓ Check formatting
+  ✓ Clippy
+  ✓ Ensure cargo-nextest
+  X Nextest
+  - Documentation tests
+  X Prune self-hosted build artifacts
+  * Post Run actions/checkout@v4
+X shellcheck in 5m31s (ID 143408607693)
+X setup-containers (fedora:latest) in 5m31s (ID 143408607758)
+X setup (macos-latest) in 5m30s (ID 143408608072)
+X integration/v0.8.0-rc1 CI · 46866335163
+Triggered via workflow_dispatch about 6 minutes ago
+
+JOBS
+X rust (macos-latest) in 5m46s (ID 143408607029)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install pinned toolchain and development tools
+  ✓ Isolate application state
+  ✓ Check formatting
+  ✓ Clippy
+  ✓ Ensure cargo-nextest
+  X Nextest
+  - Documentation tests
+  ✓ Prune self-hosted build artifacts
+  ✓ Post Run actions/checkout@v4
+  ✓ Complete job
+X setup-containers (debian:stable-slim) in 4m21s (ID 143408607384)
+  ✓ Set up job
+  ✓ Set up runner
+  ✓ Initialize containers
+  ✓ Prepare non-root installer user
+  ✓ Run actions/checkout@v4
+  ✓ Full setup with dummy credential
+  X Missing key completes setup; broken data directory fails
+  ✓ Post Run actions/checkout@v4
+  ✓ Stop containers
+  ✓ Complete job
+X setup (ubuntu-latest) in 1m23s (ID 143408607407)
+  ✓ Set up job
+  ✓ Set up runner
+  ✓ Run actions/checkout@v4
+  ✓ Test installer without host changes
+  ✓ Check installer shell on both platforms
+  ✓ Test Homebrew updater without network access
+  X Run full setup with fixture credential
+  - Missing key completes setup; broken data directory fails
+  ✓ Prune self-hosted build artifacts
+  ✓ Post Run actions/checkout@v4
+  ✓ Complete job
+X rust (ubuntu-latest) in 6m4s (ID 143408607527)
+  ✓ Set up job
+  ✓ Set up runner
+  ✓ Run actions/checkout@v4
+  ✓ Install pinned toolchain and development tools
+  ✓ Isolate application state
+  ✓ Check formatting
+  ✓ Clippy
+  ✓ Ensure cargo-nextest
+  X Nextest
+  - Documentation tests
+  X Prune self-hosted build artifacts
+  ✓ Post Run actions/checkout@v4
+  ✓ Complete job
+X shellcheck in 5m31s (ID 143408607693)
+X setup-containers (fedora:latest) in 5m31s (ID 143408607758)
+X setup (macos-latest) in 5m30s (ID 143408608072)

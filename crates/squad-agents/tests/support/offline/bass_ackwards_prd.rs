@@ -45,6 +45,14 @@ impl Respond for Answers {
                     .collect::<Vec<_>>();
                 groups.push(json!({"text":items[0]["test"],"sourceRefs":items.iter().map(|i|i["ref"].clone()).collect::<Vec<_>>()}));
             }
+            if scenario_no_consensus(&d) {
+                groups = d["items"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|item| json!({"text":item["test"],"sourceRefs":[item["ref"]]}))
+                    .collect();
+            }
             json!({"groups":groups})
         } else if schema.get("nodes").is_some() {
             fixtures::tree()
@@ -97,6 +105,13 @@ impl Respond for Answers {
             && schema.get("decisions").is_some()
             && d.get("comments").is_some();
         let mut content = output.to_string();
+        if scenario_no_consensus(&d)
+            && body["model"] == "fixture/judge"
+            && d.get("additions").is_some()
+            && schema.get("decisions").is_some()
+        {
+            content = "Not a usable finalization".into();
+        }
         if truncated {
             // Complete edits followed by a missing closing array/object: apply none.
             content.truncate(content.len() - 2);
@@ -117,4 +132,11 @@ impl Default for Answers {
     fn default() -> Self {
         Self
     }
+}
+
+fn scenario_no_consensus(d: &Value) -> bool {
+    d["endResult"]
+        .as_str()
+        .unwrap_or("")
+        .contains("NO_CONSENSUS")
 }

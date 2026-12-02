@@ -405,7 +405,7 @@ async fn missing_save_folder_explains_path_and_restores_draft() {
         error.text.as_str(),
         format!(
             "Folder {} does not exist. Try: /save out.md",
-            dir.path().join("nope").display()
+            squad_tui::startup::path_line(&dir.path().join("nope"), 40)
         )
     );
     app.acknowledge(result);

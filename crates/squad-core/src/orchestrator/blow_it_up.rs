@@ -126,6 +126,7 @@ pub fn report(
         })
         .collect();
     BlowItUpReport {
+        provenance: pool.provenance.clone(),
         participant_judge: None,
         unruled: false,
         attack_answers: None,
@@ -143,7 +144,8 @@ pub fn report(
             .vectors
             .iter()
             .filter(|v| v.status == VectorStatus::Unchallenged)
-            .map(|v| v.vector_id.clone())
+            .filter_map(|v| pool.vectors.iter().find(|p| p.vector_id == v.vector_id))
+            .map(|v| v.title.clone())
             .collect(),
         skipped,
     }

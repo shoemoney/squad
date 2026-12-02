@@ -15,9 +15,12 @@ python3 - "$source_commit" "$binary" "$provider" <<'PY'
 import hashlib,json,subprocess,sys
 from pathlib import Path
 source,binary,provider=sys.argv[1:]
-verified=json.loads(Path('docs/reports/v0.8.0-rc1/validation/full-gate.json').read_text())['source_commit']
-subprocess.run(['git','diff','--quiet',verified,'--','Cargo.toml','Cargo.lock','crates'],check=True)
-value={'source_commit':source,'verified_rust_commit':verified,'rust_sources_match_verified_gate':True,'version':subprocess.check_output([binary,'--version'],text=True).strip(),
+local_gate=json.loads(Path('docs/reports/v0.8.0-rc1/validation/full-gate.json').read_text())
+ci=json.loads(Path('docs/reports/v0.8.0-rc1/validation/ci-release-proof.json').read_text())
+assert local_gate['exit']==0 and ci['status']=='success'
+verified=ci['source_commit']
+subprocess.run(['git','diff','--quiet',verified,'--','Cargo.toml','Cargo.lock','crates','.cargo','rust-toolchain.toml'],check=True)
+value={'source_commit':source,'verified_rust_commit':verified,'local_full_gate_commit':local_gate['source_commit'],'ci_run_url':ci['ci_url'],'rust_sources_match_verified_ci':True,'version':subprocess.check_output([binary,'--version'],text=True).strip(),
        'binary':binary,'provider':provider,
        'binary_sha256':hashlib.sha256(Path(binary).read_bytes()).hexdigest(),
        'provider_sha256':hashlib.sha256(Path(provider).read_bytes()).hexdigest(),

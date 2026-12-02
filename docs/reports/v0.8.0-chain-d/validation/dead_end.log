@@ -1,0 +1,29 @@
+     Running tests/dead_end.rs (/data/cache/targets/chain-d/debug/deps/dead_end-048e7daa1e8f287b)
+
+running 23 tests
+test dead_end_outcome_is_cached_until_state_version_changes ... ok
+test dead_end_accounting_is_dismissible_and_current_error_wins ... ok
+test dead_end_missing_key_and_locked_screens_offer_next_action ... ok
+test dismissed_contest_recovery_does_not_reappear ... ok
+test accounting_wait_is_only_offered_after_provider_execution_ends ... ok
+test escape_hints_follow_the_handler ... ok
+test expired_idle_confirmation_does_not_offer_stop ... ok
+test dead_end_terminal_and_offline_states_render_real_room ... ok
+test dead_end_nancy_complete_failed_stopped_show_options_and_exit ... ok
+test dead_end_room_empty_error_cap_unknown_render_real_footer ... ok
+test dead_end_recovery_states_render_with_help_and_exit ... ok
+test saved_line_says_where_and_who_can_read_it ... ok
+test session_picker_empty_and_listing_failure_keep_a_way_back ... ok
+test first_run_screens_never_panic_in_tiny_or_odd_terminals ... ok
+test first_run_screens_stay_readable_and_honest_in_mono_and_at_both_sizes ... ok
+test typed_recovery_distinguishes_credentials_rate_provider_output_and_cost ... ok
+test theme_picker_shows_keep_restore_and_exit_without_work ... ok
+test room_ping_table_shows_all_thirteen_roles_and_close_control ... ok
+test nothing_answered_says_so_and_offers_only_what_can_help_in_every_theme ... ok
+test wizard_key_and_empty_picker_show_recovery_at_both_sizes ... ok
+test ping_recovery_always_names_a_way_forward_at_both_sizes ... ok
+test dead_end_guided_screens_always_show_next_back_and_exit ... ok
+test dead_end_every_protocol_error_has_visible_recovery ... ok
+
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+

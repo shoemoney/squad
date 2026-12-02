@@ -383,7 +383,17 @@ impl Composed {
                 Actor::Judge => "judge".into(),
                 Actor::System => "system".into(),
             };
-            let mut model = TranscriptMessage::new(card.id, author, &card.text);
+            let structured = crate::transcript::structured_body(&card.text);
+            let body = if !self.verdict_expanded && card.author != Actor::Me && structured {
+                if card.complete {
+                    "Structured reply received · F7 shows the full reply."
+                } else {
+                    "Preparing a structured reply · F7 details."
+                }
+            } else {
+                &card.text
+            };
+            let mut model = TranscriptMessage::new(card.id, author, body);
             if let Some(display) = session.followup_cards.get(&card.id) {
                 model.after_body.push(Line::raw(display.attachment.clone()));
             }
@@ -538,6 +548,7 @@ impl Composed {
                         verdict.judge_model = format!("{judge_name} ({})", value.completed.model);
                     }
                     verdict.show_criterion_reasons = self.verdict_expanded;
+                    verdict.show_hints = !self.completion_footer;
                     verdict.prepare_banner(body_width.saturating_sub(2), &mut self.banners);
                     verdict.round_scores = session.contests[id].scores.values().cloned().collect();
                     let rect = scratch.area;
@@ -1220,7 +1231,6 @@ impl Composed {
                     }
                 }
                 if self.completion_footer
-                    && !expanded
                     && widgets::contest_status::outcome(state)
                         == widgets::contest_status::RunOutcome::Complete
                 {
@@ -1257,13 +1267,25 @@ impl Composed {
                         })
                         .collect();
                 }
-                let action = widgets::contest_status::action_row(session, state);
-                let show_action = expanded
-                    || !self.completion_footer
+                let action =
+                    if !expanded && widgets::contest_status::export_needs_id(session, state) {
+                        "F7 details: export this earlier result".into()
+                    } else {
+                        widgets::contest_status::action_row(session, state)
+                    };
+                let show_action = !self.completion_footer
                     || widgets::contest_status::outcome(state)
                         != widgets::contest_status::RunOutcome::Complete;
                 if show_action {
                     lines.push(action.clone());
+                }
+                if self.completion_footer && !show_action {
+                    styled_report.retain(|line| {
+                        let text = line.to_string();
+                        !text.contains("F7 Expand scores")
+                            && !text.contains("F7 Collapse details")
+                            && !text.trim_start().starts_with("Next:")
+                    });
                 }
                 let mut model = TranscriptMessage::new(key, title, lines.join("\n"));
                 model.presentation.report_revision = self.terminal_exports as u64;
@@ -1282,15 +1304,24 @@ impl Composed {
                         })
                         .collect();
                     if expanded {
-                        styled.extend(styled_report);
+                        styled.extend(crate::markdown::rendered_report_lines(
+                            &styled_report,
+                            usize::from(body_width),
+                        ));
                     } else {
                         let compact = widgets::contest_status::compact_styled_report_for_width(
                             &styled_report,
                             usize::from(body_width),
-                        );
-                        styled.extend(compact.into_iter().filter(|line| {
+                        )
+                        .into_iter()
+                        .filter(|line| {
                             show_action || !line.to_string().trim_start().starts_with("Next:")
-                        }));
+                        })
+                        .collect::<Vec<_>>();
+                        styled.extend(crate::markdown::rendered_report_lines(
+                            &compact,
+                            usize::from(body_width),
+                        ));
                     }
                     if show_action {
                         styled.push(Line::from(format!("  {action}")));
@@ -1371,6 +1402,23 @@ impl Composed {
                 );
                 // Append below the report so effect geometry remains relative to its static rows.
                 model.widget_rows.extend(progress);
+            }
+        }
+        if !self.verdict_expanded {
+            for model in &mut models {
+                model.widget_rows = widgets::contest_status::human_styled_rows(&model.widget_rows);
+                if model.author == "CONTEST" {
+                    let lines = model
+                        .source
+                        .lines()
+                        .map(|line| Line::raw(line.to_owned()))
+                        .collect::<Vec<_>>();
+                    model.source = widgets::contest_status::human_styled_rows(&lines)
+                        .iter()
+                        .map(ToString::to_string)
+                        .collect::<Vec<_>>()
+                        .join("\n");
+                }
             }
         }
         if self.verdict_expanded {

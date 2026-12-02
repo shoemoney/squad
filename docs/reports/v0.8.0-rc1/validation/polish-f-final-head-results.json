@@ -1,0 +1,94 @@
+{
+  "branch_head": "21763480",
+  "targets": {
+    "Running tests/mcp.rs": {
+      "log": "polish-f-final-head-focus-corrected.log",
+      "passed": 31,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/onramp.rs": {
+      "log": "polish-f-final-head-contracts.log",
+      "passed": 44,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/pty.rs": {
+      "log": "polish-f-final-head-focus-corrected.log",
+      "passed": 32,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/help_coverage.rs": {
+      "log": "polish-f-final-head-focus-corrected.log",
+      "passed": 46,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/negative_nancy_view.rs": {
+      "log": "polish-f-final-head-focus-corrected.log",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/now_what.rs": {
+      "log": "polish-f-final-head-focus-corrected.log",
+      "passed": 38,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/palette_safety.rs": {
+      "log": "polish-f-final-head-focus-corrected.log",
+      "passed": 14,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/plan_chains.rs": {
+      "log": "polish-f-final-head-contracts.log",
+      "passed": 13,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/polish_d.rs": {
+      "log": "polish-f-final-head-contracts.log",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/polish_e.rs": {
+      "log": "polish-f-final-head-focus-corrected.log",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/polish_f.rs": {
+      "log": "polish-f-final-head-contracts.log",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/terminal_states.rs": {
+      "log": "polish-f-final-head-focus-corrected.log",
+      "passed": 30,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/ui_composed.rs": {
+      "log": "polish-f-final-head-contracts.log",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    "Running tests/ux_r4_outcomes.rs": {
+      "log": "polish-f-final-head-focus-corrected.log",
+      "passed": 19,
+      "failed": 0,
+      "ignored": 0
+    }
+  },
+  "totals": {
+    "passed": 289,
+    "failed": 0,
+    "ignored": 0
+  }
+}

@@ -249,6 +249,8 @@ pub struct SkippedMember {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct BlowItUpReport {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub provenance: Vec<VectorProvenance>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub participant_judge: Option<MemberNick>,
     /// No judge could rule; findings remain surviving without claiming a verdict.

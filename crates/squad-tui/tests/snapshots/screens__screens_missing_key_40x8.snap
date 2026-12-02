@@ -10,9 +10,9 @@ Buffer {
         "OPENROUTER_API_KEY is required. Add it  ",
         "to .env or the process environment.     ",
         "                                        ",
-        "Selected .env: /tmp/squad/.env          ",
+        "Selected .env: .env · in this session's ",
+        "folder                                  ",
         "Run squad doctor to check configuration.",
-        "                                        ",
     ],
     styles: [
         x: 0, y: 0, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
