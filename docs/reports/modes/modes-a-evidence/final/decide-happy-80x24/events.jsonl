@@ -1,0 +1,99 @@
+{"t_ns": 63675752, "kind": "segment", "segment": "segment-001.cast"}
+{"t_ns": 63758132, "kind": "launch", "resume": false}
+{"t_ns": 76736496, "kind": "capture", "frame": "0001-start", "state": {}}
+{"t_ns": 160269440, "kind": "capture", "frame": "0002-start", "state": {}}
+{"t_ns": 494067287, "kind": "capture", "frame": "0003-start", "state": {}}
+{"t_ns": 577713371, "kind": "capture", "frame": "0004-start", "state": {}}
+{"t_ns": 1340760634, "kind": "capture", "frame": "0005-start", "state": {"action": null, "help": null, "id": "wizard.start", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}}
+{"t_ns": 1494763953, "kind": "capture", "frame": "0006-start", "state": {"action": null, "help": null, "id": "wizard.start", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}}
+{"t_ns": 1494838885, "kind": "dispatch", "key": "Enter", "text": null}
+{"t_ns": 1653525383, "kind": "capture", "frame": "0007-build-menu", "state": {"action": null, "help": null, "id": "wizard.modes", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}}
+{"t_ns": 1811284228, "kind": "capture", "frame": "0008-modes", "state": {"action": null, "help": null, "id": "wizard.modes", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}}
+{"t_ns": 1811342036, "kind": "dispatch", "key": "Down", "text": null}
+{"t_ns": 1971077563, "kind": "capture", "frame": "0009-select-mode", "state": {"action": null, "help": null, "id": "wizard.modes", "mode": null, "quit": false, "schema": 1, "selected": 1, "surface": "wizard"}}
+{"t_ns": 1971121475, "kind": "dispatch", "key": "Down", "text": null}
+{"t_ns": 2129697658, "kind": "capture", "frame": "0010-select-mode", "state": {"action": null, "help": null, "id": "wizard.modes", "mode": null, "quit": false, "schema": 1, "selected": 2, "surface": "wizard"}}
+{"t_ns": 2129743885, "kind": "dispatch", "key": "Down", "text": null}
+{"t_ns": 2289869643, "kind": "capture", "frame": "0011-select-mode", "state": {"action": null, "help": null, "id": "wizard.modes", "mode": null, "quit": false, "schema": 1, "selected": 3, "surface": "wizard"}}
+{"t_ns": 2289911592, "kind": "dispatch", "key": "Enter", "text": null}
+{"t_ns": 2447875062, "kind": "capture", "frame": "0012-mode-input", "state": {"action": null, "help": null, "id": "wizard.input", "mode": "$decide", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}}
+{"t_ns": 2607949320, "kind": "capture", "frame": "0013-input", "state": {"action": null, "help": null, "id": "wizard.input", "mode": "$decide", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}}
+{"t_ns": 2607992790, "kind": "dispatch", "key": "F1", "text": null}
+{"t_ns": 2766726761, "kind": "capture", "frame": "0014-input-help", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "wizard.input", "mode": "$decide", "quit": false, "schema": 1, "selected": 0, "surface": "help"}}
+{"t_ns": 2766815898, "kind": "dispatch", "key": "Escape", "text": null}
+{"t_ns": 2923981793, "kind": "capture", "frame": "0015-close-help", "state": {"action": null, "help": null, "id": "wizard.input", "mode": "$decide", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}}
+{"t_ns": 3086798343, "kind": "capture", "frame": "0016-material", "state": {"action": null, "help": null, "id": "wizard.input", "mode": "$decide", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}}
+{"t_ns": 3086852980, "kind": "dispatch", "key": "Enter", "text": null}
+{"t_ns": 3245227525, "kind": "capture", "frame": "0017-participants", "state": {"action": null, "help": null, "id": "wizard.participants", "mode": "$decide", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}}
+{"t_ns": 3402969417, "kind": "capture", "frame": "0018-participants", "state": {"action": null, "help": null, "id": "wizard.participants", "mode": "$decide", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}}
+{"t_ns": 3403012994, "kind": "dispatch", "key": "Enter", "text": null}
+{"t_ns": 3560729277, "kind": "capture", "frame": "0019-start-work", "state": {"action": null, "help": null, "id": "contest.running", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "composer"}}
+{"t_ns": 3650044858, "kind": "capture", "frame": "0020-result", "state": {"action": null, "help": null, "id": "contest.running", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "composer"}}
+{"t_ns": 3735122223, "kind": "capture", "frame": "0021-result", "state": {"action": null, "help": null, "id": "contest.running", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "composer"}}
+{"t_ns": 3819142567, "kind": "capture", "frame": "0022-result", "state": {"action": null, "help": null, "id": "contest.running", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "composer"}}
+{"t_ns": 3903120243, "kind": "capture", "frame": "0023-result", "state": {"action": null, "help": null, "id": "contest.running", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "composer"}}
+{"t_ns": 3987529296, "kind": "capture", "frame": "0024-result", "state": {"action": null, "help": null, "id": "contest.running", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "composer"}}
+{"t_ns": 4071295786, "kind": "capture", "frame": "0025-result", "state": {"action": null, "help": null, "id": "contest.running", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "composer"}}
+{"t_ns": 4155516939, "kind": "capture", "frame": "0026-result", "state": {"action": null, "help": null, "id": "contest.running", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "composer"}}
+{"t_ns": 4244800720, "kind": "capture", "frame": "0027-result", "state": {"action": null, "help": null, "id": "contest.running", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "composer"}}
+{"t_ns": 4423131347, "kind": "capture", "frame": "0028-result", "state": {"action": null, "help": null, "id": "contest.running", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "composer"}}
+{"t_ns": 4511904326, "kind": "capture", "frame": "0029-result", "state": {"action": null, "help": null, "id": "contest.running", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "composer"}}
+{"t_ns": 4600969777, "kind": "capture", "frame": "0030-result", "state": {"action": "Leave", "help": null, "id": "decision.ready", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "decision"}}
+{"t_ns": 4776741991, "kind": "capture", "frame": "0031-result", "state": {"action": "BlowUp", "help": null, "id": "decision.ready", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "decision"}}
+{"t_ns": 4934131198, "kind": "capture", "frame": "0032-result", "state": {"action": "BlowUp", "help": null, "id": "decision.ready", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "decision"}}
+{"t_ns": 4940206810, "kind": "capture", "frame": "0033-result-menu", "state": {"action": "BlowUp", "help": null, "id": "decision.ready", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "decision"}}
+{"t_ns": 4940260160, "kind": "dispatch", "key": "F1", "text": null}
+{"t_ns": 5104163589, "kind": "capture", "frame": "0034-result-help", "state": {"action": "BlowUp", "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "decision.ready", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "help"}}
+{"t_ns": 5104364105, "kind": "dispatch", "key": "/", "text": null}
+{"t_ns": 5266986351, "kind": "capture", "frame": "0035-help-search", "state": {"action": "BlowUp", "help": {"filter_length": 0, "filtering": true, "globals": false, "index": true, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "decision.ready", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "help"}}
+{"t_ns": 5267074782, "kind": "dispatch", "key": null, "text": "decide"}
+{"t_ns": 5430276427, "kind": "capture", "frame": "0036-help-mode-query", "state": {"action": "BlowUp", "help": {"filter_length": 6, "filtering": true, "globals": false, "index": true, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "decision.ready", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "help"}}
+{"t_ns": 5430350731, "kind": "dispatch", "key": "Enter", "text": null}
+{"t_ns": 5592560898, "kind": "capture", "frame": "0037-mode-help", "state": {"action": "BlowUp", "help": {"filter_length": 6, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "decide"}, "id": "decision.ready", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "help"}}
+{"t_ns": 5592757596, "kind": "dispatch", "key": "NPage", "text": null}
+{"t_ns": 5756221099, "kind": "capture", "frame": "0038-mode-help-page", "state": {"action": "BlowUp", "help": {"filter_length": 6, "filtering": false, "globals": false, "index": false, "scroll": 10, "selected": 0, "topic": "decide"}, "id": "decision.ready", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "help"}}
+{"t_ns": 5756288495, "kind": "dispatch", "key": "NPage", "text": null}
+{"t_ns": 5921060063, "kind": "capture", "frame": "0039-mode-help-page", "state": {"action": "BlowUp", "help": {"filter_length": 6, "filtering": false, "globals": false, "index": false, "scroll": 20, "selected": 0, "topic": "decide"}, "id": "decision.ready", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "help"}}
+{"t_ns": 5921142525, "kind": "dispatch", "key": "NPage", "text": null}
+{"t_ns": 6082741431, "kind": "capture", "frame": "0040-mode-help-page", "state": {"action": "BlowUp", "help": {"filter_length": 6, "filtering": false, "globals": false, "index": false, "scroll": 30, "selected": 0, "topic": "decide"}, "id": "decision.ready", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "help"}}
+{"t_ns": 6082811231, "kind": "dispatch", "key": "NPage", "text": null}
+{"t_ns": 6246562517, "kind": "capture", "frame": "0041-mode-help-page", "state": {"action": "BlowUp", "help": {"filter_length": 6, "filtering": false, "globals": false, "index": false, "scroll": 40, "selected": 0, "topic": "decide"}, "id": "decision.ready", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "help"}}
+{"t_ns": 6246628922, "kind": "dispatch", "key": "F1", "text": null}
+{"t_ns": 6410928064, "kind": "capture", "frame": "0042-close-result-help", "state": {"action": "BlowUp", "help": null, "id": "decision.ready", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "decision"}}
+{"t_ns": 6411013949, "kind": "dispatch", "key": "v", "text": null}
+{"t_ns": 6574690500, "kind": "capture", "frame": "0043-read-result", "state": {"action": "Read", "help": null, "id": "decision.ready", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "reader"}}
+{"t_ns": 6574897200, "kind": "dispatch", "key": "NPage", "text": null}
+{"t_ns": 6738713539, "kind": "capture", "frame": "0044-read-page", "state": {"action": "Read", "help": null, "id": "decision.ready", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "reader"}}
+{"t_ns": 6738776130, "kind": "dispatch", "key": "NPage", "text": null}
+{"t_ns": 6901796786, "kind": "capture", "frame": "0045-read-page", "state": {"action": "Read", "help": null, "id": "decision.ready", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "reader"}}
+{"t_ns": 6901874061, "kind": "dispatch", "key": "NPage", "text": null}
+{"t_ns": 7064627086, "kind": "capture", "frame": "0046-read-page", "state": {"action": "Read", "help": null, "id": "decision.ready", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "reader"}}
+{"t_ns": 7064698484, "kind": "dispatch", "key": "NPage", "text": null}
+{"t_ns": 7228982481, "kind": "capture", "frame": "0047-read-page", "state": {"action": "Read", "help": null, "id": "decision.ready", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "reader"}}
+{"t_ns": 7229036669, "kind": "dispatch", "key": "NPage", "text": null}
+{"t_ns": 7390819927, "kind": "capture", "frame": "0048-read-page", "state": {"action": "Read", "help": null, "id": "decision.ready", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "reader"}}
+{"t_ns": 7390886451, "kind": "dispatch", "key": "Escape", "text": null}
+{"t_ns": 7552819318, "kind": "capture", "frame": "0049-close-reader", "state": {"action": "Read", "help": null, "id": "decision.ready", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "decision"}}
+{"t_ns": 7721723385, "kind": "capture", "frame": "0050-command", "state": {"action": "Read", "help": null, "id": "decision.ready", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "decision"}}
+{"t_ns": 7721792295, "kind": "dispatch", "key": "Enter", "text": null}
+{"t_ns": 7885046963, "kind": "capture", "frame": "0051-command-submit", "state": {"action": null, "help": null, "id": "room.ready", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "composer"}}
+{"t_ns": 8291623654, "kind": "capture", "frame": "0052-saved", "state": {"action": null, "help": null, "id": "room.ready", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "composer"}}
+{"t_ns": 8459926744, "kind": "capture", "frame": "0053-command", "state": {"action": null, "help": null, "id": "room.ready", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "composer"}}
+{"t_ns": 8459989168, "kind": "dispatch", "key": "Enter", "text": null}
+{"t_ns": 8621813743, "kind": "capture", "frame": "0054-command-submit", "state": {"action": null, "help": null, "id": "room.ready", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "composer"}}
+{"t_ns": 9021966225, "kind": "dispatch", "key": "Enter", "text": null}
+{"t_ns": 9182871565, "kind": "capture", "frame": "0055-export-save", "state": {"action": null, "help": null, "id": "room.ready", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "composer"}}
+{"t_ns": 9589047046, "kind": "capture", "frame": "0056-exported", "state": {"action": null, "help": null, "id": "room.ready", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "composer"}}
+{"t_ns": 9589097022, "kind": "dispatch", "key": "Escape", "text": null}
+{"t_ns": 9750448520, "kind": "capture", "frame": "0057-dismiss", "state": {"action": null, "help": null, "id": "room.ready", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "composer"}}
+{"t_ns": 9750508691, "kind": "dispatch", "key": "C-c", "text": null}
+{"t_ns": 9912515482, "kind": "capture", "frame": "0058-quit-idle", "state": {"action": null, "help": null, "id": "room.ready", "mode": null, "quit": true, "schema": 1, "selected": 0, "surface": "composer"}}
+{"t_ns": 10074162264, "kind": "capture", "frame": "0059-quit", "state": {"action": null, "help": null, "id": "room.ready", "mode": null, "quit": true, "schema": 1, "selected": 0, "surface": "composer"}}
+{"t_ns": 10087112349, "kind": "segment", "segment": "segment-002.cast"}
+{"t_ns": 10087178048, "kind": "launch", "resume": true}
+{"t_ns": 10092615446, "kind": "capture", "frame": "0060-resumed", "state": {}}
+{"t_ns": 10179571798, "kind": "capture", "frame": "0061-resumed", "state": {}}
+{"t_ns": 10262013122, "kind": "capture", "frame": "0062-resumed", "state": {}}
+{"t_ns": 11097657280, "kind": "capture", "frame": "0063-resumed", "state": {"action": "BlowUp", "help": null, "id": "decision.ready", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "decision"}}
+{"t_ns": 11251234983, "kind": "capture", "frame": "0064-resumed", "state": {"action": "BlowUp", "help": null, "id": "decision.ready", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "decision"}}
+{"t_ns": 12055018238, "kind": "capture", "frame": "0065-resume-session", "state": {"action": "BlowUp", "help": null, "id": "decision.ready", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "decision"}}

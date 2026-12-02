@@ -126,7 +126,7 @@ class Journey:
 
     def command(self, text):
         self.tm('set-buffer', text)
-        self.tm('paste-buffer', '-p', '-t', 'review')
+        self.tm('paste-buffer', '-p', '-r', '-t', 'review')
         time.sleep(.15)
         self.capture('command', True)
         return self.send('Enter', label='command-submit')
@@ -148,7 +148,7 @@ class Journey:
             self.send('Escape', label='close-help')
             # Literal lines via bracketed paste avoid accidental Enter submits.
             self.tm('set-buffer', MATERIAL[self.mode])
-            self.tm('paste-buffer', '-p', '-t', 'review')
+            self.tm('paste-buffer', '-p', '-r', '-t', 'review')
             time.sleep(.15)
             self.capture('material', True)
             self.send('Enter', label='participants')

@@ -23,6 +23,14 @@ def pack(source, destination):
                     for row in db.execute("SELECT kind,target,status,COALESCE(json_extract(error_json,'$.code'),''),count(*) FROM work GROUP BY 1,2,3,4"))
                 contest_audit.extend(dict(zip(('kind', 'active', 'state'), row))
                     for row in db.execute("SELECT kind,active,COALESCE(json_extract(state_json,'$.state'),json_extract(state_json,'$.status')) FROM contests"))
+        if summary['mode'] in ('decide', 'negotiate'):
+            with sqlite3.connect(next((run/'data').rglob('squad.db'))) as db:
+                if summary['mode'] == 'negotiate':
+                    material = db.execute("SELECT json_extract(map_json,'$.ourSide'),json_extract(map_json,'$.counterpart') FROM contest_private_maps WHERE scope_key='negotiate.setup'").fetchone()
+                    summary['input_contract'] = dict(zip(('our_side', 'counterpart'), material))
+                else:
+                    material = db.execute("SELECT json_extract(body,'$.decision'),json_extract(body,'$.options') FROM decide_records WHERE record_key='setup'").fetchone()
+                    summary['input_contract'] = {'decision': material[0], 'options': json.loads(material[1])}
         summary['work_audit'] = work_audit
         summary['contest_audit'] = contest_audit
         summaries.append(summary)
