@@ -102,7 +102,17 @@ No `curl`? Use `wget`:
 wget -qO- https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash
 ```
 
-It downloads the latest release for your platform, verifies its SHA-256 checksum, and puts `squad` in `~/.local/bin`. No `sudo`, and nothing else is touched. It needs `tar` and `xz`, and supports **macOS on Apple silicon** and **Linux x64** (glibc 2.35 or newer; not Alpine). If `~/.local/bin` is not on your `PATH`, it prints the exact line to add.
+It downloads the latest release for your platform, verifies its SHA-256 checksum, and puts `squad` in `~/.local/bin`. The installer uses no `sudo`. It needs `bash`, `curl` (or `wget`), trusted CA certificates, `tar` and `xz`, and supports **macOS on Apple silicon** and **Linux x64** (glibc 2.35 or newer; not Alpine). If `~/.local/bin` is not on your `PATH`, it prints the exact line to add.
+
+On minimal Linux installations, install the download/unpack prerequisites first
+(as root, or prefix the package-manager commands with `sudo`):
+
+```bash
+# Debian / Ubuntu
+apt-get update && apt-get install -y ca-certificates curl tar xz-utils
+# Fedora
+dnf install -y ca-certificates curl tar xz
+```
 
 Then three steps:
 
@@ -155,15 +165,33 @@ squad --version
 
 See [Homebrew release automation](docs/homebrew.md) for tap updates and maintainer setup.
 
-**Manual download.** Get the archive for your platform and its `.sha256` file from [GitHub Releases](https://github.com/shoemoney/squad/releases): `squad-cli-x86_64-unknown-linux-gnu.tar.xz` (Linux x64) or `squad-cli-aarch64-apple-darwin.tar.xz` (macOS arm64). Check the checksum, unpack, and copy the `squad` binary onto your `PATH`:
+**Manual download.** Get the archive for your platform and its `.sha256` file from [GitHub Releases](https://github.com/shoemoney/squad/releases): `squad-cli-x86_64-unknown-linux-gnu.tar.xz` (Linux x64) or `squad-cli-aarch64-apple-darwin.tar.xz` (macOS arm64). For v0.8.0 on Linux x64, download both files, check the checksum, create the destination, and add it to your `PATH`:
 
 ```bash
+curl -fSLO https://github.com/shoemoney/squad/releases/download/v0.8.0/squad-cli-x86_64-unknown-linux-gnu.tar.xz
+curl -fSLO https://github.com/shoemoney/squad/releases/download/v0.8.0/squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256
 sha256sum -c squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256
 tar -xJf squad-cli-x86_64-unknown-linux-gnu.tar.xz
+mkdir -p ~/.local/bin
 install -m 0755 squad-cli-x86_64-unknown-linux-gnu/squad ~/.local/bin/squad
+export PATH="$HOME/.local/bin:$PATH"
+squad --version
+squad --help
 ```
 
-On macOS use `shasum -a 256 -c` instead of `sha256sum -c`.
+On macOS, replace `x86_64-unknown-linux-gnu` with `aarch64-apple-darwin` in each
+URL and path, and use `shasum -a 256 -c` instead of `sha256sum -c`.
+
+The repository and v0.8.0 assets were public when verified on 2026-12-02: the
+installer, archives and Homebrew worked anonymously; none needed a token.
+See the [clean-container install evidence](docs/reports/v0.9.0-catalog-install/README.md)
+for exact commands, outputs and first-run key screens.
+
+| Observed symptom in a clean environment | Next step |
+|:--|:--|
+| `curl` or `xz` is absent | Install the prerequisites above, then rerun the same install command. |
+| `install: cannot create regular file '…/.local/bin/squad': No such file or directory` | Run `mkdir -p ~/.local/bin`, then repeat `install`. |
+| Installer says `~/.local/bin` is not on PATH | Run `export PATH="$HOME/.local/bin:$PATH"` now; add the printed line to your shell profile for future terminals. |
 
 **From source** (a checkout of this repository; needs no release):
 
@@ -171,7 +199,12 @@ On macOS use `shasum -a 256 -c` instead of `sha256sum -c`.
 ./setup.sh
 ```
 
-`./setup.sh --help` lists its options. By default it installs only the runtime toolchain (add `--dev-tools` for cargo-nextest and cargo-insta), builds the locked release binary at `target/release/squad` inside the checkout, creates a private `.env` if none exists (or the config-directory file with `--config-dir`, which works from any directory), and runs `squad doctor`. If the only thing missing is your key, it finishes with `Install complete: set your key, then run squad doctor.` instead of failing. It does not put the binary on your `PATH`. A `.env` in the directory you run `squad` from is read first, so run it from the checkout or use the config-directory file from step 2. Prefer plain Cargo? `cargo install --path crates/squad-cli --root <empty-temp-directory>` installs the same binary.
+`./setup.sh --help` lists its options. By default it installs only the runtime toolchain (add `--dev-tools` for cargo-nextest and cargo-insta), builds the locked release binary at `target/release/squad` inside the checkout, creates a private `.env` if none exists (or the config-directory file with `--config-dir`, which works from any directory), and runs `squad doctor`. If the only thing missing is your key, it finishes with `Install complete: set your key, then run squad doctor.` instead of failing. It does not put the binary on your `PATH`. A `.env` in the directory you run `squad` from is read first, so run it from the checkout or use the config-directory file from step 2. Prefer plain Cargo? With the pinned Rust toolchain and C build prerequisites installed, run
+`cargo install --locked --path crates/squad-cli --root /your/install/prefix`
+from the checkout, then add `/your/install/prefix/bin` to `PATH`.
+This builds the checked-out version; use a v0.8.0 checkout to build v0.8.0.
+Source instructions were checked by reading the scripts and manifests; no source build
+was run for the install evidence.
 
 </details>
 

@@ -10,6 +10,7 @@ All notable changes to Squad will be documented in this file, following
 
 - Record round-eight UX findings and offline capture evidence, including remaining review limits.
 - Record the Rank, Survey, Census, Blow it up, Negative Nancy, and Grill offline journey matrix at two terminal sizes, with per-member failures, cancellation, clean resume, and shared UI handoffs.
+- Verify v0.8.0 Linux Homebrew, archive and installer paths in clean containers; fix manual destination/PATH setup and document observed prerequisite errors.
 
 - Lead the README with eight reviewed v0.8.0 offline-fixture recordings, retaining their exact captions and round-seven evidence.
 
@@ -47,6 +48,7 @@ All notable changes to Squad will be documented in this file, following
 - Bound finding deduplication on oversized prose and disclose rematches that switch to the current room roster.
 - Report the displayed help topic in the review channel and verify live help routes and return state through PTYs, including setup. Keep help available just below the terminal minimum and preserve overlay-specific introductions.
 - Redraw theme previews without competing with the input reader for cursor replies.
+- Preserve curated catalog entries and notes during automated additions; report vanished IDs separately, guard mass disappearance, and retain proposal branches with a compare link when Actions cannot create a PR.
 
 - Replace failed single-member steps across modes, including Nancy rewrites, and recover PRD trees before giving up on the first attempt.
 - Retry the durably admitted material with the current room roster. Check recovery alternatives against member, context and budget rules before selecting a default.
