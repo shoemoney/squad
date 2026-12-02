@@ -3,7 +3,7 @@
 Recorded 2026-12-02 from the release build at the current integration merge (see round-2/build.json). All clips use a loopback **offline fixture**: synthetic answers, ballots, prices and failures; no real model key or paid calls. Every clip carries “offline fixture · Squad v0.8.0” in a permanent caption strip. Real-time playback without acceleration. No silent acceleration or removed waits. The loopback proxy adds the per-tape delay to make progress visible (650 ms by default, 1.7 s for guided-start and 180 ms for chain); it never changes answers, ballots or prices. Claude, Gemini and OpenAI are roster aliases for synthetic fixture models, not those providers. The free fixture catalog drives the actual free UI. Source terminal: 1320 × 840 (about 82 columns × 26 rows), DejaVu Sans Mono 26 px; final frame 1320 × 892 including the caption. GIFs sample at 10 fps (optimisation merges unchanged frames), 128 colours and `gifsicle -O3 --lossy=60`.
 
 
-Round-two clips replace the previous recordings as each evidence row is completed.
+All eight clips below are round-two recordings; round-one evidence is preserved separately.
 
 - **guided-start:** Squad v0.8.0, offline fixture, 2026-12-02. Build a plan → Tournament → crash-safe job queue question → numbered participants. Ends with the free roster running the contest and substantive queue entries visible. No cuts.
 
@@ -18,3 +18,5 @@ Round-two clips replace the previous recordings as each evidence row is complete
 - **first-run:** Squad v0.8.0, offline fixture, 2026-12-02. No key → three-step wizard → free scan → answered free models, unchecked paid rows and a free judge → Enter Save and open → ready room. No picker backtracking. This build shows catalog order rather than a separate proven-model ranking. Enter badges mark key transitions. No cuts.
 
 - **mcp:** Squad v0.8.0, offline fixture, 2026-12-02. A shell client starts with its command ready, calls `squad_negative_nancy` over MCP stdio with `rounds: 2`, streams actual round/member progress, and prints both returned finding titles and evidence plus the revised plan. It copies the actual saved report to `job-queue-review.md` and visibly reads a wrapped excerpt. No UUID filename as the payoff, no cuts.
+
+- **chain:** Squad v0.8.0, offline fixture, 2026-12-02. From the champion, Blow it up finds three concrete risks; Patch fixes stale-worker commits and poison-job retries while accepting the untested failover risk. Negative Nancy adds two reasons; Write the PRD saves `design-a-job-queue-t-1-prd.md`. The reader ends on the real Overview and Definition of done. The raw finding ledger remains visible while scrolling. No cuts or acceleration.

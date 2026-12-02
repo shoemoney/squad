@@ -4,7 +4,7 @@
 # recording-showcase loopback offline fixture; pace-fixture.py delays replies without rewriting them.
 # vhs docs/media/v0.8.0/chain.tape; /usr/bin/python3 docs/media/v0.8.0/evidence.py chain
 # evidence.py adds the persistent fixture/version caption, encodes GIF and generates evidence.
-# Launch is pre-roll. edit-chain.py cuts three waits between tape screenshots and labels every cut. No acceleration.
+# Champion is pre-roll. All visible workflow steps run at original speed.
 Output docs/media/v0.8.0/chain.mp4
 Set Shell "bash"
 Set FontFamily "DejaVu Sans Mono"
@@ -18,7 +18,7 @@ Set TypingSpeed 45ms
 Set Framerate 10
 Set WindowBar Colorful
 Hide
-Type `source docs/media/v0.8.0/fixture-shell.sh recording-showcase`
+Type `REC_PACE=0.18 source docs/media/v0.8.0/fixture-shell.sh recording-showcase`
 Enter
 Sleep 1s
 Type "squad"
@@ -27,51 +27,57 @@ Sleep 2s
 Type "@all $tournament Design a job queue that survives a crash"
 Escape
 Enter
-Sleep 5s
+Sleep 250ms
+Wait+Screen@20s /Now what\?/
 Show
-# moment: champion
-Sleep 200ms
-Screenshot docs/reports/recordings-evidence/round-2/chain/steps/champion.png
 Sleep 1s
 Type "b"
-Sleep 1s
+Sleep 1100ms
 Enter
-Sleep 200ms
+Sleep 250ms
 Wait+Screen@30s /Now what\?/
-# moment: findings-remain
-Sleep 200ms
-Screenshot docs/reports/recordings-evidence/round-2/chain/steps/findings-remain.png
 Sleep 1s
+Type "v"
+Sleep 1s
+Screenshot docs/reports/recordings-evidence/round-2/chain/steps/findings.png
+Sleep 1s
+Escape
 Type "p"
-Sleep 1s
-Screenshot docs/reports/recordings-evidence/round-2/chain/cuts/patch-start.png
-Sleep 100ms
+Sleep 1100ms
 Enter
-Sleep 200ms
+Sleep 250ms
 Wait+Screen@30s /Now what\?/
-Sleep 300ms
-Screenshot docs/reports/recordings-evidence/round-2/chain/cuts/patch-end.png
 Sleep 1s
+Type "v"
+Sleep 1s
+Screenshot docs/reports/recordings-evidence/round-2/chain/steps/patched-plan.png
+Sleep 1s
+Escape
 Type "n"
-Sleep 1s
-Screenshot docs/reports/recordings-evidence/round-2/chain/cuts/nancy-start.png
-Sleep 100ms
+Sleep 1100ms
 Enter
-Sleep 200ms
+Sleep 250ms
 Wait+Screen@30s /Now what\?/
-Sleep 300ms
-Screenshot docs/reports/recordings-evidence/round-2/chain/cuts/nancy-end.png
 Sleep 1s
 Type "w"
-Sleep 1s
-Screenshot docs/reports/recordings-evidence/round-2/chain/cuts/prd-start.png
-Sleep 100ms
+Sleep 1100ms
 Enter
-Sleep 200ms
+Sleep 250ms
 Wait+Screen@30s /Now what\?/
-Sleep 300ms
-Screenshot docs/reports/recordings-evidence/round-2/chain/cuts/prd-end.png
-# moment: saved-prd
-Sleep 200ms
-Screenshot docs/reports/recordings-evidence/round-2/chain/steps/saved-prd.png
-Sleep 2500ms
+Sleep 1s
+Screenshot docs/reports/recordings-evidence/round-2/chain/cuts/saved-prd.png
+Type "v"
+Sleep 1s
+PageDown
+Sleep 1s
+PageDown 8
+Sleep 1s
+Screenshot docs/reports/recordings-evidence/round-2/chain/steps/prd-content.png
+Sleep 3s
+# Preserve the actual saved PRD for reviewers after the visible story ends.
+Hide
+Ctrl+C
+Sleep 500ms
+Type `cp design-a-job-queue-t-1-prd.md "$REC_REPO/docs/reports/recordings-evidence/round-2/chain/saved-report.md"`
+Enter
+Sleep 500ms

@@ -35,24 +35,56 @@ pub(super) fn respond(v: &Value) -> Option<ResponseTemplate> {
         .collect::<Vec<_>>()
         .join("\n");
     if last.starts_with("You are performing one isolated backward PRD") {
-        let req = HttpRequest { body: serde_json::to_vec(v).ok()? };
+        let req = HttpRequest {
+            body: serde_json::to_vec(v).ok()?,
+        };
         let mut reply = bass_ackwards_prd::Answers.respond(&req);
         for (from, to) in [
             ("Status page", "Crash-safe Job Queue"),
-            ("A hosted public page with alerts.", "Durable jobs, fenced leases and bounded retries. Failover remains an open release risk."),
-            ("Public page is reachable", "Acknowledged jobs survive a worker crash"),
-            ("Outage alerts reach operators", "Stale lease tokens cannot commit results"),
-            ("History persists after restart", "Poison jobs stop after five retries"),
+            ("Foundation", "Durable enqueue"),
+            ("Alerts", "Worker recovery"),
+            ("Notify operators", "Reject stale commits and bound retries"),
+            ("Page available", "Durable job table available"),
+            ("Delivery failure", "Poison jobs can exhaust storage"),
+            (
+                "Restart test",
+                "Crash the handler five times; verify quarantine",
+            ),
+            (r#"\"serves\":[\"D2\"]"#, r#"\"serves\":[\"D2\",\"D3\"]"#),
+            (
+                "A hosted public page with alerts.",
+                "Durable jobs, fenced leases and bounded retries. Failover remains an open release risk.",
+            ),
+            (
+                "Public page is reachable",
+                "Acknowledged jobs survive a worker crash",
+            ),
+            (
+                "Outage alerts reach operators",
+                "Stale lease tokens cannot commit results",
+            ),
+            (
+                "History persists after restart",
+                "Poison jobs stop after five retries",
+            ),
             ("HTTP request", "Kill worker after durable enqueue"),
             ("Simulated outage", "Expire lease then attempt stale write"),
-            ("Deploy the public status page", "Persist jobs before acknowledging enqueue"),
-            ("Deliver outage alerts", "Fence writes and quarantine poison jobs"),
+            (
+                "Deploy the public status page",
+                "Persist jobs before acknowledging enqueue",
+            ),
+            (
+                "Deliver outage alerts",
+                "Fence writes and quarantine poison jobs",
+            ),
             ("Serve status", "Recover accepted jobs"),
             ("Host outage", "Database failover is not yet tested"),
             ("Public page", "Durable job table"),
             ("Container deployment", "Fenced lease tokens"),
             ("Source control", "Bounded retry policy"),
-        ] { reply.body = reply.body.replace(from, to); }
+        ] {
+            reply.body = reply.body.replace(from, to);
+        }
         return Some(reply);
     }
     let member = v["model"]
@@ -94,7 +126,7 @@ pub(super) fn respond(v: &Value) -> Option<ResponseTemplate> {
             .map(|(i, id)| {
                 format!(
                     "[{id}] {}: {}",
-                    if i < 2 { "fixed" } else { "unresolved" },
+                    if i < 2 { "fixed" } else { "accepted" },
                     FIXES[i.min(2)]
                 )
             })
@@ -117,7 +149,7 @@ pub(super) fn respond(v: &Value) -> Option<ResponseTemplate> {
             return Some(streaming(&output.to_string(), "stop"));
         }
         if d.get("lens").is_some() {
-            return Some(streaming(&json!({"vectors":(0..3).map(|i|json!({"localId":format!("v{i}"),"title":TITLES[i],"targetQuote":d["target"].as_str().unwrap_or("").chars().take(90).collect::<String>(),"exploit":CRITIQUES[i],"severity":"high","likelihood":"likely","blastRadius":"Accepted jobs and external side effects","diversity":i>0})).collect::<Vec<_>>()} ).to_string(),"stop"));
+            return Some(streaming(&json!({"vectors":(0..2).map(|offset| { let i=(member+offset)%3;json!({"localId":format!("v{i}"),"title":TITLES[i],"targetQuote":d["target"].as_str().unwrap_or("").chars().take(90).collect::<String>(),"exploit":CRITIQUES[i],"severity":"high","likelihood":"likely","blastRadius":"Accepted jobs and external side effects","diversity":offset>0}) }).collect::<Vec<_>>()} ).to_string(),"stop"));
         }
         if d.get("tallies").is_some() {
             return Some(streaming(&json!({"findings":(0..3).map(|i|json!({"findingId":format!("f{}",i+1),"title":TITLES[i],"sourceVectorIds":d["vectors"].as_array().unwrap().iter().filter(|x|x["title"]==TITLES[i]).map(|x|x["vectorId"].clone()).collect::<Vec<_>>(),"severity":"high","likelihood":"likely","exploit":CRITIQUES[i],"blastRadius":"Accepted jobs","mitigation":FIXES[i],"rebuttalStatus":"survived","residual":"Requires a crash-injection test.","challengeRejection":null})).collect::<Vec<_>>(),"killedNotes":[]}).to_string(),"stop"));
