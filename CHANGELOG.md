@@ -14,6 +14,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Describe Survey rosters separately from accepted participation, keep degraded status in saved summaries, and avoid doubled punctuation in consensus quotes.
+
 - Keep Rank comparison identifiers and failure codes out of its compact report, use human finding numbers in Nancy revision dispositions, explain Blow it up export status, and keep Census estimator internals behind details with plain labels for missing work.
 - Save Grill’s final plan as a document when its empty evidence heading is omitted by the document parser, including runs where every questioner passes.
 
