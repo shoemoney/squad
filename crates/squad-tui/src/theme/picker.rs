@@ -137,7 +137,9 @@ impl App {
                 self.help = Some(crate::widgets::help::HelpState::new(
                     crate::help::HelpContext::Commands,
                 ));
-            } else if key.code == KeyCode::Esc {
+            } else if key.code == crate::help::bindings::ESCAPE
+                || (key.code == crate::help::bindings::QUIT_LETTER && key.modifiers.is_empty())
+            {
                 self.theme_manual = picker.previous_manual;
                 self.apply_theme_switch(picker.previous);
                 self.notice = Some("Previous theme restored · /theme opens the picker.".into());

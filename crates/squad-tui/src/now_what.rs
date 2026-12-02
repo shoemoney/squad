@@ -1326,7 +1326,7 @@ impl App {
                 menu.unavailable.insert(index, reason.clone());
             }
         }
-        menu.hint="↑/↓ choose · Enter select · q/Esc: back to the room · Ctrl+C: exit Squad\nCtrl+P palette · $ modes / @ model / F1 help: normal prompt; result kept".into();
+        menu.hint="↑/↓ choose · Enter select · q/Esc: back to the room · Ctrl+C: exit Squad\nCtrl+P commands · F1 / ? help · $ / @: normal prompt; result kept".into();
         self.guided.screen = None;
         self.now_what.menu = Some(menu);
         self.dirty = true;

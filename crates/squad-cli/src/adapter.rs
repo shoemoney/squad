@@ -691,17 +691,22 @@ impl Runtime {
                                         retryable: false,
                                     })?;
                                     let Some(saved) = saved else {
-                                        if reopening_room {
-                                            startup =
-                                                squad_tui::startup::StartupSession::begin(&config)
-                                                    .map_err(|e| RoomError {
-                                                        code: ErrorCode::INTERNAL_ERROR,
-                                                        message: e.to_string(),
-                                                        retryable: false,
-                                                    })?;
-                                            continue;
+                                        if crate::wizard::quit_exit_code() != 0 {
+                                            return Ok((
+                                                crate::wizard::quit_exit_code(),
+                                                session_id,
+                                            ));
                                         }
-                                        return Ok((crate::wizard::quit_exit_code(), session_id));
+                                        // Cancelling the picker returns to its caller; only
+                                        // an explicit quit on that root screen exits Squad.
+                                        startup =
+                                            squad_tui::startup::StartupSession::begin(&config)
+                                                .map_err(|e| RoomError {
+                                                    code: ErrorCode::INTERNAL_ERROR,
+                                                    message: e.to_string(),
+                                                    retryable: false,
+                                                })?;
+                                        continue;
                                     };
                                     {
                                         options.env_file = Some(saved.path);
@@ -790,6 +795,9 @@ impl Runtime {
                                 message,
                                 retryable: false,
                             })?;
+                        if saved.is_none() && crate::wizard::quit_exit_code() != 0 {
+                            return Ok((crate::wizard::quit_exit_code(), session_id));
+                        }
                         let next = if let Some(saved) = saved {
                             options.env_file = Some(saved.path);
                             SquadConfig::load_with_env(&options, &saved.environment).map_err(

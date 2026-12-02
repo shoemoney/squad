@@ -1743,11 +1743,29 @@ fn keyboard_contract_result_journeys_keep_menu_reader_and_selection() {
         ContestKind::BlowItUp,
         ContestKind::NegativeNancy,
         ContestKind::BassAckwardsPrd,
+        ContestKind::Forge,
+        ContestKind::Tune,
+        ContestKind::Forecast,
+        ContestKind::Decide,
+        ContestKind::Negotiate,
+        ContestKind::Readback,
+        ContestKind::Debugging,
+        ContestKind::Trace,
+        ContestKind::Rank,
+        ContestKind::Debate,
+        ContestKind::Grill,
+        ContestKind::Census,
+        ContestKind::Crosscheck,
+        ContestKind::Survey,
+        ContestKind::Probe,
     ] {
         for status in [
             LifecycleStatus::Complete,
             LifecycleStatus::Failed,
             LifecycleStatus::Stopped,
+            LifecycleStatus::Cancelled,
+            LifecycleStatus::CompleteWithOpenItems,
+            LifecycleStatus::Unjudged,
         ] {
             for reading in [false, true] {
                 for code in [

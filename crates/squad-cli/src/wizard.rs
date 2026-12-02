@@ -235,9 +235,13 @@ async fn confirm_quit_setup(
             && key.kind == KeyEventKind::Press
         {
             if bindings::matches(&key, Action::Quit) {
+                INTERRUPTED.store(false, std::sync::atomic::Ordering::SeqCst);
                 return Ok(false);
             }
             if let Choice::Selected(quit) = menu.key(key) {
+                if !quit {
+                    INTERRUPTED.store(false, std::sync::atomic::Ordering::SeqCst);
+                }
                 return Ok(quit);
             }
         }
@@ -485,6 +489,7 @@ async fn run_inner(
             .await
             .map_err(|_| "Cannot read setup input.")?
             else {
+                INTERRUPTED.store(false, std::sync::atomic::Ordering::SeqCst);
                 validated = false;
                 status = "Model lookup cancelled. Key kept; Enter retries · Esc opens Quit setup."
                     .into();
@@ -517,11 +522,10 @@ async fn run_inner(
                     .await
                     .map_err(|_| "Cannot read setup input.")?;
                 if interrupted(&input) {
-                    validated = false;
-                    status =
-                        "Scan cancelled. Key kept; Enter checks it again · Esc opens Quit setup."
-                            .into();
-                    continue 'setup;
+                    if confirm_quit_setup(&mut terminal, &mut guard, &mut pending).await? {
+                        return Ok(None);
+                    }
+                    continue;
                 }
                 if stopped(&input) {
                     if scan_help {
@@ -556,7 +560,7 @@ async fn run_inner(
             let theme = setup_theme(guard.capabilities().background);
             terminal
                 .draw(|f| {
-                    let body = squad_tui::wizard::frame(&theme, f.area(), f.buffer_mut(), "Squad setup · 2 of 3 · Getting the model list", &[("Esc","Quit")]);
+                    let body = squad_tui::wizard::frame(&theme, f.area(), f.buffer_mut(), "Squad setup · 2 of 3 · Getting the model list", &[("Esc","Back")]);
                     Paragraph::new(vec![
                         ratatui::text::Line::styled("Fetching the free-model list from OpenRouter and the Squad repository…", theme.chrome()),
                         ratatui::text::Line::styled("If you are offline, Squad uses the list included with this version.", theme.quiet_chrome()),
@@ -571,6 +575,7 @@ async fn run_inner(
         .await
         .map_err(|_| "Cannot read catalog input.")?
         else {
+            INTERRUPTED.store(false, std::sync::atomic::Ordering::SeqCst);
             validated = false;
             status =
                 "Model lookup cancelled. Key kept; Enter retries · Esc opens Quit setup.".into();
@@ -654,6 +659,7 @@ async fn run_inner(
                     let input=input.map_err(|_| "Cannot read scan input.")?;
                     if scan_help && matches!(&input, Event::Key(k) if k.kind!=KeyEventKind::Release && k.code==bindings::ESCAPE) {scan_help=false;}
                     else if setup_quit(&input) {
+                        INTERRUPTED.store(false, std::sync::atomic::Ordering::SeqCst);
                         validated = !free_only;
                         status = "Model scan cancelled. Key kept; Enter retries · Esc opens Quit setup.".into();
                         continue 'setup;
@@ -754,7 +760,16 @@ async fn run_inner(
             let input = next_event(&mut guard, &mut pending)
                 .await
                 .map_err(|_| "Cannot read picker input.")?;
+            if interrupted(&input) {
+                if confirm_quit_setup(&mut terminal, &mut guard, &mut pending).await? {
+                    return Ok(None);
+                }
+                continue;
+            }
             if stopped(&input) {
+                if reuse_session {
+                    return Ok(None);
+                }
                 validated = !free_only;
                 status = "Nothing saved. Check your key again; Esc opens Quit setup.".into();
                 tone = Tone::Plain;
@@ -775,6 +790,9 @@ async fn run_inner(
                         bindings::INCLUDE_SHAKY => 1,
                         bindings::APPROVE_PAID => 2,
                         bindings::ESCAPE | bindings::QUIT_LETTER => {
+                            if reuse_session {
+                                return Ok(None);
+                            }
                             validated = !free_only;
                             continue 'setup;
                         }
@@ -792,8 +810,8 @@ async fn run_inner(
                 }
                 match event.code {
                     bindings::EXPERT=>{picker.toggle_expert();},
-                    bindings::QUIT_LETTER=>{validated= !free_only; continue 'setup;},
-                    bindings::RETRY=>{force_scan=true; continue 'setup;},
+                    bindings::QUIT_LETTER=>{if reuse_session {return Ok(None);} validated= !free_only; continue 'setup;},
+                    bindings::SETUP_RETRY=>{force_scan=true; continue 'setup;},
                     bindings::UP|bindings::PREVIOUS_ROW=>picker.move_row(false),
                     bindings::DOWN|bindings::NEXT_ROW=>picker.move_row(true),
                     bindings::SELECT=>picker.toggle(),

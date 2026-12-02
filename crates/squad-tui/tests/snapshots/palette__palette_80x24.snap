@@ -9,8 +9,8 @@ XX┃ Filter:                                                                  �
 XX┃ > Toggle expert / guided menus                              runs Ctrl+G  ┃XX
 XX┃   Clear and repaint the screen                              runs Ctrl+L  ┃XX
 XX┃   Suspend unavailable: notice explains Ctrl+C to quit       runs Ctrl+Z  ┃XX
-XX┃   Help                                                      runs F1 / ?  ┃XX
-XX┃   Close / stop / dismiss outcome                               runs Esc  ┃XX
+XX┃   Help                                                          runs F1  ┃XX
+XX┃   Back one step; press twice to stop a contest                 runs Esc  ┃XX
 XX┃   Focus                                                         runs F6  ┃XX
 XX┃   Models                                                        runs F8  ┃XX
 XX┃   Details                                                unavailable F7  ┃XX

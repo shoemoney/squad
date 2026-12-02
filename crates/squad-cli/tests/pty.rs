@@ -825,7 +825,7 @@ fn missing_key_starts_masked_wizard_and_quit_restores_terminal_without_saving() 
         return;
     }
     let root = tempfile::tempdir().unwrap();
-    let mut pty = Pty::spawn(root.path(), None, &[]);
+    let mut pty = Pty::spawn_sized(root.path(), None, &[], 80, 24);
     pty.wait_for("setup key screen", |screen| {
         screen.contains("Creating a key is free") && screen.contains("Esc Quit")
     });
@@ -1347,6 +1347,14 @@ async fn wizard_free_path_and_room_picker_work_at_both_sizes() {
         assert!(screen.contains("FREE") && screen.contains("need credits"));
         assert!(server.ping_requests().iter().all(|m| m.ends_with(":free")));
         onramp_capture(&format!("wizard-picker-{width}x{height}-{theme}"), &pty);
+        pty.send(b"\x03");
+        pty.wait_for("unsaved setup confirmation", |s| {
+            s.contains("Continue setup") && s.contains("Quit setup")
+        });
+        pty.send(b"\r");
+        pty.wait_for("safe default preserves model choices", |s| {
+            s.contains("Choose models") && s.contains("Save and open")
+        });
         pty.send(b"\r");
         pty.wait_for("free room", |s| s.contains("FREE:") && s.contains("Input"));
         onramp_capture(&format!("free-room-{width}x{height}-{theme}"), &pty);
@@ -1412,6 +1420,12 @@ async fn wizard_rejected_key_retries_and_quit_leaves_no_config() {
     pty.send(b"\r");
     pty.wait_for("model picker", |s| s.contains("Choose models"));
     pty.send(b"q");
+    pty.wait_for("picker back to key", |s| s.contains("OpenRouter key"));
+    pty.send(b"\x1b");
+    pty.wait_for("explicit setup quit", |s| {
+        s.contains("Continue setup") && s.contains("Quit setup")
+    });
+    pty.send(b"q");
     assert_eq!(pty.wait_exit().exit_code(), 0);
     assert!(
         pty.contents()
@@ -1453,6 +1467,10 @@ async fn wizard_all_failed_picker_has_retry_back_and_quit() {
         s.contains("OpenRouter key") && s.contains("Nothing saved")
     });
     pty.send(b"\x1b");
+    pty.wait_for("quit choices at setup root", |s| {
+        s.contains("Continue setup")
+    });
+    pty.send(b"q");
     assert_eq!(pty.wait_exit().exit_code(), 0);
     assert!(pty.contents().contains("No setup changes were saved."));
     assert!(!wizard_config_path(root.path()).exists());
@@ -1480,6 +1498,15 @@ async fn wizard_paid_scan_needs_consent_and_defaults_to_free_seats() {
         s.contains("Free scan: $0.00")
             && s.contains("Optional paid scan (billed)")
             && s.contains("No paid model is called unless you choose a.")
+    });
+    assert!(server.ping_requests().is_empty());
+    pty.send(b"\x03");
+    pty.wait_for("unsaved consent confirmation", |s| {
+        s.contains("Continue setup")
+    });
+    pty.send(b"\r");
+    pty.wait_for("consent restored", |s| {
+        s.contains("Optional paid scan (billed)")
     });
     assert!(server.ping_requests().is_empty());
     onramp_capture("paid-scan-consent-80x24", &pty);
@@ -1556,6 +1583,12 @@ async fn wizard_paid_scan_needs_consent_and_defaults_to_free_seats() {
             && s.contains("No paid model is called unless you choose a.")
     });
     quit.send(b"q");
+    quit.wait_for("consent back to key", |s| s.contains("OpenRouter key"));
+    quit.send(b"\x1b");
+    quit.wait_for("quit choices at setup root", |s| {
+        s.contains("Continue setup")
+    });
+    quit.send(b"q");
     assert_eq!(quit.wait_exit().exit_code(), 0);
     assert!(quit.contents().contains("No setup changes were saved."));
     assert!(!wizard_config_path(fresh.path()).exists());
@@ -1596,7 +1629,7 @@ async fn startup_ping_recovery_cases_at_both_sizes() {
                 s.contains("Model check needs attention")
                     && s.contains(reason)
                     && s.contains("r Retry")
-                    && s.contains("q/Esc Quit")
+                    && s.contains("q Quit")
             });
             let text = pty.contents();
             let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
@@ -1611,12 +1644,20 @@ async fn startup_ping_recovery_cases_at_both_sizes() {
                 flat.contains("c Continue without the failed ones"),
                 can_continue
             );
-            assert!(flat.contains("> Enter/r Retry the check") && flat.contains("q/Esc Quit"));
+            assert!(flat.contains("> Enter/r Retry the check") && flat.contains("q Quit"));
             assert!(flat.contains("m Choose different models"));
             if !can_continue {
                 assert!(flat.contains("0 models answered"));
             }
             onramp_capture(&format!("{scenario}-{width}x{height}-{theme}"), &pty);
+            if width == 80 {
+                guided_pty::capture(&pty, &format!("startup-recovery-{scenario}"));
+            }
+            pty.send(b"\x1b");
+            pty.wait_for("Esc keeps startup recovery open", |s| {
+                s.contains("Model check needs attention") && s.contains("q Quit")
+            });
+            assert!(pty.child.try_wait().unwrap().is_none());
             if scenario == "ping-member-failed" {
                 pty.send(b"c");
                 pty.wait_for("explicit continue without failed member", |s| {
@@ -1830,7 +1871,7 @@ async fn foreground_browser_opener_does_not_block_wizard_quit() {
     pty.wait_for("nonblocking opener", |s| {
         s.contains("Opening key page. Or copy:")
     });
-    pty.send(b"?");
+    pty.send(b"\x1bOP");
     pty.wait_for("responsive help", |s| s.contains("Paste your key"));
     squad_test_support::timeout(Duration::from_secs(5), "pty.rs::opener_pidfile", async {
         while !pidfile.exists() {
@@ -1886,4 +1927,58 @@ async fn keyboard_contract_interrupt_retains_completed_sibling_output() {
     pty.send(b"\x03");
     assert_eq!(pty.wait_exit().exit_code(), 0);
     assert_restored(&pty);
+}
+
+#[test]
+fn keyboard_contract_setup_root_routes_and_terminal_restoration() {
+    if pty_deadline::run_test("keyboard_contract_setup_root_routes_and_terminal_restoration") {
+        return;
+    }
+    for (name, bytes) in [
+        ("escape", b"\x1b".as_slice()),
+        ("quit", b"q"),
+        ("interrupt", b"\x03"),
+        ("question", b"?"),
+        ("function-help", b"\x1bOP"),
+    ] {
+        let root = tempfile::tempdir().unwrap();
+        let mut pty = Pty::spawn_sized(root.path(), None, &[], 80, 24);
+        pty.wait_for("setup root", |s| s.contains("Creating a key is free"));
+        pty.send(bytes);
+        match name {
+            "escape" => {
+                pty.wait_for("safe setup quit choices", |s| {
+                    s.contains("Continue setup") && s.contains("Quit setup")
+                });
+                pty.send(b"\r");
+                pty.wait_for("setup kept", |s| s.contains("Key: paste it here"));
+                assert!(pty.child.try_wait().unwrap().is_none());
+                pty.send(b"q");
+            }
+            "question" => {
+                pty.wait_for("question is literal masked text", |s| s.contains('•'));
+                assert!(!pty.contents().contains("Paste your key, then press Enter"));
+                pty.send(b"q");
+                pty.wait_for("q remains literal inside key entry", |s| s.contains("••"));
+                assert!(pty.child.try_wait().unwrap().is_none());
+                pty.send(b"\x1b");
+                pty.wait_for("explicit discard choices", |s| s.contains("Continue setup"));
+                pty.send(b"q");
+            }
+            "function-help" => {
+                pty.wait_for("F1 setup help", |s| {
+                    s.contains("Paste your key, then press Enter")
+                });
+                pty.send(b"q");
+            }
+            _ => (),
+        }
+        assert_eq!(
+            pty.wait_exit().exit_code(),
+            if name == "interrupt" { 130 } else { 0 },
+            "{name}"
+        );
+        assert_restored(&pty);
+        assert!(!wizard_config_path(root.path()).exists());
+    }
 }

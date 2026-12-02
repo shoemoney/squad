@@ -619,6 +619,7 @@ pub const ESCAPE: KeyCode = code(Action::Escape);
 pub const COMPLETE: KeyCode = code(Action::Complete);
 pub const SELECT: KeyCode = code(Action::Select);
 pub const RETRY: KeyCode = code(Action::Retry);
+pub const SETUP_RETRY: KeyCode = named_code("r");
 pub const REGENERATE: KeyCode = code(Action::Regenerate);
 pub const STOP: KeyCode = code(Action::Stop);
 pub const CONFIRM: KeyCode = code(Action::Confirm);
@@ -715,4 +716,17 @@ pub fn key_alias_matches(key: &str, query: &str) -> bool {
 /// Escape and q close read-only panels. The toggle is an additional route back.
 pub fn close_hint(toggle: &str) -> String {
     format!("Esc / q / {toggle} close")
+}
+
+/// Guided menus use the same key labels as their dispatcher.
+pub fn guided_prompt_hint() -> String {
+    format!(
+        "{} / {}: normal prompt · {} commands · {}/{} help · {}: expert/guided",
+        parse("$").unwrap().key,
+        parse("@").unwrap().key,
+        key(Action::Palette),
+        key(Action::Help),
+        parse("?").unwrap().key,
+        key(Action::Guidance)
+    )
 }

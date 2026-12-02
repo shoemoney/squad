@@ -68,7 +68,10 @@ async fn guided_pty_each_door_starts_a_real_offline_contest() {
         assert!(!server.chat_log().is_empty());
         pty.send(b"\x03");
         pty.wait_for("cancelled result and recovery menu", |s| {
-            s.contains("Stopped") && s.contains("Now what?") && s.contains("Retry")
+            s.contains("Stopped")
+                && s.contains("Now what?")
+                && s.contains("Retry")
+                && !s.contains("Saving result")
         });
         assert!(
             pty.child.try_wait().unwrap().is_none(),
@@ -186,18 +189,18 @@ async fn guided_and_expert_pty_chain_from_start_to_result_and_back() {
             for key in ['b', 'n', 'p', 'g', 'f', 'r', 'a', 'w', 'v', 'q'] {
                 assert!(row.contains(&format!("[{key}]")), "{row}");
             }
-            assert!(row.contains("? more"));
-            pty.send(b"?");
+            assert!(row.contains("Tab more"));
+            pty.send(b"\t");
             pty.wait_for("full expert action list", |s| {
                 s.contains("Blow it up")
                     && s.contains("Patch the holes")
                     && s.contains("Write the PRD")
                     && s.contains("Back to the room")
             });
-            pty.send(b"?");
+            pty.send(b"\t");
             pty.wait_for("compact expert action row", |s| {
                 s.lines().any(|line| {
-                    line.contains("[b]") && line.contains("[q]") && line.contains("? more")
+                    line.contains("[b]") && line.contains("[q]") && line.contains("Tab more")
                 })
             });
         }

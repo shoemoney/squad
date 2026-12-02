@@ -71,8 +71,14 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
         return false;
     }
     if key.modifiers.contains(KeyModifiers::CONTROL) && key.code == KeyCode::Char('c') {
-        app.quit = true;
+        app.interrupt();
         return true;
+    }
+    if key.code == crate::help::bindings::QUIT_LETTER && key.modifiers.is_empty() {
+        return crate::recovery::key(
+            app,
+            &KeyEvent::new(crate::help::bindings::ESCAPE, KeyModifiers::NONE),
+        );
     }
     let guided = app.guided_menus_enabled() && app.guided.admission_origin.is_some();
     if guided && !matches!(key.code, KeyCode::PageUp | KeyCode::PageDown) {

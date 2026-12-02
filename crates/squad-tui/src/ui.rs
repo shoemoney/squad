@@ -719,7 +719,9 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     .render(notice_area, frame.buffer_mut());
     let mut footer = crate::help::bindings::key_strip(app.text_entry_focused());
     if !app.composer_active() && !app.text_entry_focused() {
-        let owner = if app.help.is_some() {
+        let owner = if app.quit_confirmation {
+            "DIALOG"
+        } else if app.help.is_some() {
             "HELP"
         } else if app.guided.screen.is_some() || app.now_what.menu.is_some() {
             "MENU"
@@ -1094,6 +1096,19 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             frame.buffer_mut(),
         );
     }
+    if let Some(picker) = &app.theme_picker {
+        let preview = Rect::new(
+            area.x,
+            area.y,
+            area.width,
+            outcome_area
+                .y
+                .saturating_sub(area.y)
+                .saturating_add(3)
+                .min(area.height),
+        );
+        picker.render(preview, frame.buffer_mut(), &theme);
+    }
     if let Some(palette) = &app.palette {
         clear_overlay_rows(
             crate::widgets::palette::modal_rect(area),
@@ -1108,19 +1123,6 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         crate::widgets::palette::render_themed(palette, area, frame.buffer_mut(), &theme);
     }
     crate::recovery::render(app, frame);
-    if let Some(picker) = &app.theme_picker {
-        let preview = Rect::new(
-            area.x,
-            area.y,
-            area.width,
-            outcome_area
-                .y
-                .saturating_sub(area.y)
-                .saturating_add(3)
-                .min(area.height),
-        );
-        picker.render(preview, frame.buffer_mut(), &theme);
-    }
     if let Some(help) = &app.help {
         if let Some(rect) = crate::widgets::help::modal_rect(area) {
             clear_overlay_rows(rect, area, frame.buffer_mut());
@@ -1136,6 +1138,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             area.height.min(7),
         );
         clear_overlay_rows(rect, area, frame.buffer_mut());
+        theme.dim_outside(frame.buffer_mut(), area, rect);
         Paragraph::new("Unsaved text will be lost.\n\n▶ [Enter / Esc / n] Keep editing\n  [y] Discard and quit")
             .block(theme.overlay("Discard unsaved draft?"))
             .wrap(Wrap { trim: false })

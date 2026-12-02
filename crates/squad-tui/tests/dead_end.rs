@@ -364,7 +364,7 @@ fn ping_recovery_always_names_a_way_forward_at_both_sizes() {
             let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
             assert!(
                 flat.contains("Enter/r Retry check")
-                    && flat.contains("q/Esc Quit")
+                    && flat.contains("q Quit")
                     && flat.contains("Help")
             );
             assert!(flat.contains("> Enter/r Retry the check"));
@@ -408,7 +408,7 @@ fn wizard_key_and_empty_picker_show_recovery_at_both_sizes() {
         picker.render(area, &mut buffer);
         let text: String = buffer.content.iter().map(|c| c.symbol()).collect();
         assert!(
-            text.contains("Retry scan") && text.contains("q Quit") && text.contains("Esc Back")
+            text.contains("Retry scan") && text.contains("q Back") && text.contains("Esc Back")
         );
     }
 }
@@ -551,7 +551,7 @@ fn nothing_answered_says_so_and_offers_only_what_can_help_in_every_theme() {
                 "No models answered",
                 "Retry scan",
                 "Esc Back to change key",
-                "q Quit",
+                "q Back",
                 "not found",
             ] {
                 assert!(text.contains(needle), "{needle}: {text}");

@@ -770,3 +770,156 @@ fn keyboard_contract_drawers_return_to_the_same_guided_row_and_step() {
         }
     }
 }
+
+#[test]
+fn keyboard_contract_table_for_overlay_and_text_owners() {
+    for owner in [
+        "models", "details", "debug", "sessions", "palette", "themes", "help", "search", "export",
+    ] {
+        for code in [
+            KeyCode::Esc,
+            KeyCode::Char('q'),
+            KeyCode::Char('c'),
+            KeyCode::Char('?'),
+            KeyCode::F(1),
+        ] {
+            let mut a = app();
+            a.guided.screen = None;
+            paste(&mut a, "retained draft");
+            match owner {
+                "models" => a.participant_details = true,
+                "details" => a.transient = Some("Status details\nFixture".into()),
+                "debug" => a.debug_open = true,
+                "sessions" => a.session_picker = Some(Default::default()),
+                "palette" => a.palette = Some(squad_tui::palette::Palette::from_app(&a)),
+                "themes" => a.open_themes(),
+                "help" => key(&mut a, KeyCode::F(1)),
+                "search" => a.open_search(),
+                "export" => a.export_path = Some(Default::default()),
+                _ => unreachable!(),
+            }
+            let modifiers = if code == KeyCode::Char('c') {
+                KeyModifiers::CONTROL
+            } else {
+                KeyModifiers::NONE
+            };
+            a.handle(Event::Key(KeyEvent::new(code, modifiers)), Duration::ZERO);
+            assert!(!a.quit, "{owner} {code:?}");
+            assert_eq!(a.input.text(), "retained draft", "{owner} {code:?}");
+            match code {
+                KeyCode::Char('c') => {
+                    assert!(a.quit_confirmation, "{owner}");
+                    key(&mut a, KeyCode::Enter);
+                    assert!(!a.quit && !a.quit_confirmation);
+                }
+                KeyCode::Esc => assert!(a.composer_active(), "{owner}"),
+                KeyCode::Char('q' | '?') if matches!(owner, "palette" | "search" | "export") => {
+                    let query = match owner {
+                        "palette" => &a.palette.as_ref().unwrap().query,
+                        "search" => &a.search.query,
+                        _ => a.export_path.as_ref().unwrap().text(),
+                    };
+                    assert_eq!(query, if code == KeyCode::Char('q') { "q" } else { "?" });
+                    assert!(a.help.is_none());
+                }
+                KeyCode::Char('q') => assert!(a.composer_active(), "{owner}"),
+                KeyCode::F(1) | KeyCode::Char('?') if owner == "help" => assert!(a.help.is_none()),
+                KeyCode::F(1) | KeyCode::Char('?') => {
+                    assert!(a.help.is_some(), "{owner}");
+                    key(&mut a, KeyCode::Esc);
+                    assert!(!a.composer_active(), "{owner} restored");
+                }
+                _ => unreachable!(),
+            }
+        }
+    }
+}
+
+#[test]
+fn keyboard_contract_palette_pops_back_to_its_parent_help() {
+    let mut a = app();
+    a.guided.screen = Some(Screen::Input(Door::Build, "$forge".into()));
+    paste(&mut a, "retained plan");
+    key(&mut a, KeyCode::F(1));
+    let help = a.help.as_mut().unwrap();
+    help.filtering = true;
+    help.filter = "forge".into();
+    help.scroll = 3;
+    a.handle(
+        Event::Key(KeyEvent::new(KeyCode::Char('p'), KeyModifiers::CONTROL)),
+        Duration::ZERO,
+    );
+    assert!(a.palette.is_some() && a.help.is_none());
+    key(&mut a, KeyCode::Char('?'));
+    key(&mut a, KeyCode::F(1));
+    assert!(a.help.is_some());
+    key(&mut a, KeyCode::Esc);
+    assert!(a.help.is_none());
+    assert_eq!(a.palette.as_ref().unwrap().query, "?");
+    key(&mut a, KeyCode::Esc);
+    assert!(a.palette.is_none());
+    let help = a.help.as_ref().unwrap();
+    assert!(help.filtering);
+    assert_eq!(help.filter, "forge");
+    assert_eq!(help.scroll, 3);
+    assert_eq!(
+        a.guided.screen,
+        Some(Screen::Input(Door::Build, "$forge".into()))
+    );
+    assert_eq!(a.input.text(), "retained plan");
+}
+
+#[test]
+fn keyboard_contract_interrupt_waits_for_admission_acknowledgement() {
+    let mut a = app();
+    a.awaiting_ack = true;
+    a.interrupt();
+    assert!(!a.quit && a.pending.is_none());
+    let preflight = PendingPreflight::Debate(DebatePreflight {
+        judge_only: false,
+        debate_id: ContestId::new(),
+        plan_id: PlanId::new(),
+        expires_at: "2026-12-02T00:00:00Z".parse().unwrap(),
+        estimate: DebateEstimate {
+            estimated_usd: 1.,
+            reserved_usd: 1.,
+            remaining_usd: 10.,
+            model_calls: 2,
+        },
+        judge_model: None,
+        warning: None,
+        confirmation_required: true,
+        debaters: ["alpha".parse().unwrap(), "beta".parse().unwrap()],
+        rounds: 1,
+        judge_requested: false,
+        opening_round_required: false,
+    });
+    a.acknowledge(RequestResult::PendingConfirmation {
+        request_id: EventId::new(),
+        preflight,
+        cursor: Cursor::new(1).unwrap(),
+    });
+    assert!(!a.quit);
+    assert!(matches!(a.pending, Some(Request::DebateCancel { .. })));
+}
+
+#[test]
+fn repeated_interrupt_does_not_bypass_cancellation() {
+    let mut a = app();
+    a.awaiting_ack = true;
+    a.handle(
+        Event::Key(KeyEvent::new_with_kind(
+            KeyCode::Char('c'),
+            KeyModifiers::CONTROL,
+            crossterm::event::KeyEventKind::Repeat,
+        )),
+        Duration::ZERO,
+    );
+    assert!(!a.quit && a.pending.is_none());
+    a.acknowledge(RequestResult::Accepted {
+        request_id: EventId::new(),
+        event_ids: vec![],
+        cursor: None,
+    });
+    assert!(matches!(a.pending, Some(Request::Stop { .. })));
+}

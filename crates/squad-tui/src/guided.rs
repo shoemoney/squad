@@ -13,7 +13,6 @@ use std::{
 };
 
 pub const COMPACT: &str = "[p]lan  [b]reak  [c]hat  ·  Type $ to choose a mode";
-pub const ESCAPE_HINT: &str = "$ / @ / Ctrl+P / F1: normal prompt · Ctrl+G: expert/guided";
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Door {
     Build,
@@ -634,7 +633,7 @@ pub fn render(app: &App, area: Rect, buf: &mut Buffer) {
         }
         _ => unreachable!("decision menus rendered above"),
     }
-    lines.push(ESCAPE_HINT.into());
+    lines.push(bindings::guided_prompt_hint());
     let rect = Rect::new(area.x, area.y, area.width, area.height);
     Clear.render(rect, buf);
     Paragraph::new(lines.join("\n"))
@@ -698,7 +697,7 @@ fn decision_menu(screen: &Screen) -> Option<crate::widgets::menu::Menu<usize>> {
                 ),
             ],
             2,
-            "Enter chooses · Esc opens plain chat · Ctrl+C exits",
+            "Enter chooses · Esc opens plain chat · q quits · Ctrl+C exits",
         ),
         Screen::Offer => (
             "You seem to know your way around. Switch to expert mode?".to_owned(),
@@ -768,6 +767,6 @@ fn decision_menu(screen: &Screen) -> Option<crate::widgets::menu::Menu<usize>> {
             .collect(),
         exit,
     );
-    menu.hint = format!("{hint}\n{ESCAPE_HINT}");
+    menu.hint = format!("{hint}\n{}", bindings::guided_prompt_hint());
     Some(menu)
 }

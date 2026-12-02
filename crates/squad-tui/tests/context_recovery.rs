@@ -390,3 +390,53 @@ fn command_and_member_completion_leave_refusal_with_material_and_draft_intact() 
         assert_eq!(app.input.text(), "@all $tournament GENERATED_DRAFT");
     }
 }
+
+#[test]
+fn keyboard_contract_refusal_menu_owns_focus_and_back_keys() {
+    use crossterm::event::Event;
+    for code in [
+        KeyCode::Esc,
+        KeyCode::Char('q'),
+        KeyCode::Char('c'),
+        KeyCode::Char('?'),
+        KeyCode::F(1),
+    ] {
+        let mut a = app();
+        assert!(!a.composer_active());
+        let selected = recovery::decision(&a)
+            .unwrap()
+            .options
+            .iter()
+            .position(|o| o.selected);
+        let modifiers = if code == KeyCode::Char('c') {
+            KeyModifiers::CONTROL
+        } else {
+            KeyModifiers::NONE
+        };
+        a.handle(Event::Key(KeyEvent::new(code, modifiers)), Duration::ZERO);
+        match code {
+            KeyCode::Esc | KeyCode::Char('q') => {
+                assert!(recovery::decision(&a).is_none());
+                assert!(a.composer_active() && !a.quit);
+            }
+            KeyCode::Char('c') => assert!(a.quit),
+            _ => {
+                assert!(a.help.is_some() && !a.quit);
+                a.handle(
+                    Event::Key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE)),
+                    Duration::ZERO,
+                );
+                assert!(a.help.is_none());
+                assert!(!a.composer_active());
+                assert_eq!(
+                    recovery::decision(&a)
+                        .unwrap()
+                        .options
+                        .iter()
+                        .position(|o| o.selected),
+                    selected
+                );
+            }
+        }
+    }
+}

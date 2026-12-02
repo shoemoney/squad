@@ -11,7 +11,7 @@ All notable changes to Squad will be documented in this file, following
 - Ctrl+C cancels active work in place, retaining partial output and the recovery menu; idle quit confirms unsaved drafts only.
 - Esc backs out one step and never exits setup. The first setup screen offers explicit Quit setup choices with Continue setup selected.
 - q quits root menus, returns from submenus and readers, and stays literal in text fields. Guided menus retain their selected row when returning from a mode.
-- Guided-menu ? and F1 open help without abandoning navigation. Palette ? filters and F1 opens help. Only the input owner shows composer focus.
+- Guided-menu ? and F1 open help without abandoning navigation. Palette ? filters and F1 opens help; Tab expands compact action lists. Only the input owner shows composer focus.
 - Setup and guided navigation share the binding registry; keyboard journey and PTY checks enforce cancellation, focus return and terminal restoration.
 
 ## [0.8.0] - 2026-12-02

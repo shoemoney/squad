@@ -473,6 +473,7 @@ impl App {
             }
             Event::Key(key) if key.kind != KeyEventKind::Release => match key.code {
                 KeyCode::Esc => {
+                    self.help = self.palette_return_help.take();
                     self.dirty = true;
                     return;
                 }
@@ -504,7 +505,10 @@ impl App {
         self.dirty = true;
         if activate && let Some(entry) = palette.selected_entry().cloned() {
             match self.run_palette_entry(&entry, now) {
-                Ok(()) => return,
+                Ok(()) => {
+                    self.palette_return_help = None;
+                    return;
+                }
                 Err(reason) => palette.notice = Some(reason),
             }
         }
@@ -566,6 +570,10 @@ impl App {
                     self.notice = Some(notice.into());
                 }
                 self.help = None;
+                self.guided.screen = None;
+                self.now_what.menu = None;
+                self.now_what.confirmation = None;
+                self.now_what.reading = false;
                 self.search_open = false;
                 self.export_path = None;
                 self.transient = None;

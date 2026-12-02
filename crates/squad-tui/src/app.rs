@@ -61,6 +61,7 @@ pub struct App {
     pub(crate) palette_edit_tail: Option<String>,
     pub viewport_size: ratatui::layout::Size,
     pub palette: Option<crate::palette::Palette>,
+    pub(crate) palette_return_help: Option<crate::widgets::help::HelpState>,
     pub session_picker: Option<crate::session_picker::SessionPicker>,
     pub session_navigation: Option<std::sync::Arc<dyn crate::session_picker::SessionNavigation>>,
     pub switch_session: Option<String>,
@@ -310,6 +311,7 @@ impl App {
             palette_edit_tail: None,
             viewport_size: caps.size,
             palette: None,
+            palette_return_help: None,
             session_picker: None,
             session_navigation: None,
             switch_session: None,
@@ -652,6 +654,13 @@ impl App {
                 self.notice = Some(bindings::admission_hint());
                 // The direct request and its draft remain pending until admission.
                 self.dirty = true;
+                if std::mem::take(&mut self.interrupt_pending) {
+                    self.submitted_draft = None;
+                    self.queue(actions::preflight(
+                        &self.session.snapshot.preflights[0],
+                        false,
+                    ));
+                }
                 return;
             }
             RequestResult::Internal(InternalResult::FollowupQuote { estimate }) => {
@@ -1439,6 +1448,7 @@ impl App {
     pub fn read_only_surface(&self) -> bool {
         self.session_picker.is_some()
             || self.readiness_admission.pending.is_some()
+            || crate::recovery::decision(self).is_some()
             || self.debug_open
             || self.participant_details
             || self.transient.is_some()
@@ -1467,8 +1477,13 @@ impl App {
             )
     }
     pub fn text_entry_focused(&self) -> bool {
+        if let Some(help) = &self.help {
+            return help.filtering;
+        }
+        if self.quit_confirmation || self.theme_picker.is_some() {
+            return false;
+        }
         self.palette.is_some()
-            || self.help.as_ref().is_some_and(|help| help.filtering)
             || self.search_open
             || self.export_path.is_some()
             || self.composer_active()
@@ -1534,6 +1549,7 @@ impl App {
             }
             self.help = None;
             self.palette = None;
+            self.palette_return_help = None;
             self.session_picker = None;
             self.debug_open = false;
             self.participant_details = false;
@@ -1559,10 +1575,7 @@ impl App {
             || matches!(&self.guided.screen, Some(crate::guided::Screen::Participants(_, _, material)) if !material.is_empty())
         {
             self.quit_confirmation = true;
-            self.notice = Some(
-                "Discard unsaved draft? ▶ [Enter / Esc / n] Keep editing · [y] Discard and quit"
-                    .into(),
-            );
+            self.notice = None;
             self.dirty = true;
         } else {
             self.quit = true;
@@ -1570,7 +1583,7 @@ impl App {
     }
     fn handle_filtered(&mut self, event: Event, now: Duration) {
         if let Event::Key(key) = &event
-            && key.kind == KeyEventKind::Press
+            && key.kind != KeyEventKind::Release
         {
             if self.quit_confirmation {
                 if bindings::matches(key, Action::Confirm) {
@@ -1598,10 +1611,10 @@ impl App {
             self.dirty = true;
             return;
         }
-        if self.help.is_none() && self.readiness_event(&event) {
+        if self.help.is_none() && self.palette.is_none() && self.readiness_event(&event) {
             return;
         }
-        if self.theme_picker.is_some() && self.help.is_none() {
+        if self.theme_picker.is_some() && self.help.is_none() && self.palette.is_none() {
             self.theme_event(event);
             return;
         }
@@ -1647,7 +1660,7 @@ impl App {
                 self.palette = None;
             }
         }
-        if self.session_picker.is_some() && self.help.is_none() {
+        if self.session_picker.is_some() && self.help.is_none() && self.palette.is_none() {
             self.session_picker_event(event);
             return;
         }
@@ -1671,8 +1684,14 @@ impl App {
             && bindings::matches(key, Action::Palette)
             && self.palette_fits()
         {
-            self.palette =
-                Some(menu_palette.unwrap_or_else(|| crate::palette::Palette::from_app(self)));
+            if self.palette.is_some() {
+                self.help = None;
+                self.dirty = true;
+                return;
+            }
+            let palette = menu_palette.unwrap_or_else(|| crate::palette::Palette::from_app(self));
+            self.palette_return_help = self.help.take();
+            self.palette = Some(palette);
             self.dirty = true;
             return;
         }
