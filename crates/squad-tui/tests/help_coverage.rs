@@ -3108,7 +3108,8 @@ else:
 fn discard_confirmation_help_keeps_the_draft_and_safe_default() {
     let mut app = app();
     app.input
-        .apply(EditorAction::Insert("Keep this draft".into()));
+        .apply(EditorAction::Insert("Keep this draft".into()))
+        .unwrap();
     app.request_quit();
     assert!(app.quit_confirmation && !app.quit);
     for key in [KeyCode::F(1), KeyCode::Char('?')] {
