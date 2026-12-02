@@ -8,7 +8,9 @@ use ratatui::{
     text::Line,
     widgets::{Clear, Paragraph, Widget, Wrap},
 };
-use squad_protocol::{RecoveryAction, RecoveryDecision, constants};
+use squad_protocol::{
+    EventId, RecoveryAction, RecoveryDecision, Request, SavedFollowup, constants,
+};
 
 /// Keep computed options intact. Ordinary work failures use their reply actions;
 /// only unscoped notices need this safe choice surface.
@@ -173,6 +175,16 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
             app.notice = None;
             app.recovery_scroll = 0;
             match option.action {
+                RecoveryAction::RaiseLimit => {
+                    if let Some(limit) = option.draft.and_then(|s| s.parse().ok()) {
+                        app.pending = Some(Request::RaiseDailyLimit {
+                            request_id: EventId::new(),
+                            limit_micros: limit,
+                        });
+                        app.now_what.unavailable_actions.clear();
+                        app.rebuild_now_what();
+                    }
+                }
                 RecoveryAction::Models => {
                     app.recovery_entry_tokens = Some(
                         option
@@ -189,6 +201,21 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
                 }
                 RecoveryAction::Submit => {
                     if let Some(draft) = option.draft {
+                        if let Ok(source) = serde_json::from_str::<SavedFollowup>(&draft) {
+                            if let (Some(prior), Some(action)) =
+                                (app.now_what.result.clone(), app.now_what.blocked_action)
+                            {
+                                app.now_what.lineage = Some((prior, action));
+                            }
+                            app.pending = Some(Request::FollowupStart {
+                                request_id: EventId::new(),
+                                source,
+                            });
+                            app.now_what.menu = None;
+                            app.now_what.unavailable_actions.clear();
+                            app.dirty = true;
+                            return true;
+                        }
                         app.input.save_for_replacement();
                         let _ = app.input.apply(EditorAction::Insert(draft));
                         app.refresh_preview();

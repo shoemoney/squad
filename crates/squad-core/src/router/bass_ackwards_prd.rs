@@ -367,7 +367,12 @@ pub fn prepare(
         )?;
         return Ok(RequestResult::Rejected {
             request_id: id,
-            error: super::error(ErrorCode::DAILY_MAX_REACHED, "Daily maximum reached"),
+            error: super::daily_cap_error(
+                tx,
+                &chrono::Local::now().format("%Y-%m-%d").to_string(),
+                priced.reserved_micros,
+                a.daily_max,
+            ),
         });
     }
     if a.preconfirmed || !plan.confirmation_required {

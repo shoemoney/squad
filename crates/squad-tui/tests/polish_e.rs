@@ -119,7 +119,7 @@ fn reader_starts_at_title_hides_legacy_comments_and_preserves_filename() {
     let visible = text(&buffer);
     let rows = visible.lines().collect::<Vec<_>>();
     assert!(
-        rows[0].contains("status-page-prd.md") && rows[0].contains('~'),
+        rows[0].contains("status-page-prd.md") && rows[0].contains("in this session's folder"),
         "{}",
         rows[0]
     );
@@ -130,6 +130,44 @@ fn reader_starts_at_title_hides_legacy_comments_and_preserves_filename() {
             && !visible.contains(&std::env::var("HOME").unwrap())
     );
     capture("saved-prd-reader-80x24", &buffer);
+    app.now_what.result.as_mut().unwrap().saved.as_mut().unwrap().path = PathBuf::from(std::env::var("HOME").unwrap()).join("Library/Caches/squad/results/status-page-with-alerts-and-durable-outage-notifications-prd.md");
+    let buffer = draw(&mut app);
+    let shown = text(&buffer);
+    let header = shown.lines().next().unwrap();
+    assert_eq!(
+        header.trim_end(),
+        "status-page-with-alerts-and-durable-outage-notifications-prd.md"
+    );
+    assert!(
+        !header.contains("Caches") && !header.contains('~'),
+        "{header}"
+    );
+    assert!(unicode_width::UnicodeWidthStr::width(header) <= 80);
+    capture("saved-prd-long-filename-80x24", &buffer);
+    let name = format!("status-page-{}-prd.md", "durable-alerts-".repeat(12));
+    app.now_what
+        .result
+        .as_mut()
+        .unwrap()
+        .saved
+        .as_mut()
+        .unwrap()
+        .path = PathBuf::from(std::env::var("HOME").unwrap())
+        .join("Library/Caches/squad/results")
+        .join(name);
+    let buffer = draw(&mut app);
+    let shown = text(&buffer);
+    let header = shown.lines().next().unwrap().trim_end();
+    assert!(
+        header.starts_with("status-page-") && header.ends_with("prd.md") && header.contains('…'),
+        "{header}"
+    );
+    assert!(
+        !header.contains("Caches") && !header.contains('~'),
+        "{header}"
+    );
+    assert!(unicode_width::UnicodeWidthStr::width(header) <= 80);
+    capture("saved-prd-overwide-filename-80x24", &buffer);
 }
 #[test]
 fn path_and_comment_helpers_handle_unicode_and_multiline_metadata() {

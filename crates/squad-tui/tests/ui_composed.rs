@@ -131,6 +131,7 @@ async fn composed_screens() {
                 assert!(expanded.contains("Winner: @claude"), "{expanded}");
                 assert!(expanded.contains("Weighted score"), "{expanded}");
                 assert!(expanded.contains("End: back to live"));
+                assert!(expanded.contains("Ctrl+C quit"));
                 let anchor = app.composed.anchor;
                 let resized = screen(&mut app, if width == 80 { 140 } else { 80 }, height);
                 assert_eq!(app.composed.anchor, anchor);

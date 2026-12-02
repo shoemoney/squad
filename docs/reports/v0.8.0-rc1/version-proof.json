@@ -9,5 +9,6 @@
     "squad-store": "0.8.0",
     "squad-test-support": "0.8.0",
     "squad-tui": "0.8.0"
-  }
+  },
+  "schema_version": 26
 }

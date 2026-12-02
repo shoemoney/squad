@@ -67,6 +67,7 @@ pub fn admit(db: &Connection, day: &str, additional: i64, max: i64) -> Result<()
     if additional < 0 || max < 0 {
         return Err(invalid("Invalid daily amount"));
     }
+    let max = effective_daily_max(db, day, max)?;
     let spend = daily(db, day)?;
     if additional == 0 {
         let mut query = db.prepare("SELECT pricing_json FROM models")?;
@@ -98,9 +99,12 @@ pub fn admit(db: &Connection, day: &str, additional: i64, max: i64) -> Result<()
         return Err(StoreError::DomainOwned(
             ErrorCode::DAILY_MAX_REACHED,
             format!(
-                "{}{}",
-                daily_max_text(max, Some((spend.spent_micros, additional))),
-                held_budget_text(max, spend.spent_micros, spend.reserved_micros)
+                "This step may cost up to ${:.2}; ${:.2} is left of today's ${:.2} limit. Choose fewer or cheaper members, raise today's limit, or go back.",
+                (additional as f64 / 10_000.).ceil() / 100.,
+                ((max - spend.spent_micros - spend.reserved_micros).max(0) as f64 / 10_000.)
+                    .floor()
+                    / 100.,
+                max as f64 / 1e6,
             ),
         ));
     }
@@ -109,18 +113,18 @@ pub fn admit(db: &Connection, day: &str, additional: i64, max: i64) -> Result<()
 /// The refusal every daily-cap rejection starts with (PRD 02, 04, 05, 10), then,
 /// when known, what was spent and what the request needed (micro-dollars).
 pub fn daily_max_text(max_micros: i64, spent_and_required: Option<(i64, i64)>) -> String {
-    let mut text = format!(
-        "Daily max of ${:.2} reached. Raise SQUAD_DAILY_MAX_USD or wait until tomorrow.",
-        max_micros as f64 / 1e6
-    );
-    if let Some((spent, required)) = spent_and_required {
-        text.push_str(&format!(
-            " (Spent ${:.6} today; this request needs up to ${:.6} reserved.)",
-            spent as f64 / 1e6,
-            required as f64 / 1e6
-        ));
+    match spent_and_required {
+        Some((spent, required)) => format!(
+            "This step may cost up to ${:.2}; ${:.2} is left of today's ${:.2} limit. Raise SQUAD_DAILY_MAX_USD, choose cheaper models, or go back.",
+            (required as f64 / 10_000.).ceil() / 100.,
+            (max_micros.saturating_sub(spent).max(0) as f64 / 10_000.).floor() / 100.,
+            max_micros as f64 / 1e6
+        ),
+        None => format!(
+            "Today's ${:.2} limit cannot cover this step. Raise SQUAD_DAILY_MAX_USD, choose cheaper models, or go back.",
+            max_micros as f64 / 1e6
+        ),
     }
-    text
 }
 /// Preserve the complete preflight numbers through a rolled-back admission.
 pub fn preview_refusal(estimated: f64, reserved_micros: i64, max: i64, spent: i64) -> String {
@@ -359,6 +363,14 @@ pub fn start_priced(
         {
             reserve_dispatch(db, grant, day, input_tokens, max)?;
         }
+        if let Some(remaining) = fallback_remaining(db, grant)?
+            && dispatch_unit(db, grant, input_tokens)? > remaining
+        {
+            return Err(StoreError::Domain(
+                ErrorCode::DAILY_MAX_REACHED,
+                "This fallback would exceed the step's previewed maximum. Choose cheaper models, raise today's limit and retry the step, or go back.",
+            ));
+        }
         start_inner(db, grant, now, day, max, input_tokens)
     })();
     if result.is_err() {
@@ -462,6 +474,13 @@ fn reserve_dispatch(
         )
         .optional()?;
     let needed = required_micros(db, grant, input_tokens)?;
+    let needed = fallback_remaining(db, grant)?.map_or(needed, |remaining| needed.min(remaining));
+    if needed < unit {
+        return Err(StoreError::Domain(
+            ErrorCode::DAILY_MAX_REACHED,
+            "This fallback exceeds the step's previewed maximum. Choose cheaper models or go back.",
+        ));
+    }
     if let Some(prior) = prior {
         // Reprice remaining calls after restart or catalog refresh. Started shares
         // retain their original amounts and billing day.
@@ -632,6 +651,7 @@ pub fn reconcile(db: &Connection, record: &UsageRecord) -> Result<()> {
     Ok(())
 }
 pub fn budget(db: &Connection, day: &str, max: i64) -> Result<BudgetStateEvent> {
+    let max = effective_daily_max(db, day, max)?;
     let spend = daily(db, day)?;
     Ok(BudgetStateEvent {
         spent_usd: spend.spent_micros as f64 / 1e6,
@@ -843,9 +863,75 @@ mod held_refusal_tests {
     #[test]
     fn refusal_distinguishes_spend_holds_and_available_money() {
         let text = super::preview_refusal_with_held(0.2, 400000, 5000000, 100000, 4800000);
-        assert!(text.contains("Spent $0.100000"));
+        assert!(text.contains("This step may cost up to $0.40"));
         assert!(text.contains("other work $4.800000"));
         assert!(text.contains("available now $0.100000"));
         assert!(text.contains("reservation $0.400000"));
     }
+}
+
+/// Compare replacement calls with the same conservative dispatch calculation.
+/// Actual dispatch still checks the daily cap and frozen plan reservation.
+pub fn replacement_budget(
+    db: &Connection,
+    work: &Work,
+    original: &ExecutorBinding,
+    replacement: &ExecutorBinding,
+    frozen: Option<i64>,
+    inherited: Option<i64>,
+) -> Result<Option<i64>> {
+    let owner = match &work.target {
+        Target::Member(n) => ExecutorKey::Member(n.clone()),
+        Target::Judge => ExecutorKey::Case(
+            work.case_id
+                .ok_or_else(|| invalid("Judge requires a case"))?,
+        ),
+    };
+    let grant = |binding: &ExecutorBinding| ExecutionGrant {
+        work: work.clone(),
+        binding: binding.clone(),
+        owner: owner.clone(),
+        fence: 0,
+        epoch: 1,
+        lease_until: chrono::Utc::now(),
+        deadline: None,
+    };
+    let original_unit = frozen
+        .map(Ok)
+        .unwrap_or_else(|| dispatch_unit(db, &grant(original), None))?;
+    let ceiling = inherited
+        .unwrap_or(original_unit.saturating_mul(i64::from(constants::attempt_limit(&work.kind))));
+    let remaining = ceiling
+        .saturating_sub(fallback_spent(db, work.work_id, original_unit)?)
+        .max(0);
+    Ok((dispatch_unit(db, &grant(replacement), None)? <= remaining).then_some(remaining))
+}
+
+fn fallback_spent(db: &Connection, work: WorkId, unknown: i64) -> Result<i64> {
+    Ok(db.query_row("SELECT COALESCE(SUM(COALESCE(reported_cost_micros,CAST(ROUND(estimated_cost_usd*1000000) AS INTEGER),?)),0) FROM attempts WHERE work_id=?", params![unknown,work.to_string()], |r|r.get(0))?)
+}
+
+fn fallback_remaining(db: &Connection, grant: &ExecutionGrant) -> Result<Option<i64>> {
+    let ceiling: Option<i64> = db.query_row(
+        "SELECT json_extract(scheduling_meta,'$.fallbackBudgetMicros') FROM work WHERE work_id=?",
+        [grant.work.work_id.to_string()],
+        |r| r.get(0),
+    )?;
+    ceiling
+        .map(|ceiling| {
+            Ok(ceiling
+                .saturating_sub(fallback_spent(db, grant.work.work_id, ceiling)?)
+                .max(0))
+        })
+        .transpose()
+}
+
+/// A user-selected limit applies only to its local day, including room resumes.
+pub fn effective_daily_max(db: &Connection, day: &str, configured: i64) -> Result<i64> {
+    let prefix = format!("DAILY_LIMIT_OVERRIDE:{day}:");
+    let code: Option<String> = db.query_row("SELECT json_extract(payload,'$.code') FROM events WHERE kind='system.notice' AND json_extract(payload,'$.code') LIKE ? ORDER BY seq DESC LIMIT 1", [format!("{prefix}%")], |r|r.get(0)).optional()?;
+    Ok(code
+        .and_then(|code| code.strip_prefix(&prefix)?.parse::<i64>().ok())
+        .filter(|n| *n >= 0)
+        .unwrap_or(configured))
 }

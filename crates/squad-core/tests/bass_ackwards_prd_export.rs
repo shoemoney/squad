@@ -52,7 +52,7 @@ fn house_style_includes_check_findings_and_positions_not_keys() {
     std::fs::write(path.path().join("result.md"), &text).unwrap();
     let saved = std::fs::read_to_string(path.path().join("result.md")).unwrap();
     let first20 = saved.lines().take(20).collect::<Vec<_>>().join("\n");
-    assert!(saved.starts_with("# Status page\n\nA hosted public page with alerts."));
+    assert!(saved.starts_with("# Status page\n\n## Overview\nA hosted public page with alerts."));
     assert!(
         !first20.contains('{') && !first20.contains("<!--") && !first20.contains("01900000-0000"),
         "{first20}"
@@ -74,7 +74,9 @@ fn house_style_includes_check_findings_and_positions_not_keys() {
             ..Default::default()
         },
     );
-    assert!(shareable.starts_with("# Status page\n\nA hosted public page with alerts."));
+    assert!(
+        shareable.starts_with("# Status page\n\n## Overview\n\nA hosted public page with alerts.")
+    );
     let opening = shareable.lines().take(20).collect::<Vec<_>>().join("\n");
     assert!(
         !opening.contains('{') && !opening.contains("<!--") && !opening.contains("01900000-0000")
@@ -84,6 +86,7 @@ fn house_style_includes_check_findings_and_positions_not_keys() {
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(format!("{dir}/saved-prd.md"), &shareable).unwrap();
     }
+    assert_eq!(text.matches("A hosted public page with alerts.").count(), 1);
     assert!(text.contains("Checks have findings"));
     for section in [
         "## Definition of done",
@@ -97,4 +100,48 @@ fn house_style_includes_check_findings_and_positions_not_keys() {
         assert!(text.contains(section));
     }
     assert!(!text.contains(d.lines()[0].key.as_ref().unwrap()));
+}
+
+#[test]
+fn full_evidence_keeps_the_exact_source_ledger_without_exporting_arbitrary_settings() {
+    let id = ContestId::new();
+    let goal = "Original question:\nQueue\n\nSaved evidence 1:\n{\"id\":\"F1\",\"source\":\"01900000-0000-7000-8000-000000000001\"}\n";
+    let event = squad_core::router::envelope(
+        EventId::new(),
+        Actor::System,
+        vec![Recipient::Me],
+        EnvelopePayload::BassAckwardsPrdSetup(ContestSetup {
+            contest_id: id,
+            kind: ContestKind::BassAckwardsPrd,
+            script_version: "bass-ackwards-prd-v1".parse().unwrap(),
+            participants: vec![],
+            source_event_ids: vec![],
+            settings: serde_json::json!({"endResult":goal,"today":"Prototype", "privateField":"private-setting-sentinel"}),
+        }),
+    );
+    let snapshot = squad_core::export::ExportSnapshot {
+        events: vec![CommittedEnvelope {
+            base: event.base,
+            content: event.content,
+            commit: CommitFields {
+                seq: Cursor::new(1).unwrap(),
+                accepted_at: chrono::Utc::now(),
+                commit_index: 0,
+                commit_size: 1,
+            },
+        }],
+        ..Default::default()
+    };
+    let exported = squad_core::export::bass_ackwards_prd::render(&snapshot, id).unwrap();
+    let raw = exported
+        .split("```json\n")
+        .nth(1)
+        .unwrap()
+        .split("\n```")
+        .next()
+        .unwrap();
+    let source: serde_json::Value = serde_json::from_str(raw).unwrap();
+    assert_eq!(source["endResult"], goal);
+    assert_eq!(source["today"], "Prototype");
+    assert!(!exported.contains("private-setting-sentinel") && !exported.contains("privateField"));
 }

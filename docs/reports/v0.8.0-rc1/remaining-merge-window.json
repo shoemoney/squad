@@ -1,13 +1,6 @@
 {
   "steering_received_utc": "2026-12-02T07:59:00Z",
   "deadline_utc": "2026-12-02T09:29:00Z",
-  "merge_order": [
-    "perf/v0.8.0-event-loop",
-    "fix/v0.8.0-polish-e",
-    "docs/v0.8.0-readme-flare",
-    "fix/v0.8.0-chain-a",
-    "fix/v0.8.0-chain-b"
-  ],
   "exclude": [
     "feat/v0.9.0-help-everywhere"
   ],
@@ -15,7 +8,10 @@
     "perf/v0.8.0-event-loop"
   ],
   "final_gate_requires": [
-    "fix/v0.8.0-chain-a",
-    "fix/v0.8.0-chain-b"
-  ]
+    "Parent confirmation that chain-a, chain-b and polish-f have each pushed their last commit"
+  ],
+  "merge_policy": "Merge as pushed, focused checks, push each passing merge",
+  "event_loop_deadline_met": true,
+  "final_gate_authorized": true,
+  "completion_signal": "Parent confirmed chain-a 13fedbfb, chain-b ea8ac0c0 and polish-f 3feaa55d complete; fetch found no newer required heads"
 }

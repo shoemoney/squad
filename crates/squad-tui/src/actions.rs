@@ -232,7 +232,10 @@ pub async fn export_file(room: &dyn crate::session::RoomPort, job: ExportJob) ->
         Ok(markdown) => tokio::task::spawn_blocking(move || {
             let mut file = crate::save::create_new(&job.path)?;
             save_export(&mut file, &markdown)?;
-            Ok::<_, std::io::Error>(format!("Exported to {}", job.path.display()))
+            Ok::<_, std::io::Error>(format!(
+                "Exported to {}",
+                crate::startup::path_line(&job.path, 60)
+            ))
         })
         .await
         .map_err(|e| e.to_string())

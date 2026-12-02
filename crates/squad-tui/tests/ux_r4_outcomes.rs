@@ -538,7 +538,21 @@ async fn accepted_interim_results_survive_interruptions_without_a_final_report()
                 );
                 let body_evidence = match kind {
                     ContestKind::Debugging => "H1",
-                    ContestKind::BassAckwardsPrd => "/tmp/spec.md",
+                    ContestKind::BassAckwardsPrd => {
+                        let saved = session.contests[&id]
+                            .artifacts
+                            .values()
+                            .find(|a| a.artifact_kind.as_str() == "bass_ackwards_prd.saved")
+                            .unwrap();
+                        let canonical =
+                            squad_tui::widgets::contest_status::terminal_report_details(
+                                &EnvelopePayload::ContestArtifact(saved.clone()),
+                                true,
+                            )
+                            .unwrap();
+                        assert!(canonical.contains("/tmp/spec.md"), "{canonical}");
+                        "spec.md"
+                    }
                     _ => expected,
                 };
                 assert!(

@@ -1,6 +1,6 @@
 # v0.8.0 release candidate
 
-The event-loop integration is `f536350c` on `integration/v0.8.0-rc1`. The final gate and native evidence are pending completion of the remaining chain-A work, final polish-E corrections and their worker corrections. No release tag, Squad main push or force push was performed.
+The final required chain-A head `13fedbfb` is merged at `8e2fe626`. Fetch confirms the final chain-B, polish-F, event-loop, README and attack-engine refs are included. Parent authorized final validation. The corrected focused rendering batch passes 89 tests; final gates and native evidence are now running. No release tag, Squad main push or force push was performed.
 
 ## Integration and conflicts
 
@@ -26,8 +26,12 @@ The event-loop integration is `f536350c` on `integration/v0.8.0-rc1`. The final 
 | polish-D | `56bc8c06` | `2a81bafc` | No conflicts; regenerated affected snapshots with no differences | 265 passed |
 | README flare | `6b8118d1` | `c67b39db` | Keep reviewed layout; reapply all 13 newer semantic edits across the moved-section conflict | Static release-claim checks passed |
 | polish-E, early push | `1f85c55e` | `2573b204` | CHANGELOG retains both polish entries | 118 passed |
+| polish-F current push | `3feaa55d` | `d0b6c021` | Reader/startup use human locator; canonical paths remain intact; plain and styled report display share width-aware locator | 180/0/0 across 11 focused targets |
+| polish-E evidence/locator update | `8a5713a5` | `32456424` | Keep full canonical-path checks and every width/prefix/suffix check at the display helper | 135/0/0 across 9 focused suites |
 | chain-B | `78441820` | `a8928f63` | No Git conflicts; focused testing found a path-presentation collision with polish-E, corrected below | 140 passed after correction |
 | chain-A, early push | `5f285989` | `2b6ab966` | CHANGELOG retains both chain entries | 80 passed |
+| chain-B final update | `ea8ac0c0` | `f81b94ab` | No conflicts; tournament snapshots matched; F6 leaves selection for explicit navigation | 135/0/0 across 8 focused suites |
+| chain-A quote/failover/recovery | `8ce583bc` | `49d6e2a3` | CHANGELOG retains all chain entries; exact fixture inventory includes both additions (41 total) | Core/store/TUI (122, 0, 0); final quote/picker focus (89, 0, 0) |
 | chain-B hint update | `fb0536a3` | `22c485d8` | No conflicts; resume reminder survives menu rebuilds | 118 passed |
 
 Every passing merge was pushed. [Pinned merge parents](merged-refs.json) record what was included; later remote updates do not change those records. The [historical log](integration-history.md) retains intermediate decisions. No golden snapshot was hand-merged.
@@ -72,10 +76,20 @@ All capture apps/providers run inside private loopback-only namespaces, clean en
 
 While waiting for chain workers, binaries were retained outside Cargo output and `cargo clean` removed **19,090 files / 274.7 GiB**, exit 0. [Cleanup receipt](validation/pre-chain-clean.log) and [retained-binary hashes](validation/pre-chain-retained-binaries.json). Subsequent focused checks rebuilt only their required targets. The final source will be built and captured afresh, then cleaned again.
 
-Open: finish chain-A reservation/member-failover/model-recovery work; incorporate worker corrections; complete final gates/captures and cleanup. Live provider tests and broad native terminal/screen-reader certification are outside this offline RC assignment. No release publication was performed.
+Open: incorporate final Chain-A/Chain-B/polish-F commits and parent completion signal;  complete final gates/captures and cleanup. Live provider tests and broad native terminal/screen-reader certification are outside this offline RC assignment. No release publication was performed.
 
 Event-loop integration checks passed: TUI raw summaries (87, 0, 7) (one supervised child pass is included), and CLI library/MCP/PTY (128, 0, 0). Initial PTY failure was a setup assumption: F6 initialized the newest reply, then Up selected the user row. A temporary navigation trace proved both later Down keys were delivered. The test now requires a completed member row, clamps forward from retained search focus, and verifies that exact row before quoting; original two-Down and exact regeneration assertions remain. Diagnostic code was removed from production. Initial logs/trace are retained.
 
 The event-loop branch's last heavy 10,000-card benchmark missed its 33 ms inclusive-resize target. It has not been remeasured on this combined render-path/event-loop tree; no merged-tree resize-budget success is claimed.
 
+The Chain-A picker/PTY focus exposed an asynchronous quote race: Continue was offered while pricing was pending, so an advertised key could require another press. The loading action is now explicitly unavailable and does not say Continue until its quote arrives; the ready row displays the same maximum cost, and failed quotes open repair choices. The existing expert confirmation test retains approval/price assertions, adds premature-key and ready-key checks, and a new rejection test checks cause/model-repair/exit choices. Both previously failing guided PTY chains now pass. The initial two-failure log is retained with exit101.
+
+The polish-E integration also exposed plan-chain tests that predated asynchronous read-only pricing. Their harness now completes pricing without admitting a follow-up, retaining original request assertions. File validation now precedes pricing; modified files queue no request, and even a stale confirmation key cannot start work. The simulated successful save writes a real temporary file before acknowledgement. The initial failing logs are retained; no timeout or failure invariant was removed.
+
+Polish-F focused integration preserves the canonical path contract while the actual reader and both report renderers hide cache roots. Context refusal still asserts context1024, native numeric counts, three choices and no provider calls; a separate new test covers reasoning-output refusal. The theme regression compares identical preview geometry and additionally requires re-wrap plus Escape restoration. Reader checks preserve full fitting filenames and proper ellipsis for truly over-wide ones without cache paths. The HTTP fixture now reads its child-bound ephemeral port, keeping its original combined 10-second startup/initialize deadline and protocol checks. Initial test/compile diagnostics remain archived. [Per-target focused results](validation/polish-f-integrated-focus.json) distinguish the corrected final MCP run from its failed startup attempt.
+
 unverified
+
+Final chain-A merge conflicts preserve the cause/recovery menu, scoped quote replies, separate MCP refusal fixtures, all 42 offline scenarios and schema 26. The late-canceled quote regression passes. Pricing assertions now check the pending quote before resolution and no provider work afterward. A narrow picker preserves Retry; free scan consent states its action explicitly. The inspected one-row footer legitimately exposes one extra model, and its test checks both the exact hidden count and visible boundary. PTY consent checks require the new free/billed/no-paid-without-opt-in wording while retaining no-probe and renewed-consent assertions. Corrected focused results: 44 onramp, 32 PTY, 13 plan-chain, all zero failures. Initial diagnostic logs remain available.
+
+The first final-union Cargo sweep on `3b1ae859` completed 2,895 raw passes, four failures and 16 ignored. One real regression was found: the completed-room footer hid End: back to live after F7 paused scrolling. The single footer now retains that control with save/export/details/dismiss/quit. Exact canonical path checks remain on the report generators while actual cards require the complete fitting filename without temporary roots. The picker test now requires Retry alongside its existing one-row/Help/exit controls at every supported width. Four verdict snapshots were regenerated after inspecting their diff: they remove duplicate completion hints and retain result scores, causes and the expanded End/quit controls. The corrected six-target batch passes 66/0/0; the initial failed sweep and intermediate correction diagnostics are retained.

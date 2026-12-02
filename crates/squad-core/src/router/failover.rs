@@ -1,0 +1,308 @@
+//! Replace an unavailable model while retaining the step's logical role and inputs.
+use super::*;
+use rusqlite::{OptionalExtension, params};
+
+pub(crate) fn try_next(
+    tx: &rusqlite::Transaction<'_>,
+    group: &mut squad_store::commit::CommitGroup,
+    id: EventId,
+    work: &Work,
+    failure: &ErrorPayload,
+) -> Result<bool> {
+    if !(failure.provider_status.is_some()
+        || matches!(
+            failure.code,
+            ErrorCode::PROVIDER_TIMEOUT
+                | ErrorCode::RATE_LIMITED
+                | ErrorCode::PROVIDER_ERROR
+                | ErrorCode::PROVIDER_NETWORK_ERROR
+        ))
+    {
+        return Ok(false);
+    }
+    let patch: bool = tx.query_row("SELECT json_extract(scheduling_meta,'$.patchValidation') IS NOT NULL FROM work WHERE work_id=?", [work.work_id.to_string()], |r| r.get(0))?;
+    let single: bool = if let Some(step) = work.step_id {
+        tx.query_row(
+            "SELECT COUNT(*)=1 FROM contest_assignments WHERE step_id=?",
+            [step.to_string()],
+            |r| r.get(0),
+        )?
+    } else {
+        false
+    };
+    if !patch
+        && !matches!(
+            work.kind,
+            WorkKind::Judge | WorkKind::JudgeRound | WorkKind::JudgeTournament
+        )
+        && !(single
+            && matches!(
+                work.kind.new_mode_kind(),
+                Some(
+                    ContestKind::BlowItUp
+                        | ContestKind::NegativeNancy
+                        | ContestKind::BassAckwardsPrd
+                )
+            ))
+    {
+        return Ok(false);
+    }
+    let raw: String = tx.query_row(
+        "SELECT scheduling_meta FROM work WHERE work_id=?",
+        [work.work_id.to_string()],
+        |r| r.get(0),
+    )?;
+    let meta: serde_json::Value = serde_json::from_str(&raw)?;
+    let binding: ExecutorBinding = serde_json::from_value(meta["binding"].clone())?;
+    let mut tried: Vec<String> = meta
+        .get("failedModels")
+        .cloned()
+        .map(serde_json::from_value)
+        .transpose()?
+        .unwrap_or_default();
+    tried.push(binding.model.to_string());
+    let mut ranks = std::collections::BTreeMap::new();
+    let mut rankings =
+        tx.prepare("SELECT payload FROM events WHERE kind='tournament.ranking' ORDER BY seq")?;
+    let rankings = rankings
+        .query_map([], |r| r.get::<_, String>(0))?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    for raw in rankings {
+        if let Ok(ranking) = serde_json::from_str::<TournamentRanking>(&raw) {
+            for row in ranking.ranking {
+                if !row.forfeited {
+                    ranks.insert(row.nick.to_string(), row.rank);
+                }
+            }
+        }
+    }
+    let mut query = tx.prepare(
+        "SELECT nick,resolved_slug FROM models WHERE role='member' ORDER BY roster_order",
+    )?;
+    let mut members = query
+        .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    members.sort_by_key(|(nick, _)| ranks.get(nick).copied().unwrap_or(u32::MAX));
+    for (nick, model) in members {
+        if tried.contains(&model) {
+            continue;
+        }
+        let recent = recently_failed(tx, &model, group.accepted_at)?;
+        if recent {
+            continue;
+        }
+        // A replacement uses an already previewed attempt slot. Free rooms may
+        // exhaust the roster; paid replacements must fit the original call bound.
+        let pricing: Option<String> = tx
+            .query_row(
+                "SELECT pricing_json FROM catalog WHERE slug=?",
+                [&model],
+                |r| r.get(0),
+            )
+            .optional()?;
+        if pricing.is_none() {
+            continue;
+        }
+        let free = pricing.is_some_and(|raw| {
+            serde_json::from_str(&raw).is_ok_and(|p| squad_protocol::pricing_is_free(&p))
+        });
+        let fallback_budget = if free {
+            Some(0)
+        } else {
+            let candidate = ExecutorBinding {
+                model: Text::new(model.clone()).map_err(|_| StoreError::Unavailable)?,
+                ..binding.clone()
+            };
+            squad_store::accounting::replacement_budget(
+                tx,
+                work,
+                &binding,
+                &candidate,
+                meta.get("attemptReservationMicros")
+                    .and_then(|v| v.as_i64()),
+                meta.get("fallbackBudgetMicros").and_then(|v| v.as_i64()),
+            )?
+        };
+        let Some(fallback_budget) = fallback_budget else {
+            continue;
+        };
+        let replacement_binding = ExecutorBinding {
+            model: Text::new(model.clone()).map_err(|_| StoreError::Unavailable)?,
+            ..binding.clone()
+        };
+        let mut replacement = work.clone();
+        replacement.work_id = WorkId::new();
+        replacement.message_id = MessageId::new();
+        replacement.attempt = 1;
+        if patch {
+            let alternate: MemberNick = nick.parse().map_err(|_| StoreError::Unavailable)?;
+            replacement.target = Target::Member(alternate.clone());
+            replacement.context_id =
+                ContextId(format!("followup:{}:{alternate}", work.trigger_event_id));
+            for entry in squad_store::history::read(tx, &work.context_id, work.history_through)? {
+                let HistoryMetadata::Attributed {
+                    origin_event_id,
+                    ref projection_key,
+                    ..
+                } = entry.meta
+                else {
+                    return Err(StoreError::Unavailable);
+                };
+                if let Some(boundary) = squad_store::history::project(
+                    tx,
+                    &HistoryProjection {
+                        context_id: replacement.context_id.clone(),
+                        origin_event_id,
+                        projection_key: projection_key.clone(),
+                        role: entry.role,
+                        name: entry.name,
+                        content: entry.content,
+                        meta: entry.meta.clone(),
+                    },
+                )? {
+                    replacement.history_through = boundary;
+                }
+            }
+        }
+        let fallback_data = if work.kind == WorkKind::BlowItUpRule {
+            let contest = work.contest_id.ok_or(StoreError::Unavailable)?;
+            tx.execute("INSERT INTO contest_private_maps(contest_id,scope_key,map_json) VALUES (?,'blow_it_up.fallback',?) ON CONFLICT(contest_id,scope_key) DO UPDATE SET map_json=excluded.map_json",params![contest.to_string(),serde_json::json!({"member":nick,"binding":replacement_binding}).to_string()])?;
+            Some(super::blow_it_up::stage_input(
+                tx,
+                &super::blow_it_up::load_state(tx, contest)?,
+                &Target::Judge,
+            )?)
+        } else {
+            None
+        };
+        super::executor::terminal(tx, group, id, work, failure.clone())?;
+        tx.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.replacedBy',?) WHERE work_id=?",params![replacement.work_id.to_string(),work.work_id.to_string()])?;
+        if let Some(step) = work.step_id {
+            tx.execute("UPDATE contest_assignments SET assignment_json=json_set(assignment_json,'$.workId',?) WHERE step_id=? AND target=? AND outcome='pending'", params![replacement.work_id.to_string(),step.to_string(),work.target.to_string()])?;
+        }
+        if let Some(case) = work.case_id {
+            let followup: Option<String> = tx.query_row("SELECT payload FROM events WHERE kind='case.followup' AND json_extract(payload,'$.workId')=?", [work.work_id.to_string()], |r|r.get(0)).optional()?;
+            if let Some(raw) = followup {
+                let mut followup: CaseFollowup = serde_json::from_str(&raw)?;
+                followup.work_id = replacement.work_id;
+                let seq = group.push(
+                    tx,
+                    envelope(
+                        id,
+                        Actor::System,
+                        vec![Recipient::Me],
+                        EnvelopePayload::CaseFollowup(followup),
+                    ),
+                )?;
+                squad_store::cases::associate(tx, case, seq)?;
+            }
+        }
+        squad_store::work::insert(tx, &replacement, &replacement_binding, None)?;
+        if let Some(step) = work.step_id {
+            tx.execute("UPDATE contest_assignments SET work_id=? WHERE step_id=? AND target=? AND outcome='pending'", params![replacement.work_id.to_string(),step.to_string(),work.target.to_string()])?;
+        }
+        if work.kind == WorkKind::JudgeTournament {
+            tx.execute(
+                "UPDATE tournament_rounds SET judge_work_id=? WHERE judge_work_id=?",
+                params![replacement.work_id.to_string(), work.work_id.to_string()],
+            )?;
+        }
+        let replacement_meta: String = tx.query_row(
+            "SELECT scheduling_meta FROM work WHERE work_id=?",
+            [replacement.work_id.to_string()],
+            |r| r.get(0),
+        )?;
+        let mut replacement_meta: serde_json::Value = serde_json::from_str(&replacement_meta)?;
+        replacement_meta["failedModels"] = serde_json::json!(tried);
+        replacement_meta["fallbackBudgetMicros"] = serde_json::json!(fallback_budget);
+        if let Some(data) = fallback_data {
+            replacement_meta["fallbackData"] = data;
+        }
+        if let Some(patch) = meta.get("patchValidation") {
+            replacement_meta["patchValidation"] = patch.clone();
+        }
+        tx.execute(
+            "UPDATE work SET scheduling_meta=? WHERE work_id=?",
+            params![
+                serde_json::to_string(&replacement_meta)?,
+                replacement.work_id.to_string()
+            ],
+        )?;
+        super::contests::queued(tx, group, &replacement)?;
+        let failed_nick: Option<String> = tx
+            .query_row(
+                "SELECT nick FROM models WHERE resolved_slug=? LIMIT 1",
+                [binding.model.as_str()],
+                |r| r.get(0),
+            )
+            .optional()?;
+        group.push(
+            tx,
+            envelope(
+                id,
+                Actor::System,
+                vec![Recipient::Me],
+                EnvelopePayload::SystemNotice(SystemNotice {
+                    code: Text::new("MODEL_FAILOVER").expect("code"),
+                    text: Text::new(format!(
+                        "{} {}. {} is {} instead.",
+                        failed_nick.as_deref().unwrap_or(binding.model.as_str()),
+                        if failure.provider_status == Some(429)
+                            || failure.code == ErrorCode::RATE_LIMITED
+                        {
+                            "is rate-limited"
+                        } else {
+                            "could not answer"
+                        },
+                        nick,
+                        if patch { "patching" } else { "answering" }
+                    ))
+                    .map_err(|_| StoreError::Unavailable)?,
+                    work_id: Some(work.work_id),
+                    debate_id: work.debate_id,
+                    case_id: work.case_id,
+                    contest_id: work.contest_id,
+                }),
+            ),
+        )?;
+        return Ok(true);
+    }
+    Ok(false)
+}
+
+fn recently_failed(db: &rusqlite::Connection, model: &str, now: DateTime) -> Result<bool> {
+    Ok(db.query_row("SELECT EXISTS(SELECT 1 FROM attempts WHERE model=? AND outcome='failed' AND COALESCE(ended_at,started_at)>?)",params![model,(now-chrono::Duration::minutes(5)).to_rfc3339()],|r|r.get(0))?)
+}
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn recent_failure_is_timed_from_the_end_of_a_long_call() {
+        let db = rusqlite::Connection::open_in_memory().unwrap();
+        db.execute_batch(
+            "CREATE TABLE attempts(model TEXT,outcome TEXT,started_at TEXT,ended_at TEXT)",
+        )
+        .unwrap();
+        let now = chrono::Utc::now();
+        db.execute(
+            "INSERT INTO attempts VALUES ('fixture/model','failed',?,?)",
+            rusqlite::params![
+                (now - chrono::Duration::minutes(10)).to_rfc3339(),
+                (now - chrono::Duration::seconds(5)).to_rfc3339()
+            ],
+        )
+        .unwrap();
+        assert!(super::recently_failed(&db, "fixture/model", now).unwrap());
+        db.execute(
+            "UPDATE attempts SET ended_at=?",
+            [(now - chrono::Duration::minutes(6)).to_rfc3339()],
+        )
+        .unwrap();
+        assert!(!super::recently_failed(&db, "fixture/model", now).unwrap());
+        db.execute(
+            "UPDATE attempts SET ended_at=NULL,started_at=?",
+            [(now - chrono::Duration::seconds(5)).to_rfc3339()],
+        )
+        .unwrap();
+        assert!(super::recently_failed(&db, "fixture/model", now).unwrap());
+    }
+}

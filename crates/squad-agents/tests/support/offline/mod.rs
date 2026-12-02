@@ -33,6 +33,9 @@ mod tune;
 
 pub const SCENARIOS: &[&str] = &[
     "happy",
+    "patch-champion-429",
+    "judge-429",
+    "patch-all-429",
     "attack-degraded",
     "attack-unusable",
     "attack-single",
@@ -145,6 +148,7 @@ struct Contracts {
     negotiate: negotiate::Answers,
     blow_it_up: blow_it_up::Answers,
     patch_calls: std::sync::atomic::AtomicUsize,
+    patch_failed_model: std::sync::Mutex<Option<String>>,
     barrier_reached: std::sync::atomic::AtomicUsize,
     barrier_released: std::sync::atomic::AtomicBool,
 }
@@ -321,6 +325,13 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
         .and_then(|message| message["content"].as_str())
         .unwrap_or("");
 
+    if scenario == "judge-429"
+        && v["model"] == "fixture/judge"
+        && prompt.contains("Tournament prompt and anonymized answers")
+    {
+        return provider_error(429);
+    }
+
     if v["messages"].as_array().is_some_and(|messages| {
         messages.iter().any(|m| {
             m["content"].as_str().is_some_and(|s| {
@@ -328,6 +339,16 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
             })
         })
     }) {
+        if matches!(scenario, "patch-champion-429" | "patch-all-429") {
+            let mut failed = contracts.patch_failed_model.lock().unwrap();
+            let model = v["model"].as_str().unwrap().to_owned();
+            if failed.is_none() {
+                *failed = Some(model.clone());
+            }
+            if scenario == "patch-all-429" || failed.as_ref() == Some(&model) {
+                return provider_error(429);
+            }
+        }
         let attempt = contracts
             .patch_calls
             .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
@@ -570,10 +591,24 @@ async fn serve(
             } else {
                 catalog_for(members)
             };
-            if matches!(scenario, "ping-free" | "ping-mixed" | "mcp-free") {
+            if matches!(
+                scenario,
+                "ping-free"
+                    | "ping-mixed"
+                    | "mcp-free"
+                    | "patch-champion-429"
+                    | "patch-all-429"
+                    | "judge-429"
+            ) {
                 for model in catalog["data"].as_array_mut().unwrap() {
-                    if matches!(scenario, "ping-free" | "mcp-free")
-                        || model["id"] == "fixture/member0"
+                    if matches!(
+                        scenario,
+                        "ping-free"
+                            | "mcp-free"
+                            | "patch-champion-429"
+                            | "patch-all-429"
+                            | "judge-429"
+                    ) || model["id"] == "fixture/member0"
                     {
                         model["pricing"] =
                             json!({"prompt":"0","completion":"0","request":"0","web_search":"0"});
@@ -720,8 +755,10 @@ async fn serve(
             .ok()
             .and_then(|v| v["model"].as_str().map(str::to_owned))
             .is_some_and(|m| {
-                matches!(scenario, "ping-free" | "mcp-free")
-                    || (scenario == "ping-mixed" && m == "fixture/member0")
+                matches!(
+                    scenario,
+                    "ping-free" | "mcp-free" | "patch-champion-429" | "patch-all-429" | "judge-429"
+                ) || (scenario == "ping-mixed" && m == "fixture/member0")
                     || m.ends_with(":free")
                     || m == "openrouter/free"
             })

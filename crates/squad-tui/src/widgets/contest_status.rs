@@ -582,6 +582,7 @@ pub fn latest_contest(session: &crate::session::Session) -> Option<ContestId> {
 pub fn compact_report(text: &str) -> String {
     compact_rows(text)
         .into_iter()
+        .filter(|row| row.text.trim() != ".")
         .map(|row| row.text)
         .collect::<Vec<_>>()
         .join("\n")
@@ -593,13 +594,11 @@ pub fn compact_report_for_width(text: &str, width: usize) -> String {
         .map(|line| {
             for prefix in ["PRD saved to ", "Saved report: "] {
                 if let Some(path) = line.strip_prefix(prefix) {
-                    return format!(
-                        "{prefix}{}",
-                        crate::startup::path_line(
-                            std::path::Path::new(path),
-                            width.saturating_sub(prefix.len()),
-                        )
+                    let shown = crate::startup::path_line(
+                        std::path::Path::new(path),
+                        width.saturating_sub(prefix.len()),
                     );
+                    return format!("{prefix}{shown}");
                 }
             }
             line.to_owned()
@@ -698,6 +697,13 @@ fn compact_rows(text: &str) -> Vec<CompactRow> {
 pub fn compact_styled_report(
     lines: &[ratatui::text::Line<'static>],
 ) -> Vec<ratatui::text::Line<'static>> {
+    compact_styled_report_for_width(lines, 52)
+}
+
+pub fn compact_styled_report_for_width(
+    lines: &[ratatui::text::Line<'static>],
+    width: usize,
+) -> Vec<ratatui::text::Line<'static>> {
     use ratatui::text::Span;
     let mut source = Vec::new();
     for line in lines {
@@ -726,9 +732,13 @@ pub fn compact_styled_report(
         .join("\n");
     compact_rows(&text)
         .into_iter()
-        .map(|row| {
+        .map(|mut row| {
+            row.text = compact_report_for_width(&row.text, width);
             let mut line = source[row.source].clone();
             if line.to_string() != row.text {
+                if row.redactions.is_empty() {
+                    return ratatui::text::Line::styled(row.text, line.style);
+                }
                 let mut spans = Vec::new();
                 let mut offset = 0;
                 for span in &line.spans {
@@ -821,6 +831,10 @@ pub fn owned_summary(kind: ContestKind, text: &str) -> String {
 
 /// Clip by terminal cells, retaining whole words where possible and marking omission.
 pub fn fit_summary(text: &str, width: usize) -> String {
+    let plain = crate::markdown::plain_summary(text)
+        .replace(" · ## ", " · ")
+        .replace(" · # ", " · ");
+    let text = plain.as_str();
     use unicode_segmentation::UnicodeSegmentation;
     use unicode_width::UnicodeWidthStr;
     if text.width() <= width {
@@ -917,7 +931,9 @@ pub fn result_summary(session: &crate::session::Session, state: &ContestState) -
                                 format!(" · {missing}")
                             }
                         },
-                        v.champion_answer().unwrap_or("Did not answer")
+                        crate::markdown::plain_summary(
+                            v.champion_answer().unwrap_or("Did not answer")
+                        )
                     )
             })
         });

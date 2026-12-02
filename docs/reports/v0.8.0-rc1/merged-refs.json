@@ -126,5 +126,72 @@
     "conflicts": [
       "event-loop.md: retain integration artifact names and final gate/cleanup sections"
     ]
+  },
+  {
+    "branch": "fix/v0.8.0-chain-a",
+    "fetched_head": "8ce583bc5e8f74bfbad4736b22daa19245e48bb1",
+    "merge_commit": "49d6e2a3101286c22a3360c7c1b63cf7cb4bc3bb",
+    "included": true,
+    "phase": "Matching admission quotes, bounded member failover, model-recovery picker",
+    "conflicts": [
+      "CHANGELOG.md: retain all chain entries"
+    ],
+    "integration_corrections": [
+      "Exact fixture inventory now41 with both added names",
+      "Continue remains unavailable until its asynchronous quote is ready; rejected quotes expose repair choices"
+    ]
+  },
+  {
+    "branch": "fix/v0.8.0-polish-e",
+    "fetched_head": "8a5713a55b1df471d0b5a55b1ac1ce7698afaf79",
+    "merge_commit": "32456424120c1a2bd079a677a6863595f8373b3f",
+    "included": true,
+    "phase": "Full evidence preservation and long-file locator update",
+    "conflicts": [
+      "terminal_states.rs: retain exact canonical-path assertions and all display width/prefix/suffix checks through the width-aware presentation helper"
+    ],
+    "integration_corrections": [
+      "Verify chain files before read-only pricing as well as admission",
+      "Unit harness completes read-only quotes without admitting work; successful-save fixture writes a real temporary file; stale confirmation key still cannot queue work"
+    ]
+  },
+  {
+    "branch": "fix/v0.8.0-chain-b",
+    "fetched_head": "ea8ac0c0fc1a541e5eb1cc9ba599ae677fc40b14",
+    "merge_commit": "f81b94abc7babb422787d5cf44c38750efd76ed9",
+    "included": true,
+    "phase": "Final captures, gate report and F6 navigation behavior",
+    "conflicts": []
+  },
+  {
+    "branch": "fix/v0.8.0-polish-f",
+    "fetched_head": "3feaa55dbaa5a57a7d63033f36dfb2b093ff6bd6",
+    "merge_commit": "d0b6c021d296995d635ffa41dc5087bb7e005bdd",
+    "included": true,
+    "phase": "Human reader locators, overview/consent/hint/stage wording, live preview reflow",
+    "conflicts": [
+      "startup.rs: use human locator without cache paths, retain full stored locators",
+      "ui.rs: reader header uses human locator; plain and styled report presentation use actual width"
+    ],
+    "test_corrections": [
+      "Separate context-only and reasoning-output refusal fixtures; retain all exact context assertions and no-call checks",
+      "Compare theme recolouring at equal preview width; add reflow and Escape restoration checks",
+      "Require full fitting filename and proper truncation for truly over-wide filename, with no cache roots",
+      "HTTP fixture uses child-bound ephemeral port within original combined startup/initialize deadline"
+    ]
+  },
+  {
+    "branch": "fix/v0.8.0-chain-a",
+    "fetched_head": "13fedbfbdf9fb389426b85eb660ff912bb29c7cf",
+    "merge_commit": "8e2fe62617f288b426a57c39c77185c8dddd72b8",
+    "included": true,
+    "conflicts": [
+      "CHANGELOG: preserve all bullets below lead",
+      "MCP context fixture: keep separate context/reasoning cases and child-bound ephemeral HTTP port",
+      "Offline inventory: retain all 42 scenarios including judge-429",
+      "Quote reply: retain scoped loading-menu updates; ignore late canceled replies",
+      "Plan-chain harness: explicitly resolve read-only quote; verify request before resolution and no provider work after it"
+    ],
+    "schema": 26
   }
 ]

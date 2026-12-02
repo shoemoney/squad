@@ -198,3 +198,53 @@ fn nancy_saves_the_revision_then_deduplicated_risks_without_internal_locators() 
         "{main}"
     );
 }
+
+#[test]
+fn resaving_a_legacy_prd_moves_its_serialized_input_out_of_the_deliverable() {
+    let record = serde_json::json!({"id":"F1","source":"01900000-0000-7000-8000-000000000001","detail":{"title":"Stale writes","exploit":"Expired workers can commit.","occurrences":[{"member":"alpha"}]},"status":"fixed","handling":"Fence result writes."});
+    let full = format!(
+        "# Queue PRD\n\nChecks passed: 4/4.\n\n**End result:** Original question:\nQueue\n\nCurrent best version:\n## Original plan\n\nFinding ledger (fixed, surviving and deliberately accepted):\n\nSaved evidence 1:\n{record}\n**Starting point:** Not stated.\n\n## Overview\nA durable queue with fenced workers.\n\n## Definition of done\n- Stale workers cannot commit.\n\n## Milestones\nBuild the queue.\n\n## Appendix\n\n### Checks\nChecks passed.\n\n## Full contest record\n"
+    );
+    let saved = result::render(
+        &full,
+        ContestKind::BassAckwardsPrd,
+        &ResultMeta {
+            label: "PRD".into(),
+            scope: "bass_ackwards_prd".into(),
+            topic: "Queue".into(),
+            ..Default::default()
+        },
+    );
+    assert!(saved.starts_with("# Queue PRD\n\nA durable queue with fenced workers."));
+    let opening = saved.lines().take(20).collect::<Vec<_>>().join("\n");
+    assert!(
+        !opening.contains('{') && !opening.contains("01900000") && !opening.contains("<!--"),
+        "{opening}"
+    );
+    assert!(saved.contains("## Requirements") && saved.contains("## Risks addressed"));
+    assert!(
+        saved.contains("**Stale writes:**")
+            && saved.contains("Raised by alpha. Fence result writes.")
+    );
+    assert!(!saved.contains("Original plan") && !saved.contains("Saved evidence 1"));
+}
+
+#[test]
+fn partial_prd_keeps_its_machine_source_record_in_the_collapsed_appendix() {
+    let source = serde_json::json!({"endResult":"Saved evidence 1:\n{\"source\":\"01900000-0000-7000-8000-000000000001\"}"});
+    let full = format!(
+        "# Bass ackwards PRD\n\nNo PRD saved. State: stopped.\n\n## Full contest record\n\n### bass_ackwards_prd.setup\n\n```json\n{source}\n```\n"
+    );
+    let saved = result::render(&full, ContestKind::BassAckwardsPrd, &meta(true));
+    let (main, appendix) = saved.split_once(result::APPENDIX_HEADING).unwrap();
+    assert!(main.starts_with("# ") && main.contains("PARTIAL"));
+    assert!(
+        !main.contains('{') && !main.contains("Saved evidence") && !main.contains("01900000"),
+        "{main}"
+    );
+    assert!(
+        appendix.contains("<details>")
+            && appendix.contains("```json")
+            && appendix.contains("01900000-0000-7000-8000-000000000001")
+    );
+}

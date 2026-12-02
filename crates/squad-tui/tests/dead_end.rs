@@ -646,7 +646,7 @@ fn first_run_screens_stay_readable_and_honest_in_mono_and_at_both_sizes() {
 #[test]
 fn saved_line_says_where_and_who_can_read_it() {
     let line = squad_tui::startup::saved_line(std::path::Path::new("/srv/squad/settings.env"));
-    assert!(line.contains("/srv/squad/settings.env"));
+    assert!(line.contains("settings.env") && !line.contains("/srv/squad"));
     if cfg!(unix) {
         assert!(line.contains("Only you can read it"));
     }

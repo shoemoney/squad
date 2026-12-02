@@ -218,7 +218,9 @@ fn check_result(d: &Driven, ack: &str, saved: &str, topic: &str) {
                 && main.contains("## Requirements")
                 && main.contains("## Definition of done")
         );
-        main.split("\n\n").nth(1).unwrap()
+        main.split("\n\n")
+            .find(|p| !p.starts_with('#') && !p.is_empty())
+            .unwrap()
     } else {
         let result_at = main
             .find("\n## Result\n\n")

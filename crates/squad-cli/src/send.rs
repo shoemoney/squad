@@ -547,6 +547,6 @@ mod diagnostic_tests {
             Some(3.0),
             "DAILY_MAX_REACHED",
         );
-        insta::assert_snapshot!(text, @"Daily max of $2.50 reached. Raise SQUAD_DAILY_MAX_USD or wait until tomorrow. (Spent $0.180000 today; this request needs up to $3.000000 reserved.)");
+        insta::assert_snapshot!(text, @"This step may cost up to $3.00; $2.32 is left of today's $2.50 limit. Raise SQUAD_DAILY_MAX_USD, choose cheaper models, or go back.");
     }
 }

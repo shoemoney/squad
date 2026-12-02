@@ -785,6 +785,13 @@ async fn run_inner(
                 readiness: None,
             });
         }
+        let stale = report
+            .models
+            .iter()
+            .filter(|m| !m.ok && m.detail.contains("not found"))
+            .map(|m| m.nick.as_str())
+            .collect::<Vec<_>>();
+        let stale_notice = (!stale.is_empty()).then(||format!("Dropped unavailable bindings: {}. Choose the working models below, retry the scan, or go back.", stale.join(", ")));
         let mut picker = Picker::new(candidates, report, free_only);
         picker.apply_proven(catalog.proven.clone());
         let prices = catalog_with_help(
@@ -830,7 +837,14 @@ async fn run_inner(
         let mut picker_help: Option<squad_tui::widgets::help::HelpState> = None;
         loop {
             let theme = setup_theme(guard.capabilities().background);
-            let judge_notice = debate_judge(&picker).and_then(|(_, notice)| notice);
+            let judge_notice = match (
+                stale_notice.as_deref(),
+                debate_judge(&picker).and_then(|(_, notice)| notice),
+            ) {
+                (Some(stale), Some(judge)) => Some(format!("{stale} {judge}")),
+                (Some(stale), None) => Some(stale.to_owned()),
+                (None, judge) => judge,
+            };
             terminal
                 .draw(|f| {
                     picker.render_themed_with_judge(
@@ -966,13 +980,16 @@ fn accepted_scan_config(
     existing: Option<&SquadConfig>,
 ) -> Result<SquadConfig, String> {
     let accepted = load_scan_config(options, env)?;
-    Ok(if let Some(config) = existing {
+    let mut scan = if let Some(config) = existing {
         let mut config = config.clone();
         config.openrouter_api_key = accepted.openrouter_api_key;
         config
     } else {
         accepted
-    })
+    };
+    // Setup is a recovery scan, even when the room inherited --no-ping.
+    scan.ping.enabled = true;
+    Ok(scan)
 }
 
 /// Price only paid picker candidates, retaining useful estimates when another
@@ -1033,7 +1050,7 @@ async fn paid_scan_estimate(base: &str, key: &str, budget: f64) -> String {
                 String::new()
             };
             format!(
-                "Scan: about ${:.2} at most for {priced} models{missing}. Daily budget: ${budget:.2}.",
+                "Paid option only: about ${:.2} at most for {priced} models{missing}. Daily budget: ${budget:.2}.",
                 (estimate * 100.0).ceil() / 100.0
             )
         }
@@ -1511,5 +1528,54 @@ mod scan_price_tests {
         assert!((scan_estimate(&catalog, 150.0).unwrap().0 - expected).abs() < 1e-9);
         assert_eq!(scan_estimate(&catalog, 0.01), Some((0.01, 1, 6)));
         assert_eq!(scan_estimate(&BTreeMap::new(), 150.0), None);
+    }
+}
+
+#[cfg(test)]
+mod stale_scan_tests {
+    use super::*;
+    use wiremock::{
+        Mock, MockServer, ResponseTemplate,
+        matchers::{method, path},
+    };
+    #[tokio::test]
+    async fn room_recovery_scan_drops_unknown_seat_and_keeps_healthy_seat_with_catalog_on_or_off() {
+        for catalog_enabled in ["on", "off"] {
+            let root = tempfile::tempdir().unwrap();
+            let server = MockServer::start().await;
+            Mock::given(method("GET")).and(path("/api/v1/models")).respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({"data":[{"id":"fixture/healthy","context_length":100000,"top_provider":{"max_completion_tokens":8192},"supported_parameters":[],"pricing":{"prompt":"0","completion":"0"}}]}))).mount(&server).await;
+            Mock::given(method("POST")).and(path("/api/v1/chat/completions")).respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({"id":"fixture","choices":[{"message":{"content":"Ping!"}}],"usage":{"prompt_tokens":1,"completion_tokens":1,"cost":0}}))).mount(&server).await;
+            let options = LoadOptions {
+                env_file: Some("/dev/null".into()),
+                data_dir: Some(root.path().into()),
+                working_dir: root.path().into(),
+                config_dir: None,
+                default_data_dir: root.path().into(),
+            };
+            let env = BTreeMap::from([
+                ("OPENROUTER_API_KEY".into(), "fixture-key".into()),
+                (
+                    "OPENROUTER_BASE_URL".into(),
+                    format!("{}/api/v1/", server.uri()),
+                ),
+                ("SQUAD_PING".into(), "off".into()),
+                ("SQUAD_CATALOG".into(), catalog_enabled.into()),
+                (
+                    "SQUAD_MODEL_STALE".into(),
+                    "particle-ai/particle-1:free".into(),
+                ),
+                ("SQUAD_MODEL_HEALTHY".into(), "fixture/healthy".into()),
+                ("SQUAD_JUDGE_MODEL".into(), "fixture/healthy".into()),
+            ]);
+            let existing = load_scan_config(&options, &env).unwrap();
+            assert!(!existing.ping.enabled);
+            let scan = accepted_scan_config(&options, &env, Some(&existing)).unwrap();
+            assert!(scan.ping.enabled);
+            let report = squad_core::ping::diagnose(&scan)
+                .await
+                .expect("recovery returns a picker report instead of a fatal unknown-model error");
+            assert!(report.models.iter().any(|m| m.nick == "stale" && !m.ok));
+            assert!(report.models.iter().any(|m| m.nick == "healthy" && m.ok));
+        }
     }
 }
