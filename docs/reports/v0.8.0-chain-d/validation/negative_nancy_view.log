@@ -1,0 +1,9 @@
+     Running tests/negative_nancy_view.rs (/data/cache/targets/chain-d/debug/deps/negative_nancy_view-dcb79745f2c5b441)
+
+running 3 tests
+test saved_report_locator_hides_internal_uuid_directories_in_compact_view ... ok
+test registered_result_wraps_every_row_at_80_columns ... ok
+test result_screen_80x24_and_140x42 ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+

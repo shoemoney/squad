@@ -212,6 +212,11 @@ fn cost_is_visible_before_a_paid_followup_and_confirmation_can_back_out() {
             .unwrap()
             .starts_with("quote at start")
     );
+    for option in &app.now_what.menu.as_ref().unwrap().options {
+        if let Some(price) = &option.price {
+            assert!(!price.contains('$'), "{} shows a numeric price before its material quote: {price}", option.label);
+        }
+    }
     app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
     complete_cost_quote(&mut app);
     assert!(
@@ -720,14 +725,7 @@ fn nancy_patch_targets_revised_plan_and_remains_listed_without_findings() {
         } else {
             "0 failure reasons remain. The revision addressed"
         })));
-        assert_eq!(
-            menu.options[menu.selected].action,
-            if survivors {
-                Action::Patch
-            } else {
-                Action::Prd
-            }
-        );
+        assert_eq!(menu.options[menu.selected].action, Action::Prd);
         assert!(
             app.now_what
                 .menu
@@ -1310,7 +1308,7 @@ fn suggested_path_follows_findings_then_patch_nancy_and_build_spec() {
     for (kind, action, remaining, suggested) in [
         (ContestKind::Tournament, None, false, Action::BlowUp),
         (ContestKind::BlowItUp, None, true, Action::Patch),
-        (ContestKind::NegativeNancy, None, true, Action::Patch),
+        (ContestKind::NegativeNancy, None, true, Action::Prd),
         (
             ContestKind::Tournament,
             Some(Action::Patch),

@@ -383,7 +383,17 @@ impl Composed {
                 Actor::Judge => "judge".into(),
                 Actor::System => "system".into(),
             };
-            let mut model = TranscriptMessage::new(card.id, author, &card.text);
+            let structured = crate::transcript::structured_body(&card.text);
+            let body = if !self.verdict_expanded && card.author != Actor::Me && structured {
+                if card.complete {
+                    "Structured reply received · F7 shows the full reply."
+                } else {
+                    "Preparing a structured reply · F7 details."
+                }
+            } else {
+                &card.text
+            };
+            let mut model = TranscriptMessage::new(card.id, author, body);
             if let Some(display) = session.followup_cards.get(&card.id) {
                 model.after_body.push(Line::raw(display.attachment.clone()));
             }
@@ -1257,7 +1267,12 @@ impl Composed {
                         })
                         .collect();
                 }
-                let action = widgets::contest_status::action_row(session, state);
+                let action =
+                    if !expanded && widgets::contest_status::export_needs_id(session, state) {
+                        "F7 details: export this earlier result".into()
+                    } else {
+                        widgets::contest_status::action_row(session, state)
+                    };
                 let show_action = !self.completion_footer
                     || widgets::contest_status::outcome(state)
                         != widgets::contest_status::RunOutcome::Complete;
@@ -1378,6 +1393,23 @@ impl Composed {
                 );
                 // Append below the report so effect geometry remains relative to its static rows.
                 model.widget_rows.extend(progress);
+            }
+        }
+        if !self.verdict_expanded {
+            for model in &mut models {
+                model.widget_rows = widgets::contest_status::human_styled_rows(&model.widget_rows);
+                if model.author == "CONTEST" {
+                    let lines = model
+                        .source
+                        .lines()
+                        .map(|line| Line::raw(line.to_owned()))
+                        .collect::<Vec<_>>();
+                    model.source = widgets::contest_status::human_styled_rows(&lines)
+                        .iter()
+                        .map(ToString::to_string)
+                        .collect::<Vec<_>>()
+                        .join("\n");
+                }
             }
         }
         if self.verdict_expanded {

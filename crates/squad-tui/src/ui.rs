@@ -71,6 +71,12 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         .session
         .last_error
         .clone()
+        .or_else(|| {
+            app.session
+                .phase_notice
+                .as_ref()
+                .map(|(_, text)| text.clone())
+        })
         .or_else(|| app.notice.clone());
     if app.guided.screen.is_none()
         && let Some(state) = crate::help::dead_end(app)
@@ -167,13 +173,32 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         } else {
             text.clone()
         };
-        compact_notice(
-            &summary,
-            area.width,
-            if complete_room { "" } else { &suffix },
-        )
+        if app.session.phase_notice.is_some()
+            || app
+                .session
+                .error_payload
+                .as_ref()
+                .is_some_and(|e| e.contest_id.is_some())
+        {
+            crate::markdown::wrap_lines(
+                &[Line::raw(format!("{summary}{suffix}"))],
+                usize::from(area.width),
+            )
+            .into_iter()
+            .map(|line| line.to_string())
+            .collect::<Vec<_>>()
+        } else {
+            vec![compact_notice(
+                &summary,
+                area.width,
+                if complete_room { "" } else { &suffix },
+            )]
+        }
     });
-    let notice = primary.into_iter().chain(exceptional).collect::<Vec<_>>();
+    let notice = primary
+        .into_iter()
+        .chain(exceptional.into_iter().flatten())
+        .collect::<Vec<_>>();
     let rows = notice.len() as u16;
     geometry.transcript.height = geometry.transcript.height.saturating_sub(rows);
     geometry.participants.height = geometry.participants.height.saturating_sub(rows);
@@ -1007,7 +1032,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
                     frame.buffer_mut(),
                 );
                 Paragraph::new(
-                    "↑/↓ PgUp/PgDn scroll · v/Esc: result menu · q: room · Ctrl+C: exit Squad",
+                    "Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit",
                 )
                 .style(theme.body())
                 .render(

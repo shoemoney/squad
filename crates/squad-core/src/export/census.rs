@@ -76,7 +76,7 @@ pub fn report_text_with_details(report: &CensusReport, details: bool) -> String 
     }
     let _ = writeln!(
         out,
-        "\nChao1 provenance: f1={}, f2={}, branch={}, unrounded U={}; found={}, estimateLow={}, estimateHigh={}; input gaps: {}",
+        "\nChao1 provenance: f1={}, f2={}, branch={}, unrounded U={}; found={}, estimate lower bound={}, estimate upper bound={}; input gaps: {}",
         report.f1,
         report.f2,
         report.formula_branch,

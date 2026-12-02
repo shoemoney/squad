@@ -696,8 +696,8 @@ async fn full_and_short_plan_chains_write_prd_from_saved_context_after_resume() 
                 app.now_what.menu.as_ref().unwrap().options
                     [app.now_what.menu.as_ref().unwrap().selected]
                     .action,
-                Action::Patch,
-                "accepted findings remain open after this fixture revision"
+                Action::Prd,
+                "Nancy already ran; retain open findings and advance to the PRD"
             );
         }
         if full {

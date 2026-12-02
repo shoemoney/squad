@@ -434,12 +434,23 @@ async fn cached_older_card_refreshes_export_target_without_resize_or_details_tog
     );
     composed.prepare(&session, 80, &palette);
     let text = &composed.transcript.message(card_id).unwrap().source;
-    assert!(text.contains(&format!("/export rank {older}")), "{text}");
+    assert!(
+        text.contains("F7 details: export this earlier result"),
+        "{text}"
+    );
+    assert!(!text.contains(&older.to_string()), "{text}");
     let exports = composed.terminal_exports;
     composed.prepare(&session, 80, &palette);
     assert_eq!(
         composed.terminal_exports, exports,
         "unchanged cards remain cached"
+    );
+    composed.toggle_verdict();
+    composed.prepare(&session, 80, &palette);
+    let details = &composed.transcript.message(card_id).unwrap().source;
+    assert!(
+        details.contains(&format!("/export rank {older}")),
+        "{details}"
     );
 }
 
@@ -687,10 +698,7 @@ async fn leftover_f7_admission_and_hints_match_capabilities_for_all_nineteen_mod
             Event::Key(KeyEvent::new(KeyCode::F(7), KeyModifiers::NONE)),
             std::time::Duration::ZERO,
         );
-        let expected = !matches!(
-            mode,
-            "forecast" | "crosscheck" | "tune" | "bass_ackwards_prd" | "negotiate"
-        );
+        let expected = !matches!(mode, "forecast" | "crosscheck" | "tune" | "negotiate");
         assert_eq!(
             app.composed.verdict_expanded, expected,
             "{mode}: {:?}",

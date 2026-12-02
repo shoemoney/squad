@@ -50,7 +50,7 @@ pub fn render_document(
             item.verified_by,
             item.support,
             if item.support < 2 {
-                " — not agreed by the squad"
+                "; not agreed by the squad"
             } else {
                 ""
             }

@@ -306,6 +306,7 @@ pub struct Session {
     pub seen: BTreeSet<EventId>,
     pub recovery_dismissed: bool,
     pub last_error: Option<String>,
+    pub phase_notice: Option<(ContestId, String)>,
     pub error_payload: Option<ErrorPayload>,
     error_request: Option<EventId>,
     error_kind: Option<std::mem::Discriminant<Request>>,
@@ -374,6 +375,7 @@ impl Session {
         let unread = self.transcript.unread_ids();
         let events = std::mem::take(&mut snapshot.events);
         self.snapshot = snapshot;
+        self.phase_notice = None;
         self.seen.clear();
         self.contests.clear();
         self.debates.clear();
@@ -642,6 +644,14 @@ impl Session {
                 .or_insert_with(|| s.into());
         }
         view.state = Some(state.clone());
+        if !contest_active(&state)
+            && self
+                .phase_notice
+                .as_ref()
+                .is_some_and(|(owner, _)| *owner == id)
+        {
+            self.phase_notice = None;
+        }
         if crate::widgets::contest_status::outcome(&state)
             == crate::widgets::contest_status::RunOutcome::Complete
             && self
@@ -674,16 +684,51 @@ impl Session {
         self.error_request = None;
         self.error_kind = None;
     }
+    fn failure_phase(&self, error: &ErrorPayload) -> String {
+        let work = error
+            .work_id
+            .and_then(|id| self.work_states.get(&id))
+            .map(|(_, w)| w);
+        let who = work
+            .map(|w| w.target.to_string())
+            .unwrap_or_else(|| "Model".into());
+        let step = error
+            .contest_id
+            .and_then(|id| self.contests.get(&id))
+            .and_then(|view| {
+                view.steps
+                    .values()
+                    .find(|s| s.assignments.iter().any(|a| a.work_id == error.work_id))
+                    .map(|step| (view.state.as_ref(), step))
+            });
+        let phase = step
+            .map(|(state, step)| {
+                if matches!(state, Some(ContestState::BassAckwardsPrd(_))) {
+                    match step.ordinal {
+                        1 => "PRD completion criteria".into(),
+                        2 => "PRD shared criteria".into(),
+                        3 => "PRD tree".into(),
+                        4 => "PRD merge".into(),
+                        5 => "PRD review".into(),
+                        6 => "PRD revision".into(),
+                        7 => "PRD must-haves".into(),
+                        8 => "PRD finalization".into(),
+                        _ => format!("PRD step {}", step.ordinal),
+                    }
+                } else {
+                    crate::widgets::contest_status::step_label(step)
+                }
+            })
+            .unwrap_or_else(|| "contest call".into());
+        format!("{who} · {phase}")
+    }
     fn set_error(&mut self, error: &ErrorPayload) {
         self.recovery_dismissed = false;
         self.last_error = Some(if error.contest_id.is_some() {
             format!(
-                "One call could not finish: {}. {}. F7 details.",
-                squad_core::contest_failure::reason(error),
-                error
-                    .work_id
-                    .map(|work| self.retry_next_action(work))
-                    .unwrap_or("the contest keeps its recorded results")
+                "{} failed: {}. F7 details.",
+                self.failure_phase(error),
+                squad_core::contest_failure::reason(error)
             )
         } else {
             crate::actions::notice_message(error.text.as_str())
@@ -1046,6 +1091,23 @@ impl Session {
             );
         }
         if let EnvelopePayload::SystemNotice(notice) = content
+            && notice.code.as_str() == "JUDGE_FALLBACK"
+            && let Some(contest) = notice.contest_id
+        {
+            let member = notice
+                .text
+                .as_str()
+                .split_once("Participant ")
+                .and_then(|(_, tail)| tail.split_whitespace().next())
+                .unwrap_or("Another model");
+            let name = crate::now_what::display_member(member);
+            self.dismiss_error();
+            self.phase_notice = Some((
+                contest,
+                format!("{name} is judging instead; its own findings stay unruled"),
+            ));
+        }
+        if let EnvelopePayload::SystemNotice(notice) = content
             && let Some(work) = notice.work_id
         {
             match notice.code.as_str() {
@@ -1097,6 +1159,21 @@ impl Session {
             }
         }
         if let EnvelopePayload::ContestStep(step) = content {
+            let prior_step = self
+                .error_payload
+                .as_ref()
+                .filter(|e| e.contest_id == Some(step.contest_id))
+                .and_then(|e| e.work_id)
+                .and_then(|work| {
+                    self.contests.get(&step.contest_id).and_then(|view| {
+                        view.steps
+                            .values()
+                            .find(|s| s.assignments.iter().any(|a| a.work_id == Some(work)))
+                    })
+                });
+            if prior_step.is_some_and(|prior| prior.ordinal < step.ordinal) {
+                self.dismiss_error();
+            }
             self.contests
                 .entry(step.contest_id)
                 .or_default()
@@ -2382,6 +2459,7 @@ impl Session {
             }
             EnvelopePayload::RoomCleared(_) => {
                 self.cleared_notice = true;
+                self.phase_notice = None;
                 self.dismiss_error();
                 self.presentation_epoch = self.presentation_epoch.wrapping_add(1);
                 self.transcript.clear();
