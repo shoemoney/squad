@@ -41,7 +41,16 @@
     "mcp/progress-420.png": "6e66bfb526fc9c2aa4f8a4d68d54aedf486994244466ab530ce8b08434949726",
     "mcp/gif-report-420.png": "3404e3e628e2652ce6fc494117fe5de48a75a110a95a39ad83544806b2e943c1",
     "mcp/result-420.png": "c2f2dfa0da0e492cb9db15e8d7b3d3daf922f7bca34c1db38afb1e0197bdb843",
-    "mcp/report-420.png": "7b0d7c84d8e7c3d209d8004ed5422050426eb1ecc57b78da686ed3b431e9734e"
+    "mcp/report-420.png": "7b0d7c84d8e7c3d209d8004ed5422050426eb1ecc57b78da686ed3b431e9734e",
+    "chain/contact.png": "f9f63e909ee2ea3d3afd529f0877aec688c0e5d6b74354d777034a50fee0f747",
+    "chain/strip-prd-content.png": "a092ad02c446aa9f2a90a60d0a210c7d4c075de5097203d22b67ad6879949977",
+    "chain/strip-findings.png": "17c2b071cf81b5779f7e8748ed91cc6a6daa255313fea534047e8cdfb35de5cb",
+    "chain/strip-patched-plan.png": "7bcb50b4fe92681c0f6eb6ee85982a177808d7e54ab8f9a1e540f57189e36b54",
+    "chain/gif-prd-content-420.png": "82b8eaf179e77ffab9ae18ef78add4ab4776f03ff6bbb9298fa16497f94e969c",
+    "chain/patched-plan-420.png": "a01439b953dbc8af3d8fdd1fa9b295f25c9ba3775f610d7b2023d48cfc06f02f",
+    "chain/findings-420.png": "ea41a5d0fde46e4c03c9a6a4373dbdec2084a39930ac8ba0f7262dec56fec7da",
+    "chain/prd-content-420.png": "4d9bbf0134dfa4e6fa2460cf2b207d5cdad9ac4106e3e4740f108861105b350c",
+    "chain/camera-prd-title-420.png": "f831cf15db529cc8444a3228b15ea3e05f72cf07d30885c39a16f9c1ae3d7707"
   },
   "method": "Every contact, strip and 420 px render viewed before publication; SHA256 binds inspected pixels."
 }
