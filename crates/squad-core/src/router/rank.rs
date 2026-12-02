@@ -161,7 +161,7 @@ pub fn prepare(
     models.get_mut("judge").ok_or_else(invalid)?.effort =
         constants::NEW_MODE_JUDGE_REASONING_EFFORT;
     let seed = rand::random::<u64>();
-    let (pairs, votes_per_pair, deal) = script::design(items.len(), participants, seed)?;
+    let (pairs, votes_per_pair, deal) = script::try_design(items.len(), participants, seed)?;
     let setup = RankSetup {
         criterion: criterion.clone(),
         items: items

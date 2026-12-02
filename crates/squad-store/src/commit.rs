@@ -43,10 +43,14 @@ impl CommitGroup {
             return Err(invalid("Ephemeral event cannot be committed"));
         }
         let index = i64::try_from(self.ids.len()).map_err(|_| invalid("Commit size overflow"))?;
-        let seq = self.start.checked_add(index).ok_or_else(|| invalid("Event sequence exhausted"))?;
+        let seq = self
+            .start
+            .checked_add(index)
+            .ok_or_else(|| invalid("Event sequence exhausted"))?;
         let cursor = Cursor::new(seq).map_err(|_| invalid("Invalid stored event sequence"))?;
         // Keep the next sequence representable before inserting any event.
-        seq.checked_add(1).ok_or_else(|| invalid("Event sequence exhausted"))?;
+        seq.checked_add(1)
+            .ok_or_else(|| invalid("Event sequence exhausted"))?;
         let content = serde_json::to_value(&envelope.content)?;
         tx.execute("INSERT INTO events(seq,id,room_id,epoch,version,kind,correlation_id,causation_id,sender,recipients,payload,created_at,accepted_at,commit_start_seq,commit_index,commit_size) VALUES (?1,?2,'main',?3,1,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14)", params![seq,envelope.base.id.to_string(),self.epoch,content["kind"].as_str(),envelope.base.correlation_id.to_string(),envelope.base.causation_id.map(|id|id.to_string()),envelope.base.sender.to_string(),encode(&envelope.base.recipients)?,encode(&content["payload"])?,envelope.base.created_at.to_rfc3339(),self.accepted_at.to_rfc3339(),self.start,index,index.checked_add(1).ok_or_else(|| invalid("Commit size overflow"))?])?;
         self.ids.push(envelope.base.id);
@@ -107,11 +111,13 @@ pub fn commit(
         epoch,
         start,
         ids: Vec::new(),
-            last_cursor: None,
+        last_cursor: None,
     };
     let result = operation(&tx, &mut group)?;
     let size = i64::try_from(group.ids.len()).map_err(|_| invalid("Commit size overflow"))?;
-    let next = start.checked_add(size).filter(|v| *v > 0)
+    let next = start
+        .checked_add(size)
+        .filter(|v| *v > 0)
         .ok_or_else(|| invalid("Invalid or exhausted stored event sequence"))?;
     tx.execute(
         "UPDATE events SET commit_size=? WHERE commit_start_seq=?",
@@ -126,11 +132,7 @@ pub fn commit(
             producer,
             digest,
             encode(&result)?,
-            if size == 0 {
-                None
-            } else {
-                Some(next - 1)
-            }
+            if size == 0 { None } else { Some(next - 1) }
         ],
     )?;
     let events = (start..next)

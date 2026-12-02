@@ -683,8 +683,11 @@ fn data(db: &Connection, s: &ForgeState, setup: &ForgeSetup, target: &Target) ->
             storage::put(db, c, &format!("ballot:{n}"), &json!(map))?;
             v["drafts"] = json!(
                 map.iter()
-                    .map(|(l, n)| (l.clone(), policy::blind(&ds[n].body, setup)))
-                    .collect::<BTreeMap<_, _>>()
+                    .map(|(l, n)| Ok((
+                        l.clone(),
+                        policy::blind(&ds.get(n).ok_or_else(invalid)?.body, setup)
+                    )))
+                    .collect::<Result<BTreeMap<_, _>>>()?
             );
             v["labels"] = json!(map.keys().collect::<Vec<_>>());
         }
@@ -695,8 +698,11 @@ fn data(db: &Connection, s: &ForgeState, setup: &ForgeSetup, target: &Target) ->
             let tally: ForgeTally = serde_json::from_value(storage::get(db, c, "tally")?)?;
             v["drafts"] = json!(
                 map.iter()
-                    .map(|(l, n)| (l.clone(), policy::blind(&ds[n].body, setup)))
-                    .collect::<BTreeMap<_, _>>()
+                    .map(|(l, n)| Ok((
+                        l.clone(),
+                        policy::blind(&ds.get(n).ok_or_else(invalid)?.body, setup)
+                    )))
+                    .collect::<Result<BTreeMap<_, _>>>()?
             );
             v["labels"] = json!(map.keys().collect::<Vec<_>>());
             v["maxWords"] = json!(tally.max_words);
@@ -705,7 +711,7 @@ fn data(db: &Connection, s: &ForgeState, setup: &ForgeSetup, target: &Target) ->
                 for mut note in b.notes {
                     note.label = map
                         .iter()
-                        .find(|(_, n)| **n == bm[&note.label])
+                        .find(|(_, n)| Some(*n) == bm.get(&note.label))
                         .ok_or_else(invalid)?
                         .0
                         .clone();
@@ -788,7 +794,10 @@ fn allocate(
                 CellId::new().to_string(),
                 tally.best_original.clone(),
                 false,
-                ds[&tally.best_original].body.clone(),
+                ds.get(&tally.best_original)
+                    .ok_or_else(invalid)?
+                    .body
+                    .clone(),
             )];
             for (n, v) in storage::artifacts(tx, s.contest_id, "forge.fuse")? {
                 let fusion: ForgeFusion = serde_json::from_value(v)?;
@@ -1023,7 +1032,7 @@ fn report(tx: &Transaction<'_>, g: &mut CommitGroup, id: EventId, s: &ForgeState
     }
     let (winner, fusion) = if let Some(v) = &verdict {
         let candidates = storage::get(tx, c, "candidates")?;
-        let identity = &candidates["identities"][&v.ranking[0]];
+        let identity = &candidates["identities"][v.ranking.first().ok_or_else(invalid)?];
         (
             serde_json::from_value(identity["author"].clone())?,
             identity["fusion"].as_bool().ok_or_else(invalid)?,
@@ -1039,14 +1048,18 @@ fn report(tx: &Transaction<'_>, g: &mut CommitGroup, id: EventId, s: &ForgeState
         "original_won"
     };
     let (body, provenance, handled_flaws) = if fusion {
-        let f = &fusions[&winner];
+        let f = fusions.get(&winner).ok_or_else(invalid)?;
         (
             f.body.clone(),
             f.provenance.clone(),
             f.handled_flaws.clone(),
         )
     } else {
-        (ds[&winner].body.clone(), vec![], vec![])
+        (
+            ds.get(&winner).ok_or_else(invalid)?.body.clone(),
+            vec![],
+            vec![],
+        )
     };
     let sources: BTreeMap<String, MemberNick> =
         serde_json::from_value(storage::get(tx, c, "fusionLabels")?)?;
@@ -1057,7 +1070,7 @@ fn report(tx: &Transaction<'_>, g: &mut CommitGroup, id: EventId, s: &ForgeState
         for mut note in b.notes {
             note.label = sources
                 .iter()
-                .find(|(_, author)| **author == map[&note.label])
+                .find(|(_, author)| Some(*author) == map.get(&note.label))
                 .ok_or_else(invalid)?
                 .0
                 .clone();

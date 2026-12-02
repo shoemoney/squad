@@ -62,7 +62,10 @@ impl Tasks {
         &self,
         make_future: impl FnOnce(TaskContext) -> TaskFuture,
     ) -> Result<Task, ErrorData> {
-        let mut entries = self.entries.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut entries = self
+            .entries
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         self.sweep(&mut entries);
         if entries
             .values()
@@ -107,7 +110,10 @@ impl Tasks {
         Ok(task)
     }
     fn manager(&self, id: &str) -> Result<TaskManager, ErrorData> {
-        let mut entries = self.entries.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut entries = self
+            .entries
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         self.sweep(&mut entries);
         entries
             .get(id)

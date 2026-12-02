@@ -11,7 +11,7 @@ fn report() -> RankReport {
         "c".parse().unwrap(),
     ];
     let (pairs, votes_per_pair, deal) =
-        squad_core::orchestrator::rank::design(3, &nicks, 9).unwrap();
+        squad_core::orchestrator::rank::try_design(3, &nicks, 9).unwrap();
     RankReport {
         setup: RankSetup {
             criterion: "Impact".into(),
@@ -39,7 +39,7 @@ fn report() -> RankReport {
         },
         batches: BTreeMap::new(),
         tally: Some(
-            squad_core::orchestrator::rank::fit(
+            squad_core::orchestrator::rank::try_fit(
                 &[vec![0, 3, 3], vec![0, 0, 2], vec![0, 1, 0]],
                 &[],
             )

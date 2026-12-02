@@ -102,7 +102,8 @@ struct PresenceObserver {
 impl PresenceObserver {
     fn reached_provider(&self, id: WorkId, attempt: u32) -> bool {
         self.accounted
-            .lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
             .range((id, attempt)..)
             .next()
             .is_some_and(|(work, _)| *work == id)
@@ -111,11 +112,15 @@ impl PresenceObserver {
 impl ExecutorSubmit for PresenceObserver {
     fn submit(&self, request: ExecutorRequest) -> SubmitFuture<'_> {
         if let ExecutorRequest::Presence(presence) = &request {
-            *self.status.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = presence.status.clone();
+            *self
+                .status
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner) = presence.status.clone();
         }
         if let ExecutorRequest::Account { record, .. } = &request {
             self.accounted
-                .lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
                 .insert((record.work_id, record.attempt));
         }
         self.inner.submit(request)

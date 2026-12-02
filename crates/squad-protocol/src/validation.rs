@@ -375,6 +375,26 @@ fn safe_path(path: &str, fields: &std::collections::HashSet<String>) -> String {
     safe
 }
 
+/// Insert a field through object containers, rejecting corrupted saved shapes.
+/// Missing/null containers are initialized; existing scalars and arrays are errors.
+pub fn set_field(value: &mut Value, path: &[&str], field: Value) -> Result<(), ValidationError> {
+    let Some((key, tail)) = path.split_first() else {
+        *value = field;
+        return Ok(());
+    };
+    if value.is_null() {
+        *value = Value::Object(Default::default());
+    }
+    let object = value.as_object_mut().ok_or_else(|| ValidationError {
+        message: "Saved JSON object has an invalid shape; reopen or start a new run".into(),
+    })?;
+    set_field(
+        object.entry((*key).to_owned()).or_insert(Value::Null),
+        tail,
+        field,
+    )
+}
+
 #[cfg(test)]
 mod extraction_tests {
     use super::*;
@@ -406,24 +426,4 @@ mod extraction_tests {
             json_object("{\"example\":true}\nAnswer:\n```json\n{\"vectors\":[]}\n```").unwrap();
         assert_eq!(preferred, serde_json::json!({"vectors":[]}));
     }
-}
-
-/// Insert a field through object containers, rejecting corrupted saved shapes.
-/// Missing/null containers are initialized; existing scalars and arrays are errors.
-pub fn set_field(value: &mut Value, path: &[&str], field: Value) -> Result<(), ValidationError> {
-    let Some((key, tail)) = path.split_first() else {
-        *value = field;
-        return Ok(());
-    };
-    if value.is_null() {
-        *value = Value::Object(Default::default());
-    }
-    let object = value.as_object_mut().ok_or_else(|| ValidationError {
-        message: "Saved JSON object has an invalid shape; reopen or start a new run".into(),
-    })?;
-    set_field(
-        object.entry((*key).to_owned()).or_insert(Value::Null),
-        tail,
-        field,
-    )
 }

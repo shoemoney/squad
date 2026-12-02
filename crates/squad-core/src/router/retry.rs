@@ -27,8 +27,7 @@ pub fn apply(
             ErrorCode::INVALID_COMMAND,
             format!(
                 "This request was rejected by the provider (HTTP {}): {}. Edit the draft and send a changed request, choose a different model with /models, or cancel; retrying the same request cannot fix it.",
-                status,
-                failure.text
+                status, failure.text
             ),
         ));
     }
@@ -125,7 +124,9 @@ pub fn apply(
             source,
             original_message.to_string(),
             member.as_str(),
-            work.in_reply_to_message_id.ok_or(StoreError::Unavailable)?.to_string(),
+            work.in_reply_to_message_id
+                .ok_or(StoreError::Unavailable)?
+                .to_string(),
             work.work_id.to_string(),
             work.message_id.to_string(),
             marker_seq.get()

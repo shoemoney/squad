@@ -31,7 +31,9 @@ pub(super) fn delay(header: Option<Duration>, attempt: u32) -> Duration {
         })
 }
 pub(super) fn cool_down(key: Key, delay: Duration) {
-    let mut state = state().lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut state = state()
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     let now = Instant::now();
     // Clean this provider's entries only. Independent loopback providers in
     // parallel tests may have separately paused Tokio clocks.
@@ -45,7 +47,8 @@ struct Waiter(u64);
 impl Drop for Waiter {
     fn drop(&mut self) {
         state()
-            .lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
             .waiters
             .remove(&self.0);
     }
@@ -78,7 +81,9 @@ async fn wait_inner(
             return Err(super::TransportError::Cancelled);
         }
         let until = {
-            let mut state = state().lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+            let mut state = state()
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
             let Some(until) = state
                 .cooldowns
                 .get(key)
@@ -122,7 +127,8 @@ async fn wait_inner(
 #[cfg(test)]
 pub(super) fn has_waiter(key: &Key) -> bool {
     state()
-        .lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
         .waiters
         .values()
         .any(|(waiting, _)| waiting == key)
@@ -130,7 +136,9 @@ pub(super) fn has_waiter(key: &Key) -> bool {
 /// Notices exist only while a live caller waits; dropping or cancelling clears them.
 pub fn waiting_notices() -> Vec<String> {
     let now = Instant::now();
-    let state = state().lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let state = state()
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     let mut models = HashMap::new();
     for (key, _) in state.waiters.values() {
         if let Some(until) = state.cooldowns.get(key).filter(|until| **until > now) {

@@ -33,7 +33,12 @@ fn damaged() -> squad_store::StoreError {
         "Saved Rank data is inconsistent; start a new Rank run",
     )
 }
-pub fn design(n: usize, members: &[MemberNick], seed: u64) -> squad_store::Result<RankDesign> {
+/// Compatibility helper for callers with already validated designs.
+/// Runtime admission uses try_design so malformed inputs receive a typed refusal.
+pub fn design(n: usize, members: &[MemberNick], seed: u64) -> RankDesign {
+    try_design(n, members, seed).unwrap_or_default()
+}
+pub fn try_design(n: usize, members: &[MemberNick], seed: u64) -> squad_store::Result<RankDesign> {
     if !(3..=40).contains(&n)
         || !(2..=12).contains(&members.len())
         || members.iter().collect::<BTreeSet<_>>().len() != members.len()
@@ -124,9 +129,25 @@ pub fn aggregate(
             wins[w][l] += 1;
         }
     }
-    fit(&wins, &setup.pairs)
+    try_fit(&wins, &setup.pairs)
 }
-pub fn fit(wins: &[Vec<u32>], pairs: &[RankPair]) -> squad_store::Result<RankTally> {
+/// Compatibility helper for already validated report fixtures and projections.
+/// Runtime tallying uses try_fit and propagates invalid saved data.
+pub fn fit(wins: &[Vec<u32>], pairs: &[RankPair]) -> RankTally {
+    try_fit(wins, pairs).unwrap_or_else(|_| RankTally {
+        wins: vec![],
+        strengths: vec![],
+        scores: vec![],
+        order: vec![],
+        gaps: vec![],
+        cycles: vec![],
+        cycle_count: 0,
+        split_pairs: vec![],
+        components: vec![],
+        judgments: 0,
+    })
+}
+pub fn try_fit(wins: &[Vec<u32>], pairs: &[RankPair]) -> squad_store::Result<RankTally> {
     let n = wins.len();
     if n == 0
         || n > 40

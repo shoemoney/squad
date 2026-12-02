@@ -634,7 +634,7 @@ fn allocate(
             .clone();
         let mut data = data.clone();
         if k == WorkKind::DecideScore {
-            let rank = labels[&target.to_string()]
+            let rank = (*labels.get(&target.to_string()).ok_or_else(invalid)?)
                 .trim_start_matches("Member")
                 .parse::<usize>()
                 .map_err(|_| invalid())?;
@@ -664,7 +664,7 @@ fn allocate(
                 if judge {
                     "judge".into()
                 } else {
-                    labels[&target.to_string()].clone()
+                    (*labels.get(&target.to_string()).ok_or_else(invalid)?).clone()
                 },
             ),
             ("model_slug".into(), binding.model.to_string()),
@@ -981,19 +981,22 @@ pub fn advance(tx: &Transaction<'_>, g: &mut CommitGroup, id: EventId, c: Contes
                 s.terminal_reason = Some(Text::new(reason).expect("literal"));
             } else {
                 let labels: BTreeMap<String, String> = storage::get(tx, c, "labels")?;
-                let proposals = || {
+                let proposals = || -> Result<Vec<Value>> {
                     artifacts
                         .iter()
                         .map(|(w, a, _)| {
-                            let mut v = a.body.clone().expect("validated");
-                            v["memberLabel"] = json!(labels[&w.target.to_string()]);
-                            blind(v, &setup)
+                            let mut v = a.body.clone().ok_or_else(invalid)?;
+                            let label = labels.get(&w.target.to_string()).ok_or_else(invalid)?;
+                            v.as_object_mut()
+                                .ok_or_else(invalid)?
+                                .insert("memberLabel".into(), json!(label));
+                            Ok(blind(v, &setup))
                         })
-                        .collect::<Vec<_>>()
+                        .collect::<Result<Vec<_>>>()
                 };
                 match k {
                     WorkKind::DecideOptions => {
-                        storage::put(tx, c, "option_proposals", &proposals())?;
+                        storage::put(tx, c, "option_proposals", &proposals()?)?;
                         s.state = DecideStatus::Shortlisting;
                     }
                     WorkKind::DecideShortlist => {
@@ -1011,7 +1014,7 @@ pub fn advance(tx: &Transaction<'_>, g: &mut CommitGroup, id: EventId, c: Contes
                         s.state = DecideStatus::ProposingCriteria;
                     }
                     WorkKind::DecideCriteria => {
-                        storage::put(tx, c, "criteria_proposals", &proposals())?;
+                        storage::put(tx, c, "criteria_proposals", &proposals()?)?;
                         s.state = DecideStatus::Freezing;
                     }
                     WorkKind::DecideFreeze => {
@@ -1052,7 +1055,7 @@ pub fn advance(tx: &Transaction<'_>, g: &mut CommitGroup, id: EventId, c: Contes
                         }
                     }
                     WorkKind::DecideScore => {
-                        storage::put(tx, c, "score_proposals", &proposals())?;
+                        storage::put(tx, c, "score_proposals", &proposals()?)?;
                         s.state = DecideStatus::Computing;
                     }
                     WorkKind::DecideExplain => {

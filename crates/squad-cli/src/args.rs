@@ -476,7 +476,7 @@ impl FromArgMatches for Export {
 impl Cli {
     fn exit_argument_error(error: clap::Error) -> ! {
         let usage = error.use_stderr();
-        let json = usage && std::env::args().any(|arg| arg == "--json");
+        let json = usage && std::env::args_os().any(|arg| arg == "--json");
         if json {
             let _ = crate::output::Output {
                 quiet: false,

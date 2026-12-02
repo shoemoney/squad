@@ -30,7 +30,14 @@ pub fn save(
     if tx.execute("UPDATE contests SET state_version=?,state_json=?,active=?,updated_seq=? WHERE contest_id=? AND kind='survey' AND state_version=?",params![i64::try_from(state.state_version).map_err(|_| squad_store::StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Stored state version overflow"))?,serde_json::to_string(state)?,!state.state.is_terminal(),seq.get(),state.contest_id.to_string(),version as i64])?!=1 {return Err(invalid());}
     squad_store::contests::associate(tx, state.contest_id, ContestKind::Survey, seq)?;
     if state.state.is_terminal() {
-        tx.execute_batch("UPDATE spend_daily SET reserved_micros=reserved_micros-COALESCE((SELECT SUM(amount_micros) FROM reservations WHERE reservations.day=spend_daily.day AND attempt IS NULL AND unresolved=0 AND contest_id IN (SELECT contest_id FROM contests WHERE active=0 AND kind='survey')),0); DELETE FROM reservations WHERE attempt IS NULL AND unresolved=0 AND contest_id IN (SELECT contest_id FROM contests WHERE active=0 AND kind='survey');")?;
+        let mut query =
+            tx.prepare("SELECT contest_id FROM contests WHERE active=0 AND kind='survey'")?;
+        let contests = query
+            .query_map([], |r| r.get::<_, String>(0))?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        for contest in contests {
+            squad_store::accounting::release_contest(tx, contest.parse().map_err(|_| invalid())?)?;
+        }
         squad_store::history::release(tx, state.contest_id)?;
     }
     Ok(())

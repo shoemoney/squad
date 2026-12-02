@@ -58,7 +58,11 @@ impl WorkReader for ScopedWork {
     fn unfinished(&self) -> ReaderFuture<'_, Vec<WorkRecord>> {
         Box::pin(async {
             let mut work = self.inner.unfinished().await?;
-            let ids = self.scope.ids.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+            let ids = self
+                .scope
+                .ids
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
             work.retain(|w| ids.contains(&w.work_id));
             Ok(work)
         })
@@ -90,7 +94,12 @@ impl ExecutorSubmit for ScopedSubmit {
     fn submit(&self, request: ExecutorRequest) -> SubmitFuture<'_> {
         Box::pin(async move {
             if let ExecutorRequest::Claim { work_id } = request {
-                let scope = self.scope.ids.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone();
+                let scope = self
+                    .scope
+                    .ids
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .clone();
                 let owner = self.owner.clone();
                 return match self.store.call(move |db| {
                     let tx =

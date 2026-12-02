@@ -33,7 +33,7 @@ fn settle_orphaned_probes(store: &Store) -> squad_store::Result<()> {
         let rows=q.query_map([cutoff],|r|Ok((r.get::<_,String>(0)?,r.get::<_,u32>(1)?,r.get::<_,String>(2)?,r.get::<_,i64>(3)?)))?.collect::<Result<Vec<_>,_>>()?;
         drop(q);
         for (id,attempt,day,amount) in rows {
-            tx.execute("UPDATE spend_daily SET reserved_micros=reserved_micros-?,spent_micros=spent_micros+?,unknown_calls=unknown_calls-1 WHERE day=?",params![amount,amount,day])?;
+            squad_store::accounting::settle_reserved_probe(&tx,&day,amount)?;
             tx.execute("DELETE FROM reservations WHERE work_id=? AND attempt=?",params![id,attempt])?;
             tx.execute("UPDATE attempts SET ended_at=COALESCE(ended_at,?),outcome='cancelled',reported_cost_micros=?,unresolved=0 WHERE work_id=? AND attempt=?",params![chrono::Utc::now().to_rfc3339(),amount,id,attempt])?;
         }
@@ -58,7 +58,7 @@ impl Drop for ResolutionPersistence {
                 drop(query);
                 for attempt in attempts {
                     let (day, amount): (String,i64) = tx.query_row("SELECT day,amount_micros FROM reservations WHERE work_id=? AND attempt=?", params![id,attempt], |r| Ok((r.get(0)?,r.get(1)?)))?;
-                    tx.execute("UPDATE spend_daily SET reserved_micros=reserved_micros-?,spent_micros=spent_micros+?,unknown_calls=unknown_calls-1 WHERE day=?",params![amount,amount,day])?;
+                    squad_store::accounting::settle_reserved_probe(&tx,&day,amount)?;
                     tx.execute("DELETE FROM reservations WHERE work_id=? AND attempt=?",params![id,attempt])?;
                     tx.execute("UPDATE attempts SET outcome='cancelled',ended_at=?,reported_cost_micros=?,unresolved=0 WHERE work_id=? AND attempt=?",params![chrono::Utc::now().to_rfc3339(),amount,id,attempt])?;
                 }
@@ -226,7 +226,7 @@ impl ResolutionStore for ResolutionPersistence {
             if let Some(cost)=cost {
                 let reservation = format!("startup:{id}:{attempt}");
                 let reserve: i64 = tx.query_row("SELECT amount_micros FROM reservations WHERE reservation_id=?",[&reservation],|r|r.get(0)).optional()?.unwrap_or(0);
-                tx.execute("UPDATE spend_daily SET reserved_micros=reserved_micros-? WHERE day=?",params![reserve,day])?;
+                squad_store::accounting::release_daily(&tx,&day,reserve)?;
                 tx.execute("DELETE FROM reservations WHERE reservation_id=?",[reservation])?;
                 tx.execute("UPDATE spend_daily SET spent_micros=spent_micros+?,unknown_calls=unknown_calls-? WHERE day=?",params![cost-old.unwrap_or(0),u32::from(unknown),day])?;}
             tx.execute("UPDATE attempts SET ended_at=?,outcome=?,provider_request_id=?,response_model=?,usage_json=?,reported_cost_micros=COALESCE(?,reported_cost_micros),unresolved=? WHERE work_id=? AND attempt=?",params![chrono::Utc::now().to_rfc3339(),if probe.error.is_some(){"failed"}else{"completed"},probe.generation_id,probe.response_model,usage.map(|u|serde_json::to_string(&u)).transpose()?,cost,cost.is_none(),id.to_string(),attempt])?;

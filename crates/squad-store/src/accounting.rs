@@ -93,6 +93,31 @@ pub fn release_daily(db: &Connection, day: &str, amount: i64) -> Result<()> {
         .ok_or_else(|| invalid("Invalid stored reservation amount"))?;
     update_daily(db, day, 0, delta, 0)
 }
+/// Settle a lost probe conservatively at its reserved price.
+pub fn settle_reserved_probe(db: &Connection, day: &str, amount: i64) -> Result<()> {
+    let release = amount
+        .checked_neg()
+        .filter(|_| amount >= 0)
+        .ok_or_else(|| invalid("Invalid stored probe reservation"))?;
+    update_daily(db, day, amount, release, -1)
+}
+/// Clear only unstarted holds, preserving in-flight and unresolved costs.
+pub fn release_unstarted(db: &Connection) -> Result<()> {
+    let mut query = db.prepare(
+        "SELECT day,amount_micros FROM reservations WHERE attempt IS NULL AND unresolved=0",
+    )?;
+    let rows = query
+        .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)))?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    for (day, amount) in rows {
+        release_daily(db, &day, amount)?;
+    }
+    db.execute(
+        "DELETE FROM reservations WHERE attempt IS NULL AND unresolved=0",
+        [],
+    )?;
+    Ok(())
+}
 fn ensure_day(db: &Connection, day: &str) -> Result<()> {
     if chrono::NaiveDate::parse_from_str(day, "%Y-%m-%d")
         .ok()

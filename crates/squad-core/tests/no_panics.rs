@@ -6,14 +6,14 @@ fn damaged_rank_designs_and_tallies_return_diagnostics() {
     let members = ["a".parse().unwrap(), "b".parse().unwrap()];
     for n in [0, 1, 2, 41, usize::MAX] {
         assert!(
-            rank::design(n, &members, 0)
+            rank::try_design(n, &members, 0)
                 .unwrap_err()
                 .to_string()
                 .contains("Rank")
         );
     }
-    assert!(rank::design(3, &[], 0).is_err());
-    assert!(rank::design(3, &[members[0].clone(), members[0].clone()], 0).is_err());
+    assert!(rank::try_design(3, &[], 0).is_err());
+    assert!(rank::try_design(3, &[members[0].clone(), members[0].clone()], 0).is_err());
     for wins in [
         vec![],
         vec![vec![]],
@@ -21,7 +21,7 @@ fn damaged_rank_designs_and_tallies_return_diagnostics() {
         vec![vec![u32::MAX; 2]; 2],
     ] {
         assert!(
-            rank::fit(&wins, &[])
+            rank::try_fit(&wins, &[])
                 .unwrap_err()
                 .to_string()
                 .contains("Rank")
@@ -32,7 +32,7 @@ fn damaged_rank_designs_and_tallies_return_diagnostics() {
         left: usize::MAX,
         right: 0,
     };
-    assert!(rank::fit(&vec![vec![0; 2]; 2], &[pair]).is_err());
+    assert!(rank::try_fit(&vec![vec![0; 2]; 2], &[pair]).is_err());
 }
 
 #[test]

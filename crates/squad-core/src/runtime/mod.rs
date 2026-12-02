@@ -111,7 +111,10 @@ fn wake_scope(
     roster: &[MemberNick],
     work_ids: &[WorkId],
 ) {
-    let mut ids = scope.ids.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut ids = scope
+        .ids
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     for id in work_ids {
         if !ids.contains(id) {
             ids.push(*id);
