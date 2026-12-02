@@ -26,3 +26,15 @@ The chain's transparent PTY helper forwards app output unchanged; Ctrl+Y scrolls
 Before final recording, fetch and use `candidate-check.py` to verify that polish-g, chain-c and chain-d are ancestors of integration. Record the pinned head after the gate passes, or after the requested 90-minute wait expires, documenting any missing fixes.
 
 A successful script run is not visual approval. Look at every contact, strip and phone render before committing a clip. Record product defects with their frames; never disguise them. Publish only the inspected media, keep captions and README-swap instructions current, push after each completed clip, and clean the recording target when done. README.md is owned by the restyling branch.
+
+## Round six: reading budgets
+
+Run `docs/media/v0.8.0/record-all.sh /path/to/release/squad 6`. The loopback `mock_openrouter` example must be built in `/data/cache/targets/recordings/release/examples/`; VHS captures remain serial under the recordings lock. The driver retains raw footage, matches named tape screenshots, and resumes only when the binary, fixture, tape, raw capture, plan and relevant script hashes match.
+
+`camera-plan-r6.json` defines consecutive real-time excerpts and whole-raster card panels. A comparison can cite more than one named screenshot; it never synthesizes terminal text. Every internal omitted interval gets a CUT label, or TIME CUT when it overlaps a recorded model wait. Every spotlight has a one-second, every-frame review strip. `REC_ONLY=hero` selects a clip; `REC_EDIT_ONLY=1` preserves valid takes while editing.
+
+`hold-check.py` routes schema-six timelines to the extended gate. It independently OCRs source panels, rejects cards above 35 words, enforces `max(2.5, words/3) <= stable_seconds <= max(2.5, words/3)+1`, excludes the 0.4-second eases, requires the named payoff at full size before 60%, and rejects clips longer than their round-five measurements. It also checks opacity, caption spacing and full-size strip coverage. Fourteen positive/negative reading/deadline cases exercise the gate.
+
+The crop gate checks published key frames and every phone render with OCR, plus original source glyph pixels before any card padding. Source pixel checks distinguish text from flat dark/light/selected backgrounds and uniform terminal rules/cursors; right margins remain two character cells and source bottom margins two pixels. Six positive/negative pixel cases cover short text, masked fields, selected/light backgrounds and right/bottom clipping. No clip is exempt.
+
+The final verifier compares encoded frame counts, durations, media/tape/raw SHA-256 values, credential scans, immutable round-five limits and source/output interval lengths. Source excerpts always advance at 10 fps; no freeze frames or speed changes. A credential scan may be reused only when the newly encoded GIF/MP4/tape and retained raw hashes are identical to an existing zero-match scan. All contacts, strips and 420 px renders still require visual inspection before publication; `visual-review.json` records their exact hashes.

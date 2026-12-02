@@ -83,6 +83,8 @@ with tempfile.TemporaryDirectory(prefix='squad-evidence-') as tmp:
   for z in timeline['zooms']:
    if any(m['name']==z['moment'] for m in moments): continue
    im=Image.open(files[timeline['anchors'][z['moment']]['output_frame']]); im.save(out/'frames'/('camera-'+z['moment']+'.png')); im.resize((420,round(im.height*420/im.width))).save(out/('camera-'+z['moment']+'-420.png'))
+   if timeline.get('schema')==6:
+    idx=timeline['anchors'][z['moment']]['output_frame'];sheet(list(range(idx,min(idx+round(fps),len(files)))),out/('strip-'+z['moment']+'.png'),5)
  g=Image.open(gif)
  measure={'clip':name,'source_commit':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),'version':'0.8.0','fixture':True,'recorded':__import__('datetime').date.today().isoformat(),'gif':{'bytes':gif.stat().st_size,'width':g.width,'height':g.height,'frame_count':g.n_frames,'duration':sum((g.seek(i) or g.info.get('duration',0))/1000 for i in range(g.n_frames))},'mp4':{'bytes':mp4.stat().st_size,'width':s['width'],'height':s['height'],'duration':duration,'frame_count':len(files),'fps':fps},'moment_derivation':{'method':('Match named tape snapshots to raw frames, transform indices through declared cuts, and sample full-zoom payoff frames; see timeline.json.' if os.environ.get('REC_TIMELINE') else 'Match each named VHS Screenshot step to encoded frames by mean RGB error at 132x76 after excluding the caption strip. Every strip contains all consecutive encoded frames of one second.'),'moments':moments}}
  if (out/'source-capture.json').exists():measure['source_capture']=json.loads((out/'source-capture.json').read_text())

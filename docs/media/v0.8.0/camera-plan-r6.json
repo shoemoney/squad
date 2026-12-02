@@ -113,7 +113,7 @@
             "box": [
               200,
               275,
-              1060,
+              990,
               37
             ]
           }
@@ -125,14 +125,13 @@
         "source": "participants",
         "panels": [
           {
-            "anchor": "question",
+            "anchor": "first-result",
             "box": [
-              30,
-              991,
-              1050,
-              42
-            ],
-            "source_offset": 0.5
+              250,
+              113,
+              700,
+              39
+            ]
           },
           {
             "anchor": "participants",
@@ -403,6 +402,14 @@
     "payoff": "first-answer",
     "shots": [
       {
+        "moment": "key-screen",
+        "source": "free-scan",
+        "offset": -0.4,
+        "panels": [],
+        "kind": "room",
+        "seconds": 0.4
+      },
+      {
         "moment": "free-scan",
         "source": "free-scan",
         "panels": [
@@ -457,14 +464,14 @@
           {
             "anchor": "first-answer",
             "box": [
-              310,
-              462,
+              314,
+              466,
               700,
-              37
+              33
             ]
           }
         ],
-        "bonus": 0.7
+        "bonus": 0.9
       }
     ]
   },
@@ -505,7 +512,7 @@
             "box": [
               60,
               371,
-              1190,
+              920,
               36
             ]
           }

@@ -12,4 +12,7 @@ for label,image,expected in [('short complete line',im,True),('right clipping',i
 mask=Image.new('RGB',(350,20),'#313244');d=ImageDraw.Draw(mask)
 for x in range(14,150,15):d.ellipse((x,6,x+6,12),fill='#cdd6f4')
 assert source_check(mask,32)['pass_'];cases.append(dict(name='masked field with no OCR words',expected=True,**source_check(mask,32)))
-r=Path(sys.argv[1]);(r/'checks').mkdir(exist_ok=True);(r/'checks/cell-gate-self-test.json').write_text(json.dumps(dict(pass_=True,cases=cases),indent=2)+'\n');print('Four source-pixel boundary tests passed')
+for colour,textcolour in [('#f9edc8','#444444'),('#b4befe','#11111b')]:
+ selected=Image.new('RGB',(740,38),colour);ImageDraw.Draw(selected).text((14,0),'FREE ready',font=font,fill=textcolour)
+ result=source_check(selected,32);assert result['pass_'];cases.append(dict(name='light or selected background',expected=True,**result))
+r=Path(sys.argv[1]);(r/'checks').mkdir(exist_ok=True);(r/'checks/cell-gate-self-test.json').write_text(json.dumps(dict(pass_=True,cases=cases),indent=2)+'\n');print('Six source-pixel boundary tests passed')

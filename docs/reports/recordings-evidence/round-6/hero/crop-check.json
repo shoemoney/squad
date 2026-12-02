@@ -1,7 +1,7 @@
 {
   "pass": true,
   "method": "Original and contrast-normalized Tesseract word-box check with a two-character-cell right margin (source-window bottom: two pixels to exclude cut glyphs); every full-size key frame and every 420 px render. No zoom is exempt. App-level truncation is separately vetoed by visual findings.",
-  "source_cell_method": "Round 6 additionally checks actual source glyph pixels with per-row background; two-cell right margin and two-pixel bottom margin unchanged. Symbol-only masked fields use the same pixel bound.",
+  "source_cell_method": "Round 6 additionally checks actual source glyph pixels against a measured flat background in each row; two-cell right margin and two-pixel bottom margin unchanged. Symbol-only masked fields use the same pixel bound.",
   "no_silent_speed_changes": true,
   "checks": [
     {
@@ -352,7 +352,7 @@
       "width": 960,
       "height": 37,
       "character_cell_px": 15.655,
-      "method": "Row-background source pixel/cell check; no rendered padding can conceal source clipping",
+      "method": "Flat-background source pixel/cell check; no rendered padding can conceal source clipping",
       "ink_bbox": [
         16,
         6,
@@ -372,7 +372,7 @@
       "width": 740,
       "height": 34,
       "character_cell_px": 15.655,
-      "method": "Row-background source pixel/cell check; no rendered padding can conceal source clipping",
+      "method": "Flat-background source pixel/cell check; no rendered padding can conceal source clipping",
       "ink_bbox": [
         15,
         4,
@@ -392,7 +392,7 @@
       "width": 740,
       "height": 34,
       "character_cell_px": 15.655,
-      "method": "Row-background source pixel/cell check; no rendered padding can conceal source clipping",
+      "method": "Flat-background source pixel/cell check; no rendered padding can conceal source clipping",
       "ink_bbox": [
         15,
         0,
@@ -412,7 +412,7 @@
       "width": 1080,
       "height": 32,
       "character_cell_px": 15.655,
-      "method": "Row-background source pixel/cell check; no rendered padding can conceal source clipping",
+      "method": "Flat-background source pixel/cell check; no rendered padding can conceal source clipping",
       "ink_bbox": [
         46,
         3,
@@ -432,7 +432,7 @@
       "width": 800,
       "height": 92,
       "character_cell_px": 15.655,
-      "method": "Row-background source pixel/cell check; no rendered padding can conceal source clipping",
+      "method": "Flat-background source pixel/cell check; no rendered padding can conceal source clipping",
       "ink_bbox": [
         4,
         3,
@@ -452,7 +452,7 @@
       "width": 720,
       "height": 65,
       "character_cell_px": 15.655,
-      "method": "Row-background source pixel/cell check; no rendered padding can conceal source clipping",
+      "method": "Flat-background source pixel/cell check; no rendered padding can conceal source clipping",
       "ink_bbox": [
         6,
         0,
@@ -472,7 +472,7 @@
       "width": 720,
       "height": 66,
       "character_cell_px": 15.655,
-      "method": "Row-background source pixel/cell check; no rendered padding can conceal source clipping",
+      "method": "Flat-background source pixel/cell check; no rendered padding can conceal source clipping",
       "ink_bbox": [
         4,
         0,

@@ -1,5 +1,5 @@
 {
-  "complete": false,
+  "complete": true,
   "reviewed": {
     "hero/contact.png": "b89b3fdbc7a77e7607c1a2b05f08c6140f46e531d966157877fdf188c7466836",
     "hero/strip-champion-next-step.png": "fc9ef2721fe5be2f97aecb6cc777508f5ad0676ad538dd358746ad0358552d71",
@@ -76,5 +76,6 @@
     "first-run/gif-picker-420.png": "8c5da7ba5b009b6a4c9708954484020f9e715773759635793d40a680b20d2fd6",
     "first-run/first-answer-420.png": "46828ec86bc37d550cfa93ec05ebc10dabf43187413aa362e453323f2b4401f0"
   },
-  "method": "Opened each contact sheet, every-frame strip and 420 px render using image viewer; hashes identify inspected pixels."
+  "method": "Personally opened all contact sheets, every-frame key strips and 420 px renders with the image viewer. Approved hashes match final bytes.",
+  "image_count": 74
 }

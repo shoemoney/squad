@@ -40,4 +40,5 @@ with tempfile.TemporaryDirectory(prefix='squad-scan-') as t:
  if raw_digest:result.update(raw_frames_ocr=len(raw_paths),raw_frames_covered=len(raw_paths) if not raw_cache else raw_cache.get('raw_frames_covered',raw_cache['raw_frames_ocr']),raw_sha256=raw_digest,raw_scan_reused=bool(raw_cache))
  if raw_cache:result['raw_scan_evidence']='raw-credential-scan.json'
  (report/'credential-scan.json').write_text(json.dumps(result,indent=2)+'\n'); print(json.dumps(result))
+ if raw_paths and not byte_matches and not any(a or b for a,b in results):(report/'raw-credential-scan.json').write_text(json.dumps(result,indent=2)+'\n')
  if byte_matches or any(a or b for a,b in results): raise SystemExit('Credential scan failed; delete affected media before publication')

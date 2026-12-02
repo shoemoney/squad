@@ -7,6 +7,7 @@ env=os.environ.copy();env.update(REC_BINARY=binary,REC_MEDIA_DIR=str(media.resol
 def run(a,**kw):return subprocess.run(a,check=True,env=env,**kw)
 def sha(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 run([sys.executable,str(b/'test-hold-six.py'),str(r)])
+run([sys.executable,str(b/'test-cell-check.py'),str(r)])
 if not os.environ.get('REC_EDIT_ONLY'):run([sys.executable,str(b/'capture-round-six.py'),binary,'6'])
 for n in names:
  d=r/n
@@ -17,7 +18,16 @@ for n in names:
   run([sys.executable,str(b/'spotlight-camera-r6.py'),n]);continue
  stamp=dict(capture=json.loads((d/'source-capture.json').read_text()),plan=json.loads(plan.read_text())[n],scripts={s:sha(b/s) for s in ['spotlight-camera-r6.py','evidence.py','scan.py']});done=d/'edit-complete.json'
  if not done.exists() or json.loads(done.read_text())!=stamp:
+  previous=json.loads(done.read_text()) if done.exists() else {}
+  same_capture=previous.get('capture')==stamp['capture'] and previous.get('plan')==stamp['plan']
+  same_camera=same_capture and previous.get('scripts',{}).get('spotlight-camera-r6.py')==stamp['scripts']['spotlight-camera-r6.py']
   for s in ['spotlight-camera-r6.py','evidence.py','scan.py']:
+   if s=='spotlight-camera-r6.py' and same_camera:
+    print(n+': unchanged camera retained',flush=True);continue
+   if s=='scan.py' and (d/'credential-scan.json').exists():
+    scanned=json.loads((d/'credential-scan.json').read_text())
+    if all(sha(media/(n+ext))==value for ext,value in scanned['sha256'].items()) and scanned.get('raw_sha256')==sha(d/'raw.mp4') and scanned['byte_matches']==scanned['ocr_matches']==scanned['ocr_broader_prefix_matches']==0:
+     print(n+': verified unchanged credential-scan hashes',flush=True);continue
    print(n+': '+s,flush=True)
    with (d/(s+'.log')).open('w') as f:run([sys.executable,str(b/s),n],stdout=f,stderr=subprocess.STDOUT)
   done.write_text(json.dumps(stamp,indent=2)+'\n')
@@ -28,4 +38,6 @@ if os.environ.get('REC_PLAN_ONLY'):raise SystemExit(0)
 if not only:
  for s in ['hold-check.py','crop-check.py']:run([sys.executable,str(b/s),str(r)])
  (r/'camera-plan.json').write_bytes(plan.read_bytes())
+ build=json.loads((r/'build.json').read_text());build['camera_plan_sha256']=sha(plan);(r/'build.json').write_text(json.dumps(build,indent=2)+'\n')
+ run([sys.executable,str(b/'verify-six.py'),str(r)])
  print('Complete round six. Visual inspection required before publication.',flush=True)

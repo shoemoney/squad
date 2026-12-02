@@ -66,8 +66,8 @@
     ]
   },
   "scripts": {
-    "spotlight-camera-r6.py": "df438178cf591e02bc11055c9001a72c1b0e2ae678ce313a88b0328d6acc4652",
-    "evidence.py": "222d756919831e3ef905d148e6b35b3039d53966563893495d3d2432db9a4324",
-    "scan.py": "e686daf7532433564707e07f4edfe78eabe81f41c3fb4b107fae242ece74985d"
+    "spotlight-camera-r6.py": "647714cce73048ad4e24c5669d3e22ea582c667a6fa52804d6e9e798395f1ef0",
+    "evidence.py": "3aa33e8c3dc891128029077e6134d40afabc186c1406dea5afe10b1cec9f262e",
+    "scan.py": "59e546193a3fe638dfcc89b82164d118b49e353f66319defd72e1cd60f30951c"
   }
 }

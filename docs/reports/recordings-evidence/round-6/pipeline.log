@@ -1,0 +1,38 @@
+Fourteen reading-budget and payoff boundary tests passed
+Six source-pixel boundary tests passed
+captured: hero
+captured: guided-start
+captured: chain
+captured: themes
+captured: expert
+captured: first-run
+captured: failure
+captured: mcp
+Round-six hold gate: 4 cards; 0 failures
+Crop check: 16 images, 0 failures; PASS
+Completed hero
+Round-six hold gate: 3 cards; 0 failures
+Crop check: 14 images, 0 failures; PASS
+Completed guided-start
+Round-six hold gate: 5 cards; 0 failures
+Crop check: 16 images, 0 failures; PASS
+Completed chain
+Round-six hold gate: 3 cards; 0 failures
+Crop check: 12 images, 0 failures; PASS
+Completed themes
+Round-six hold gate: 3 cards; 0 failures
+Crop check: 13 images, 0 failures; PASS
+Completed expert
+Round-six hold gate: 3 cards; 0 failures
+Crop check: 12 images, 0 failures; PASS
+Completed first-run
+Round-six hold gate: 3 cards; 0 failures
+Crop check: 11 images, 0 failures; PASS
+Completed failure
+Round-six hold gate: 3 cards; 0 failures
+Crop check: 12 images, 0 failures; PASS
+Completed mcp
+Round-six hold gate: 27 cards; 0 failures
+Crop check: 106 images, 0 failures; PASS
+Verified eight media triples, actual duration limits, payoff deadlines, real-time excerpts and zero credential matches.
+Complete round six. Visual inspection required before publication.

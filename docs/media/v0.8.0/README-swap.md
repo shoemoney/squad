@@ -15,4 +15,4 @@ Leave README.md to the restyling branch. Paths below are relative to the reposit
 
 Only swap clips that have a completed evidence directory and caption. Other existing mode GIFs remain historical and need their existing version labels.
 
-All eight replacements are fresh round-five captures of integration fba392fe, with completed evidence in [round-5/index.md](../../reports/recordings-evidence/round-5/index.md). The dry run remains available in [round-5-dryrun/index.md](../../reports/recordings-evidence/round-5-dryrun/index.md).
+All eight replacement names above remain unchanged; their GIF, MP4 and rerunnable tape now correspond to round-six captions in [captions.md](captions.md). Use the fresh integration 0d52c7df footage and [round-6/index.md](../../reports/recordings-evidence/round-6/index.md). Earlier rounds remain historical evidence and should not supply current captions.

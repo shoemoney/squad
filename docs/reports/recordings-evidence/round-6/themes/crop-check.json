@@ -1,7 +1,7 @@
 {
   "pass": true,
   "method": "Original and contrast-normalized Tesseract word-box check with a two-character-cell right margin (source-window bottom: two pixels to exclude cut glyphs); every full-size key frame and every 420 px render. No zoom is exempt. App-level truncation is separately vetoed by visual findings.",
-  "source_cell_method": "Round 6 additionally checks actual source glyph pixels with per-row background; two-cell right margin and two-pixel bottom margin unchanged. Symbol-only masked fields use the same pixel bound.",
+  "source_cell_method": "Round 6 additionally checks actual source glyph pixels against a measured flat background in each row; two-cell right margin and two-pixel bottom margin unchanged. Symbol-only masked fields use the same pixel bound.",
   "no_silent_speed_changes": true,
   "checks": [
     {
@@ -200,16 +200,16 @@
       "width": 370,
       "height": 34,
       "character_cell_px": 15.655,
-      "method": "Row-background source pixel/cell check; no rendered padding can conceal source clipping",
+      "method": "Flat-background source pixel/cell check; no rendered padding can conceal source clipping",
       "ink_bbox": [
         1,
         4,
         258,
-        24
+        25
       ],
       "required_right_margin_px": 32,
       "right_gap": 112,
-      "bottom_gap": 10,
+      "bottom_gap": 9,
       "recognized_words": 3,
       "pass_": true,
       "pass": true
@@ -220,7 +220,7 @@
       "width": 370,
       "height": 31,
       "character_cell_px": 15.655,
-      "method": "Row-background source pixel/cell check; no rendered padding can conceal source clipping",
+      "method": "Flat-background source pixel/cell check; no rendered padding can conceal source clipping",
       "ink_bbox": [
         1,
         0,
@@ -240,9 +240,9 @@
       "width": 370,
       "height": 34,
       "character_cell_px": 15.655,
-      "method": "Row-background source pixel/cell check; no rendered padding can conceal source clipping",
+      "method": "Flat-background source pixel/cell check; no rendered padding can conceal source clipping",
       "ink_bbox": [
-        1,
+        0,
         2,
         273,
         30
