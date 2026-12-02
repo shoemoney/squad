@@ -1,0 +1,61 @@
+{
+  "clip": "chain",
+  "source_commit": "e61769d681046a5a484a280ba7c7f20888401945",
+  "version": "0.8.0",
+  "fixture": true,
+  "recorded": "2026-12-02",
+  "gif": {
+    "bytes": 7404919,
+    "width": 1320,
+    "height": 904,
+    "frame_count": 235,
+    "duration": 29.63,
+    "encoding": {
+      "optimizer": "gifsicle -O3",
+      "lossy": 140,
+      "colors": 64,
+      "sample_fps": 8
+    },
+    "fps": 7.931150860614243
+  },
+  "mp4": {
+    "bytes": 5517583,
+    "width": 1320,
+    "height": 904,
+    "duration": 29.6,
+    "frame_count": 296,
+    "fps": 10.0
+  },
+  "moment_derivation": {
+    "method": "Match named tape snapshots to raw frames, transform indices through declared cuts, and sample full-zoom payoff frames; see timeline.json.",
+    "moments": [
+      {
+        "name": "findings",
+        "tape_line": 41,
+        "matched_frame": 41,
+        "mean_rgb_error": 0.28066378066378067,
+        "start_frame": 41,
+        "seconds": 4.1,
+        "raw_match_frame": 31
+      },
+      {
+        "name": "patched-plan",
+        "tape_line": 52,
+        "matched_frame": 95,
+        "mean_rgb_error": 0.22357503607503607,
+        "start_frame": 95,
+        "seconds": 9.5,
+        "raw_match_frame": 85
+      },
+      {
+        "name": "prd-content",
+        "tape_line": 74,
+        "matched_frame": 258,
+        "mean_rgb_error": 0.3795093795093795,
+        "start_frame": 258,
+        "seconds": 25.8,
+        "raw_match_frame": 248
+      }
+    ]
+  }
+}
