@@ -1214,6 +1214,8 @@ impl App {
         }
     }
     pub(crate) fn choose_now_what(&mut self, action: Action) {
+        // Palette actions can start a follow-up while the saved report is open.
+        self.now_what.reading = false;
         if action == Action::Read {
             self.now_what.reading = true;
             self.now_what.read_scroll = 0;

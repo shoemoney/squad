@@ -1303,4 +1303,22 @@ fn read_result_is_local_scrollable_and_returns_without_losing_choices() {
     app.handle(key(KeyCode::Esc), std::time::Duration::ZERO);
     assert!(!app.now_what.reading);
     assert_eq!(app.now_what.menu.as_ref().unwrap().selected, selected);
+    app.handle(key(KeyCode::Char('v')), std::time::Duration::ZERO);
+    assert!(app.now_what.reading);
+    let palette = squad_tui::palette::Palette::from_app(&app);
+    let entry = palette
+        .entries
+        .iter()
+        .find(|entry| entry.title == "Write or revise the PRD in a result menu")
+        .unwrap();
+    app.run_palette_entry(entry, std::time::Duration::ZERO)
+        .unwrap();
+    assert!(
+        app.pending.is_none(),
+        "the reader cannot approve provider work"
+    );
+    assert!(
+        !app.now_what.reading,
+        "the palette's next decision must replace the reader"
+    );
 }
