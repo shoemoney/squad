@@ -2,6 +2,12 @@
 # Run pre-built measurements five times, capturing contemporaneous shared-host load.
 # Usage: scripts/ux-speed.sh OUTPUT COMMAND [ARGS...]
 # Build first; this runner intentionally never builds while sampling.
+# Render-path allocation/frame matrix (offline, no provider process):
+# CARGO_TARGET_DIR=/data/cache/targets/perf-render CARGO_BUILD_JOBS=8 \
+#   CARGO_PROFILE_BENCH_DEBUG=1 cargo bench -p squad-tui --bench render_path --no-run
+# scripts/ux-speed.sh docs/reports/perf-v080/after.log <prebuilt render_path binary>
+# RENDER_FRAMES (default 200), RENDER_MESSAGES and RENDER_SCENARIO select samples.
+# RENDER_ENFORCE=1 enables the 8ms p95 and 32-allocation unchanged-frame gates.
 set -euo pipefail
 if [[ ${1:-} == --startup ]]; then
     shift
