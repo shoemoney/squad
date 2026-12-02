@@ -823,7 +823,12 @@ impl App {
         {
             let remaining = finished.surviving_reasons.len();
             title.push(format!(
-                "{remaining} failure reasons remain. {}",
+                "{remaining} failure {}. {}",
+                if remaining == 1 {
+                    "reason remains"
+                } else {
+                    "reasons remain"
+                },
                 if remaining > 0 {
                     "Review the findings before using the revised plan."
                 } else {
@@ -833,7 +838,12 @@ impl App {
         } else if let Some(chain) = &result.chain {
             let remaining = chain.surviving();
             title.push(format!(
-                "{remaining} findings remain · {} fixed{}",
+                "{remaining} {} · {} fixed{}",
+                if remaining == 1 {
+                    "finding remains"
+                } else {
+                    "findings remain"
+                },
                 chain.fixed(),
                 if remaining > 0 {
                     ". Review before using the plan."

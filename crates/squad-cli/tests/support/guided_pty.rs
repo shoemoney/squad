@@ -34,7 +34,7 @@ async fn guided_pty_each_door_starts_a_real_offline_contest() {
         (b"p".as_slice(), "tournament", "Propose a service"),
         (
             b"b".as_slice(),
-            "blow it up",
+            "Blow it up",
             "All requests are accepted without authentication.",
         ),
     ] {
@@ -322,7 +322,8 @@ async fn guided_and_expert_pty_short_prd_path_survives_quit_and_resume() {
             s.contains("PRD saved:") && s.contains("-prd.md") && s.contains("[w]")
         });
         if !expert {
-            assert!(resumed.contents().contains("Saved so far:"));
+            assert!(resumed.contents().contains("[PRD]"));
+            assert!(resumed.contents().contains("0 findings remain"));
             assert!(resumed.contents().contains("Revise the PRD"));
         }
         resumed.send(b"q");

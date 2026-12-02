@@ -665,6 +665,20 @@ fn nancy_patch_targets_revised_plan_and_remains_listed_without_findings() {
             Some("Authenticate requests; stage release; monitor capacity.")
         );
         assert_eq!(result.findings.is_some(), survivors);
+        let menu = app.now_what.menu.as_ref().unwrap();
+        assert!(menu.title.iter().any(|line| line.starts_with(if survivors {
+            "1 failure reason remains. Review the findings"
+        } else {
+            "0 failure reasons remain. The revision addressed"
+        })));
+        assert_eq!(
+            menu.options[menu.selected].action,
+            if survivors {
+                Action::Patch
+            } else {
+                Action::Prd
+            }
+        );
         assert!(
             app.now_what
                 .menu
