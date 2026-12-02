@@ -2848,6 +2848,10 @@ fn every_mode_material_help_preserves_the_origin_and_handles_reader_controls() {
             a.input.text().ends_with('\n'),
             "{context:?}: advertised newline key"
         );
+        press(&mut a, KeyCode::Enter);
+        assert!(
+            matches!(&a.guided.screen, Some(Screen::Participants(_, mode, _)) if mode == &command)
+        );
         assert!(a.pending.is_none());
     }
 }
@@ -2974,7 +2978,14 @@ fn failure_help_leads_with_repair_and_returns_to_the_same_choice() {
             root: None,
             findings: None,
             status,
-            error: Some("fixture diagnostic".into()),
+            error: Some(
+                if status == LifecycleStatus::Complete {
+                    "Chain not saved. Fixture write failure"
+                } else {
+                    "fixture diagnostic"
+                }
+                .into(),
+            ),
             can_save: status == LifecycleStatus::Complete,
         });
         if let Some(code) = code {
@@ -3030,4 +3041,37 @@ fn palette_help_preserves_the_palette_query_and_selection() {
     assert_eq!(a.palette.as_ref().unwrap().query, "help");
     assert_eq!(a.palette.as_ref().unwrap().selected, before);
     assert_eq!(a.input.text(), "Palette draft");
+}
+
+#[test]
+fn a_new_app_dialog_without_a_help_topic_fails_source_discovery() {
+    let script = r#"
+import importlib.util,sys
+spec=importlib.util.spec_from_file_location('help_audit','docs/help/audit.py')
+audit=importlib.util.module_from_spec(spec);spec.loader.exec_module(audit)
+read=audit.read
+def with_dialog(path):
+    source=read(path)
+    if path=='crates/squad-tui/src/app.rs':
+        source=source.replace('pub struct App {','pub struct App {\n    pub fixture_confirmation: bool,',1)
+    return source
+audit.read=with_dialog
+sys.argv=['audit.py','--check']
+try:
+    audit.main()
+except SystemExit as error:
+    assert 'Unmapped_fixture_confirmation' in str(error), str(error)
+else:
+    raise AssertionError('A new dialog without help was silently accepted')
+"#;
+    let output = std::process::Command::new("python3")
+        .args(["-c", script])
+        .current_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
 }

@@ -93,6 +93,27 @@ def discover():
             "guided-menus (generic)" if context in additions else ("none/generic; registered " + identity if context in no_hooks else identity),
             "none/generic; registered " + identity if context in no_hooks else identity, "Partial: context footer plus global help/exit; see widget handoff", "Esc closes help; Ctrl+C exits room. Startup exceptions in handoff")
 
+    # Visible App flags are discovered independently of the help registry. A new
+    # dialog must not escape coverage merely by omitting its HelpContext.
+    app_body = re.search(r"pub struct App \{(.*?)\n\}", read("crates/squad-tui/src/app.rs"), re.S).group(1)
+    overlay_topics = {
+        "completion_open": ("Typeahead",), "action_menu": ("Actions",),
+        "participant_details": ("Participants",), "session_picker": ("Sessions",),
+        "stop_confirmation": ("Confirm",), "debug_open": ("Debug",),
+        "search_open": ("Search",), "theme_picker": ("ThemePicker",),
+        "palette": ("Palette",), "export_path": ("ExportPath",),
+        "transient": ("Settings", "StatusDetails"), "guided": ("GuidedMenus",),
+        "now_what": ("ResultMenu",), "readiness_admission": ("ReadinessGate",),
+    }
+    for flag in re.findall(r"^    (?:pub(?:\([^)]*\))? )?(\w+):", app_body, re.M):
+        if not (flag.endswith(("_open", "_confirmation", "_picker")) or flag in overlay_topics):
+            continue
+        for context in overlay_topics.get(flag, ("Unmapped_" + flag,)):
+            add(f"surface/{context}", f"crates/squad-tui/src/app.rs: App.{flag}",
+                "Originating widget route; see round-seven baseline", context,
+                "Originating controls; runtime F1 and preservation contracts required",
+                "Originating state retained while help is open")
+
     # Enumerate the actual protocol declarations, not a handwritten phase count.
     mode_contexts = re.findall(r"pub static (\w+): HelpTopic", read("crates/squad-tui/src/help/content/modes.rs"))
     for context in mode_contexts:

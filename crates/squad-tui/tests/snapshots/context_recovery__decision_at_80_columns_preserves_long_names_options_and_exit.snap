@@ -7,8 +7,8 @@ expression: text
  Request cannot start as configured
 
  The material exceeds a selected model’s context. Choose a computed smaller
- plan when offered, shorten the material, or use /models to choose
- larger-context models.
+ plan when offered, shorten the material, or inspect limits with /models and
+ use the offered model-change repair.
 
  mistralai/extremely-long-model-name-with-a-version-and-suffix cannot fit its
  peer ballot. Context 131072 tokens; bound 167664; over by 36592. Bound uses

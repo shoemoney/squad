@@ -62,7 +62,11 @@ impl HelpState {
             vars: Default::default(),
         }
     }
-    /// Setup has no room prompt to receive a starter example.
+    /// Keep overlay order tied to its origin while browsing other topics.
+    pub fn opened_from(&self) -> HelpContext {
+        self.origin
+    }
+    /// Setup and modal choices have no available room prompt for a starter.
     pub fn read_only(context: HelpContext) -> Self {
         let mut state = Self::new(context);
         state.examples_enabled = false;
@@ -283,7 +287,14 @@ impl HelpState {
                     Some(
                         "This run was cancelled. Keep its partial evidence; starting again makes a new run. Use the offered return option to leave this result.",
                     )
-                } else if result.status == LifecycleStatus::Complete && result.error.is_some() {
+                } else if result.status == LifecycleStatus::Complete
+                    && result.error.is_some()
+                    && app.now_what.blocked_action.is_none()
+                    && menu
+                        .options
+                        .iter()
+                        .any(|option| option.action == crate::now_what::Action::Save)
+                {
                     Some(
                         "The result is kept, but saving failed. Choose the offered save repair, use a new filename in a writable directory, or return with the result retained.",
                     )
@@ -815,8 +826,19 @@ pub fn render_themed(state: &HelpState, area: Rect, buf: &mut Buffer, theme: &Th
     }
     lines.push(Line::raw(t.summary));
     lines.push(Line::styled("Local keys", theme.chrome()));
-    for (k, d) in t.keys {
-        lines.push(Line::raw(format!("{k}: {d}")));
+    if state.context == HelpContext::GuidedMenus && help::costs::is_mode(state.display_context()) {
+        for (key, action) in [
+            ("Enter", "Continue to participants"),
+            ("Ctrl+J", "Insert a newline"),
+            ("Esc", "Return to mode selection"),
+            ("F1", "Help"),
+        ] {
+            lines.push(Line::raw(format!("{key}: {action}")));
+        }
+    } else {
+        for (k, d) in t.keys {
+            lines.push(Line::raw(format!("{k}: {d}")));
+        }
     }
     if state.context == HelpContext::GuidedMenus && help::costs::is_mode(state.display_context()) {
         lines.push(Line::raw("Command-prompt examples below include the mode command. In this guided step, enter only the material described above."));

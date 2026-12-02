@@ -3033,7 +3033,7 @@
     "key": "surface/Actions",
     "state": "surface/Actions",
     "cause": "",
-    "sites": 1
+    "sites": 2
   },
   {
     "key": "surface/AdmissionWaiting",
@@ -3093,7 +3093,7 @@
     "key": "surface/Confirm",
     "state": "surface/Confirm",
     "cause": "",
-    "sites": 1
+    "sites": 2
   },
   {
     "key": "surface/CreditsLink",
@@ -3123,7 +3123,7 @@
     "key": "surface/Debug",
     "state": "surface/Debug",
     "cause": "",
-    "sites": 1
+    "sites": 2
   },
   {
     "key": "surface/Debugging",
@@ -3153,7 +3153,7 @@
     "key": "surface/ExportPath",
     "state": "surface/ExportPath",
     "cause": "",
-    "sites": 1
+    "sites": 2
   },
   {
     "key": "surface/FollowupConfirm",
@@ -3207,7 +3207,7 @@
     "key": "surface/GuidedMenus",
     "state": "surface/GuidedMenus",
     "cause": "",
-    "sites": 1
+    "sites": 2
   },
   {
     "key": "surface/GuidedOffer",
@@ -3279,13 +3279,13 @@
     "key": "surface/Palette",
     "state": "surface/Palette",
     "cause": "",
-    "sites": 1
+    "sites": 2
   },
   {
     "key": "surface/Participants",
     "state": "surface/Participants",
     "cause": "",
-    "sites": 1
+    "sites": 2
   },
   {
     "key": "surface/Pick",
@@ -3321,7 +3321,7 @@
     "key": "surface/ReadinessGate",
     "state": "surface/ReadinessGate",
     "cause": "",
-    "sites": 1
+    "sites": 2
   },
   {
     "key": "surface/Reports",
@@ -3333,7 +3333,7 @@
     "key": "surface/ResultMenu",
     "state": "surface/ResultMenu",
     "cause": "",
-    "sites": 1
+    "sites": 2
   },
   {
     "key": "surface/ResultReader",
@@ -3363,19 +3363,19 @@
     "key": "surface/Search",
     "state": "surface/Search",
     "cause": "",
-    "sites": 1
+    "sites": 2
   },
   {
     "key": "surface/Sessions",
     "state": "surface/Sessions",
     "cause": "",
-    "sites": 1
+    "sites": 2
   },
   {
     "key": "surface/Settings",
     "state": "surface/Settings",
     "cause": "",
-    "sites": 1
+    "sites": 2
   },
   {
     "key": "surface/Startup",
@@ -3387,7 +3387,7 @@
     "key": "surface/StatusDetails",
     "state": "surface/StatusDetails",
     "cause": "",
-    "sites": 1
+    "sites": 2
   },
   {
     "key": "surface/Survey",
@@ -3405,7 +3405,7 @@
     "key": "surface/ThemePicker",
     "state": "surface/ThemePicker",
     "cause": "",
-    "sites": 1
+    "sites": 2
   },
   {
     "key": "surface/TooSmall",
@@ -3447,7 +3447,7 @@
     "key": "surface/Typeahead",
     "state": "surface/Typeahead",
     "cause": "",
-    "sites": 1
+    "sites": 2
   },
   {
     "key": "surface/Verdict",
