@@ -98,6 +98,13 @@ fn every_prestart_refusal_has_contextual_recovery_and_a_selected_way_forward() {
             choices
                 .options
                 .iter()
+                .any(|o| o.selected && o.action != RecoveryAction::Cancel),
+            "{code:?}: {choices:?}"
+        );
+        assert!(
+            choices
+                .options
+                .iter()
                 .any(|o| o.action == RecoveryAction::Cancel)
         );
         assert!(

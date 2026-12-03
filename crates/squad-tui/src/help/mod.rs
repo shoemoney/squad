@@ -64,6 +64,7 @@ ProbeReport => panels,
 MissingKey => startup,
 TooSmall => startup,
 Composer => room,
+PatchRunning => room,
 Commands => room,
 Settings => room,
 StatusDetails => room,
@@ -592,6 +593,23 @@ pub fn accounting_uncertain(app: &crate::app::App) -> bool {
         })
         .count();
     usize::try_from(app.session.snapshot.daily_spend.unknown_calls).unwrap_or(usize::MAX) > running
+}
+
+/// Patch is an ordinary saved-plan reply, so it has no active contest state.
+pub fn patch_running(app: &crate::app::App) -> bool {
+    app.session.snapshot.events.iter().any(|event| {
+        let squad_protocol::EnvelopePayload::WorkState(work) = &event.content else {
+            return false;
+        };
+        app.session.work_in_flight(work.work_id)
+            && app.session.snapshot.events.iter().any(|trigger| {
+                trigger.base.id == work.trigger_event_id
+                    && matches!(&trigger.content,
+                squad_protocol::EnvelopePayload::UserMessage(message) if
+                squad_protocol::saved_followup_source(message.input.text.as_str())
+                    .is_some_and(|source| source.mode == squad_protocol::FollowupMode::Patch))
+            })
+    })
 }
 
 /// Single lifecycle seam; replace this projection with Session's shared accessor when integrated.

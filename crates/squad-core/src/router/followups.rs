@@ -106,7 +106,7 @@ pub fn resolve(
             })
             .collect(),
     });
-    let material = if source.summary && source.mode == FollowupMode::Prd {
+    let material = if source.summary {
         let smallest = source
             .participants
             .iter()

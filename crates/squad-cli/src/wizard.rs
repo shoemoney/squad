@@ -191,6 +191,19 @@ pub struct SavedSetup {
 fn stopped(event: &Event) -> bool {
     matches!(event,Event::Key(key) if key.kind != KeyEventKind::Release && (bindings::matches(key, Action::Escape) || bindings::matches(key, Action::Quit)))
 }
+fn append_key_text(text: &mut String, key: &crossterm::event::KeyEvent) -> bool {
+    if key.kind != KeyEventKind::Release
+        && !key
+            .modifiers
+            .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT)
+        && let KeyCode::Char(c) = key.code
+    {
+        text.push(c);
+        return true;
+    }
+    false
+}
+
 fn setup_quit(event: &Event) -> bool {
     stopped(event)
         || matches!(event, Event::Key(key) if key.kind != KeyEventKind::Release && key.code == bindings::QUIT_LETTER)
@@ -519,8 +532,7 @@ async fn run_inner(
             match input {
                 Event::Paste(text) => key.extend(text.chars().filter(|c| !c.is_control())),
                 Event::Key(event) if event.kind != KeyEventKind::Release => match event.code {
-                    bindings::QUIT_LETTER if key.is_empty() => return Ok(None),
-                    bindings::OPEN_KEY_PAGE if key.is_empty() => {
+                    bindings::OPEN_KEY_PAGE if event.modifiers.contains(KeyModifiers::ALT) => {
                         status = open_key_page();
                         tone = Tone::Plain;
                     }
@@ -528,9 +540,7 @@ async fn run_inner(
                         status="Paste your key, then press Enter to check it. Nothing is saved until you have chosen your models. Esc opens Quit setup; Enter keeps editing.".into();
                         tone = Tone::Plain;
                     }
-                    KeyCode::Char(c) if !event.modifiers.contains(KeyModifiers::CONTROL) => {
-                        key.push(c)
-                    }
+                    KeyCode::Char(_) if append_key_text(&mut key, &event) => {}
                     bindings::BACKSPACE => {
                         key.pop();
                     }
@@ -940,6 +950,9 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
         let mut picker = Picker::new(candidates, report, free_only);
         restore_picker_selection(&mut picker, existing);
         picker.apply_proven(catalog.proven.clone());
+        if picker.nothing_works() {
+            picker.selected = 0;
+        }
         let prices = catalog_with_help(
             async {
                 tokio::time::timeout(squad_agents::catalog::FETCH_TIMEOUT, async {
@@ -1062,6 +1075,40 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
             if let Event::Key(event) = input
                 && event.kind != KeyEventKind::Release
             {
+                if picker.nothing_works() {
+                    match event.code {
+                        KeyCode::Up => picker.selected = picker.selected.saturating_sub(1),
+                        KeyCode::Down => picker.selected = (picker.selected + 1).min(3),
+                        KeyCode::Enter
+                        | KeyCode::Char('r')
+                        | KeyCode::Char('k')
+                        | KeyCode::Char('f')
+                        | KeyCode::Char('b') => {
+                            let action = match event.code {
+                                KeyCode::Char('r') => 0,
+                                KeyCode::Char('k') => 1,
+                                KeyCode::Char('f') => 2,
+                                KeyCode::Char('b') => 3,
+                                _ => picker.selected,
+                            };
+                            if action == 0 || action == 2 {
+                                if action == 2 {
+                                    free_only = true;
+                                }
+                                force_scan = true;
+                                continue 'setup;
+                            }
+                            if reuse_session && action == 3 {
+                                return Ok(None);
+                            }
+                            validated = false;
+                            key.clear();
+                            continue 'setup;
+                        }
+                        _ => {}
+                    }
+                    continue;
+                }
                 if picker.low_ready() {
                     let choice = match event.code {
                         bindings::EXPERT => {
@@ -2103,6 +2150,22 @@ mod stale_scan_tests {
                 .expect("recovery returns a picker report instead of a fatal unknown-model error");
             assert!(report.models.iter().any(|m| m.nick == "stale" && !m.ok));
             assert!(report.models.iter().any(|m| m.nick == "healthy" && m.ok));
+        }
+    }
+}
+
+#[cfg(test)]
+mod printable_key_tests {
+    use super::*;
+    #[test]
+    fn every_printable_ascii_character_is_key_text() {
+        for byte in b' '..=b'~' {
+            let key =
+                crossterm::event::KeyEvent::new(KeyCode::Char(byte as char), KeyModifiers::NONE);
+            let mut text = String::new();
+            assert!(!stopped(&Event::Key(key)));
+            assert!(append_key_text(&mut text, &key));
+            assert_eq!(text, (byte as char).to_string());
         }
     }
 }

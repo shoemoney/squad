@@ -181,15 +181,14 @@ impl Router {
                 candidates.insert(
                     0,
                     (
-                        "Use an extractive summary (partial coverage; context-sized PRD stages)"
-                            .into(),
+                        "Use an extractive summary (partial coverage; context-sized stages)".into(),
                         summary,
                     ),
                 );
             }
             // Replace undersized seats with larger-context members already in this
             // room and the same free/paid class. Every resulting roster is quoted.
-            if source.mode == FollowupMode::Prd {
+            {
                 let bindings = self.bindings.clone();
                 let roster = self.roster.clone();
                 let mut seats =

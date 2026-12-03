@@ -298,3 +298,21 @@ pub static StatusDetails: HelpTopic = HelpTopic {
     ],
     see_also: &[HelpContext::ResultReader, HelpContext::Error],
 };
+
+#[allow(non_upper_case_globals)]
+pub static PatchRunning: HelpTopic = HelpTopic {
+    id: "patch_running",
+    title: "Patch in progress",
+    summary: "A member is revising the saved plan against the finding ledger, recording which findings are fixed or accepted. A reply usually takes seconds to a few minutes; the room shows elapsed time and provider retries. Wait for the patched plan and its next-step menu.",
+    keys: &[
+        ("Enter", "Keep waiting"),
+        ("Esc", "Press twice to stop active work"),
+        ("F1", "Help"),
+        ("Ctrl+C", "Quit choices"),
+    ],
+    commands: &[("/stop", "Stop the patch")],
+    tips: &[
+        "You can read earlier replies while the patch runs. Completed evidence remains saved if you stop.",
+    ],
+    see_also: &[HelpContext::Composer, HelpContext::BlowItUp],
+};

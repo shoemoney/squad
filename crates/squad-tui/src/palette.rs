@@ -503,7 +503,10 @@ impl App {
             _ => {}
         }
         self.dirty = true;
-        if activate && let Some(entry) = palette.selected_entry().cloned() {
+        if activate && palette.matches().is_empty() {
+            palette.query.clear();
+            palette.filter_changed();
+        } else if activate && let Some(entry) = palette.selected_entry().cloned() {
             match self.run_palette_entry(&entry, now) {
                 Ok(()) => {
                     self.palette_return_help = None;

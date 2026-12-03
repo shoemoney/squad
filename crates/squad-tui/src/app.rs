@@ -265,6 +265,9 @@ impl App {
         if self.session.pick.is_some() {
             return H::Pick;
         }
+        if crate::help::patch_running(self) && crate::recovery::decision(self).is_none() {
+            return H::PatchRunning;
+        }
         if !self.focus_input {
             if let Some(id) = self.msg_focus
                 && let Some(event) = self
@@ -305,6 +308,29 @@ impl App {
                 }
             }
             return H::Transcript;
+        }
+        if self
+            .session
+            .snapshot
+            .context
+            .active_contest
+            .as_ref()
+            .is_some_and(|state| {
+                crate::widgets::contest_status::outcome(state)
+                    == crate::widgets::contest_status::RunOutcome::Running
+            })
+            && self.session.last_error.is_some()
+            && !crate::help::accounting_uncertain(self)
+            && crate::recovery::decision(self).is_none()
+        {
+            return crate::help::contest_context(
+                self.session
+                    .snapshot
+                    .context
+                    .active_contest
+                    .as_ref()
+                    .unwrap(),
+            );
         }
         if self.session.last_error.is_some()
             || self
