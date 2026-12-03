@@ -18,12 +18,15 @@ pub(super) fn respond(v: &Value, scenario: &str) -> Option<ResponseTemplate> {
         }
     }
     let mut entries = data["entries"].as_array()?.iter().collect::<Vec<_>>();
-    if matches!(scenario, "chaos-chain" | "chaos-chain-paid") {
+    if matches!(
+        scenario,
+        "chaos-chain" | "chaos-chain-paid" | "chain-paid-8192"
+    ) {
         // Ranking order, not the optional score, chooses the winner.
         entries.sort_by_key(|entry| !entry.to_string().contains("CHAOS_PREFERRED_PLAN"));
     }
     Some(structured_judge(
-        json!({"ranking":entries.into_iter().map(|e|json!({"label":e["label"],"score":if matches!(scenario, "chaos-chain" | "chaos-chain-paid") && e.to_string().contains("CHAOS_PREFERRED_PLAN") {10}else{8},"critique":"Strong proposal; add measurable validation."})).collect::<Vec<_>>()}),
+        json!({"ranking":entries.into_iter().map(|e|json!({"label":e["label"],"score":if matches!(scenario, "chaos-chain" | "chaos-chain-paid" | "chain-paid-8192") && e.to_string().contains("CHAOS_PREFERRED_PLAN") {10}else{8},"critique":"Strong proposal; add measurable validation."})).collect::<Vec<_>>()}),
     ))
 }
 

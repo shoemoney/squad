@@ -797,7 +797,14 @@ impl Runtime {
                             crate::wizard::run_prd_free_recovery(&options, environment, &config)
                                 .await
                         } else {
-                            crate::wizard::run(&options, environment, Some(&config), true).await
+                            crate::wizard::run_with_min_context(
+                                &options,
+                                environment,
+                                Some(&config),
+                                true,
+                                draft.as_ref().and_then(|draft| draft.minimum_model_context),
+                            )
+                            .await
                         }
                         .map_err(|message| RoomError {
                             code: ErrorCode::CONFIG_INVALID,

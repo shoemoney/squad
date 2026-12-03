@@ -723,7 +723,7 @@ fn diagnostics_and_budget_explain_visible_counters() {
 }
 
 #[test]
-fn composer_help_includes_active_mode_and_phase() {
+fn active_mode_help_includes_stage_and_phase() {
     use squad_protocol::*;
     let mut a = app();
     a.session.snapshot.context.active_contest = Some(ContestState::Generic(GenericContestState {
@@ -737,7 +737,7 @@ fn composer_help_includes_active_mode_and_phase() {
     }));
     press(&mut a, KeyCode::F(1));
     let h = a.help.unwrap();
-    assert_eq!(h.context, HelpContext::Composer);
+    assert_eq!(h.context, HelpContext::Rank);
     assert_eq!(h.mode, Some(HelpContext::Rank));
     let n = h.notice.unwrap();
     assert!(n.contains("Now running: Rank mode · Comparing"), "{n}");
@@ -881,7 +881,7 @@ fn help_coverage_healthy_accounting_and_live_completion() {
         }),
         1,
     ));
-    assert_eq!(a.help_context(), HelpContext::Composer);
+    assert_eq!(a.help_context(), HelpContext::Survey);
     press(&mut a, KeyCode::F(1));
     assert!(
         a.help
@@ -1193,7 +1193,7 @@ fn help_coverage_search_ranks_exact_keys_and_commands() {
     terminal
         .draw(|f| squad_tui::widgets::help::render(&h, f.area(), f.buffer_mut()))
         .unwrap();
-    assert!(text(&terminal).contains("no matches · Backspace to edit"));
+    assert!(text(&terminal).contains("> [Enter] Clear search · Backspace to edit"));
     assert!(!text(&terminal).contains("Enter open topic"));
     h.key(&KeyEvent::new(KeyCode::Backspace, KeyModifiers::NONE));
     assert_eq!(h.filter, "no-such-help-topi");
@@ -1303,7 +1303,7 @@ fn help_coverage_queued_provider_work_is_healthy_but_final_unknown_cost_is_not()
         }),
         1,
     ));
-    assert_eq!(a.help_context(), HelpContext::Composer);
+    assert_eq!(a.help_context(), HelpContext::Survey);
     let record: UsageRecord = serde_json::from_value(serde_json::json!({
         "workId": work, "attempt":1, "target":Target::Member("alice".parse().unwrap()),
         "contextId":"member:alice", "model":"fixture/alice", "startedAt":"2026-11-29T00:00:00Z",
@@ -1326,7 +1326,7 @@ fn help_coverage_queued_provider_work_is_healthy_but_final_unknown_cost_is_not()
         .snapshot
         .events
         .push(help_event(EnvelopePayload::UsageRecord(settled), 3));
-    assert_eq!(a.help_context(), HelpContext::Composer);
+    assert_eq!(a.help_context(), HelpContext::Survey);
 }
 
 #[test]
@@ -3346,6 +3346,13 @@ fn printable_ascii_stays_in_palette_help_and_guided_fields() {
 
 #[test]
 fn empty_palette_enter_restores_actions_and_empty_sessions_enter_starts_work() {
+    let mut help = HelpState::new(HelpContext::Composer);
+    help.filtering = true;
+    help.index_open = true;
+    help.filter = "no-such-topic-zzzz".into();
+    assert!(help.topics().is_empty());
+    assert!(!help.key(&KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)));
+    assert!(!help.topics().is_empty());
     let mut a = app();
     let mut palette = squad_tui::palette::Palette::from_app(&a);
     palette.query = "no-such-action-zzzz".into();
@@ -3358,4 +3365,77 @@ fn empty_palette_enter_restores_actions_and_empty_sessions_enter_starts_work() {
     press(&mut a, KeyCode::Enter);
     assert!(a.session_picker.is_none());
     assert_eq!(a.guided.screen, Some(squad_tui::guided::Screen::Start));
+}
+
+#[test]
+fn healthy_patch_has_running_help_until_its_reply_ends() {
+    use squad_protocol::*;
+    let mut a = app();
+    let source = SavedFollowup {
+        mode: FollowupMode::Patch,
+        question: EventId::new(),
+        plan: None,
+        final_entries: vec![],
+        findings: vec![],
+        participants: vec!["alpha".parse().unwrap()],
+        leader: Some("alpha".parse().unwrap()),
+        summary: false,
+    };
+    let trigger = help_event(
+        EnvelopePayload::UserMessage(UserMessage {
+            input: UserMessageInput {
+                message_id: MessageId::new(),
+                text: Text::new(format!(
+                    "{SAVED_FOLLOWUP_PREFIX}{}",
+                    serde_json::to_string(&source).unwrap()
+                ))
+                .unwrap(),
+                quote: None,
+                reply_to: None,
+                tournament_entry_tokens: None,
+            },
+            body: "Patch the saved plan".into(),
+            resolved_quotes: vec![],
+            debate_id: None,
+            case_id: None,
+            contest_id: None,
+        }),
+        1,
+    );
+    let work = WorkStateEvent {
+        work_id: WorkId::new(),
+        trigger_event_id: trigger.base.id,
+        target: Target::Member("alpha".parse().unwrap()),
+        context_id: ContextId("member:alpha".into()),
+        attempt: 1,
+        status: WorkStatus::Running,
+        error: None,
+        debate_id: None,
+        case_id: None,
+        contest_id: None,
+    };
+    let mut snapshot = a.session.snapshot.clone();
+    snapshot.events = vec![
+        trigger,
+        help_event(EnvelopePayload::WorkState(work.clone()), 2),
+    ];
+    a.session.restore(snapshot.clone());
+    a.session.last_error = Some("An earlier stage failed".into());
+    assert_eq!(a.help_context(), HelpContext::PatchRunning);
+    press(&mut a, KeyCode::F(1));
+    assert_eq!(
+        a.help.as_ref().unwrap().display_context(),
+        HelpContext::PatchRunning
+    );
+    let topic = help::topic(HelpContext::PatchRunning);
+    assert!(topic.summary.contains("seconds to a few minutes"));
+    assert!(topic.summary.contains("finding ledger"));
+    press(&mut a, KeyCode::Esc);
+    let mut done = work;
+    done.status = WorkStatus::Completed;
+    snapshot
+        .events
+        .push(help_event(EnvelopePayload::WorkState(done), 3));
+    a.session.restore(snapshot);
+    assert_ne!(a.help_context(), HelpContext::PatchRunning);
 }

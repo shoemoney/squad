@@ -245,6 +245,8 @@ pub struct RoomDraft {
     pub quotes: crate::quotes::Quotes,
     pub entry_tokens: Option<u32>,
     pub prd_free_scan: bool,
+    pub minimum_model_context: Option<u64>,
+    pub recovery_review: bool,
     pub guided_origin: Option<(crate::guided::Door, String, String, String)>,
 }
 impl RoomDraft {
@@ -258,6 +260,8 @@ impl RoomDraft {
             quotes: app.quotes.clone(),
             entry_tokens: app.recovery_entry_tokens,
             prd_free_scan: app.prd_free_scan_requested,
+            minimum_model_context: app.recovery_min_context,
+            recovery_review: app.recovery_review,
             guided_origin: app.guided.admission_origin.clone(),
         }
     }
@@ -265,6 +269,8 @@ impl RoomDraft {
         app.input = self.input;
         app.quotes = self.quotes;
         app.recovery_entry_tokens = self.entry_tokens;
+        app.recovery_min_context = self.minimum_model_context;
+        app.recovery_review = self.recovery_review;
         app.guided.admission_origin = self.guided_origin;
         if app.guided.admission_origin.is_some() {
             app.return_to_guided_admission(true);
@@ -304,14 +310,14 @@ pub async fn run_started_navigable(
     }
     let mut app = crate::app::App::new(caps.clone());
     app.configure_readiness(&config);
-    if let Some(draft) = draft {
-        draft.restore(&mut app);
-    }
     app.session_navigation = navigation.clone();
     app.terminal_replies = guard.take_replies();
     app.session_id = session_id;
     app.tips_enabled = config.tips;
     app.configure_guidance(&config.data_dir, config.guided_menus);
+    if let Some(draft) = draft {
+        draft.restore(&mut app);
+    }
     app.input_events = crate::input_events::InputEvents {
         kitty: guard.capabilities().keyboard_enhancement,
     };

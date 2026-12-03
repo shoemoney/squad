@@ -1276,7 +1276,7 @@ async fn every_onramp_state_keeps_warnings_and_controls_at_80_columns() {
                 &buf,
                 &[
                     message,
-                    "o Open key page",
+                    "Alt+o Open key page",
                     "Enter Check key",
                     "Esc Quit setup options",
                     "F1 Help",

@@ -40,6 +40,7 @@ pub const SCENARIOS: &[&str] = &[
     "run12-paid-admission",
     "run12-paid-refusal",
     "run12-free-recovery",
+    "chain-paid-8192",
     "nancy-all-format",
     "singleton-429",
     "patch-champion-429",
@@ -334,7 +335,7 @@ fn run12_ready_free(model: &str) -> bool {
 }
 
 fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplate {
-    let Ok(v) = serde_json::from_slice::<Value>(body) else {
+    let Ok(mut v) = serde_json::from_slice::<Value>(body) else {
         return ResponseTemplate::new(400);
     };
     if scenario == "wizard-recording-compact"
@@ -359,6 +360,22 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
     {
         return reply;
     }
+    // The repair scan changes model IDs and local nicknames. Retain the same
+    // deterministic chaos roles while the real request/catalog retain their IDs.
+    let mapped_body = (scenario == "chain-paid-8192").then(|| {
+        let alias = match v["model"].as_str().unwrap_or("") {
+            "nvidia/nemotron-3.5-super-vl:free" => Some("fixture/member3"),
+            "nvidia/nemotron-3-ultra-550b-a55b:free" => Some("fixture/member0"),
+            "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free" => Some("fixture/member1"),
+            "recursive/flint-v1.0:free" => Some("fixture/member2"),
+            _ => None,
+        };
+        if let Some(alias) = alias {
+            v["model"] = json!(alias);
+        }
+        serde_json::to_vec(&v).unwrap()
+    });
+    let body = mapped_body.as_deref().unwrap_or(body);
     let req = HttpRequest {
         body: body.to_vec(),
     };
@@ -389,10 +406,16 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
     if scenario == "nancy-all-format" && prompt.contains("Rewrite the WHOLE") {
         return streaming("Invalid rewrite after repair", "stop");
     }
-    if matches!(scenario, "chaos-chain" | "chaos-chain-paid") {
+    if matches!(
+        scenario,
+        "chaos-chain" | "chaos-chain-paid" | "chain-paid-8192"
+    ) {
         let model = v["model"].as_str().unwrap_or("");
         let all_text = v["messages"].to_string();
-        if prompt.contains("Tournament prompt and anonymized answers") && model == "fixture/judge" {
+        if prompt.contains("Tournament prompt and anonymized answers")
+            && (model == "fixture/judge"
+                || (scenario == "chain-paid-8192" && model == "fixture/member3"))
+        {
             return provider_error(429);
         }
         // Stable per-stage targets: don't let arrival order choose the failure.
@@ -515,10 +538,12 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
     {
         return reply;
     }
-    if scenario == "chaos-chain-paid" && prompt.contains("Rewrite the WHOLE") {
+    if matches!(scenario, "chaos-chain-paid" | "chain-paid-8192")
+        && prompt.contains("Rewrite the WHOLE")
+    {
         return negative_nancy::Answers.respond_paid(&req);
     }
-    if scenario == "chaos-chain-paid"
+    if matches!(scenario, "chaos-chain-paid" | "chain-paid-8192")
         && prompt.contains("Negative Nancy: give ONLY concrete reasons")
     {
         return negative_nancy::Answers.respond_paid(&req);
@@ -610,14 +635,18 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
             let reply = debate::Answers.respond(&req);
             let ordinary_answer =
                 reply.body.contains("SOURCE_") || reply.body.contains("CURRENT_TURN_");
-            if matches!(scenario, "chaos-chain" | "chaos-chain-paid")
-                && v["model"] == "perplexity/sonar-pro-search"
+            if matches!(
+                scenario,
+                "chaos-chain" | "chaos-chain-paid" | "chain-paid-8192"
+            ) && v["model"] == "perplexity/sonar-pro-search"
                 && ordinary_answer
             {
                 return provider_error(503);
             }
-            if matches!(scenario, "chaos-chain" | "chaos-chain-paid")
-                && v["model"] == "fixture/member3"
+            if matches!(
+                scenario,
+                "chaos-chain" | "chaos-chain-paid" | "chain-paid-8192"
+            ) && v["model"] == "fixture/member3"
                 && ordinary_answer
             {
                 streaming(
@@ -732,12 +761,14 @@ async fn serve(
         )
     } else if path.starts_with("/api/v1/models") {
         ResponseTemplate::new(if scenario == "catalog-down" { 503 } else { 200 }).set_body_json({
-            let mut catalog =
-                if scenario.starts_with("wizard-") || scenario.starts_with("run12-paid-") {
-                    setup_catalog(members)
-                } else {
-                    catalog_for(members)
-                };
+            let mut catalog = if scenario.starts_with("wizard-")
+                || scenario.starts_with("run12-paid-")
+                || scenario == "chain-paid-8192"
+            {
+                setup_catalog(members)
+            } else {
+                catalog_for(members)
+            };
             if matches!(
                 scenario,
                 "ping-free"
@@ -773,6 +804,16 @@ async fn serve(
                     {
                         model["pricing"] =
                             json!({"prompt":"0","completion":"0","request":"0","web_search":"0"});
+                    }
+                }
+            }
+            if scenario == "chain-paid-8192" {
+                for model in catalog["data"].as_array_mut().unwrap() {
+                    if model["id"].as_str().is_some_and(|id| {
+                        id.starts_with("fixture/") || id.starts_with("perplexity/")
+                    }) {
+                        model["context_length"] = json!(8192);
+                        model["pricing"] = json!({"prompt":"0.0000001","completion":"0.0000002"});
                     }
                 }
             }
@@ -824,7 +865,7 @@ async fn serve(
         {
             provider_error(401)
         } else {
-            ResponseTemplate::new(200).set_body_json(json!({"data":{"label":"Offline fixture","is_free_tier":!matches!(scenario, "wizard-paid" | "wizard-recording-compact" | "run12-paid-refusal" | "run12-paid-admission"),"limit_remaining":if matches!(scenario, "wizard-paid" | "wizard-recording-compact" | "run12-paid-refusal" | "run12-paid-admission") {100.0}else{0.0}}}))
+            ResponseTemplate::new(200).set_body_json(json!({"data":{"label":"Offline fixture","is_free_tier":!matches!(scenario, "wizard-paid" | "wizard-recording-compact" | "run12-paid-refusal" | "run12-paid-admission" | "chain-paid-8192"),"limit_remaining":if matches!(scenario, "wizard-paid" | "wizard-recording-compact" | "run12-paid-refusal" | "run12-paid-admission" | "chain-paid-8192") {100.0}else{0.0}}}))
         }
     } else if path.starts_with("/api/v1/generation") {
         if scenario == "accounting-timeout" {

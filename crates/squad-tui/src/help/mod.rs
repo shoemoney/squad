@@ -705,7 +705,7 @@ pub fn task_context(app: &crate::app::App) -> Option<(HelpContext, String)> {
         )
     } else if outcome == RunOutcome::Running {
         format!(
-            "Now running: {} · {phase_label}\n{phase_answer}{}",
+            "Now running: {} · {phase_label}\n{phase_answer}\nA reply usually takes seconds to a few minutes; elapsed time and provider retry deadlines appear in the room. Enter waits; F6 reads earlier replies; /stop stops work.{}",
             topic(mode).title,
             if contest_status::has_details(state) {
                 "\nF7 details"

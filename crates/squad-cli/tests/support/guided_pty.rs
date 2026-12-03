@@ -1199,3 +1199,118 @@ async fn keyboard_contract_root_exits_restore_terminal() {
         assert_restored(&pty);
     }
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd() {
+    if pty_deadline::run_test(
+        "guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd",
+    ) {
+        return;
+    }
+    let server = guided_offline::OfflineServer::start("chain-paid-8192", 0, 0)
+        .await
+        .unwrap();
+    let root = tempfile::tempdir().unwrap();
+    let mut env = environment(&server.base_url);
+    env.push(("SQUAD_MODEL_MEMBER3", "fixture/member3"));
+    let mut pty = Pty::spawn_sized(root.path(), None, &env, 80, 24);
+    pty.wait_for("start", |s| s.contains("What are you here to do?"));
+    pty.send(b"\r");
+    pty.wait_for("build", |s| s.contains("Compete to choose the best plan"));
+    pty.send(b"\r");
+    pty.wait_for("brief", |s| s.contains("Type below"));
+    pty.send(b"Design an authenticated bounded offline marketplace\r");
+    pty.wait_for("participants", |s| s.contains("Who takes part"));
+    pty.send(b"\r");
+    pty.wait_for("first-stage context refusal", |s| {
+        s.contains("Request cannot start") && s.contains("Currently selected:")
+    });
+    let session = super::session_dir(root.path());
+    {
+        let db = rusqlite::Connection::open(session.join("squad.db")).unwrap();
+        let small: i64 = db.query_row("SELECT COUNT(*) FROM catalog WHERE slug LIKE 'fixture/%' AND context_length=8192 AND CAST(json_extract(pricing_json,'$.prompt') AS REAL)>0", [], |r| r.get(0)).unwrap();
+        assert!(
+            small >= 4,
+            "the very first admission must use the priced 8192-token roster"
+        );
+    }
+    let deadline = std::time::Instant::now() + Duration::from_secs(45);
+    let mut capture_index = 0;
+    let mut previous = String::new();
+    let mut last_dispatched = String::new();
+    let mut disclosed_price_change = false;
+    loop {
+        let screen = pty.contents();
+        if screen != previous {
+            capture(&pty, &format!("8192-step-{capture_index:03}"));
+            capture_index += 1;
+            previous = screen.clone();
+        }
+        capture(&pty, "8192-current");
+        disclosed_price_change |=
+            screen.contains("replacing the paid roster") && screen.contains("$0");
+        if screen.contains("PRD saved:") && screen.contains("Now what?") {
+            break;
+        }
+        assert!(
+            std::time::Instant::now() < deadline,
+            "Enter-only 8192-token chain did not finish:\n{screen}"
+        );
+        let forward = screen.contains("Currently selected:")
+            || screen.contains("Scan models before choosing")
+            || (screen.contains("Choose models") && screen.contains("Save and open"))
+            || screen.contains("Type below")
+            || screen.contains("Who takes part")
+            || (screen.contains("Now what?") && screen.contains("Saved to"))
+            || screen.contains("Continue to admission")
+            || screen.contains("[Enter/Y Confirm]");
+        if forward && screen != last_dispatched && !screen.contains("Waiting for acknowledgement") {
+            pty.send(b"\r");
+            last_dispatched = screen;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    assert!(
+        disclosed_price_change,
+        "the switch from paid to free must be stated before saving"
+    );
+    let manifest: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(session.join("plan-chains.json")).unwrap()).unwrap();
+    let path = manifest["result"]["saved"]["path"].as_str().unwrap();
+    assert!(
+        path.ends_with("-prd.md") && !path.contains("partial-prd"),
+        "{path}"
+    );
+    assert!(
+        std::fs::read_to_string(path)
+            .unwrap()
+            .contains("## Requirements")
+    );
+    let db = rusqlite::Connection::open(session.join("squad.db")).unwrap();
+    for kind in [
+        "judge.tournament",
+        "reply",
+        "negative_nancy.revision",
+        "bass_ackwards_prd.tree",
+    ] {
+        let replaced: i64 = db.query_row("SELECT COUNT(*) FROM work WHERE kind=? AND status='failed' AND json_extract(scheduling_meta,'$.replacedBy') IS NOT NULL", [kind], |r| r.get(0)).unwrap();
+        assert!(
+            replaced > 0,
+            "8192-token recovery must retain chaos replacement coverage for {kind}"
+        );
+    }
+    let failed_attack: i64 = db
+        .query_row(
+            "SELECT COUNT(*) FROM work WHERE kind='blow_it_up.attack' AND status='failed'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert!(
+        failed_attack > 0,
+        "the repaired roster must still exhaust the malformed attack member"
+    );
+    pty.send(b"\x03");
+    assert_eq!(pty.wait_exit().exit_code(), 0);
+    assert!(pty.cooked());
+}

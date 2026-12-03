@@ -540,3 +540,100 @@ fn guided_enter_on_checked_shorter_plan_confirms_the_selected_allowance() {
         "the priced recovery choice must not open another cancellation default"
     );
 }
+
+#[test]
+fn every_unscoped_refusal_has_an_enabled_preselected_forward_action() {
+    for code in squad_tui::help::recovery::ERRORS {
+        let mut a = app();
+        a.session.error_payload = Some(squad_core::router::error(*code, "Fixture refusal"));
+        recovery::ensure_decision(&mut a);
+        let decision = recovery::decision(&a).unwrap();
+        let selected: Vec<_> = decision
+            .options
+            .iter()
+            .enumerate()
+            .filter(|(_, option)| option.selected)
+            .collect();
+        assert_eq!(selected.len(), 1, "{code:?}");
+        let (index, option) = selected[0];
+        assert_ne!(
+            option.action,
+            RecoveryAction::Cancel,
+            "{code:?}: {decision:?}"
+        );
+        assert!(
+            decision.details["disabled"]
+                .get(index.to_string())
+                .is_none(),
+            "{code:?}: {decision:?}"
+        );
+    }
+}
+
+#[test]
+fn model_repair_carries_the_refused_context_requirement_across_restart() {
+    let mut a = app();
+    let mut error =
+        squad_core::router::error(ErrorCode::CONTEXT_TOO_LARGE, "Material does not fit");
+    error.recovery.as_mut().unwrap().details["contextFailures"] = serde_json::json!([
+        {"requiredUpperBound":200000}, {"requiredUpperBound":250000}
+    ]);
+    a.session.error_payload = Some(error);
+    recovery::key(&mut a, &KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+    assert!(a.picker_requested);
+    let draft = squad_tui::room_adapter::RoomDraft::capture(&a);
+    assert_eq!(draft.minimum_model_context, Some(250000));
+}
+
+#[test]
+fn repaired_roster_review_preselects_confirm_and_enter_submits_the_displayed_plan() {
+    let mut a = app();
+    a.session.dismiss_error();
+    a.recovery_min_context = Some(200000);
+    a.recovery_review = true;
+    let plan_id = PlanId::new();
+    a.session
+        .snapshot
+        .preflights
+        .push(PendingPreflight::Debate(DebatePreflight {
+            judge_only: false,
+            debate_id: ContestId::new(),
+            plan_id,
+            expires_at: "2027-01-01T00:00:00Z".parse().unwrap(),
+            estimate: DebateEstimate {
+                estimated_usd: 1.,
+                reserved_usd: 2.,
+                remaining_usd: 10.,
+                model_calls: 2,
+            },
+            judge_model: None,
+            warning: None,
+            confirmation_required: true,
+            debaters: [Nick::new("alice").unwrap(), Nick::new("bob").unwrap()],
+            rounds: 1,
+            judge_requested: false,
+            opening_round_required: false,
+        }));
+    let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+    terminal
+        .draw(|frame| squad_tui::ui::render(&mut a, frame, Duration::ZERO))
+        .unwrap();
+    let text: String = terminal
+        .backend()
+        .buffer()
+        .content
+        .iter()
+        .map(|c| c.symbol())
+        .collect();
+    assert!(
+        text.contains("▶ [Enter/Y Confirm]") && text.contains("reserve $2.0000"),
+        "{text}"
+    );
+    a.handle(
+        crossterm::event::Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    assert!(matches!(a.pending, Some(Request::DebateConfirm { plan_id: id, .. }) if id == plan_id));
+    assert!(a.recovery_min_context.is_none());
+    assert!(!a.recovery_review);
+}
