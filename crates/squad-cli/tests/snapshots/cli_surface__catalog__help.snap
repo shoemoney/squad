@@ -7,7 +7,7 @@ List free models from the local cache or public catalog
 Usage: squad catalog [OPTIONS] [COMMAND]
 
 Commands:
-  prove  Test model responses and print a proposed catalog update
+  prove  Validate ballot, attack, ruling and revise contracts; use --json for the catalog patch
   help   Print this message or the help of the given subcommand(s)
 
 Options:

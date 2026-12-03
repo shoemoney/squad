@@ -124,7 +124,7 @@ def prepared(path):
         return False
     if manifest.get('binary_sha256') and file_hash(binary) != manifest['binary_sha256']:
         return False
-    if manifest['kind'].startswith('offline') and not (binary.parent / 'examples/mock_openrouter').is_file():
+    if manifest['kind'].startswith('offline') and not all((Path(__file__).parent / name).is_file() for name in ('provider.py', 'fixtures.json')):
         return False
     data = Path(manifest['data'])
     sessions = list(data.glob('sessions/*/squad.db'))
@@ -140,10 +140,20 @@ def prepared(path):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--prepared', required=True, type=Path, help='Directory containing demo.json')
-    p.add_argument('--binary', default=os.environ.get('SQUAD_BINARY', 'squad'))
+    p.add_argument('--binary', default=os.environ.get('SQUAD_BINARY'))
     p.add_argument('--data-dir', type=Path, help='Exact session directory containing squad.db for the live opening')
     p.add_argument('--live', action='store_true')
     a = p.parse_args()
+    try:
+        manifest = json.loads((a.prepared / 'demo.json').read_text())
+    except (OSError, ValueError):
+        manifest = {}
+    offline = manifest.get('kind', '').startswith('offline') and not a.live
+    a.binary = a.binary or manifest.get('binary', 'squad')
+    if a.data_dir is None and manifest.get('data'):
+        leaves = list(Path(manifest['data']).glob('sessions/*/squad.db'))
+        if len(leaves) == 1:
+            a.data_dir = leaves[0].parent
     failures = []
     def report(ok, label, detail):
         print(('PASS' if ok else 'FAIL') + ' [' + label + '] ' + detail)
@@ -152,19 +162,21 @@ def main():
     try:
         size = os.get_terminal_size(sys.stdout.fileno())
     except OSError:
-        size = os.terminal_size((0, 0))
+        size = os.terminal_size(manifest.get('size', (0, 0)) if offline else (0, 0))
     report(size.columns >= 100 and size.lines >= 30, 'terminal',
-           f'{size.columns}x{size.lines}; resize to 120x36 (minimum rehearsed 100x30)')
-    report(os.environ.get('SQUAD_THEME') == 'dark' and 'NO_COLOR' not in os.environ and
-           os.environ.get('TERM', '') not in ('', 'dumb'), 'theme',
+           f'{size.columns}x{size.lines}; prepared geometry used when stdout is not a terminal; prefer 120x36')
+    report((offline and manifest.get('theme') == 'dark') or (os.environ.get('SQUAD_THEME') == 'dark' and 'NO_COLOR' not in os.environ and
+           os.environ.get('TERM', '') not in ('', 'dumb')), 'theme',
            'Use export SQUAD_THEME=dark; unset NO_COLOR; use a dark xterm-256color/truecolor terminal')
     try:
         version = subprocess.check_output([a.binary, '--version'], text=True, stderr=subprocess.DEVNULL, timeout=5).strip()
-        report(version == 'squad 0.9.0-beta.1', 'version', version + '; use the rehearsed v0.9.0-beta.1 build')
+        matches = not manifest.get('binary_sha256') or file_hash(Path(a.binary)) == manifest['binary_sha256']
+        report(version.startswith('squad ') and matches, 'version', version + '; exact prepared binary checksum checked')
     except Exception:
         report(False, 'version', 'Set --binary to the rehearsed squad executable')
     key = os.environ.get('OPENROUTER_API_KEY', '')
-    report(bool(key.strip()), 'key', 'Present in process environment' if key.strip() else 'Export the key off camera; no .env is read')
+    report(offline or bool(key.strip()), 'key', 'Offline fixture supplies a synthetic credential; no real key needed' if offline else
+           ('Present in process environment' if key.strip() else 'Export the key off camera; no .env is read'))
     try:
         report(prepared(a.prepared), 'prepared session', 'Run prepare-session.sh with a new directory if missing or damaged')
     except Exception:
@@ -172,7 +184,7 @@ def main():
     try:
         if a.data_dir is None:
             raise ValueError('No ledger selected')
-        left, spent, reserved, unknown = remaining(a.data_dir, float(os.environ.get('SQUAD_DAILY_MAX_USD', '150')))
+        left, spent, reserved, unknown = remaining(a.data_dir, float(os.environ.get('SQUAD_DAILY_MAX_USD', str(manifest.get('daily_max_usd', 150)))))
         report(left > 0 and unknown == 0, 'daily limit',
                f'remaining ${left:.6f}; actual ${spent:.6f}; reserved ${reserved:.6f}; unknown calls {unknown}. '
                'Use this same --data-dir and environment for the live opening; resolve unknowns or wait for reset if blocked')

@@ -250,6 +250,17 @@ mod tests {
         std::fs::create_dir(&sink).unwrap();
         assert!(layer(temp.path(), Vec::new()).is_err());
         std::fs::remove_dir(&sink).unwrap();
+        assert!(
+            std::process::Command::new("mkfifo")
+                .arg(&sink)
+                .status()
+                .unwrap()
+                .success()
+        );
+        let started = std::time::Instant::now();
+        assert!(layer(temp.path(), Vec::new()).is_err());
+        assert!(started.elapsed() < std::time::Duration::from_secs(2));
+        std::fs::remove_file(&sink).unwrap();
         std::fs::write(&sink, "retained history\n").unwrap();
         let subscriber =
             tracing_subscriber::registry().with(layer(temp.path(), Vec::new()).unwrap());

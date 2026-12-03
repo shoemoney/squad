@@ -1,0 +1,64 @@
+[
+  {
+    "size": "80x24",
+    "models": [
+      {
+        "model": "fixture/judge",
+        "prompt": "0",
+        "completion": "0"
+      },
+      {
+        "model": "fixture/member0",
+        "prompt": "0",
+        "completion": "0"
+      },
+      {
+        "model": "fixture/member1",
+        "prompt": "0",
+        "completion": "0"
+      },
+      {
+        "model": "fixture/member2",
+        "prompt": "0",
+        "completion": "0"
+      },
+      {
+        "model": "fixture/member3",
+        "prompt": "0",
+        "completion": "0"
+      }
+    ],
+    "journey": "chaos-chain-(80, 24)"
+  },
+  {
+    "size": "120x36",
+    "models": [
+      {
+        "model": "fixture/judge",
+        "prompt": "0",
+        "completion": "0"
+      },
+      {
+        "model": "fixture/member0",
+        "prompt": "0",
+        "completion": "0"
+      },
+      {
+        "model": "fixture/member1",
+        "prompt": "0",
+        "completion": "0"
+      },
+      {
+        "model": "fixture/member2",
+        "prompt": "0",
+        "completion": "0"
+      },
+      {
+        "model": "fixture/member3",
+        "prompt": "0",
+        "completion": "0"
+      }
+    ],
+    "journey": "chaos-chain-(120, 36)"
+  }
+]

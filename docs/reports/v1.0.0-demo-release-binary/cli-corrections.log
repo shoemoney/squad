@@ -1,0 +1,45 @@
+warning: `package.homepage` is redundant with `package.repository`
+  --> crates/squad-cli/Cargo.toml:10:12
+   |
+ 7 | repository.workspace = true
+   | ----------
+...
+10 | homepage = "https://github.com/shoemoney/squad"
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `squad-cli` (manifest) generated 1 warning
+   Compiling squad-store v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/test-v0.9.0-beta-accept-e4ea3dfa9482dc12/crates/squad-store)
+   Compiling squad-agents v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/test-v0.9.0-beta-accept-e4ea3dfa9482dc12/crates/squad-agents)
+   Compiling squad-cli v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/test-v0.9.0-beta-accept-e4ea3dfa9482dc12/crates/squad-cli)
+   Compiling squad-core v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/test-v0.9.0-beta-accept-e4ea3dfa9482dc12/crates/squad-core)
+   Compiling squad-tui v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/test-v0.9.0-beta-accept-e4ea3dfa9482dc12/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 17.15s
+     Running tests/commands.rs (/Users/shoemoney/squad-targets/demo-fix/debug/build/squad-cli/0b88e541ff97a175/out/commands-0b88e541ff97a175)
+
+running 1 test
+test bound_commands_validate_before_provider_calls ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.38s
+
+warning: `package.homepage` is redundant with `package.repository`
+  --> crates/squad-cli/Cargo.toml:10:12
+   |
+ 7 | repository.workspace = true
+   | ----------
+...
+10 | homepage = "https://github.com/shoemoney/squad"
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `squad-cli` (manifest) generated 1 warning
+   Compiling squad-cli v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/test-v0.9.0-beta-accept-e4ea3dfa9482dc12/crates/squad-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.67s
+     Running tests/sessions.rs (/Users/shoemoney/squad-targets/demo-fix/debug/build/squad-cli/057dafbf856be917/out/sessions-057dafbf856be917)
+
+running 1 test
+test binary_send_without_sessions_creates_nothing ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.10s

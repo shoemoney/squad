@@ -21,6 +21,13 @@ All notable changes to Squad will be documented in this file, following
 
 - Speed up durable event replay with range decoding and reuse ASCII byte boundaries during Markdown wrapping and transcript anchoring; preserve Unicode and saved-result rendering. Batch offline review telemetry into one write per record.
 
+- Retire superseded PRD admissions after completion and on resume, stop Patch author recovery from recycling failed model bindings, and keep recovered PRD summaries and partial-input disclosures consistent.
+- Keep CLI human results separate from protocol JSON, including verbose sends, pending answers, preflight settings, exports and session listings; include a dollar-cost summary for the headless PRD chain and catalog proofs, and retain Tune proposals and the winning prompt without candidate internals.
+
+### Documentation
+
+- Refresh the landing page with current beta recordings, scoped recorded cost examples, diagrammed workflows and copyable install guidance.
+
 ## [0.9.0-beta.1] - 2026-12-03
 
 - Consume one exact checked stage approval across admission, explain changed-plan reviews, retire resolved confirmation overlays, and keep superseded refusals from offering obsolete retries.
@@ -36,7 +43,6 @@ All notable changes to Squad will be documented in this file, following
 - Ship concrete fallback member IDs and packaged provider metadata for defaults and existing qualified paid choices; load the recommended free Ernie judge without claiming complete four-probe qualification.
 - Version the default-roster billing notice with the installed release instead of displaying the historical v0.6.0 announcement.
 
-- Retire superseded PRD admissions after completion and on resume, stop Patch author recovery from recycling failed model bindings, and keep recovered PRD summaries and partial-input disclosures consistent.
 
 - Complete the round-ten review pass: restore cancelled admission drafts, preserve prior Judge-only results, expose active-task help and participation caveats, and make tiny-screen quit choices and setup Expert state visible.
 - Keep technical reader provenance behind an explicit details toggle; resolve frozen Forecast references, label the Debate judge by role, and retain original legacy Crosscheck labels as evidence.
