@@ -780,7 +780,10 @@ def stop_stream(r, control):
     visible(r, 'FIRST_TOKEN')
     key(r, 'F6')
     key(r, 'Up')
-    if control=='Enter':visible(r,'Enter Stop')
+    if control=='Enter':
+        visible(r,'Enter Actions')
+        key(r,'Enter',lambda s:s.get('action_menu'))
+        visible(r,'Enter Stop')
     key(r, control)
     dbpath = next((r.state_dir / 'data').glob('sessions/*/squad.db'))
     def stopped(s):

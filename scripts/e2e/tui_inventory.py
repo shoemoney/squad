@@ -45,11 +45,11 @@ def inventory():
         for identifier,description in [
             ('binding-case-header-enter-help','Enter on a focused case header opens its contextual help and returns'),
             ('binding-contest-report-enter-help','Enter on a focused generic contest report opens its help and returns'),
-            ('binding-streaming-enter-stop','Enter stops a focused in-flight member reply'),
+            ('binding-streaming-enter-stop','Enter opens Actions; Enter Stop cancels a focused in-flight member reply'),
             ('palette-case-enter-help','Palette Enter opens help for the focused case header'),
             ('palette-report-enter-help','Palette Enter opens help for the focused contest report'),
             ('palette-stream-stop','Palette x stops a focused in-flight member reply'),
-            ('palette-stream-enter-stop','Palette Enter stops a focused in-flight member reply')]:
+            ('palette-stream-enter-stop','Palette Enter opens Actions; Enter Stop cancels a focused in-flight member reply')]:
             add(identifier,description,path,text.index('fn activate_message_action'))
     path='crates/squad-core/src/runtime/judge.rs'; text=source(path)
     add('mode-judge-quoted-question','Quote a source and ask @judge; recover a failed case to a real ruling',path,text.index('CaseInput::Standalone'))

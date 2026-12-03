@@ -536,7 +536,7 @@ def palette_stream_stop(r, query):
     r.command('@member0 Stop a selected streaming reply')
     r.wait(lambda s:'FIRST_TOKEN' in r.tm('capture-pane','-p','-t','review'),20)
     r.send('F6',label='palette-stream-focus');r.send('Up',label='palette-stream-reply')
-    r.wait(lambda s:'Enter Stop' in r.tm('capture-pane','-p','-t','review'),8)
+    r.wait(lambda s:'Enter Actions' in r.tm('capture-pane','-p','-t','review'),8)
     r.send('C-p',label='stream-palette');r.wait('palette');r.send(text=query,label='stream-palette-filter')
     r.wait(lambda s:s.get('palette_filter_length')==len(query))
     entry=r.state().get('palette_entry')
@@ -545,6 +545,10 @@ def palette_stream_stop(r, query):
     assert entry['unavailable'] is None,'Palette refuses a focused running reply: '+str(entry)
     assert expected in r.tm('capture-pane','-p','-t','review')
     r.send('Enter',label='palette-stop-stream')
+    if query=='Enter':
+        r.wait(lambda s:s.get('action_menu'))
+        assert 'Enter Stop' in r.tm('capture-pane','-p','-t','review')
+        r.send('Enter',label='actions-stop-stream')
     database=next((r.state_dir/'data/sessions').glob('*/squad.db'))
     def cancelled(_):
         with sqlite3.connect(database) as db:return db.execute("SELECT count(*) FROM work WHERE status='cancelled'").fetchone()[0]>0
