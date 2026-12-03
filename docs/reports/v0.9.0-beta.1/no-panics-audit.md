@@ -59,6 +59,8 @@ At source snapshot `b7090f29`, the broader reproducible AST scan records 3,954 c
 
 - Check model-readiness cache timestamp reads/writes against the calendar range and use checked age subtraction. Damaged cache rows return an actionable error; the screen-compatible cached-readiness projection fails closed.
 
+- Check signed human-request version increments before writes; saved human-step JSON must agree with its durable contest, step, kind and positive version columns. Answer CAS versions use checked SQLite conversion.
+
 ## Remaining source audit
 
 The pending work includes the wider arithmetic/cast and UTF-8 slicing inventory and further source-level clock/decoder review beyond the original four Clippy diagnostics. The original library map/index/expect list is now fully classified, with the per-site proofs retained in its JSON inventory. The deadline helper and executor wait-credit extension now check persisted timestamp/duration boundaries and return typed errors. Remaining timestamp paths still need individual review. Test success must not be interpreted as covering unreviewed extremes.
@@ -70,6 +72,8 @@ Non-test crate roots deny `clippy::unwrap_used`, `clippy::panic`, `clippy::todo`
 The whole non-test squad-store crate also denies `clippy::expect_used` and `clippy::indexing_slicing`. Stored JSON uses getters, mutable objects are checked, and slice patterns/iterators replace unchecked indexing. Human-answer, PRD orchestration and provider SSE modules additionally deny both lints. These latter two lints are not denied throughout every other owned crate; remaining exceptions need individual audit before broadening them.
 
 ## Validation
+
+- Human-version checks passed workspace Clippy, all 12 malformed-row tests, the signed version-boundary regression and all 16 PRD, seven Debugging and 12 Readback workflows. Corrupted maximum versions return a useful error before any event or state write.
 
 - Store-wide guards passed workspace Clippy and all 11 store unit tests. The affected malformed-row, reader, visibility and event-page targets passed, as did ping unit tests and both readiness onramp tests. New cache tests cover signed timestamp extremes and verify rejected saves leave the saved value unchanged.
 

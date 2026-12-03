@@ -540,3 +540,66 @@ fn model_check_cache_rejects_corrupted_timestamp_rows_and_writes() {
         assert!(error.to_string().contains("model-check timestamp"));
     }
 }
+
+#[test]
+fn saved_human_step_metadata_must_match_its_durable_columns() {
+    let db = Connection::open_in_memory().unwrap();
+    db.execute_batch("CREATE TABLE contests(contest_id TEXT,kind TEXT,state_version INTEGER,active INTEGER);CREATE TABLE contest_human_steps(contest_id TEXT,step_id TEXT,state_version INTEGER,pending_json TEXT,closed INTEGER)").unwrap();
+    let id = ContestId::new();
+    let original = squad_protocol::parser::PendingHuman {
+        contest_id: id,
+        kind: squad_protocol::ContestKind::Readback,
+        state_version: 1,
+        step_id: squad_protocol::StepId::new(),
+        prompt: "Choose a reading".into(),
+        items: vec![],
+        choices: vec![],
+        outcome_labels: vec![],
+        answers: Default::default(),
+    };
+    db.execute(
+        "INSERT INTO contests VALUES (?,'readback',1,1)",
+        [id.to_string()],
+    )
+    .unwrap();
+    db.execute(
+        "INSERT INTO contest_human_steps VALUES (?,?,1,?,0)",
+        params![
+            id.to_string(),
+            original.step_id.to_string(),
+            serde_json::to_string(&original).unwrap()
+        ],
+    )
+    .unwrap();
+    assert!(
+        squad_store::contest_steps::pending_human(&db)
+            .unwrap()
+            .is_some()
+    );
+    for case in 0..5 {
+        let mut pending = original.clone();
+        match case {
+            0 => pending.state_version = 0,
+            1 => pending.state_version = u64::MAX,
+            2 => pending.contest_id = ContestId::new(),
+            3 => pending.step_id = squad_protocol::StepId::new(),
+            _ => pending.kind = squad_protocol::ContestKind::Debugging,
+        }
+        db.execute(
+            "UPDATE contest_human_steps SET pending_json=?",
+            [serde_json::to_string(&pending).unwrap()],
+        )
+        .unwrap();
+        let error = squad_store::contest_steps::pending_human(&db).unwrap_err();
+        assert_eq!(
+            error.domain_code(),
+            Some(squad_protocol::ErrorCode::INVALID_REFERENCE)
+        );
+        assert!(
+            error
+                .to_string()
+                .contains("Saved human step does not match"),
+            "{error}"
+        );
+    }
+}

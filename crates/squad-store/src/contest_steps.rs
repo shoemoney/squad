@@ -226,8 +226,17 @@ pub fn validate_report(db: &Connection, report: &ContestReport) -> Result<()> {
 /// Pending human material survives indefinitely; only the active claim exposes it.
 pub fn pending_human(db: &Connection) -> Result<Option<parser::PendingHuman>> {
     use rusqlite::OptionalExtension;
-    let raw:Option<String>=db.query_row("SELECT h.pending_json FROM contest_human_steps h JOIN contests c USING(contest_id) WHERE h.closed=0 AND c.active=1 AND c.state_version=h.state_version",[],|r|r.get(0)).optional()?;
-    raw.map(decode).transpose()
+    let row:Option<(String,i64,String,String,String)>=db.query_row("SELECT h.pending_json,h.state_version,h.contest_id,h.step_id,c.kind FROM contest_human_steps h JOIN contests c USING(contest_id) WHERE h.closed=0 AND c.active=1 AND c.state_version=h.state_version",[],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?))).optional()?;
+    row.map(|(raw,version,contest,step,kind)| {
+        let pending:parser::PendingHuman=decode(raw)?;
+        if version <= 0 || u64::try_from(version).ok()!=Some(pending.state_version)
+            || pending.contest_id.to_string()!=contest || pending.step_id.to_string()!=step
+            || pending.kind.as_str()!=kind {
+            return Err(crate::StoreError::Domain(ErrorCode::INVALID_REFERENCE,
+                "Saved human step does not match its contest state; reopen the session or start a new run"));
+        }
+        Ok(pending)
+    }).transpose()
 }
 pub fn human_requested(db: &Connection, pending: &parser::PendingHuman, seq: Cursor) -> Result<()> {
     validate_step(db, pending.contest_id, pending.step_id)?;
