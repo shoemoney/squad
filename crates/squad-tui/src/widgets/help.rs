@@ -297,8 +297,18 @@ impl HelpState {
         {
             let mut lines = vec![if let Some(action) = app.now_what.confirmation {
                 format!(
-                    "Approve the next step: {}. Enter chooses the highlighted option; q/Esc goes back; Ctrl+C cancels work; idle Ctrl+C quits.",
-                    help::menus::action_label(action)
+                    "Approve the next step: {}. {}; q/Esc goes back; Ctrl+C cancels work; idle Ctrl+C quits.",
+                    help::menus::action_label(action),
+                    if app
+                        .now_what
+                        .quoted_cost
+                        .as_ref()
+                        .is_some_and(|cost| cost.estimated_usd > app.confirmation_limit_usd)
+                    {
+                        "Enter goes back to the result; Y approves above your limit"
+                    } else {
+                        "Enter chooses the highlighted option"
+                    }
                 )
             } else {
                 "Choose your next step. Enter chooses the highlighted option; Esc leaves the result; Ctrl+C cancels work; idle Ctrl+C quits.".into()
