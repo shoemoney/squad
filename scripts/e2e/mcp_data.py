@@ -1177,6 +1177,11 @@ async def export_case():
             before = database(home).execute("SELECT * FROM events ORDER BY seq").fetchall()
             code, stdout, stderr = await cli(home, provider, "export", "room")
             check(code == 0 and "E2E_TRANSCRIPT_SENTINEL" in stdout, f"stdout export failed: {stderr}")
+            code, machine, stderr = await cli(home, provider, "export", "room", "--json")
+            check(code == 0, stderr)
+            record = json.loads(machine)
+            check(record["schemaVersion"] == 1 and record["command"] == "export", "invalid export machine record")
+            stdout = record["text"]
             output = home / "transcript.md"
             code, out, err = await cli(home, provider, "export", "room", "-o", str(output))
             check(code == 0 and output.read_text() == stdout, f"file roundtrip failed: {err}")
@@ -2384,8 +2389,12 @@ async def export_scope_case(scope):
                     row = db.execute("SELECT contest_id,active,state_json FROM contests ORDER BY rowid DESC LIMIT 1").fetchone()
             check(not row[1], f"{scope} never completed: {row[2]}")
             count = len(await provider.traffic())
-            code, stdout, err = await cli(home, provider, "export", scope, row[0])
-            check(code == 0 and len(stdout) > 100, f"{scope} stdout export failed: {err}")
+            code, machine, err = await cli(home, provider, "export", scope, row[0], "--json")
+            check(code == 0, f"{scope} stdout export failed: {err}")
+            record = json.loads(machine)
+            check(record["schemaVersion"] == 1 and record["command"] == "export", "invalid export machine record")
+            stdout = record["text"]
+            check(len(stdout) > 100, f"{scope} stdout export was incomplete")
             output = home / (scope + ".md")
             code, out, err = await cli(home, provider, "export", scope, row[0], "-o", str(output))
             check(code == 0 and output.read_text() == stdout, f"{scope} file export mismatch: {err}")
