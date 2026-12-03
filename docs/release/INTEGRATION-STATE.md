@@ -1,4 +1,4 @@
-# Integration state — 2026-12-03 20:23 UTC
+# Integration state — 2026-12-03 20:54 UTC
 
 ## Active checkpoint and push hold
 
@@ -63,7 +63,7 @@ Merge only when the worker's final commit/report records its full green gate. Re
 
 - Main `17e5b92db` is merged locally as `82ce544`: stock Mac tar reads xz archives without an external xz command. Consolidated install documentation and a42-case offline fixture are reconciled.
 - `fix/v1.0.0-tui-expected-failures` arrives **only through** consolidated `test/v1.0.0-e2e-tui`; never merge it directly.
-- `fix/v1.0.0-stock-machine` (PR8,54 files) arrives **only via coordinator main merge** after CI/report green; `fix/v1.0.0-stock-machine-demo` is trunk-based `scripts/demo/` only. Wait for their gates.
+- Factory-machine PR8 is integrated from coordinator main `dbf9e380c` as `5407960`, then demo `ee8ed45c4` as `2476ad936`. The latter merge has an identical tree: the correct released-driver/tmux guard was already reconciled. Preserve that driver, not main's obsolete pyte/Pillow preparation path. Factory checks pass45 installer/6 stock-PATH/15 demo tests, CI-glob ShellCheck0.12 plus recorder. Seeded missing-tool control fails exactly as intended. Rust m6_setup/ux_r5_install queued under shared lock. No push while4f CI runs.
 - `chore/v1.0.0-release-mechanics`: stable-path rehearsal, notes/checklist and **`scripts/release/bump-version.sh`**. Use its verified bump tool for the final 1.0.0 bump.
 - MCP/data round **three** closes seven gaps and adds installed-binary mode. Take the final consolidated gated head.
 - `test/v1.0.0-live-modes-rerun`: real free-model 19-mode docs evidence; remaining failures return to the live-mode source lane before tagging.
@@ -170,3 +170,10 @@ These are coordinator-owned live runs, not permission for root provider calls.
 The frozen first-run lane receives a successor commit proving destination
 writability before any check. Require its updated full gate plus live acceptance
 before merging; do not mistake oldcc receipts for the successor's gate.
+
+Factory reconciliation also adds the missing ffprobe recorder prerequisite and a
+regression proving absence prevents Cargo or VHS execution. Consolidated README
+layout is retained, with main's operational recovery guidance in docs/install.md.
+Installer and offline-room launcher bytes match main exactly. The coordinator's
+bare-PATH real beta install/uninstall passed on Linux and Mac; root's new checks
+are separately scoped offline contracts, not fresh native-Mac execution.
