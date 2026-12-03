@@ -9,6 +9,7 @@ import asyncio
 import contextlib
 import hashlib
 import fcntl
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
@@ -19,6 +20,7 @@ import struct
 import sys
 import tempfile
 import termios
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -100,6 +102,57 @@ class Provider:
     async def __aexit__(self, *_):
         self.process.terminate()
         await asyncio.wait_for(self.process.wait(), 10)
+
+
+class BillingProxy:
+    """Loopback fixture adapter with deterministic charges near the daily cap."""
+    def __init__(self, provider):
+        self.provider = provider
+
+    def __enter__(self):
+        self.original = self.provider.base
+        upstream = self.original.removesuffix("api/v1/")
+
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *_):
+                pass
+
+            def do_GET(self):
+                self.forward()
+
+            def do_POST(self):
+                self.forward()
+
+            def forward(self):
+                if not self.path.startswith("/api/v1/"):
+                    self.send_error(404)
+                    return
+                body = self.rfile.read(int(self.headers.get("Content-Length", "0")))
+                request = urllib.request.Request(upstream + self.path.lstrip("/"),
+                    data=body if self.command == "POST" else None, method=self.command,
+                    headers={"Content-Type": "application/json", "Authorization": "Bearer fixture-key"})
+                opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+                with opener.open(request, timeout=10) as response:
+                    data = response.read()
+                    # Both streamed usage and the accounting lookup agree.
+                    data = re.sub(rb'("(?:cost|total_cost)"\s*:\s*)(?:0\.000045|4\.5e-5)', rb'\g<1>0.02', data)
+                    self.send_response(response.status)
+                    self.send_header("Content-Type", response.headers.get("Content-Type", "application/json"))
+                    self.send_header("Content-Length", str(len(data)))
+                    self.end_headers()
+                    self.wfile.write(data)
+
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+        self.provider.base = f"http://127.0.0.1:{self.server.server_port}/api/v1/"
+        return self
+
+    def __exit__(self, *_):
+        self.server.shutdown()
+        self.server.server_close()
+        self.thread.join(timeout=5)
+        self.provider.base = self.original
 
 
 class Server:
@@ -197,7 +250,12 @@ class Server:
     async def tool(self, name, args, error=False):
         result = await self.call("tools/call", {"name": name, "arguments": args,
                                                 "_meta": {"progressToken": "e2e"}})
-        check((result.get("isError") is True) == error, f"{name}: {str(result)[:1200]}")
+        diagnostic = result.get("structuredContent", result)
+        if isinstance(diagnostic, dict):
+            important = {k: v for k, v in diagnostic.items() if k in (
+                "code", "message", "status", "summary", "terminal_reason", "errors", "replies")}
+            diagnostic = important or diagnostic
+        check((result.get("isError") is True) == error, f"{name}: {str(diagnostic)[:1600]}")
         content = result.get("structuredContent")
         if error and content is None:
             check(result.get("content"), "error has no explanation")
@@ -360,6 +418,26 @@ async def daily_case(transport):
                 check(result["code"] == "DAILY_MAX_REACHED", f"wrong daily refusal: {result}")
             check(not await provider.traffic(), "daily refusal sent completion")
         ledger(directory, cap=1)
+
+
+async def cumulative_daily_case(transport):
+    with tempfile.TemporaryDirectory(prefix="squad-cumulative-daily-") as directory:
+        async with Provider() as provider:
+            with BillingProxy(provider):
+                async with Server(directory, provider, transport, SQUAD_DAILY_MAX_USD="0.06") as server:
+                    for i in range(2):
+                        run = await server.tool("squad_ask", {"prompt": f"Bounded paid question {i}",
+                            "participants": ["member0"], "confirm": True})
+                        state = await terminal(server, run["runId"])
+                        check(state["status"] == "complete" and state["usage"]["costUsd"] == .02,
+                              f"billing fixture charge not exercised: {state}")
+                        ledger(directory, cap=60_000)
+                    before = len(await provider.traffic())
+                    error = await server.tool("squad_ask", {"prompt": "Refuse before oversubscribing", "participants": ["member0"],
+                                                            "confirm": True}, error=True)
+                    check(error["code"] == "DAILY_MAX_REACHED", "cumulative daily cap ignored")
+                    check(len(await provider.traffic()) == before, "cumulative refusal dispatched provider work")
+                    ledger(directory, cap=60_000)
 
 
 async def concurrency_case(transport):
@@ -607,10 +685,10 @@ async def newer_schema_case(released=False):
             before = hashlib.sha256(db_path.read_bytes()).hexdigest()
             async with Server(directory, provider, binary=old) as server:
                 error = await server.tool("squad_roster", {}, error=True)
-                message = error.get("message", "").lower()
-                check("newer" in message and "upgrade" in message,
-                      "E2E-DATA-002: newer schema has no clear upgrade diagnostic: " + message)
             check(hashlib.sha256(db_path.read_bytes()).hexdigest() == before, "newer database changed after refusal")
+            message = error.get("message", "").lower()
+            check("newer" in message and "upgrade" in message,
+                  "E2E-DATA-002: newer schema has no clear upgrade diagnostic: " + message)
 
 
 async def paths_case(transport):
@@ -1106,16 +1184,37 @@ async def case(feature, function, *args):
     print(f"{feature:65} {result['status']} {result.get('detail', '')}", flush=True)
 
 
+async def prerequisites_case():
+    check(BINARY.is_file() and os.access(BINARY, os.X_OK), "squad binary missing or not executable")
+    check(FIXTURE.is_file() and os.access(FIXTURE, os.X_OK),
+          "offline fixture missing: build squad-cli --example mock_openrouter or set SQUAD_E2E_FIXTURE")
+
+
+def write_report():
+    destination = Path(os.environ.get("SQUAD_E2E_RESULT", ROOT / "mcp-data-results.json"))
+    destination.write_text(json.dumps({"schemaVersion": 1, "binary": str(BINARY),
+                                      "binarySha256": hashlib.sha256(BINARY.read_bytes()).hexdigest() if BINARY.is_file() else None,
+                                      "features": RESULTS, "historicalSchemaShapes": SCHEMA_SHAPES,
+                                      "releasedUpgrade": RELEASE_EVIDENCE}, indent=2) + "\n")
+    print(f"JSON: {destination}")
+    counts = {status: sum(r["status"] == status for r in RESULTS.values()) for status in ("PASS", "FAIL", "XFAIL", "GAP")}
+    print("Feature counts: " + json.dumps(counts, sort_keys=True))
+    return int(any(r["status"] != "PASS" for r in RESULTS.values()))
+
+
 async def main():
     global BINARY, FIXTURE
     check(len(sys.argv) == 2, "usage: mcp_data.py BINARY")
     BINARY = Path(sys.argv[1]).resolve()
     FIXTURE = Path(os.environ.get("SQUAD_E2E_FIXTURE", BINARY.parent / "examples/mock_openrouter")).resolve()
-    check(BINARY.is_file() and FIXTURE.is_file(), "build squad and the mock_openrouter example first")
+    await case("data-e2e-prerequisites", prerequisites_case)
+    if RESULTS.get("data-e2e-prerequisites", {}).get("status") == "FAIL":
+        return write_report()
     for transport in ("stdio", "http"):
         for name in DIRECT + LEGACY:
             await case(f"mcp-{transport}-{name.removeprefix('squad_').replace('_', '-')}", protocol_case, transport, name)
         await case(f"mcp-{transport}-daily-limit", daily_case, transport)
+        await case(f"mcp-{transport}-cumulative-daily", cumulative_daily_case, transport)
         await case(f"mcp-{transport}-concurrent", concurrency_case, transport)
         await case(f"mcp-{transport}-cancel-spend", cancellation_case, transport)
     await case("data-export-room-roundtrip", export_case)
@@ -1147,15 +1246,7 @@ async def main():
     await case("mcp-existing-binary-suite", existing_mcp_case)
     if not os.environ.get("SQUAD_E2E_FILTER"):
         inventory_results()
-    destination = Path(os.environ.get("SQUAD_E2E_RESULT", ROOT / "mcp-data-results.json"))
-    destination.write_text(json.dumps({"schemaVersion": 1, "binary": str(BINARY),
-                                      "binarySha256": hashlib.sha256(BINARY.read_bytes()).hexdigest(),
-                                      "features": RESULTS, "historicalSchemaShapes": SCHEMA_SHAPES,
-                                      "releasedUpgrade": RELEASE_EVIDENCE}, indent=2) + "\n")
-    print(f"JSON: {destination}")
-    counts = {status: sum(r["status"] == status for r in RESULTS.values()) for status in ("PASS", "FAIL", "XFAIL", "GAP")}
-    print("Feature counts: " + json.dumps(counts, sort_keys=True))
-    return int(any(r["status"] != "PASS" for r in RESULTS.values()))
+    return write_report()
 
 
 if __name__ == "__main__":
