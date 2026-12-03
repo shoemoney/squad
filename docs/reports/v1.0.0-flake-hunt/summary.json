@@ -1,0 +1,38 @@
+{
+  "runs": [
+    {
+      "name": "diagnostic-16",
+      "threads": 16,
+      "timezone": "Pacific/Honolulu",
+      "stress": false,
+      "slow_sync_ms": 0,
+      "midnight": false,
+      "started_epoch": 1796300121,
+      "duration_s": 611.76,
+      "exit_code": 100,
+      "head": "9c8e9f8266b5db11f988dee87f714d7df6e97faf",
+      "notes": "tmpfs temp dir; overlaps disk-backed serial discovery-01",
+      "build_revision": "50f98d5eee32f1ca1011845906d881a807b91038",
+      "counts": {
+        "ok": 3719,
+        "failed": 3,
+        "ignored": 9
+      },
+      "failures": [
+        {
+          "test": "squad-cli::mcp$modes_grill_preserves_native_ten_round_limit",
+          "output": "\nthread 'modes_grill_preserves_native_ten_round_limit' (1801491) panicked at crates/squad-cli/tests/mcp.rs:267:35:\ntimed out waiting for mcp.rs::call after 10s (SQUAD_TEST_TIMEOUT_MULTIPLIER=1); state: completion still pending; RPC method: tools/call\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+        },
+        {
+          "test": "squad-cli::mcp$conformance_http_every_direct_tool_schema_validity_and_refusals",
+          "output": "\nthread 'conformance_http_every_direct_tool_schema_validity_and_refusals' (1800912) panicked at crates/squad-cli/tests/mcp.rs:956:6:\ncalled `Result::unwrap()` on an `Err` value: timed out waiting for MCP HTTP JSON-RPC response body after 5s (SQUAD_TEST_TIMEOUT_MULTIPLIER=1); state: completion still pending\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+        },
+        {
+          "test": "squad-core::provider_rejections$hidden_lower_provider_limit_reproduces_round_one_success_then_round_two_rejection",
+          "output": "\nthread 'hidden_lower_provider_limit_reproduces_round_one_success_then_round_two_rejection' (1878192) panicked at crates/squad-core/tests/support/tournament_fixture.rs:130:13:\ntimed out waiting for tournament_workflows.rs::wait after 15s (SQUAD_TEST_TIMEOUT_MULTIPLIER=1); state: completion still pending; last observed work: [(\"reply\", \"running\", 1, None)]\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+        }
+      ]
+    }
+  ],
+  "flakes": {}
+}
