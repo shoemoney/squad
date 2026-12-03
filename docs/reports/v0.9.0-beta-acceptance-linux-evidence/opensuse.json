@@ -1,0 +1,89 @@
+{
+  "key": "opensuse",
+  "image": "opensuse/tumbleweed:latest",
+  "pull": {
+    "rc": 0,
+    "out": "latest: Pulling from opensuse/tumbleweed\na498bed706b9: Pulling fs layer\na498bed706b9: Download complete\na498bed706b9: Pull complete\nDigest: sha256:a24777826f97cb223f1ed1fdf01295c5e25bb54c0a1582180f27cfd8d0d7dfff\nStatus: Downloaded newer image for opensuse/tumbleweed:latest\ndocker.io/opensuse/tumbleweed:latest\n"
+  },
+  "image_id": "sha256:a24777826f97cb223f1ed1fdf01295c5e25bb54c0a1582180f27cfd8d0d7dfff",
+  "create": {
+    "rc": 0,
+    "out": "de9441fbd86a70fef911e5064ecb4c23b40a9ff3e517818e7ddcf9f3f7b75907\n"
+  },
+  "prerequisites": {
+    "rc": 0,
+    "out": "Retrieving repository 'openSUSE-Tumbleweed-Non-Oss' metadata [....\nLooking for gpg keys in repository openSUSE-Tumbleweed-Non-Oss.\n  gpgkey=http://download.opensuse.org/tumbleweed/repo/non-oss/repodata/repomd.xml.key\n.........done]\nBuilding repository 'openSUSE-Tumbleweed-Non-Oss' cache [....done]\nRetrieving repository 'Open H.264 Codec (openSUSE Tumbleweed)' metadata [...\nLooking for gpg keys in repository Open H.264 Codec (openSUSE Tumbleweed).\n  gpgkey=http://codecs.opensuse.org/openh264/openSUSE_Tumbleweed/repodata/repomd.xml.key\n.......done]\nBuilding repository 'Open H.264 Codec (openSUSE Tumbleweed)' cache [....done]\nRetrieving repository 'openSUSE-Tumbleweed-Oss' metadata [....\nLooking for gpg keys in repository openSUSE-Tumbleweed-Oss.\n  gpgkey=http://download.opensuse.org/tumbleweed/repo/oss/repodata/repomd.xml.key\n...............done]\nBuilding repository 'openSUSE-Tumbleweed-Oss' cache [....done]\nRetrieving repository 'openSUSE-Tumbleweed-Update' metadata [...\nLooking for gpg keys in repository openSUSE-Tumbleweed-Update.\n  gpgkey=http://download.opensuse.org/update/tumbleweed/repodata/repomd.xml.key\n........done]\nBuilding repository 'openSUSE-Tumbleweed-Update' cache [....done]\nLoading repository data...\nReading installed packages...\n'curl' is already installed.\nNo update candidate for 'curl-8.23.0-3.1.x86_64'. The highest available version is already installed.\n'tar' is already installed.\nNo update candidate for 'tar-1.35-10.1.x86_64'. The highest available version is already installed.\n'xz' is already installed.\nNo update candidate for 'xz-5.8.4-1.1.x86_64'. The highest available version is already installed.\n'bash' is already installed.\nNo update candidate for 'bash-5.3.20-11.1.x86_64'. The highest available version is already installed.\n'ca-certificates' is already installed.\nNo update candidate for 'ca-certificates-2+git20260727.241e0ff-1.1.noarch'. The highest available version is already installed.\nResolving package dependencies...\nNothing to do.\n"
+  },
+  "os": {
+    "rc": 0,
+    "out": "NAME=\"openSUSE Tumbleweed\"\n# VERSION=\"20261202\"\nID=\"opensuse-tumbleweed\"\nID_LIKE=\"opensuse suse\"\nVERSION_ID=\"20261202\"\nPRETTY_NAME=\"openSUSE Tumbleweed\"\nANSI_COLOR=\"0;32\"\n# CPE 2.3 format, boo#1217921\nCPE_NAME=\"cpe:2.3:o:opensuse:tumbleweed:20261202:*:*:*:*:*:*:*\"\n#CPE 2.2 format\n#CPE_NAME=\"cpe:/o:opensuse:tumbleweed:20261202\"\nBUG_REPORT_URL=\"https://bugzilla.opensuse.org\"\nSUPPORT_URL=\"https://bugs.opensuse.org\"\nHOME_URL=\"https://www.opensuse.org\"\nDOCUMENTATION_URL=\"https://en.opensuse.org/Portal:Tumbleweed\"\nLOGO=\"distributor-logo-Tumbleweed\"\n"
+  },
+  "libc": {
+    "rc": 0,
+    "out": "ldd (GNU libc) 2.44\n"
+  },
+  "stable": {
+    "identity": {
+      "rc": 127,
+      "out": "uid=1000 gid=1000 groups=1000\nbash: line 1: find: command not found\n"
+    },
+    "install": {
+      "rc": 127,
+      "out": "Latest published stable release: v0.8.0 (development README features may be newer).\nInstalling squad v0.8.0 for x86_64-unknown-linux-gnu\nbash: line 378: awk: command not found\n"
+    },
+    "path": {
+      "rc": 0,
+      "out": "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\n"
+    },
+    "version": {
+      "rc": 127,
+      "out": "bash: line 1: /home/stable/.local/bin/squad: No such file or directory\n"
+    },
+    "before_uninstall": {
+      "rc": 127,
+      "out": "bash: line 1: find: command not found\n"
+    },
+    "uninstall": {
+      "rc": 0,
+      "out": "No squad found at /home/stable/.local/bin/squad. Nothing to remove.\n"
+    },
+    "after_uninstall": {
+      "rc": 127,
+      "out": "bash: line 1: find: command not found\nBINARY_ABSENT\nbash: line 1: find: command not found\n"
+    }
+  },
+  "beta": {
+    "identity": {
+      "rc": 127,
+      "out": "uid=1000 gid=1000 groups=1000\nbash: line 1: find: command not found\n"
+    },
+    "install": {
+      "rc": 127,
+      "out": "Installing squad v0.9.0-beta.1 for x86_64-unknown-linux-gnu\nbash: line 378: awk: command not found\n"
+    },
+    "path": {
+      "rc": 0,
+      "out": "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\n"
+    },
+    "version": {
+      "rc": 127,
+      "out": "bash: line 1: /home/beta/.local/bin/squad-beta/squad: No such file or directory\n"
+    },
+    "before_uninstall": {
+      "rc": 127,
+      "out": "bash: line 1: find: command not found\n"
+    },
+    "uninstall": {
+      "rc": 0,
+      "out": "No squad found at /home/beta/.local/bin/squad-beta/squad. Nothing to remove.\n"
+    },
+    "after_uninstall": {
+      "rc": 127,
+      "out": "bash: line 1: find: command not found\nBINARY_ABSENT\nbash: line 1: find: command not found\n"
+    }
+  },
+  "cleanup": {
+    "rc": 0,
+    "out": "squad-beta-matrix-opensuse\n"
+  }
+}

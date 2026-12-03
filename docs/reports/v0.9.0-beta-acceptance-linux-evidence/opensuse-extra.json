@@ -1,0 +1,62 @@
+{
+  "create": {
+    "rc": 0,
+    "out": "824819b1988d050e4cbc5c9f99f0a1798de42aec7c618616931e0dff18e094e2\n"
+  },
+  "prereq": {
+    "rc": 0,
+    "out": "Retrieving repository 'openSUSE-Tumbleweed-Non-Oss' metadata [....\nLooking for gpg keys in repository openSUSE-Tumbleweed-Non-Oss.\n  gpgkey=http://download.opensuse.org/tumbleweed/repo/non-oss/repodata/repomd.xml.key\n.........done]\nBuilding repository 'openSUSE-Tumbleweed-Non-Oss' cache [....done]\nRetrieving repository 'Open H.264 Codec (openSUSE Tumbleweed)' metadata [...\nLooking for gpg keys in repository Open H.264 Codec (openSUSE Tumbleweed).\n  gpgkey=http://codecs.opensuse.org/openh264/openSUSE_Tumbleweed/repodata/repomd.xml.key\n.......done]\nBuilding repository 'Open H.264 Codec (openSUSE Tumbleweed)' cache [....done]\nRetrieving repository 'openSUSE-Tumbleweed-Oss' metadata [....\nLooking for gpg keys in repository openSUSE-Tumbleweed-Oss.\n  gpgkey=http://download.opensuse.org/tumbleweed/repo/oss/repodata/repomd.xml.key\n...............done]\nBuilding repository 'openSUSE-Tumbleweed-Oss' cache [....done]\nRetrieving repository 'openSUSE-Tumbleweed-Update' metadata [...\nLooking for gpg keys in repository openSUSE-Tumbleweed-Update.\n  gpgkey=http://download.opensuse.org/update/tumbleweed/repodata/repomd.xml.key\n.......done]\nBuilding repository 'openSUSE-Tumbleweed-Update' cache [....done]\nLoading repository data...\nReading installed packages...\n'curl' is already installed.\nNo update candidate for 'curl-8.23.0-3.1.x86_64'. The highest available version is already installed.\n'tar' is already installed.\nNo update candidate for 'tar-1.35-10.1.x86_64'. The highest available version is already installed.\n'xz' is already installed.\nNo update candidate for 'xz-5.8.4-1.1.x86_64'. The highest available version is already installed.\n'bash' is already installed.\nNo update candidate for 'bash-5.3.20-11.1.x86_64'. The highest available version is already installed.\n'ca-certificates' is already installed.\nNo update candidate for 'ca-certificates-2+git20260727.241e0ff-1.1.noarch'. The highest available version is already installed.\nResolving package dependencies...\nNothing to do.\n"
+  },
+  "literal_install": {
+    "rc": 127,
+    "out": "Installing squad v0.9.0-beta.1 for x86_64-unknown-linux-gnu\nbash: line 378: awk: command not found\n"
+  },
+  "no_leftovers": {
+    "rc": 0,
+    "out": "HOME_OR_INSTALL_TEMP_ENTRIES=1\n/home/beta/\nBINARY_ABSENT\n"
+  },
+  "version": {
+    "rc": 0,
+    "out": "squad 0.9.0-beta.1\n"
+  },
+  "doctor": {
+    "rc": 1,
+    "out": "Configuration: FAIL - OPENROUTER_API_KEY is required. Add it to .env or the process environment.\nFix: set OPENROUTER_API_KEY using the setup instructions.\nRun `squad setup` in an interactive terminal for guided setup.\nGet a key: https://openrouter.ai/keys\nOS config file: /home/beta/.config/squad/.env\nSetup file: /home/beta/.config/squad/.env\nReplace your-key-here below with your key. Existing files are kept; edit OPENROUTER_API_KEY there if needed.\nKEY='your-key-here'\nK='/home/beta/.config/squad/.env'\nmkdir -p '/home/beta/.config/squad'\nif [ -e \"$K\" ]; then echo 'Kept existing file'; else ( umask 077; set -C; printf '%s\\n' \"OPENROUTER_API_KEY=$KEY\" > \"$K\" ); fi\nProcess environment overrides file values; unset an empty OPENROUTER_API_KEY before checking.\nCheck: squad doctor\nCredential presence: missing\nOnline checks not run (use --online).\nData directory: writable - /home/beta/.local/share/squad\nData directory mode: 0700\nTerminal capabilities: unsuitable for TUI (noninteractive commands remain usable); colour: 256 colours; size: 80x24\nStore integrity: no store yet.\nDaily accounting: 2026-12-03; actual $0.00; reserved $0.00; effective max $150.00; unknown-cost calls: 0 (no ledger yet)\nModel identity: no recorded attempts.\nStorage: 0.0 MiB used of 1024.0 MiB (0.0%)\nCENSUS_PASSES: effective unavailable (configuration invalid); source built-in default; SQUAD_CENSUS_PASSES seed unavailable; default 2; range 1..=5; persisted room value takes precedence.\nCached model resolution:\nNo startup snapshot. Open the room to resolve models.\n\nModel catalog: 9 free models available locally (updates not checked)\nCatalog network check not run; use squad catalog --refresh.\nOverall: FAIL\nMost important next step: set OPENROUTER_API_KEY using the setup instructions. Then rerun `squad doctor`.\n"
+  },
+  "no_tty": {
+    "rc": 2,
+    "out": "Full-screen UI unavailable: no interactive TTY. Squad needs an interactive terminal to open the room.\nFix: open a terminal and run squad. For non-interactive use: squad send '@all <question>', squad export room, or squad doctor. Run squad run plan for a saved PRD.\n"
+  },
+  "cleanup": {
+    "rc": 0,
+    "out": "squad-beta-opensuse-cleanup\n"
+  },
+  "stable_cleanup_create": {
+    "rc": 0,
+    "out": "Unable to find image 'opensuse/tumbleweed:latest' locally\nlatest: Pulling from opensuse/tumbleweed\na498bed706b9: Pulling fs layer\na498bed706b9: Download complete\na498bed706b9: Pull complete\nDigest: sha256:a24777826f97cb223f1ed1fdf01295c5e25bb54c0a1582180f27cfd8d0d7dfff\nStatus: Downloaded newer image for opensuse/tumbleweed:latest\nb7735b519e8d1890cb4bd3936e8c22a51cea4eec09aa0455a0eb71f106a68c31\n"
+  },
+  "stable_cleanup_prereqs": {
+    "rc": 0,
+    "out": "Retrieving repository 'openSUSE-Tumbleweed-Non-Oss' metadata [....\nLooking for gpg keys in repository openSUSE-Tumbleweed-Non-Oss.\n  gpgkey=http://download.opensuse.org/tumbleweed/repo/non-oss/repodata/repomd.xml.key\n.........done]\nBuilding repository 'openSUSE-Tumbleweed-Non-Oss' cache [....done]\nRetrieving repository 'Open H.264 Codec (openSUSE Tumbleweed)' metadata [...\nLooking for gpg keys in repository Open H.264 Codec (openSUSE Tumbleweed).\n  gpgkey=http://codecs.opensuse.org/openh264/openSUSE_Tumbleweed/repodata/repomd.xml.key\n.......done]\nBuilding repository 'Open H.264 Codec (openSUSE Tumbleweed)' cache [....done]\nRetrieving repository 'openSUSE-Tumbleweed-Oss' metadata [....\nLooking for gpg keys in repository openSUSE-Tumbleweed-Oss.\n  gpgkey=http://download.opensuse.org/tumbleweed/repo/oss/repodata/repomd.xml.key\n...............done]\nBuilding repository 'openSUSE-Tumbleweed-Oss' cache [....done]\nRetrieving repository 'openSUSE-Tumbleweed-Update' metadata [...\nLooking for gpg keys in repository openSUSE-Tumbleweed-Update.\n  gpgkey=http://download.opensuse.org/update/tumbleweed/repodata/repomd.xml.key\n........done]\nBuilding repository 'openSUSE-Tumbleweed-Update' cache [....done]\nLoading repository data...\nReading installed packages...\n'curl' is already installed.\nNo update candidate for 'curl-8.23.0-3.1.x86_64'. The highest available version is already installed.\n'tar' is already installed.\nNo update candidate for 'tar-1.35-10.1.x86_64'. The highest available version is already installed.\n'xz' is already installed.\nNo update candidate for 'xz-5.8.4-1.1.x86_64'. The highest available version is already installed.\n'bash' is already installed.\nNo update candidate for 'bash-5.3.20-11.1.x86_64'. The highest available version is already installed.\n'ca-certificates' is already installed.\nNo update candidate for 'ca-certificates-2+git20260727.241e0ff-1.1.noarch'. The highest available version is already installed.\nResolving package dependencies...\nNothing to do.\n"
+  },
+  "stable_literal_install": {
+    "rc": 127,
+    "out": "Latest published stable release: v0.8.0 (development README features may be newer).\nInstalling squad v0.8.0 for x86_64-unknown-linux-gnu\nbash: line 378: awk: command not found\n"
+  },
+  "stable_matching_uninstall": {
+    "rc": 0,
+    "out": "No squad found at /home/stable/.local/bin/squad. Nothing to remove.\n"
+  },
+  "stable_cleanup_without_find": {
+    "rc": 0,
+    "out": "HOME_ENTRIES=0\nINSTALLER_TMP_ENTRIES=0\nBINARY_ABSENT\n"
+  },
+  "stable_cleanup_remove_container": {
+    "rc": 0,
+    "out": "squad-beta-final-opensuse\n"
+  },
+  "stable_cleanup_remove_image": {
+    "rc": 0,
+    "out": "Untagged: opensuse/tumbleweed:latest\nDeleted: sha256:a24777826f97cb223f1ed1fdf01295c5e25bb54c0a1582180f27cfd8d0d7dfff\n"
+  }
+}

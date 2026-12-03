@@ -1,0 +1,32 @@
+dist-manifest.json: 40814 bytes; GitHub digest MATCH; sha256:c454cb857b0e7d7f96b0d68b6365e55fdd2731104051f563d3faa6f485e6eb0e
+sha256.sum: 293 bytes; GitHub digest MATCH; sha256:d02e773a05654a6b647fd77b1e8706528d8af3fc568460f6e88950ca841f5730
+source.tar.gz: 505911848 bytes; GitHub digest MATCH; sha256:bacd49fdaa35ebbba574ca1c1afb83a4968f14054ccd08252a52668a5a1548dc
+source.tar.gz.sha256: 81 bytes; GitHub digest MATCH; sha256:6944f17ac90324c06c0f621da6b702942ef30db6762f109a710a98db8c24a2b2
+squad-cli-aarch64-apple-darwin.tar.xz: 16446480 bytes; GitHub digest MATCH; sha256:026044aae8dc3435c2a42d7e981b54987e2e498f625087b94f2a3b0593165b95
+squad-cli-aarch64-apple-darwin.tar.xz.sha256: 105 bytes; GitHub digest MATCH; sha256:17896b0ce9963c931081e43980140c5f1def5e1d387be28b61b409645340bd3e
+squad-cli-x86_64-unknown-linux-gnu.tar.xz: 19020608 bytes; GitHub digest MATCH; sha256:0ef921e8d5d431b40f0d7fe07b580dc34a5cdb5564e40f827fcd34bce0e04c13
+squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256: 109 bytes; GitHub digest MATCH; sha256:b9e62ee2fc35769c71084a1011f5964b3d22842128a2936de019ca186efcbbd3
+squad.rb: 1034 bytes; GitHub digest MATCH; sha256:d55e065e29a5deae37f1f38d060910f5af9004ff56c9a980c33bad43598a7560
+
+$ sha256sum -c source.tar.gz.sha256
+source.tar.gz: OK
+
+
+$ sha256sum -c squad-cli-aarch64-apple-darwin.tar.xz.sha256
+squad-cli-aarch64-apple-darwin.tar.xz: OK
+
+
+$ sha256sum -c squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256
+squad-cli-x86_64-unknown-linux-gnu.tar.xz: OK
+
+
+$ sha256sum -c sha256.sum
+source.tar.gz: OK
+squad-cli-aarch64-apple-darwin.tar.xz: OK
+squad-cli-x86_64-unknown-linux-gnu.tar.xz: OK
+
+
+Required GLIBC versions: 2.2.5, 2.3, 2.3.2, 2.3.4, 2.4, 2.7, 2.9, 2.10, 2.14, 2.15, 2.16, 2.17, 2.18, 2.25, 2.28, 2.29, 2.30, 2.32, 2.33, 2.34, 2.35
+Maximum GLIBC symbol requirement: 2.35
+0000000000000000      DF *UND*	0000000000000000 (GLIBC_2.35) hypot
+Binary SHA-256: 384f2501a297d9658ebd808ffafbc41eccc868b42b844ee3ac41df629a40e6fd

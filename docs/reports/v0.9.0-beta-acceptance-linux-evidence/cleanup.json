@@ -1,0 +1,127 @@
+{
+  "containers_remaining": {
+    "rc": 0,
+    "out": ""
+  },
+  "images": [
+    {
+      "image": "ubuntu:22.04",
+      "before": null,
+      "pulled": "sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb",
+      "remove_new_reference": {
+        "rc": 0,
+        "out": "Untagged: ubuntu:22.04\nDeleted: sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb\n"
+      }
+    },
+    {
+      "image": "ubuntu:24.04",
+      "before": "sha256:261d8cb462e9e7dba34577fd5e443220b1d9cc650157958bbab4523a5c5124e2",
+      "pulled": "sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391",
+      "restore_original_reference": {
+        "rc": 0,
+        "out": ""
+      },
+      "remove_pulled_image": {
+        "rc": 0,
+        "out": "Deleted: sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391\n"
+      }
+    },
+    {
+      "image": "debian:stable-slim",
+      "before": "sha256:a64d9dbf633e2a2503afac76be521dc25d9b5765150b30d31a3914d4ae969cab",
+      "pulled": "sha256:a64d9dbf633e2a2503afac76be521dc25d9b5765150b30d31a3914d4ae969cab",
+      "preserved": "same preexisting image"
+    },
+    {
+      "image": "debian:oldstable-slim",
+      "before": null,
+      "pulled": "sha256:9edc463cb71d29a0ca408fa1959c4123379438970d62f4760fa19da805b14933",
+      "remove_new_reference": {
+        "rc": 0,
+        "out": "Untagged: debian:oldstable-slim\nDeleted: sha256:9edc463cb71d29a0ca408fa1959c4123379438970d62f4760fa19da805b14933\n"
+      }
+    },
+    {
+      "image": "fedora:latest",
+      "before": "sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c",
+      "pulled": "sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c",
+      "preserved": "same preexisting image"
+    },
+    {
+      "image": "rockylinux:9",
+      "before": null,
+      "pulled": "sha256:03303863808e9cd79f0c58c833db3e5f9cde9f2abe16804a267b05dc54af86e4",
+      "remove_new_reference": {
+        "rc": 0,
+        "out": "Untagged: rockylinux:9\nDeleted: sha256:03303863808e9cd79f0c58c833db3e5f9cde9f2abe16804a267b05dc54af86e4\n"
+      }
+    },
+    {
+      "image": "archlinux:latest",
+      "before": null,
+      "pulled": "sha256:2c5ac1ad1892a11f26b77c0de62d15556ab4b11e97c166db9706f13e35ab77a7",
+      "remove_new_reference": {
+        "rc": 0,
+        "out": "Untagged: archlinux:latest\nDeleted: sha256:2c5ac1ad1892a11f26b77c0de62d15556ab4b11e97c166db9706f13e35ab77a7\n"
+      }
+    },
+    {
+      "image": "opensuse/tumbleweed:latest",
+      "before": null,
+      "pulled": "sha256:a24777826f97cb223f1ed1fdf01295c5e25bb54c0a1582180f27cfd8d0d7dfff",
+      "remove_new_reference": {
+        "rc": 0,
+        "out": "Untagged: opensuse/tumbleweed:latest\nDeleted: sha256:a24777826f97cb223f1ed1fdf01295c5e25bb54c0a1582180f27cfd8d0d7dfff\n"
+      }
+    },
+    {
+      "image": "alpine:latest",
+      "before": "sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf",
+      "pulled": "sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf",
+      "preserved": "same preexisting image"
+    }
+  ],
+  "final_scope_check": {
+    "test_containers": "",
+    "task_temp_directory_exists": false,
+    "offline_handoff_exists": false,
+    "image_references": [
+      {
+        "reference": "ubuntu:22.04",
+        "restored_or_absent_as_expected": true
+      },
+      {
+        "reference": "ubuntu:24.04",
+        "restored_or_absent_as_expected": true
+      },
+      {
+        "reference": "debian:stable-slim",
+        "restored_or_absent_as_expected": true
+      },
+      {
+        "reference": "debian:oldstable-slim",
+        "restored_or_absent_as_expected": true
+      },
+      {
+        "reference": "fedora:latest",
+        "restored_or_absent_as_expected": true
+      },
+      {
+        "reference": "rockylinux:9",
+        "restored_or_absent_as_expected": true
+      },
+      {
+        "reference": "archlinux:latest",
+        "restored_or_absent_as_expected": true
+      },
+      {
+        "reference": "opensuse/tumbleweed:latest",
+        "restored_or_absent_as_expected": true
+      },
+      {
+        "reference": "alpine:latest",
+        "restored_or_absent_as_expected": true
+      }
+    ]
+  }
+}

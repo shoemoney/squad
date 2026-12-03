@@ -1,0 +1,89 @@
+{
+  "key": "alpine",
+  "image": "alpine:latest",
+  "pull": {
+    "rc": 0,
+    "out": "latest: Pulling from library/alpine\nDigest: sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf\nStatus: Image is up to date for alpine:latest\ndocker.io/library/alpine:latest\n"
+  },
+  "image_id": "sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf",
+  "create": {
+    "rc": 0,
+    "out": "4d86adf00f1d0ba9088b4cbc8de548a0d257e217560b1379c42ef91ddfef700a\n"
+  },
+  "prerequisites": {
+    "rc": 0,
+    "out": "( 1/18) Installing ncurses-terminfo-base (6.6_p20260516-r0)\n( 2/18) Installing libncursesw (6.6_p20260516-r0)\n( 3/18) Installing readline (8.3.3-r1)\n( 4/18) Installing bash (5.3.9-r1)\n  Executing bash-5.3.9-r1.post-install\n( 5/18) Installing ca-certificates (20261020-r0)\n( 6/18) Installing brotli-libs (1.2.1-r0)\n( 7/18) Installing c-ares (1.34.9-r0)\n( 8/18) Installing libunistring (1.4.2-r0)\n( 9/18) Installing libidn2 (2.3.8-r0)\n(10/18) Installing nghttp2-libs (1.70.0-r0)\n(11/18) Installing libpsl (0.21.5-r3)\n(12/18) Installing zstd-libs (1.6.0-r1)\n(13/18) Installing libcurl (8.23.0-r0)\n(14/18) Installing curl (8.23.0-r0)\n(15/18) Installing acl-libs (2.3.2-r1)\n(16/18) Installing tar (1.35-r5)\n(17/18) Installing xz-libs (5.8.4-r0)\n(18/18) Installing xz (5.8.4-r0)\nExecuting busybox-1.37.0-r31.trigger\nExecuting ca-certificates-20261020-r0.trigger\nOK: 16.1 MiB in 34 packages\n"
+  },
+  "os": {
+    "rc": 0,
+    "out": "NAME=\"Alpine Linux\"\nID=alpine\nVERSION_ID=3.24.4\nPRETTY_NAME=\"Alpine Linux v3.24\"\nHOME_URL=\"https://alpinelinux.org/\"\nBUG_REPORT_URL=\"https://gitlab.alpinelinux.org/alpine/aports/-/issues\"\n"
+  },
+  "libc": {
+    "rc": 0,
+    "out": "musl libc (x86_64)\n"
+  },
+  "stable": {
+    "identity": {
+      "rc": 0,
+      "out": "uid=1000 gid=1000 groups=1000\n"
+    },
+    "install": {
+      "rc": 1,
+      "out": "This looks like a musl system (for example Alpine). The Squad release is built\nfor glibc and will not run here, so it was not installed.\n\nUse a glibc distribution (Debian, Ubuntu, Fedora) or build from source:\n  git clone https://github.com/shoemoney/squad && cd squad && ./setup.sh\n"
+    },
+    "path": {
+      "rc": 0,
+      "out": "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\n"
+    },
+    "version": {
+      "rc": 127,
+      "out": "bash: line 1: /home/stable/.local/bin/squad: No such file or directory\n"
+    },
+    "before_uninstall": {
+      "rc": 1,
+      "out": "find: unrecognized: -printf\nBusyBox v1.37.0 (2026-01-10 15:38:28 UTC) multi-call binary.\n\nUsage: find [-HL] [PATH]... [OPTIONS] [ACTIONS]\n\nSearch for files and perform actions on them.\nFirst failed action stops processing of current file.\nDefaults: PATH is current directory, action is '-print'\n\n\t-L,-follow\tFollow symlinks\n\t-H\t\t...on command line only\n\t-xdev\t\tDon't descend directories on other filesystems\n\t-maxdepth N\tDescend at most N levels. -maxdepth 0 applies\n\t\t\tactions to command line arguments only\n\t-mindepth N\tDon't act on first N levels\n\t-depth\t\tAct on directory *after* traversing it\n\nActions:\n\t( ACTIONS )\tGroup actions for -o / -a\n\t! ACT\t\tInvert ACT's success/failure\n\tACT1 [-a] ACT2\tIf ACT1 fails, stop, else do ACT2\n\tACT1 -o ACT2\tIf ACT1 succeeds, stop, else do ACT2\n\t\t\tNote: -a has higher priority than -o\n\t-name PATTERN\tMatch file name (w/o directory name) to PATTERN\n\t-iname PATTERN\tCase insensitive -name\n\t-path PATTERN\tMatch path to PATTERN\n\t-ipath PATTERN\tCase insensitive -path\n\t-regex PATTERN\tMatch path to regex PATTERN\n\t-type X\t\tFile type is X (one of: f,d,l,b,c,s,p)\n\t-executable\tFile is executable\n\t-perm MASK\tAt least one mask bit (+MASK), all bits (-MASK),\n\t\t\tor exactly MASK bits are set in file's mode\n\t-mtime DAYS\tmtime is greater than (+N), less than (-N),\n\t\t\tor exactly N days in the past\n\t-atime DAYS\tatime +N/-N/N days in the past\n\t-ctime DAYS\tctime +N/-N/N days in the past\n\t-mmin MINS\tmtime is greater than (+N), less than (-N),\n\t\t\tor exactly N minutes in the past\n\t-newer FILE\tmtime is more recent than FILE's\n\t-inum N\t\tFile has inode number N\n\t-user NAME/ID\tFile is owned by given user\n\t-group NAME/ID\tFile is owned by given group\n\t-size N[bck]\tFile size is N (c:bytes,k:kbytes,b:512 bytes(def.))\n\t\t\t+/-N: file size is bigger/smaller than N\n\t-links N\tNumber of links is greater than (+N), less than (-N),\n\t\t\tor exactly N\n\t-empty\t\tMatch empty file/directory\n\t-prune\t\tIf current file is directory, don't descend into it\nIf none of the following actions is specified, -print is assumed\n\t-print\t\tPrint file name\n\t-print0\t\tPrint file name, NUL terminated\n\t-exec CMD ARG ;\tRun CMD with all instances of {} replaced by\n\t\t\tfile name. Fails if CMD exits with nonzero\n\t-exec CMD ARG + Run CMD with {} replaced by list of file names\n\t-ok CMD ARG ;   Prompt and run CMD with {} replaced\n\t-delete\t\tDelete current file/directory. Turns on -depth option\n\t-quit\t\tExit\n"
+    },
+    "uninstall": {
+      "rc": 0,
+      "out": "No squad found at /home/stable/.local/bin/squad. Nothing to remove.\n"
+    },
+    "after_uninstall": {
+      "rc": 0,
+      "out": "BINARY_ABSENT\n"
+    }
+  },
+  "beta": {
+    "identity": {
+      "rc": 0,
+      "out": "uid=1000 gid=1000 groups=1000\n"
+    },
+    "install": {
+      "rc": 1,
+      "out": "This looks like a musl system (for example Alpine). The Squad release is built\nfor glibc and will not run here, so it was not installed.\n\nUse a glibc distribution (Debian, Ubuntu, Fedora) or build from source:\n  git clone https://github.com/shoemoney/squad && cd squad && ./setup.sh\n"
+    },
+    "path": {
+      "rc": 0,
+      "out": "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\n"
+    },
+    "version": {
+      "rc": 127,
+      "out": "bash: line 1: /home/beta/.local/bin/squad-beta/squad: No such file or directory\n"
+    },
+    "before_uninstall": {
+      "rc": 1,
+      "out": "find: unrecognized: -printf\nBusyBox v1.37.0 (2026-01-10 15:38:28 UTC) multi-call binary.\n\nUsage: find [-HL] [PATH]... [OPTIONS] [ACTIONS]\n\nSearch for files and perform actions on them.\nFirst failed action stops processing of current file.\nDefaults: PATH is current directory, action is '-print'\n\n\t-L,-follow\tFollow symlinks\n\t-H\t\t...on command line only\n\t-xdev\t\tDon't descend directories on other filesystems\n\t-maxdepth N\tDescend at most N levels. -maxdepth 0 applies\n\t\t\tactions to command line arguments only\n\t-mindepth N\tDon't act on first N levels\n\t-depth\t\tAct on directory *after* traversing it\n\nActions:\n\t( ACTIONS )\tGroup actions for -o / -a\n\t! ACT\t\tInvert ACT's success/failure\n\tACT1 [-a] ACT2\tIf ACT1 fails, stop, else do ACT2\n\tACT1 -o ACT2\tIf ACT1 succeeds, stop, else do ACT2\n\t\t\tNote: -a has higher priority than -o\n\t-name PATTERN\tMatch file name (w/o directory name) to PATTERN\n\t-iname PATTERN\tCase insensitive -name\n\t-path PATTERN\tMatch path to PATTERN\n\t-ipath PATTERN\tCase insensitive -path\n\t-regex PATTERN\tMatch path to regex PATTERN\n\t-type X\t\tFile type is X (one of: f,d,l,b,c,s,p)\n\t-executable\tFile is executable\n\t-perm MASK\tAt least one mask bit (+MASK), all bits (-MASK),\n\t\t\tor exactly MASK bits are set in file's mode\n\t-mtime DAYS\tmtime is greater than (+N), less than (-N),\n\t\t\tor exactly N days in the past\n\t-atime DAYS\tatime +N/-N/N days in the past\n\t-ctime DAYS\tctime +N/-N/N days in the past\n\t-mmin MINS\tmtime is greater than (+N), less than (-N),\n\t\t\tor exactly N minutes in the past\n\t-newer FILE\tmtime is more recent than FILE's\n\t-inum N\t\tFile has inode number N\n\t-user NAME/ID\tFile is owned by given user\n\t-group NAME/ID\tFile is owned by given group\n\t-size N[bck]\tFile size is N (c:bytes,k:kbytes,b:512 bytes(def.))\n\t\t\t+/-N: file size is bigger/smaller than N\n\t-links N\tNumber of links is greater than (+N), less than (-N),\n\t\t\tor exactly N\n\t-empty\t\tMatch empty file/directory\n\t-prune\t\tIf current file is directory, don't descend into it\nIf none of the following actions is specified, -print is assumed\n\t-print\t\tPrint file name\n\t-print0\t\tPrint file name, NUL terminated\n\t-exec CMD ARG ;\tRun CMD with all instances of {} replaced by\n\t\t\tfile name. Fails if CMD exits with nonzero\n\t-exec CMD ARG + Run CMD with {} replaced by list of file names\n\t-ok CMD ARG ;   Prompt and run CMD with {} replaced\n\t-delete\t\tDelete current file/directory. Turns on -depth option\n\t-quit\t\tExit\n"
+    },
+    "uninstall": {
+      "rc": 0,
+      "out": "No squad found at /home/beta/.local/bin/squad-beta/squad. Nothing to remove.\n"
+    },
+    "after_uninstall": {
+      "rc": 0,
+      "out": "BINARY_ABSENT\n"
+    }
+  },
+  "cleanup": {
+    "rc": 0,
+    "out": "squad-beta-matrix-alpine\n"
+  }
+}
