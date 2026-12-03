@@ -497,7 +497,7 @@ async fn owned_real_executors_complete_fourteen_calls_and_export() {
         ..Default::default()
     };
     let markdown = squad_core::export::trace::render(&snapshot, c).unwrap();
-    assert!(markdown.contains("[C1]"));
+    assert!(markdown.contains("[Claim 1]"));
     assert!(markdown.contains(SOURCE));
     assert!(markdown.contains("Every verdict"));
 }
@@ -656,5 +656,5 @@ async fn assembly_exhaustion_preserves_the_locked_ledger_and_export() {
     let out = squad_core::export::trace::render(&snapshot, c).unwrap();
     assert!(out.contains("Result: judge_failed"));
     assert!(out.contains("Status: supported"));
-    assert!(out.contains("### S1"));
+    assert!(out.contains("### Source 1"));
 }
