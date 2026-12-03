@@ -1990,6 +1990,7 @@ async def credential_storage_case(edit=False):
                 check(not destination.exists(), "rejected credential persisted")
                 terminal.send(b"\x1b[200~fixture-key\x1b[201~\r")
                 await terminal.wait("Choose models")
+                await terminal.wait("3 ticked")
                 check(not destination.exists(), "credential persisted before final confirmation")
                 selection = re.search(r"(\d+) ticked", terminal.text())
                 check(selection is not None, "setup selection count missing")
@@ -2045,18 +2046,19 @@ async def save_binary_result(home, provider, scope):
     """Exercise only the real /save entry point; assertions concern saved data."""
     master, slave = os.openpty()
     fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 36, 120, 0, 0))
-    transcript = bytearray()
+    screen = TerminalProcess(home, provider.env(home))
+    screen.master = master
+    transcript = screen.raw
     loop = asyncio.get_running_loop()
     os.set_blocking(master, False)
 
     def read_terminal():
-        try:
-            data = os.read(master, 65536)
-            transcript.extend(data)
-            if len(transcript) > 500_000:
-                del transcript[:-250_000]
-        except (BlockingIOError, OSError):
-            pass
+        screen.consume()
+        if len(transcript) > 500_000:
+            del transcript[:-250_000]
+
+    def acknowledged(path):
+        return any("Saved " in line and path.name in line for line in screen.text().splitlines())
 
     def child_terminal():
         os.setsid()
@@ -2089,10 +2091,10 @@ async def save_binary_result(home, provider, scope):
         command = ("/save " + destination.name).encode()
         os.write(master, b"\x1b[200~" + command + b"\x1b[201~\r")
         for _ in range(400):
-            if destination.is_file() and destination.stat().st_size:
+            if destination.is_file() and destination.stat().st_size and acknowledged(destination):
                 break
             await asyncio.sleep(.025)
-        check(destination.is_file(), f"{scope} /save did not create artifact: {transcript[-1500:]!r}")
+        check(destination.is_file() and acknowledged(destination), f"{scope} /save did not acknowledge completed artifact: {transcript[-1500:]!r}")
         text = destination.read_text()
         check(len(text) > (0 if scope == "message" else 100), f"{scope} /save produced empty result")
         check("fixture-key" not in text and "/sessions/" not in text, "saved result leaked private material")
@@ -2107,7 +2109,7 @@ async def save_binary_result(home, provider, scope):
             os.write(master, b"\x1b[200~/save\x1b[201~\r")
             for _ in range(400):
                 created = set(Path(home).glob("*.md")) - existing
-                if created:
+                if len(created) == 1 and acknowledged(next(iter(created))):
                     break
                 await asyncio.sleep(.025)
             check(len(created) == 1, f"default /save did not create exactly one artifact: {created}; {transcript[-600:]!r}")
@@ -2123,8 +2125,14 @@ async def save_binary_result(home, provider, scope):
             await asyncio.sleep(.2)
         check(numbered[0].stem.rsplit("-", 1)[0] == numbered[1].stem.rsplit("-", 1)[0],
               "default prompt slug changed between saves")
+        os.write(master, b"\x1b")
+        await asyncio.sleep(.1)
         os.write(master, b"\x1b[200~" + command + b"\x1b[201~\r")
-        await asyncio.sleep(.2)
+        for _ in range(400):
+            if "already exists" in screen.text():
+                break
+            await asyncio.sleep(.025)
+        check("already exists" in screen.text(), "explicit /save did not acknowledge overwrite refusal")
         check(destination.read_bytes() == before, "explicit /save overwrote an existing file")
         process.terminate()
         try:

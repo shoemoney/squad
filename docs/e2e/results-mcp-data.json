@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "binary": "/Users/shoemoney/squad-targets/e2e-data/debug/squad",
   "executionSnapshot": true,
-  "binarySha256": "1903609739c7cfd2d5302240b59755c90c857b092b9ca35732ab117080aa1f6f",
+  "binarySha256": "a23da3b2267fad17d6001c0d1d19b42e4a081d4997e88448e4ced6b4984e5f61",
   "features": {
     "data-e2e-prerequisites": {
       "status": "PASS",
@@ -10,521 +10,537 @@
     },
     "mcp-stdio-negative-nancy": {
       "status": "PASS",
-      "seconds": 5.129
+      "seconds": 2.535
     },
     "mcp-stdio-blow-it-up": {
       "status": "PASS",
-      "seconds": 2.445
+      "seconds": 0.923
     },
     "mcp-stdio-tournament": {
       "status": "PASS",
-      "seconds": 2.127
+      "seconds": 1.317
     },
     "mcp-stdio-grill": {
       "status": "PASS",
-      "seconds": 1.072
+      "seconds": 0.786
     },
     "mcp-stdio-forge": {
       "status": "PASS",
-      "seconds": 1.481
+      "seconds": 1.148
     },
     "mcp-stdio-roster": {
       "status": "PASS",
-      "seconds": 0.43
+      "seconds": 0.407
     },
     "mcp-stdio-ask": {
       "status": "PASS",
-      "seconds": 0.527
+      "seconds": 0.541
     },
     "mcp-stdio-tournament-start": {
       "status": "PASS",
-      "seconds": 0.838
+      "seconds": 0.883
     },
     "mcp-stdio-contest-confirm": {
       "status": "PASS",
-      "seconds": 0.472
+      "seconds": 0.538
     },
     "mcp-stdio-contest-cancel": {
       "status": "PASS",
-      "seconds": 0.389
+      "seconds": 0.411
     },
     "mcp-stdio-contest-status": {
       "status": "PASS",
-      "seconds": 0.507
+      "seconds": 0.544
     },
     "mcp-stdio-contest-result": {
       "status": "PASS",
-      "seconds": 0.525
+      "seconds": 0.537
     },
     "mcp-stdio-contests-list": {
       "status": "PASS",
-      "seconds": 0.381
+      "seconds": 0.411
     },
     "mcp-stdio-daily-limit": {
       "status": "PASS",
-      "seconds": 0.392
+      "seconds": 0.411
     },
     "mcp-stdio-cumulative-daily": {
       "status": "PASS",
-      "seconds": 0.863
+      "seconds": 0.923
     },
     "mcp-stdio-context-recovery": {
       "status": "PASS",
-      "seconds": 0.732
+      "seconds": 0.749
     },
     "mcp-stdio-concurrent": {
       "status": "PASS",
-      "seconds": 0.354
+      "seconds": 0.348
     },
     "mcp-stdio-cancel-spend": {
       "status": "PASS",
-      "seconds": 4.399
+      "seconds": 4.397
     },
     "mcp-http-negative-nancy": {
       "status": "PASS",
-      "seconds": 1.54
+      "seconds": 0.885
     },
     "mcp-http-blow-it-up": {
       "status": "PASS",
-      "seconds": 1.293
+      "seconds": 0.906
     },
     "mcp-http-tournament": {
       "status": "PASS",
-      "seconds": 1.788
+      "seconds": 1.42
     },
     "mcp-http-grill": {
       "status": "PASS",
-      "seconds": 1.123
+      "seconds": 0.855
     },
     "mcp-http-forge": {
       "status": "PASS",
-      "seconds": 1.556
+      "seconds": 1.209
     },
     "mcp-http-roster": {
       "status": "PASS",
-      "seconds": 0.476
+      "seconds": 0.478
     },
     "mcp-http-ask": {
       "status": "PASS",
-      "seconds": 0.568
+      "seconds": 0.543
     },
     "mcp-http-tournament-start": {
       "status": "PASS",
-      "seconds": 0.929
+      "seconds": 0.94
     },
     "mcp-http-contest-confirm": {
       "status": "PASS",
-      "seconds": 0.687
+      "seconds": 0.563
     },
     "mcp-http-contest-cancel": {
       "status": "PASS",
-      "seconds": 0.505
+      "seconds": 0.46
     },
     "mcp-http-contest-status": {
       "status": "PASS",
-      "seconds": 0.571
+      "seconds": 0.562
     },
     "mcp-http-contest-result": {
       "status": "PASS",
-      "seconds": 0.596
+      "seconds": 0.545
     },
     "mcp-http-contests-list": {
       "status": "PASS",
-      "seconds": 0.455
+      "seconds": 0.469
     },
     "mcp-http-daily-limit": {
       "status": "PASS",
-      "seconds": 0.499
+      "seconds": 0.485
     },
     "mcp-http-cumulative-daily": {
       "status": "PASS",
-      "seconds": 0.927
+      "seconds": 0.905
     },
     "mcp-http-context-recovery": {
       "status": "PASS",
-      "seconds": 0.782
+      "seconds": 0.768
     },
     "mcp-http-concurrent": {
       "status": "PASS",
-      "seconds": 0.43
+      "seconds": 0.399
     },
     "mcp-http-cancel-spend": {
       "status": "PASS",
-      "seconds": 4.435
+      "seconds": 4.554
     },
     "data-export-room-roundtrip": {
       "status": "PASS",
-      "seconds": 4.72
+      "seconds": 6.48
     },
     "data-money-stateful-property": {
       "status": "PASS",
-      "seconds": 26.768
+      "seconds": 24.938
     },
     "data-released-v080-upgrade": {
       "status": "PASS",
-      "seconds": 0.581
+      "seconds": 0.497
     },
     "data-newer-schema-diagnostic": {
       "status": "PASS",
-      "seconds": 0.418
+      "seconds": 0.36
     },
     "data-older-binary-newer-schema": {
       "status": "XFAIL",
-      "detail": "AssertionError: E2E-DATA-002: newer schema has no clear upgrade diagnostic: storage operation failed: the database could not complete the operation. keep your draft, check the data directory and reopen the session to retry. [store: /private/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/t/squad-future-schema-2zru8gui/room/sessions/01a23c0a-481c-7589-b449-07b89df97340/squad.db]\nfix: rerun the command; if it repeats, run squad doctor and keep its output. (mcp_data.py:58)",
-      "seconds": 0.365
+      "detail": "AssertionError: E2E-DATA-002: newer schema has no clear upgrade diagnostic: storage operation failed: the database could not complete the operation. keep your draft, check the data directory and reopen the session to retry. [store: /private/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/t/squad-future-schema-kdcjsko7/room/sessions/01a23c37-9c9b-70eb-891d-1af37c25dcb1/squad.db]\nfix: rerun the command; if it repeats, run squad doctor and keep its output. (mcp_data.py:58)",
+      "seconds": 0.329
     },
     "data-migration-01": {
       "status": "XFAIL",
       "detail": "AssertionError: migration lost custom work index (mcp_data.py:58)",
-      "seconds": 0.542
+      "seconds": 0.472
     },
     "data-migration-02": {
       "status": "XFAIL",
       "detail": "AssertionError: migration lost custom work index (mcp_data.py:58)",
-      "seconds": 0.525
+      "seconds": 0.478
     },
     "data-migration-03": {
       "status": "XFAIL",
       "detail": "AssertionError: migration lost custom work index (mcp_data.py:58)",
-      "seconds": 0.45
+      "seconds": 0.486
     },
     "data-migration-04": {
       "status": "XFAIL",
       "detail": "AssertionError: migration lost custom work index (mcp_data.py:58)",
-      "seconds": 0.473
+      "seconds": 0.466
     },
     "data-migration-05": {
       "status": "XFAIL",
       "detail": "AssertionError: migration lost custom work index (mcp_data.py:58)",
-      "seconds": 0.577
+      "seconds": 0.494
     },
     "data-migration-06": {
       "status": "XFAIL",
       "detail": "AssertionError: migration lost custom work index (mcp_data.py:58)",
-      "seconds": 0.691
+      "seconds": 0.525
     },
     "data-migration-07": {
       "status": "XFAIL",
       "detail": "AssertionError: migration lost custom work index (mcp_data.py:58)",
-      "seconds": 0.557
+      "seconds": 0.573
     },
     "data-migration-08": {
       "status": "XFAIL",
       "detail": "AssertionError: migration lost custom work index (mcp_data.py:58)",
-      "seconds": 0.55
+      "seconds": 0.656
     },
     "data-migration-09": {
       "status": "XFAIL",
       "detail": "AssertionError: migration lost custom work index (mcp_data.py:58)",
-      "seconds": 0.6
+      "seconds": 0.515
     },
     "data-migration-10": {
       "status": "XFAIL",
       "detail": "AssertionError: migration lost custom work index (mcp_data.py:58)",
-      "seconds": 0.52
+      "seconds": 0.552
     },
     "data-migration-11": {
       "status": "XFAIL",
       "detail": "AssertionError: migration lost custom work index (mcp_data.py:58)",
-      "seconds": 0.638
+      "seconds": 0.521
     },
     "data-migration-12": {
       "status": "XFAIL",
       "detail": "AssertionError: migration lost custom work index (mcp_data.py:58)",
-      "seconds": 0.562
+      "seconds": 0.53
     },
     "data-migration-13": {
       "status": "XFAIL",
       "detail": "AssertionError: migration lost custom work index (mcp_data.py:58)",
-      "seconds": 0.51
+      "seconds": 0.528
     },
     "data-migration-14": {
       "status": "XFAIL",
       "detail": "AssertionError: migration lost custom work index (mcp_data.py:58)",
-      "seconds": 0.727
+      "seconds": 0.54
     },
     "data-migration-15": {
       "status": "XFAIL",
       "detail": "AssertionError: migration lost custom work index (mcp_data.py:58)",
-      "seconds": 0.58
+      "seconds": 0.559
     },
     "data-migration-16": {
       "status": "XFAIL",
       "detail": "AssertionError: migration lost custom work index (mcp_data.py:58)",
-      "seconds": 0.583
+      "seconds": 0.551
     },
     "data-migration-17": {
       "status": "XFAIL",
       "detail": "AssertionError: migration lost custom work index (mcp_data.py:58)",
-      "seconds": 0.612
+      "seconds": 0.617
     },
     "data-migration-18": {
       "status": "XFAIL",
       "detail": "AssertionError: migration lost custom work index (mcp_data.py:58)",
-      "seconds": 0.612
+      "seconds": 0.52
     },
     "data-migration-19": {
       "status": "XFAIL",
       "detail": "AssertionError: migration lost custom work index (mcp_data.py:58)",
-      "seconds": 0.615
+      "seconds": 0.526
     },
     "data-migration-20": {
       "status": "PASS",
-      "seconds": 0.566
+      "seconds": 0.56
     },
     "data-migration-21": {
       "status": "PASS",
-      "seconds": 0.583
+      "seconds": 0.578
     },
     "data-migration-22": {
       "status": "PASS",
-      "seconds": 0.559
+      "seconds": 0.577
     },
     "data-migration-23": {
       "status": "PASS",
-      "seconds": 0.568
+      "seconds": 0.562
     },
     "data-migration-24": {
       "status": "PASS",
-      "seconds": 0.715
+      "seconds": 0.558
     },
     "data-migration-25": {
       "status": "PASS",
-      "seconds": 0.639
+      "seconds": 0.691
     },
     "data-migration-26": {
       "status": "PASS",
-      "seconds": 1.06
+      "seconds": 0.614
     },
     "data-migration-24-nancy-branch": {
       "status": "PASS",
-      "seconds": 1.27
+      "seconds": 0.638
     },
     "mcp-http-auth": {
       "status": "PASS",
-      "seconds": 0.23
+      "seconds": 0.169
     },
     "mcp-http-bind-policy": {
       "status": "PASS",
-      "seconds": 0.684
+      "seconds": 0.531
     },
     "data-model-catalog-removed": {
       "status": "PASS",
-      "seconds": 0.416
+      "seconds": 0.391
     },
     "data-model-catalog-load": {
       "status": "PASS",
-      "seconds": 0.193
+      "seconds": 0.145
     },
     "data-model-proven": {
       "status": "PASS",
-      "seconds": 0.846
+      "seconds": 0.803
     },
     "data-model-failover-exhaustion": {
       "status": "PASS",
-      "seconds": 3.535
+      "seconds": 2.331
     },
     "data-model-judge-fallback": {
       "status": "PASS",
-      "seconds": 7.76
+      "seconds": 7.63
     },
     "mcp-stdio-path-rules": {
       "status": "PASS",
-      "seconds": 1.425
+      "seconds": 1.011
     },
     "mcp-stdio-free-paid": {
       "status": "PASS",
-      "seconds": 1.522
+      "seconds": 0.932
+    },
+    "mcp-stdio-alias-pin-refusal": {
+      "status": "PASS",
+      "seconds": 0.525
+    },
+    "mcp-stdio-startup-no-probes": {
+      "status": "PASS",
+      "seconds": 1.329
+    },
+    "mcp-stdio-redaction": {
+      "status": "PASS",
+      "seconds": 1.332
+    },
+    "mcp-stdio-reflected-credential": {
+      "status": "PASS",
+      "seconds": 4.254
+    },
+    "mcp-stdio-attack-recovery": {
+      "status": "PASS",
+      "seconds": 3.282
+    },
+    "mcp-stdio-rich-report": {
+      "status": "PASS",
+      "seconds": 2.61
     },
     "mcp-stdio-ceiling": {
       "status": "PASS",
-      "seconds": 1.348
+      "seconds": 0.681
     },
     "mcp-stdio-fields": {
       "status": "PASS",
-      "seconds": 2.769
+      "seconds": 2.004
     },
     "mcp-http-path-rules": {
       "status": "PASS",
-      "seconds": 1.091
+      "seconds": 1.137
     },
     "mcp-http-free-paid": {
       "status": "PASS",
-      "seconds": 1.014
+      "seconds": 1.002
+    },
+    "mcp-http-alias-pin-refusal": {
+      "status": "PASS",
+      "seconds": 0.528
+    },
+    "mcp-http-startup-no-probes": {
+      "status": "PASS",
+      "seconds": 0.894
+    },
+    "mcp-http-redaction": {
+      "status": "PASS",
+      "seconds": 1.319
+    },
+    "mcp-http-reflected-credential": {
+      "status": "PASS",
+      "seconds": 2.428
+    },
+    "mcp-http-attack-recovery": {
+      "status": "PASS",
+      "seconds": 3.913
+    },
+    "mcp-http-rich-report": {
+      "status": "PASS",
+      "seconds": 2.684
     },
     "mcp-http-ceiling": {
       "status": "PASS",
-      "seconds": 0.816
+      "seconds": 0.825
     },
     "mcp-http-fields": {
       "status": "PASS",
-      "seconds": 2.426
+      "seconds": 2.253
     },
     "data-logs": {
       "status": "PASS",
-      "seconds": 0.861
+      "seconds": 1.089
     },
     "data-session-list": {
       "status": "PASS",
-      "seconds": 0.728
+      "seconds": 0.664
     },
     "data-session-rename": {
       "status": "XFAIL",
       "detail": "AssertionError: E2E-DATA-003: session rename workflow is not implemented (mcp_data.py:58)",
-      "seconds": 0.473
+      "seconds": 0.426
     },
     "data-session-delete": {
       "status": "XFAIL",
       "detail": "AssertionError: E2E-DATA-004: session delete workflow is not implemented (mcp_data.py:58)",
-      "seconds": 0.465
+      "seconds": 0.42
     },
     "data-config-storage": {
       "status": "PASS",
-      "seconds": 0.145
+      "seconds": 0.117
     },
     "data-credential-storage": {
       "status": "PASS",
-      "seconds": 0.807
+      "seconds": 0.585
     },
     "data-model-roster-edit": {
       "status": "PASS",
-      "seconds": 0.826
+      "seconds": 0.62
     },
     "data-model-default-roster": {
       "status": "PASS",
-      "seconds": 0.094
+      "seconds": 0.072
     },
     "data-export-debate": {
       "status": "PASS",
-      "seconds": 5.599
+      "seconds": 5.311
     },
     "data-export-tournament": {
       "status": "PASS",
-      "seconds": 5.773
+      "seconds": 5.602
     },
     "data-export-grill": {
       "status": "PASS",
-      "seconds": 5.168
+      "seconds": 4.88
     },
     "data-export-census": {
       "status": "PASS",
-      "seconds": 6.772
+      "seconds": 6.32
     },
     "data-export-crosscheck": {
       "status": "PASS",
-      "seconds": 7.99
+      "seconds": 8.359
     },
     "data-export-survey": {
       "status": "PASS",
-      "seconds": 6.504
+      "seconds": 6.516
     },
     "data-export-probe": {
       "status": "PASS",
-      "seconds": 5.458
+      "seconds": 5.611
     },
     "data-export-forge": {
       "status": "PASS",
-      "seconds": 5.428
+      "seconds": 5.652
     },
     "data-export-forecast": {
       "status": "PASS",
-      "seconds": 6.21
+      "seconds": 6.286
     },
     "data-export-decide": {
       "status": "PASS",
-      "seconds": 6.685
+      "seconds": 6.795
     },
     "data-export-negotiate": {
       "status": "PASS",
-      "seconds": 9.548
+      "seconds": 9.251
     },
     "data-export-blow-it-up": {
       "status": "PASS",
-      "seconds": 5.041
+      "seconds": 5.046
     },
     "data-export-negative-nancy": {
       "status": "PASS",
-      "seconds": 4.974
+      "seconds": 4.935
     },
     "data-export-readback": {
       "status": "PASS",
-      "seconds": 5.32
+      "seconds": 5.372
     },
     "data-export-debug": {
       "status": "PASS",
-      "seconds": 6.48
+      "seconds": 6.236
     },
     "data-export-bass-ackwards-prd": {
       "status": "PASS",
-      "seconds": 9.958
+      "seconds": 9.553
     },
     "data-export-trace": {
       "status": "PASS",
-      "seconds": 6.353
+      "seconds": 5.695
     },
     "data-export-rank": {
       "status": "PASS",
-      "seconds": 5.166
+      "seconds": 5.099
     },
     "data-export-tune": {
       "status": "PASS",
-      "seconds": 10.354
+      "seconds": 9.87
     },
     "mcp-existing-binary-suite": {
       "status": "PASS",
-      "seconds": 65.507
+      "seconds": 49.649
     },
     "mcp-stdio-running-task-limit": {
       "status": "PASS",
-      "seconds": 0.9
+      "seconds": 0.769
     },
     "mcp-http-running-task-limit": {
       "status": "PASS",
-      "seconds": 1.439
+      "seconds": 1.29
     },
     "mcp-http-idle-session": {
       "status": "PASS",
-      "seconds": 301.411
+      "seconds": 301.396
     },
     "mcp-stdio-retained-task-limit": {
       "status": "PASS",
-      "seconds": 302.601
+      "seconds": 302.381
     },
     "mcp-http-retained-task-limit": {
       "status": "PASS",
-      "seconds": 303.553
-    },
-    "mcp-stdio-alias-pin-refusal": {
-      "status": "PASS",
-      "seconds": 2.086
-    },
-    "mcp-stdio-startup-no-probes": {
-      "status": "PASS",
-      "seconds": 0.907
-    },
-    "mcp-stdio-attack-recovery": {
-      "status": "PASS",
-      "seconds": 4.528
-    },
-    "mcp-stdio-rich-report": {
-      "status": "PASS",
-      "seconds": 3.033
-    },
-    "mcp-http-alias-pin-refusal": {
-      "status": "PASS",
-      "seconds": 0.518
-    },
-    "mcp-http-startup-no-probes": {
-      "status": "PASS",
-      "seconds": 0.956
-    },
-    "mcp-http-attack-recovery": {
-      "status": "PASS",
-      "seconds": 4.73
-    },
-    "mcp-http-rich-report": {
-      "status": "PASS",
-      "seconds": 2.832
+      "seconds": 302.978
     },
     "mcp-input-startargs-entry-tokens": {
       "status": "PASS",
@@ -696,10 +712,12 @@
         "mcp-http-cancel-spend",
         "mcp-http-free-paid",
         "mcp-http-idle-session",
+        "mcp-http-redaction",
         "mcp-http-roster",
         "mcp-http-startup-no-probes",
         "mcp-stdio-cancel-spend",
         "mcp-stdio-free-paid",
+        "mcp-stdio-redaction",
         "mcp-stdio-roster",
         "mcp-stdio-startup-no-probes"
       ]
@@ -735,6 +753,8 @@
         "mcp-http-fields",
         "mcp-http-free-paid",
         "mcp-http-idle-session",
+        "mcp-http-redaction",
+        "mcp-http-reflected-credential",
         "mcp-http-roster",
         "mcp-http-startup-no-probes",
         "mcp-http-tournament-start",
@@ -749,6 +769,8 @@
         "mcp-stdio-cumulative-daily",
         "mcp-stdio-fields",
         "mcp-stdio-free-paid",
+        "mcp-stdio-redaction",
+        "mcp-stdio-reflected-credential",
         "mcp-stdio-roster",
         "mcp-stdio-startup-no-probes",
         "mcp-stdio-tournament-start"
@@ -779,10 +801,12 @@
         "mcp-http-cancel-spend",
         "mcp-http-free-paid",
         "mcp-http-idle-session",
+        "mcp-http-redaction",
         "mcp-http-roster",
         "mcp-http-startup-no-probes",
         "mcp-stdio-cancel-spend",
         "mcp-stdio-free-paid",
+        "mcp-stdio-redaction",
         "mcp-stdio-roster",
         "mcp-stdio-startup-no-probes"
       ]
@@ -805,10 +829,12 @@
         "mcp-http-cancel-spend",
         "mcp-http-free-paid",
         "mcp-http-idle-session",
+        "mcp-http-redaction",
         "mcp-http-roster",
         "mcp-http-startup-no-probes",
         "mcp-stdio-cancel-spend",
         "mcp-stdio-free-paid",
+        "mcp-stdio-redaction",
         "mcp-stdio-roster",
         "mcp-stdio-startup-no-probes"
       ]
@@ -831,10 +857,12 @@
         "mcp-http-cancel-spend",
         "mcp-http-free-paid",
         "mcp-http-idle-session",
+        "mcp-http-redaction",
         "mcp-http-roster",
         "mcp-http-startup-no-probes",
         "mcp-stdio-cancel-spend",
         "mcp-stdio-free-paid",
+        "mcp-stdio-redaction",
         "mcp-stdio-roster",
         "mcp-stdio-startup-no-probes"
       ]
@@ -885,6 +913,7 @@
         "mcp-http-grill",
         "mcp-http-negative-nancy",
         "mcp-http-path-rules",
+        "mcp-http-reflected-credential",
         "mcp-http-rich-report",
         "mcp-http-startup-no-probes",
         "mcp-http-tournament",
@@ -905,6 +934,7 @@
         "mcp-stdio-grill",
         "mcp-stdio-negative-nancy",
         "mcp-stdio-path-rules",
+        "mcp-stdio-reflected-credential",
         "mcp-stdio-rich-report",
         "mcp-stdio-startup-no-probes",
         "mcp-stdio-tournament",
@@ -1016,6 +1046,7 @@
         "mcp-http-context-recovery",
         "mcp-http-cumulative-daily",
         "mcp-http-fields",
+        "mcp-http-reflected-credential",
         "mcp-http-startup-no-probes",
         "mcp-http-tournament-start",
         "mcp-stdio-ask",
@@ -1027,6 +1058,7 @@
         "mcp-stdio-context-recovery",
         "mcp-stdio-cumulative-daily",
         "mcp-stdio-fields",
+        "mcp-stdio-reflected-credential",
         "mcp-stdio-startup-no-probes",
         "mcp-stdio-tournament-start"
       ]
@@ -1104,6 +1136,7 @@
         "mcp-http-context-recovery",
         "mcp-http-cumulative-daily",
         "mcp-http-fields",
+        "mcp-http-reflected-credential",
         "mcp-http-startup-no-probes",
         "mcp-http-tournament-start",
         "mcp-stdio-ask",
@@ -1115,6 +1148,7 @@
         "mcp-stdio-context-recovery",
         "mcp-stdio-cumulative-daily",
         "mcp-stdio-fields",
+        "mcp-stdio-reflected-credential",
         "mcp-stdio-startup-no-probes",
         "mcp-stdio-tournament-start"
       ]
@@ -1144,6 +1178,7 @@
         "mcp-http-context-recovery",
         "mcp-http-cumulative-daily",
         "mcp-http-fields",
+        "mcp-http-reflected-credential",
         "mcp-http-startup-no-probes",
         "mcp-http-tournament-start",
         "mcp-stdio-ask",
@@ -1155,6 +1190,7 @@
         "mcp-stdio-context-recovery",
         "mcp-stdio-cumulative-daily",
         "mcp-stdio-fields",
+        "mcp-stdio-reflected-credential",
         "mcp-stdio-startup-no-probes",
         "mcp-stdio-tournament-start"
       ]
@@ -1184,6 +1220,7 @@
         "mcp-http-context-recovery",
         "mcp-http-cumulative-daily",
         "mcp-http-fields",
+        "mcp-http-reflected-credential",
         "mcp-http-startup-no-probes",
         "mcp-http-tournament-start",
         "mcp-stdio-ask",
@@ -1195,6 +1232,7 @@
         "mcp-stdio-context-recovery",
         "mcp-stdio-cumulative-daily",
         "mcp-stdio-fields",
+        "mcp-stdio-reflected-credential",
         "mcp-stdio-startup-no-probes",
         "mcp-stdio-tournament-start"
       ]
@@ -1224,6 +1262,7 @@
         "mcp-http-context-recovery",
         "mcp-http-cumulative-daily",
         "mcp-http-fields",
+        "mcp-http-reflected-credential",
         "mcp-http-startup-no-probes",
         "mcp-http-tournament-start",
         "mcp-stdio-ask",
@@ -1235,6 +1274,7 @@
         "mcp-stdio-context-recovery",
         "mcp-stdio-cumulative-daily",
         "mcp-stdio-fields",
+        "mcp-stdio-reflected-credential",
         "mcp-stdio-startup-no-probes",
         "mcp-stdio-tournament-start"
       ]
@@ -1264,6 +1304,7 @@
         "mcp-http-context-recovery",
         "mcp-http-cumulative-daily",
         "mcp-http-fields",
+        "mcp-http-reflected-credential",
         "mcp-http-startup-no-probes",
         "mcp-http-tournament-start",
         "mcp-stdio-ask",
@@ -1275,6 +1316,7 @@
         "mcp-stdio-context-recovery",
         "mcp-stdio-cumulative-daily",
         "mcp-stdio-fields",
+        "mcp-stdio-reflected-credential",
         "mcp-stdio-startup-no-probes",
         "mcp-stdio-tournament-start"
       ]
@@ -1304,6 +1346,7 @@
         "mcp-http-context-recovery",
         "mcp-http-cumulative-daily",
         "mcp-http-fields",
+        "mcp-http-reflected-credential",
         "mcp-http-startup-no-probes",
         "mcp-http-tournament-start",
         "mcp-stdio-ask",
@@ -1315,6 +1358,7 @@
         "mcp-stdio-context-recovery",
         "mcp-stdio-cumulative-daily",
         "mcp-stdio-fields",
+        "mcp-stdio-reflected-credential",
         "mcp-stdio-startup-no-probes",
         "mcp-stdio-tournament-start"
       ]
@@ -1344,6 +1388,7 @@
         "mcp-http-context-recovery",
         "mcp-http-cumulative-daily",
         "mcp-http-fields",
+        "mcp-http-reflected-credential",
         "mcp-http-startup-no-probes",
         "mcp-http-tournament-start",
         "mcp-stdio-ask",
@@ -1355,6 +1400,7 @@
         "mcp-stdio-context-recovery",
         "mcp-stdio-cumulative-daily",
         "mcp-stdio-fields",
+        "mcp-stdio-reflected-credential",
         "mcp-stdio-startup-no-probes",
         "mcp-stdio-tournament-start"
       ]
@@ -1384,6 +1430,7 @@
         "mcp-http-context-recovery",
         "mcp-http-cumulative-daily",
         "mcp-http-fields",
+        "mcp-http-reflected-credential",
         "mcp-http-startup-no-probes",
         "mcp-http-tournament-start",
         "mcp-stdio-ask",
@@ -1395,6 +1442,7 @@
         "mcp-stdio-context-recovery",
         "mcp-stdio-cumulative-daily",
         "mcp-stdio-fields",
+        "mcp-stdio-reflected-credential",
         "mcp-stdio-startup-no-probes",
         "mcp-stdio-tournament-start"
       ]
@@ -1586,6 +1634,7 @@
         "mcp-http-grill",
         "mcp-http-negative-nancy",
         "mcp-http-path-rules",
+        "mcp-http-reflected-credential",
         "mcp-http-rich-report",
         "mcp-http-startup-no-probes",
         "mcp-http-tournament",
@@ -1606,6 +1655,7 @@
         "mcp-stdio-grill",
         "mcp-stdio-negative-nancy",
         "mcp-stdio-path-rules",
+        "mcp-stdio-reflected-credential",
         "mcp-stdio-rich-report",
         "mcp-stdio-startup-no-probes",
         "mcp-stdio-tournament",
@@ -1650,6 +1700,7 @@
         "mcp-http-grill",
         "mcp-http-negative-nancy",
         "mcp-http-path-rules",
+        "mcp-http-reflected-credential",
         "mcp-http-rich-report",
         "mcp-http-startup-no-probes",
         "mcp-http-tournament",
@@ -1670,6 +1721,7 @@
         "mcp-stdio-grill",
         "mcp-stdio-negative-nancy",
         "mcp-stdio-path-rules",
+        "mcp-stdio-reflected-credential",
         "mcp-stdio-rich-report",
         "mcp-stdio-startup-no-probes",
         "mcp-stdio-tournament",
@@ -1714,6 +1766,7 @@
         "mcp-http-grill",
         "mcp-http-negative-nancy",
         "mcp-http-path-rules",
+        "mcp-http-reflected-credential",
         "mcp-http-rich-report",
         "mcp-http-startup-no-probes",
         "mcp-http-tournament",
@@ -1734,6 +1787,7 @@
         "mcp-stdio-grill",
         "mcp-stdio-negative-nancy",
         "mcp-stdio-path-rules",
+        "mcp-stdio-reflected-credential",
         "mcp-stdio-rich-report",
         "mcp-stdio-startup-no-probes",
         "mcp-stdio-tournament",
@@ -2128,10 +2182,12 @@
         "mcp-http-cancel-spend",
         "mcp-http-free-paid",
         "mcp-http-idle-session",
+        "mcp-http-redaction",
         "mcp-http-roster",
         "mcp-http-startup-no-probes",
         "mcp-stdio-cancel-spend",
         "mcp-stdio-free-paid",
+        "mcp-stdio-redaction",
         "mcp-stdio-roster",
         "mcp-stdio-startup-no-probes"
       ]
@@ -2154,10 +2210,12 @@
         "mcp-http-cancel-spend",
         "mcp-http-free-paid",
         "mcp-http-idle-session",
+        "mcp-http-redaction",
         "mcp-http-roster",
         "mcp-http-startup-no-probes",
         "mcp-stdio-cancel-spend",
         "mcp-stdio-free-paid",
+        "mcp-stdio-redaction",
         "mcp-stdio-roster",
         "mcp-stdio-startup-no-probes"
       ]
@@ -2180,10 +2238,12 @@
         "mcp-http-cancel-spend",
         "mcp-http-free-paid",
         "mcp-http-idle-session",
+        "mcp-http-redaction",
         "mcp-http-roster",
         "mcp-http-startup-no-probes",
         "mcp-stdio-cancel-spend",
         "mcp-stdio-free-paid",
+        "mcp-stdio-redaction",
         "mcp-stdio-roster",
         "mcp-stdio-startup-no-probes"
       ]
@@ -2206,10 +2266,12 @@
         "mcp-http-cancel-spend",
         "mcp-http-free-paid",
         "mcp-http-idle-session",
+        "mcp-http-redaction",
         "mcp-http-roster",
         "mcp-http-startup-no-probes",
         "mcp-stdio-cancel-spend",
         "mcp-stdio-free-paid",
+        "mcp-stdio-redaction",
         "mcp-stdio-roster",
         "mcp-stdio-startup-no-probes"
       ]
@@ -2232,10 +2294,12 @@
         "mcp-http-cancel-spend",
         "mcp-http-free-paid",
         "mcp-http-idle-session",
+        "mcp-http-redaction",
         "mcp-http-roster",
         "mcp-http-startup-no-probes",
         "mcp-stdio-cancel-spend",
         "mcp-stdio-free-paid",
+        "mcp-stdio-redaction",
         "mcp-stdio-roster",
         "mcp-stdio-startup-no-probes"
       ]
@@ -2258,10 +2322,12 @@
         "mcp-http-cancel-spend",
         "mcp-http-free-paid",
         "mcp-http-idle-session",
+        "mcp-http-redaction",
         "mcp-http-roster",
         "mcp-http-startup-no-probes",
         "mcp-stdio-cancel-spend",
         "mcp-stdio-free-paid",
+        "mcp-stdio-redaction",
         "mcp-stdio-roster",
         "mcp-stdio-startup-no-probes"
       ]
@@ -2284,10 +2350,12 @@
         "mcp-http-cancel-spend",
         "mcp-http-free-paid",
         "mcp-http-idle-session",
+        "mcp-http-redaction",
         "mcp-http-roster",
         "mcp-http-startup-no-probes",
         "mcp-stdio-cancel-spend",
         "mcp-stdio-free-paid",
+        "mcp-stdio-redaction",
         "mcp-stdio-roster",
         "mcp-stdio-startup-no-probes"
       ]
@@ -2310,10 +2378,12 @@
         "mcp-http-cancel-spend",
         "mcp-http-free-paid",
         "mcp-http-idle-session",
+        "mcp-http-redaction",
         "mcp-http-roster",
         "mcp-http-startup-no-probes",
         "mcp-stdio-cancel-spend",
         "mcp-stdio-free-paid",
+        "mcp-stdio-redaction",
         "mcp-stdio-roster",
         "mcp-stdio-startup-no-probes"
       ]
@@ -2336,10 +2406,12 @@
         "mcp-http-cancel-spend",
         "mcp-http-free-paid",
         "mcp-http-idle-session",
+        "mcp-http-redaction",
         "mcp-http-roster",
         "mcp-http-startup-no-probes",
         "mcp-stdio-cancel-spend",
         "mcp-stdio-free-paid",
+        "mcp-stdio-redaction",
         "mcp-stdio-roster",
         "mcp-stdio-startup-no-probes"
       ]
@@ -2362,10 +2434,12 @@
         "mcp-http-cancel-spend",
         "mcp-http-free-paid",
         "mcp-http-idle-session",
+        "mcp-http-redaction",
         "mcp-http-roster",
         "mcp-http-startup-no-probes",
         "mcp-stdio-cancel-spend",
         "mcp-stdio-free-paid",
+        "mcp-stdio-redaction",
         "mcp-stdio-roster",
         "mcp-stdio-startup-no-probes"
       ]
@@ -2388,10 +2462,12 @@
         "mcp-http-cancel-spend",
         "mcp-http-free-paid",
         "mcp-http-idle-session",
+        "mcp-http-redaction",
         "mcp-http-roster",
         "mcp-http-startup-no-probes",
         "mcp-stdio-cancel-spend",
         "mcp-stdio-free-paid",
+        "mcp-stdio-redaction",
         "mcp-stdio-roster",
         "mcp-stdio-startup-no-probes"
       ]
@@ -2414,10 +2490,12 @@
         "mcp-http-cancel-spend",
         "mcp-http-free-paid",
         "mcp-http-idle-session",
+        "mcp-http-redaction",
         "mcp-http-roster",
         "mcp-http-startup-no-probes",
         "mcp-stdio-cancel-spend",
         "mcp-stdio-free-paid",
+        "mcp-stdio-redaction",
         "mcp-stdio-roster",
         "mcp-stdio-startup-no-probes"
       ]
@@ -2440,10 +2518,12 @@
         "mcp-http-cancel-spend",
         "mcp-http-free-paid",
         "mcp-http-idle-session",
+        "mcp-http-redaction",
         "mcp-http-roster",
         "mcp-http-startup-no-probes",
         "mcp-stdio-cancel-spend",
         "mcp-stdio-free-paid",
+        "mcp-stdio-redaction",
         "mcp-stdio-roster",
         "mcp-stdio-startup-no-probes"
       ]
@@ -3125,6 +3205,7 @@
         "mcp-http-contest-status",
         "mcp-http-cumulative-daily",
         "mcp-http-fields",
+        "mcp-http-reflected-credential",
         "mcp-http-startup-no-probes",
         "mcp-http-tournament",
         "mcp-stdio-ask",
@@ -3135,6 +3216,7 @@
         "mcp-stdio-contest-status",
         "mcp-stdio-cumulative-daily",
         "mcp-stdio-fields",
+        "mcp-stdio-reflected-credential",
         "mcp-stdio-startup-no-probes",
         "mcp-stdio-tournament"
       ]
@@ -3305,6 +3387,8 @@
         "mcp-http-fields",
         "mcp-http-free-paid",
         "mcp-http-idle-session",
+        "mcp-http-redaction",
+        "mcp-http-reflected-credential",
         "mcp-http-roster",
         "mcp-http-startup-no-probes",
         "mcp-http-tournament-start",
@@ -3320,6 +3404,8 @@
         "mcp-stdio-cumulative-daily",
         "mcp-stdio-fields",
         "mcp-stdio-free-paid",
+        "mcp-stdio-redaction",
+        "mcp-stdio-reflected-credential",
         "mcp-stdio-roster",
         "mcp-stdio-startup-no-probes",
         "mcp-stdio-tournament-start"
@@ -3358,6 +3444,8 @@
         "mcp-http-fields",
         "mcp-http-free-paid",
         "mcp-http-idle-session",
+        "mcp-http-redaction",
+        "mcp-http-reflected-credential",
         "mcp-http-roster",
         "mcp-http-startup-no-probes",
         "mcp-http-tournament-start",
@@ -3373,6 +3461,8 @@
         "mcp-stdio-cumulative-daily",
         "mcp-stdio-fields",
         "mcp-stdio-free-paid",
+        "mcp-stdio-redaction",
+        "mcp-stdio-reflected-credential",
         "mcp-stdio-roster",
         "mcp-stdio-startup-no-probes",
         "mcp-stdio-tournament-start"
@@ -3401,6 +3491,7 @@
         "mcp-http-contest-status",
         "mcp-http-cumulative-daily",
         "mcp-http-fields",
+        "mcp-http-reflected-credential",
         "mcp-http-startup-no-probes",
         "mcp-stdio-ask",
         "mcp-stdio-concurrent",
@@ -3410,6 +3501,7 @@
         "mcp-stdio-contest-status",
         "mcp-stdio-cumulative-daily",
         "mcp-stdio-fields",
+        "mcp-stdio-reflected-credential",
         "mcp-stdio-startup-no-probes"
       ]
     },
@@ -3436,6 +3528,7 @@
         "mcp-http-contest-status",
         "mcp-http-cumulative-daily",
         "mcp-http-fields",
+        "mcp-http-reflected-credential",
         "mcp-http-startup-no-probes",
         "mcp-stdio-ask",
         "mcp-stdio-concurrent",
@@ -3445,6 +3538,7 @@
         "mcp-stdio-contest-status",
         "mcp-stdio-cumulative-daily",
         "mcp-stdio-fields",
+        "mcp-stdio-reflected-credential",
         "mcp-stdio-startup-no-probes"
       ]
     },
@@ -3471,6 +3565,7 @@
         "mcp-http-contest-status",
         "mcp-http-cumulative-daily",
         "mcp-http-fields",
+        "mcp-http-reflected-credential",
         "mcp-http-startup-no-probes",
         "mcp-stdio-ask",
         "mcp-stdio-concurrent",
@@ -3480,6 +3575,7 @@
         "mcp-stdio-contest-status",
         "mcp-stdio-cumulative-daily",
         "mcp-stdio-fields",
+        "mcp-stdio-reflected-credential",
         "mcp-stdio-startup-no-probes"
       ]
     },
@@ -3508,6 +3604,7 @@
         "mcp-http-context-recovery",
         "mcp-http-cumulative-daily",
         "mcp-http-fields",
+        "mcp-http-reflected-credential",
         "mcp-http-startup-no-probes",
         "mcp-http-tournament-start",
         "mcp-stdio-ask",
@@ -3519,6 +3616,7 @@
         "mcp-stdio-context-recovery",
         "mcp-stdio-cumulative-daily",
         "mcp-stdio-fields",
+        "mcp-stdio-reflected-credential",
         "mcp-stdio-startup-no-probes",
         "mcp-stdio-tournament-start"
       ]
@@ -3548,6 +3646,7 @@
         "mcp-http-context-recovery",
         "mcp-http-cumulative-daily",
         "mcp-http-fields",
+        "mcp-http-reflected-credential",
         "mcp-http-startup-no-probes",
         "mcp-http-tournament-start",
         "mcp-stdio-ask",
@@ -3559,6 +3658,7 @@
         "mcp-stdio-context-recovery",
         "mcp-stdio-cumulative-daily",
         "mcp-stdio-fields",
+        "mcp-stdio-reflected-credential",
         "mcp-stdio-startup-no-probes",
         "mcp-stdio-tournament-start"
       ]
@@ -3588,6 +3688,7 @@
         "mcp-http-context-recovery",
         "mcp-http-cumulative-daily",
         "mcp-http-fields",
+        "mcp-http-reflected-credential",
         "mcp-http-startup-no-probes",
         "mcp-http-tournament-start",
         "mcp-stdio-ask",
@@ -3599,6 +3700,7 @@
         "mcp-stdio-context-recovery",
         "mcp-stdio-cumulative-daily",
         "mcp-stdio-fields",
+        "mcp-stdio-reflected-credential",
         "mcp-stdio-startup-no-probes",
         "mcp-stdio-tournament-start"
       ]
@@ -3628,6 +3730,7 @@
         "mcp-http-context-recovery",
         "mcp-http-cumulative-daily",
         "mcp-http-fields",
+        "mcp-http-reflected-credential",
         "mcp-http-startup-no-probes",
         "mcp-http-tournament-start",
         "mcp-stdio-ask",
@@ -3639,6 +3742,7 @@
         "mcp-stdio-context-recovery",
         "mcp-stdio-cumulative-daily",
         "mcp-stdio-fields",
+        "mcp-stdio-reflected-credential",
         "mcp-stdio-startup-no-probes",
         "mcp-stdio-tournament-start"
       ]
@@ -3668,6 +3772,7 @@
         "mcp-http-context-recovery",
         "mcp-http-cumulative-daily",
         "mcp-http-fields",
+        "mcp-http-reflected-credential",
         "mcp-http-startup-no-probes",
         "mcp-http-tournament-start",
         "mcp-stdio-ask",
@@ -3679,6 +3784,7 @@
         "mcp-stdio-context-recovery",
         "mcp-stdio-cumulative-daily",
         "mcp-stdio-fields",
+        "mcp-stdio-reflected-credential",
         "mcp-stdio-startup-no-probes",
         "mcp-stdio-tournament-start"
       ]
@@ -3686,9 +3792,37 @@
     "mcp-output-replies": {
       "status": "PASS",
       "evidence": [
+        "data-export-room-roundtrip",
+        "data-migration-20",
+        "data-migration-21",
+        "data-migration-22",
+        "data-migration-23",
+        "data-migration-24",
+        "data-migration-24-nancy-branch",
+        "data-migration-25",
+        "data-migration-26",
+        "data-money-stateful-property",
+        "data-released-v080-upgrade",
+        "data-session-list",
+        "mcp-http-ask",
+        "mcp-http-concurrent",
+        "mcp-http-contest-cancel",
+        "mcp-http-contest-confirm",
+        "mcp-http-contest-result",
+        "mcp-http-contest-status",
+        "mcp-http-cumulative-daily",
         "mcp-http-fields",
+        "mcp-http-reflected-credential",
         "mcp-http-startup-no-probes",
+        "mcp-stdio-ask",
+        "mcp-stdio-concurrent",
+        "mcp-stdio-contest-cancel",
+        "mcp-stdio-contest-confirm",
+        "mcp-stdio-contest-result",
+        "mcp-stdio-contest-status",
+        "mcp-stdio-cumulative-daily",
         "mcp-stdio-fields",
+        "mcp-stdio-reflected-credential",
         "mcp-stdio-startup-no-probes"
       ]
     },
@@ -3717,6 +3851,7 @@
         "mcp-http-context-recovery",
         "mcp-http-cumulative-daily",
         "mcp-http-fields",
+        "mcp-http-reflected-credential",
         "mcp-http-startup-no-probes",
         "mcp-http-tournament-start",
         "mcp-stdio-ask",
@@ -3728,6 +3863,7 @@
         "mcp-stdio-context-recovery",
         "mcp-stdio-cumulative-daily",
         "mcp-stdio-fields",
+        "mcp-stdio-reflected-credential",
         "mcp-stdio-startup-no-probes",
         "mcp-stdio-tournament-start"
       ]
@@ -3757,6 +3893,7 @@
         "mcp-http-context-recovery",
         "mcp-http-cumulative-daily",
         "mcp-http-fields",
+        "mcp-http-reflected-credential",
         "mcp-http-startup-no-probes",
         "mcp-http-tournament-start",
         "mcp-stdio-ask",
@@ -3768,6 +3905,7 @@
         "mcp-stdio-context-recovery",
         "mcp-stdio-cumulative-daily",
         "mcp-stdio-fields",
+        "mcp-stdio-reflected-credential",
         "mcp-stdio-startup-no-probes",
         "mcp-stdio-tournament-start"
       ]
@@ -3797,6 +3935,7 @@
         "mcp-http-context-recovery",
         "mcp-http-cumulative-daily",
         "mcp-http-fields",
+        "mcp-http-reflected-credential",
         "mcp-http-startup-no-probes",
         "mcp-http-tournament-start",
         "mcp-stdio-ask",
@@ -3808,6 +3947,7 @@
         "mcp-stdio-context-recovery",
         "mcp-stdio-cumulative-daily",
         "mcp-stdio-fields",
+        "mcp-stdio-reflected-credential",
         "mcp-stdio-startup-no-probes",
         "mcp-stdio-tournament-start"
       ]
@@ -3837,6 +3977,7 @@
         "mcp-http-context-recovery",
         "mcp-http-cumulative-daily",
         "mcp-http-fields",
+        "mcp-http-reflected-credential",
         "mcp-http-startup-no-probes",
         "mcp-http-tournament-start",
         "mcp-stdio-ask",
@@ -3848,6 +3989,7 @@
         "mcp-stdio-context-recovery",
         "mcp-stdio-cumulative-daily",
         "mcp-stdio-fields",
+        "mcp-stdio-reflected-credential",
         "mcp-stdio-startup-no-probes",
         "mcp-stdio-tournament-start"
       ]
@@ -3877,6 +4019,7 @@
         "mcp-http-context-recovery",
         "mcp-http-cumulative-daily",
         "mcp-http-fields",
+        "mcp-http-reflected-credential",
         "mcp-http-startup-no-probes",
         "mcp-http-tournament-start",
         "mcp-stdio-ask",
@@ -3888,6 +4031,7 @@
         "mcp-stdio-context-recovery",
         "mcp-stdio-cumulative-daily",
         "mcp-stdio-fields",
+        "mcp-stdio-reflected-credential",
         "mcp-stdio-startup-no-probes",
         "mcp-stdio-tournament-start"
       ]
@@ -3917,6 +4061,7 @@
         "mcp-http-context-recovery",
         "mcp-http-cumulative-daily",
         "mcp-http-fields",
+        "mcp-http-reflected-credential",
         "mcp-http-startup-no-probes",
         "mcp-http-tournament-start",
         "mcp-stdio-ask",
@@ -3928,6 +4073,7 @@
         "mcp-stdio-context-recovery",
         "mcp-stdio-cumulative-daily",
         "mcp-stdio-fields",
+        "mcp-stdio-reflected-credential",
         "mcp-stdio-startup-no-probes",
         "mcp-stdio-tournament-start"
       ]
@@ -3957,6 +4103,7 @@
         "mcp-http-context-recovery",
         "mcp-http-cumulative-daily",
         "mcp-http-fields",
+        "mcp-http-reflected-credential",
         "mcp-http-startup-no-probes",
         "mcp-http-tournament-start",
         "mcp-stdio-ask",
@@ -3968,6 +4115,7 @@
         "mcp-stdio-context-recovery",
         "mcp-stdio-cumulative-daily",
         "mcp-stdio-fields",
+        "mcp-stdio-reflected-credential",
         "mcp-stdio-startup-no-probes",
         "mcp-stdio-tournament-start"
       ]
@@ -4010,6 +4158,7 @@
         "mcp-http-grill",
         "mcp-http-negative-nancy",
         "mcp-http-path-rules",
+        "mcp-http-reflected-credential",
         "mcp-http-rich-report",
         "mcp-http-startup-no-probes",
         "mcp-http-tournament",
@@ -4030,6 +4179,7 @@
         "mcp-stdio-grill",
         "mcp-stdio-negative-nancy",
         "mcp-stdio-path-rules",
+        "mcp-stdio-reflected-credential",
         "mcp-stdio-rich-report",
         "mcp-stdio-startup-no-probes",
         "mcp-stdio-tournament",
@@ -4148,6 +4298,7 @@
         "mcp-http-grill",
         "mcp-http-negative-nancy",
         "mcp-http-path-rules",
+        "mcp-http-reflected-credential",
         "mcp-http-rich-report",
         "mcp-http-startup-no-probes",
         "mcp-http-tournament",
@@ -4168,6 +4319,7 @@
         "mcp-stdio-grill",
         "mcp-stdio-negative-nancy",
         "mcp-stdio-path-rules",
+        "mcp-stdio-reflected-credential",
         "mcp-stdio-rich-report",
         "mcp-stdio-startup-no-probes",
         "mcp-stdio-tournament",
@@ -4212,6 +4364,7 @@
         "mcp-http-grill",
         "mcp-http-negative-nancy",
         "mcp-http-path-rules",
+        "mcp-http-reflected-credential",
         "mcp-http-rich-report",
         "mcp-http-startup-no-probes",
         "mcp-http-tournament",
@@ -4232,6 +4385,7 @@
         "mcp-stdio-grill",
         "mcp-stdio-negative-nancy",
         "mcp-stdio-path-rules",
+        "mcp-stdio-reflected-credential",
         "mcp-stdio-rich-report",
         "mcp-stdio-startup-no-probes",
         "mcp-stdio-tournament",
@@ -4256,10 +4410,12 @@
         "mcp-http-cancel-spend",
         "mcp-http-free-paid",
         "mcp-http-idle-session",
+        "mcp-http-redaction",
         "mcp-http-roster",
         "mcp-http-startup-no-probes",
         "mcp-stdio-cancel-spend",
         "mcp-stdio-free-paid",
+        "mcp-stdio-redaction",
         "mcp-stdio-roster",
         "mcp-stdio-startup-no-probes"
       ]
@@ -4282,10 +4438,12 @@
         "mcp-http-cancel-spend",
         "mcp-http-free-paid",
         "mcp-http-idle-session",
+        "mcp-http-redaction",
         "mcp-http-roster",
         "mcp-http-startup-no-probes",
         "mcp-stdio-cancel-spend",
         "mcp-stdio-free-paid",
+        "mcp-stdio-redaction",
         "mcp-stdio-roster",
         "mcp-stdio-startup-no-probes"
       ]
@@ -4315,10 +4473,12 @@
         "mcp-http-cancel-spend",
         "mcp-http-free-paid",
         "mcp-http-idle-session",
+        "mcp-http-redaction",
         "mcp-http-roster",
         "mcp-http-startup-no-probes",
         "mcp-stdio-cancel-spend",
         "mcp-stdio-free-paid",
+        "mcp-stdio-redaction",
         "mcp-stdio-roster",
         "mcp-stdio-startup-no-probes"
       ]
@@ -4345,10 +4505,12 @@
         "mcp-http-cancel-spend",
         "mcp-http-free-paid",
         "mcp-http-idle-session",
+        "mcp-http-redaction",
         "mcp-http-roster",
         "mcp-http-startup-no-probes",
         "mcp-stdio-cancel-spend",
         "mcp-stdio-free-paid",
+        "mcp-stdio-redaction",
         "mcp-stdio-roster",
         "mcp-stdio-startup-no-probes"
       ]
@@ -4634,6 +4796,8 @@
         "mcp-http-fields",
         "mcp-http-free-paid",
         "mcp-http-idle-session",
+        "mcp-http-redaction",
+        "mcp-http-reflected-credential",
         "mcp-http-roster",
         "mcp-http-startup-no-probes",
         "mcp-http-tournament-start",
@@ -4649,6 +4813,8 @@
         "mcp-stdio-cumulative-daily",
         "mcp-stdio-fields",
         "mcp-stdio-free-paid",
+        "mcp-stdio-redaction",
+        "mcp-stdio-reflected-credential",
         "mcp-stdio-roster",
         "mcp-stdio-startup-no-probes",
         "mcp-stdio-tournament-start"
@@ -4687,6 +4853,8 @@
         "mcp-http-fields",
         "mcp-http-free-paid",
         "mcp-http-idle-session",
+        "mcp-http-redaction",
+        "mcp-http-reflected-credential",
         "mcp-http-roster",
         "mcp-http-startup-no-probes",
         "mcp-http-tournament-start",
@@ -4702,6 +4870,8 @@
         "mcp-stdio-cumulative-daily",
         "mcp-stdio-fields",
         "mcp-stdio-free-paid",
+        "mcp-stdio-redaction",
+        "mcp-stdio-reflected-credential",
         "mcp-stdio-roster",
         "mcp-stdio-startup-no-probes",
         "mcp-stdio-tournament-start"
@@ -4740,6 +4910,8 @@
         "mcp-http-fields",
         "mcp-http-free-paid",
         "mcp-http-idle-session",
+        "mcp-http-redaction",
+        "mcp-http-reflected-credential",
         "mcp-http-roster",
         "mcp-http-startup-no-probes",
         "mcp-http-tournament-start",
@@ -4755,6 +4927,8 @@
         "mcp-stdio-cumulative-daily",
         "mcp-stdio-fields",
         "mcp-stdio-free-paid",
+        "mcp-stdio-redaction",
+        "mcp-stdio-reflected-credential",
         "mcp-stdio-roster",
         "mcp-stdio-startup-no-probes",
         "mcp-stdio-tournament-start"
@@ -4793,6 +4967,8 @@
         "mcp-http-fields",
         "mcp-http-free-paid",
         "mcp-http-idle-session",
+        "mcp-http-redaction",
+        "mcp-http-reflected-credential",
         "mcp-http-roster",
         "mcp-http-startup-no-probes",
         "mcp-http-tournament-start",
@@ -4808,6 +4984,8 @@
         "mcp-stdio-cumulative-daily",
         "mcp-stdio-fields",
         "mcp-stdio-free-paid",
+        "mcp-stdio-redaction",
+        "mcp-stdio-reflected-credential",
         "mcp-stdio-roster",
         "mcp-stdio-startup-no-probes",
         "mcp-stdio-tournament-start"
@@ -4846,6 +5024,8 @@
         "mcp-http-fields",
         "mcp-http-free-paid",
         "mcp-http-idle-session",
+        "mcp-http-redaction",
+        "mcp-http-reflected-credential",
         "mcp-http-roster",
         "mcp-http-startup-no-probes",
         "mcp-http-tournament-start",
@@ -4861,6 +5041,8 @@
         "mcp-stdio-cumulative-daily",
         "mcp-stdio-fields",
         "mcp-stdio-free-paid",
+        "mcp-stdio-redaction",
+        "mcp-stdio-reflected-credential",
         "mcp-stdio-roster",
         "mcp-stdio-startup-no-probes",
         "mcp-stdio-tournament-start"
@@ -4899,6 +5081,8 @@
         "mcp-http-fields",
         "mcp-http-free-paid",
         "mcp-http-idle-session",
+        "mcp-http-redaction",
+        "mcp-http-reflected-credential",
         "mcp-http-roster",
         "mcp-http-startup-no-probes",
         "mcp-http-tournament-start",
@@ -4914,6 +5098,8 @@
         "mcp-stdio-cumulative-daily",
         "mcp-stdio-fields",
         "mcp-stdio-free-paid",
+        "mcp-stdio-redaction",
+        "mcp-stdio-reflected-credential",
         "mcp-stdio-roster",
         "mcp-stdio-startup-no-probes",
         "mcp-stdio-tournament-start"
@@ -4952,6 +5138,8 @@
         "mcp-http-fields",
         "mcp-http-free-paid",
         "mcp-http-idle-session",
+        "mcp-http-redaction",
+        "mcp-http-reflected-credential",
         "mcp-http-roster",
         "mcp-http-startup-no-probes",
         "mcp-http-tournament-start",
@@ -4967,6 +5155,8 @@
         "mcp-stdio-cumulative-daily",
         "mcp-stdio-fields",
         "mcp-stdio-free-paid",
+        "mcp-stdio-redaction",
+        "mcp-stdio-reflected-credential",
         "mcp-stdio-roster",
         "mcp-stdio-startup-no-probes",
         "mcp-stdio-tournament-start"
@@ -5005,6 +5195,8 @@
         "mcp-http-fields",
         "mcp-http-free-paid",
         "mcp-http-idle-session",
+        "mcp-http-redaction",
+        "mcp-http-reflected-credential",
         "mcp-http-roster",
         "mcp-http-startup-no-probes",
         "mcp-http-tournament-start",
@@ -5020,6 +5212,8 @@
         "mcp-stdio-cumulative-daily",
         "mcp-stdio-fields",
         "mcp-stdio-free-paid",
+        "mcp-stdio-redaction",
+        "mcp-stdio-reflected-credential",
         "mcp-stdio-roster",
         "mcp-stdio-startup-no-probes",
         "mcp-stdio-tournament-start"
@@ -5058,6 +5252,8 @@
         "mcp-http-fields",
         "mcp-http-free-paid",
         "mcp-http-idle-session",
+        "mcp-http-redaction",
+        "mcp-http-reflected-credential",
         "mcp-http-roster",
         "mcp-http-startup-no-probes",
         "mcp-http-tournament-start",
@@ -5073,6 +5269,8 @@
         "mcp-stdio-cumulative-daily",
         "mcp-stdio-fields",
         "mcp-stdio-free-paid",
+        "mcp-stdio-redaction",
+        "mcp-stdio-reflected-credential",
         "mcp-stdio-roster",
         "mcp-stdio-startup-no-probes",
         "mcp-stdio-tournament-start"
@@ -5111,6 +5309,8 @@
         "mcp-http-fields",
         "mcp-http-free-paid",
         "mcp-http-idle-session",
+        "mcp-http-redaction",
+        "mcp-http-reflected-credential",
         "mcp-http-roster",
         "mcp-http-startup-no-probes",
         "mcp-http-tournament-start",
@@ -5126,6 +5326,8 @@
         "mcp-stdio-cumulative-daily",
         "mcp-stdio-fields",
         "mcp-stdio-free-paid",
+        "mcp-stdio-redaction",
+        "mcp-stdio-reflected-credential",
         "mcp-stdio-roster",
         "mcp-stdio-startup-no-probes",
         "mcp-stdio-tournament-start"
@@ -5164,6 +5366,8 @@
         "mcp-http-fields",
         "mcp-http-free-paid",
         "mcp-http-idle-session",
+        "mcp-http-redaction",
+        "mcp-http-reflected-credential",
         "mcp-http-roster",
         "mcp-http-startup-no-probes",
         "mcp-http-tournament-start",
@@ -5179,6 +5383,8 @@
         "mcp-stdio-cumulative-daily",
         "mcp-stdio-fields",
         "mcp-stdio-free-paid",
+        "mcp-stdio-redaction",
+        "mcp-stdio-reflected-credential",
         "mcp-stdio-roster",
         "mcp-stdio-startup-no-probes",
         "mcp-stdio-tournament-start"
@@ -5217,6 +5423,8 @@
         "mcp-http-fields",
         "mcp-http-free-paid",
         "mcp-http-idle-session",
+        "mcp-http-redaction",
+        "mcp-http-reflected-credential",
         "mcp-http-roster",
         "mcp-http-startup-no-probes",
         "mcp-http-tournament-start",
@@ -5232,6 +5440,8 @@
         "mcp-stdio-cumulative-daily",
         "mcp-stdio-fields",
         "mcp-stdio-free-paid",
+        "mcp-stdio-redaction",
+        "mcp-stdio-reflected-credential",
         "mcp-stdio-roster",
         "mcp-stdio-startup-no-probes",
         "mcp-stdio-tournament-start"
@@ -5491,10 +5701,12 @@
         "mcp-http-cancel-spend",
         "mcp-http-free-paid",
         "mcp-http-idle-session",
+        "mcp-http-redaction",
         "mcp-http-roster",
         "mcp-http-startup-no-probes",
         "mcp-stdio-cancel-spend",
         "mcp-stdio-free-paid",
+        "mcp-stdio-redaction",
         "mcp-stdio-roster",
         "mcp-stdio-startup-no-probes"
       ]
@@ -6656,6 +6868,36 @@
         "mcp-http-path-rules",
         "mcp-stdio-negative-nancy",
         "mcp-stdio-path-rules"
+      ]
+    },
+    "data-export-existing-permissions": {
+      "status": "PASS",
+      "evidence": [
+        "data-export-room-roundtrip"
+      ]
+    },
+    "data-logs-existing-permissions": {
+      "status": "PASS",
+      "evidence": [
+        "data-logs"
+      ]
+    },
+    "mcp-material-directory-swap": {
+      "status": "GAP",
+      "detail": "GAP \u2014 deterministic swap is covered by a helper-level Rust test; no real-process synchronization hook proves this race end to end"
+    },
+    "data-credential-reflection-storage": {
+      "status": "PASS",
+      "evidence": [
+        "mcp-stdio-reflected-credential",
+        "mcp-http-reflected-credential"
+      ]
+    },
+    "data-credential-reflection-error": {
+      "status": "PASS",
+      "evidence": [
+        "mcp-stdio-reflected-credential",
+        "mcp-http-reflected-credential"
       ]
     }
   },
@@ -19307,6 +19549,7 @@
       "mcp-http-grill",
       "mcp-http-negative-nancy",
       "mcp-http-path-rules",
+      "mcp-http-reflected-credential",
       "mcp-http-rich-report",
       "mcp-http-startup-no-probes",
       "mcp-http-tournament",
@@ -19327,6 +19570,7 @@
       "mcp-stdio-grill",
       "mcp-stdio-negative-nancy",
       "mcp-stdio-path-rules",
+      "mcp-stdio-reflected-credential",
       "mcp-stdio-rich-report",
       "mcp-stdio-startup-no-probes",
       "mcp-stdio-tournament",
@@ -19495,6 +19739,7 @@
       "mcp-http-grill",
       "mcp-http-negative-nancy",
       "mcp-http-path-rules",
+      "mcp-http-reflected-credential",
       "mcp-http-rich-report",
       "mcp-http-startup-no-probes",
       "mcp-http-tournament",
@@ -19515,6 +19760,7 @@
       "mcp-stdio-grill",
       "mcp-stdio-negative-nancy",
       "mcp-stdio-path-rules",
+      "mcp-stdio-reflected-credential",
       "mcp-stdio-rich-report",
       "mcp-stdio-startup-no-probes",
       "mcp-stdio-tournament",
@@ -19556,6 +19802,7 @@
       "mcp-http-grill",
       "mcp-http-negative-nancy",
       "mcp-http-path-rules",
+      "mcp-http-reflected-credential",
       "mcp-http-rich-report",
       "mcp-http-startup-no-probes",
       "mcp-http-tournament",
@@ -19576,6 +19823,7 @@
       "mcp-stdio-grill",
       "mcp-stdio-negative-nancy",
       "mcp-stdio-path-rules",
+      "mcp-stdio-reflected-credential",
       "mcp-stdio-rich-report",
       "mcp-stdio-startup-no-probes",
       "mcp-stdio-tournament",
@@ -19617,6 +19865,7 @@
       "mcp-http-grill",
       "mcp-http-negative-nancy",
       "mcp-http-path-rules",
+      "mcp-http-reflected-credential",
       "mcp-http-rich-report",
       "mcp-http-startup-no-probes",
       "mcp-http-tournament",
@@ -19637,6 +19886,7 @@
       "mcp-stdio-grill",
       "mcp-stdio-negative-nancy",
       "mcp-stdio-path-rules",
+      "mcp-stdio-reflected-credential",
       "mcp-stdio-rich-report",
       "mcp-stdio-startup-no-probes",
       "mcp-stdio-tournament",
@@ -19678,6 +19928,7 @@
       "mcp-http-grill",
       "mcp-http-negative-nancy",
       "mcp-http-path-rules",
+      "mcp-http-reflected-credential",
       "mcp-http-rich-report",
       "mcp-http-startup-no-probes",
       "mcp-http-tournament",
@@ -19698,6 +19949,7 @@
       "mcp-stdio-grill",
       "mcp-stdio-negative-nancy",
       "mcp-stdio-path-rules",
+      "mcp-stdio-reflected-credential",
       "mcp-stdio-rich-report",
       "mcp-stdio-startup-no-probes",
       "mcp-stdio-tournament",
@@ -19875,6 +20127,7 @@
       "mcp-http-grill",
       "mcp-http-negative-nancy",
       "mcp-http-path-rules",
+      "mcp-http-reflected-credential",
       "mcp-http-rich-report",
       "mcp-http-startup-no-probes",
       "mcp-http-tournament",
@@ -19895,6 +20148,7 @@
       "mcp-stdio-grill",
       "mcp-stdio-negative-nancy",
       "mcp-stdio-path-rules",
+      "mcp-stdio-reflected-credential",
       "mcp-stdio-rich-report",
       "mcp-stdio-startup-no-probes",
       "mcp-stdio-tournament",
@@ -19936,6 +20190,7 @@
       "mcp-http-grill",
       "mcp-http-negative-nancy",
       "mcp-http-path-rules",
+      "mcp-http-reflected-credential",
       "mcp-http-rich-report",
       "mcp-http-startup-no-probes",
       "mcp-http-tournament",
@@ -19956,6 +20211,7 @@
       "mcp-stdio-grill",
       "mcp-stdio-negative-nancy",
       "mcp-stdio-path-rules",
+      "mcp-stdio-reflected-credential",
       "mcp-stdio-rich-report",
       "mcp-stdio-startup-no-probes",
       "mcp-stdio-tournament",
@@ -20684,6 +20940,7 @@
       "mcp-http-contest-status",
       "mcp-http-cumulative-daily",
       "mcp-http-fields",
+      "mcp-http-reflected-credential",
       "mcp-http-startup-no-probes",
       "mcp-http-tournament",
       "mcp-stdio-ask",
@@ -20694,6 +20951,7 @@
       "mcp-stdio-contest-status",
       "mcp-stdio-cumulative-daily",
       "mcp-stdio-fields",
+      "mcp-stdio-reflected-credential",
       "mcp-stdio-startup-no-probes",
       "mcp-stdio-tournament"
     ],
@@ -21005,10 +21263,12 @@
       "mcp-http-cancel-spend",
       "mcp-http-free-paid",
       "mcp-http-idle-session",
+      "mcp-http-redaction",
       "mcp-http-roster",
       "mcp-http-startup-no-probes",
       "mcp-stdio-cancel-spend",
       "mcp-stdio-free-paid",
+      "mcp-stdio-redaction",
       "mcp-stdio-roster",
       "mcp-stdio-startup-no-probes"
     ],
@@ -21028,10 +21288,12 @@
       "mcp-http-cancel-spend",
       "mcp-http-free-paid",
       "mcp-http-idle-session",
+      "mcp-http-redaction",
       "mcp-http-roster",
       "mcp-http-startup-no-probes",
       "mcp-stdio-cancel-spend",
       "mcp-stdio-free-paid",
+      "mcp-stdio-redaction",
       "mcp-stdio-roster",
       "mcp-stdio-startup-no-probes"
     ],
@@ -21051,10 +21313,12 @@
       "mcp-http-cancel-spend",
       "mcp-http-free-paid",
       "mcp-http-idle-session",
+      "mcp-http-redaction",
       "mcp-http-roster",
       "mcp-http-startup-no-probes",
       "mcp-stdio-cancel-spend",
       "mcp-stdio-free-paid",
+      "mcp-stdio-redaction",
       "mcp-stdio-roster",
       "mcp-stdio-startup-no-probes"
     ],
@@ -21074,10 +21338,12 @@
       "mcp-http-cancel-spend",
       "mcp-http-free-paid",
       "mcp-http-idle-session",
+      "mcp-http-redaction",
       "mcp-http-roster",
       "mcp-http-startup-no-probes",
       "mcp-stdio-cancel-spend",
       "mcp-stdio-free-paid",
+      "mcp-stdio-redaction",
       "mcp-stdio-roster",
       "mcp-stdio-startup-no-probes"
     ],
@@ -21097,10 +21363,12 @@
       "mcp-http-cancel-spend",
       "mcp-http-free-paid",
       "mcp-http-idle-session",
+      "mcp-http-redaction",
       "mcp-http-roster",
       "mcp-http-startup-no-probes",
       "mcp-stdio-cancel-spend",
       "mcp-stdio-free-paid",
+      "mcp-stdio-redaction",
       "mcp-stdio-roster",
       "mcp-stdio-startup-no-probes"
     ],
@@ -21120,10 +21388,12 @@
       "mcp-http-cancel-spend",
       "mcp-http-free-paid",
       "mcp-http-idle-session",
+      "mcp-http-redaction",
       "mcp-http-roster",
       "mcp-http-startup-no-probes",
       "mcp-stdio-cancel-spend",
       "mcp-stdio-free-paid",
+      "mcp-stdio-redaction",
       "mcp-stdio-roster",
       "mcp-stdio-startup-no-probes"
     ],
@@ -21143,10 +21413,12 @@
       "mcp-http-cancel-spend",
       "mcp-http-free-paid",
       "mcp-http-idle-session",
+      "mcp-http-redaction",
       "mcp-http-roster",
       "mcp-http-startup-no-probes",
       "mcp-stdio-cancel-spend",
       "mcp-stdio-free-paid",
+      "mcp-stdio-redaction",
       "mcp-stdio-roster",
       "mcp-stdio-startup-no-probes"
     ],
@@ -21166,10 +21438,12 @@
       "mcp-http-cancel-spend",
       "mcp-http-free-paid",
       "mcp-http-idle-session",
+      "mcp-http-redaction",
       "mcp-http-roster",
       "mcp-http-startup-no-probes",
       "mcp-stdio-cancel-spend",
       "mcp-stdio-free-paid",
+      "mcp-stdio-redaction",
       "mcp-stdio-roster",
       "mcp-stdio-startup-no-probes"
     ],
@@ -21189,10 +21463,12 @@
       "mcp-http-cancel-spend",
       "mcp-http-free-paid",
       "mcp-http-idle-session",
+      "mcp-http-redaction",
       "mcp-http-roster",
       "mcp-http-startup-no-probes",
       "mcp-stdio-cancel-spend",
       "mcp-stdio-free-paid",
+      "mcp-stdio-redaction",
       "mcp-stdio-roster",
       "mcp-stdio-startup-no-probes"
     ],
@@ -21212,10 +21488,12 @@
       "mcp-http-cancel-spend",
       "mcp-http-free-paid",
       "mcp-http-idle-session",
+      "mcp-http-redaction",
       "mcp-http-roster",
       "mcp-http-startup-no-probes",
       "mcp-stdio-cancel-spend",
       "mcp-stdio-free-paid",
+      "mcp-stdio-redaction",
       "mcp-stdio-roster",
       "mcp-stdio-startup-no-probes"
     ],
@@ -21235,10 +21513,12 @@
       "mcp-http-cancel-spend",
       "mcp-http-free-paid",
       "mcp-http-idle-session",
+      "mcp-http-redaction",
       "mcp-http-roster",
       "mcp-http-startup-no-probes",
       "mcp-stdio-cancel-spend",
       "mcp-stdio-free-paid",
+      "mcp-stdio-redaction",
       "mcp-stdio-roster",
       "mcp-stdio-startup-no-probes"
     ],
@@ -21258,10 +21538,12 @@
       "mcp-http-cancel-spend",
       "mcp-http-free-paid",
       "mcp-http-idle-session",
+      "mcp-http-redaction",
       "mcp-http-roster",
       "mcp-http-startup-no-probes",
       "mcp-stdio-cancel-spend",
       "mcp-stdio-free-paid",
+      "mcp-stdio-redaction",
       "mcp-stdio-roster",
       "mcp-stdio-startup-no-probes"
     ],
@@ -21281,10 +21563,12 @@
       "mcp-http-cancel-spend",
       "mcp-http-free-paid",
       "mcp-http-idle-session",
+      "mcp-http-redaction",
       "mcp-http-roster",
       "mcp-http-startup-no-probes",
       "mcp-stdio-cancel-spend",
       "mcp-stdio-free-paid",
+      "mcp-stdio-redaction",
       "mcp-stdio-roster",
       "mcp-stdio-startup-no-probes"
     ],
@@ -21304,10 +21588,12 @@
       "mcp-http-cancel-spend",
       "mcp-http-free-paid",
       "mcp-http-idle-session",
+      "mcp-http-redaction",
       "mcp-http-roster",
       "mcp-http-startup-no-probes",
       "mcp-stdio-cancel-spend",
       "mcp-stdio-free-paid",
+      "mcp-stdio-redaction",
       "mcp-stdio-roster",
       "mcp-stdio-startup-no-probes"
     ],
@@ -21327,10 +21613,12 @@
       "mcp-http-cancel-spend",
       "mcp-http-free-paid",
       "mcp-http-idle-session",
+      "mcp-http-redaction",
       "mcp-http-roster",
       "mcp-http-startup-no-probes",
       "mcp-stdio-cancel-spend",
       "mcp-stdio-free-paid",
+      "mcp-stdio-redaction",
       "mcp-stdio-roster",
       "mcp-stdio-startup-no-probes"
     ],
@@ -21350,10 +21638,12 @@
       "mcp-http-cancel-spend",
       "mcp-http-free-paid",
       "mcp-http-idle-session",
+      "mcp-http-redaction",
       "mcp-http-roster",
       "mcp-http-startup-no-probes",
       "mcp-stdio-cancel-spend",
       "mcp-stdio-free-paid",
+      "mcp-stdio-redaction",
       "mcp-stdio-roster",
       "mcp-stdio-startup-no-probes"
     ],
@@ -21373,10 +21663,12 @@
       "mcp-http-cancel-spend",
       "mcp-http-free-paid",
       "mcp-http-idle-session",
+      "mcp-http-redaction",
       "mcp-http-roster",
       "mcp-http-startup-no-probes",
       "mcp-stdio-cancel-spend",
       "mcp-stdio-free-paid",
+      "mcp-stdio-redaction",
       "mcp-stdio-roster",
       "mcp-stdio-startup-no-probes"
     ],
@@ -21396,10 +21688,12 @@
       "mcp-http-cancel-spend",
       "mcp-http-free-paid",
       "mcp-http-idle-session",
+      "mcp-http-redaction",
       "mcp-http-roster",
       "mcp-http-startup-no-probes",
       "mcp-stdio-cancel-spend",
       "mcp-stdio-free-paid",
+      "mcp-stdio-redaction",
       "mcp-stdio-roster",
       "mcp-stdio-startup-no-probes"
     ],
@@ -21419,10 +21713,12 @@
       "mcp-http-cancel-spend",
       "mcp-http-free-paid",
       "mcp-http-idle-session",
+      "mcp-http-redaction",
       "mcp-http-roster",
       "mcp-http-startup-no-probes",
       "mcp-stdio-cancel-spend",
       "mcp-stdio-free-paid",
+      "mcp-stdio-redaction",
       "mcp-stdio-roster",
       "mcp-stdio-startup-no-probes"
     ],
@@ -21442,10 +21738,12 @@
       "mcp-http-cancel-spend",
       "mcp-http-free-paid",
       "mcp-http-idle-session",
+      "mcp-http-redaction",
       "mcp-http-roster",
       "mcp-http-startup-no-probes",
       "mcp-stdio-cancel-spend",
       "mcp-stdio-free-paid",
+      "mcp-stdio-redaction",
       "mcp-stdio-roster",
       "mcp-stdio-startup-no-probes"
     ],
@@ -21465,10 +21763,12 @@
       "mcp-http-cancel-spend",
       "mcp-http-free-paid",
       "mcp-http-idle-session",
+      "mcp-http-redaction",
       "mcp-http-roster",
       "mcp-http-startup-no-probes",
       "mcp-stdio-cancel-spend",
       "mcp-stdio-free-paid",
+      "mcp-stdio-redaction",
       "mcp-stdio-roster",
       "mcp-stdio-startup-no-probes"
     ],
@@ -21488,10 +21788,12 @@
       "mcp-http-cancel-spend",
       "mcp-http-free-paid",
       "mcp-http-idle-session",
+      "mcp-http-redaction",
       "mcp-http-roster",
       "mcp-http-startup-no-probes",
       "mcp-stdio-cancel-spend",
       "mcp-stdio-free-paid",
+      "mcp-stdio-redaction",
       "mcp-stdio-roster",
       "mcp-stdio-startup-no-probes"
     ],
@@ -21524,6 +21826,8 @@
       "mcp-http-fields",
       "mcp-http-free-paid",
       "mcp-http-idle-session",
+      "mcp-http-redaction",
+      "mcp-http-reflected-credential",
       "mcp-http-roster",
       "mcp-http-startup-no-probes",
       "mcp-http-tournament-start",
@@ -21538,6 +21842,8 @@
       "mcp-stdio-cumulative-daily",
       "mcp-stdio-fields",
       "mcp-stdio-free-paid",
+      "mcp-stdio-redaction",
+      "mcp-stdio-reflected-credential",
       "mcp-stdio-roster",
       "mcp-stdio-startup-no-probes",
       "mcp-stdio-tournament-start"
@@ -21573,6 +21879,8 @@
       "mcp-http-fields",
       "mcp-http-free-paid",
       "mcp-http-idle-session",
+      "mcp-http-redaction",
+      "mcp-http-reflected-credential",
       "mcp-http-roster",
       "mcp-http-startup-no-probes",
       "mcp-http-tournament-start",
@@ -21588,6 +21896,8 @@
       "mcp-stdio-cumulative-daily",
       "mcp-stdio-fields",
       "mcp-stdio-free-paid",
+      "mcp-stdio-redaction",
+      "mcp-stdio-reflected-credential",
       "mcp-stdio-roster",
       "mcp-stdio-startup-no-probes",
       "mcp-stdio-tournament-start"
@@ -21623,6 +21933,8 @@
       "mcp-http-fields",
       "mcp-http-free-paid",
       "mcp-http-idle-session",
+      "mcp-http-redaction",
+      "mcp-http-reflected-credential",
       "mcp-http-roster",
       "mcp-http-startup-no-probes",
       "mcp-http-tournament-start",
@@ -21638,6 +21950,8 @@
       "mcp-stdio-cumulative-daily",
       "mcp-stdio-fields",
       "mcp-stdio-free-paid",
+      "mcp-stdio-redaction",
+      "mcp-stdio-reflected-credential",
       "mcp-stdio-roster",
       "mcp-stdio-startup-no-probes",
       "mcp-stdio-tournament-start"
@@ -21673,6 +21987,8 @@
       "mcp-http-fields",
       "mcp-http-free-paid",
       "mcp-http-idle-session",
+      "mcp-http-redaction",
+      "mcp-http-reflected-credential",
       "mcp-http-roster",
       "mcp-http-startup-no-probes",
       "mcp-http-tournament-start",
@@ -21688,6 +22004,8 @@
       "mcp-stdio-cumulative-daily",
       "mcp-stdio-fields",
       "mcp-stdio-free-paid",
+      "mcp-stdio-redaction",
+      "mcp-stdio-reflected-credential",
       "mcp-stdio-roster",
       "mcp-stdio-startup-no-probes",
       "mcp-stdio-tournament-start"
@@ -21723,6 +22041,8 @@
       "mcp-http-fields",
       "mcp-http-free-paid",
       "mcp-http-idle-session",
+      "mcp-http-redaction",
+      "mcp-http-reflected-credential",
       "mcp-http-roster",
       "mcp-http-startup-no-probes",
       "mcp-http-tournament-start",
@@ -21738,6 +22058,8 @@
       "mcp-stdio-cumulative-daily",
       "mcp-stdio-fields",
       "mcp-stdio-free-paid",
+      "mcp-stdio-redaction",
+      "mcp-stdio-reflected-credential",
       "mcp-stdio-roster",
       "mcp-stdio-startup-no-probes",
       "mcp-stdio-tournament-start"
@@ -21773,6 +22095,8 @@
       "mcp-http-fields",
       "mcp-http-free-paid",
       "mcp-http-idle-session",
+      "mcp-http-redaction",
+      "mcp-http-reflected-credential",
       "mcp-http-roster",
       "mcp-http-startup-no-probes",
       "mcp-http-tournament-start",
@@ -21788,6 +22112,8 @@
       "mcp-stdio-cumulative-daily",
       "mcp-stdio-fields",
       "mcp-stdio-free-paid",
+      "mcp-stdio-redaction",
+      "mcp-stdio-reflected-credential",
       "mcp-stdio-roster",
       "mcp-stdio-startup-no-probes",
       "mcp-stdio-tournament-start"
@@ -21823,6 +22149,8 @@
       "mcp-http-fields",
       "mcp-http-free-paid",
       "mcp-http-idle-session",
+      "mcp-http-redaction",
+      "mcp-http-reflected-credential",
       "mcp-http-roster",
       "mcp-http-startup-no-probes",
       "mcp-http-tournament-start",
@@ -21838,6 +22166,8 @@
       "mcp-stdio-cumulative-daily",
       "mcp-stdio-fields",
       "mcp-stdio-free-paid",
+      "mcp-stdio-redaction",
+      "mcp-stdio-reflected-credential",
       "mcp-stdio-roster",
       "mcp-stdio-startup-no-probes",
       "mcp-stdio-tournament-start"
@@ -21873,6 +22203,8 @@
       "mcp-http-fields",
       "mcp-http-free-paid",
       "mcp-http-idle-session",
+      "mcp-http-redaction",
+      "mcp-http-reflected-credential",
       "mcp-http-roster",
       "mcp-http-startup-no-probes",
       "mcp-http-tournament-start",
@@ -21888,6 +22220,8 @@
       "mcp-stdio-cumulative-daily",
       "mcp-stdio-fields",
       "mcp-stdio-free-paid",
+      "mcp-stdio-redaction",
+      "mcp-stdio-reflected-credential",
       "mcp-stdio-roster",
       "mcp-stdio-startup-no-probes",
       "mcp-stdio-tournament-start"
@@ -21923,6 +22257,8 @@
       "mcp-http-fields",
       "mcp-http-free-paid",
       "mcp-http-idle-session",
+      "mcp-http-redaction",
+      "mcp-http-reflected-credential",
       "mcp-http-roster",
       "mcp-http-startup-no-probes",
       "mcp-http-tournament-start",
@@ -21938,6 +22274,8 @@
       "mcp-stdio-cumulative-daily",
       "mcp-stdio-fields",
       "mcp-stdio-free-paid",
+      "mcp-stdio-redaction",
+      "mcp-stdio-reflected-credential",
       "mcp-stdio-roster",
       "mcp-stdio-startup-no-probes",
       "mcp-stdio-tournament-start"
@@ -21973,6 +22311,8 @@
       "mcp-http-fields",
       "mcp-http-free-paid",
       "mcp-http-idle-session",
+      "mcp-http-redaction",
+      "mcp-http-reflected-credential",
       "mcp-http-roster",
       "mcp-http-startup-no-probes",
       "mcp-http-tournament-start",
@@ -21988,6 +22328,8 @@
       "mcp-stdio-cumulative-daily",
       "mcp-stdio-fields",
       "mcp-stdio-free-paid",
+      "mcp-stdio-redaction",
+      "mcp-stdio-reflected-credential",
       "mcp-stdio-roster",
       "mcp-stdio-startup-no-probes",
       "mcp-stdio-tournament-start"
@@ -22023,6 +22365,8 @@
       "mcp-http-fields",
       "mcp-http-free-paid",
       "mcp-http-idle-session",
+      "mcp-http-redaction",
+      "mcp-http-reflected-credential",
       "mcp-http-roster",
       "mcp-http-startup-no-probes",
       "mcp-http-tournament-start",
@@ -22038,6 +22382,8 @@
       "mcp-stdio-cumulative-daily",
       "mcp-stdio-fields",
       "mcp-stdio-free-paid",
+      "mcp-stdio-redaction",
+      "mcp-stdio-reflected-credential",
       "mcp-stdio-roster",
       "mcp-stdio-startup-no-probes",
       "mcp-stdio-tournament-start"
@@ -22073,6 +22419,8 @@
       "mcp-http-fields",
       "mcp-http-free-paid",
       "mcp-http-idle-session",
+      "mcp-http-redaction",
+      "mcp-http-reflected-credential",
       "mcp-http-roster",
       "mcp-http-startup-no-probes",
       "mcp-http-tournament-start",
@@ -22088,6 +22436,8 @@
       "mcp-stdio-cumulative-daily",
       "mcp-stdio-fields",
       "mcp-stdio-free-paid",
+      "mcp-stdio-redaction",
+      "mcp-stdio-reflected-credential",
       "mcp-stdio-roster",
       "mcp-stdio-startup-no-probes",
       "mcp-stdio-tournament-start"
@@ -22123,6 +22473,8 @@
       "mcp-http-fields",
       "mcp-http-free-paid",
       "mcp-http-idle-session",
+      "mcp-http-redaction",
+      "mcp-http-reflected-credential",
       "mcp-http-roster",
       "mcp-http-startup-no-probes",
       "mcp-http-tournament-start",
@@ -22138,6 +22490,8 @@
       "mcp-stdio-cumulative-daily",
       "mcp-stdio-fields",
       "mcp-stdio-free-paid",
+      "mcp-stdio-redaction",
+      "mcp-stdio-reflected-credential",
       "mcp-stdio-roster",
       "mcp-stdio-startup-no-probes",
       "mcp-stdio-tournament-start"
@@ -22173,6 +22527,8 @@
       "mcp-http-fields",
       "mcp-http-free-paid",
       "mcp-http-idle-session",
+      "mcp-http-redaction",
+      "mcp-http-reflected-credential",
       "mcp-http-roster",
       "mcp-http-startup-no-probes",
       "mcp-http-tournament-start",
@@ -22188,6 +22544,8 @@
       "mcp-stdio-cumulative-daily",
       "mcp-stdio-fields",
       "mcp-stdio-free-paid",
+      "mcp-stdio-redaction",
+      "mcp-stdio-reflected-credential",
       "mcp-stdio-roster",
       "mcp-stdio-startup-no-probes",
       "mcp-stdio-tournament-start"
@@ -22223,6 +22581,8 @@
       "mcp-http-fields",
       "mcp-http-free-paid",
       "mcp-http-idle-session",
+      "mcp-http-redaction",
+      "mcp-http-reflected-credential",
       "mcp-http-roster",
       "mcp-http-startup-no-probes",
       "mcp-http-tournament-start",
@@ -22238,6 +22598,8 @@
       "mcp-stdio-cumulative-daily",
       "mcp-stdio-fields",
       "mcp-stdio-free-paid",
+      "mcp-stdio-redaction",
+      "mcp-stdio-reflected-credential",
       "mcp-stdio-roster",
       "mcp-stdio-startup-no-probes",
       "mcp-stdio-tournament-start"
@@ -22265,6 +22627,7 @@
       "mcp-http-context-recovery",
       "mcp-http-cumulative-daily",
       "mcp-http-fields",
+      "mcp-http-reflected-credential",
       "mcp-http-startup-no-probes",
       "mcp-http-tournament-start",
       "mcp-stdio-ask",
@@ -22276,6 +22639,7 @@
       "mcp-stdio-context-recovery",
       "mcp-stdio-cumulative-daily",
       "mcp-stdio-fields",
+      "mcp-stdio-reflected-credential",
       "mcp-stdio-startup-no-probes",
       "mcp-stdio-tournament-start"
     ],
@@ -22302,6 +22666,7 @@
       "mcp-http-context-recovery",
       "mcp-http-cumulative-daily",
       "mcp-http-fields",
+      "mcp-http-reflected-credential",
       "mcp-http-startup-no-probes",
       "mcp-http-tournament-start",
       "mcp-stdio-ask",
@@ -22313,6 +22678,7 @@
       "mcp-stdio-context-recovery",
       "mcp-stdio-cumulative-daily",
       "mcp-stdio-fields",
+      "mcp-stdio-reflected-credential",
       "mcp-stdio-startup-no-probes",
       "mcp-stdio-tournament-start"
     ],
@@ -22339,6 +22705,7 @@
       "mcp-http-context-recovery",
       "mcp-http-cumulative-daily",
       "mcp-http-fields",
+      "mcp-http-reflected-credential",
       "mcp-http-startup-no-probes",
       "mcp-http-tournament-start",
       "mcp-stdio-ask",
@@ -22350,6 +22717,7 @@
       "mcp-stdio-context-recovery",
       "mcp-stdio-cumulative-daily",
       "mcp-stdio-fields",
+      "mcp-stdio-reflected-credential",
       "mcp-stdio-startup-no-probes",
       "mcp-stdio-tournament-start"
     ],
@@ -22376,6 +22744,7 @@
       "mcp-http-context-recovery",
       "mcp-http-cumulative-daily",
       "mcp-http-fields",
+      "mcp-http-reflected-credential",
       "mcp-http-startup-no-probes",
       "mcp-http-tournament-start",
       "mcp-stdio-ask",
@@ -22387,6 +22756,7 @@
       "mcp-stdio-context-recovery",
       "mcp-stdio-cumulative-daily",
       "mcp-stdio-fields",
+      "mcp-stdio-reflected-credential",
       "mcp-stdio-startup-no-probes",
       "mcp-stdio-tournament-start"
     ],
@@ -22413,6 +22783,7 @@
       "mcp-http-context-recovery",
       "mcp-http-cumulative-daily",
       "mcp-http-fields",
+      "mcp-http-reflected-credential",
       "mcp-http-startup-no-probes",
       "mcp-http-tournament-start",
       "mcp-stdio-ask",
@@ -22424,6 +22795,7 @@
       "mcp-stdio-context-recovery",
       "mcp-stdio-cumulative-daily",
       "mcp-stdio-fields",
+      "mcp-stdio-reflected-credential",
       "mcp-stdio-startup-no-probes",
       "mcp-stdio-tournament-start"
     ],
@@ -22450,6 +22822,7 @@
       "mcp-http-context-recovery",
       "mcp-http-cumulative-daily",
       "mcp-http-fields",
+      "mcp-http-reflected-credential",
       "mcp-http-startup-no-probes",
       "mcp-http-tournament-start",
       "mcp-stdio-ask",
@@ -22461,6 +22834,7 @@
       "mcp-stdio-context-recovery",
       "mcp-stdio-cumulative-daily",
       "mcp-stdio-fields",
+      "mcp-stdio-reflected-credential",
       "mcp-stdio-startup-no-probes",
       "mcp-stdio-tournament-start"
     ],
@@ -22487,6 +22861,7 @@
       "mcp-http-context-recovery",
       "mcp-http-cumulative-daily",
       "mcp-http-fields",
+      "mcp-http-reflected-credential",
       "mcp-http-startup-no-probes",
       "mcp-http-tournament-start",
       "mcp-stdio-ask",
@@ -22498,6 +22873,7 @@
       "mcp-stdio-context-recovery",
       "mcp-stdio-cumulative-daily",
       "mcp-stdio-fields",
+      "mcp-stdio-reflected-credential",
       "mcp-stdio-startup-no-probes",
       "mcp-stdio-tournament-start"
     ],
@@ -22524,6 +22900,7 @@
       "mcp-http-context-recovery",
       "mcp-http-cumulative-daily",
       "mcp-http-fields",
+      "mcp-http-reflected-credential",
       "mcp-http-startup-no-probes",
       "mcp-http-tournament-start",
       "mcp-stdio-ask",
@@ -22535,6 +22912,7 @@
       "mcp-stdio-context-recovery",
       "mcp-stdio-cumulative-daily",
       "mcp-stdio-fields",
+      "mcp-stdio-reflected-credential",
       "mcp-stdio-startup-no-probes",
       "mcp-stdio-tournament-start"
     ],
@@ -22561,6 +22939,7 @@
       "mcp-http-context-recovery",
       "mcp-http-cumulative-daily",
       "mcp-http-fields",
+      "mcp-http-reflected-credential",
       "mcp-http-startup-no-probes",
       "mcp-http-tournament-start",
       "mcp-stdio-ask",
@@ -22572,6 +22951,7 @@
       "mcp-stdio-context-recovery",
       "mcp-stdio-cumulative-daily",
       "mcp-stdio-fields",
+      "mcp-stdio-reflected-credential",
       "mcp-stdio-startup-no-probes",
       "mcp-stdio-tournament-start"
     ],
@@ -22598,6 +22978,7 @@
       "mcp-http-context-recovery",
       "mcp-http-cumulative-daily",
       "mcp-http-fields",
+      "mcp-http-reflected-credential",
       "mcp-http-startup-no-probes",
       "mcp-http-tournament-start",
       "mcp-stdio-ask",
@@ -22609,6 +22990,7 @@
       "mcp-stdio-context-recovery",
       "mcp-stdio-cumulative-daily",
       "mcp-stdio-fields",
+      "mcp-stdio-reflected-credential",
       "mcp-stdio-startup-no-probes",
       "mcp-stdio-tournament-start"
     ],
@@ -22635,6 +23017,7 @@
       "mcp-http-context-recovery",
       "mcp-http-cumulative-daily",
       "mcp-http-fields",
+      "mcp-http-reflected-credential",
       "mcp-http-startup-no-probes",
       "mcp-http-tournament-start",
       "mcp-stdio-ask",
@@ -22646,6 +23029,7 @@
       "mcp-stdio-context-recovery",
       "mcp-stdio-cumulative-daily",
       "mcp-stdio-fields",
+      "mcp-stdio-reflected-credential",
       "mcp-stdio-startup-no-probes",
       "mcp-stdio-tournament-start"
     ],
@@ -22672,6 +23056,7 @@
       "mcp-http-context-recovery",
       "mcp-http-cumulative-daily",
       "mcp-http-fields",
+      "mcp-http-reflected-credential",
       "mcp-http-startup-no-probes",
       "mcp-http-tournament-start",
       "mcp-stdio-ask",
@@ -22683,6 +23068,7 @@
       "mcp-stdio-context-recovery",
       "mcp-stdio-cumulative-daily",
       "mcp-stdio-fields",
+      "mcp-stdio-reflected-credential",
       "mcp-stdio-startup-no-probes",
       "mcp-stdio-tournament-start"
     ],
@@ -22709,6 +23095,7 @@
       "mcp-http-context-recovery",
       "mcp-http-cumulative-daily",
       "mcp-http-fields",
+      "mcp-http-reflected-credential",
       "mcp-http-startup-no-probes",
       "mcp-http-tournament-start",
       "mcp-stdio-ask",
@@ -22720,6 +23107,7 @@
       "mcp-stdio-context-recovery",
       "mcp-stdio-cumulative-daily",
       "mcp-stdio-fields",
+      "mcp-stdio-reflected-credential",
       "mcp-stdio-startup-no-probes",
       "mcp-stdio-tournament-start"
     ],
@@ -22746,6 +23134,7 @@
       "mcp-http-context-recovery",
       "mcp-http-cumulative-daily",
       "mcp-http-fields",
+      "mcp-http-reflected-credential",
       "mcp-http-startup-no-probes",
       "mcp-http-tournament-start",
       "mcp-stdio-ask",
@@ -22757,6 +23146,7 @@
       "mcp-stdio-context-recovery",
       "mcp-stdio-cumulative-daily",
       "mcp-stdio-fields",
+      "mcp-stdio-reflected-credential",
       "mcp-stdio-startup-no-probes",
       "mcp-stdio-tournament-start"
     ],
@@ -22783,6 +23173,7 @@
       "mcp-http-context-recovery",
       "mcp-http-cumulative-daily",
       "mcp-http-fields",
+      "mcp-http-reflected-credential",
       "mcp-http-startup-no-probes",
       "mcp-http-tournament-start",
       "mcp-stdio-ask",
@@ -22794,6 +23185,7 @@
       "mcp-stdio-context-recovery",
       "mcp-stdio-cumulative-daily",
       "mcp-stdio-fields",
+      "mcp-stdio-reflected-credential",
       "mcp-stdio-startup-no-probes",
       "mcp-stdio-tournament-start"
     ],
@@ -22820,6 +23212,7 @@
       "mcp-http-context-recovery",
       "mcp-http-cumulative-daily",
       "mcp-http-fields",
+      "mcp-http-reflected-credential",
       "mcp-http-startup-no-probes",
       "mcp-http-tournament-start",
       "mcp-stdio-ask",
@@ -22831,6 +23224,7 @@
       "mcp-stdio-context-recovery",
       "mcp-stdio-cumulative-daily",
       "mcp-stdio-fields",
+      "mcp-stdio-reflected-credential",
       "mcp-stdio-startup-no-probes",
       "mcp-stdio-tournament-start"
     ],
@@ -22857,6 +23251,7 @@
       "mcp-http-context-recovery",
       "mcp-http-cumulative-daily",
       "mcp-http-fields",
+      "mcp-http-reflected-credential",
       "mcp-http-startup-no-probes",
       "mcp-http-tournament-start",
       "mcp-stdio-ask",
@@ -22868,6 +23263,7 @@
       "mcp-stdio-context-recovery",
       "mcp-stdio-cumulative-daily",
       "mcp-stdio-fields",
+      "mcp-stdio-reflected-credential",
       "mcp-stdio-startup-no-probes",
       "mcp-stdio-tournament-start"
     ],
@@ -22894,6 +23290,7 @@
       "mcp-http-context-recovery",
       "mcp-http-cumulative-daily",
       "mcp-http-fields",
+      "mcp-http-reflected-credential",
       "mcp-http-startup-no-probes",
       "mcp-http-tournament-start",
       "mcp-stdio-ask",
@@ -22905,6 +23302,7 @@
       "mcp-stdio-context-recovery",
       "mcp-stdio-cumulative-daily",
       "mcp-stdio-fields",
+      "mcp-stdio-reflected-credential",
       "mcp-stdio-startup-no-probes",
       "mcp-stdio-tournament-start"
     ],
@@ -22931,6 +23329,7 @@
       "mcp-http-context-recovery",
       "mcp-http-cumulative-daily",
       "mcp-http-fields",
+      "mcp-http-reflected-credential",
       "mcp-http-startup-no-probes",
       "mcp-http-tournament-start",
       "mcp-stdio-ask",
@@ -22942,6 +23341,7 @@
       "mcp-stdio-context-recovery",
       "mcp-stdio-cumulative-daily",
       "mcp-stdio-fields",
+      "mcp-stdio-reflected-credential",
       "mcp-stdio-startup-no-probes",
       "mcp-stdio-tournament-start"
     ],
@@ -22968,6 +23368,7 @@
       "mcp-http-context-recovery",
       "mcp-http-cumulative-daily",
       "mcp-http-fields",
+      "mcp-http-reflected-credential",
       "mcp-http-startup-no-probes",
       "mcp-http-tournament-start",
       "mcp-stdio-ask",
@@ -22979,6 +23380,7 @@
       "mcp-stdio-context-recovery",
       "mcp-stdio-cumulative-daily",
       "mcp-stdio-fields",
+      "mcp-stdio-reflected-credential",
       "mcp-stdio-startup-no-probes",
       "mcp-stdio-tournament-start"
     ],
@@ -23003,6 +23405,7 @@
       "mcp-http-contest-status",
       "mcp-http-cumulative-daily",
       "mcp-http-fields",
+      "mcp-http-reflected-credential",
       "mcp-http-startup-no-probes",
       "mcp-stdio-ask",
       "mcp-stdio-concurrent",
@@ -23012,6 +23415,7 @@
       "mcp-stdio-contest-status",
       "mcp-stdio-cumulative-daily",
       "mcp-stdio-fields",
+      "mcp-stdio-reflected-credential",
       "mcp-stdio-startup-no-probes"
     ],
     "mcp-output-errors": [
@@ -23037,6 +23441,7 @@
       "mcp-http-context-recovery",
       "mcp-http-cumulative-daily",
       "mcp-http-fields",
+      "mcp-http-reflected-credential",
       "mcp-http-startup-no-probes",
       "mcp-http-tournament-start",
       "mcp-stdio-ask",
@@ -23048,6 +23453,7 @@
       "mcp-stdio-context-recovery",
       "mcp-stdio-cumulative-daily",
       "mcp-stdio-fields",
+      "mcp-stdio-reflected-credential",
       "mcp-stdio-startup-no-probes",
       "mcp-stdio-tournament-start"
     ],
@@ -23072,6 +23478,7 @@
       "mcp-http-contest-status",
       "mcp-http-cumulative-daily",
       "mcp-http-fields",
+      "mcp-http-reflected-credential",
       "mcp-http-startup-no-probes",
       "mcp-stdio-ask",
       "mcp-stdio-concurrent",
@@ -23081,6 +23488,7 @@
       "mcp-stdio-contest-status",
       "mcp-stdio-cumulative-daily",
       "mcp-stdio-fields",
+      "mcp-stdio-reflected-credential",
       "mcp-stdio-startup-no-probes"
     ],
     "mcp-output-error": [
@@ -23104,6 +23512,7 @@
       "mcp-http-contest-status",
       "mcp-http-cumulative-daily",
       "mcp-http-fields",
+      "mcp-http-reflected-credential",
       "mcp-http-startup-no-probes",
       "mcp-stdio-ask",
       "mcp-stdio-concurrent",
@@ -23113,6 +23522,41 @@
       "mcp-stdio-contest-status",
       "mcp-stdio-cumulative-daily",
       "mcp-stdio-fields",
+      "mcp-stdio-reflected-credential",
+      "mcp-stdio-startup-no-probes"
+    ],
+    "mcp-output-replies": [
+      "data-export-room-roundtrip",
+      "data-migration-20",
+      "data-migration-21",
+      "data-migration-22",
+      "data-migration-23",
+      "data-migration-24",
+      "data-migration-24-nancy-branch",
+      "data-migration-25",
+      "data-migration-26",
+      "data-money-stateful-property",
+      "data-released-v080-upgrade",
+      "data-session-list",
+      "mcp-http-ask",
+      "mcp-http-concurrent",
+      "mcp-http-contest-cancel",
+      "mcp-http-contest-confirm",
+      "mcp-http-contest-result",
+      "mcp-http-contest-status",
+      "mcp-http-cumulative-daily",
+      "mcp-http-fields",
+      "mcp-http-reflected-credential",
+      "mcp-http-startup-no-probes",
+      "mcp-stdio-ask",
+      "mcp-stdio-concurrent",
+      "mcp-stdio-contest-cancel",
+      "mcp-stdio-contest-confirm",
+      "mcp-stdio-contest-result",
+      "mcp-stdio-contest-status",
+      "mcp-stdio-cumulative-daily",
+      "mcp-stdio-fields",
+      "mcp-stdio-reflected-credential",
       "mcp-stdio-startup-no-probes"
     ],
     "mcp-output-phase": [
@@ -23196,68 +23640,6 @@
       "mcp-http-free-paid",
       "mcp-stdio-free-paid"
     ],
-    "mcp-output-votingcalls": [
-      "mcp-http-fields",
-      "mcp-stdio-fields"
-    ],
-    "mcp-output-modelcalls": [
-      "mcp-http-fields",
-      "mcp-stdio-fields"
-    ],
-    "mcp-output-jury": [
-      "mcp-http-fields",
-      "mcp-stdio-fields"
-    ],
-    "mcp-output-juryrule": [
-      "mcp-http-fields",
-      "mcp-stdio-fields"
-    ],
-    "mcp-output-task-taskid": [
-      "mcp-http-retained-task-limit",
-      "mcp-http-running-task-limit",
-      "mcp-stdio-retained-task-limit",
-      "mcp-stdio-running-task-limit"
-    ],
-    "mcp-output-task-status": [
-      "mcp-http-retained-task-limit",
-      "mcp-http-running-task-limit",
-      "mcp-stdio-retained-task-limit",
-      "mcp-stdio-running-task-limit"
-    ],
-    "mcp-output-task-createdat": [
-      "mcp-http-retained-task-limit",
-      "mcp-http-running-task-limit",
-      "mcp-stdio-retained-task-limit",
-      "mcp-stdio-running-task-limit"
-    ],
-    "mcp-output-task-lastupdatedat": [
-      "mcp-http-retained-task-limit",
-      "mcp-http-running-task-limit",
-      "mcp-stdio-retained-task-limit",
-      "mcp-stdio-running-task-limit"
-    ],
-    "mcp-output-task-ttlms": [
-      "mcp-http-retained-task-limit",
-      "mcp-http-running-task-limit",
-      "mcp-stdio-retained-task-limit",
-      "mcp-stdio-running-task-limit"
-    ],
-    "mcp-output-task-pollintervalms": [
-      "mcp-http-retained-task-limit",
-      "mcp-http-running-task-limit",
-      "mcp-stdio-retained-task-limit",
-      "mcp-stdio-running-task-limit"
-    ],
-    "mcp-output-task-resulttype": [
-      "mcp-http-retained-task-limit",
-      "mcp-http-running-task-limit",
-      "mcp-stdio-retained-task-limit",
-      "mcp-stdio-running-task-limit"
-    ],
-    "mcp-output-task-result": [
-      "mcp-http-retained-task-limit",
-      "mcp-stdio-retained-task-limit"
-    ],
     "mcp-output-steps": [
       "mcp-http-alias-pin-refusal",
       "mcp-stdio-alias-pin-refusal"
@@ -23265,12 +23647,6 @@
     "mcp-output-command": [
       "mcp-http-alias-pin-refusal",
       "mcp-stdio-alias-pin-refusal"
-    ],
-    "mcp-output-replies": [
-      "mcp-http-fields",
-      "mcp-http-startup-no-probes",
-      "mcp-stdio-fields",
-      "mcp-stdio-startup-no-probes"
     ],
     "mcp-output-skippedmember-member": [
       "mcp-http-attack-recovery",
@@ -23371,48 +23747,106 @@
     "mcp-output-killedvector-judge-note": [
       "mcp-http-rich-report",
       "mcp-stdio-rich-report"
+    ],
+    "mcp-output-votingcalls": [
+      "mcp-http-fields",
+      "mcp-stdio-fields"
+    ],
+    "mcp-output-modelcalls": [
+      "mcp-http-fields",
+      "mcp-stdio-fields"
+    ],
+    "mcp-output-jury": [
+      "mcp-http-fields",
+      "mcp-stdio-fields"
+    ],
+    "mcp-output-juryrule": [
+      "mcp-http-fields",
+      "mcp-stdio-fields"
+    ],
+    "mcp-output-task-taskid": [
+      "mcp-http-retained-task-limit",
+      "mcp-http-running-task-limit",
+      "mcp-stdio-retained-task-limit",
+      "mcp-stdio-running-task-limit"
+    ],
+    "mcp-output-task-status": [
+      "mcp-http-retained-task-limit",
+      "mcp-http-running-task-limit",
+      "mcp-stdio-retained-task-limit",
+      "mcp-stdio-running-task-limit"
+    ],
+    "mcp-output-task-createdat": [
+      "mcp-http-retained-task-limit",
+      "mcp-http-running-task-limit",
+      "mcp-stdio-retained-task-limit",
+      "mcp-stdio-running-task-limit"
+    ],
+    "mcp-output-task-lastupdatedat": [
+      "mcp-http-retained-task-limit",
+      "mcp-http-running-task-limit",
+      "mcp-stdio-retained-task-limit",
+      "mcp-stdio-running-task-limit"
+    ],
+    "mcp-output-task-ttlms": [
+      "mcp-http-retained-task-limit",
+      "mcp-http-running-task-limit",
+      "mcp-stdio-retained-task-limit",
+      "mcp-stdio-running-task-limit"
+    ],
+    "mcp-output-task-pollintervalms": [
+      "mcp-http-retained-task-limit",
+      "mcp-http-running-task-limit",
+      "mcp-stdio-retained-task-limit",
+      "mcp-stdio-running-task-limit"
+    ],
+    "mcp-output-task-resulttype": [
+      "mcp-http-retained-task-limit",
+      "mcp-http-running-task-limit",
+      "mcp-stdio-retained-task-limit",
+      "mcp-stdio-running-task-limit"
+    ],
+    "mcp-output-task-result": [
+      "mcp-http-retained-task-limit",
+      "mcp-stdio-retained-task-limit"
     ]
   },
   "evidenceRuns": [
     {
-      "file": "/tmp/squad-mcp-data-snapshot-final.json",
-      "sha256": "aff9f2697e2db8c558568b99b089508397ea6fb6aa3e292d8c9568fd274b273a",
+      "file": "/tmp/squad-mcp-data-merged-final.json",
+      "sha256": "19efe2f2f00d9c4cff837c2af788ba6fad2931c0dcb82549d8f71135168308c4",
       "kind": "complete runner"
     },
     {
-      "file": "/tmp/squad-e2e-final-supplement.json",
-      "sha256": "8d5388ec3cbf00b5c3cf2cd375f3e9dee203a53d7207b3a8cb19a805b9918eb2",
+      "file": "/tmp/squad-e2e-reflection-final.json",
+      "sha256": "11db0d2cdf2dd32e18c98f818a33c71ae5d5f97847fa1b14d982f6b66692e899",
       "kind": "supplement after stronger assertions"
     },
     {
-      "file": "/tmp/squad-e2e-alias-final.json",
-      "sha256": "6344958749e57a4b72c8251dbea4cea55407420bbfb42b3a2b47b718779e249d",
+      "file": "/tmp/squad-e2e-sync-final.json",
+      "sha256": "d6e8edc14e5b3babf7b93d881221005b54049fc2e607b7fc24cca88a576767c4",
       "kind": "supplement after stronger assertions"
     }
   ],
+  "integrationBase": "a8dfd63161d32c83c863bd0e2d572dc7130d5efc",
   "workspaceGate": {
     "exitCode": 101,
     "format": "PASS",
     "clippy": "PASS",
     "tests": "FAIL",
-    "passedTestLines": 3720,
+    "passedTestLines": 3733,
     "failedTests": [
-      "judge_http_failure_carries_sanitized_provider_status_and_message",
-      "peer_below_quorum_is_labelled_as_judge_fallback",
-      "six_entrant_tournament_has_k_minus_one_rounds_and_only_one_preceding_result",
       "peer_tied_judge_unavailable_uses_roster_and_records_rule"
     ],
     "failedTargets": [
       "squad-core::tournament_workflows"
     ],
-    "failure": "Four existing 15-second completion deadlines expired; assertions and deadlines retained.",
-    "logPath": "/tmp/squad-mcp-data-final-gate.log",
-    "logSha256": "3217cc874f6de203939a2de5327fecdf02d5a0c568e83fc28a5aa008fd751dde",
-    "integrationBase": "50f98d5eee32f1ca1011845906d881a807b91038",
+    "failure": "Existing 15-second tournament completion deadline expired; assertion and deadline retained.",
+    "logPath": "/tmp/squad-mcp-data-merged-gate.log",
+    "logSha256": "f45cd99818705ef2602dd1575e05b6a49aca19452504c37d175e46ef7aa13375",
+    "integrationBase": "a8dfd63161d32c83c863bd0e2d572dc7130d5efc",
     "buildJobs": 6,
     "targetDirectory": "/Users/shoemoney/squad-targets/e2e-data",
     "targetRemoved": true
-  },
-  "appliesToIntegrationBase": "50f98d5eee32f1ca1011845906d881a807b91038",
-  "currentMergedHeadStatus": "STALE: newer integration merged; rebuilding and rerunning"
+  }
 }
