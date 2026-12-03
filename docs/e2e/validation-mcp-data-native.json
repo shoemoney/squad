@@ -1,0 +1,116 @@
+{
+  "schemaVersion": 1,
+  "completedAtUtc": "2026-12-03T18:30:45.232062+00:00",
+  "sourceHead": "850b6257b69fbb5834ca4eac296217b1b8be0896",
+  "mergedReleaseBase": "3d8b4ab8b98ab48f4da1af97d73ec608bf083a9a",
+  "rustAndCargoSourceSha256": "e944182c223ab4f9037258839d27e2305715853b6d07e42880658533ba967fef",
+  "command": "env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG bash -c 'cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast'",
+  "cargoTargetDir": "/Users/shoemoney/squad-targets/e2e-data",
+  "cargoBuildJobs": 6,
+  "format": "PASS",
+  "clippy": "PASS",
+  "workspaceTests": {
+    "exitCode": 101,
+    "passingTestLines": 3872,
+    "failedTests": [
+      "every_help_output_is_snapshotted",
+      "generated_reference_is_current",
+      "every_command_has_descriptions_and_examples",
+      "session_picker_empty_and_listing_failure_keep_a_way_back",
+      "every_interactive_source_change_requires_an_inventory_review"
+    ],
+    "failedTargets": [
+      "squad-cli::cli_surface",
+      "squad-cli::onboarding",
+      "squad-tui::dead_end",
+      "squad-tui::e2e_inventory"
+    ],
+    "deadlineFailures": []
+  },
+  "log": "/tmp/squad-round2-union-gate.log",
+  "logSha256": "1261ca576c97cc414bebedc77aaa22b3d27a05fa50a0f3391a3811c5126b3f69",
+  "isolatedReruns": [
+    {
+      "package": "squad-store",
+      "target": "guided_nancy_migration",
+      "test": "both_development_v24_databases_keep_work_constraints_and_custom_objects",
+      "exitCode": 0,
+      "seconds": 28.07,
+      "log": "/tmp/squad-round2-isolated-both_development_v24_databases_keep_work_constraints_and_custom_objects.log",
+      "testSeconds": 0.42,
+      "logSha256": "28c5855b8a048bf684f589fa3aafd3bbc034926942d5f8b85060995a59c94474",
+      "finalGateTestStatus": "PASS"
+    },
+    {
+      "package": "squad-core",
+      "target": "provider_rejections",
+      "test": "hidden_lower_provider_limit_reproduces_round_one_success_then_round_two_rejection",
+      "exitCode": 0,
+      "seconds": 33.26,
+      "log": "/tmp/squad-round2-isolated-hidden_lower_provider_limit_reproduces_round_one_success_then_round_two_rejection.log",
+      "testSeconds": 19.7,
+      "logSha256": "fc5355642fa8c184b83916773e33bf291eba5215fcee6cdd4d099c2d5a8f015a",
+      "finalGateTestStatus": "PASS"
+    },
+    {
+      "package": "squad-core",
+      "target": "tournament_workflows",
+      "test": "peer_tied_judge_unavailable_uses_roster_and_records_rule",
+      "exitCode": 0,
+      "seconds": 6.94,
+      "log": "/tmp/squad-round2-isolated-peer_tied_judge_unavailable_uses_roster_and_records_rule.log",
+      "testSeconds": 3.86,
+      "logSha256": "001bd598a5b234b32d83bc0b006f7e846cef753dbca9c0d943c4179224831ca4",
+      "finalGateTestStatus": "PASS"
+    },
+    {
+      "package": "squad-core",
+      "target": "tournament_workflows",
+      "test": "peer_below_quorum_is_labelled_as_judge_fallback",
+      "exitCode": 0,
+      "seconds": 2.78,
+      "log": "/tmp/squad-round2-isolated-peer_below_quorum_is_labelled_as_judge_fallback.log",
+      "testSeconds": 2.57,
+      "logSha256": "f8d61ee2006661ee4b6a6f80fcedb3be09382d8bfc6941aaa95bd4e4f7206b3b",
+      "finalGateTestStatus": "PASS"
+    },
+    {
+      "package": "squad-core",
+      "target": "tournament_workflows",
+      "test": "ballots_receive_complete_long_entries_and_end_with_strict_json_instructions",
+      "exitCode": 0,
+      "seconds": 2.81,
+      "log": "/tmp/squad-round2-isolated-ballots_receive_complete_long_entries_and_end_with_strict_json_instructions.log",
+      "testSeconds": 2.58,
+      "logSha256": "cae72d7f2201f83a4d6e28f19c2357c88ba9d7c782f3934c2eb53f06d602424d",
+      "finalGateTestStatus": "PASS"
+    },
+    {
+      "package": "squad-core",
+      "target": "tournament_workflows",
+      "test": "peer_jury_keeps_eliminated_voters_and_delivers_private_critiques",
+      "exitCode": 0,
+      "seconds": 2.2,
+      "log": "/tmp/squad-round2-isolated-peer_jury_keeps_eliminated_voters_and_delivers_private_critiques.log",
+      "testSeconds": 1.99,
+      "logSha256": "f8d517fe23da4447ff11fec32c38961eff9eb77ed1b1fd0153f4b16ec5d90688",
+      "finalGateTestStatus": "PASS"
+    },
+    {
+      "package": "squad-core",
+      "target": "tournament_workflows",
+      "test": "judge_http_failure_carries_sanitized_provider_status_and_message",
+      "exitCode": 0,
+      "seconds": 2.02,
+      "log": "/tmp/squad-round2-isolated-judge_http_failure_carries_sanitized_provider_status_and_message.log",
+      "testSeconds": 1.8,
+      "logSha256": "63db31cc95b1bc44ac3447c34d1cc2a88ff59db978b2b8966348613ca48ed85a",
+      "finalGateTestStatus": "PASS"
+    }
+  ],
+  "cleanup": {
+    "dedicatedTargetRemoved": true,
+    "activeOwnedExecutablesBeforeRemoval": 0,
+    "existingServicesStopped": false
+  }
+}

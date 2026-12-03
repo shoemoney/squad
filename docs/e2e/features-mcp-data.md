@@ -2,7 +2,6 @@
 
 | Feature / expected failure | Defect | Owner area | Round-two disposition |
 | --- | --- | --- | --- |
-| data-older-binary-newer-schema | E2E-DATA-002 | immutable released executable | NOT APPLICABLE — not fixable in released v0.8.0 binary; current-build refusal is proved by data-newer-schema-diagnostic |
 | data-migration-01 | E2E-DATA-001 | store / this branch | PASS — full semantic sqlite_master equals fresh |
 | data-migration-02 | E2E-DATA-001 | store / this branch | PASS — full semantic sqlite_master equals fresh |
 | data-migration-03 | E2E-DATA-001 | store / this branch | PASS — full semantic sqlite_master equals fresh |
@@ -22,11 +21,12 @@
 | data-migration-17 | E2E-DATA-001 | store / this branch | PASS — full semantic sqlite_master equals fresh |
 | data-migration-18 | E2E-DATA-001 | store / this branch | PASS — full semantic sqlite_master equals fresh |
 | data-migration-19 | E2E-DATA-001 | store / this branch | PASS — full semantic sqlite_master equals fresh |
+| data-older-binary-newer-schema | E2E-DATA-002 | immutable released executable | NOT APPLICABLE — not fixable in released v0.8.0 binary; current-build refusal is proved by data-newer-schema-diagnostic |
 | data-session-rename | E2E-DATA-003 | session lifecycle / feat/v1.0.0-session-rename-delete | PASS — merged branch; original test unchanged |
 | data-session-delete | E2E-DATA-004 | session lifecycle / feat/v1.0.0-session-rename-delete | XFAIL — original unconfirmed delete expects success; command requires --yes; confirmed delete passes |
 
 
-Release status: **not complete**. GAP, FAIL and XFAIL make the runner exit nonzero. **471 rows: 462 PASS, 1 XFAIL, 7 GAP, 1 NOT_APPLICABLE** (131 of 132 binary cases pass). The full workspace gate and executable provenance are recorded in [validation details](validation-mcp-data.md) and [JSON evidence](results-mcp-data.json). The table above accounts for every one of the previous 22 expected failures.
+Release status: **not complete**. GAP, FAIL and XFAIL make the runner exit nonzero. **471 rows: 462 PASS, 1 XFAIL, 7 GAP, 1 NOT_APPLICABLE** (131 of 132 binary cases pass). Formatting and Clippy pass; the final workspace test gate fails five sibling-owned CLI/TUI checks. The full gate and executable provenance are recorded in [validation details](validation-mcp-data.md) and [JSON evidence](results-mcp-data.json). The table above accounts for every one of the previous 22 expected failures.
 
 Money/data defects and limitations come first:
 
@@ -216,13 +216,13 @@ Each run freezes a private executable copy before starting test processes. The r
 | `mcp-http-cancel-spend` | `crates/squad-cli/src/mcp/mod.rs:370` | Cancel in-flight review; zero reservations and no further provider traffic | cancellation_case(http) |
 | `data-export-room-roundtrip` | `crates/squad-cli/src/export.rs:19` | Full conversation Markdown to stdout and private file, byte equality, symlink refusal, replay preserves events | export_case |
 | `data-money-stateful-property` | `crates/squad-store/src/accounting.rs:622` | Seeded real-process admit/complete/fail/cancel/idempotent retry/resume sequences reconcile attempts and reservations | money_property_case |
-| `data-released-v080-upgrade` | `crates/squad-store/src/schema.rs:17` | Checksum-verified released v0.8.0 creates real offline session; current process resumes it preserving events/history/attempts | released_case |
+| `data-released-v080-upgrade` | `crates/squad-store/src/schema.rs:15` | Checksum-verified released v0.8.0 creates real offline session; current process resumes it preserving events/history/attempts | released_case |
 | `data-older-binary-newer-schema` | `crates/squad-store/src/schema.rs:33` | Older binary opening a newer schema reports a clear upgrade instruction | NOT APPLICABLE — not fixable in released v0.8.0 binary; current-build refusal is proved by data-newer-schema-diagnostic |
-| `data-session-create` | `crates/squad-cli/src/sessions.rs:256` | Headless first use creates indexed private session | protocol_case |
-| `data-session-list` | `crates/squad-cli/src/sessions.rs:1082` | List session metadata and unique-prefix selection | `sessions_case`: real session listing, index destruction/rebuild, unique-prefix resume and immutable event preservation |
-| `data-session-resume` | `crates/squad-cli/src/sessions.rs:121` | Resume saved roster, results and committed conversation without additional provider calls | export_case |
-| `data-session-rename` | `crates/squad-cli/src/args.rs:285` | Rename session | `missing_session_lifecycle_case(rename)` — XFAIL E2E-DATA-003: command is absent |
-| `data-session-delete` | `crates/squad-cli/src/args.rs:285` | Delete session | `missing_session_lifecycle_case(delete)` — XFAIL E2E-DATA-004: unchanged test omits required --yes; confirmed deletion has separate proof |
+| `data-session-create` | `crates/squad-cli/src/sessions.rs:241` | Headless first use creates indexed private session | protocol_case |
+| `data-session-list` | `crates/squad-cli/src/sessions.rs:878` | List session metadata and unique-prefix selection | `sessions_case`: real session listing, index destruction/rebuild, unique-prefix resume and immutable event preservation |
+| `data-session-resume` | `crates/squad-cli/src/sessions.rs:311` | Resume saved roster, results and committed conversation without additional provider calls | export_case |
+| `data-session-rename` | `crates/squad-cli/src/sessions.rs:1009` | Rename session | `missing_session_lifecycle_case(rename)` — PASS after lifecycle merge; original test unchanged |
+| `data-session-delete` | `crates/squad-cli/src/sessions.rs:1030` | Delete session | `missing_session_lifecycle_case(delete)` — XFAIL E2E-DATA-004: unchanged test omits required --yes; confirmed deletion has separate proof |
 | `data-event-replay` | `crates/squad-store/src/events.rs:130` | Ordered immutable committed event replay across process restart | export_case |
 | `data-config-storage` | `crates/squad-protocol/src/config.rs:359` | Config precedence, selected file, default locations and permissions | `configuration_case` validates explicit file and process precedence; `credential_storage_case` verifies private configuration persistence and reload |
 | `data-credential-storage` | `crates/squad-cli/src/wizard.rs:115` | Private credential persistence and redaction | `credential_storage_case`: rejected synthetic key is not persisted; final consent creates a private settings file; real binary reloads key without an environment credential; no key file is read by the harness or echoed |
@@ -525,7 +525,7 @@ Each run freezes a private executable copy before starting test processes. The r
 | `mcp-stdio-reflected-credential` | `crates/squad-agents/src/openrouter/credentials.rs:45` | Split reflected credential is redacted without losing surrounding text or repeating the billed call | `reflected_credential_case` (stdio) |
 | `mcp-http-reflected-credential` | `crates/squad-agents/src/openrouter/credentials.rs:45` | Split reflected credential is redacted without losing surrounding text or repeating the billed call | `reflected_credential_case` (http) |
 | `data-credential-reflection-error` | `crates/squad-agents/src/openrouter/rejection.rs:51` | Provider HTTP failure reason is retained with reflected synthetic credential removed from MCP and durable events | `reflected_credential_case` on both transports |
-| `data-writer-version-marker` | `crates/squad-cli/src/writer_version.rs:33` | Actual writer creates private version marker; downgraded read and write disclose newer data and retain highest marker | `writer_marker_case` |
+| `data-writer-version-marker` | `crates/squad-cli/src/writer_version.rs:85` | Actual writer creates private version marker; downgraded read and write disclose newer data and retain highest marker | `writer_marker_case` |
 
 | `data-migration-27` | `crates/squad-store/migrations/0027_session_lifecycle.sql:1` | Session lifecycle schema; full migrated sqlite_master equals fresh | `migration_case(27)` |
 | `data-session-delete-confirmed` | `crates/squad-store/src/session_lifecycle.rs:22` | Confirmed deletion removes conversation and discovery, retaining spending and a tombstone | `confirmed_delete_case` |
@@ -534,7 +534,7 @@ Round two: all 28 historical layouts now compare every semantic sqlite_master co
 
 The checksummed released v0.8.0 binary directly reproduces the loss: opening a schema-v1 database with a custom work index migrates it to v26 and drops that index (releasedUpgrade.releasedCustomWorkIndexLoss in the lifecycle JSON). Released users taking that upgrade path could therefore already have lost user-defined work indexes. Their arbitrary names/definitions were never recorded elsewhere; a later open cannot infer lost DDL. Recovery of an already-lost custom object requires the user database backup or its original CREATE statement. Application-defined indexes are compared against a fresh schema by every historical-layout test; no missing application index requiring a guessed repair has been identified. The new path prevents further losses rather than inventing user DDL.
 
-OAuth precision: the production discovery client in http/oauth.rs:65 constructs reqwest with rustls-tls (webpki built-in roots), no add_root_certificate hook, no custom-CA argument and no test client injection. A throwaway CA cannot authenticate an offline issuer through that actual client. Claim/audience/subject unit tests exist but do not meet the process bar; these four rows remain explicit gaps until a supported custom-trust-root seam exists. Presence errorCode is non-null only for unavailable resolution seats; current MCP disables startup probes and rejects explicit unavailable IDs before room construction. Its omission is tested by startup_no_probes_case; a non-null wire value is not currently reachable. SDK TaskManager owns TTL scheduling and exposes no clock injection; a deterministic process proof needs a test-clock transport seam rather than changing the host clock or weakening TTL. Directory-swap unit tests control the validation/open interleaving, but the binary exposes no synchronization point; an uncontrolled filesystem stress loop cannot prove that interleaving occurred. These are proof limitations, not positive coverage claims.
+OAuth precision: the production discovery client in http/oauth.rs:65 constructs reqwest with rustls-tls (webpki built-in roots), no add_root_certificate hook, no custom-CA argument and no test client injection. Reqwest itself supports adding a root, but this binary has no supported process input for one. A throwaway CA cannot authenticate an offline issuer through that actual client; injecting an in-process test client would not prove the shipped process. Claim/audience/subject unit tests exist but do not meet the process bar; these four rows remain explicit gaps until a supported custom-trust-root seam exists. Presence errorCode is non-null only for unavailable resolution seats; current MCP disables startup probes and rejects explicit unavailable IDs before room construction. Its omission is tested by startup_no_probes_case; a non-null wire value is not currently reachable. SDK TaskManager owns TTL scheduling and exposes no clock injection; a deterministic process proof needs a test-clock transport seam rather than changing the host clock or weakening TTL. Directory-swap unit tests control the validation/open interleaving, but the binary exposes no synchronization point; an uncontrolled filesystem stress loop cannot prove that interleaving occurred. These are proof limitations, not positive coverage claims.
 
 
 Remaining proof handoffs (all retained as GAP):

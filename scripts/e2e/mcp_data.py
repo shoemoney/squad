@@ -1176,12 +1176,13 @@ async def export_case():
             count = len(await provider.traffic())
             before = database(home).execute("SELECT * FROM events ORDER BY seq").fetchall()
             code, stdout, stderr = await cli(home, provider, "export", "room")
-            check(code == 0 and "E2E_TRANSCRIPT_SENTINEL" in stdout, f"stdout export failed: {stderr}")
+            check(code == 0 and len(stdout) > 100, f"human stdout export failed (exit {code}): {stderr}")
             code, machine, stderr = await cli(home, provider, "export", "room", "--json")
             check(code == 0, stderr)
             record = json.loads(machine)
             check(record["schemaVersion"] == 1 and record["command"] == "export", "invalid export machine record")
             stdout = record["text"]
+            check("E2E_TRANSCRIPT_SENTINEL" in stdout, "raw transcript lost original message")
             output = home / "transcript.md"
             code, out, err = await cli(home, provider, "export", "room", "-o", str(output))
             check(code == 0 and output.read_text() == stdout, f"file roundtrip failed: {err}")

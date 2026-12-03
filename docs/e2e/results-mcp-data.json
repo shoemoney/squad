@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "binary": "/Users/shoemoney/squad-targets/e2e-data/debug/squad",
   "executionSnapshot": true,
-  "binarySha256": "06bb995c067c78d1410b999488f2d28ab5f876a07c13502b00f17b2f858f979d",
+  "binarySha256": "eed058662ffd655360ad533f2ae100edc06047e490f620f0e7f6cfc2b1cceed4",
   "features": {
     "data-e2e-prerequisites": {
       "status": "PASS",
@@ -10,159 +10,159 @@
     },
     "mcp-stdio-negative-nancy": {
       "status": "PASS",
-      "seconds": 2.598
+      "seconds": 3.05
     },
     "mcp-stdio-blow-it-up": {
       "status": "PASS",
-      "seconds": 0.804
+      "seconds": 1.115
     },
     "mcp-stdio-tournament": {
       "status": "PASS",
-      "seconds": 1.317
+      "seconds": 1.64
     },
     "mcp-stdio-grill": {
       "status": "PASS",
-      "seconds": 0.859
+      "seconds": 0.85
     },
     "mcp-stdio-forge": {
       "status": "PASS",
-      "seconds": 1.345
+      "seconds": 1.3
     },
     "mcp-stdio-roster": {
       "status": "PASS",
-      "seconds": 0.428
+      "seconds": 0.425
     },
     "mcp-stdio-ask": {
       "status": "PASS",
-      "seconds": 0.584
+      "seconds": 0.569
     },
     "mcp-stdio-tournament-start": {
       "status": "PASS",
-      "seconds": 0.982
+      "seconds": 0.972
     },
     "mcp-stdio-contest-confirm": {
       "status": "PASS",
-      "seconds": 0.684
+      "seconds": 0.569
     },
     "mcp-stdio-contest-cancel": {
       "status": "PASS",
-      "seconds": 0.482
+      "seconds": 0.464
     },
     "mcp-stdio-contest-status": {
       "status": "PASS",
-      "seconds": 0.608
+      "seconds": 0.599
     },
     "mcp-stdio-contest-result": {
       "status": "PASS",
-      "seconds": 0.538
+      "seconds": 0.561
     },
     "mcp-stdio-contests-list": {
       "status": "PASS",
-      "seconds": 0.471
+      "seconds": 0.427
     },
     "mcp-stdio-daily-limit": {
       "status": "PASS",
-      "seconds": 0.485
+      "seconds": 0.454
     },
     "mcp-stdio-cumulative-daily": {
       "status": "PASS",
-      "seconds": 1.155
+      "seconds": 0.915
     },
     "mcp-stdio-context-recovery": {
       "status": "PASS",
-      "seconds": 0.895
+      "seconds": 0.789
     },
     "mcp-stdio-concurrent": {
       "status": "PASS",
-      "seconds": 0.449
+      "seconds": 0.459
     },
     "mcp-stdio-cancel-spend": {
       "status": "PASS",
-      "seconds": 4.673
+      "seconds": 4.498
     },
     "mcp-http-negative-nancy": {
       "status": "PASS",
-      "seconds": 1.101
+      "seconds": 0.955
     },
     "mcp-http-blow-it-up": {
       "status": "PASS",
-      "seconds": 1.036
+      "seconds": 1.005
     },
     "mcp-http-tournament": {
       "status": "PASS",
-      "seconds": 1.678
+      "seconds": 1.459
     },
     "mcp-http-grill": {
       "status": "PASS",
-      "seconds": 1.111
+      "seconds": 0.914
     },
     "mcp-http-forge": {
       "status": "PASS",
-      "seconds": 1.604
+      "seconds": 1.226
     },
     "mcp-http-roster": {
       "status": "PASS",
-      "seconds": 0.548
+      "seconds": 0.521
     },
     "mcp-http-ask": {
       "status": "PASS",
-      "seconds": 0.889
+      "seconds": 0.667
     },
     "mcp-http-tournament-start": {
       "status": "PASS",
-      "seconds": 1.228
+      "seconds": 0.971
     },
     "mcp-http-contest-confirm": {
       "status": "PASS",
-      "seconds": 0.843
+      "seconds": 0.66
     },
     "mcp-http-contest-cancel": {
       "status": "PASS",
-      "seconds": 0.572
+      "seconds": 0.517
     },
     "mcp-http-contest-status": {
       "status": "PASS",
-      "seconds": 1.003
+      "seconds": 0.68
     },
     "mcp-http-contest-result": {
       "status": "PASS",
-      "seconds": 0.878
+      "seconds": 0.692
     },
     "mcp-http-contests-list": {
       "status": "PASS",
-      "seconds": 0.647
+      "seconds": 0.601
     },
     "mcp-http-daily-limit": {
       "status": "PASS",
-      "seconds": 0.541
+      "seconds": 0.538
     },
     "mcp-http-cumulative-daily": {
       "status": "PASS",
-      "seconds": 1.009
+      "seconds": 0.967
     },
     "mcp-http-context-recovery": {
       "status": "PASS",
-      "seconds": 0.891
+      "seconds": 0.812
     },
     "mcp-http-concurrent": {
       "status": "PASS",
-      "seconds": 0.56
+      "seconds": 0.462
     },
     "mcp-http-cancel-spend": {
       "status": "PASS",
-      "seconds": 4.653
+      "seconds": 4.553
     },
     "data-export-room-roundtrip": {
       "status": "PASS",
-      "seconds": 5.108
+      "seconds": 7.349
     },
     "data-money-stateful-property": {
       "status": "PASS",
-      "seconds": 26.664
+      "seconds": 26.87
     },
     "data-released-v080-upgrade": {
       "status": "PASS",
-      "seconds": 0.66
+      "seconds": 1.292
     },
     "data-released-v080-version-step": {
       "status": "PASS",
@@ -170,368 +170,368 @@
     },
     "data-newer-schema-diagnostic": {
       "status": "PASS",
-      "seconds": 0.432
+      "seconds": 0.608
     },
     "data-migration-01": {
       "status": "PASS",
-      "seconds": 0.852
+      "seconds": 1.149
     },
     "data-migration-02": {
       "status": "PASS",
-      "seconds": 0.908
+      "seconds": 1.116
     },
     "data-migration-03": {
       "status": "PASS",
-      "seconds": 0.805
+      "seconds": 1.2
     },
     "data-migration-04": {
       "status": "PASS",
-      "seconds": 0.874
+      "seconds": 1.305
     },
     "data-migration-05": {
       "status": "PASS",
-      "seconds": 0.935
+      "seconds": 1.407
     },
     "data-migration-06": {
       "status": "PASS",
-      "seconds": 0.919
+      "seconds": 1.742
     },
     "data-migration-07": {
       "status": "PASS",
-      "seconds": 1.045
+      "seconds": 1.55
     },
     "data-migration-08": {
       "status": "PASS",
-      "seconds": 0.918
+      "seconds": 1.447
     },
     "data-migration-09": {
       "status": "PASS",
-      "seconds": 0.92
+      "seconds": 1.648
     },
     "data-migration-10": {
       "status": "PASS",
-      "seconds": 1.048
+      "seconds": 1.458
     },
     "data-migration-11": {
       "status": "PASS",
-      "seconds": 1.051
+      "seconds": 1.828
     },
     "data-migration-12": {
       "status": "PASS",
-      "seconds": 1.491
+      "seconds": 1.442
     },
     "data-migration-13": {
       "status": "PASS",
-      "seconds": 1.087
+      "seconds": 1.361
     },
     "data-migration-14": {
       "status": "PASS",
-      "seconds": 0.951
+      "seconds": 1.185
     },
     "data-migration-15": {
       "status": "PASS",
-      "seconds": 1.063
+      "seconds": 1.146
     },
     "data-migration-16": {
       "status": "PASS",
-      "seconds": 1.155
+      "seconds": 1.012
     },
     "data-migration-17": {
       "status": "PASS",
-      "seconds": 1.018
+      "seconds": 0.966
     },
     "data-migration-18": {
       "status": "PASS",
-      "seconds": 0.975
+      "seconds": 1.196
     },
     "data-migration-19": {
       "status": "PASS",
-      "seconds": 1.187
+      "seconds": 1.183
     },
     "data-migration-20": {
       "status": "PASS",
-      "seconds": 0.981
+      "seconds": 1.043
     },
     "data-migration-21": {
       "status": "PASS",
-      "seconds": 1.095
+      "seconds": 1.159
     },
     "data-migration-22": {
       "status": "PASS",
-      "seconds": 0.968
+      "seconds": 1.33
     },
     "data-migration-23": {
       "status": "PASS",
-      "seconds": 0.992
+      "seconds": 1.143
     },
     "data-migration-24": {
       "status": "PASS",
-      "seconds": 1.08
+      "seconds": 1.326
     },
     "data-migration-25": {
       "status": "PASS",
-      "seconds": 1.351
+      "seconds": 1.296
     },
     "data-migration-26": {
       "status": "PASS",
-      "seconds": 1.042
+      "seconds": 1.233
     },
     "data-migration-27": {
       "status": "PASS",
-      "seconds": 1.027
+      "seconds": 1.447
     },
     "data-migration-24-nancy-branch": {
       "status": "PASS",
-      "seconds": 1.024
+      "seconds": 0.984
     },
     "mcp-http-auth": {
       "status": "PASS",
-      "seconds": 0.18
+      "seconds": 0.188
     },
     "mcp-http-bind-policy": {
       "status": "PASS",
-      "seconds": 0.68
+      "seconds": 0.92
     },
     "data-model-catalog-removed": {
       "status": "PASS",
-      "seconds": 0.509
+      "seconds": 0.624
     },
     "data-model-catalog-load": {
       "status": "PASS",
-      "seconds": 0.184
+      "seconds": 0.187
     },
     "data-model-proven": {
       "status": "PASS",
-      "seconds": 0.894
+      "seconds": 0.848
     },
     "data-model-failover-exhaustion": {
       "status": "PASS",
-      "seconds": 2.894
+      "seconds": 5.045
     },
     "data-model-judge-fallback": {
       "status": "PASS",
-      "seconds": 7.656
+      "seconds": 8.34
     },
     "mcp-stdio-path-rules": {
       "status": "PASS",
-      "seconds": 1.02
+      "seconds": 1.303
     },
     "mcp-stdio-free-paid": {
       "status": "PASS",
-      "seconds": 0.894
+      "seconds": 1.673
     },
     "mcp-stdio-alias-pin-refusal": {
       "status": "PASS",
-      "seconds": 0.537
+      "seconds": 1.037
     },
     "mcp-stdio-startup-no-probes": {
       "status": "PASS",
-      "seconds": 0.953
+      "seconds": 1.057
     },
     "mcp-stdio-redaction": {
       "status": "PASS",
-      "seconds": 1.34
+      "seconds": 1.52
     },
     "mcp-stdio-reflected-credential": {
       "status": "PASS",
-      "seconds": 2.603
+      "seconds": 3.175
     },
     "mcp-stdio-attack-recovery": {
       "status": "PASS",
-      "seconds": 3.926
+      "seconds": 5.377
     },
     "mcp-stdio-rich-report": {
       "status": "PASS",
-      "seconds": 3.032
+      "seconds": 4.185
     },
     "mcp-stdio-ceiling": {
       "status": "PASS",
-      "seconds": 0.629
+      "seconds": 1.113
     },
     "mcp-stdio-fields": {
       "status": "PASS",
-      "seconds": 1.94
+      "seconds": 5.67
     },
     "mcp-http-path-rules": {
       "status": "PASS",
-      "seconds": 1.083
+      "seconds": 2.98
     },
     "mcp-http-free-paid": {
       "status": "PASS",
-      "seconds": 0.86
+      "seconds": 1.55
     },
     "mcp-http-alias-pin-refusal": {
       "status": "PASS",
-      "seconds": 0.529
+      "seconds": 0.578
     },
     "mcp-http-startup-no-probes": {
       "status": "PASS",
-      "seconds": 0.818
+      "seconds": 1.164
     },
     "mcp-http-redaction": {
       "status": "PASS",
-      "seconds": 1.288
+      "seconds": 1.496
     },
     "mcp-http-reflected-credential": {
       "status": "PASS",
-      "seconds": 2.122
+      "seconds": 2.843
     },
     "mcp-http-attack-recovery": {
       "status": "PASS",
-      "seconds": 2.619
+      "seconds": 5.316
     },
     "mcp-http-rich-report": {
       "status": "PASS",
-      "seconds": 2.444
+      "seconds": 4.83
     },
     "mcp-http-ceiling": {
       "status": "PASS",
-      "seconds": 0.702
+      "seconds": 1.678
     },
     "mcp-http-fields": {
       "status": "PASS",
-      "seconds": 1.742
+      "seconds": 5.14
     },
     "data-logs": {
       "status": "PASS",
-      "seconds": 1.023
+      "seconds": 2.855
     },
     "data-session-list": {
       "status": "PASS",
-      "seconds": 0.616
+      "seconds": 1.285
     },
     "data-session-delete-confirmed": {
       "status": "PASS",
-      "seconds": 2.452
+      "seconds": 1.298
     },
     "data-session-rename": {
       "status": "PASS",
-      "seconds": 0.512
+      "seconds": 1.165
     },
     "data-session-delete": {
       "status": "XFAIL",
       "detail": "AssertionError: E2E-DATA-004: session delete workflow is not implemented (mcp_data.py:59)",
-      "seconds": 0.439
+      "seconds": 1.117
     },
     "data-config-storage": {
       "status": "PASS",
-      "seconds": 0.1
+      "seconds": 0.246
     },
     "data-credential-storage": {
       "status": "PASS",
-      "seconds": 2.528
+      "seconds": 1.014
     },
     "data-model-roster-edit": {
       "status": "PASS",
-      "seconds": 2.584
+      "seconds": 1.515
     },
     "data-model-default-roster": {
       "status": "PASS",
-      "seconds": 0.068
+      "seconds": 0.151
     },
     "data-writer-version-marker": {
       "status": "PASS",
-      "seconds": 0.579
+      "seconds": 1.492
     },
     "data-export-debate": {
       "status": "PASS",
-      "seconds": 5.338
+      "seconds": 6.764
     },
     "data-export-tournament": {
       "status": "PASS",
-      "seconds": 5.891
+      "seconds": 8.445
     },
     "data-export-grill": {
       "status": "PASS",
-      "seconds": 5.816
+      "seconds": 6.743
     },
     "data-export-census": {
       "status": "PASS",
-      "seconds": 6.908
+      "seconds": 7.927
     },
     "data-export-crosscheck": {
       "status": "PASS",
-      "seconds": 8.677
+      "seconds": 9.094
     },
     "data-export-survey": {
       "status": "PASS",
-      "seconds": 6.178
+      "seconds": 7.781
     },
     "data-export-probe": {
       "status": "PASS",
-      "seconds": 5.296
+      "seconds": 6.737
     },
     "data-export-forge": {
       "status": "PASS",
-      "seconds": 5.347
+      "seconds": 6.751
     },
     "data-export-forecast": {
       "status": "PASS",
-      "seconds": 5.86
+      "seconds": 8.068
     },
     "data-export-decide": {
       "status": "PASS",
-      "seconds": 6.421
+      "seconds": 8.359
     },
     "data-export-negotiate": {
       "status": "PASS",
-      "seconds": 9.363
+      "seconds": 13.339
     },
     "data-export-blow-it-up": {
       "status": "PASS",
-      "seconds": 5.082
+      "seconds": 6.002
     },
     "data-export-negative-nancy": {
       "status": "PASS",
-      "seconds": 5.016
+      "seconds": 6.07
     },
     "data-export-readback": {
       "status": "PASS",
-      "seconds": 5.289
+      "seconds": 6.289
     },
     "data-export-debug": {
       "status": "PASS",
-      "seconds": 6.424
+      "seconds": 7.81
     },
     "data-export-bass-ackwards-prd": {
       "status": "PASS",
-      "seconds": 9.491
+      "seconds": 10.63
     },
     "data-export-trace": {
       "status": "PASS",
-      "seconds": 5.615
+      "seconds": 6.494
     },
     "data-export-rank": {
       "status": "PASS",
-      "seconds": 5.283
+      "seconds": 5.969
     },
     "data-export-tune": {
       "status": "PASS",
-      "seconds": 9.855
+      "seconds": 11.255
     },
     "mcp-existing-binary-suite": {
       "status": "PASS",
-      "seconds": 78.064
+      "seconds": 80.956
     },
     "mcp-stdio-running-task-limit": {
       "status": "PASS",
-      "seconds": 0.89
+      "seconds": 0.872
     },
     "mcp-http-running-task-limit": {
       "status": "PASS",
-      "seconds": 1.416
+      "seconds": 1.39
     },
     "mcp-http-idle-session": {
       "status": "PASS",
-      "seconds": 301.497
+      "seconds": 301.637
     },
     "mcp-stdio-retained-task-limit": {
       "status": "PASS",
-      "seconds": 302.837
+      "seconds": 302.706
     },
     "mcp-http-retained-task-limit": {
       "status": "PASS",
-      "seconds": 303.549
+      "seconds": 303.325
     },
     "mcp-input-startargs-entry-tokens": {
       "status": "PASS",
@@ -719,6 +719,7 @@
         "data-model-catalog-removed",
         "data-money-stateful-property",
         "data-newer-schema-diagnostic",
+        "data-released-v080-upgrade",
         "mcp-http-bind-policy",
         "mcp-http-cancel-spend",
         "mcp-http-free-paid",
@@ -850,6 +851,7 @@
         "data-model-catalog-removed",
         "data-money-stateful-property",
         "data-newer-schema-diagnostic",
+        "data-released-v080-upgrade",
         "mcp-http-bind-policy",
         "mcp-http-cancel-spend",
         "mcp-http-free-paid",
@@ -898,6 +900,7 @@
         "data-model-catalog-removed",
         "data-money-stateful-property",
         "data-newer-schema-diagnostic",
+        "data-released-v080-upgrade",
         "mcp-http-bind-policy",
         "mcp-http-cancel-spend",
         "mcp-http-free-paid",
@@ -946,6 +949,7 @@
         "data-model-catalog-removed",
         "data-money-stateful-property",
         "data-newer-schema-diagnostic",
+        "data-released-v080-upgrade",
         "mcp-http-bind-policy",
         "mcp-http-cancel-spend",
         "mcp-http-free-paid",
@@ -2577,6 +2581,7 @@
         "data-model-catalog-removed",
         "data-money-stateful-property",
         "data-newer-schema-diagnostic",
+        "data-released-v080-upgrade",
         "mcp-http-bind-policy",
         "mcp-http-cancel-spend",
         "mcp-http-free-paid",
@@ -2625,6 +2630,7 @@
         "data-model-catalog-removed",
         "data-money-stateful-property",
         "data-newer-schema-diagnostic",
+        "data-released-v080-upgrade",
         "mcp-http-bind-policy",
         "mcp-http-cancel-spend",
         "mcp-http-free-paid",
@@ -2673,6 +2679,7 @@
         "data-model-catalog-removed",
         "data-money-stateful-property",
         "data-newer-schema-diagnostic",
+        "data-released-v080-upgrade",
         "mcp-http-bind-policy",
         "mcp-http-cancel-spend",
         "mcp-http-free-paid",
@@ -2721,6 +2728,7 @@
         "data-model-catalog-removed",
         "data-money-stateful-property",
         "data-newer-schema-diagnostic",
+        "data-released-v080-upgrade",
         "mcp-http-bind-policy",
         "mcp-http-cancel-spend",
         "mcp-http-free-paid",
@@ -2769,6 +2777,7 @@
         "data-model-catalog-removed",
         "data-money-stateful-property",
         "data-newer-schema-diagnostic",
+        "data-released-v080-upgrade",
         "mcp-http-bind-policy",
         "mcp-http-cancel-spend",
         "mcp-http-free-paid",
@@ -2817,6 +2826,7 @@
         "data-model-catalog-removed",
         "data-money-stateful-property",
         "data-newer-schema-diagnostic",
+        "data-released-v080-upgrade",
         "mcp-http-bind-policy",
         "mcp-http-cancel-spend",
         "mcp-http-free-paid",
@@ -2865,6 +2875,7 @@
         "data-model-catalog-removed",
         "data-money-stateful-property",
         "data-newer-schema-diagnostic",
+        "data-released-v080-upgrade",
         "mcp-http-bind-policy",
         "mcp-http-cancel-spend",
         "mcp-http-free-paid",
@@ -2913,6 +2924,7 @@
         "data-model-catalog-removed",
         "data-money-stateful-property",
         "data-newer-schema-diagnostic",
+        "data-released-v080-upgrade",
         "mcp-http-bind-policy",
         "mcp-http-cancel-spend",
         "mcp-http-free-paid",
@@ -2961,6 +2973,7 @@
         "data-model-catalog-removed",
         "data-money-stateful-property",
         "data-newer-schema-diagnostic",
+        "data-released-v080-upgrade",
         "mcp-http-bind-policy",
         "mcp-http-cancel-spend",
         "mcp-http-free-paid",
@@ -3009,6 +3022,7 @@
         "data-model-catalog-removed",
         "data-money-stateful-property",
         "data-newer-schema-diagnostic",
+        "data-released-v080-upgrade",
         "mcp-http-bind-policy",
         "mcp-http-cancel-spend",
         "mcp-http-free-paid",
@@ -3057,6 +3071,7 @@
         "data-model-catalog-removed",
         "data-money-stateful-property",
         "data-newer-schema-diagnostic",
+        "data-released-v080-upgrade",
         "mcp-http-bind-policy",
         "mcp-http-cancel-spend",
         "mcp-http-free-paid",
@@ -3105,6 +3120,7 @@
         "data-model-catalog-removed",
         "data-money-stateful-property",
         "data-newer-schema-diagnostic",
+        "data-released-v080-upgrade",
         "mcp-http-bind-policy",
         "mcp-http-cancel-spend",
         "mcp-http-free-paid",
@@ -3153,6 +3169,7 @@
         "data-model-catalog-removed",
         "data-money-stateful-property",
         "data-newer-schema-diagnostic",
+        "data-released-v080-upgrade",
         "mcp-http-bind-policy",
         "mcp-http-cancel-spend",
         "mcp-http-free-paid",
@@ -5553,6 +5570,7 @@
         "data-model-catalog-removed",
         "data-money-stateful-property",
         "data-newer-schema-diagnostic",
+        "data-released-v080-upgrade",
         "mcp-http-bind-policy",
         "mcp-http-cancel-spend",
         "mcp-http-free-paid",
@@ -5601,6 +5619,7 @@
         "data-model-catalog-removed",
         "data-money-stateful-property",
         "data-newer-schema-diagnostic",
+        "data-released-v080-upgrade",
         "mcp-http-bind-policy",
         "mcp-http-cancel-spend",
         "mcp-http-free-paid",
@@ -5656,6 +5675,7 @@
         "data-model-catalog-removed",
         "data-money-stateful-property",
         "data-newer-schema-diagnostic",
+        "data-released-v080-upgrade",
         "mcp-http-bind-policy",
         "mcp-http-cancel-spend",
         "mcp-http-free-paid",
@@ -5708,6 +5728,7 @@
         "data-model-catalog-removed",
         "data-money-stateful-property",
         "data-newer-schema-diagnostic",
+        "data-released-v080-upgrade",
         "mcp-http-bind-policy",
         "mcp-http-cancel-spend",
         "mcp-http-free-paid",
@@ -7184,6 +7205,7 @@
         "data-model-catalog-removed",
         "data-money-stateful-property",
         "data-newer-schema-diagnostic",
+        "data-released-v080-upgrade",
         "mcp-http-bind-policy",
         "mcp-http-cancel-spend",
         "mcp-http-free-paid",
@@ -8662,6 +8684,11 @@
       ],
       [
         "trigger",
+        "e2e_view_trigger",
+        "CREATE TRIGGER e2e_view_trigger INSTEAD OF DELETE ON e2e_work_view BEGIN SELECT 1; END"
+      ],
+      [
+        "trigger",
         "e2e_work_trigger",
         "CREATE TRIGGER e2e_work_trigger AFTER INSERT ON work BEGIN SELECT 1; END"
       ],
@@ -8971,6 +8998,11 @@
         "table",
         "work",
         "CREATE TABLE \"work\" (\n    work_id TEXT PRIMARY KEY,\n    kind TEXT NOT NULL CHECK (kind IN ('reply', 'debate.turn', 'judge', 'judge.round', 'judge.tournament')),\n    target TEXT NOT NULL,\n    context_id TEXT NOT NULL,\n    trigger_event_seq INTEGER NOT NULL REFERENCES events(seq),\n    trigger_event_id TEXT NOT NULL REFERENCES events(id),\n    message_id TEXT NOT NULL UNIQUE,\n    in_reply_to_message_id TEXT,\n    history_through INTEGER CHECK (history_through >= 1),\n    attempt INTEGER NOT NULL DEFAULT 0 CHECK (attempt >= 0),\n    status TEXT NOT NULL CHECK (status IN (\n        'queued', 'running', 'completed', 'failed', 'cancelled'\n    )),\n    epoch INTEGER NOT NULL CHECK (epoch >= 1),\n    lease_owner TEXT,\n    lease_fence INTEGER NOT NULL DEFAULT 0 CHECK (lease_fence >= 0),\n    lease_until TEXT,\n    execution_deadline TEXT,\n    provider_may_have_started INTEGER NOT NULL DEFAULT 0\n        CHECK (provider_may_have_started IN (0, 1)),\n    runnable INTEGER NOT NULL DEFAULT 0 CHECK (runnable IN (0, 1)),\n    held_by_contest_id TEXT REFERENCES contests(contest_id),\n    scheduling_meta TEXT NOT NULL DEFAULT '{}'\n        CHECK (json_valid(scheduling_meta)),\n    contest_id TEXT REFERENCES contests(contest_id),\n    debate_id TEXT REFERENCES contests(contest_id),\n    round INTEGER CHECK (round >= 0),\n    replay INTEGER CHECK (replay IN (0,1)),\n    case_id TEXT REFERENCES cases(case_id),\n    prompt_ref TEXT CHECK (\n        prompt_ref IS NULL OR json_valid(prompt_ref)\n    ),\n    max_output_tokens INTEGER CHECK (max_output_tokens >= 1),\n    error_json TEXT CHECK (\n        error_json IS NULL OR json_valid(error_json)\n    ),\n    completed_event_seq INTEGER REFERENCES events(seq),\n    step_id TEXT REFERENCES contest_steps(step_id),\n    CHECK (kind <> 'judge.tournament' OR (replay IS NOT NULL AND round IS NOT NULL AND round >= 1 AND contest_id IS NOT NULL AND debate_id IS NULL AND attempt <= 3 AND max_output_tokens IS NOT NULL AND max_output_tokens=4096)),\n    CHECK (kind <> 'reply' OR round IS NULL OR replay IS NOT NULL),\n    CHECK (kind <> 'reply' OR in_reply_to_message_id IS NOT NULL),\n    CHECK (\n        kind <> 'debate.turn'\n        OR (debate_id IS NOT NULL AND round IS NOT NULL)\n    ),\n    CHECK (\n        debate_id IS NULL\n        OR (contest_id IS NOT NULL AND contest_id = debate_id)\n    ),\n    CHECK (\n        round IS NULL OR contest_id IS NOT NULL\n    ),\n    CHECK (\n        (kind IN ('judge', 'judge.round', 'judge.tournament') AND target = 'judge'\n            AND case_id IS NOT NULL AND context_id = 'judge:' || case_id)\n        OR (kind IN ('reply', 'debate.turn') AND target <> 'judge'\n            AND case_id IS NULL AND (\n                context_id = target\n                OR (kind = 'reply' AND contest_id IS NOT NULL AND step_id IS NOT NULL\n                    AND context_id =\n                        'contest:' || contest_id || ':' || step_id || ':' || target)\n            ))\n    ),\n    CHECK (\n        status <> 'running'\n        OR (\n            attempt >= 1\n            AND history_through IS NOT NULL\n            AND lease_owner IS NOT NULL\n            AND lease_until IS NOT NULL\n        )\n    ),\n    CHECK (\n        provider_may_have_started = 0\n        OR attempt >= 1\n    ),\n    CHECK (\n        kind <> 'judge.round'\n        OR (\n            debate_id IS NOT NULL\n            AND round IS NOT NULL\n            AND round BETWEEN 1 AND 20\n            AND attempt <= 2\n            AND max_output_tokens IS NOT NULL\n            AND max_output_tokens = 512\n        )\n    )\n) STRICT"
+      ],
+      [
+        "trigger",
+        "e2e_view_trigger",
+        "CREATE TRIGGER e2e_view_trigger INSTEAD OF DELETE ON e2e_work_view BEGIN SELECT 1; END"
       ],
       [
         "trigger",
@@ -9303,6 +9335,11 @@
         "table",
         "work",
         "CREATE TABLE \"work\" (\n    work_id TEXT PRIMARY KEY,\n    kind TEXT NOT NULL CHECK (kind IN ('reply', 'debate.turn', 'judge', 'judge.round', 'judge.tournament', 'census.hunt', 'census.rate', 'census.merge', 'census.final')),\n    target TEXT NOT NULL,\n    context_id TEXT NOT NULL,\n    trigger_event_seq INTEGER NOT NULL REFERENCES events(seq),\n    trigger_event_id TEXT NOT NULL REFERENCES events(id),\n    message_id TEXT NOT NULL UNIQUE,\n    in_reply_to_message_id TEXT,\n    history_through INTEGER CHECK (history_through >= 1),\n    attempt INTEGER NOT NULL DEFAULT 0 CHECK (attempt >= 0),\n    status TEXT NOT NULL CHECK (status IN (\n        'queued', 'running', 'completed', 'failed', 'cancelled'\n    )),\n    epoch INTEGER NOT NULL CHECK (epoch >= 1),\n    lease_owner TEXT,\n    lease_fence INTEGER NOT NULL DEFAULT 0 CHECK (lease_fence >= 0),\n    lease_until TEXT,\n    execution_deadline TEXT,\n    provider_may_have_started INTEGER NOT NULL DEFAULT 0\n        CHECK (provider_may_have_started IN (0, 1)),\n    runnable INTEGER NOT NULL DEFAULT 0 CHECK (runnable IN (0, 1)),\n    held_by_contest_id TEXT REFERENCES contests(contest_id),\n    scheduling_meta TEXT NOT NULL DEFAULT '{}'\n        CHECK (json_valid(scheduling_meta)),\n    contest_id TEXT REFERENCES contests(contest_id),\n    debate_id TEXT REFERENCES contests(contest_id),\n    round INTEGER CHECK (round >= 0),\n    replay INTEGER CHECK (replay IN (0,1)),\n    case_id TEXT REFERENCES cases(case_id),\n    prompt_ref TEXT CHECK (\n        prompt_ref IS NULL OR json_valid(prompt_ref)\n    ),\n    max_output_tokens INTEGER CHECK (max_output_tokens >= 1),\n    error_json TEXT CHECK (\n        error_json IS NULL OR json_valid(error_json)\n    ),\n    completed_event_seq INTEGER REFERENCES events(seq),\n    step_id TEXT REFERENCES contest_steps(step_id),\n    CHECK (kind <> 'judge.tournament' OR (replay IS NOT NULL AND round IS NOT NULL AND round >= 1 AND contest_id IS NOT NULL AND debate_id IS NULL AND attempt <= 3 AND max_output_tokens IS NOT NULL AND max_output_tokens=4096)),\n    CHECK (kind <> 'reply' OR round IS NULL OR replay IS NOT NULL),\n    CHECK (kind <> 'reply' OR in_reply_to_message_id IS NOT NULL),\n    CHECK (\n        kind <> 'debate.turn'\n        OR (debate_id IS NOT NULL AND round IS NOT NULL)\n    ),\n    CHECK (\n        debate_id IS NULL\n        OR (contest_id IS NOT NULL AND contest_id = debate_id)\n    ),\n    CHECK (\n        round IS NULL OR contest_id IS NOT NULL\n    ),\n    CHECK (\n        (kind IN ('judge', 'judge.round', 'judge.tournament', 'census.merge', 'census.final') AND target = 'judge'\n            AND case_id IS NOT NULL AND context_id = 'judge:' || case_id)\n        OR (kind IN ('reply', 'debate.turn', 'census.hunt', 'census.rate') AND target <> 'judge'\n            AND case_id IS NULL AND (\n                context_id = target\n                OR (kind IN ('reply', 'census.hunt', 'census.rate') AND contest_id IS NOT NULL AND step_id IS NOT NULL\n                    AND context_id =\n                        'contest:' || contest_id || ':' || step_id || ':' || target)\n            ))\n    ),\n    CHECK (\n        status <> 'running'\n        OR (\n            attempt >= 1\n            AND history_through IS NOT NULL\n            AND lease_owner IS NOT NULL\n            AND lease_until IS NOT NULL\n        )\n    ),\n    CHECK (\n        provider_may_have_started = 0\n        OR attempt >= 1\n    ),\n    CHECK (\n        kind <> 'judge.round'\n        OR (\n            debate_id IS NOT NULL\n            AND round IS NOT NULL\n            AND round BETWEEN 1 AND 20\n            AND attempt <= 2\n            AND max_output_tokens IS NOT NULL\n            AND max_output_tokens = 512\n        )\n    )\n) STRICT"
+      ],
+      [
+        "trigger",
+        "e2e_view_trigger",
+        "CREATE TRIGGER e2e_view_trigger INSTEAD OF DELETE ON e2e_work_view BEGIN SELECT 1; END"
       ],
       [
         "trigger",
@@ -9645,6 +9682,11 @@
         "table",
         "work",
         "CREATE TABLE \"work\" (\n    work_id TEXT PRIMARY KEY,\n    kind TEXT NOT NULL CHECK (kind IN ('reply', 'debate.turn', 'judge', 'judge.round', 'crosscheck.inventory', 'crosscheck.cell', 'crosscheck.audit', 'crosscheck.goal', 'crosscheck.normalize', 'crosscheck.rule', 'judge.tournament', 'census.hunt', 'census.rate', 'census.merge', 'census.final')),\n    target TEXT NOT NULL,\n    context_id TEXT NOT NULL,\n    trigger_event_seq INTEGER NOT NULL REFERENCES events(seq),\n    trigger_event_id TEXT NOT NULL REFERENCES events(id),\n    message_id TEXT NOT NULL UNIQUE,\n    in_reply_to_message_id TEXT,\n    history_through INTEGER CHECK (history_through >= 1),\n    attempt INTEGER NOT NULL DEFAULT 0 CHECK (attempt >= 0),\n    status TEXT NOT NULL CHECK (status IN (\n        'queued', 'running', 'completed', 'failed', 'cancelled'\n    )),\n    epoch INTEGER NOT NULL CHECK (epoch >= 1),\n    lease_owner TEXT,\n    lease_fence INTEGER NOT NULL DEFAULT 0 CHECK (lease_fence >= 0),\n    lease_until TEXT,\n    execution_deadline TEXT,\n    provider_may_have_started INTEGER NOT NULL DEFAULT 0\n        CHECK (provider_may_have_started IN (0, 1)),\n    runnable INTEGER NOT NULL DEFAULT 0 CHECK (runnable IN (0, 1)),\n    held_by_contest_id TEXT REFERENCES contests(contest_id),\n    scheduling_meta TEXT NOT NULL DEFAULT '{}'\n        CHECK (json_valid(scheduling_meta)),\n    contest_id TEXT REFERENCES contests(contest_id),\n    debate_id TEXT REFERENCES contests(contest_id),\n    round INTEGER CHECK (round >= 0),\n    replay INTEGER CHECK (replay IN (0,1)),\n    case_id TEXT REFERENCES cases(case_id),\n    prompt_ref TEXT CHECK (\n        prompt_ref IS NULL OR json_valid(prompt_ref)\n    ),\n    max_output_tokens INTEGER CHECK (max_output_tokens >= 1),\n    error_json TEXT CHECK (\n        error_json IS NULL OR json_valid(error_json)\n    ),\n    completed_event_seq INTEGER REFERENCES events(seq),\n    step_id TEXT REFERENCES contest_steps(step_id),\n    CHECK (kind <> 'judge.tournament' OR (replay IS NOT NULL AND round IS NOT NULL AND round >= 1 AND contest_id IS NOT NULL AND debate_id IS NULL AND attempt <= 3 AND max_output_tokens IS NOT NULL AND max_output_tokens=4096)),\n    CHECK (kind <> 'reply' OR round IS NULL OR replay IS NOT NULL),\n    CHECK (kind <> 'reply' OR in_reply_to_message_id IS NOT NULL),\n    CHECK (\n        kind <> 'debate.turn'\n        OR (debate_id IS NOT NULL AND round IS NOT NULL)\n    ),\n    CHECK (\n        debate_id IS NULL\n        OR (contest_id IS NOT NULL AND contest_id = debate_id)\n    ),\n    CHECK (\n        round IS NULL OR contest_id IS NOT NULL\n    ),\n    CHECK (\n        (kind IN ('judge', 'judge.round', 'crosscheck.goal', 'crosscheck.normalize', 'crosscheck.rule', 'judge.tournament', 'census.merge', 'census.final') AND target = 'judge'\n            AND case_id IS NOT NULL AND context_id = 'judge:' || case_id)\n        OR (kind IN ('reply', 'debate.turn', 'crosscheck.inventory', 'crosscheck.cell', 'crosscheck.audit', 'census.hunt', 'census.rate') AND target <> 'judge'\n            AND case_id IS NULL AND (\n                context_id = target\n                OR (kind IN ('reply', 'crosscheck.inventory', 'crosscheck.cell', 'crosscheck.audit', 'census.hunt', 'census.rate') AND contest_id IS NOT NULL AND step_id IS NOT NULL\n                    AND context_id =\n                        'contest:' || contest_id || ':' || step_id || ':' || target)\n            ))\n    ),\n    CHECK (\n        status <> 'running'\n        OR (\n            attempt >= 1\n            AND history_through IS NOT NULL\n            AND lease_owner IS NOT NULL\n            AND lease_until IS NOT NULL\n        )\n    ),\n    CHECK (\n        provider_may_have_started = 0\n        OR attempt >= 1\n    ),\n    CHECK (\n        kind <> 'judge.round'\n        OR (\n            debate_id IS NOT NULL\n            AND round IS NOT NULL\n            AND round BETWEEN 1 AND 20\n            AND attempt <= 2\n            AND max_output_tokens IS NOT NULL\n            AND max_output_tokens = 512\n        )\n    )\n) STRICT"
+      ],
+      [
+        "trigger",
+        "e2e_view_trigger",
+        "CREATE TRIGGER e2e_view_trigger INSTEAD OF DELETE ON e2e_work_view BEGIN SELECT 1; END"
       ],
       [
         "trigger",
@@ -10002,6 +10044,11 @@
         "table",
         "work",
         "CREATE TABLE \"work\" (\n    work_id TEXT PRIMARY KEY,\n    kind TEXT NOT NULL CHECK (kind IN ('reply', 'debate.turn', 'judge', 'judge.round', 'survey.extract', 'survey.vote', 'survey.revote', 'survey.report', 'crosscheck.inventory', 'crosscheck.cell', 'crosscheck.audit', 'crosscheck.goal', 'crosscheck.normalize', 'crosscheck.rule', 'judge.tournament', 'census.hunt', 'census.rate', 'census.merge', 'census.final')),\n    target TEXT NOT NULL,\n    context_id TEXT NOT NULL,\n    trigger_event_seq INTEGER NOT NULL REFERENCES events(seq),\n    trigger_event_id TEXT NOT NULL REFERENCES events(id),\n    message_id TEXT NOT NULL UNIQUE,\n    in_reply_to_message_id TEXT,\n    history_through INTEGER CHECK (history_through >= 1),\n    attempt INTEGER NOT NULL DEFAULT 0 CHECK (attempt >= 0),\n    status TEXT NOT NULL CHECK (status IN (\n        'queued', 'running', 'completed', 'failed', 'cancelled'\n    )),\n    epoch INTEGER NOT NULL CHECK (epoch >= 1),\n    lease_owner TEXT,\n    lease_fence INTEGER NOT NULL DEFAULT 0 CHECK (lease_fence >= 0),\n    lease_until TEXT,\n    execution_deadline TEXT,\n    provider_may_have_started INTEGER NOT NULL DEFAULT 0\n        CHECK (provider_may_have_started IN (0, 1)),\n    runnable INTEGER NOT NULL DEFAULT 0 CHECK (runnable IN (0, 1)),\n    held_by_contest_id TEXT REFERENCES contests(contest_id),\n    scheduling_meta TEXT NOT NULL DEFAULT '{}'\n        CHECK (json_valid(scheduling_meta)),\n    contest_id TEXT REFERENCES contests(contest_id),\n    debate_id TEXT REFERENCES contests(contest_id),\n    round INTEGER CHECK (round >= 0),\n    replay INTEGER CHECK (replay IN (0,1)),\n    case_id TEXT REFERENCES cases(case_id),\n    prompt_ref TEXT CHECK (\n        prompt_ref IS NULL OR json_valid(prompt_ref)\n    ),\n    max_output_tokens INTEGER CHECK (max_output_tokens >= 1),\n    error_json TEXT CHECK (\n        error_json IS NULL OR json_valid(error_json)\n    ),\n    completed_event_seq INTEGER REFERENCES events(seq),\n    step_id TEXT REFERENCES contest_steps(step_id),\n    CHECK (kind <> 'judge.tournament' OR (replay IS NOT NULL AND round IS NOT NULL AND round >= 1 AND contest_id IS NOT NULL AND debate_id IS NULL AND attempt <= 3 AND max_output_tokens IS NOT NULL AND max_output_tokens=4096)),\n    CHECK (kind <> 'reply' OR round IS NULL OR replay IS NOT NULL),\n    CHECK (kind <> 'reply' OR in_reply_to_message_id IS NOT NULL),\n    CHECK (\n        kind <> 'debate.turn'\n        OR (debate_id IS NOT NULL AND round IS NOT NULL)\n    ),\n    CHECK (\n        debate_id IS NULL\n        OR (contest_id IS NOT NULL AND contest_id = debate_id)\n    ),\n    CHECK (\n        round IS NULL OR contest_id IS NOT NULL\n    ),\n    CHECK (\n        (kind IN ('judge', 'judge.round', 'survey.extract', 'survey.report', 'crosscheck.goal', 'crosscheck.normalize', 'crosscheck.rule', 'judge.tournament', 'census.merge', 'census.final') AND target = 'judge'\n            AND case_id IS NOT NULL AND context_id = 'judge:' || case_id)\n        OR (kind IN ('reply', 'debate.turn', 'survey.vote', 'survey.revote', 'crosscheck.inventory', 'crosscheck.cell', 'crosscheck.audit', 'census.hunt', 'census.rate') AND target <> 'judge'\n            AND case_id IS NULL AND (\n                context_id = target\n                OR (kind IN ('reply', 'survey.vote', 'survey.revote', 'crosscheck.inventory', 'crosscheck.cell', 'crosscheck.audit', 'census.hunt', 'census.rate') AND contest_id IS NOT NULL AND step_id IS NOT NULL\n                    AND context_id =\n                        'contest:' || contest_id || ':' || step_id || ':' || target)\n            ))\n    ),\n    CHECK (\n        status <> 'running'\n        OR (\n            attempt >= 1\n            AND history_through IS NOT NULL\n            AND lease_owner IS NOT NULL\n            AND lease_until IS NOT NULL\n        )\n    ),\n    CHECK (\n        provider_may_have_started = 0\n        OR attempt >= 1\n    ),\n    CHECK (\n        kind <> 'judge.round'\n        OR (\n            debate_id IS NOT NULL\n            AND round IS NOT NULL\n            AND round BETWEEN 1 AND 20\n            AND attempt <= 2\n            AND max_output_tokens IS NOT NULL\n            AND max_output_tokens = 512\n        )\n    )\n,\n    CHECK (kind NOT LIKE 'survey.%' OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND round IS NULL)),\n    CHECK (kind NOT IN ('survey.vote','survey.revote') OR context_id = 'contest:' || contest_id || ':' || step_id || ':' || target)\n) STRICT"
+      ],
+      [
+        "trigger",
+        "e2e_view_trigger",
+        "CREATE TRIGGER e2e_view_trigger INSTEAD OF DELETE ON e2e_work_view BEGIN SELECT 1; END"
       ],
       [
         "trigger",
@@ -10379,6 +10426,11 @@
         "table",
         "work",
         "CREATE TABLE \"work\" (\n    work_id TEXT PRIMARY KEY,\n    kind TEXT NOT NULL CHECK (kind IN ('reply', 'debate.turn', 'grill.question', 'grill.answer', 'grill.rebuild', 'judge', 'judge.round', 'survey.extract', 'survey.vote', 'survey.revote', 'survey.report', 'crosscheck.inventory', 'crosscheck.cell', 'crosscheck.audit', 'crosscheck.goal', 'crosscheck.normalize', 'crosscheck.rule', 'judge.tournament', 'census.hunt', 'census.rate', 'census.merge', 'census.final')),\n    target TEXT NOT NULL,\n    context_id TEXT NOT NULL,\n    trigger_event_seq INTEGER NOT NULL REFERENCES events(seq),\n    trigger_event_id TEXT NOT NULL REFERENCES events(id),\n    message_id TEXT NOT NULL UNIQUE,\n    in_reply_to_message_id TEXT,\n    history_through INTEGER CHECK (history_through >= 1),\n    attempt INTEGER NOT NULL DEFAULT 0 CHECK (attempt >= 0),\n    status TEXT NOT NULL CHECK (status IN (\n        'queued', 'running', 'completed', 'failed', 'cancelled'\n    )),\n    epoch INTEGER NOT NULL CHECK (epoch >= 1),\n    lease_owner TEXT,\n    lease_fence INTEGER NOT NULL DEFAULT 0 CHECK (lease_fence >= 0),\n    lease_until TEXT,\n    execution_deadline TEXT,\n    provider_may_have_started INTEGER NOT NULL DEFAULT 0\n        CHECK (provider_may_have_started IN (0, 1)),\n    runnable INTEGER NOT NULL DEFAULT 0 CHECK (runnable IN (0, 1)),\n    held_by_contest_id TEXT REFERENCES contests(contest_id),\n    scheduling_meta TEXT NOT NULL DEFAULT '{}'\n        CHECK (json_valid(scheduling_meta)),\n    contest_id TEXT REFERENCES contests(contest_id),\n    debate_id TEXT REFERENCES contests(contest_id),\n    round INTEGER CHECK (round >= 0),\n    replay INTEGER CHECK (replay IN (0,1)),\n    case_id TEXT REFERENCES cases(case_id),\n    prompt_ref TEXT CHECK (\n        prompt_ref IS NULL OR json_valid(prompt_ref)\n    ),\n    max_output_tokens INTEGER CHECK (max_output_tokens >= 1),\n    error_json TEXT CHECK (\n        error_json IS NULL OR json_valid(error_json)\n    ),\n    completed_event_seq INTEGER REFERENCES events(seq),\n    step_id TEXT REFERENCES contest_steps(step_id),\n    CHECK (kind NOT IN ('survey.vote','survey.revote') OR context_id = 'contest:' || contest_id || ':' || step_id || ':' || target),\n    CHECK (kind NOT LIKE 'survey.%' OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND round IS NULL)),\n    CHECK (kind NOT IN ('grill.question','grill.answer','grill.rebuild') OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND round BETWEEN 1 AND 10 AND attempt <= 2)),\n    CHECK (kind <> 'judge.tournament' OR (replay IS NOT NULL AND round IS NOT NULL AND round >= 1 AND contest_id IS NOT NULL AND debate_id IS NULL AND attempt <= 3 AND max_output_tokens IS NOT NULL AND max_output_tokens=4096)),\n    CHECK (kind <> 'reply' OR round IS NULL OR replay IS NOT NULL),\n    CHECK (kind <> 'reply' OR in_reply_to_message_id IS NOT NULL),\n    CHECK (\n        kind <> 'debate.turn'\n        OR (debate_id IS NOT NULL AND round IS NOT NULL)\n    ),\n    CHECK (\n        debate_id IS NULL\n        OR (contest_id IS NOT NULL AND contest_id = debate_id)\n    ),\n    CHECK (\n        round IS NULL OR contest_id IS NOT NULL\n    ),\n    CHECK (\n        (kind IN ('judge', 'judge.round', 'survey.extract', 'survey.report', 'crosscheck.goal', 'crosscheck.normalize', 'crosscheck.rule', 'judge.tournament', 'census.merge', 'census.final') AND target = 'judge'\n            AND case_id IS NOT NULL AND context_id = 'judge:' || case_id)\n        OR (kind IN ('reply', 'debate.turn', 'grill.question', 'grill.answer', 'grill.rebuild', 'survey.vote', 'survey.revote', 'crosscheck.inventory', 'crosscheck.cell', 'crosscheck.audit', 'census.hunt', 'census.rate') AND target <> 'judge'\n            AND case_id IS NULL AND (\n                context_id = target\n                OR (kind IN ('reply', 'grill.question', 'grill.answer', 'grill.rebuild', 'survey.vote', 'survey.revote', 'crosscheck.inventory', 'crosscheck.cell', 'crosscheck.audit', 'census.hunt', 'census.rate') AND contest_id IS NOT NULL AND step_id IS NOT NULL\n                    AND context_id =\n                        'contest:' || contest_id || ':' || step_id || ':' || target)\n            ))\n    ),\n    CHECK (\n        status <> 'running'\n        OR (\n            attempt >= 1\n            AND history_through IS NOT NULL\n            AND lease_owner IS NOT NULL\n            AND lease_until IS NOT NULL\n        )\n    ),\n    CHECK (\n        provider_may_have_started = 0\n        OR attempt >= 1\n    ),\n    CHECK (\n        kind <> 'judge.round'\n        OR (\n            debate_id IS NOT NULL\n            AND round IS NOT NULL\n            AND round BETWEEN 1 AND 20\n            AND attempt <= 2\n            AND max_output_tokens IS NOT NULL\n            AND max_output_tokens = 512\n        )\n    )\n) STRICT"
+      ],
+      [
+        "trigger",
+        "e2e_view_trigger",
+        "CREATE TRIGGER e2e_view_trigger INSTEAD OF DELETE ON e2e_work_view BEGIN SELECT 1; END"
       ],
       [
         "trigger",
@@ -10771,6 +10823,11 @@
         "table",
         "work",
         "CREATE TABLE \"work\" (\n    work_id TEXT PRIMARY KEY,\n    kind TEXT NOT NULL CHECK (kind IN ('reply', 'debate.turn', 'judge', 'judge.round', 'probe.explain', 'probe.check', 'probe.predict', 'probe.report', 'grill.question', 'grill.answer', 'grill.rebuild', 'survey.extract', 'survey.vote', 'survey.revote', 'survey.report', 'crosscheck.inventory', 'crosscheck.cell', 'crosscheck.audit', 'crosscheck.goal', 'crosscheck.normalize', 'crosscheck.rule', 'judge.tournament', 'census.hunt', 'census.rate', 'census.merge', 'census.final')),\n    target TEXT NOT NULL,\n    context_id TEXT NOT NULL,\n    trigger_event_seq INTEGER NOT NULL REFERENCES events(seq),\n    trigger_event_id TEXT NOT NULL REFERENCES events(id),\n    message_id TEXT NOT NULL UNIQUE,\n    in_reply_to_message_id TEXT,\n    history_through INTEGER CHECK (history_through >= 1),\n    attempt INTEGER NOT NULL DEFAULT 0 CHECK (attempt >= 0),\n    status TEXT NOT NULL CHECK (status IN (\n        'queued', 'running', 'completed', 'failed', 'cancelled'\n    )),\n    epoch INTEGER NOT NULL CHECK (epoch >= 1),\n    lease_owner TEXT,\n    lease_fence INTEGER NOT NULL DEFAULT 0 CHECK (lease_fence >= 0),\n    lease_until TEXT,\n    execution_deadline TEXT,\n    provider_may_have_started INTEGER NOT NULL DEFAULT 0\n        CHECK (provider_may_have_started IN (0, 1)),\n    runnable INTEGER NOT NULL DEFAULT 0 CHECK (runnable IN (0, 1)),\n    held_by_contest_id TEXT REFERENCES contests(contest_id),\n    scheduling_meta TEXT NOT NULL DEFAULT '{}'\n        CHECK (json_valid(scheduling_meta)),\n    contest_id TEXT REFERENCES contests(contest_id),\n    debate_id TEXT REFERENCES contests(contest_id),\n    round INTEGER CHECK (round >= 0),\n    replay INTEGER CHECK (replay IN (0,1)),\n    case_id TEXT REFERENCES cases(case_id),\n    prompt_ref TEXT CHECK (\n        prompt_ref IS NULL OR json_valid(prompt_ref)\n    ),\n    max_output_tokens INTEGER CHECK (max_output_tokens >= 1),\n    error_json TEXT CHECK (\n        error_json IS NULL OR json_valid(error_json)\n    ),\n    completed_event_seq INTEGER REFERENCES events(seq),\n    step_id TEXT REFERENCES contest_steps(step_id),\n    CHECK (kind NOT IN ('grill.question','grill.answer','grill.rebuild') OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND round BETWEEN 1 AND 10 AND attempt <= 2)),\n    CHECK (kind NOT IN ('survey.vote','survey.revote') OR context_id = 'contest:' || contest_id || ':' || step_id || ':' || target),\n    CHECK (kind NOT LIKE 'survey.%' OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND round IS NULL)),\n    CHECK (kind NOT LIKE 'probe.%' OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND round IS NULL)),\n    CHECK (kind <> 'judge.tournament' OR (replay IS NOT NULL AND round IS NOT NULL AND round >= 1 AND contest_id IS NOT NULL AND debate_id IS NULL AND attempt <= 3 AND max_output_tokens IS NOT NULL AND max_output_tokens=4096)),\n    CHECK (kind <> 'reply' OR round IS NULL OR replay IS NOT NULL),\n    CHECK (kind <> 'reply' OR in_reply_to_message_id IS NOT NULL),\n    CHECK (\n        kind <> 'debate.turn'\n        OR (debate_id IS NOT NULL AND round IS NOT NULL)\n    ),\n    CHECK (\n        debate_id IS NULL\n        OR (contest_id IS NOT NULL AND contest_id = debate_id)\n    ),\n    CHECK (\n        round IS NULL OR contest_id IS NOT NULL\n    ),\n    CHECK (\n        (kind IN ('judge', 'judge.round', 'probe.report', 'survey.extract', 'survey.report', 'crosscheck.goal', 'crosscheck.normalize', 'crosscheck.rule', 'judge.tournament', 'census.merge', 'census.final') AND target = 'judge'\n            AND case_id IS NOT NULL AND context_id = 'judge:' || case_id)\n        OR (kind IN ('reply', 'debate.turn', 'probe.explain', 'probe.check', 'probe.predict', 'grill.question', 'grill.answer', 'grill.rebuild', 'survey.vote', 'survey.revote', 'crosscheck.inventory', 'crosscheck.cell', 'crosscheck.audit', 'census.hunt', 'census.rate') AND target <> 'judge'\n            AND case_id IS NULL AND (\n                context_id = target\n                OR (kind IN ('reply', 'probe.explain', 'probe.check', 'probe.predict', 'grill.question', 'grill.answer', 'grill.rebuild', 'survey.vote', 'survey.revote', 'crosscheck.inventory', 'crosscheck.cell', 'crosscheck.audit', 'census.hunt', 'census.rate') AND contest_id IS NOT NULL AND step_id IS NOT NULL\n                    AND context_id =\n                        'contest:' || contest_id || ':' || step_id || ':' || target)\n            ))\n    ),\n    CHECK (\n        status <> 'running'\n        OR (\n            attempt >= 1\n            AND history_through IS NOT NULL\n            AND lease_owner IS NOT NULL\n            AND lease_until IS NOT NULL\n        )\n    ),\n    CHECK (\n        provider_may_have_started = 0\n        OR attempt >= 1\n    ),\n    CHECK (\n        kind <> 'judge.round'\n        OR (\n            debate_id IS NOT NULL\n            AND round IS NOT NULL\n            AND round BETWEEN 1 AND 20\n            AND attempt <= 2\n            AND max_output_tokens IS NOT NULL\n            AND max_output_tokens = 512\n        )\n    )\n) STRICT"
+      ],
+      [
+        "trigger",
+        "e2e_view_trigger",
+        "CREATE TRIGGER e2e_view_trigger INSTEAD OF DELETE ON e2e_work_view BEGIN SELECT 1; END"
       ],
       [
         "trigger",
@@ -11173,6 +11230,11 @@
         "table",
         "work",
         "CREATE TABLE \"work\" (\n    work_id TEXT PRIMARY KEY,\n    kind TEXT NOT NULL CHECK (kind IN ('reply', 'debate.turn', 'judge', 'judge.round', 'probe.explain', 'probe.check', 'probe.predict', 'probe.report', 'grill.question', 'grill.answer', 'grill.rebuild', 'survey.extract', 'survey.vote', 'survey.revote', 'survey.report', 'crosscheck.inventory', 'crosscheck.cell', 'crosscheck.audit', 'crosscheck.goal', 'crosscheck.normalize', 'crosscheck.rule', 'judge.tournament', 'census.hunt', 'census.rate', 'census.merge', 'census.final')),\n    target TEXT NOT NULL,\n    context_id TEXT NOT NULL,\n    trigger_event_seq INTEGER NOT NULL REFERENCES events(seq),\n    trigger_event_id TEXT NOT NULL REFERENCES events(id),\n    message_id TEXT NOT NULL UNIQUE,\n    in_reply_to_message_id TEXT,\n    history_through INTEGER CHECK (history_through >= 1),\n    attempt INTEGER NOT NULL DEFAULT 0 CHECK (attempt >= 0),\n    status TEXT NOT NULL CHECK (status IN (\n        'queued', 'running', 'completed', 'failed', 'cancelled'\n    )),\n    epoch INTEGER NOT NULL CHECK (epoch >= 1),\n    lease_owner TEXT,\n    lease_fence INTEGER NOT NULL DEFAULT 0 CHECK (lease_fence >= 0),\n    lease_until TEXT,\n    execution_deadline TEXT,\n    provider_may_have_started INTEGER NOT NULL DEFAULT 0\n        CHECK (provider_may_have_started IN (0, 1)),\n    runnable INTEGER NOT NULL DEFAULT 0 CHECK (runnable IN (0, 1)),\n    held_by_contest_id TEXT REFERENCES contests(contest_id),\n    scheduling_meta TEXT NOT NULL DEFAULT '{}'\n        CHECK (json_valid(scheduling_meta)),\n    contest_id TEXT REFERENCES contests(contest_id),\n    debate_id TEXT REFERENCES contests(contest_id),\n    round INTEGER CHECK (round >= 0),\n    replay INTEGER CHECK (replay IN (0,1)),\n    case_id TEXT REFERENCES cases(case_id),\n    prompt_ref TEXT CHECK (\n        prompt_ref IS NULL OR json_valid(prompt_ref)\n    ),\n    max_output_tokens INTEGER CHECK (max_output_tokens >= 1),\n    error_json TEXT CHECK (\n        error_json IS NULL OR json_valid(error_json)\n    ),\n    completed_event_seq INTEGER REFERENCES events(seq),\n    step_id TEXT REFERENCES contest_steps(step_id),\n    CHECK (kind NOT IN ('grill.question','grill.answer','grill.rebuild') OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND round BETWEEN 1 AND 10 AND attempt <= 2)),\n    CHECK (kind NOT IN ('survey.vote','survey.revote') OR context_id = 'contest:' || contest_id || ':' || step_id || ':' || target),\n    CHECK (kind NOT LIKE 'survey.%' OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND round IS NULL)),\n    CHECK (kind NOT LIKE 'probe.%' OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND round IS NULL)),\n    CHECK (kind <> 'judge.tournament' OR (replay IS NOT NULL AND round IS NOT NULL AND round >= 1 AND contest_id IS NOT NULL AND debate_id IS NULL AND attempt <= 3 AND max_output_tokens IS NOT NULL AND max_output_tokens=4096)),\n    CHECK (kind <> 'reply' OR round IS NULL OR replay IS NOT NULL),\n    CHECK (kind <> 'reply' OR in_reply_to_message_id IS NOT NULL),\n    CHECK (\n        kind <> 'debate.turn'\n        OR (debate_id IS NOT NULL AND round IS NOT NULL)\n    ),\n    CHECK (\n        debate_id IS NULL\n        OR (contest_id IS NOT NULL AND contest_id = debate_id)\n    ),\n    CHECK (\n        round IS NULL OR contest_id IS NOT NULL\n    ),\n    CHECK (\n        (kind IN ('judge', 'judge.round', 'probe.report', 'survey.extract', 'survey.report', 'crosscheck.goal', 'crosscheck.normalize', 'crosscheck.rule', 'judge.tournament', 'census.merge', 'census.final') AND target = 'judge'\n            AND case_id IS NOT NULL AND context_id = 'judge:' || case_id)\n        OR (kind IN ('reply', 'debate.turn', 'probe.explain', 'probe.check', 'probe.predict', 'grill.question', 'grill.answer', 'grill.rebuild', 'survey.vote', 'survey.revote', 'crosscheck.inventory', 'crosscheck.cell', 'crosscheck.audit', 'census.hunt', 'census.rate') AND target <> 'judge'\n            AND case_id IS NULL AND (\n                context_id = target\n                OR (kind IN ('reply', 'probe.explain', 'probe.check', 'probe.predict', 'grill.question', 'grill.answer', 'grill.rebuild', 'survey.vote', 'survey.revote', 'crosscheck.inventory', 'crosscheck.cell', 'crosscheck.audit', 'census.hunt', 'census.rate') AND contest_id IS NOT NULL AND step_id IS NOT NULL\n                    AND context_id =\n                        'contest:' || contest_id || ':' || step_id || ':' || target)\n            ))\n    ),\n    CHECK (\n        status <> 'running'\n        OR (\n            attempt >= 1\n            AND history_through IS NOT NULL\n            AND lease_owner IS NOT NULL\n            AND lease_until IS NOT NULL\n        )\n    ),\n    CHECK (\n        provider_may_have_started = 0\n        OR attempt >= 1\n    ),\n    CHECK (\n        kind <> 'judge.round'\n        OR (\n            debate_id IS NOT NULL\n            AND round IS NOT NULL\n            AND round BETWEEN 1 AND 20\n            AND attempt <= 2\n            AND max_output_tokens IS NOT NULL\n            AND max_output_tokens = 512\n        )\n    )\n) STRICT"
+      ],
+      [
+        "trigger",
+        "e2e_view_trigger",
+        "CREATE TRIGGER e2e_view_trigger INSTEAD OF DELETE ON e2e_work_view BEGIN SELECT 1; END"
       ],
       [
         "trigger",
@@ -11590,6 +11652,11 @@
         "table",
         "work",
         "CREATE TABLE \"work\" (\n    work_id TEXT PRIMARY KEY,\n    kind TEXT NOT NULL CHECK (kind IN ('reply', 'debate.turn', 'judge', 'judge.round', 'probe.explain', 'forge.draft', 'forge.rank', 'forge.fuse', 'forecast.estimate', 'forecast.revise', 'decide.options', 'decide.criteria', 'decide.score', 'negotiate.map', 'negotiate.package', 'negotiate.move', 'negotiate.counter', 'blow_it_up.attack', 'blow_it_up.challenge', 'readback.interpret', 'debug.hypothesize', 'debug.test', 'trace.extract', 'trace.verify', 'rank.compare', 'probe.check', 'probe.predict', 'probe.report', 'forge.judge', 'forecast.frame', 'forecast.cruxes', 'decide.shortlist', 'decide.freeze', 'decide.explain', 'negotiate.brief', 'negotiate.playbook', 'blow_it_up.rule', 'readback.diff', 'readback.rewrite', 'debug.merge', 'debug.select', 'debug.report', 'trace.merge', 'trace.assemble', 'rank.explain', 'grill.question', 'grill.answer', 'grill.rebuild', 'survey.extract', 'survey.vote', 'survey.revote', 'survey.report', 'crosscheck.inventory', 'crosscheck.cell', 'crosscheck.audit', 'crosscheck.goal', 'crosscheck.normalize', 'crosscheck.rule', 'judge.tournament', 'census.hunt', 'census.rate', 'census.merge', 'census.final')),\n    target TEXT NOT NULL,\n    context_id TEXT NOT NULL,\n    trigger_event_seq INTEGER NOT NULL REFERENCES events(seq),\n    trigger_event_id TEXT NOT NULL REFERENCES events(id),\n    message_id TEXT NOT NULL UNIQUE,\n    in_reply_to_message_id TEXT,\n    history_through INTEGER CHECK (history_through >= 1),\n    attempt INTEGER NOT NULL DEFAULT 0 CHECK (attempt >= 0),\n    status TEXT NOT NULL CHECK (status IN (\n        'queued', 'running', 'completed', 'failed', 'cancelled'\n    )),\n    epoch INTEGER NOT NULL CHECK (epoch >= 1),\n    lease_owner TEXT,\n    lease_fence INTEGER NOT NULL DEFAULT 0 CHECK (lease_fence >= 0),\n    lease_until TEXT,\n    execution_deadline TEXT,\n    provider_may_have_started INTEGER NOT NULL DEFAULT 0\n        CHECK (provider_may_have_started IN (0, 1)),\n    runnable INTEGER NOT NULL DEFAULT 0 CHECK (runnable IN (0, 1)),\n    held_by_contest_id TEXT REFERENCES contests(contest_id),\n    scheduling_meta TEXT NOT NULL DEFAULT '{}'\n        CHECK (json_valid(scheduling_meta)),\n    contest_id TEXT REFERENCES contests(contest_id),\n    debate_id TEXT REFERENCES contests(contest_id),\n    round INTEGER CHECK (round >= 0),\n    replay INTEGER CHECK (replay IN (0,1)),\n    case_id TEXT REFERENCES cases(case_id),\n    prompt_ref TEXT CHECK (\n        prompt_ref IS NULL OR json_valid(prompt_ref)\n    ),\n    max_output_tokens INTEGER CHECK (max_output_tokens >= 1),\n    error_json TEXT CHECK (\n        error_json IS NULL OR json_valid(error_json)\n    ),\n    completed_event_seq INTEGER REFERENCES events(seq),\n    step_id TEXT REFERENCES contest_steps(step_id),\n    CHECK (kind NOT IN ('forge.draft', 'forge.rank', 'forge.fuse', 'forge.judge', 'forecast.frame', 'forecast.estimate', 'forecast.revise', 'forecast.cruxes', 'decide.options', 'decide.shortlist', 'decide.criteria', 'decide.freeze', 'decide.score', 'decide.explain', 'negotiate.map', 'negotiate.brief', 'negotiate.package', 'negotiate.move', 'negotiate.counter', 'negotiate.playbook', 'blow_it_up.attack', 'blow_it_up.challenge', 'blow_it_up.rule', 'readback.interpret', 'readback.diff', 'readback.rewrite', 'debug.hypothesize', 'debug.merge', 'debug.test', 'debug.select', 'debug.report', 'trace.extract', 'trace.merge', 'trace.verify', 'trace.assemble', 'rank.compare', 'rank.explain') OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND in_reply_to_message_id IS NULL)),\n    CHECK (kind NOT IN ('grill.question','grill.answer','grill.rebuild') OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND round BETWEEN 1 AND 10 AND attempt <= 2)),\n    CHECK (kind NOT IN ('survey.vote','survey.revote') OR context_id = 'contest:' || contest_id || ':' || step_id || ':' || target),\n    CHECK (kind NOT LIKE 'survey.%' OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND round IS NULL)),\n    CHECK (kind NOT LIKE 'probe.%' OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND round IS NULL)),\n    CHECK (kind <> 'judge.tournament' OR (replay IS NOT NULL AND round IS NOT NULL AND round >= 1 AND contest_id IS NOT NULL AND debate_id IS NULL AND attempt <= 3 AND max_output_tokens IS NOT NULL AND max_output_tokens=4096)),\n    CHECK (kind <> 'reply' OR round IS NULL OR replay IS NOT NULL),\n    CHECK (kind <> 'reply' OR in_reply_to_message_id IS NOT NULL),\n    CHECK (\n        kind <> 'debate.turn'\n        OR (debate_id IS NOT NULL AND round IS NOT NULL)\n    ),\n    CHECK (\n        debate_id IS NULL\n        OR (contest_id IS NOT NULL AND contest_id = debate_id)\n    ),\n    CHECK (\n        round IS NULL OR contest_id IS NOT NULL\n    ),\n    CHECK (\n        (kind IN ('judge', 'judge.round', 'probe.report', 'forge.judge', 'forecast.frame', 'forecast.cruxes', 'decide.shortlist', 'decide.freeze', 'decide.explain', 'negotiate.brief', 'negotiate.playbook', 'blow_it_up.rule', 'readback.diff', 'readback.rewrite', 'debug.merge', 'debug.select', 'debug.report', 'trace.merge', 'trace.assemble', 'rank.explain', 'survey.extract', 'survey.report', 'crosscheck.goal', 'crosscheck.normalize', 'crosscheck.rule', 'judge.tournament', 'census.merge', 'census.final') AND target = 'judge'\n            AND case_id IS NOT NULL AND context_id = 'judge:' || case_id)\n        OR (kind IN ('reply', 'debate.turn', 'probe.explain', 'forge.draft', 'forge.rank', 'forge.fuse', 'forecast.estimate', 'forecast.revise', 'decide.options', 'decide.criteria', 'decide.score', 'negotiate.map', 'negotiate.package', 'negotiate.move', 'negotiate.counter', 'blow_it_up.attack', 'blow_it_up.challenge', 'readback.interpret', 'debug.hypothesize', 'debug.test', 'trace.extract', 'trace.verify', 'rank.compare', 'probe.check', 'probe.predict', 'grill.question', 'grill.answer', 'grill.rebuild', 'survey.vote', 'survey.revote', 'crosscheck.inventory', 'crosscheck.cell', 'crosscheck.audit', 'census.hunt', 'census.rate') AND target <> 'judge'\n            AND case_id IS NULL AND (\n                context_id = target\n                OR (kind IN ('reply', 'probe.explain', 'forge.draft', 'forge.rank', 'forge.fuse', 'forecast.estimate', 'forecast.revise', 'decide.options', 'decide.criteria', 'decide.score', 'negotiate.map', 'negotiate.package', 'negotiate.move', 'negotiate.counter', 'blow_it_up.attack', 'blow_it_up.challenge', 'readback.interpret', 'debug.hypothesize', 'debug.test', 'trace.extract', 'trace.verify', 'rank.compare', 'probe.check', 'probe.predict', 'grill.question', 'grill.answer', 'grill.rebuild', 'survey.vote', 'survey.revote', 'crosscheck.inventory', 'crosscheck.cell', 'crosscheck.audit', 'census.hunt', 'census.rate') AND contest_id IS NOT NULL AND step_id IS NOT NULL\n                    AND context_id =\n                        'contest:' || contest_id || ':' || step_id || ':' || target)\n            ))\n    ),\n    CHECK (\n        status <> 'running'\n        OR (\n            attempt >= 1\n            AND history_through IS NOT NULL\n            AND lease_owner IS NOT NULL\n            AND lease_until IS NOT NULL\n        )\n    ),\n    CHECK (\n        provider_may_have_started = 0\n        OR attempt >= 1\n    ),\n    CHECK (\n        kind <> 'judge.round'\n        OR (\n            debate_id IS NOT NULL\n            AND round IS NOT NULL\n            AND round BETWEEN 1 AND 20\n            AND attempt <= 2\n            AND max_output_tokens IS NOT NULL\n            AND max_output_tokens = 512\n        )\n    )\n) STRICT"
+      ],
+      [
+        "trigger",
+        "e2e_view_trigger",
+        "CREATE TRIGGER e2e_view_trigger INSTEAD OF DELETE ON e2e_work_view BEGIN SELECT 1; END"
       ],
       [
         "trigger",
@@ -12012,6 +12079,11 @@
         "table",
         "work",
         "CREATE TABLE \"work\" (\n    work_id TEXT PRIMARY KEY,\n    kind TEXT NOT NULL CHECK (kind IN ('reply', 'debate.turn', 'judge', 'judge.round', 'probe.explain', 'forge.draft', 'forge.rank', 'forge.fuse', 'forecast.estimate', 'forecast.revise', 'decide.options', 'decide.criteria', 'decide.score', 'negotiate.map', 'negotiate.package', 'negotiate.move', 'negotiate.counter', 'blow_it_up.attack', 'blow_it_up.challenge', 'readback.interpret', 'debug.hypothesize', 'debug.test', 'trace.extract', 'trace.verify', 'rank.compare', 'probe.check', 'probe.predict', 'probe.report', 'forge.judge', 'forecast.frame', 'forecast.cruxes', 'decide.shortlist', 'decide.freeze', 'decide.explain', 'negotiate.brief', 'negotiate.playbook', 'blow_it_up.rule', 'readback.diff', 'readback.rewrite', 'debug.merge', 'debug.select', 'debug.report', 'trace.merge', 'trace.assemble', 'rank.explain', 'grill.question', 'grill.answer', 'grill.rebuild', 'survey.extract', 'survey.vote', 'survey.revote', 'survey.report', 'crosscheck.inventory', 'crosscheck.cell', 'crosscheck.audit', 'crosscheck.goal', 'crosscheck.normalize', 'crosscheck.rule', 'judge.tournament', 'census.hunt', 'census.rate', 'census.merge', 'census.final')),\n    target TEXT NOT NULL,\n    context_id TEXT NOT NULL,\n    trigger_event_seq INTEGER NOT NULL REFERENCES events(seq),\n    trigger_event_id TEXT NOT NULL REFERENCES events(id),\n    message_id TEXT NOT NULL UNIQUE,\n    in_reply_to_message_id TEXT,\n    history_through INTEGER CHECK (history_through >= 1),\n    attempt INTEGER NOT NULL DEFAULT 0 CHECK (attempt >= 0),\n    status TEXT NOT NULL CHECK (status IN (\n        'queued', 'running', 'completed', 'failed', 'cancelled'\n    )),\n    epoch INTEGER NOT NULL CHECK (epoch >= 1),\n    lease_owner TEXT,\n    lease_fence INTEGER NOT NULL DEFAULT 0 CHECK (lease_fence >= 0),\n    lease_until TEXT,\n    execution_deadline TEXT,\n    provider_may_have_started INTEGER NOT NULL DEFAULT 0\n        CHECK (provider_may_have_started IN (0, 1)),\n    runnable INTEGER NOT NULL DEFAULT 0 CHECK (runnable IN (0, 1)),\n    held_by_contest_id TEXT REFERENCES contests(contest_id),\n    scheduling_meta TEXT NOT NULL DEFAULT '{}'\n        CHECK (json_valid(scheduling_meta)),\n    contest_id TEXT REFERENCES contests(contest_id),\n    debate_id TEXT REFERENCES contests(contest_id),\n    round INTEGER CHECK (round >= 0),\n    replay INTEGER CHECK (replay IN (0,1)),\n    case_id TEXT REFERENCES cases(case_id),\n    prompt_ref TEXT CHECK (\n        prompt_ref IS NULL OR json_valid(prompt_ref)\n    ),\n    max_output_tokens INTEGER CHECK (max_output_tokens >= 1),\n    error_json TEXT CHECK (\n        error_json IS NULL OR json_valid(error_json)\n    ),\n    completed_event_seq INTEGER REFERENCES events(seq),\n    step_id TEXT REFERENCES contest_steps(step_id),\n    CHECK (kind NOT IN ('forge.draft', 'forge.rank', 'forge.fuse', 'forge.judge', 'forecast.frame', 'forecast.estimate', 'forecast.revise', 'forecast.cruxes', 'decide.options', 'decide.shortlist', 'decide.criteria', 'decide.freeze', 'decide.score', 'decide.explain', 'negotiate.map', 'negotiate.brief', 'negotiate.package', 'negotiate.move', 'negotiate.counter', 'negotiate.playbook', 'blow_it_up.attack', 'blow_it_up.challenge', 'blow_it_up.rule', 'readback.interpret', 'readback.diff', 'readback.rewrite', 'debug.hypothesize', 'debug.merge', 'debug.test', 'debug.select', 'debug.report', 'trace.extract', 'trace.merge', 'trace.verify', 'trace.assemble', 'rank.compare', 'rank.explain') OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND in_reply_to_message_id IS NULL)),\n    CHECK (kind NOT IN ('grill.question','grill.answer','grill.rebuild') OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND round BETWEEN 1 AND 10 AND attempt <= 2)),\n    CHECK (kind NOT IN ('survey.vote','survey.revote') OR context_id = 'contest:' || contest_id || ':' || step_id || ':' || target),\n    CHECK (kind NOT LIKE 'survey.%' OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND round IS NULL)),\n    CHECK (kind NOT LIKE 'probe.%' OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND round IS NULL)),\n    CHECK (kind <> 'judge.tournament' OR (replay IS NOT NULL AND round IS NOT NULL AND round >= 1 AND contest_id IS NOT NULL AND debate_id IS NULL AND attempt <= 3 AND max_output_tokens IS NOT NULL AND max_output_tokens=4096)),\n    CHECK (kind <> 'reply' OR round IS NULL OR replay IS NOT NULL),\n    CHECK (kind <> 'reply' OR in_reply_to_message_id IS NOT NULL),\n    CHECK (\n        kind <> 'debate.turn'\n        OR (debate_id IS NOT NULL AND round IS NOT NULL)\n    ),\n    CHECK (\n        debate_id IS NULL\n        OR (contest_id IS NOT NULL AND contest_id = debate_id)\n    ),\n    CHECK (\n        round IS NULL OR contest_id IS NOT NULL\n    ),\n    CHECK (\n        (kind IN ('judge', 'judge.round', 'probe.report', 'forge.judge', 'forecast.frame', 'forecast.cruxes', 'decide.shortlist', 'decide.freeze', 'decide.explain', 'negotiate.brief', 'negotiate.playbook', 'blow_it_up.rule', 'readback.diff', 'readback.rewrite', 'debug.merge', 'debug.select', 'debug.report', 'trace.merge', 'trace.assemble', 'rank.explain', 'survey.extract', 'survey.report', 'crosscheck.goal', 'crosscheck.normalize', 'crosscheck.rule', 'judge.tournament', 'census.merge', 'census.final') AND target = 'judge'\n            AND case_id IS NOT NULL AND context_id = 'judge:' || case_id)\n        OR (kind IN ('reply', 'debate.turn', 'probe.explain', 'forge.draft', 'forge.rank', 'forge.fuse', 'forecast.estimate', 'forecast.revise', 'decide.options', 'decide.criteria', 'decide.score', 'negotiate.map', 'negotiate.package', 'negotiate.move', 'negotiate.counter', 'blow_it_up.attack', 'blow_it_up.challenge', 'readback.interpret', 'debug.hypothesize', 'debug.test', 'trace.extract', 'trace.verify', 'rank.compare', 'probe.check', 'probe.predict', 'grill.question', 'grill.answer', 'grill.rebuild', 'survey.vote', 'survey.revote', 'crosscheck.inventory', 'crosscheck.cell', 'crosscheck.audit', 'census.hunt', 'census.rate') AND target <> 'judge'\n            AND case_id IS NULL AND (\n                context_id = target\n                OR (kind IN ('reply', 'probe.explain', 'forge.draft', 'forge.rank', 'forge.fuse', 'forecast.estimate', 'forecast.revise', 'decide.options', 'decide.criteria', 'decide.score', 'negotiate.map', 'negotiate.package', 'negotiate.move', 'negotiate.counter', 'blow_it_up.attack', 'blow_it_up.challenge', 'readback.interpret', 'debug.hypothesize', 'debug.test', 'trace.extract', 'trace.verify', 'rank.compare', 'probe.check', 'probe.predict', 'grill.question', 'grill.answer', 'grill.rebuild', 'survey.vote', 'survey.revote', 'crosscheck.inventory', 'crosscheck.cell', 'crosscheck.audit', 'census.hunt', 'census.rate') AND contest_id IS NOT NULL AND step_id IS NOT NULL\n                    AND context_id =\n                        'contest:' || contest_id || ':' || step_id || ':' || target)\n            ))\n    ),\n    CHECK (\n        status <> 'running'\n        OR (\n            attempt >= 1\n            AND history_through IS NOT NULL\n            AND lease_owner IS NOT NULL\n            AND lease_until IS NOT NULL\n        )\n    ),\n    CHECK (\n        provider_may_have_started = 0\n        OR attempt >= 1\n    ),\n    CHECK (\n        kind <> 'judge.round'\n        OR (\n            debate_id IS NOT NULL\n            AND round IS NOT NULL\n            AND round BETWEEN 1 AND 20\n            AND attempt <= 2\n            AND max_output_tokens IS NOT NULL\n            AND max_output_tokens = 512\n        )\n    )\n) STRICT"
+      ],
+      [
+        "trigger",
+        "e2e_view_trigger",
+        "CREATE TRIGGER e2e_view_trigger INSTEAD OF DELETE ON e2e_work_view BEGIN SELECT 1; END"
       ],
       [
         "trigger",
@@ -12449,6 +12521,11 @@
         "table",
         "work",
         "CREATE TABLE \"work\" (\n    work_id TEXT PRIMARY KEY,\n    kind TEXT NOT NULL CHECK (kind IN ('reply', 'debate.turn', 'judge', 'judge.round', 'probe.explain', 'forge.draft', 'forge.rank', 'forge.fuse', 'forecast.estimate', 'forecast.revise', 'decide.options', 'decide.criteria', 'decide.score', 'negotiate.map', 'negotiate.package', 'negotiate.move', 'negotiate.counter', 'blow_it_up.attack', 'blow_it_up.challenge', 'readback.interpret', 'debug.hypothesize', 'debug.test', 'trace.extract', 'trace.verify', 'rank.compare', 'probe.check', 'probe.predict', 'probe.report', 'forge.judge', 'forecast.frame', 'forecast.cruxes', 'decide.shortlist', 'decide.freeze', 'decide.explain', 'negotiate.brief', 'negotiate.playbook', 'blow_it_up.rule', 'readback.diff', 'readback.rewrite', 'debug.merge', 'debug.select', 'debug.report', 'trace.merge', 'trace.assemble', 'rank.explain', 'grill.question', 'grill.answer', 'grill.rebuild', 'survey.extract', 'survey.vote', 'survey.revote', 'survey.report', 'crosscheck.inventory', 'crosscheck.cell', 'crosscheck.audit', 'crosscheck.goal', 'crosscheck.normalize', 'crosscheck.rule', 'judge.tournament', 'census.hunt', 'census.rate', 'census.merge', 'census.final')),\n    target TEXT NOT NULL,\n    context_id TEXT NOT NULL,\n    trigger_event_seq INTEGER NOT NULL REFERENCES events(seq),\n    trigger_event_id TEXT NOT NULL REFERENCES events(id),\n    message_id TEXT NOT NULL UNIQUE,\n    in_reply_to_message_id TEXT,\n    history_through INTEGER CHECK (history_through >= 1),\n    attempt INTEGER NOT NULL DEFAULT 0 CHECK (attempt >= 0),\n    status TEXT NOT NULL CHECK (status IN (\n        'queued', 'running', 'completed', 'failed', 'cancelled'\n    )),\n    epoch INTEGER NOT NULL CHECK (epoch >= 1),\n    lease_owner TEXT,\n    lease_fence INTEGER NOT NULL DEFAULT 0 CHECK (lease_fence >= 0),\n    lease_until TEXT,\n    execution_deadline TEXT,\n    provider_may_have_started INTEGER NOT NULL DEFAULT 0\n        CHECK (provider_may_have_started IN (0, 1)),\n    runnable INTEGER NOT NULL DEFAULT 0 CHECK (runnable IN (0, 1)),\n    held_by_contest_id TEXT REFERENCES contests(contest_id),\n    scheduling_meta TEXT NOT NULL DEFAULT '{}'\n        CHECK (json_valid(scheduling_meta)),\n    contest_id TEXT REFERENCES contests(contest_id),\n    debate_id TEXT REFERENCES contests(contest_id),\n    round INTEGER CHECK (round >= 0),\n    replay INTEGER CHECK (replay IN (0,1)),\n    case_id TEXT REFERENCES cases(case_id),\n    prompt_ref TEXT CHECK (\n        prompt_ref IS NULL OR json_valid(prompt_ref)\n    ),\n    max_output_tokens INTEGER CHECK (max_output_tokens >= 1),\n    error_json TEXT CHECK (\n        error_json IS NULL OR json_valid(error_json)\n    ),\n    completed_event_seq INTEGER REFERENCES events(seq),\n    step_id TEXT REFERENCES contest_steps(step_id),\n    CHECK (kind NOT IN ('forge.draft', 'forge.rank', 'forge.fuse', 'forge.judge', 'forecast.frame', 'forecast.estimate', 'forecast.revise', 'forecast.cruxes', 'decide.options', 'decide.shortlist', 'decide.criteria', 'decide.freeze', 'decide.score', 'decide.explain', 'negotiate.map', 'negotiate.brief', 'negotiate.package', 'negotiate.move', 'negotiate.counter', 'negotiate.playbook', 'blow_it_up.attack', 'blow_it_up.challenge', 'blow_it_up.rule', 'readback.interpret', 'readback.diff', 'readback.rewrite', 'debug.hypothesize', 'debug.merge', 'debug.test', 'debug.select', 'debug.report', 'trace.extract', 'trace.merge', 'trace.verify', 'trace.assemble', 'rank.compare', 'rank.explain') OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND in_reply_to_message_id IS NULL)),\n    CHECK (kind NOT IN ('grill.question','grill.answer','grill.rebuild') OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND round BETWEEN 1 AND 10 AND attempt <= 2)),\n    CHECK (kind NOT IN ('survey.vote','survey.revote') OR context_id = 'contest:' || contest_id || ':' || step_id || ':' || target),\n    CHECK (kind NOT LIKE 'survey.%' OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND round IS NULL)),\n    CHECK (kind NOT LIKE 'probe.%' OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND round IS NULL)),\n    CHECK (kind <> 'judge.tournament' OR (replay IS NOT NULL AND round IS NOT NULL AND round >= 1 AND contest_id IS NOT NULL AND debate_id IS NULL AND attempt <= 3 AND max_output_tokens IS NOT NULL AND max_output_tokens=4096)),\n    CHECK (kind <> 'reply' OR round IS NULL OR replay IS NOT NULL),\n    CHECK (kind <> 'reply' OR in_reply_to_message_id IS NOT NULL),\n    CHECK (\n        kind <> 'debate.turn'\n        OR (debate_id IS NOT NULL AND round IS NOT NULL)\n    ),\n    CHECK (\n        debate_id IS NULL\n        OR (contest_id IS NOT NULL AND contest_id = debate_id)\n    ),\n    CHECK (\n        round IS NULL OR contest_id IS NOT NULL\n    ),\n    CHECK (\n        (kind IN ('judge', 'judge.round', 'probe.report', 'forge.judge', 'forecast.frame', 'forecast.cruxes', 'decide.shortlist', 'decide.freeze', 'decide.explain', 'negotiate.brief', 'negotiate.playbook', 'blow_it_up.rule', 'readback.diff', 'readback.rewrite', 'debug.merge', 'debug.select', 'debug.report', 'trace.merge', 'trace.assemble', 'rank.explain', 'survey.extract', 'survey.report', 'crosscheck.goal', 'crosscheck.normalize', 'crosscheck.rule', 'judge.tournament', 'census.merge', 'census.final') AND target = 'judge'\n            AND case_id IS NOT NULL AND context_id = 'judge:' || case_id)\n        OR (kind IN ('reply', 'debate.turn', 'probe.explain', 'forge.draft', 'forge.rank', 'forge.fuse', 'forecast.estimate', 'forecast.revise', 'decide.options', 'decide.criteria', 'decide.score', 'negotiate.map', 'negotiate.package', 'negotiate.move', 'negotiate.counter', 'blow_it_up.attack', 'blow_it_up.challenge', 'readback.interpret', 'debug.hypothesize', 'debug.test', 'trace.extract', 'trace.verify', 'rank.compare', 'probe.check', 'probe.predict', 'grill.question', 'grill.answer', 'grill.rebuild', 'survey.vote', 'survey.revote', 'crosscheck.inventory', 'crosscheck.cell', 'crosscheck.audit', 'census.hunt', 'census.rate') AND target <> 'judge'\n            AND case_id IS NULL AND (\n                context_id = target\n                OR (kind IN ('reply', 'probe.explain', 'forge.draft', 'forge.rank', 'forge.fuse', 'forecast.estimate', 'forecast.revise', 'decide.options', 'decide.criteria', 'decide.score', 'negotiate.map', 'negotiate.package', 'negotiate.move', 'negotiate.counter', 'blow_it_up.attack', 'blow_it_up.challenge', 'readback.interpret', 'debug.hypothesize', 'debug.test', 'trace.extract', 'trace.verify', 'rank.compare', 'probe.check', 'probe.predict', 'grill.question', 'grill.answer', 'grill.rebuild', 'survey.vote', 'survey.revote', 'crosscheck.inventory', 'crosscheck.cell', 'crosscheck.audit', 'census.hunt', 'census.rate') AND contest_id IS NOT NULL AND step_id IS NOT NULL\n                    AND context_id =\n                        'contest:' || contest_id || ':' || step_id || ':' || target)\n            ))\n    ),\n    CHECK (\n        status <> 'running'\n        OR (\n            attempt >= 1\n            AND history_through IS NOT NULL\n            AND lease_owner IS NOT NULL\n            AND lease_until IS NOT NULL\n        )\n    ),\n    CHECK (\n        provider_may_have_started = 0\n        OR attempt >= 1\n    ),\n    CHECK (\n        kind <> 'judge.round'\n        OR (\n            debate_id IS NOT NULL\n            AND round IS NOT NULL\n            AND round BETWEEN 1 AND 20\n            AND attempt <= 2\n            AND max_output_tokens IS NOT NULL\n            AND max_output_tokens = 512\n        )\n    )\n) STRICT"
+      ],
+      [
+        "trigger",
+        "e2e_view_trigger",
+        "CREATE TRIGGER e2e_view_trigger INSTEAD OF DELETE ON e2e_work_view BEGIN SELECT 1; END"
       ],
       [
         "trigger",
@@ -12891,6 +12968,11 @@
         "table",
         "work",
         "CREATE TABLE \"work\" (\n    work_id TEXT PRIMARY KEY,\n    kind TEXT NOT NULL CHECK (kind IN ('reply', 'debate.turn', 'judge', 'judge.round', 'probe.explain', 'forge.draft', 'forge.rank', 'forge.fuse', 'forecast.estimate', 'forecast.revise', 'decide.options', 'decide.criteria', 'decide.score', 'negotiate.map', 'negotiate.package', 'negotiate.move', 'negotiate.counter', 'blow_it_up.attack', 'blow_it_up.challenge', 'readback.interpret', 'debug.hypothesize', 'debug.test', 'trace.extract', 'trace.verify', 'rank.compare', 'probe.check', 'probe.predict', 'probe.report', 'forge.judge', 'forecast.frame', 'forecast.cruxes', 'decide.shortlist', 'decide.freeze', 'decide.explain', 'negotiate.brief', 'negotiate.playbook', 'blow_it_up.rule', 'readback.diff', 'readback.rewrite', 'debug.merge', 'debug.select', 'debug.report', 'trace.merge', 'trace.assemble', 'rank.explain', 'grill.question', 'grill.answer', 'grill.rebuild', 'survey.extract', 'survey.vote', 'survey.revote', 'survey.report', 'crosscheck.inventory', 'crosscheck.cell', 'crosscheck.audit', 'crosscheck.goal', 'crosscheck.normalize', 'crosscheck.rule', 'judge.tournament', 'census.hunt', 'census.rate', 'census.merge', 'census.final')),\n    target TEXT NOT NULL,\n    context_id TEXT NOT NULL,\n    trigger_event_seq INTEGER NOT NULL REFERENCES events(seq),\n    trigger_event_id TEXT NOT NULL REFERENCES events(id),\n    message_id TEXT NOT NULL UNIQUE,\n    in_reply_to_message_id TEXT,\n    history_through INTEGER CHECK (history_through >= 1),\n    attempt INTEGER NOT NULL DEFAULT 0 CHECK (attempt >= 0),\n    status TEXT NOT NULL CHECK (status IN (\n        'queued', 'running', 'completed', 'failed', 'cancelled'\n    )),\n    epoch INTEGER NOT NULL CHECK (epoch >= 1),\n    lease_owner TEXT,\n    lease_fence INTEGER NOT NULL DEFAULT 0 CHECK (lease_fence >= 0),\n    lease_until TEXT,\n    execution_deadline TEXT,\n    provider_may_have_started INTEGER NOT NULL DEFAULT 0\n        CHECK (provider_may_have_started IN (0, 1)),\n    runnable INTEGER NOT NULL DEFAULT 0 CHECK (runnable IN (0, 1)),\n    held_by_contest_id TEXT REFERENCES contests(contest_id),\n    scheduling_meta TEXT NOT NULL DEFAULT '{}'\n        CHECK (json_valid(scheduling_meta)),\n    contest_id TEXT REFERENCES contests(contest_id),\n    debate_id TEXT REFERENCES contests(contest_id),\n    round INTEGER CHECK (round >= 0),\n    replay INTEGER CHECK (replay IN (0,1)),\n    case_id TEXT REFERENCES cases(case_id),\n    prompt_ref TEXT CHECK (\n        prompt_ref IS NULL OR json_valid(prompt_ref)\n    ),\n    max_output_tokens INTEGER CHECK (max_output_tokens >= 1),\n    error_json TEXT CHECK (\n        error_json IS NULL OR json_valid(error_json)\n    ),\n    completed_event_seq INTEGER REFERENCES events(seq),\n    step_id TEXT REFERENCES contest_steps(step_id),\n    CHECK (kind NOT IN ('forge.draft', 'forge.rank', 'forge.fuse', 'forge.judge', 'forecast.frame', 'forecast.estimate', 'forecast.revise', 'forecast.cruxes', 'decide.options', 'decide.shortlist', 'decide.criteria', 'decide.freeze', 'decide.score', 'decide.explain', 'negotiate.map', 'negotiate.brief', 'negotiate.package', 'negotiate.move', 'negotiate.counter', 'negotiate.playbook', 'blow_it_up.attack', 'blow_it_up.challenge', 'blow_it_up.rule', 'readback.interpret', 'readback.diff', 'readback.rewrite', 'debug.hypothesize', 'debug.merge', 'debug.test', 'debug.select', 'debug.report', 'trace.extract', 'trace.merge', 'trace.verify', 'trace.assemble', 'rank.compare', 'rank.explain') OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND in_reply_to_message_id IS NULL)),\n    CHECK (kind NOT IN ('grill.question','grill.answer','grill.rebuild') OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND round BETWEEN 1 AND 10 AND attempt <= 2)),\n    CHECK (kind NOT IN ('survey.vote','survey.revote') OR context_id = 'contest:' || contest_id || ':' || step_id || ':' || target),\n    CHECK (kind NOT LIKE 'survey.%' OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND round IS NULL)),\n    CHECK (kind NOT LIKE 'probe.%' OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND round IS NULL)),\n    CHECK (kind <> 'judge.tournament' OR (replay IS NOT NULL AND round IS NOT NULL AND round >= 1 AND contest_id IS NOT NULL AND debate_id IS NULL AND attempt <= 3 AND max_output_tokens IS NOT NULL AND max_output_tokens=4096)),\n    CHECK (kind <> 'reply' OR round IS NULL OR replay IS NOT NULL),\n    CHECK (kind <> 'reply' OR in_reply_to_message_id IS NOT NULL),\n    CHECK (\n        kind <> 'debate.turn'\n        OR (debate_id IS NOT NULL AND round IS NOT NULL)\n    ),\n    CHECK (\n        debate_id IS NULL\n        OR (contest_id IS NOT NULL AND contest_id = debate_id)\n    ),\n    CHECK (\n        round IS NULL OR contest_id IS NOT NULL\n    ),\n    CHECK (\n        (kind IN ('judge', 'judge.round', 'probe.report', 'forge.judge', 'forecast.frame', 'forecast.cruxes', 'decide.shortlist', 'decide.freeze', 'decide.explain', 'negotiate.brief', 'negotiate.playbook', 'blow_it_up.rule', 'readback.diff', 'readback.rewrite', 'debug.merge', 'debug.select', 'debug.report', 'trace.merge', 'trace.assemble', 'rank.explain', 'survey.extract', 'survey.report', 'crosscheck.goal', 'crosscheck.normalize', 'crosscheck.rule', 'judge.tournament', 'census.merge', 'census.final') AND target = 'judge'\n            AND case_id IS NOT NULL AND context_id = 'judge:' || case_id)\n        OR (kind IN ('reply', 'debate.turn', 'probe.explain', 'forge.draft', 'forge.rank', 'forge.fuse', 'forecast.estimate', 'forecast.revise', 'decide.options', 'decide.criteria', 'decide.score', 'negotiate.map', 'negotiate.package', 'negotiate.move', 'negotiate.counter', 'blow_it_up.attack', 'blow_it_up.challenge', 'readback.interpret', 'debug.hypothesize', 'debug.test', 'trace.extract', 'trace.verify', 'rank.compare', 'probe.check', 'probe.predict', 'grill.question', 'grill.answer', 'grill.rebuild', 'survey.vote', 'survey.revote', 'crosscheck.inventory', 'crosscheck.cell', 'crosscheck.audit', 'census.hunt', 'census.rate') AND target <> 'judge'\n            AND case_id IS NULL AND (\n                context_id = target\n                OR (kind IN ('reply', 'probe.explain', 'forge.draft', 'forge.rank', 'forge.fuse', 'forecast.estimate', 'forecast.revise', 'decide.options', 'decide.criteria', 'decide.score', 'negotiate.map', 'negotiate.package', 'negotiate.move', 'negotiate.counter', 'blow_it_up.attack', 'blow_it_up.challenge', 'readback.interpret', 'debug.hypothesize', 'debug.test', 'trace.extract', 'trace.verify', 'rank.compare', 'probe.check', 'probe.predict', 'grill.question', 'grill.answer', 'grill.rebuild', 'survey.vote', 'survey.revote', 'crosscheck.inventory', 'crosscheck.cell', 'crosscheck.audit', 'census.hunt', 'census.rate') AND contest_id IS NOT NULL AND step_id IS NOT NULL\n                    AND context_id =\n                        'contest:' || contest_id || ':' || step_id || ':' || target)\n            ))\n    ),\n    CHECK (\n        status <> 'running'\n        OR (\n            attempt >= 1\n            AND history_through IS NOT NULL\n            AND lease_owner IS NOT NULL\n            AND lease_until IS NOT NULL\n        )\n    ),\n    CHECK (\n        provider_may_have_started = 0\n        OR attempt >= 1\n    ),\n    CHECK (\n        kind <> 'judge.round'\n        OR (\n            debate_id IS NOT NULL\n            AND round IS NOT NULL\n            AND round BETWEEN 1 AND 20\n            AND attempt <= 2\n            AND max_output_tokens IS NOT NULL\n            AND max_output_tokens = 512\n        )\n    )\n) STRICT"
+      ],
+      [
+        "trigger",
+        "e2e_view_trigger",
+        "CREATE TRIGGER e2e_view_trigger INSTEAD OF DELETE ON e2e_work_view BEGIN SELECT 1; END"
       ],
       [
         "trigger",
@@ -13343,6 +13425,11 @@
         "table",
         "work",
         "CREATE TABLE \"work\" (\n    work_id TEXT PRIMARY KEY,\n    kind TEXT NOT NULL CHECK (kind IN ('reply', 'debate.turn', 'judge', 'judge.round', 'probe.explain', 'forge.draft', 'forge.rank', 'forge.fuse', 'forecast.estimate', 'forecast.revise', 'decide.options', 'decide.criteria', 'decide.score', 'negotiate.map', 'negotiate.package', 'negotiate.move', 'negotiate.counter', 'blow_it_up.attack', 'blow_it_up.challenge', 'readback.interpret', 'debug.hypothesize', 'debug.test', 'trace.extract', 'trace.verify', 'rank.compare', 'probe.check', 'probe.predict', 'probe.report', 'forge.judge', 'forecast.frame', 'forecast.cruxes', 'decide.shortlist', 'decide.freeze', 'decide.explain', 'negotiate.brief', 'negotiate.playbook', 'blow_it_up.rule', 'readback.diff', 'readback.rewrite', 'debug.merge', 'debug.select', 'debug.report', 'trace.merge', 'trace.assemble', 'rank.explain', 'grill.question', 'grill.answer', 'grill.rebuild', 'survey.extract', 'survey.vote', 'survey.revote', 'survey.report', 'crosscheck.inventory', 'crosscheck.cell', 'crosscheck.audit', 'crosscheck.goal', 'crosscheck.normalize', 'crosscheck.rule', 'judge.tournament', 'census.hunt', 'census.rate', 'census.merge', 'census.final')),\n    target TEXT NOT NULL,\n    context_id TEXT NOT NULL,\n    trigger_event_seq INTEGER NOT NULL REFERENCES events(seq),\n    trigger_event_id TEXT NOT NULL REFERENCES events(id),\n    message_id TEXT NOT NULL UNIQUE,\n    in_reply_to_message_id TEXT,\n    history_through INTEGER CHECK (history_through >= 1),\n    attempt INTEGER NOT NULL DEFAULT 0 CHECK (attempt >= 0),\n    status TEXT NOT NULL CHECK (status IN (\n        'queued', 'running', 'completed', 'failed', 'cancelled'\n    )),\n    epoch INTEGER NOT NULL CHECK (epoch >= 1),\n    lease_owner TEXT,\n    lease_fence INTEGER NOT NULL DEFAULT 0 CHECK (lease_fence >= 0),\n    lease_until TEXT,\n    execution_deadline TEXT,\n    provider_may_have_started INTEGER NOT NULL DEFAULT 0\n        CHECK (provider_may_have_started IN (0, 1)),\n    runnable INTEGER NOT NULL DEFAULT 0 CHECK (runnable IN (0, 1)),\n    held_by_contest_id TEXT REFERENCES contests(contest_id),\n    scheduling_meta TEXT NOT NULL DEFAULT '{}'\n        CHECK (json_valid(scheduling_meta)),\n    contest_id TEXT REFERENCES contests(contest_id),\n    debate_id TEXT REFERENCES contests(contest_id),\n    round INTEGER CHECK (round >= 0),\n    replay INTEGER CHECK (replay IN (0,1)),\n    case_id TEXT REFERENCES cases(case_id),\n    prompt_ref TEXT CHECK (\n        prompt_ref IS NULL OR json_valid(prompt_ref)\n    ),\n    max_output_tokens INTEGER CHECK (max_output_tokens >= 1),\n    error_json TEXT CHECK (\n        error_json IS NULL OR json_valid(error_json)\n    ),\n    completed_event_seq INTEGER REFERENCES events(seq),\n    step_id TEXT REFERENCES contest_steps(step_id),\n    CHECK (kind NOT IN ('forge.draft', 'forge.rank', 'forge.fuse', 'forge.judge', 'forecast.frame', 'forecast.estimate', 'forecast.revise', 'forecast.cruxes', 'decide.options', 'decide.shortlist', 'decide.criteria', 'decide.freeze', 'decide.score', 'decide.explain', 'negotiate.map', 'negotiate.brief', 'negotiate.package', 'negotiate.move', 'negotiate.counter', 'negotiate.playbook', 'blow_it_up.attack', 'blow_it_up.challenge', 'blow_it_up.rule', 'readback.interpret', 'readback.diff', 'readback.rewrite', 'debug.hypothesize', 'debug.merge', 'debug.test', 'debug.select', 'debug.report', 'trace.extract', 'trace.merge', 'trace.verify', 'trace.assemble', 'rank.compare', 'rank.explain') OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND in_reply_to_message_id IS NULL)),\n    CHECK (kind NOT IN ('grill.question','grill.answer','grill.rebuild') OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND round BETWEEN 1 AND 10 AND attempt <= 2)),\n    CHECK (kind NOT IN ('survey.vote','survey.revote') OR context_id = 'contest:' || contest_id || ':' || step_id || ':' || target),\n    CHECK (kind NOT LIKE 'survey.%' OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND round IS NULL)),\n    CHECK (kind NOT LIKE 'probe.%' OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND round IS NULL)),\n    CHECK (kind <> 'judge.tournament' OR (replay IS NOT NULL AND round IS NOT NULL AND round >= 1 AND contest_id IS NOT NULL AND debate_id IS NULL AND attempt <= 3 AND max_output_tokens IS NOT NULL AND max_output_tokens=4096)),\n    CHECK (kind <> 'reply' OR round IS NULL OR replay IS NOT NULL),\n    CHECK (kind <> 'reply' OR in_reply_to_message_id IS NOT NULL),\n    CHECK (\n        kind <> 'debate.turn'\n        OR (debate_id IS NOT NULL AND round IS NOT NULL)\n    ),\n    CHECK (\n        debate_id IS NULL\n        OR (contest_id IS NOT NULL AND contest_id = debate_id)\n    ),\n    CHECK (\n        round IS NULL OR contest_id IS NOT NULL\n    ),\n    CHECK (\n        (kind IN ('judge', 'judge.round', 'probe.report', 'forge.judge', 'forecast.frame', 'forecast.cruxes', 'decide.shortlist', 'decide.freeze', 'decide.explain', 'negotiate.brief', 'negotiate.playbook', 'blow_it_up.rule', 'readback.diff', 'readback.rewrite', 'debug.merge', 'debug.select', 'debug.report', 'trace.merge', 'trace.assemble', 'rank.explain', 'survey.extract', 'survey.report', 'crosscheck.goal', 'crosscheck.normalize', 'crosscheck.rule', 'judge.tournament', 'census.merge', 'census.final') AND target = 'judge'\n            AND case_id IS NOT NULL AND context_id = 'judge:' || case_id)\n        OR (kind IN ('reply', 'debate.turn', 'probe.explain', 'forge.draft', 'forge.rank', 'forge.fuse', 'forecast.estimate', 'forecast.revise', 'decide.options', 'decide.criteria', 'decide.score', 'negotiate.map', 'negotiate.package', 'negotiate.move', 'negotiate.counter', 'blow_it_up.attack', 'blow_it_up.challenge', 'readback.interpret', 'debug.hypothesize', 'debug.test', 'trace.extract', 'trace.verify', 'rank.compare', 'probe.check', 'probe.predict', 'grill.question', 'grill.answer', 'grill.rebuild', 'survey.vote', 'survey.revote', 'crosscheck.inventory', 'crosscheck.cell', 'crosscheck.audit', 'census.hunt', 'census.rate') AND target <> 'judge'\n            AND case_id IS NULL AND (\n                context_id = target\n                OR (kind IN ('reply', 'probe.explain', 'forge.draft', 'forge.rank', 'forge.fuse', 'forecast.estimate', 'forecast.revise', 'decide.options', 'decide.criteria', 'decide.score', 'negotiate.map', 'negotiate.package', 'negotiate.move', 'negotiate.counter', 'blow_it_up.attack', 'blow_it_up.challenge', 'readback.interpret', 'debug.hypothesize', 'debug.test', 'trace.extract', 'trace.verify', 'rank.compare', 'probe.check', 'probe.predict', 'grill.question', 'grill.answer', 'grill.rebuild', 'survey.vote', 'survey.revote', 'crosscheck.inventory', 'crosscheck.cell', 'crosscheck.audit', 'census.hunt', 'census.rate') AND contest_id IS NOT NULL AND step_id IS NOT NULL\n                    AND context_id =\n                        'contest:' || contest_id || ':' || step_id || ':' || target)\n            ))\n    ),\n    CHECK (\n        status <> 'running'\n        OR (\n            attempt >= 1\n            AND history_through IS NOT NULL\n            AND lease_owner IS NOT NULL\n            AND lease_until IS NOT NULL\n        )\n    ),\n    CHECK (\n        provider_may_have_started = 0\n        OR attempt >= 1\n    ),\n    CHECK (\n        kind <> 'judge.round'\n        OR (\n            debate_id IS NOT NULL\n            AND round IS NOT NULL\n            AND round BETWEEN 1 AND 20\n            AND attempt <= 2\n            AND max_output_tokens IS NOT NULL\n            AND max_output_tokens = 512\n        )\n    )\n) STRICT"
+      ],
+      [
+        "trigger",
+        "e2e_view_trigger",
+        "CREATE TRIGGER e2e_view_trigger INSTEAD OF DELETE ON e2e_work_view BEGIN SELECT 1; END"
       ],
       [
         "trigger",
@@ -13805,6 +13892,11 @@
         "table",
         "work",
         "CREATE TABLE \"work\" (\n    work_id TEXT PRIMARY KEY,\n    kind TEXT NOT NULL CHECK (kind IN ('reply', 'debate.turn', 'judge', 'judge.round', 'probe.explain', 'forge.draft', 'forge.rank', 'forge.fuse', 'forecast.estimate', 'forecast.revise', 'decide.options', 'decide.criteria', 'decide.score', 'negotiate.map', 'negotiate.package', 'negotiate.move', 'negotiate.counter', 'blow_it_up.attack', 'blow_it_up.challenge', 'readback.interpret', 'debug.hypothesize', 'debug.test', 'trace.extract', 'trace.verify', 'rank.compare', 'probe.check', 'probe.predict', 'probe.report', 'forge.judge', 'forecast.frame', 'forecast.cruxes', 'decide.shortlist', 'decide.freeze', 'decide.explain', 'negotiate.brief', 'negotiate.playbook', 'blow_it_up.rule', 'readback.diff', 'readback.rewrite', 'debug.merge', 'debug.select', 'debug.report', 'trace.merge', 'trace.assemble', 'rank.explain', 'grill.question', 'grill.answer', 'grill.rebuild', 'survey.extract', 'survey.vote', 'survey.revote', 'survey.report', 'crosscheck.inventory', 'crosscheck.cell', 'crosscheck.audit', 'crosscheck.goal', 'crosscheck.normalize', 'crosscheck.rule', 'judge.tournament', 'census.hunt', 'census.rate', 'census.merge', 'census.final')),\n    target TEXT NOT NULL,\n    context_id TEXT NOT NULL,\n    trigger_event_seq INTEGER NOT NULL REFERENCES events(seq),\n    trigger_event_id TEXT NOT NULL REFERENCES events(id),\n    message_id TEXT NOT NULL UNIQUE,\n    in_reply_to_message_id TEXT,\n    history_through INTEGER CHECK (history_through >= 1),\n    attempt INTEGER NOT NULL DEFAULT 0 CHECK (attempt >= 0),\n    status TEXT NOT NULL CHECK (status IN (\n        'queued', 'running', 'completed', 'failed', 'cancelled'\n    )),\n    epoch INTEGER NOT NULL CHECK (epoch >= 1),\n    lease_owner TEXT,\n    lease_fence INTEGER NOT NULL DEFAULT 0 CHECK (lease_fence >= 0),\n    lease_until TEXT,\n    execution_deadline TEXT,\n    provider_may_have_started INTEGER NOT NULL DEFAULT 0\n        CHECK (provider_may_have_started IN (0, 1)),\n    runnable INTEGER NOT NULL DEFAULT 0 CHECK (runnable IN (0, 1)),\n    held_by_contest_id TEXT REFERENCES contests(contest_id),\n    scheduling_meta TEXT NOT NULL DEFAULT '{}'\n        CHECK (json_valid(scheduling_meta)),\n    contest_id TEXT REFERENCES contests(contest_id),\n    debate_id TEXT REFERENCES contests(contest_id),\n    round INTEGER CHECK (round >= 0),\n    replay INTEGER CHECK (replay IN (0,1)),\n    case_id TEXT REFERENCES cases(case_id),\n    prompt_ref TEXT CHECK (\n        prompt_ref IS NULL OR json_valid(prompt_ref)\n    ),\n    max_output_tokens INTEGER CHECK (max_output_tokens >= 1),\n    error_json TEXT CHECK (\n        error_json IS NULL OR json_valid(error_json)\n    ),\n    completed_event_seq INTEGER REFERENCES events(seq),\n    step_id TEXT REFERENCES contest_steps(step_id),\n    CHECK (kind NOT IN ('forge.draft', 'forge.rank', 'forge.fuse', 'forge.judge', 'forecast.frame', 'forecast.estimate', 'forecast.revise', 'forecast.cruxes', 'decide.options', 'decide.shortlist', 'decide.criteria', 'decide.freeze', 'decide.score', 'decide.explain', 'negotiate.map', 'negotiate.brief', 'negotiate.package', 'negotiate.move', 'negotiate.counter', 'negotiate.playbook', 'blow_it_up.attack', 'blow_it_up.challenge', 'blow_it_up.rule', 'readback.interpret', 'readback.diff', 'readback.rewrite', 'debug.hypothesize', 'debug.merge', 'debug.test', 'debug.select', 'debug.report', 'trace.extract', 'trace.merge', 'trace.verify', 'trace.assemble', 'rank.compare', 'rank.explain') OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND in_reply_to_message_id IS NULL)),\n    CHECK (kind NOT IN ('grill.question','grill.answer','grill.rebuild') OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND round BETWEEN 1 AND 10 AND attempt <= 2)),\n    CHECK (kind NOT IN ('survey.vote','survey.revote') OR context_id = 'contest:' || contest_id || ':' || step_id || ':' || target),\n    CHECK (kind NOT LIKE 'survey.%' OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND round IS NULL)),\n    CHECK (kind NOT LIKE 'probe.%' OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND round IS NULL)),\n    CHECK (kind <> 'judge.tournament' OR (replay IS NOT NULL AND round IS NOT NULL AND round >= 1 AND contest_id IS NOT NULL AND debate_id IS NULL AND attempt <= 3 AND max_output_tokens IS NOT NULL AND max_output_tokens=4096)),\n    CHECK (kind <> 'reply' OR round IS NULL OR replay IS NOT NULL),\n    CHECK (kind <> 'reply' OR in_reply_to_message_id IS NOT NULL),\n    CHECK (\n        kind <> 'debate.turn'\n        OR (debate_id IS NOT NULL AND round IS NOT NULL)\n    ),\n    CHECK (\n        debate_id IS NULL\n        OR (contest_id IS NOT NULL AND contest_id = debate_id)\n    ),\n    CHECK (\n        round IS NULL OR contest_id IS NOT NULL\n    ),\n    CHECK (\n        (kind IN ('judge', 'judge.round', 'probe.report', 'forge.judge', 'forecast.frame', 'forecast.cruxes', 'decide.shortlist', 'decide.freeze', 'decide.explain', 'negotiate.brief', 'negotiate.playbook', 'blow_it_up.rule', 'readback.diff', 'readback.rewrite', 'debug.merge', 'debug.select', 'debug.report', 'trace.merge', 'trace.assemble', 'rank.explain', 'survey.extract', 'survey.report', 'crosscheck.goal', 'crosscheck.normalize', 'crosscheck.rule', 'judge.tournament', 'census.merge', 'census.final') AND target = 'judge'\n            AND case_id IS NOT NULL AND context_id = 'judge:' || case_id)\n        OR (kind IN ('reply', 'debate.turn', 'probe.explain', 'forge.draft', 'forge.rank', 'forge.fuse', 'forecast.estimate', 'forecast.revise', 'decide.options', 'decide.criteria', 'decide.score', 'negotiate.map', 'negotiate.package', 'negotiate.move', 'negotiate.counter', 'blow_it_up.attack', 'blow_it_up.challenge', 'readback.interpret', 'debug.hypothesize', 'debug.test', 'trace.extract', 'trace.verify', 'rank.compare', 'probe.check', 'probe.predict', 'grill.question', 'grill.answer', 'grill.rebuild', 'survey.vote', 'survey.revote', 'crosscheck.inventory', 'crosscheck.cell', 'crosscheck.audit', 'census.hunt', 'census.rate') AND target <> 'judge'\n            AND case_id IS NULL AND (\n                context_id = target\n                OR (kind IN ('reply', 'probe.explain', 'forge.draft', 'forge.rank', 'forge.fuse', 'forecast.estimate', 'forecast.revise', 'decide.options', 'decide.criteria', 'decide.score', 'negotiate.map', 'negotiate.package', 'negotiate.move', 'negotiate.counter', 'blow_it_up.attack', 'blow_it_up.challenge', 'readback.interpret', 'debug.hypothesize', 'debug.test', 'trace.extract', 'trace.verify', 'rank.compare', 'probe.check', 'probe.predict', 'grill.question', 'grill.answer', 'grill.rebuild', 'survey.vote', 'survey.revote', 'crosscheck.inventory', 'crosscheck.cell', 'crosscheck.audit', 'census.hunt', 'census.rate') AND contest_id IS NOT NULL AND step_id IS NOT NULL\n                    AND context_id =\n                        'contest:' || contest_id || ':' || step_id || ':' || target)\n            ))\n    ),\n    CHECK (\n        status <> 'running'\n        OR (\n            attempt >= 1\n            AND history_through IS NOT NULL\n            AND lease_owner IS NOT NULL\n            AND lease_until IS NOT NULL\n        )\n    ),\n    CHECK (\n        provider_may_have_started = 0\n        OR attempt >= 1\n    ),\n    CHECK (\n        kind <> 'judge.round'\n        OR (\n            debate_id IS NOT NULL\n            AND round IS NOT NULL\n            AND round BETWEEN 1 AND 20\n            AND attempt <= 2\n            AND max_output_tokens IS NOT NULL\n            AND max_output_tokens = 512\n        )\n    )\n) STRICT"
+      ],
+      [
+        "trigger",
+        "e2e_view_trigger",
+        "CREATE TRIGGER e2e_view_trigger INSTEAD OF DELETE ON e2e_work_view BEGIN SELECT 1; END"
       ],
       [
         "trigger",
@@ -14272,6 +14364,11 @@
         "table",
         "work",
         "CREATE TABLE \"work\" (\n    work_id TEXT PRIMARY KEY,\n    kind TEXT NOT NULL CHECK (kind IN ('reply', 'debate.turn', 'judge', 'judge.round', 'probe.explain', 'forge.draft', 'forge.rank', 'forge.fuse', 'forecast.estimate', 'forecast.revise', 'decide.options', 'decide.criteria', 'decide.score', 'negotiate.map', 'negotiate.package', 'negotiate.move', 'negotiate.counter', 'blow_it_up.attack', 'blow_it_up.challenge', 'readback.interpret', 'debug.hypothesize', 'debug.test', 'trace.extract', 'trace.verify', 'rank.compare', 'probe.check', 'probe.predict', 'probe.report', 'forge.judge', 'forecast.frame', 'forecast.cruxes', 'decide.shortlist', 'decide.freeze', 'decide.explain', 'negotiate.brief', 'negotiate.playbook', 'blow_it_up.rule', 'readback.diff', 'readback.rewrite', 'debug.merge', 'debug.select', 'debug.report', 'trace.merge', 'trace.assemble', 'rank.explain', 'grill.question', 'grill.answer', 'grill.rebuild', 'survey.extract', 'survey.vote', 'survey.revote', 'survey.report', 'crosscheck.inventory', 'crosscheck.cell', 'crosscheck.audit', 'crosscheck.goal', 'crosscheck.normalize', 'crosscheck.rule', 'judge.tournament', 'census.hunt', 'census.rate', 'census.merge', 'census.final')),\n    target TEXT NOT NULL,\n    context_id TEXT NOT NULL,\n    trigger_event_seq INTEGER NOT NULL REFERENCES events(seq),\n    trigger_event_id TEXT NOT NULL REFERENCES events(id),\n    message_id TEXT NOT NULL UNIQUE,\n    in_reply_to_message_id TEXT,\n    history_through INTEGER CHECK (history_through >= 1),\n    attempt INTEGER NOT NULL DEFAULT 0 CHECK (attempt >= 0),\n    status TEXT NOT NULL CHECK (status IN (\n        'queued', 'running', 'completed', 'failed', 'cancelled'\n    )),\n    epoch INTEGER NOT NULL CHECK (epoch >= 1),\n    lease_owner TEXT,\n    lease_fence INTEGER NOT NULL DEFAULT 0 CHECK (lease_fence >= 0),\n    lease_until TEXT,\n    execution_deadline TEXT,\n    provider_may_have_started INTEGER NOT NULL DEFAULT 0\n        CHECK (provider_may_have_started IN (0, 1)),\n    runnable INTEGER NOT NULL DEFAULT 0 CHECK (runnable IN (0, 1)),\n    held_by_contest_id TEXT REFERENCES contests(contest_id),\n    scheduling_meta TEXT NOT NULL DEFAULT '{}'\n        CHECK (json_valid(scheduling_meta)),\n    contest_id TEXT REFERENCES contests(contest_id),\n    debate_id TEXT REFERENCES contests(contest_id),\n    round INTEGER CHECK (round >= 0),\n    replay INTEGER CHECK (replay IN (0,1)),\n    case_id TEXT REFERENCES cases(case_id),\n    prompt_ref TEXT CHECK (\n        prompt_ref IS NULL OR json_valid(prompt_ref)\n    ),\n    max_output_tokens INTEGER CHECK (max_output_tokens >= 1),\n    error_json TEXT CHECK (\n        error_json IS NULL OR json_valid(error_json)\n    ),\n    completed_event_seq INTEGER REFERENCES events(seq),\n    step_id TEXT REFERENCES contest_steps(step_id),\n    CHECK (kind NOT IN ('forge.draft', 'forge.rank', 'forge.fuse', 'forge.judge', 'forecast.frame', 'forecast.estimate', 'forecast.revise', 'forecast.cruxes', 'decide.options', 'decide.shortlist', 'decide.criteria', 'decide.freeze', 'decide.score', 'decide.explain', 'negotiate.map', 'negotiate.brief', 'negotiate.package', 'negotiate.move', 'negotiate.counter', 'negotiate.playbook', 'blow_it_up.attack', 'blow_it_up.challenge', 'blow_it_up.rule', 'readback.interpret', 'readback.diff', 'readback.rewrite', 'debug.hypothesize', 'debug.merge', 'debug.test', 'debug.select', 'debug.report', 'trace.extract', 'trace.merge', 'trace.verify', 'trace.assemble', 'rank.compare', 'rank.explain') OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND in_reply_to_message_id IS NULL)),\n    CHECK (kind NOT IN ('grill.question','grill.answer','grill.rebuild') OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND round BETWEEN 1 AND 10 AND attempt <= 2)),\n    CHECK (kind NOT IN ('survey.vote','survey.revote') OR context_id = 'contest:' || contest_id || ':' || step_id || ':' || target),\n    CHECK (kind NOT LIKE 'survey.%' OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND round IS NULL)),\n    CHECK (kind NOT LIKE 'probe.%' OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND round IS NULL)),\n    CHECK (kind <> 'judge.tournament' OR (replay IS NOT NULL AND round IS NOT NULL AND round >= 1 AND contest_id IS NOT NULL AND debate_id IS NULL AND attempt <= 3 AND max_output_tokens IS NOT NULL AND max_output_tokens=4096)),\n    CHECK (kind <> 'reply' OR round IS NULL OR replay IS NOT NULL),\n    CHECK (kind <> 'reply' OR in_reply_to_message_id IS NOT NULL),\n    CHECK (\n        kind <> 'debate.turn'\n        OR (debate_id IS NOT NULL AND round IS NOT NULL)\n    ),\n    CHECK (\n        debate_id IS NULL\n        OR (contest_id IS NOT NULL AND contest_id = debate_id)\n    ),\n    CHECK (\n        round IS NULL OR contest_id IS NOT NULL\n    ),\n    CHECK (\n        (kind IN ('judge', 'judge.round', 'probe.report', 'forge.judge', 'forecast.frame', 'forecast.cruxes', 'decide.shortlist', 'decide.freeze', 'decide.explain', 'negotiate.brief', 'negotiate.playbook', 'blow_it_up.rule', 'readback.diff', 'readback.rewrite', 'debug.merge', 'debug.select', 'debug.report', 'trace.merge', 'trace.assemble', 'rank.explain', 'survey.extract', 'survey.report', 'crosscheck.goal', 'crosscheck.normalize', 'crosscheck.rule', 'judge.tournament', 'census.merge', 'census.final') AND target = 'judge'\n            AND case_id IS NOT NULL AND context_id = 'judge:' || case_id)\n        OR (kind IN ('reply', 'debate.turn', 'probe.explain', 'forge.draft', 'forge.rank', 'forge.fuse', 'forecast.estimate', 'forecast.revise', 'decide.options', 'decide.criteria', 'decide.score', 'negotiate.map', 'negotiate.package', 'negotiate.move', 'negotiate.counter', 'blow_it_up.attack', 'blow_it_up.challenge', 'readback.interpret', 'debug.hypothesize', 'debug.test', 'trace.extract', 'trace.verify', 'rank.compare', 'probe.check', 'probe.predict', 'grill.question', 'grill.answer', 'grill.rebuild', 'survey.vote', 'survey.revote', 'crosscheck.inventory', 'crosscheck.cell', 'crosscheck.audit', 'census.hunt', 'census.rate') AND target <> 'judge'\n            AND case_id IS NULL AND (\n                context_id = target\n                OR (kind IN ('reply', 'probe.explain', 'forge.draft', 'forge.rank', 'forge.fuse', 'forecast.estimate', 'forecast.revise', 'decide.options', 'decide.criteria', 'decide.score', 'negotiate.map', 'negotiate.package', 'negotiate.move', 'negotiate.counter', 'blow_it_up.attack', 'blow_it_up.challenge', 'readback.interpret', 'debug.hypothesize', 'debug.test', 'trace.extract', 'trace.verify', 'rank.compare', 'probe.check', 'probe.predict', 'grill.question', 'grill.answer', 'grill.rebuild', 'survey.vote', 'survey.revote', 'crosscheck.inventory', 'crosscheck.cell', 'crosscheck.audit', 'census.hunt', 'census.rate') AND contest_id IS NOT NULL AND step_id IS NOT NULL\n                    AND context_id =\n                        'contest:' || contest_id || ':' || step_id || ':' || target)\n            ))\n    ),\n    CHECK (\n        status <> 'running'\n        OR (\n            attempt >= 1\n            AND history_through IS NOT NULL\n            AND lease_owner IS NOT NULL\n            AND lease_until IS NOT NULL\n        )\n    ),\n    CHECK (\n        provider_may_have_started = 0\n        OR attempt >= 1\n    ),\n    CHECK (\n        kind <> 'judge.round'\n        OR (\n            debate_id IS NOT NULL\n            AND round IS NOT NULL\n            AND round BETWEEN 1 AND 20\n            AND attempt <= 2\n            AND max_output_tokens IS NOT NULL\n            AND max_output_tokens = 512\n        )\n    )\n) STRICT"
+      ],
+      [
+        "trigger",
+        "e2e_view_trigger",
+        "CREATE TRIGGER e2e_view_trigger INSTEAD OF DELETE ON e2e_work_view BEGIN SELECT 1; END"
       ],
       [
         "trigger",
@@ -14744,6 +14841,11 @@
         "table",
         "work",
         "CREATE TABLE \"work\" (\n    work_id TEXT PRIMARY KEY,\n    kind TEXT NOT NULL CHECK (kind IN ('reply', 'debate.turn', 'judge', 'judge.round', 'probe.explain', 'forge.draft', 'forge.rank', 'forge.fuse', 'forecast.estimate', 'forecast.revise', 'decide.options', 'decide.criteria', 'decide.score', 'negotiate.map', 'negotiate.package', 'negotiate.move', 'negotiate.counter', 'blow_it_up.attack', 'blow_it_up.challenge', 'readback.interpret', 'debug.hypothesize', 'debug.test', 'trace.extract', 'trace.verify', 'rank.compare', 'probe.check', 'probe.predict', 'probe.report', 'forge.judge', 'forecast.frame', 'forecast.cruxes', 'decide.shortlist', 'decide.freeze', 'decide.explain', 'negotiate.brief', 'negotiate.playbook', 'blow_it_up.rule', 'readback.diff', 'readback.rewrite', 'debug.merge', 'debug.select', 'debug.report', 'trace.merge', 'trace.assemble', 'rank.explain', 'grill.question', 'grill.answer', 'grill.rebuild', 'survey.extract', 'survey.vote', 'survey.revote', 'survey.report', 'crosscheck.inventory', 'crosscheck.cell', 'crosscheck.audit', 'crosscheck.goal', 'crosscheck.normalize', 'crosscheck.rule', 'judge.tournament', 'census.hunt', 'census.rate', 'census.merge', 'census.final')),\n    target TEXT NOT NULL,\n    context_id TEXT NOT NULL,\n    trigger_event_seq INTEGER NOT NULL REFERENCES events(seq),\n    trigger_event_id TEXT NOT NULL REFERENCES events(id),\n    message_id TEXT NOT NULL UNIQUE,\n    in_reply_to_message_id TEXT,\n    history_through INTEGER CHECK (history_through >= 1),\n    attempt INTEGER NOT NULL DEFAULT 0 CHECK (attempt >= 0),\n    status TEXT NOT NULL CHECK (status IN (\n        'queued', 'running', 'completed', 'failed', 'cancelled'\n    )),\n    epoch INTEGER NOT NULL CHECK (epoch >= 1),\n    lease_owner TEXT,\n    lease_fence INTEGER NOT NULL DEFAULT 0 CHECK (lease_fence >= 0),\n    lease_until TEXT,\n    execution_deadline TEXT,\n    provider_may_have_started INTEGER NOT NULL DEFAULT 0\n        CHECK (provider_may_have_started IN (0, 1)),\n    runnable INTEGER NOT NULL DEFAULT 0 CHECK (runnable IN (0, 1)),\n    held_by_contest_id TEXT REFERENCES contests(contest_id),\n    scheduling_meta TEXT NOT NULL DEFAULT '{}'\n        CHECK (json_valid(scheduling_meta)),\n    contest_id TEXT REFERENCES contests(contest_id),\n    debate_id TEXT REFERENCES contests(contest_id),\n    round INTEGER CHECK (round >= 0),\n    replay INTEGER CHECK (replay IN (0,1)),\n    case_id TEXT REFERENCES cases(case_id),\n    prompt_ref TEXT CHECK (\n        prompt_ref IS NULL OR json_valid(prompt_ref)\n    ),\n    max_output_tokens INTEGER CHECK (max_output_tokens >= 1),\n    error_json TEXT CHECK (\n        error_json IS NULL OR json_valid(error_json)\n    ),\n    completed_event_seq INTEGER REFERENCES events(seq),\n    step_id TEXT REFERENCES contest_steps(step_id),\n    CHECK (kind NOT IN ('forge.draft', 'forge.rank', 'forge.fuse', 'forge.judge', 'forecast.frame', 'forecast.estimate', 'forecast.revise', 'forecast.cruxes', 'decide.options', 'decide.shortlist', 'decide.criteria', 'decide.freeze', 'decide.score', 'decide.explain', 'negotiate.map', 'negotiate.brief', 'negotiate.package', 'negotiate.move', 'negotiate.counter', 'negotiate.playbook', 'blow_it_up.attack', 'blow_it_up.challenge', 'blow_it_up.rule', 'readback.interpret', 'readback.diff', 'readback.rewrite', 'debug.hypothesize', 'debug.merge', 'debug.test', 'debug.select', 'debug.report', 'trace.extract', 'trace.merge', 'trace.verify', 'trace.assemble', 'rank.compare', 'rank.explain') OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND in_reply_to_message_id IS NULL)),\n    CHECK (kind NOT IN ('grill.question','grill.answer','grill.rebuild') OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND round BETWEEN 1 AND 10 AND attempt <= 2)),\n    CHECK (kind NOT IN ('survey.vote','survey.revote') OR context_id = 'contest:' || contest_id || ':' || step_id || ':' || target),\n    CHECK (kind NOT LIKE 'survey.%' OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND round IS NULL)),\n    CHECK (kind NOT LIKE 'probe.%' OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND round IS NULL)),\n    CHECK (kind <> 'judge.tournament' OR (replay IS NOT NULL AND round IS NOT NULL AND round >= 1 AND contest_id IS NOT NULL AND debate_id IS NULL AND attempt <= 3 AND max_output_tokens IS NOT NULL AND max_output_tokens=4096)),\n    CHECK (kind <> 'reply' OR round IS NULL OR replay IS NOT NULL),\n    CHECK (kind <> 'reply' OR in_reply_to_message_id IS NOT NULL),\n    CHECK (\n        kind <> 'debate.turn'\n        OR (debate_id IS NOT NULL AND round IS NOT NULL)\n    ),\n    CHECK (\n        debate_id IS NULL\n        OR (contest_id IS NOT NULL AND contest_id = debate_id)\n    ),\n    CHECK (\n        round IS NULL OR contest_id IS NOT NULL\n    ),\n    CHECK (\n        (kind IN ('judge', 'judge.round', 'probe.report', 'forge.judge', 'forecast.frame', 'forecast.cruxes', 'decide.shortlist', 'decide.freeze', 'decide.explain', 'negotiate.brief', 'negotiate.playbook', 'blow_it_up.rule', 'readback.diff', 'readback.rewrite', 'debug.merge', 'debug.select', 'debug.report', 'trace.merge', 'trace.assemble', 'rank.explain', 'survey.extract', 'survey.report', 'crosscheck.goal', 'crosscheck.normalize', 'crosscheck.rule', 'judge.tournament', 'census.merge', 'census.final') AND target = 'judge'\n            AND case_id IS NOT NULL AND context_id = 'judge:' || case_id)\n        OR (kind IN ('reply', 'debate.turn', 'probe.explain', 'forge.draft', 'forge.rank', 'forge.fuse', 'forecast.estimate', 'forecast.revise', 'decide.options', 'decide.criteria', 'decide.score', 'negotiate.map', 'negotiate.package', 'negotiate.move', 'negotiate.counter', 'blow_it_up.attack', 'blow_it_up.challenge', 'readback.interpret', 'debug.hypothesize', 'debug.test', 'trace.extract', 'trace.verify', 'rank.compare', 'probe.check', 'probe.predict', 'grill.question', 'grill.answer', 'grill.rebuild', 'survey.vote', 'survey.revote', 'crosscheck.inventory', 'crosscheck.cell', 'crosscheck.audit', 'census.hunt', 'census.rate') AND target <> 'judge'\n            AND case_id IS NULL AND (\n                context_id = target\n                OR (kind IN ('reply', 'probe.explain', 'forge.draft', 'forge.rank', 'forge.fuse', 'forecast.estimate', 'forecast.revise', 'decide.options', 'decide.criteria', 'decide.score', 'negotiate.map', 'negotiate.package', 'negotiate.move', 'negotiate.counter', 'blow_it_up.attack', 'blow_it_up.challenge', 'readback.interpret', 'debug.hypothesize', 'debug.test', 'trace.extract', 'trace.verify', 'rank.compare', 'probe.check', 'probe.predict', 'grill.question', 'grill.answer', 'grill.rebuild', 'survey.vote', 'survey.revote', 'crosscheck.inventory', 'crosscheck.cell', 'crosscheck.audit', 'census.hunt', 'census.rate') AND contest_id IS NOT NULL AND step_id IS NOT NULL\n                    AND context_id =\n                        'contest:' || contest_id || ':' || step_id || ':' || target)\n            ))\n    ),\n    CHECK (\n        status <> 'running'\n        OR (\n            attempt >= 1\n            AND history_through IS NOT NULL\n            AND lease_owner IS NOT NULL\n            AND lease_until IS NOT NULL\n        )\n    ),\n    CHECK (\n        provider_may_have_started = 0\n        OR attempt >= 1\n    ),\n    CHECK (\n        kind <> 'judge.round'\n        OR (\n            debate_id IS NOT NULL\n            AND round IS NOT NULL\n            AND round BETWEEN 1 AND 20\n            AND attempt <= 2\n            AND max_output_tokens IS NOT NULL\n            AND max_output_tokens = 512\n        )\n    )\n) STRICT"
+      ],
+      [
+        "trigger",
+        "e2e_view_trigger",
+        "CREATE TRIGGER e2e_view_trigger INSTEAD OF DELETE ON e2e_work_view BEGIN SELECT 1; END"
       ],
       [
         "trigger",
@@ -15221,6 +15323,11 @@
         "table",
         "work",
         "CREATE TABLE \"work\" (\n    work_id TEXT PRIMARY KEY,\n    kind TEXT NOT NULL CHECK (kind IN ('reply', 'debate.turn', 'judge', 'judge.round', 'probe.explain', 'forge.draft', 'forge.rank', 'forge.fuse', 'forecast.estimate', 'forecast.revise', 'decide.options', 'decide.criteria', 'decide.score', 'negotiate.map', 'negotiate.package', 'negotiate.move', 'negotiate.counter', 'blow_it_up.attack', 'blow_it_up.challenge', 'readback.interpret', 'debug.hypothesize', 'debug.test', 'trace.extract', 'trace.verify', 'rank.compare', 'probe.check', 'probe.predict', 'probe.report', 'forge.judge', 'forecast.frame', 'forecast.cruxes', 'decide.shortlist', 'decide.freeze', 'decide.explain', 'negotiate.brief', 'negotiate.playbook', 'blow_it_up.rule', 'readback.diff', 'readback.rewrite', 'debug.merge', 'debug.select', 'debug.report', 'trace.merge', 'trace.assemble', 'rank.explain', 'grill.question', 'grill.answer', 'grill.rebuild', 'survey.extract', 'survey.vote', 'survey.revote', 'survey.report', 'crosscheck.inventory', 'crosscheck.cell', 'crosscheck.audit', 'crosscheck.goal', 'crosscheck.normalize', 'crosscheck.rule', 'judge.tournament', 'census.hunt', 'census.rate', 'census.merge', 'census.final')),\n    target TEXT NOT NULL,\n    context_id TEXT NOT NULL,\n    trigger_event_seq INTEGER NOT NULL REFERENCES events(seq),\n    trigger_event_id TEXT NOT NULL REFERENCES events(id),\n    message_id TEXT NOT NULL UNIQUE,\n    in_reply_to_message_id TEXT,\n    history_through INTEGER CHECK (history_through >= 1),\n    attempt INTEGER NOT NULL DEFAULT 0 CHECK (attempt >= 0),\n    status TEXT NOT NULL CHECK (status IN (\n        'queued', 'running', 'completed', 'failed', 'cancelled'\n    )),\n    epoch INTEGER NOT NULL CHECK (epoch >= 1),\n    lease_owner TEXT,\n    lease_fence INTEGER NOT NULL DEFAULT 0 CHECK (lease_fence >= 0),\n    lease_until TEXT,\n    execution_deadline TEXT,\n    provider_may_have_started INTEGER NOT NULL DEFAULT 0\n        CHECK (provider_may_have_started IN (0, 1)),\n    runnable INTEGER NOT NULL DEFAULT 0 CHECK (runnable IN (0, 1)),\n    held_by_contest_id TEXT REFERENCES contests(contest_id),\n    scheduling_meta TEXT NOT NULL DEFAULT '{}'\n        CHECK (json_valid(scheduling_meta)),\n    contest_id TEXT REFERENCES contests(contest_id),\n    debate_id TEXT REFERENCES contests(contest_id),\n    round INTEGER CHECK (round >= 0),\n    replay INTEGER CHECK (replay IN (0,1)),\n    case_id TEXT REFERENCES cases(case_id),\n    prompt_ref TEXT CHECK (\n        prompt_ref IS NULL OR json_valid(prompt_ref)\n    ),\n    max_output_tokens INTEGER CHECK (max_output_tokens >= 1),\n    error_json TEXT CHECK (\n        error_json IS NULL OR json_valid(error_json)\n    ),\n    completed_event_seq INTEGER REFERENCES events(seq),\n    step_id TEXT REFERENCES contest_steps(step_id),\n    CHECK (kind NOT IN ('forge.draft', 'forge.rank', 'forge.fuse', 'forge.judge', 'forecast.frame', 'forecast.estimate', 'forecast.revise', 'forecast.cruxes', 'decide.options', 'decide.shortlist', 'decide.criteria', 'decide.freeze', 'decide.score', 'decide.explain', 'negotiate.map', 'negotiate.brief', 'negotiate.package', 'negotiate.move', 'negotiate.counter', 'negotiate.playbook', 'blow_it_up.attack', 'blow_it_up.challenge', 'blow_it_up.rule', 'readback.interpret', 'readback.diff', 'readback.rewrite', 'debug.hypothesize', 'debug.merge', 'debug.test', 'debug.select', 'debug.report', 'trace.extract', 'trace.merge', 'trace.verify', 'trace.assemble', 'rank.compare', 'rank.explain') OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND in_reply_to_message_id IS NULL)),\n    CHECK (kind NOT IN ('grill.question','grill.answer','grill.rebuild') OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND round BETWEEN 1 AND 10 AND attempt <= 2)),\n    CHECK (kind NOT IN ('survey.vote','survey.revote') OR context_id = 'contest:' || contest_id || ':' || step_id || ':' || target),\n    CHECK (kind NOT LIKE 'survey.%' OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND round IS NULL)),\n    CHECK (kind NOT LIKE 'probe.%' OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND round IS NULL)),\n    CHECK (kind <> 'judge.tournament' OR (replay IS NOT NULL AND round IS NOT NULL AND round >= 1 AND contest_id IS NOT NULL AND debate_id IS NULL AND attempt <= 3 AND max_output_tokens IS NOT NULL AND max_output_tokens=4096)),\n    CHECK (kind <> 'reply' OR round IS NULL OR replay IS NOT NULL),\n    CHECK (kind <> 'reply' OR in_reply_to_message_id IS NOT NULL),\n    CHECK (\n        kind <> 'debate.turn'\n        OR (debate_id IS NOT NULL AND round IS NOT NULL)\n    ),\n    CHECK (\n        debate_id IS NULL\n        OR (contest_id IS NOT NULL AND contest_id = debate_id)\n    ),\n    CHECK (\n        round IS NULL OR contest_id IS NOT NULL\n    ),\n    CHECK (\n        (kind IN ('judge', 'judge.round', 'probe.report', 'forge.judge', 'forecast.frame', 'forecast.cruxes', 'decide.shortlist', 'decide.freeze', 'decide.explain', 'negotiate.brief', 'negotiate.playbook', 'blow_it_up.rule', 'readback.diff', 'readback.rewrite', 'debug.merge', 'debug.select', 'debug.report', 'trace.merge', 'trace.assemble', 'rank.explain', 'survey.extract', 'survey.report', 'crosscheck.goal', 'crosscheck.normalize', 'crosscheck.rule', 'judge.tournament', 'census.merge', 'census.final') AND target = 'judge'\n            AND case_id IS NOT NULL AND context_id = 'judge:' || case_id)\n        OR (kind IN ('reply', 'debate.turn', 'probe.explain', 'forge.draft', 'forge.rank', 'forge.fuse', 'forecast.estimate', 'forecast.revise', 'decide.options', 'decide.criteria', 'decide.score', 'negotiate.map', 'negotiate.package', 'negotiate.move', 'negotiate.counter', 'blow_it_up.attack', 'blow_it_up.challenge', 'readback.interpret', 'debug.hypothesize', 'debug.test', 'trace.extract', 'trace.verify', 'rank.compare', 'probe.check', 'probe.predict', 'grill.question', 'grill.answer', 'grill.rebuild', 'survey.vote', 'survey.revote', 'crosscheck.inventory', 'crosscheck.cell', 'crosscheck.audit', 'census.hunt', 'census.rate') AND target <> 'judge'\n            AND case_id IS NULL AND (\n                context_id = target\n                OR (kind IN ('reply', 'probe.explain', 'forge.draft', 'forge.rank', 'forge.fuse', 'forecast.estimate', 'forecast.revise', 'decide.options', 'decide.criteria', 'decide.score', 'negotiate.map', 'negotiate.package', 'negotiate.move', 'negotiate.counter', 'blow_it_up.attack', 'blow_it_up.challenge', 'readback.interpret', 'debug.hypothesize', 'debug.test', 'trace.extract', 'trace.verify', 'rank.compare', 'probe.check', 'probe.predict', 'grill.question', 'grill.answer', 'grill.rebuild', 'survey.vote', 'survey.revote', 'crosscheck.inventory', 'crosscheck.cell', 'crosscheck.audit', 'census.hunt', 'census.rate') AND contest_id IS NOT NULL AND step_id IS NOT NULL\n                    AND context_id =\n                        'contest:' || contest_id || ':' || step_id || ':' || target)\n            ))\n    ),\n    CHECK (\n        status <> 'running'\n        OR (\n            attempt >= 1\n            AND history_through IS NOT NULL\n            AND lease_owner IS NOT NULL\n            AND lease_until IS NOT NULL\n        )\n    ),\n    CHECK (\n        provider_may_have_started = 0\n        OR attempt >= 1\n    ),\n    CHECK (\n        kind <> 'judge.round'\n        OR (\n            debate_id IS NOT NULL\n            AND round IS NOT NULL\n            AND round BETWEEN 1 AND 20\n            AND attempt <= 2\n            AND max_output_tokens IS NOT NULL\n            AND max_output_tokens = 512\n        )\n    )\n) STRICT"
+      ],
+      [
+        "trigger",
+        "e2e_view_trigger",
+        "CREATE TRIGGER e2e_view_trigger INSTEAD OF DELETE ON e2e_work_view BEGIN SELECT 1; END"
       ],
       [
         "trigger",
@@ -15703,6 +15810,11 @@
         "table",
         "work",
         "CREATE TABLE \"work\" (\n    work_id TEXT PRIMARY KEY,\n    kind TEXT NOT NULL CHECK (kind IN ('reply', 'debate.turn', 'judge', 'judge.round', 'probe.explain', 'forge.draft', 'forge.rank', 'forge.fuse', 'forecast.estimate', 'forecast.revise', 'decide.options', 'decide.criteria', 'decide.score', 'negotiate.map', 'negotiate.package', 'negotiate.move', 'negotiate.counter', 'blow_it_up.attack', 'blow_it_up.challenge', 'readback.interpret', 'debug.hypothesize', 'debug.test', 'trace.extract', 'trace.verify', 'rank.compare', 'probe.check', 'probe.predict', 'probe.report', 'forge.judge', 'forecast.frame', 'forecast.cruxes', 'decide.shortlist', 'decide.freeze', 'decide.explain', 'negotiate.brief', 'negotiate.playbook', 'blow_it_up.rule', 'readback.diff', 'readback.rewrite', 'debug.merge', 'debug.select', 'debug.report', 'trace.merge', 'trace.assemble', 'rank.explain', 'grill.question', 'grill.answer', 'grill.rebuild', 'survey.extract', 'survey.vote', 'survey.revote', 'survey.report', 'crosscheck.inventory', 'crosscheck.cell', 'crosscheck.audit', 'crosscheck.goal', 'crosscheck.normalize', 'crosscheck.rule', 'judge.tournament', 'census.hunt', 'census.rate', 'census.merge', 'census.final')),\n    target TEXT NOT NULL,\n    context_id TEXT NOT NULL,\n    trigger_event_seq INTEGER NOT NULL REFERENCES events(seq),\n    trigger_event_id TEXT NOT NULL REFERENCES events(id),\n    message_id TEXT NOT NULL UNIQUE,\n    in_reply_to_message_id TEXT,\n    history_through INTEGER CHECK (history_through >= 1),\n    attempt INTEGER NOT NULL DEFAULT 0 CHECK (attempt >= 0),\n    status TEXT NOT NULL CHECK (status IN (\n        'queued', 'running', 'completed', 'failed', 'cancelled'\n    )),\n    epoch INTEGER NOT NULL CHECK (epoch >= 1),\n    lease_owner TEXT,\n    lease_fence INTEGER NOT NULL DEFAULT 0 CHECK (lease_fence >= 0),\n    lease_until TEXT,\n    execution_deadline TEXT,\n    provider_may_have_started INTEGER NOT NULL DEFAULT 0\n        CHECK (provider_may_have_started IN (0, 1)),\n    runnable INTEGER NOT NULL DEFAULT 0 CHECK (runnable IN (0, 1)),\n    held_by_contest_id TEXT REFERENCES contests(contest_id),\n    scheduling_meta TEXT NOT NULL DEFAULT '{}'\n        CHECK (json_valid(scheduling_meta)),\n    contest_id TEXT REFERENCES contests(contest_id),\n    debate_id TEXT REFERENCES contests(contest_id),\n    round INTEGER CHECK (round >= 0),\n    replay INTEGER CHECK (replay IN (0,1)),\n    case_id TEXT REFERENCES cases(case_id),\n    prompt_ref TEXT CHECK (\n        prompt_ref IS NULL OR json_valid(prompt_ref)\n    ),\n    max_output_tokens INTEGER CHECK (max_output_tokens >= 1),\n    error_json TEXT CHECK (\n        error_json IS NULL OR json_valid(error_json)\n    ),\n    completed_event_seq INTEGER REFERENCES events(seq),\n    step_id TEXT REFERENCES contest_steps(step_id),\n    CHECK (kind NOT IN ('forge.draft', 'forge.rank', 'forge.fuse', 'forge.judge', 'forecast.frame', 'forecast.estimate', 'forecast.revise', 'forecast.cruxes', 'decide.options', 'decide.shortlist', 'decide.criteria', 'decide.freeze', 'decide.score', 'decide.explain', 'negotiate.map', 'negotiate.brief', 'negotiate.package', 'negotiate.move', 'negotiate.counter', 'negotiate.playbook', 'blow_it_up.attack', 'blow_it_up.challenge', 'blow_it_up.rule', 'readback.interpret', 'readback.diff', 'readback.rewrite', 'debug.hypothesize', 'debug.merge', 'debug.test', 'debug.select', 'debug.report', 'trace.extract', 'trace.merge', 'trace.verify', 'trace.assemble', 'rank.compare', 'rank.explain') OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND in_reply_to_message_id IS NULL)),\n    CHECK (kind NOT IN ('grill.question','grill.answer','grill.rebuild') OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND round BETWEEN 1 AND 10 AND attempt <= 2)),\n    CHECK (kind NOT IN ('survey.vote','survey.revote') OR context_id = 'contest:' || contest_id || ':' || step_id || ':' || target),\n    CHECK (kind NOT LIKE 'survey.%' OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND round IS NULL)),\n    CHECK (kind NOT LIKE 'probe.%' OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND round IS NULL)),\n    CHECK (kind <> 'judge.tournament' OR (replay IS NOT NULL AND round IS NOT NULL AND round >= 1 AND contest_id IS NOT NULL AND debate_id IS NULL AND attempt <= 3 AND max_output_tokens IS NOT NULL AND max_output_tokens=4096)),\n    CHECK (kind <> 'reply' OR round IS NULL OR replay IS NOT NULL),\n    CHECK (kind <> 'reply' OR in_reply_to_message_id IS NOT NULL),\n    CHECK (\n        kind <> 'debate.turn'\n        OR (debate_id IS NOT NULL AND round IS NOT NULL)\n    ),\n    CHECK (\n        debate_id IS NULL\n        OR (contest_id IS NOT NULL AND contest_id = debate_id)\n    ),\n    CHECK (\n        round IS NULL OR contest_id IS NOT NULL\n    ),\n    CHECK (\n        (kind IN ('judge', 'judge.round', 'probe.report', 'forge.judge', 'forecast.frame', 'forecast.cruxes', 'decide.shortlist', 'decide.freeze', 'decide.explain', 'negotiate.brief', 'negotiate.playbook', 'blow_it_up.rule', 'readback.diff', 'readback.rewrite', 'debug.merge', 'debug.select', 'debug.report', 'trace.merge', 'trace.assemble', 'rank.explain', 'survey.extract', 'survey.report', 'crosscheck.goal', 'crosscheck.normalize', 'crosscheck.rule', 'judge.tournament', 'census.merge', 'census.final') AND target = 'judge'\n            AND case_id IS NOT NULL AND context_id = 'judge:' || case_id)\n        OR (kind IN ('reply', 'debate.turn', 'probe.explain', 'forge.draft', 'forge.rank', 'forge.fuse', 'forecast.estimate', 'forecast.revise', 'decide.options', 'decide.criteria', 'decide.score', 'negotiate.map', 'negotiate.package', 'negotiate.move', 'negotiate.counter', 'blow_it_up.attack', 'blow_it_up.challenge', 'readback.interpret', 'debug.hypothesize', 'debug.test', 'trace.extract', 'trace.verify', 'rank.compare', 'probe.check', 'probe.predict', 'grill.question', 'grill.answer', 'grill.rebuild', 'survey.vote', 'survey.revote', 'crosscheck.inventory', 'crosscheck.cell', 'crosscheck.audit', 'census.hunt', 'census.rate') AND target <> 'judge'\n            AND case_id IS NULL AND (\n                context_id = target\n                OR (kind IN ('reply', 'probe.explain', 'forge.draft', 'forge.rank', 'forge.fuse', 'forecast.estimate', 'forecast.revise', 'decide.options', 'decide.criteria', 'decide.score', 'negotiate.map', 'negotiate.package', 'negotiate.move', 'negotiate.counter', 'blow_it_up.attack', 'blow_it_up.challenge', 'readback.interpret', 'debug.hypothesize', 'debug.test', 'trace.extract', 'trace.verify', 'rank.compare', 'probe.check', 'probe.predict', 'grill.question', 'grill.answer', 'grill.rebuild', 'survey.vote', 'survey.revote', 'crosscheck.inventory', 'crosscheck.cell', 'crosscheck.audit', 'census.hunt', 'census.rate') AND contest_id IS NOT NULL AND step_id IS NOT NULL\n                    AND context_id =\n                        'contest:' || contest_id || ':' || step_id || ':' || target)\n            ))\n    ),\n    CHECK (\n        status <> 'running'\n        OR (\n            attempt >= 1\n            AND history_through IS NOT NULL\n            AND lease_owner IS NOT NULL\n            AND lease_until IS NOT NULL\n        )\n    ),\n    CHECK (\n        provider_may_have_started = 0\n        OR attempt >= 1\n    ),\n    CHECK (\n        kind <> 'judge.round'\n        OR (\n            debate_id IS NOT NULL\n            AND round IS NOT NULL\n            AND round BETWEEN 1 AND 20\n            AND attempt <= 2\n            AND max_output_tokens IS NOT NULL\n            AND max_output_tokens = 512\n        )\n    )\n) STRICT"
+      ],
+      [
+        "trigger",
+        "e2e_view_trigger",
+        "CREATE TRIGGER e2e_view_trigger INSTEAD OF DELETE ON e2e_work_view BEGIN SELECT 1; END"
       ],
       [
         "trigger",
@@ -16195,6 +16307,11 @@
         "table",
         "work",
         "CREATE TABLE \"work\" (\n    work_id TEXT PRIMARY KEY,\n    kind TEXT NOT NULL CHECK (kind IN ('reply', 'debate.turn', 'judge', 'judge.round', 'probe.explain', 'tune.cases', 'tune.execute', 'tune.mutate', 'forge.draft', 'forge.rank', 'forge.fuse', 'forecast.estimate', 'forecast.revise', 'decide.options', 'decide.criteria', 'decide.score', 'negotiate.map', 'negotiate.package', 'negotiate.move', 'negotiate.counter', 'blow_it_up.attack', 'blow_it_up.challenge', 'readback.interpret', 'debug.hypothesize', 'debug.test', 'trace.extract', 'trace.verify', 'rank.compare', 'probe.check', 'probe.predict', 'probe.report', 'tune.freeze', 'tune.execute', 'tune.score', 'forge.judge', 'forecast.frame', 'forecast.cruxes', 'decide.shortlist', 'decide.freeze', 'decide.explain', 'negotiate.brief', 'negotiate.playbook', 'blow_it_up.rule', 'readback.diff', 'readback.rewrite', 'debug.merge', 'debug.select', 'debug.report', 'trace.merge', 'trace.assemble', 'rank.explain', 'grill.question', 'grill.answer', 'grill.rebuild', 'survey.extract', 'survey.vote', 'survey.revote', 'survey.report', 'crosscheck.inventory', 'crosscheck.cell', 'crosscheck.audit', 'crosscheck.goal', 'crosscheck.normalize', 'crosscheck.rule', 'judge.tournament', 'census.hunt', 'census.rate', 'census.merge', 'census.final')),\n    target TEXT NOT NULL,\n    context_id TEXT NOT NULL,\n    trigger_event_seq INTEGER NOT NULL REFERENCES events(seq),\n    trigger_event_id TEXT NOT NULL REFERENCES events(id),\n    message_id TEXT NOT NULL UNIQUE,\n    in_reply_to_message_id TEXT,\n    history_through INTEGER CHECK (history_through >= 1),\n    attempt INTEGER NOT NULL DEFAULT 0 CHECK (attempt >= 0),\n    status TEXT NOT NULL CHECK (status IN (\n        'queued', 'running', 'completed', 'failed', 'cancelled'\n    )),\n    epoch INTEGER NOT NULL CHECK (epoch >= 1),\n    lease_owner TEXT,\n    lease_fence INTEGER NOT NULL DEFAULT 0 CHECK (lease_fence >= 0),\n    lease_until TEXT,\n    execution_deadline TEXT,\n    provider_may_have_started INTEGER NOT NULL DEFAULT 0\n        CHECK (provider_may_have_started IN (0, 1)),\n    runnable INTEGER NOT NULL DEFAULT 0 CHECK (runnable IN (0, 1)),\n    held_by_contest_id TEXT REFERENCES contests(contest_id),\n    scheduling_meta TEXT NOT NULL DEFAULT '{}'\n        CHECK (json_valid(scheduling_meta)),\n    contest_id TEXT REFERENCES contests(contest_id),\n    debate_id TEXT REFERENCES contests(contest_id),\n    round INTEGER CHECK (round >= 0),\n    replay INTEGER CHECK (replay IN (0,1)),\n    case_id TEXT REFERENCES cases(case_id),\n    prompt_ref TEXT CHECK (\n        prompt_ref IS NULL OR json_valid(prompt_ref)\n    ),\n    max_output_tokens INTEGER CHECK (max_output_tokens >= 1),\n    error_json TEXT CHECK (\n        error_json IS NULL OR json_valid(error_json)\n    ),\n    completed_event_seq INTEGER REFERENCES events(seq),\n    step_id TEXT REFERENCES contest_steps(step_id),\n    CHECK (kind NOT IN ('forge.draft', 'forge.rank', 'forge.fuse', 'forge.judge', 'forecast.frame', 'forecast.estimate', 'forecast.revise', 'forecast.cruxes', 'decide.options', 'decide.shortlist', 'decide.criteria', 'decide.freeze', 'decide.score', 'decide.explain', 'negotiate.map', 'negotiate.brief', 'negotiate.package', 'negotiate.move', 'negotiate.counter', 'negotiate.playbook', 'blow_it_up.attack', 'blow_it_up.challenge', 'blow_it_up.rule', 'readback.interpret', 'readback.diff', 'readback.rewrite', 'debug.hypothesize', 'debug.merge', 'debug.test', 'debug.select', 'debug.report', 'trace.extract', 'trace.merge', 'trace.verify', 'trace.assemble', 'rank.compare', 'rank.explain') OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND in_reply_to_message_id IS NULL)),\n    CHECK (kind NOT IN ('tune.cases', 'tune.freeze', 'tune.execute', 'tune.score', 'tune.mutate') OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND in_reply_to_message_id IS NULL)),\n    CHECK (kind<>'tune.execute' OR (prompt_ref IS NULL AND max_output_tokens IS NOT NULL AND max_output_tokens=1024 AND attempt<=2 AND (target='judge' OR context_id='contest:'||contest_id||':'||step_id||':'||target))),\n    CHECK (kind NOT IN ('grill.question','grill.answer','grill.rebuild') OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND round BETWEEN 1 AND 10 AND attempt <= 2)),\n    CHECK (kind NOT IN ('survey.vote','survey.revote') OR context_id = 'contest:' || contest_id || ':' || step_id || ':' || target),\n    CHECK (kind NOT LIKE 'survey.%' OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND round IS NULL)),\n    CHECK (kind NOT LIKE 'probe.%' OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND round IS NULL)),\n    CHECK (kind <> 'judge.tournament' OR (replay IS NOT NULL AND round IS NOT NULL AND round >= 1 AND contest_id IS NOT NULL AND debate_id IS NULL AND attempt <= 3 AND max_output_tokens IS NOT NULL AND max_output_tokens=4096)),\n    CHECK (kind <> 'reply' OR round IS NULL OR replay IS NOT NULL),\n    CHECK (kind <> 'reply' OR in_reply_to_message_id IS NOT NULL),\n    CHECK (\n        kind <> 'debate.turn'\n        OR (debate_id IS NOT NULL AND round IS NOT NULL)\n    ),\n    CHECK (\n        debate_id IS NULL\n        OR (contest_id IS NOT NULL AND contest_id = debate_id)\n    ),\n    CHECK (\n        round IS NULL OR contest_id IS NOT NULL\n    ),\n    CHECK (\n        (kind IN ('judge', 'judge.round', 'probe.report', 'tune.freeze', 'tune.execute', 'tune.score', 'forge.judge', 'forecast.frame', 'forecast.cruxes', 'decide.shortlist', 'decide.freeze', 'decide.explain', 'negotiate.brief', 'negotiate.playbook', 'blow_it_up.rule', 'readback.diff', 'readback.rewrite', 'debug.merge', 'debug.select', 'debug.report', 'trace.merge', 'trace.assemble', 'rank.explain', 'survey.extract', 'survey.report', 'crosscheck.goal', 'crosscheck.normalize', 'crosscheck.rule', 'judge.tournament', 'census.merge', 'census.final') AND target = 'judge'\n            AND case_id IS NOT NULL AND context_id = 'judge:' || case_id)\n        OR (kind IN ('reply', 'debate.turn', 'probe.explain', 'tune.cases', 'tune.execute', 'tune.mutate', 'forge.draft', 'forge.rank', 'forge.fuse', 'forecast.estimate', 'forecast.revise', 'decide.options', 'decide.criteria', 'decide.score', 'negotiate.map', 'negotiate.package', 'negotiate.move', 'negotiate.counter', 'blow_it_up.attack', 'blow_it_up.challenge', 'readback.interpret', 'debug.hypothesize', 'debug.test', 'trace.extract', 'trace.verify', 'rank.compare', 'probe.check', 'probe.predict', 'grill.question', 'grill.answer', 'grill.rebuild', 'survey.vote', 'survey.revote', 'crosscheck.inventory', 'crosscheck.cell', 'crosscheck.audit', 'census.hunt', 'census.rate') AND target <> 'judge'\n            AND case_id IS NULL AND (\n                context_id = target\n                OR (kind IN ('reply', 'probe.explain', 'tune.cases', 'tune.execute', 'tune.mutate', 'forge.draft', 'forge.rank', 'forge.fuse', 'forecast.estimate', 'forecast.revise', 'decide.options', 'decide.criteria', 'decide.score', 'negotiate.map', 'negotiate.package', 'negotiate.move', 'negotiate.counter', 'blow_it_up.attack', 'blow_it_up.challenge', 'readback.interpret', 'debug.hypothesize', 'debug.test', 'trace.extract', 'trace.verify', 'rank.compare', 'probe.check', 'probe.predict', 'grill.question', 'grill.answer', 'grill.rebuild', 'survey.vote', 'survey.revote', 'crosscheck.inventory', 'crosscheck.cell', 'crosscheck.audit', 'census.hunt', 'census.rate') AND contest_id IS NOT NULL AND step_id IS NOT NULL\n                    AND context_id =\n                        'contest:' || contest_id || ':' || step_id || ':' || target)\n            ))\n    ),\n    CHECK (\n        status <> 'running'\n        OR (\n            attempt >= 1\n            AND history_through IS NOT NULL\n            AND lease_owner IS NOT NULL\n            AND lease_until IS NOT NULL\n        )\n    ),\n    CHECK (\n        provider_may_have_started = 0\n        OR attempt >= 1\n    ),\n    CHECK (\n        kind <> 'judge.round'\n        OR (\n            debate_id IS NOT NULL\n            AND round IS NOT NULL\n            AND round BETWEEN 1 AND 20\n            AND attempt <= 2\n            AND max_output_tokens IS NOT NULL\n            AND max_output_tokens = 512\n        )\n    )\n) STRICT"
+      ],
+      [
+        "trigger",
+        "e2e_view_trigger",
+        "CREATE TRIGGER e2e_view_trigger INSTEAD OF DELETE ON e2e_work_view BEGIN SELECT 1; END"
       ],
       [
         "trigger",
@@ -16697,6 +16814,11 @@
         "trigger",
         "bass_ackwards_prd_hold_reply",
         "CREATE TRIGGER bass_ackwards_prd_hold_reply AFTER INSERT ON work\nWHEN NEW.kind='reply' AND NEW.status='queued' AND NEW.contest_id IS NULL\nBEGIN\n UPDATE work SET held_by_contest_id=(\n  SELECT c.contest_id FROM contests c JOIN bass_ackwards_prd_records r USING(contest_id)\n  WHERE c.active=1 AND c.kind='bass_ackwards_prd' AND r.record_key='setup'\n   AND json_extract(c.state_json,'$.state') NOT IN ('PREFLIGHT','AWAITING_HUMAN')\n   AND EXISTS(SELECT 1 FROM json_each(r.body,'$.participants') WHERE value=NEW.target)\n ),runnable=0\n WHERE work_id=NEW.work_id AND EXISTS(\n  SELECT 1 FROM contests c JOIN bass_ackwards_prd_records r USING(contest_id)\n  WHERE c.active=1 AND c.kind='bass_ackwards_prd' AND r.record_key='setup'\n   AND json_extract(c.state_json,'$.state') NOT IN ('PREFLIGHT','AWAITING_HUMAN')\n   AND EXISTS(SELECT 1 FROM json_each(r.body,'$.participants') WHERE value=NEW.target)\n );\nEND"
+      ],
+      [
+        "trigger",
+        "e2e_view_trigger",
+        "CREATE TRIGGER e2e_view_trigger INSTEAD OF DELETE ON e2e_work_view BEGIN SELECT 1; END"
       ],
       [
         "trigger",
@@ -17204,6 +17326,11 @@
         "trigger",
         "bass_ackwards_prd_hold_reply",
         "CREATE TRIGGER bass_ackwards_prd_hold_reply AFTER INSERT ON work\nWHEN NEW.kind='reply' AND NEW.status='queued' AND NEW.contest_id IS NULL\nBEGIN\n UPDATE work SET held_by_contest_id=(\n  SELECT c.contest_id FROM contests c JOIN bass_ackwards_prd_records r USING(contest_id)\n  WHERE c.active=1 AND c.kind='bass_ackwards_prd' AND r.record_key='setup'\n   AND json_extract(c.state_json,'$.state') NOT IN ('PREFLIGHT','AWAITING_HUMAN')\n   AND EXISTS(SELECT 1 FROM json_each(r.body,'$.participants') WHERE value=NEW.target)\n ),runnable=0\n WHERE work_id=NEW.work_id AND EXISTS(\n  SELECT 1 FROM contests c JOIN bass_ackwards_prd_records r USING(contest_id)\n  WHERE c.active=1 AND c.kind='bass_ackwards_prd' AND r.record_key='setup'\n   AND json_extract(c.state_json,'$.state') NOT IN ('PREFLIGHT','AWAITING_HUMAN')\n   AND EXISTS(SELECT 1 FROM json_each(r.body,'$.participants') WHERE value=NEW.target)\n );\nEND"
+      ],
+      [
+        "trigger",
+        "e2e_view_trigger",
+        "CREATE TRIGGER e2e_view_trigger INSTEAD OF DELETE ON e2e_work_view BEGIN SELECT 1; END"
       ],
       [
         "trigger",
@@ -17716,6 +17843,11 @@
         "trigger",
         "bass_ackwards_prd_hold_reply",
         "CREATE TRIGGER bass_ackwards_prd_hold_reply AFTER INSERT ON work\nWHEN NEW.kind='reply' AND NEW.status='queued' AND NEW.contest_id IS NULL\nBEGIN\n UPDATE work SET held_by_contest_id=(\n  SELECT c.contest_id FROM contests c JOIN bass_ackwards_prd_records r USING(contest_id)\n  WHERE c.active=1 AND c.kind='bass_ackwards_prd' AND r.record_key='setup'\n   AND json_extract(c.state_json,'$.state') NOT IN ('PREFLIGHT','AWAITING_HUMAN')\n   AND EXISTS(SELECT 1 FROM json_each(r.body,'$.participants') WHERE value=NEW.target)\n ),runnable=0\n WHERE work_id=NEW.work_id AND EXISTS(\n  SELECT 1 FROM contests c JOIN bass_ackwards_prd_records r USING(contest_id)\n  WHERE c.active=1 AND c.kind='bass_ackwards_prd' AND r.record_key='setup'\n   AND json_extract(c.state_json,'$.state') NOT IN ('PREFLIGHT','AWAITING_HUMAN')\n   AND EXISTS(SELECT 1 FROM json_each(r.body,'$.participants') WHERE value=NEW.target)\n );\nEND"
+      ],
+      [
+        "trigger",
+        "e2e_view_trigger",
+        "CREATE TRIGGER e2e_view_trigger INSTEAD OF DELETE ON e2e_work_view BEGIN SELECT 1; END"
       ],
       [
         "trigger",
@@ -18233,6 +18365,11 @@
         "trigger",
         "bass_ackwards_prd_hold_reply",
         "CREATE TRIGGER bass_ackwards_prd_hold_reply AFTER INSERT ON work\nWHEN NEW.kind='reply' AND NEW.status='queued' AND NEW.contest_id IS NULL\nBEGIN\n UPDATE work SET held_by_contest_id=(\n  SELECT c.contest_id FROM contests c JOIN bass_ackwards_prd_records r USING(contest_id)\n  WHERE c.active=1 AND c.kind='bass_ackwards_prd' AND r.record_key='setup'\n   AND json_extract(c.state_json,'$.state') NOT IN ('PREFLIGHT','AWAITING_HUMAN')\n   AND EXISTS(SELECT 1 FROM json_each(r.body,'$.participants') WHERE value=NEW.target)\n ),runnable=0\n WHERE work_id=NEW.work_id AND EXISTS(\n  SELECT 1 FROM contests c JOIN bass_ackwards_prd_records r USING(contest_id)\n  WHERE c.active=1 AND c.kind='bass_ackwards_prd' AND r.record_key='setup'\n   AND json_extract(c.state_json,'$.state') NOT IN ('PREFLIGHT','AWAITING_HUMAN')\n   AND EXISTS(SELECT 1 FROM json_each(r.body,'$.participants') WHERE value=NEW.target)\n );\nEND"
+      ],
+      [
+        "trigger",
+        "e2e_view_trigger",
+        "CREATE TRIGGER e2e_view_trigger INSTEAD OF DELETE ON e2e_work_view BEGIN SELECT 1; END"
       ],
       [
         "trigger",
@@ -18760,6 +18897,11 @@
         "trigger",
         "bass_ackwards_prd_hold_reply",
         "CREATE TRIGGER bass_ackwards_prd_hold_reply AFTER INSERT ON work\nWHEN NEW.kind='reply' AND NEW.status='queued' AND NEW.contest_id IS NULL\nBEGIN\n UPDATE work SET held_by_contest_id=(\n  SELECT c.contest_id FROM contests c JOIN bass_ackwards_prd_records r USING(contest_id)\n  WHERE c.active=1 AND c.kind='bass_ackwards_prd' AND r.record_key='setup'\n   AND json_extract(c.state_json,'$.state') NOT IN ('PREFLIGHT','AWAITING_HUMAN')\n   AND EXISTS(SELECT 1 FROM json_each(r.body,'$.participants') WHERE value=NEW.target)\n ),runnable=0\n WHERE work_id=NEW.work_id AND EXISTS(\n  SELECT 1 FROM contests c JOIN bass_ackwards_prd_records r USING(contest_id)\n  WHERE c.active=1 AND c.kind='bass_ackwards_prd' AND r.record_key='setup'\n   AND json_extract(c.state_json,'$.state') NOT IN ('PREFLIGHT','AWAITING_HUMAN')\n   AND EXISTS(SELECT 1 FROM json_each(r.body,'$.participants') WHERE value=NEW.target)\n );\nEND"
+      ],
+      [
+        "trigger",
+        "e2e_view_trigger",
+        "CREATE TRIGGER e2e_view_trigger INSTEAD OF DELETE ON e2e_work_view BEGIN SELECT 1; END"
       ],
       [
         "trigger",
@@ -19300,6 +19442,11 @@
       ],
       [
         "trigger",
+        "e2e_view_trigger",
+        "CREATE TRIGGER e2e_view_trigger INSTEAD OF DELETE ON e2e_work_view BEGIN SELECT 1; END"
+      ],
+      [
+        "trigger",
         "e2e_work_trigger",
         "CREATE TRIGGER e2e_work_trigger AFTER INSERT ON work BEGIN SELECT 1; END"
       ],
@@ -19834,6 +19981,11 @@
         "trigger",
         "bass_ackwards_prd_hold_reply",
         "CREATE TRIGGER bass_ackwards_prd_hold_reply AFTER INSERT ON work\nWHEN NEW.kind='reply' AND NEW.status='queued' AND NEW.contest_id IS NULL\nBEGIN\n UPDATE work SET held_by_contest_id=(\n  SELECT c.contest_id FROM contests c JOIN bass_ackwards_prd_records r USING(contest_id)\n  WHERE c.active=1 AND c.kind='bass_ackwards_prd' AND r.record_key='setup'\n   AND json_extract(c.state_json,'$.state') NOT IN ('PREFLIGHT','AWAITING_HUMAN')\n   AND EXISTS(SELECT 1 FROM json_each(r.body,'$.participants') WHERE value=NEW.target)\n ),runnable=0\n WHERE work_id=NEW.work_id AND EXISTS(\n  SELECT 1 FROM contests c JOIN bass_ackwards_prd_records r USING(contest_id)\n  WHERE c.active=1 AND c.kind='bass_ackwards_prd' AND r.record_key='setup'\n   AND json_extract(c.state_json,'$.state') NOT IN ('PREFLIGHT','AWAITING_HUMAN')\n   AND EXISTS(SELECT 1 FROM json_each(r.body,'$.participants') WHERE value=NEW.target)\n );\nEND"
+      ],
+      [
+        "trigger",
+        "e2e_view_trigger",
+        "CREATE TRIGGER e2e_view_trigger INSTEAD OF DELETE ON e2e_work_view BEGIN SELECT 1; END"
       ],
       [
         "trigger",
@@ -20394,6 +20546,11 @@
       ],
       [
         "trigger",
+        "e2e_view_trigger",
+        "CREATE TRIGGER e2e_view_trigger INSTEAD OF DELETE ON e2e_work_view BEGIN SELECT 1; END"
+      ],
+      [
+        "trigger",
         "e2e_work_trigger",
         "CREATE TRIGGER e2e_work_trigger AFTER INSERT ON work BEGIN SELECT 1; END"
       ],
@@ -20946,6 +21103,11 @@
       ],
       [
         "trigger",
+        "e2e_view_trigger",
+        "CREATE TRIGGER e2e_view_trigger INSTEAD OF DELETE ON e2e_work_view BEGIN SELECT 1; END"
+      ],
+      [
+        "trigger",
         "e2e_work_trigger",
         "CREATE TRIGGER e2e_work_trigger AFTER INSERT ON work BEGIN SELECT 1; END"
       ],
@@ -21002,6 +21164,12 @@
       "archive_sha256": "2157d7904602f2bdef5b635f3b28cdc4be668e60a0deaf486e219861db38f1f5",
       "binary_sha256": "f4ef1e8de74d306cbcd4a01179e7d12176d3f73c9c975a6d36fb5524639dcabf",
       "source": "https://github.com/shoemoney/squad/releases/tag/v0.8.0"
+    },
+    "releasedCustomWorkIndexLoss": {
+      "startingSchema": 1,
+      "endingSchema": 26,
+      "indexPreserved": false,
+      "binarySha256": "f4ef1e8de74d306cbcd4a01179e7d12176d3f73c9c975a6d36fb5524639dcabf"
     }
   },
   "outputFieldEvidence": {
@@ -23769,6 +23937,7 @@
       "data-model-catalog-removed",
       "data-money-stateful-property",
       "data-newer-schema-diagnostic",
+      "data-released-v080-upgrade",
       "mcp-http-bind-policy",
       "mcp-http-cancel-spend",
       "mcp-http-free-paid",
@@ -23814,6 +23983,7 @@
       "data-model-catalog-removed",
       "data-money-stateful-property",
       "data-newer-schema-diagnostic",
+      "data-released-v080-upgrade",
       "mcp-http-bind-policy",
       "mcp-http-cancel-spend",
       "mcp-http-free-paid",
@@ -23859,6 +24029,7 @@
       "data-model-catalog-removed",
       "data-money-stateful-property",
       "data-newer-schema-diagnostic",
+      "data-released-v080-upgrade",
       "mcp-http-bind-policy",
       "mcp-http-cancel-spend",
       "mcp-http-free-paid",
@@ -23904,6 +24075,7 @@
       "data-model-catalog-removed",
       "data-money-stateful-property",
       "data-newer-schema-diagnostic",
+      "data-released-v080-upgrade",
       "mcp-http-bind-policy",
       "mcp-http-cancel-spend",
       "mcp-http-free-paid",
@@ -23949,6 +24121,7 @@
       "data-model-catalog-removed",
       "data-money-stateful-property",
       "data-newer-schema-diagnostic",
+      "data-released-v080-upgrade",
       "mcp-http-bind-policy",
       "mcp-http-cancel-spend",
       "mcp-http-free-paid",
@@ -23994,6 +24167,7 @@
       "data-model-catalog-removed",
       "data-money-stateful-property",
       "data-newer-schema-diagnostic",
+      "data-released-v080-upgrade",
       "mcp-http-bind-policy",
       "mcp-http-cancel-spend",
       "mcp-http-free-paid",
@@ -24039,6 +24213,7 @@
       "data-model-catalog-removed",
       "data-money-stateful-property",
       "data-newer-schema-diagnostic",
+      "data-released-v080-upgrade",
       "mcp-http-bind-policy",
       "mcp-http-cancel-spend",
       "mcp-http-free-paid",
@@ -24084,6 +24259,7 @@
       "data-model-catalog-removed",
       "data-money-stateful-property",
       "data-newer-schema-diagnostic",
+      "data-released-v080-upgrade",
       "mcp-http-bind-policy",
       "mcp-http-cancel-spend",
       "mcp-http-free-paid",
@@ -24129,6 +24305,7 @@
       "data-model-catalog-removed",
       "data-money-stateful-property",
       "data-newer-schema-diagnostic",
+      "data-released-v080-upgrade",
       "mcp-http-bind-policy",
       "mcp-http-cancel-spend",
       "mcp-http-free-paid",
@@ -24174,6 +24351,7 @@
       "data-model-catalog-removed",
       "data-money-stateful-property",
       "data-newer-schema-diagnostic",
+      "data-released-v080-upgrade",
       "mcp-http-bind-policy",
       "mcp-http-cancel-spend",
       "mcp-http-free-paid",
@@ -24219,6 +24397,7 @@
       "data-model-catalog-removed",
       "data-money-stateful-property",
       "data-newer-schema-diagnostic",
+      "data-released-v080-upgrade",
       "mcp-http-bind-policy",
       "mcp-http-cancel-spend",
       "mcp-http-free-paid",
@@ -24264,6 +24443,7 @@
       "data-model-catalog-removed",
       "data-money-stateful-property",
       "data-newer-schema-diagnostic",
+      "data-released-v080-upgrade",
       "mcp-http-bind-policy",
       "mcp-http-cancel-spend",
       "mcp-http-free-paid",
@@ -24309,6 +24489,7 @@
       "data-model-catalog-removed",
       "data-money-stateful-property",
       "data-newer-schema-diagnostic",
+      "data-released-v080-upgrade",
       "mcp-http-bind-policy",
       "mcp-http-cancel-spend",
       "mcp-http-free-paid",
@@ -24354,6 +24535,7 @@
       "data-model-catalog-removed",
       "data-money-stateful-property",
       "data-newer-schema-diagnostic",
+      "data-released-v080-upgrade",
       "mcp-http-bind-policy",
       "mcp-http-cancel-spend",
       "mcp-http-free-paid",
@@ -24399,6 +24581,7 @@
       "data-model-catalog-removed",
       "data-money-stateful-property",
       "data-newer-schema-diagnostic",
+      "data-released-v080-upgrade",
       "mcp-http-bind-policy",
       "mcp-http-cancel-spend",
       "mcp-http-free-paid",
@@ -24444,6 +24627,7 @@
       "data-model-catalog-removed",
       "data-money-stateful-property",
       "data-newer-schema-diagnostic",
+      "data-released-v080-upgrade",
       "mcp-http-bind-policy",
       "mcp-http-cancel-spend",
       "mcp-http-free-paid",
@@ -24489,6 +24673,7 @@
       "data-model-catalog-removed",
       "data-money-stateful-property",
       "data-newer-schema-diagnostic",
+      "data-released-v080-upgrade",
       "mcp-http-bind-policy",
       "mcp-http-cancel-spend",
       "mcp-http-free-paid",
@@ -24534,6 +24719,7 @@
       "data-model-catalog-removed",
       "data-money-stateful-property",
       "data-newer-schema-diagnostic",
+      "data-released-v080-upgrade",
       "mcp-http-bind-policy",
       "mcp-http-cancel-spend",
       "mcp-http-free-paid",
@@ -24579,6 +24765,7 @@
       "data-model-catalog-removed",
       "data-money-stateful-property",
       "data-newer-schema-diagnostic",
+      "data-released-v080-upgrade",
       "mcp-http-bind-policy",
       "mcp-http-cancel-spend",
       "mcp-http-free-paid",
@@ -24624,6 +24811,7 @@
       "data-model-catalog-removed",
       "data-money-stateful-property",
       "data-newer-schema-diagnostic",
+      "data-released-v080-upgrade",
       "mcp-http-bind-policy",
       "mcp-http-cancel-spend",
       "mcp-http-free-paid",
@@ -24669,6 +24857,7 @@
       "data-model-catalog-removed",
       "data-money-stateful-property",
       "data-newer-schema-diagnostic",
+      "data-released-v080-upgrade",
       "mcp-http-bind-policy",
       "mcp-http-cancel-spend",
       "mcp-http-free-paid",
@@ -24714,6 +24903,7 @@
       "data-model-catalog-removed",
       "data-money-stateful-property",
       "data-newer-schema-diagnostic",
+      "data-released-v080-upgrade",
       "mcp-http-bind-policy",
       "mcp-http-cancel-spend",
       "mcp-http-free-paid",
@@ -27623,23 +27813,13 @@
   },
   "evidenceRuns": [
     {
-      "file": "/tmp/squad-round2-results.json",
-      "sha256": "b11b9a0c5ca983ea8910c13e21266dc6cd5f89ebf679393325c1ab56f79d8e16",
+      "file": "/tmp/squad-round2-trunk-results.json",
+      "sha256": "521ee96a02d78c24bbb39c2ef203729c87170f36bbda41d9976d5ae197cde75a",
       "kind": "complete runner"
     },
     {
-      "file": "/tmp/squad-round2-delete-supplement.json",
-      "sha256": "bd301476d88bfb196a27edee58d97ea661f7251db89defd0ac3adfc441293003",
-      "kind": "supplement after stronger assertions"
-    },
-    {
-      "file": "/tmp/squad-round2-credentials-supplement.json",
-      "sha256": "509e0f50cf800393fd62df77e0eb5b50740d9e2633c9e1aafd3e38dd9496d603",
-      "kind": "supplement after stronger assertions"
-    },
-    {
-      "file": "/tmp/squad-round2-roster-supplement.json",
-      "sha256": "5a62deb84d14f41092af3bc61cc2389d51062e0796eae00377b05da4dddaf906",
+      "file": "/tmp/squad-round2-trunk-export-frozen.json",
+      "sha256": "a26d6d7ada14857a0ef97b496810ba2c6a9372d47012340b32c81202a1fa86eb",
       "kind": "supplement after stronger assertions"
     }
   ]
