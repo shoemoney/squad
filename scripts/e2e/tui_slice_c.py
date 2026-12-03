@@ -190,6 +190,7 @@ def guided(r):
 @case('help-controls', 'tui-help-commands tui-binding-commands-g-globals tui-binding-commands-tab-editor tui-binding-global-u002f-filter')
 def help_controls(r):
     room(r)
+    before = r.state().copy()
     command(r, '/help')
     r.wait(lambda s: bool(s.get('help')))
     # /help's own contextual page is the composer. Commands is explicitly
@@ -210,6 +211,9 @@ def help_controls(r):
     visible(r, 'Room composer')
     key(r, 'Escape')
     key(r, 'Escape', lambda s: not s.get('help'))
+    for field in ('id', 'selected', 'cursor', 'input_length', 'focus_input'):
+        assert r.state().get(field) == before.get(field), 'Commands help changed ' + field
+    frame(r, 'commands-origin-restored')
 
 
 @case('composer', 'tui-binding-composer-esc-editor tui-binding-composer-ctrl-r-editor tui-binding-composer-shift-up-editor tui-binding-composer-shift-down-editor tui-binding-composer-shift-tab-editor tui-binding-global-tab-complete')
