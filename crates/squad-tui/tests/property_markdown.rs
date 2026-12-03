@@ -76,3 +76,19 @@ fn property_markdown_size_scaled_runtime() {
         );
     }
 }
+
+#[test]
+fn regression_zero_width_thaana_letter_has_no_visible_rows() {
+    // Minimal input shrunk from property_markdown_viewport: U+07B1, width 0.
+    let source = "\u{07b1}";
+    assert!(markdown::rendered_lines(source, 0).is_empty());
+    assert!(markdown::rendered_report_lines(&[Line::raw(source)], 0).is_empty());
+    assert!(markdown::wrap_lines(&[Line::raw(source)], 0).is_empty());
+    let mut renderer = MarkdownRenderer::new();
+    renderer.update("same", source, true, 1);
+    assert!(renderer.row_count() > 0);
+    renderer.update("same", source, true, 0);
+    assert_eq!(renderer.row_count(), 0);
+    renderer.update("same", source, true, 1);
+    assert!(!renderer.visible_rows(0..usize::MAX).lines.is_empty());
+}

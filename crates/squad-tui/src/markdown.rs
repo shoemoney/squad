@@ -363,7 +363,7 @@ fn semantic_role(kind: &BlockKind, line: &Line<'_>) -> Option<&'static str> {
 /// and code come out styled, and no literal `#`, `**` or backticks reach the screen.
 pub fn rendered_lines(source: &str, width: usize) -> Vec<Line<'static>> {
     let mut renderer = MarkdownRenderer::new();
-    renderer.update("report", source, true, width.max(1));
+    renderer.update("report", source, true, width);
     let rows = renderer.row_count();
     renderer.visible_rows(0..rows).lines
 }
@@ -418,7 +418,7 @@ fn render_report_chunk(source: &[Line<'_>], width: usize) -> Vec<Line<'static>> 
     }
     parse_styled_blocks(&text, 0, &mut FenceHighlighter::default(), &styles, 0)
         .into_iter()
-        .flat_map(|block| layout_block(&block, width.max(1)))
+        .flat_map(|block| layout_block(&block, width))
         .collect()
 }
 
