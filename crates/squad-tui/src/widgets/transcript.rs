@@ -109,8 +109,24 @@ struct CachedMessage {
     source_rows: Vec<usize>,
     anchor_cache: Vec<AnchorRows>,
     height: usize,
+    prepared_width: usize,
+    stable_width_floor: Option<usize>,
 }
 impl CachedMessage {
+    /// Evicted layouts retain exact heights and source anchors. If neither
+    /// width wraps any source/styled line, those rows remain byte-identical.
+    fn reflow(&mut self, width: usize) -> bool {
+        if self.model.complete
+            && self
+                .stable_width_floor
+                .is_some_and(|floor| self.prepared_width >= floor && width >= floor)
+        {
+            self.prepared_width = width;
+            return false;
+        }
+        self.prepare(width);
+        true
+    }
     fn prepare(&mut self, width: usize) {
         self.header = sanitize(&self.model.author);
         for metadata in [&self.model.version, &self.model.status] {
@@ -187,6 +203,20 @@ impl CachedMessage {
         self.source_rows.resize(markdown.row_count(), base);
         self.source_graphemes = base;
         self.body_rows = markdown.row_count();
+        self.prepared_width = width;
+        self.stable_width_floor = if self.model.complete
+            && self.model.quotes.is_empty()
+            && self.model.before_body.is_empty()
+            && self.model.after_body.is_empty()
+            && self.model.widget_rows.is_empty()
+        {
+            markdown
+                .unwrapped_layout_width()
+                .filter(|floor| *floor <= usize::from(u16::MAX))
+                .map(|floor| floor.max(unwrapped_source_width(markdown.source()).saturating_add(4)))
+        } else {
+            None
+        };
         if self.model.complete {
             self.anchor_cache = Vec::new();
         }
@@ -200,6 +230,32 @@ impl CachedMessage {
         self.header_rows() + self.prefix.len()
     }
 }
+// The renderer source is sanitized and LF-normalized. ASCII without tabs needs
+// only its byte length; other lines use the anchor's grapheme/tab width policy.
+fn unwrapped_source_width(source: &str) -> usize {
+    source
+        .lines()
+        .map(|line| {
+            if line.is_ascii() && !line.contains('\t') {
+                return line.len();
+            }
+            let mut cells = 0usize;
+            for (_, grapheme) in crate::text::grapheme_indices(line) {
+                let width = if grapheme == "\t" {
+                    4 - cells % 4
+                } else if grapheme.chars().any(char::is_control) {
+                    1
+                } else {
+                    crate::text::grapheme_width(grapheme)
+                };
+                cells = cells.saturating_add(width);
+            }
+            cells
+        })
+        .max()
+        .unwrap_or(0)
+}
+
 // The same greedy source-row policy as text::wrap, retaining only canonical
 // grapheme offsets. Display strings/cell vectors are unnecessary for anchors.
 fn anchor_source_rows(source: &str, width: usize) -> (Vec<usize>, usize) {
@@ -248,6 +304,8 @@ pub struct TranscriptView {
     indexes: HashMap<MessageId, usize>,
     heights: Vec<usize>,
     width: u16,
+    #[cfg(test)]
+    layout_builds: std::cell::Cell<usize>,
 }
 impl TranscriptView {
     pub fn new(width: u16) -> Self {
@@ -301,6 +359,8 @@ impl TranscriptView {
             let old_height = self.messages[i].height;
             self.messages[i].model = model;
             self.messages[i].prepare(usize::from(self.width.saturating_sub(1)));
+            #[cfg(test)]
+            self.layout_builds.set(self.layout_builds.get() + 1);
             let new_height = self.messages[i].height;
             let mut node = i + 1;
             while node < self.heights.len() {
@@ -321,8 +381,12 @@ impl TranscriptView {
                 source_rows: vec![],
                 anchor_cache: vec![],
                 height: 0,
+                prepared_width: 0,
+                stable_width_floor: None,
             };
             cached.prepare(usize::from(self.width.saturating_sub(1)));
+            #[cfg(test)]
+            self.layout_builds.set(self.layout_builds.get() + 1);
             self.messages.push(cached);
             // Append one Fenwick node, including the preceding covered range.
             if self.heights.is_empty() {
@@ -341,8 +405,11 @@ impl TranscriptView {
         }
         self.width = width;
         for i in 0..self.messages.len() {
-            self.messages[i].prepare(usize::from(width.saturating_sub(1)));
-            self.touch_layout(i);
+            if self.messages[i].reflow(usize::from(width.saturating_sub(1))) {
+                #[cfg(test)]
+                self.layout_builds.set(self.layout_builds.get() + 1);
+                self.touch_layout(i);
+            }
         }
         self.reindex();
     }
@@ -493,6 +560,8 @@ pub fn render(
         view.touch_layout(index);
         let mut layout = message.markdown.borrow_mut();
         let markdown = layout.get_or_insert_with(|| {
+            #[cfg(test)]
+            view.layout_builds.set(view.layout_builds.get() + 1);
             let mut renderer = MarkdownRenderer::new();
             renderer.update(
                 &format!("{}:{}", message.model.id, message.model.attempt),
@@ -590,6 +659,71 @@ mod anchor_tests {
 #[cfg(test)]
 mod layout_eviction_tests {
     use super::*;
+
+    #[test]
+    fn stable_resize_never_rebuilds_evicted_history_and_changes_invalidate_the_bound() {
+        let mut view = TranscriptView::new(140);
+        for n in 1..=LAYOUT_CACHE_MESSAGES + 8 {
+            let id = format!("01900000-0000-7000-8000-{n:012x}").parse().unwrap();
+            view.upsert(TranscriptMessage::new(
+                id,
+                "claude",
+                "**Hello** 世界\t👩‍💻\n\n```rust\nlet x = 1;\n```",
+            ));
+        }
+        assert!(view.messages[0].markdown.borrow().is_none());
+        let builds = view.layout_builds.get();
+        let rows = view.total_rows();
+        let anchor = view.anchor_at(rows / 2).unwrap();
+        let anchored_row = view.row_for_anchor(anchor);
+        for width in [139, 140, 120, 140] {
+            view.resize(width);
+            assert_eq!(
+                view.layout_builds.get(),
+                builds,
+                "stable resize must not reparse cold history"
+            );
+            assert_eq!(view.total_rows(), rows);
+            assert_eq!(view.row_for_anchor(anchor), anchored_row);
+        }
+        let first = view.messages[0].model.id;
+        view.upsert(TranscriptMessage::new(
+            first,
+            "claude",
+            &"a long replacement paragraph ".repeat(20),
+        ));
+        let builds = view.layout_builds.get();
+        view.resize(139);
+        assert_eq!(
+            view.layout_builds.get(),
+            builds + 1,
+            "replacement must invalidate its old width bound"
+        );
+        let builds = view.layout_builds.get();
+        view.resize(15);
+        assert!(
+            view.layout_builds.get() > builds,
+            "a real wrap change must reflow"
+        );
+        let area = Rect::new(0, 0, 15, 24);
+        let palette = Palette::new(crate::fx::ColorTier::TrueColor);
+        let mut fresh = TranscriptView::new(15);
+        for message in &view.messages {
+            fresh.upsert(message.model.clone());
+        }
+        assert_eq!(view.total_rows(), fresh.total_rows());
+        for top in [
+            0,
+            view.total_rows() / 2,
+            view.total_rows().saturating_sub(24),
+        ] {
+            let mut actual = Buffer::empty(area);
+            let mut expected = Buffer::empty(area);
+            render(&view, top, area, &mut actual, &palette);
+            render(&fresh, top, area, &mut expected, &palette);
+            assert_eq!(actual, expected);
+        }
+    }
 
     #[test]
     fn old_layouts_rebuild_identically_and_stay_bounded() {

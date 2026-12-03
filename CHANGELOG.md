@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+- Keep exact row heights and source anchors through width-stable resizes after layout eviction, avoiding re-highlighting cold history while retaining the 512-layout limit.
+
 - Speed up durable event replay with range decoding and reuse ASCII byte boundaries during Markdown wrapping and transcript anchoring; preserve Unicode and saved-result rendering. Batch offline review telemetry into one write per record.
 
 ## [0.9.0-beta.1] - Unreleased

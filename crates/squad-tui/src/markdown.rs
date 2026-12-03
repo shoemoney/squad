@@ -216,6 +216,15 @@ impl MarkdownRenderer {
         self.stats
     }
 
+    /// Width above which this layout cannot rewrap. Width-dependent tables and
+    /// indentation deliberately fall back to normal reflow.
+    pub(crate) fn unwrapped_layout_width(&self) -> Option<usize> {
+        self.blocks.iter().try_fold(5usize, |width, block| {
+            (block.table.is_none() && block.indent == 0)
+                .then_some(width.max(block.unwrapped_width.saturating_add(4)))
+        })
+    }
+
     pub fn row_count(&self) -> usize {
         self.blocks.iter().map(|block| block.wrapped.len()).sum()
     }
