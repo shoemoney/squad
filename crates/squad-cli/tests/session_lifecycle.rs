@@ -1,0 +1,181 @@
+//! Offline command and storage lifecycle contracts; no provider calls.
+use std::path::Path;
+use std::process::{Command, Output};
+
+fn cli(root: &Path, args: &[&str]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_squad"))
+        .env_clear()
+        .env("HOME", root)
+        .env("PATH", "/usr/bin:/bin")
+        .current_dir(root)
+        .args(["--env-file", "/dev/null", "--data-dir"])
+        .arg(root.join("data"))
+        .args(args)
+        .output()
+        .unwrap()
+}
+fn create(root: &Path) -> squad_cli::sessions::Session {
+    squad_cli::sessions::select(&root.join("data"), None, true).unwrap()
+}
+#[test]
+fn headless_rename_delete_keep_files_and_spend_without_touching_other_sessions() {
+    let root = tempfile::tempdir().unwrap();
+    let first = create(root.path());
+    let second = create(root.path());
+    let db = squad_store::open(first.data_dir.join("squad.db")).unwrap();
+    db.execute("INSERT INTO spend_daily(day,spent_micros,reserved_micros,unknown_calls) VALUES ('2026-12-03',12345,0,0)", []).unwrap();
+    drop(db);
+    std::fs::write(first.data_dir.join("result.md"), "saved result").unwrap();
+    std::fs::write(root.path().join("export.md"), "external result").unwrap();
+    let renamed = cli(
+        root.path(),
+        &["sessions", "rename", &first.id, "New name λ", "--json"],
+    );
+    assert!(
+        renamed.status.success(),
+        "{}",
+        String::from_utf8_lossy(&renamed.stderr)
+    );
+    assert_eq!(
+        serde_json::from_slice::<serde_json::Value>(&renamed.stdout).unwrap()["type"],
+        "session.updated"
+    );
+    for args in [
+        vec!["sessions", "--json"],
+        vec!["sessions", "list", "--json"],
+    ] {
+        let listed = cli(root.path(), &args);
+        assert!(listed.status.success());
+        let json: serde_json::Value = serde_json::from_slice(&listed.stdout).unwrap();
+        assert!(
+            json["sessions"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|s| s["id"] == first.id && s["name"] == "New name λ")
+        );
+    }
+    assert_eq!(
+        cli(root.path(), &["sessions", "rename", &first.id, "  "])
+            .status
+            .code(),
+        Some(2)
+    );
+    assert_eq!(
+        cli(root.path(), &["sessions", "delete", &first.id])
+            .status
+            .code(),
+        Some(2)
+    );
+    let deleted = cli(
+        root.path(),
+        &["sessions", "delete", &first.id, "--yes", "--json"],
+    );
+    assert!(
+        deleted.status.success(),
+        "{}",
+        String::from_utf8_lossy(&deleted.stderr)
+    );
+    assert_eq!(
+        std::fs::read_to_string(first.data_dir.join("result.md")).unwrap(),
+        "saved result"
+    );
+    assert!(!first.data_dir.join("squad.db").exists());
+    let ledger = rusqlite::Connection::open(
+        root.path()
+            .join("data/deleted-sessions")
+            .join(&first.id)
+            .join("ledger.db"),
+    )
+    .unwrap();
+    assert_eq!(
+        ledger
+            .query_row("SELECT spent_micros FROM spend_daily", [], |r| r
+                .get::<_, i64>(0))
+            .unwrap(),
+        12345
+    );
+    assert_eq!(
+        ledger
+            .query_row("SELECT COUNT(*) FROM session_meta", [], |r| r
+                .get::<_, i64>(0))
+            .unwrap(),
+        0
+    );
+    std::fs::remove_file(root.path().join("data/sessions.db")).unwrap();
+    let rows = squad_cli::sessions::list(&root.path().join("data")).unwrap();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].id, second.id);
+    assert_eq!(
+        cli(root.path(), &["-r", &first.id, "export"]).status.code(),
+        Some(4)
+    );
+    assert_eq!(
+        cli(root.path(), &["sessions", "rename", &first.id, "Gone"])
+            .status
+            .code(),
+        Some(4)
+    );
+    assert_eq!(
+        cli(root.path(), &["sessions", "delete", &first.id, "--yes"])
+            .status
+            .code(),
+        Some(4)
+    );
+    assert!(
+        cli(
+            root.path(),
+            &["sessions", "delete", &second.id, "--yes", "--with-files"]
+        )
+        .status
+        .success()
+    );
+    assert!(!second.data_dir.exists());
+    assert_eq!(
+        std::fs::read_to_string(root.path().join("export.md")).unwrap(),
+        "external result"
+    );
+    assert!(
+        squad_cli::sessions::list(&root.path().join("data"))
+            .unwrap()
+            .is_empty()
+    );
+    assert_ne!(create(root.path()).id, first.id);
+}
+#[test]
+fn unknown_ambiguous_short_prefix_and_busy_room_are_refused() {
+    let root = tempfile::tempdir().unwrap();
+    let first = create(root.path());
+    let _second = create(root.path());
+    for (id, reason) in [
+        ("missing-session", "No such session"),
+        (&first.id[..8], "Ambiguous session"),
+        (&first.id[..3], "at least 8"),
+    ] {
+        let out = cli(root.path(), &["sessions", "rename", id, "Oops", "--json"]);
+        assert_eq!(out.status.code(), Some(4));
+        assert!(String::from_utf8_lossy(&out.stdout).contains(reason));
+    }
+    let _lock =
+        squad_store::room_lock::RoomLock::acquire(&first.data_dir.join("main.lock")).unwrap();
+    let out = cli(root.path(), &["sessions", "delete", &first.id, "--yes"]);
+    assert!(!out.status.success());
+    assert!(String::from_utf8_lossy(&out.stderr).contains("Close it before deleting"));
+    assert!(first.data_dir.join("squad.db").exists());
+}
+#[test]
+fn committed_tombstone_stays_hidden_after_interrupted_cleanup() {
+    let root = tempfile::tempdir().unwrap();
+    let session = create(root.path());
+    let mut db = squad_store::open(session.data_dir.join("squad.db")).unwrap();
+    squad_store::session_lifecycle::delete(&mut db).unwrap();
+    drop(db);
+    assert!(
+        squad_cli::sessions::list(&root.path().join("data"))
+            .unwrap()
+            .is_empty()
+    );
+    assert!(
+        squad_cli::sessions::select(&root.path().join("data"), Some(&session.id), false).is_err()
+    );
+}

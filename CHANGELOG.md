@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## Unreleased
 
+- Add session rename and confirmed deletion in the picker and CLI, preserving saved files by default and retaining daily spend.
+
 ### Fixed
 
 - Attribute OpenRouter calls, classify provider failures and recovery, honor server cooldowns for streams and metadata lookups, and check structured-output capabilities before routing.
