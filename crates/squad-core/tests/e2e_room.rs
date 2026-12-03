@@ -700,7 +700,7 @@ async fn explicit_judge_rejection_restores_prior_terminal_state_and_reservations
     room.shutdown().await.unwrap();
 }
 
-fn assert_daily_projection(f: &Fixture, state: &RoomState) {
+fn assert_daily_projection(f: &Fixture, state: &squad_core::RoomState) {
     let spent: i64 = f
         .db()
         .query_row(
