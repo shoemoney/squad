@@ -179,6 +179,34 @@ fn write_json_line(writer: &mut impl Write, value: &Value) -> std::io::Result<()
     writer.write_all(&bytes)
 }
 
+/// Optional completed-frame timings for the offline release measurement driver.
+/// Compiled out of ordinary builds; no content or typed input is recorded.
+pub fn frame(app: &App, draws: u64, elapsed: std::time::Duration) {
+    #[cfg(feature = "review-state")]
+    {
+        static FRAMES: OnceLock<Option<Mutex<std::fs::File>>> = OnceLock::new();
+        let file = FRAMES.get_or_init(|| {
+            let path = std::env::var_os("SQUAD_REVIEW_FRAMES")?;
+            OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(path)
+                .ok()
+                .map(Mutex::new)
+        });
+        if let Some(file) = file
+            && let Ok(mut file) = file.lock()
+        {
+            let _ = write_json_line(
+                &mut *file,
+                &json!({"draw":draws,"elapsed_us":elapsed.as_micros(),"state":snapshot(app)["id"]}),
+            );
+        }
+    }
+    #[cfg(not(feature = "review-state"))]
+    let _ = (app, draws, elapsed);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -232,32 +260,4 @@ mod tests {
         assert!(encoded.contains("wizard.participants"));
         assert_eq!(snapshot(&app)["help"]["filter_length"], 14);
     }
-}
-
-/// Optional completed-frame timings for the offline release measurement driver.
-/// Compiled out of ordinary builds; no content or typed input is recorded.
-pub fn frame(app: &App, draws: u64, elapsed: std::time::Duration) {
-    #[cfg(feature = "review-state")]
-    {
-        static FRAMES: OnceLock<Option<Mutex<std::fs::File>>> = OnceLock::new();
-        let file = FRAMES.get_or_init(|| {
-            let path = std::env::var_os("SQUAD_REVIEW_FRAMES")?;
-            OpenOptions::new()
-                .create(true)
-                .append(true)
-                .open(path)
-                .ok()
-                .map(Mutex::new)
-        });
-        if let Some(file) = file
-            && let Ok(mut file) = file.lock()
-        {
-            let _ = write_json_line(
-                &mut *file,
-                &json!({"draw":draws,"elapsed_us":elapsed.as_micros(),"state":snapshot(app)["id"]}),
-            );
-        }
-    }
-    #[cfg(not(feature = "review-state"))]
-    let _ = (app, draws, elapsed);
 }
