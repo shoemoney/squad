@@ -479,7 +479,13 @@ def actions(r):
     key(r, 'C-y')
     visible(r, 'Copy requested')
     # OSC 52 must contain the actual focused content, not just a success notice.
-    r.wait(lambda s: any('\u001b]52;c;' in ''.join(json.loads(line)[2] for line in p.read_text().splitlines()[1:]) for p in r.out.glob('segment-*.cast')), 5)
+    def output():
+        return ''.join(json.loads(line)[2] for p in r.out.glob('segment-*.cast')
+                       for line in p.read_text().split('\n')[1:-1])
+    r.wait(lambda s: '\u001b]52;c;' in output(), 5)
+    import base64
+    requests = re.findall(r'\x1b\]52;c;([A-Za-z0-9+/=]+)', output())
+    assert any(base64.b64decode(value).decode() == 'SOURCE_fixture/member0' for value in requests)
 
 
 @case('transcript-quit', 'tui-binding-transcript-q-quit')
@@ -804,6 +810,7 @@ def startup_credits(r):
         r.setup = True
         launch_unobserved(r, ('--ping',))
         r.setup = False
+        visible(r, 'Model check needs attention')
         visible(r, 'credits')
         rendered_help(r, 'Startup checklist')
         r.tm('send-keys', '-t', 'review', 'a')
