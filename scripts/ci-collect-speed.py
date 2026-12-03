@@ -19,6 +19,7 @@ RESULT = re.compile(r"\b(PASS|FAIL|SKIP|TIMEOUT|ABORT|LEAK)\s+\[[^\]]*\]\s+"
                     r"(?:\(\s*\d+/\d+\)\s+)?(\S+)\s+(.+?)\s*$")
 SUMMARY = re.compile(r"\bSummary\s+\[\s*([\d.]+)s\]\s+([\d,]+) tests run:\s+([\d,]+) passed(.*)$")
 RUST_JOB = re.compile(r"rust \(([^,]+), (\d+)/2\)")
+LEGACY_RUST_JOB = re.compile(r"rust \((macos-latest|ubuntu-latest)\)")
 
 
 def gh(*args):
@@ -87,7 +88,69 @@ def save_names(path, values):
     path.write_text("".join(json.dumps(pair) + "\n" for pair in sorted(values)), encoding="utf-8")
 
 
-def collect(run_id, output):
+def legacy_execution_proof(jobs, job_logs, output, errors):
+    """Validate observed serial execution, without asserting expected selection."""
+    proofs = []
+    platforms = {}
+    seen = Counter()
+    for job in jobs:
+        if not job["name"].startswith("rust ("):
+            continue
+        match = LEGACY_RUST_JOB.fullmatch(job["name"])
+        if not match:
+            errors.append(f"Unexpected legacy Rust job name: {job['name']}")
+            continue
+        os_name = match.group(1)
+        seen[os_name] += 1
+        proof = {"job": job["name"], "os": os_name}
+        proofs.append(proof)
+        logs = job_logs.get(job["name"], [])
+        if len(logs) != 1:
+            errors.append(f"Expected one top-level workflow log for {job['name']}, found {len(logs)}")
+            continue
+        source, contents = logs[0]
+        results, summaries = parse_nextest(contents)
+        passed = results.get("PASS", [])
+        duplicates = sorted(pair for pair, count in Counter(passed).items() if count != 1)
+        proof.update({"log_source": source, "passed_count": len(passed),
+                      "unique_passed_count": len(set(passed)), "duplicates": duplicates,
+                      "result_counts": {status: len(values) for status, values in results.items()},
+                      "summaries": summaries})
+        if duplicates:
+            errors.append(f"Duplicate passing identities in {job['name']}")
+        if any(results.get(status) for status in ("FAIL", "TIMEOUT", "ABORT", "LEAK")):
+            errors.append(f"Nonpassing test results in {job['name']}")
+        if (len(summaries) != 1 or not passed
+                or summaries[0]["run"] != len(passed)
+                or summaries[0]["passed"] != len(passed)
+                or any(summaries[0].get(status, 0) for status in ("failed", "timed out", "leaky"))):
+            errors.append(f"Legacy Nextest summary missing or mismatched in {job['name']}")
+        save_names(output / f"executed-{os_name}.txt", passed)
+        save_names(output / f"skipped-{os_name}.txt", results.get("SKIP", []))
+        platforms[os_name] = {"passed_count": len(passed), "unique_passed_count": len(set(passed)),
+                              "duplicates": duplicates,
+                              "summary_run_total": sum(summary["run"] for summary in summaries),
+                              "summary_passed_total": sum(summary["passed"] for summary in summaries)}
+    if seen != Counter({"macos-latest": 1, "ubuntu-latest": 1}):
+        errors.append("Expected exactly one unpartitioned Rust job for each of macOS and Linux")
+    return proofs, platforms
+
+
+def finish_collection(proofs, timings, output):
+    proofs["valid"] = not proofs["errors"]
+    save_json(output / "execution-proof.json", proofs)
+    print(json.dumps({"run_id": proofs["run_id"], "wall_seconds": timings["wall_seconds"],
+                      "scope": proofs["scope"], "valid": proofs["valid"],
+                      "errors": proofs["errors"]}, indent=2))
+    success_next = ("compare these observed identities against candidate inventories."
+                    if proofs["scope"] == "actual unpartitioned execution"
+                    else "continue the consecutive-run measurement.")
+    print("Next: review timings.json and execution-proof.json; "
+          + (success_next if proofs["valid"] else "fix the reported evidence or CI failure and rerun."))
+    return 0 if proofs["valid"] else 1
+
+
+def collect(run_id, output, legacy_baseline=False):
     output.mkdir(parents=True, exist_ok=True)
     errors = []
     run = json.loads(gh("api", f"repos/{REPOSITORY}/actions/runs/{run_id}"))
@@ -129,9 +192,12 @@ def collect(run_id, output):
     if not jobs or any(job["conclusion"] != "success" for job in jobs):
         errors.append("Not every workflow job completed successfully")
     proofs = {"run_id": run_id, "head_sha": run["head_sha"], "jobs": [], "platforms": {},
+              "scope": ("actual unpartitioned execution" if legacy_baseline
+                        else "partition execution against unpartitioned inventory"),
               "errors": errors}
     with tempfile.TemporaryDirectory(prefix="squad-ci-speed-") as directory:
         temporary = Path(directory)
+        workflow_job_logs = defaultdict(list)
         try:
             log_path = temporary / "workflow-logs.zip"
             log_path.write_bytes(gh("api", f"repos/{REPOSITORY}/actions/runs/{run_id}/logs"))
@@ -141,12 +207,19 @@ def collect(run_id, output):
             log_summaries = {}
             for entry in archive.namelist():
                 if "/" not in entry and "rust (" in entry and entry.endswith(".txt"):
-                    _, summaries = parse_nextest(archive.read(entry).decode(errors="replace"))
+                    contents = archive.read(entry).decode(errors="replace")
+                    _, summaries = parse_nextest(contents)
                     log_summaries[entry] = summaries
+                    job_name = re.sub(r"^\d+_", "", entry[:-4])
+                    workflow_job_logs[job_name].append((entry, contents))
             proofs["workflow_log_summaries"] = log_summaries
             archive.close()
         except (RuntimeError, zipfile.BadZipFile) as error:
             errors.append(str(error))
+        if legacy_baseline:
+            proofs["jobs"], proofs["platforms"] = legacy_execution_proof(
+                jobs, workflow_job_logs, output, errors)
+            return finish_collection(proofs, timings, output)
         try:
             gh("run", "download", str(run_id), "--repo", REPOSITORY,
                "--pattern", "test-inventory-*", "--dir", str(temporary))
@@ -220,13 +293,7 @@ def collect(run_id, output):
                 errors.append(f"Selected partition union mismatch on {os_name}")
             proofs["platforms"][os_name] = union
             save_names(output / f"executed-{os_name}.txt", platform_passed[os_name])
-    proofs["valid"] = not errors
-    save_json(output / "execution-proof.json", proofs)
-    print(json.dumps({"run_id": run_id, "wall_seconds": timings["wall_seconds"],
-                      "valid": proofs["valid"], "errors": errors}, indent=2))
-    print("Next: review timings.json and execution-proof.json; "
-          + ("continue the consecutive-run measurement." if proofs["valid"] else "fix the reported evidence or CI failure and rerun."))
-    return 0 if proofs["valid"] else 1
+    return finish_collection(proofs, timings, output)
 
 
 class ParsingTests(unittest.TestCase):
@@ -259,14 +326,48 @@ class ParsingTests(unittest.TestCase):
         self.assertIsNone(seconds("2026-12-03T00:00:00Z", "0001-01-01T00:00:00Z"))
         self.assertEqual(seconds("2026-12-03T00:00:00Z", "2026-12-03T00:01:02Z"), 62)
 
+    def test_legacy_execution_scope_has_no_expected_selection(self):
+        jobs = [{"name": f"rust ({os_name})"} for os_name in ("macos-latest", "ubuntu-latest")]
+        logs = {job["name"]: [("source.txt", " PASS [0.1s] pkg test\n"
+                              " Summary [1s] 1 tests run: 1 passed\n")] for job in jobs}
+        errors = []
+        with tempfile.TemporaryDirectory() as directory:
+            proofs, platforms = legacy_execution_proof(jobs, logs, Path(directory), errors)
+        self.assertEqual(errors, [])
+        self.assertEqual(len(platforms), 2)
+        self.assertEqual(proofs[0]["passed_count"], 1)
+        self.assertNotIn("expected_count", proofs[0])
+
+    def test_legacy_missing_platform_duplicates_and_summary_mismatch_fail(self):
+        job = {"name": "rust (macos-latest)"}
+        logs = {job["name"]: [("source.txt", " PASS [0.1s] pkg test\n"
+                              " PASS [0.1s] pkg test\n Summary [1s] 1 tests run: 1 passed\n")]}
+        errors = []
+        with tempfile.TemporaryDirectory() as directory:
+            legacy_execution_proof([job], logs, Path(directory), errors)
+        self.assertTrue(any("Duplicate" in error for error in errors))
+        self.assertTrue(any("summary" in error for error in errors))
+        self.assertTrue(any("each of macOS and Linux" in error for error in errors))
+
+    def test_legacy_fail_line_is_rejected_even_if_summary_claims_green(self):
+        jobs = [{"name": f"rust ({os_name})"} for os_name in ("macos-latest", "ubuntu-latest")]
+        logs = {job["name"]: [("source.txt", " FAIL [0.1s] pkg bad\n PASS [0.1s] pkg test\n"
+                              " Summary [1s] 1 tests run: 1 passed\n")] for job in jobs}
+        errors = []
+        with tempfile.TemporaryDirectory() as directory:
+            legacy_execution_proof(jobs, logs, Path(directory), errors)
+        self.assertTrue(any("Nonpassing" in error for error in errors))
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run", required=True, type=int)
     parser.add_argument("--output-dir", required=True, type=Path)
+    parser.add_argument("--legacy-baseline", action="store_true",
+                        help="collect actual serial execution from workflow logs without inventory artifacts")
     args = parser.parse_args()
     try:
-        return collect(args.run, args.output_dir)
+        return collect(args.run, args.output_dir, legacy_baseline=args.legacy_baseline)
     except (RuntimeError, ValueError, KeyError, OSError) as error:
         args.output_dir.mkdir(parents=True, exist_ok=True)
         save_json(args.output_dir / "collection-error.json", {"run_id": args.run, "error": str(error)})
