@@ -31,6 +31,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Retain automatic member-replacement notices in F7 saved-material and call details, including Patch work without a contest ID.
+
 - Preserve native PRD goals, starting points and inline settings across refusal, checked retry and Edit; keep advertised free-roster recovery free through judge selection.
 - Preserve literal code, decimal values, inline identifiers and technical JSON in saved reports; bound public Probe labels and retain Markdown cell styles on narrow readers.
 

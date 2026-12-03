@@ -1088,9 +1088,10 @@ impl App {
             .map(|id| format!("\n\nSession: {id}"))
             .unwrap_or_default();
         self.transient = Some(format!(
-            "Saved material\n{}\n\n{}{session}\n\nEsc: return to room · Ctrl+C: cancel / quit",
+            "Saved material\n{}\n\n{}{session}\n\n{}\n\nEsc: return to room · Ctrl+C: cancel / quit",
             display.message,
-            display.rows.join("\n")
+            display.rows.join("\n"),
+            self.session.model_recovery_details()
         ));
         self.status_scroll = 0;
         self.dirty = true;

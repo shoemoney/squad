@@ -1,5 +1,6 @@
 """Disposable demo data, using the review kit's actual app/state-channel driver."""
 import argparse
+from contextlib import closing
 import json
 import os
 from pathlib import Path
@@ -14,7 +15,7 @@ import time
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'scripts/review-kit/v2'))
 from harness import Run
-from journeys import chaos, setup_ready
+from journeys import setup_ready
 
 
 def checkpoint(run, name):
@@ -23,27 +24,112 @@ def checkpoint(run, name):
     shutil.copytree(source, target, ignore=shutil.ignore_patterns('*.db', '*-wal', '*-shm'))
     for db in source.rglob('*.db'):
         dest = target / db.relative_to(source)
-        with sqlite3.connect(f'file:{db}?mode=ro', uri=True) as src, sqlite3.connect(dest) as dst:
+        with closing(sqlite3.connect(f'file:{db}?mode=ro', uri=True)) as src, closing(sqlite3.connect(dest)) as dst:
             src.backup(dst)
     return target
 
 
 def launcher(binary, target, env, destination, cwd):
-    # Only the kit's clean, synthetic environment enters the offline launcher.
-    keep = {k: v for k, v in env.items() if k != 'SQUAD_REVIEW_STATE'}
-    command = ['env', '-i', *[f'{k}={v}' for k, v in keep.items()], str(binary),
-               '--env-file', '/dev/null', '--data-dir', str(target), '--theme', 'dark',
-               '--no-ping', '--no-catalog-update', '-r']
-    destination.write_text('#!/usr/bin/env bash\nset -euo pipefail\ncd -- ' + shlex.quote(str(cwd)) + '\nexec ' + shlex.join(command) + '\n')
+    # Fixture exports contain only the kit's synthetic credential and loopback URL.
+    settings = destination.with_suffix('.json')
+    settings.write_text(json.dumps({'binary': str(binary), 'data': str(target),
+        'env': {k: v for k, v in env.items() if k != 'SQUAD_REVIEW_STATE'}, 'cwd': str(cwd), 'scenario': 'chaos-chain-paid'}, indent=2))
+    settings.chmod(0o600)
+    command = [str(ROOT / 'scripts/demo/prepare-session.sh'), '--resume', str(settings)]
+    destination.write_text('#!/usr/bin/env bash\nset -euo pipefail\nexec ' + shlex.join(command) + '\n')
     destination.chmod(0o700)
 
 
-def offline(binary, out, size):
-    with_run = Run(binary, out, size, 'chaos-chain', extra={'SQUAD_THEME': 'dark'})
+def resume(settings):
+    from harness import Fixture
+    config = json.loads(settings.read_text())
+    binary = Path(config['binary'])
+    # A fresh owned loopback fixture is needed for model metadata at startup,
+    # even with --no-ping. It is closed when the app exits.
+    private = Path(tempfile.mkdtemp(prefix='squad-demo-provider-'))
+    fixture = Fixture(binary.parent / 'examples/mock_openrouter', private, config.get('scenario', 'chaos-chain-paid'))
+    try:
+        env = config['env']
+        env['OPENROUTER_BASE_URL'] = fixture.env['OPENROUTER_BASE_URL']
+        return subprocess.call([str(binary), '--env-file', '/dev/null', '--data-dir', config['data'],
+            '--no-ping', '--no-catalog-update', '--theme', 'dark', '-r'], env=env, cwd=config['cwd'])
+    finally:
+        fixture.close()
+        shutil.rmtree(private)
+
+
+def chain(r):
+    r.launch()
+    r.wait('wizard.start')
+    r.shot('root')
+    r.send('Enter', label='default-build')
+    r.send('Enter', label='default-tournament')
+    r.send(text='Design a public status page for a model-routing API', label='brief')
+    r.send('Enter', label='default-participants')
+    r.send('Enter', label='default-start')
+    trail = []
+    for step in range(6):
+        deadline = time.monotonic() + 100
+        recoveries = 0
+        while time.monotonic() < deadline:
+            state = r.state()
+            identifier = state.get('id')
+            if identifier == 'reader.ready':
+                break
+            if identifier == 'decision.ready' and state.get('outcome') and not state.get('saving'):
+                if state['outcome'] == 'Failed':
+                    raise RuntimeError('Fixture result failed')
+                break
+            if identifier == 'decision.admission' or (identifier == 'decision.ready' and state.get('outcome') is None):
+                recoveries += 1
+                if recoveries > 8:
+                    raise RuntimeError('Admission recovery did not progress')
+                r.shot('context-or-cost-summary')
+                r.send('Enter', label='continue-admission')
+            elif identifier == 'failure.ready':
+                text = r.tm('capture-pane', '-p', '-t', 'review')
+                if recoveries >= 8 or not any(cue in text for cue in ('Shorter plans for all', 'Use an extractive summary')):
+                    r.shot('unexpected-refusal')
+                    raise RuntimeError('Unexpected refusal')
+                recoveries += 1
+                r.shot('computed-context-recovery')
+                r.send('Enter', label='accept-computed-context')
+            elif identifier == 'cost.confirmation':
+                raise RuntimeError('Unexpected paid confirmation')
+            time.sleep(.04)
+        else:
+            r.shot('deadline-failure')
+            raise TimeoutError('Chain deadline')
+        trail.append(state)
+        r.shot('chain-step-' + str(step))
+        if identifier == 'reader.ready':
+            break
+        r.send('Enter', label='default-next-' + str(step))
+    if r.state().get('id') != 'reader.ready':
+        raise RuntimeError('Chain did not reach reader')
+    (r.out / 'chain-trail.json').write_text(json.dumps(trail, indent=2))
+    db_path, = (r.state_dir / 'data').glob('sessions/*/squad.db')
+    with closing(sqlite3.connect(db_path)) as db:
+        failures = [json.loads(raw) for raw, in db.execute("SELECT payload FROM events WHERE kind='work.state'")
+                    if json.loads(raw).get('status') == 'failed']
+        notices = [json.loads(raw) for raw, in db.execute("SELECT payload FROM events WHERE kind='system.notice'")]
+    proof = {'failed_targets': sorted({f['target'] for f in failures}),
+             'replacement_notices': [n for n in notices if n.get('code') == 'MODEL_FAILOVER' or 'replac' in str(n).lower() or 'switch' in str(n).lower()],
+             'enter_only': True}
+    if not proof['replacement_notices']:
+        raise RuntimeError('No automatic replacement evidence')
+    (r.out / 'failover-proof.json').write_text(json.dumps(proof, indent=2))
+    r.send('Enter', label='default-leave-reader')
+
+def offline(binary, out, size, scenario='chaos-chain-paid'):
+    with_run = Run(binary, out, size, scenario, extra={'SQUAD_THEME': 'dark'})
     r = with_run
+    r.env.pop('SQUAD_MODEL_PERPLEXITY', None)
+    r.env['SQUAD_DEBATE_CONFIRM_USD'] = '1000'
     original_shot = r.shot
     saved = set()
     def shot(label):
+        time.sleep(.2)
         result = original_shot(label)
         if label.startswith('chain-step-') and result.get('id') == 'decision.ready':
             action = result.get('action')
@@ -54,14 +140,16 @@ def offline(binary, out, size):
         return result
     r.shot = shot
     try:
-        chaos(r)
+        chain(r)
         r.quit()
         target = checkpoint(r, 'finished')
         launcher(r.binary, target, r.env, r.out / 'resume.sh', r.results)
-        # Verify actual restart of the finished session, without a provider.
-        r.fixture.close()
+        # Startup still requires loopback metadata; never promise disconnected resume.
+        r.fixture.restart(scenario)
         r.launch(resume=True)
-        r.wait('decision.ready')
+        r.wait(lambda s: s.get('id') in ('decision.ready', 'wizard.expert_offer', 'wizard.start', 'room.ready'))
+        if r.state().get('id') == 'wizard.expert_offer':
+            r.send('n', label='keep-guidance')
         r.shot('resumed-finished')
         r.send('Enter', label='open-saved-prd')
         r.wait('reader.ready')
@@ -70,6 +158,10 @@ def offline(binary, out, size):
         r.send('Enter', label='leave-saved-prd')
         r.send('F8', label='model-details')
         r.shot('model-details-hold')
+        r.send('Escape', label='close-model-details')
+        r.send('F7', label='open-call-details')
+        r.shot('daily-and-run-cost')
+        r.send('Escape', label='close-status')
         r.quit()
         manifest = {'kind': 'offline fixture; synthetic replies and prices',
                     'binary': str(r.binary), 'size': list(size), 'theme': 'dark',
@@ -95,7 +187,7 @@ def live(binary, out):
         pricing = catalog[model]['pricing']
         if any(float(value) != 0 for value in pricing.values()):
             raise ValueError('Live preparation requires all catalog price components to be zero')
-    out.mkdir(mode=0o700)
+    out.mkdir(mode=0o700, parents=True)
     home = out / 'home'
     home.mkdir(mode=0o700)
     env = {'PATH': os.environ['PATH'], 'HOME': str(home), 'XDG_CONFIG_HOME': str(home / 'config'),
@@ -112,9 +204,11 @@ def live(binary, out):
         raise RuntimeError('Live preparation did not finish; retain isolated data for inspection; use offline preparation for recording')
     # Key is inherited only when the owner resumes; never serialize it.
     env.pop('OPENROUTER_API_KEY')
-    command = ['env', *[f'{k}={v}' for k, v in env.items()], str(binary), '--env-file', '/dev/null',
-               '--data-dir', str(out / 'data'), '--no-ping', '--no-catalog-update', '--theme', 'dark', '-r']
-    (out / 'resume.sh').write_text('#!/usr/bin/env bash\nset -euo pipefail\ncd -- ' + shlex.quote(str(out)) + '\nexec ' + shlex.join(command) + '\n')
+    settings = out / 'live-resume.json'
+    settings.write_text(json.dumps({'env': env, 'binary': str(binary), 'data': str(out / 'data'), 'cwd': str(out)}, indent=2))
+    settings.chmod(0o600)
+    command = [str(ROOT / 'scripts/demo/prepare-session.sh'), '--resume-live', str(settings)]
+    (out / 'resume.sh').write_text('#!/usr/bin/env bash\nset -euo pipefail\nexec ' + shlex.join(command) + '\n')
     (out / 'resume.sh').chmod(0o700)
     (out / 'demo.json').write_text(json.dumps({'kind': 'live free models', 'binary': str(binary),
         'data': str(out / 'data'), 'resume': str(out / 'resume.sh'), 'prd': [str(out / 'routing-prd.md')]}, indent=2))
@@ -122,11 +216,20 @@ def live(binary, out):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--resume-live', type=Path, help='Internal live launcher settings; inherits only the key')
+    p.add_argument('--resume', type=Path, help='Internal offline launcher settings')
     p.add_argument('--binary', default=os.environ.get('SQUAD_BINARY', str(Path.home() / 'squad-targets/demo/debug/squad')))
     p.add_argument('--output', help='New directory only; default is a private temporary directory')
     p.add_argument('--live', action='store_true', help='Real free models only; $0.00 catalog token/request ceiling')
     p.add_argument('--capture', action='store_true', help='Rehearse setup and chain at both 120x36 and 100x30')
     a = p.parse_args()
+    if a.resume_live:
+        config = json.loads(a.resume_live.read_text())
+        env = config['env']
+        env['OPENROUTER_API_KEY'] = os.environ.get('OPENROUTER_API_KEY', '')
+        sys.exit(subprocess.call([config['binary'], '--env-file', '/dev/null', '--data-dir', config['data'], '--no-ping', '--no-catalog-update', '--theme', 'dark', '-r'], env=env, cwd=config['cwd']))
+    if a.resume:
+        sys.exit(resume(a.resume))
     binary = Path(a.binary).resolve()
     if not binary.is_file():
         p.error('Build the review-state squad binary and mock_openrouter example first')

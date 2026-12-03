@@ -1,5 +1,6 @@
 """Recording checks. Offline unless --live explicitly authorizes two tiny requests."""
 import argparse
+from contextlib import closing
 from datetime import datetime
 import json
 import math
@@ -79,11 +80,21 @@ def remaining(data, limit):
     # Select the exact session ledger; never treat a multi-session root as an empty ledger.
     if (data / 'sessions').exists() or not data.is_dir():
         raise ValueError('Pass the selected session directory containing squad.db')
-    if not path.exists():
-        return limit, 0, 0, 0
-    with sqlite3.connect(f'file:{path}?mode=ro', uri=True) as db:
+    if not path.is_file():
+        raise ValueError('Selected session ledger does not exist')
+    with closing(sqlite3.connect(f'file:{path}?mode=ro', uri=True)) as db:
+        day = datetime.now().strftime('%Y-%m-%d')
+        prefix = 'DAILY_LIMIT_OVERRIDE:' + day + ':'
+        override = db.execute("SELECT json_extract(payload,'$.code') FROM events WHERE kind='system.notice' AND json_extract(payload,'$.code') LIKE ? ORDER BY seq DESC LIMIT 1", [prefix + '%']).fetchone()
+        if override:
+            try:
+                micros = int(override[0][len(prefix):])
+                if micros >= 0:
+                    limit = micros / 1e6
+            except ValueError:
+                pass
         row = db.execute('SELECT spent_micros,reserved_micros,unknown_calls FROM spend_daily WHERE day=?',
-                         [datetime.now().strftime('%Y-%m-%d')]).fetchone() or (0, 0, 0)
+                         [day]).fetchone() or (0, 0, 0)
     if any(value < 0 for value in row):
         raise ValueError('Invalid accounting')
     spent, reserved, unknown = row
@@ -98,7 +109,7 @@ def prepared(path):
         return False
     if not all(Path(p).is_file() and Path(p).stat().st_size > 0 for p in manifest['prd']):
         return False
-    with sqlite3.connect(f'file:{sessions[0]}?mode=ro', uri=True) as db:
+    with closing(sqlite3.connect(f'file:{sessions[0]}?mode=ro', uri=True)) as db:
         return db.execute('PRAGMA quick_check').fetchone()[0] == 'ok' and bool(db.execute(
             "SELECT 1 FROM events WHERE kind='contest.report' LIMIT 1").fetchone())
 

@@ -1246,6 +1246,12 @@ async fn rate_limited_champion_fails_over_and_guided_chain_saves_prd() {
         save(&mut app, &room, root.path()).await;
     }
     assert!(app.session.snapshot.events.iter().any(|e| matches!(&e.content, EnvelopePayload::SystemNotice(n) if n.code.as_str()=="MODEL_FAILOVER" && n.text.as_str().contains("patching instead"))));
+    assert!(
+        app.session
+            .contest_call_details()
+            .contains("patching instead"),
+        "F7 details must retain the automatic Patch replacement after completion"
+    );
     let result = app.now_what.result.as_ref().unwrap();
     assert_eq!(result.kind, ContestKind::BassAckwardsPrd);
     assert!(result.saved.as_ref().unwrap().path.is_file());

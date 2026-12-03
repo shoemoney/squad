@@ -1,0 +1,70 @@
+"""Contract tests: no provider traffic; refusal, ledger accounting and isolation."""
+from datetime import datetime
+from contextlib import closing
+import importlib.util
+import json
+from pathlib import Path
+import sqlite3
+import tempfile
+import unittest
+from unittest.mock import patch
+
+spec = importlib.util.spec_from_file_location('preflight', Path(__file__).with_name('preflight.py'))
+m = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(m)
+
+
+class DemoTests(unittest.TestCase):
+    def test_missing_models_and_key_make_no_requests(self):
+        rows = []
+        with patch.object(m, 'request', side_effect=AssertionError('network forbidden')):
+            m.live_checks('', '', '', lambda *row: rows.append(row))
+        self.assertFalse(rows[0][0])
+
+    def test_expensive_or_unknown_prices_prevent_completions(self):
+        for price in ({'prompt': '1', 'completion': '1'},
+                      {'prompt': '0', 'completion': '0', 'web_search': '1'},
+                      {'prompt': 'nan', 'completion': '0'}):
+            rows = []
+            catalog = {'free/a:free': {'pricing': {'prompt': '0', 'completion': '0'}},
+                       'paid/b': {'pricing': price}}
+            with patch.object(m, 'live_catalog', return_value=catalog), patch.object(m, 'request', side_effect=AssertionError('completion forbidden')):
+                m.live_checks('synthetic', 'free/a:free', 'paid/b', lambda *row: rows.append(row))
+            self.assertFalse(rows[0][0])
+
+    def test_two_tiny_calls_only_and_no_key_in_output(self):
+        rows = []
+        catalog = {'free/a:free': {'pricing': {'prompt': '0', 'completion': '0'}},
+                   'paid/b': {'pricing': {'prompt': '.0000001', 'completion': '.0000002'}}}
+        reply = {'choices': [{'message': {'content': 'OK'}}], 'usage': {'cost': .00001}}
+        with patch.object(m, 'live_catalog', return_value=catalog), patch.object(m, 'request', return_value=reply) as call:
+            m.live_checks('synthetic-private', 'free/a:free', 'paid/b', lambda *row: rows.append(row))
+        self.assertEqual(call.call_count, 2)
+        self.assertTrue(all(row[0] for row in rows))
+        self.assertTrue(all(c.args[2]['max_tokens'] == 16 for c in call.call_args_list))
+        self.assertNotIn('synthetic-private', str(rows))
+
+    def test_daily_subtracts_reservations_and_preserves_unknowns(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            with closing(sqlite3.connect(path / 'squad.db')) as db:
+                db.execute('CREATE TABLE events(seq INT, kind TEXT, payload TEXT)')
+                db.execute('CREATE TABLE spend_daily(day TEXT, spent_micros INT, reserved_micros INT, unknown_calls INT)')
+                db.execute('INSERT INTO spend_daily VALUES (?, 1000000, 250000, 2)', [datetime.now().strftime('%Y-%m-%d')])
+                db.commit()
+            self.assertEqual(m.remaining(path, 5), (3.75, 1, .25, 2))
+            (path / 'sessions').mkdir()
+            with self.assertRaises(ValueError):
+                m.remaining(path, 5)
+
+    def test_damaged_or_absent_preparation_is_not_ready(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            with self.assertRaises(FileNotFoundError):
+                m.prepared(path)
+            (path / 'demo.json').write_text(json.dumps({'data': tmp, 'resume': str(path / 'absent'), 'prd': []}))
+            self.assertFalse(m.prepared(path))
+
+
+if __name__ == '__main__':
+    unittest.main()
