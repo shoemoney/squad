@@ -112,6 +112,8 @@ pub struct NowWhat {
     pub pending_request: Option<Request>,
     pub confirmation: Option<Action>,
     pub quote_pending: bool,
+    pub quoted_cost: Option<DebateEstimate>,
+    pub authorized_cost: Option<(EventId, f64)>,
     pub saving: bool,
     pub reading: bool,
     pub read_scroll: usize,
@@ -1711,6 +1713,17 @@ impl App {
         {
             return false;
         }
+        if self.now_what.confirmation.is_some()
+            && self
+                .now_what
+                .quoted_cost
+                .as_ref()
+                .is_some_and(|cost| cost.estimated_usd > self.confirmation_limit_usd)
+            && key.code == KeyCode::Enter
+        {
+            self.choose_now_what(Action::Back);
+            return true;
+        }
         if self.now_what.reading {
             if (key.code == crate::help::bindings::RESULT_DETAILS
                 && key.modifiers.is_empty()
@@ -1987,6 +2000,7 @@ impl App {
                 || "quote at start".into(),
                 |r| result_price_preview(self, r, action),
             );
+            self.now_what.quoted_cost = None;
             self.now_what.confirmation = Some(action);
             if (matches!(
                 action,
@@ -2185,6 +2199,11 @@ impl App {
                         request_id.to_string().parse().expect("same UUID"),
                         *request_id,
                     ));
+                }
+                if let Request::FollowupStart { request_id, .. } = &request
+                    && let Some(cost) = self.now_what.quoted_cost.take()
+                {
+                    self.now_what.authorized_cost = Some((*request_id, cost.reserved_usd));
                 }
                 self.now_what.lineage = Some((result, action));
                 self.now_what.pending_request = Some(request.clone());

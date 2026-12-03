@@ -206,7 +206,7 @@ fn controls_bind_to_plan_identity_and_pending_state_blocks_them() {
     let view = debate(3, true, false, false, 10);
     assert!(
         view.text()
-            .ends_with("▶ [N Cancel] · [Y Confirm] · Enter/Esc cancel; Y approves")
+            .ends_with("▶ [Enter: Back to edit the request] · Y Confirm · Esc/n/q Back")
     );
     let Request::DebateConfirm { plan_id, .. } = actions::preflight(&view.plan, true) else {
         panic!()
@@ -324,6 +324,28 @@ fn paid_confirmation_defaults_to_cancel_and_requires_literal_y() {
             },
             "{code:?}: {:?}",
             app.pending
+        );
+    }
+}
+
+#[test]
+fn over_limit_review_explains_y_and_keeps_enter_as_editing() {
+    let view = debate(3, true, false, false, 10);
+    assert_eq!(
+        view.approval_reason(0.000001),
+        "Y approval needed: above your $0.000001 limit."
+    );
+    assert!(view.text().contains("Enter: Back to edit the request"));
+    for context in [
+        squad_tui::help::HelpContext::Confirm,
+        squad_tui::help::HelpContext::FollowupConfirm,
+    ] {
+        assert_eq!(
+            squad_tui::help::topic(context)
+                .summary
+                .matches("Enter runs work inside your limit and never approves work above it")
+                .count(),
+            1
         );
     }
 }

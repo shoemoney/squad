@@ -49,6 +49,7 @@ impl EscapeAction {
     }
 }
 pub struct App {
+    pub confirmation_limit_usd: f64,
     pub readiness_admission: crate::readiness_admission::Admission,
     pub now_what: crate::now_what::NowWhat,
 
@@ -447,6 +448,7 @@ impl App {
             fx: FxManager::new(clock.clone(), caps),
             clock,
             now_what: Default::default(),
+            confirmation_limit_usd: squad_protocol::constants::DEFAULT_DEBATE_CONFIRM_USD,
             readiness_admission: Default::default(),
             picker_requested: false,
             prd_free_scan_requested: false,
@@ -767,6 +769,18 @@ impl App {
                 preflight,
                 ..
             } => {
+                if let Some((authorized_id, bound)) = self.now_what.authorized_cost.take()
+                    && authorized_id == request_id
+                {
+                    let reserve = match &preflight {
+                        PendingPreflight::Contest(plan) => plan.estimate.reserved_usd,
+                        PendingPreflight::Debate(plan) => plan.estimate.reserved_usd,
+                    };
+                    if reserve <= bound {
+                        self.queue(actions::preflight(&preflight, true));
+                        return;
+                    }
+                }
                 if let Some(Request::FollowupStart {
                     request_id: pending_id,
                     source,
@@ -795,6 +809,8 @@ impl App {
             }
             RequestResult::Internal(InternalResult::FollowupQuote { estimate }) => {
                 self.now_what.quote_pending = false;
+                self.now_what.quoted_cost = Some(estimate.clone());
+                let over_limit = estimate.estimated_usd > self.confirmation_limit_usd;
                 if let Some(menu) = self.now_what.menu.as_mut()
                     && let Some(line) = menu
                         .title
@@ -834,7 +850,23 @@ impl App {
                         )
                     });
                     menu.unavailable.remove(&0);
-                    menu.hint = "Enter continue · q/Esc Back · F1 help · Ctrl+C exit".into();
+                    if over_limit {
+                        menu.title.push(format!(
+                            "Approval needs Y: above your ${} limit.",
+                            self.confirmation_limit_usd
+                        ));
+                        menu.selected = 1;
+                        menu.options[1].label = "Back to the result".into();
+                        menu.options[1].compact_label = Some("Back to the result".into());
+                        menu.options[0].label = "Run this step · Y approves".into();
+                        menu.options[0].compact_label = Some(menu.options[0].label.clone());
+                    }
+                    menu.hint = if over_limit {
+                        "Enter back to result · Y approve · Esc back · F1 help"
+                    } else {
+                        "Enter run · q/Esc Back · F1 help · Ctrl+C exit"
+                    }
+                    .into();
                 }
             }
             RequestResult::Internal(InternalResult::Text { text }) => {

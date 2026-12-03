@@ -3216,3 +3216,81 @@ fn run13_patch_author_retry_and_automatic_failure_survive_resume_without_recycli
 fn run13_patch_author_failure_binding_survives_resume_without_usage_record() {
     run13_patch_author_sequence(false);
 }
+
+#[test]
+fn followup_authorization_is_one_review_inside_and_above_the_limit() {
+    for limit in [0.000001, 2.0] {
+        for approve in [false, true] {
+            let mut app = app();
+            app.confirmation_limit_usd = limit;
+            app.session.snapshot.models = catalog(model());
+            let mut result = plan(ContestKind::Tournament, LifecycleStatus::Complete);
+            let retained = result.id;
+            saved_followups::attach(&mut app, &mut result);
+            app.now_what.result = Some(result);
+            app.rebuild_now_what();
+            app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+            complete_cost_quote(&mut app);
+            let over = limit < 0.5;
+            let menu = app.now_what.menu.as_ref().unwrap();
+            assert_eq!(menu.selected, usize::from(over));
+            if over {
+                assert!(
+                    menu.title
+                        .iter()
+                        .any(|line| line.contains("above your $0.000001 limit"))
+                );
+                assert!(
+                    !menu
+                        .options
+                        .iter()
+                        .any(|row| row.label.contains("Enter starts paid"))
+                );
+            }
+            app.handle(
+                key(if approve {
+                    KeyCode::Char('y')
+                } else if over {
+                    KeyCode::Enter
+                } else {
+                    KeyCode::Esc
+                }),
+                std::time::Duration::ZERO,
+            );
+            if !approve {
+                assert!(app.pending.is_none());
+                assert_eq!(app.now_what.result.as_ref().unwrap().id, retained);
+                assert!(app.now_what.menu.is_some());
+                assert!(!app.input.text().contains("Saved follow-up:"));
+                continue;
+            }
+            let Some(Request::FollowupStart { request_id, .. }) = app.pending.take() else {
+                panic!("approved follow-up must start")
+            };
+            let plan_id = PlanId::new();
+            app.acknowledge(RequestResult::PendingConfirmation {
+                request_id,
+                cursor: Cursor::new(1).unwrap(),
+                preflight: PendingPreflight::Contest(ContestPreflight {
+                    contest_id: ContestId::new(),
+                    kind: ContestKind::BlowItUp,
+                    plan_id,
+                    expires_at: "2099-01-01T00:00:00Z".parse().unwrap(),
+                    estimate: DebateEstimate {
+                        estimated_usd: 0.5,
+                        reserved_usd: 1.25,
+                        remaining_usd: 6.0,
+                        model_calls: 9,
+                    },
+                    participants: vec![],
+                    confirmation_required: true,
+                    warning: None,
+                    settings: serde_json::json!({}),
+                }),
+            });
+            assert!(
+                matches!(app.pending, Some(Request::ContestConfirm { plan_id: id, .. }) if id == plan_id)
+            );
+        }
+    }
+}

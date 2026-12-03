@@ -10,6 +10,7 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Use one quoted follow-up cost review, require Y above the configured limit, and keep cancellation at the retained result.
 
 - Let transcript focus reach judge cases for contextual help and paging.
 - Keep generic contest reports selectable during live use and after resume.

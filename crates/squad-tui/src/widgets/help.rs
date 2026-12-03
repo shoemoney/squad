@@ -243,7 +243,7 @@ impl HelpState {
             };
             let topic = help::topic(help::kind_context(kind));
             help.notice = Some(format!(
-                "Review {} before starting.\nMembers: {}\nExpected cost: ${:.4}; upper bound: ${:.4}; remaining daily budget: ${:.4}.\nCancel is preselected: Enter / Esc / n / q cancels; y approves.",
+                "Review {} before starting.\nMembers: {}\nExpected cost: ${:.4}; upper bound: ${:.4}; remaining daily budget: ${:.4}.\nBack to edit the request is preselected: Enter / Esc / n / q goes back; y approves.",
                 topic.title,
                 participants.join(", "),
                 estimate.estimated_usd,
@@ -375,7 +375,7 @@ impl HelpState {
             && app.recovery_review
             && let Some(notice) = &mut help.notice
         {
-            *notice = notice.replace("Cancel is preselected: Enter / Esc / n / q cancels; y approves.", "Confirm is preselected for this repaired roster: Enter / y approves the displayed plan and cost; Esc / n / q cancels.");
+            *notice = notice.replace("Back to edit the request is preselected: Enter / Esc / n / q goes back; y approves.", "Confirm is preselected for this repaired roster: Enter / y approves the displayed plan and cost; Esc / n / q cancels.");
         }
         if app.stop_confirmation.is_some() && context == HelpContext::Confirm {
             help.notice = Some("Stop armed: a second Esc within two seconds stops active work. F1 opens this explanation without cancelling the arm; the original deadline still applies. Close help to return to the room.".into());
