@@ -73,3 +73,27 @@ fn overflowing_negotiation_call_products_reach_a_typed_refusal() {
         bounds::price(&db, &models, &steps).expect_err("enormous call plan must be refused");
     assert!(!error.to_string().is_empty());
 }
+
+#[test]
+fn tournament_prompt_word_budgets_preserve_the_full_configured_range() {
+    let pack = PromptPack::embedded().unwrap();
+    let state = TournamentState {
+        contest_id: ContestId::new(),
+        state: TournamentStatus::Preflight,
+        state_version: 1,
+        round: 1,
+        replay: 0,
+        survivors: ["a", "b", "c"].map(|nick| nick.parse().unwrap()).to_vec(),
+        eliminated: vec![],
+        terminal_reason: None,
+    };
+    for words in [1, u32::from(u16::MAX), u32::from(u16::MAX) + 1, u32::MAX] {
+        let values = pack.tournament_entry_values(&state, words);
+        assert_eq!(
+            values
+                .get("room_word_limit")
+                .and_then(serde_json::Value::as_u64),
+            Some(u64::from(words))
+        );
+    }
+}

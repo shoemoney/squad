@@ -55,6 +55,8 @@ At source snapshot `b7090f29`, the broader reproducible AST scan records 3,954 c
 
 - Runtime BlowItUp challenge tallying is fallible: reject too many voters, duplicate voter identities, invalid ballot cardinality/evidence and repeated vector votes before aggregation. Checked count narrowing and saturating majority arithmetic preserve the existing exact-half rules; the infallible fixture compatibility helper fails closed.
 
+- Reuse the UTF-8 byte-based history bound in debate admission; tournament prompt word limits now retain their full u32 configuration range instead of narrowing to u16.
+
 ## Remaining source audit
 
 The pending work includes the wider arithmetic/cast and UTF-8 slicing inventory and further source-level clock/decoder review beyond the original four Clippy diagnostics. The original library map/index/expect list is now fully classified, with the per-site proofs retained in its JSON inventory. The deadline helper and executor wait-credit extension now check persisted timestamp/duration boundaries and return typed errors. Remaining timestamp paths still need individual review. Test success must not be interpreted as covering unreviewed extremes.
@@ -66,6 +68,8 @@ Non-test crate roots deny `clippy::unwrap_used`, `clippy::panic`, `clippy::todo`
 Accounting, history, round-score, human-answer, PRD orchestration and provider SSE modules additionally deny `clippy::expect_used` and `clippy::indexing_slicing`. These latter two lints are not denied throughout every owned crate; remaining exceptions need individual audit before broadening them.
 
 ## Validation
+
+- UTF-8/word-limit checks passed workspace Clippy, the Unicode/member-scoped history bound test, all 23 debate-router tests, all three budget-boundary tests, seven tournament deadline tests and 11 jury tests. Word-limit boundaries include u16::MAX, its successor and u32::MAX.
 
 - Challenge replay checks passed workspace Clippy, all four BlowItUp tally tests (including corrupted identities/vector votes/counts) and all 12 BlowItUp workflows. Existing majority and workflow assertions were retained.
 

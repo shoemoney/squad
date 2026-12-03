@@ -411,7 +411,7 @@ pub fn prepare(
             let mut s = state.clone();
             s.round = round;
             s.survivors.truncate(entrants.len() + 1 - round as usize);
-            let inputs = pack.tournament_entry_values(&s, config.prompts.limits.room_words as u16);
+            let inputs = pack.tournament_entry_values(&s, config.prompts.limits.room_words);
             instructions.insert(
                 round.to_string(),
                 serde_json::json!(format!(

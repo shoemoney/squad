@@ -15,7 +15,7 @@ impl PromptPack {
             ("tournament_judge_data_json".into(), json!(material)),
         ]))
     }
-    pub fn tournament_entry_values(&self, state: &TournamentState, words: u16) -> Inputs {
+    pub fn tournament_entry_values(&self, state: &TournamentState, words: u32) -> Inputs {
         Inputs::from([
             ("contest_id".into(), json!(state.contest_id)),
             ("round".into(), json!(state.round)),
