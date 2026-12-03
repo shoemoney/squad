@@ -63,8 +63,7 @@ pub fn report_text(report: &ReadbackReport, details: bool) -> String {
             for (label, reading) in &r.interpretations {
                 let _ = writeln!(
                     out,
-                    "### {} · @{}\n\n{}\n",
-                    label,
+                    "### Reading · @{}\n\n{}\n",
                     r.provenance
                         .get(label)
                         .map(ToString::to_string)

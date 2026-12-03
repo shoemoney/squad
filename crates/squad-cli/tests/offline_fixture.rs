@@ -169,8 +169,18 @@ async fn run_roster(command: &str, scenario: &str, malformed: bool, full_roster:
                         _ => None,
                     })
                     .expect("published accounting");
-                if budget.reserved_usd == state.daily_spend.reserved_usd
-                    && budget.spent_usd == state.daily_spend.spent_usd
+                // A midnight boundary may give these two observations distinct
+                // local days. Each must converge to its own durable balance.
+                let ledger = |day: &str| -> (f64, f64) {
+                    let (spent, held): (i64, i64) = db.query_row(
+                        "SELECT COALESCE(SUM(spent_micros),0),COALESCE(SUM(reserved_micros),0) FROM spend_daily WHERE day=?",
+                        [day], |r| Ok((r.get(0)?,r.get(1)?))
+                    ).unwrap();
+                    (spent as f64 / 1e6, held as f64 / 1e6)
+                };
+                if (budget.spent_usd, budget.reserved_usd) == ledger(&budget.day)
+                    && (state.daily_spend.spent_usd, state.daily_spend.reserved_usd)
+                        == ledger(&state.daily_spend.day)
                 {
                     break;
                 }

@@ -6,7 +6,11 @@
 #   scripts/test-install.sh            # whole matrix
 #   SQUAD_TEST_VERSION=v0.6.0 scripts/test-install.sh
 #
-# Needs: docker, python3, shellcheck, network access to github.com.
+# Needs: python3, shellcheck, curl, tar, xz, network access to github.com.
+# Docker runs the Linux x64 matrix; on macOS without Docker, native cases
+# still run and the unavailable container cases are reported as skipped.
+# Docker Desktop uses host.docker.internal; override SQUAD_TEST_DOCKER_HOST
+# when using a different VM. SQUAD_TEST_HOST_ONLY=1 runs native cases only.
 # Builds nothing. Nothing is installed on the host outside a temp directory.
 
 # shellcheck disable=SC2015,SC2012
@@ -17,10 +21,27 @@ WORK=$(mktemp -d "${TMPDIR:-/tmp}/squad-install-test.XXXXXX")
 PORT="${SQUAD_TEST_PORT:-$(python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1])')}"
 PASS=0
 FAIL=0
+SKIP=0
 SERVER_PID=""
+ACTIVE_CONTAINER=""
+HOST_OS=$(uname -s)
+HOST_TARGET=x86_64-unknown-linux-gnu
+SERVER_BIND=127.0.0.1
+DOCKER_HOST_ADDRESS=${SQUAD_TEST_DOCKER_HOST:-127.0.0.1}
+DOCKER_OPTIONS=(--platform linux/amd64 --network host)
+if [[ $HOST_OS == Darwin ]]; then
+  HOST_TARGET=aarch64-apple-darwin
+  SERVER_BIND=0.0.0.0
+  DOCKER_HOST_ADDRESS=${SQUAD_TEST_DOCKER_HOST:-host.docker.internal}
+  DOCKER_OPTIONS=(--platform linux/amd64)
+fi
 
 cleanup() {
-  [ -n "$SERVER_PID" ] && kill "$SERVER_PID" 2>/dev/null || true
+  [ -z "$ACTIVE_CONTAINER" ] || docker rm -f "$ACTIVE_CONTAINER" >/dev/null 2>&1 || true
+  if [ -n "$SERVER_PID" ]; then
+    kill "$SERVER_PID" 2>/dev/null || true
+    wait "$SERVER_PID" 2>/dev/null || true
+  fi
   chmod -R u+rwx "$WORK" 2>/dev/null || true
   rm -rf "$WORK"
 }
@@ -36,7 +57,7 @@ record() { # record <name> <rc> <detail>
 
 mkdir -p "$WORK/serve" "$WORK/mirror"
 cp "$ROOT/install.sh" "$WORK/serve/install.sh"
-(cd "$WORK/serve" && python3 -m http.server "$PORT" --bind 127.0.0.1 >/dev/null 2>&1) &
+python3 -m http.server "$PORT" --bind "$SERVER_BIND" --directory "$WORK/serve" >/dev/null 2>&1 &
 SERVER_PID=$!
 sleep 1
 
@@ -45,9 +66,12 @@ if shellcheck -s bash "$ROOT/install.sh"; then record shellcheck 0 clean; else r
 
 # Release assets for the mirror-based cases.
 TAG="${SQUAD_TEST_VERSION:-$(curl -fsSLI -o /dev/null -w '%{url_effective}' https://github.com/shoemoney/squad/releases/latest | sed 's|.*/||')}"
-A=squad-cli-x86_64-unknown-linux-gnu.tar.xz
-for f in "$A" "$A.sha256"; do
-  curl -fsSL -o "$WORK/mirror/$f" "https://github.com/shoemoney/squad/releases/download/$TAG/$f"
+A="squad-cli-$HOST_TARGET.tar.xz"
+for target in x86_64-unknown-linux-gnu aarch64-apple-darwin; do
+  archive="squad-cli-$target.tar.xz"
+  for f in "$archive" "$archive.sha256"; do
+    curl -fsSL -o "$WORK/mirror/$f" "https://github.com/shoemoney/squad/releases/download/$TAG/$f"
+  done
 done
 echo "release under test: $TAG"
 
@@ -61,20 +85,38 @@ prep() { # prep <image> <tool>
 }
 
 docker_case() { # docker_case <image> <tool> <expect: ok|refuse>
-  local image=$1 tool=$2 expect=$3 log="$WORK/$1-$2.log" url="http://127.0.0.1:$PORT/install.sh" pipe rc
+  local image=$1 tool=$2 expect=$3 log="$WORK/$1-$2.log" url="http://$DOCKER_HOST_ADDRESS:$PORT/install.sh" pipe rc install_args
   if [ "$tool" = curl ]; then pipe="curl -fsSL $url | bash"; else pipe="wget -qO- $url | bash"; fi
+  if [[ -n ${SQUAD_TEST_VERSION:-} ]]; then
+    printf -v install_args ' -s -- --version %q' "$TAG"
+    pipe+=$install_args
+  fi
   set +e
-  docker run --rm --network host "$image" sh -c "
+  ACTIVE_CONTAINER="squad-install-test-${WORK##*.}-${image//[:\/]/_}-$tool"
+  docker run -d --name "$ACTIVE_CONTAINER" --cpus 2 --memory 4g "${DOCKER_OPTIONS[@]}" "$image" sleep infinity >"$log" 2>&1
+  rc=$?
+  if [ "$rc" -eq 0 ]; then
+    docker exec "$ACTIVE_CONTAINER" sh -c "
     set -e
     $(prep "$image" "$tool")
     command -v $tool >/dev/null
     $( [ "$tool" = wget ] && echo '! command -v curl >/dev/null' || echo '! command -v wget >/dev/null' )
-    export HOME=/root
+    mkdir -p /home/tester
+    chown 1000:1000 /home/tester
+  " >>"$log" 2>&1
+    rc=$?
+  fi
+  if [ "$rc" -eq 0 ]; then
+    docker exec --user 1000:1000 --workdir /home/tester "$ACTIVE_CONTAINER" env -i HOME=/home/tester PATH=/usr/local/bin:/usr/bin:/bin TERM=xterm bash -c "
+    set -e
     $pipe
-    echo '--- squad --version'; /root/.local/bin/squad --version
-    echo '--- squad doctor'; set +e; /root/.local/bin/squad doctor; echo \"doctor_rc=\$?\"
-  " >"$log" 2>&1
-  rc=$?
+    echo '--- squad --version'; /home/tester/.local/bin/squad --version
+    echo '--- squad doctor'; set +e; /home/tester/.local/bin/squad doctor; echo \"doctor_rc=\$?\"
+  " >>"$log" 2>&1
+    rc=$?
+  fi
+  docker rm -f "$ACTIVE_CONTAINER" >/dev/null 2>&1
+  ACTIVE_CONTAINER=""
   set -e
   if [ "$expect" = ok ]; then
     if [ $rc -eq 0 ] && grep -q "^squad ${TAG#v}" "$log" && grep -q '^doctor_rc=' "$log"; then
@@ -91,29 +133,44 @@ docker_case() { # docker_case <image> <tool> <expect: ok|refuse>
   fi
 }
 
-pids=()
-for image in ubuntu:24.04 debian:12 fedora:latest; do
-  for tool in curl wget; do
-    docker_case "$image" "$tool" ok >"$WORK/out-${image//[:\/]/_}-$tool" 2>&1 &
-    pids+=($!)
+# Run sequentially: CI may share this Docker daemon with other jobs.
+if [[ ${SQUAD_TEST_HOST_ONLY:-0} == 1 ]]; then
+  SKIP=7
+  printf 'SKIP Linux container matrix: SQUAD_TEST_HOST_ONLY=1; native mirror cases still run.\n'
+elif command -v docker >/dev/null && docker info >/dev/null 2>&1; then
+  for image in ubuntu:24.04 debian:12 fedora:latest; do
+    for tool in curl wget; do
+      docker_case "$image" "$tool" ok >"$WORK/out-${image//[:\/]/_}-$tool" 2>&1
+    done
   done
-done
-docker_case alpine:latest curl refuse >"$WORK/out-alpine" 2>&1 &
-pids+=($!)
-for p in "${pids[@]}"; do wait "$p" || true; done
-cat "$WORK"/out-*
-for f in "$WORK"/out-*; do
-  grep -q '^PASS' "$f" && PASS=$((PASS + 1))
-  grep -q '^FAIL' "$f" && FAIL=$((FAIL + 1))
-done
+  docker_case alpine:latest curl refuse >"$WORK/out-alpine" 2>&1
+  cat "$WORK"/out-*
+elif [[ $HOST_OS == Darwin ]]; then
+  SKIP=7
+  printf 'SKIP Linux container matrix: Docker unavailable on macOS; native mirror cases still run.\n'
+else
+  printf 'Docker is required for the Linux container matrix. Start Docker, or use SQUAD_TEST_HOST_ONLY=1 for native checks.\n' >&2
+  exit 1
+fi
 
 # 3. Host cases against a local mirror (no GitHub round trips for these).
+# Keep native cases out of the caller's shell profiles and installer settings.
+# Do this after Docker so its real connection context remains available.
+mkdir -p "$WORK/home"
+export HOME="$WORK/home" SQUAD_MODIFY_PATH=0
+unset SQUAD_INSTALL_DIR SQUAD_VERSION
 export SQUAD_BASE_URL="http://127.0.0.1:$PORT/mirror"
 ln -s "$WORK/mirror" "$WORK/serve/mirror"
-run() { SQUAD_VERSION="$TAG" bash "$ROOT/install.sh" "$@"; }
+run() { SQUAD_VERSION="$TAG" "$BASH" "$ROOT/install.sh" "$@"; }
 
 D="$WORK/inst"
-out=$(run --dir "$D" 2>&1) && [ -x "$D/squad" ] && record host/install 0 "$("$D/squad" --version)" || record host/install 1 "$out"
+if out=$(run --dir "$D" 2>&1) && [ -x "$D/squad" ] && version=$("$D/squad" --version) && [[ $version == "squad ${TAG#v}" ]]; then
+  record host/install 0 "$version"
+else
+  record host/install 1 "$out"
+  printf 'Native install failed; stopping before dependent upgrade/uninstall cases. Fix the error above and rerun.\n' >&2
+  exit 1
+fi
 out=$(run --dir "$D" 2>&1) && record host/upgrade-over-existing 0 "reinstalled, $(ls -A "$D" | tr '\n' ' ')" || record host/upgrade-over-existing 1 "$out"
 [ "$(ls -A "$D")" = squad ] && record host/no-stray-files 0 "only squad in dir" || record host/no-stray-files 1 "$(ls -A "$D")"
 
@@ -125,7 +182,7 @@ cp "$WORK/mirror/$A.sha256" "$WORK/bad/"
 { cat "$WORK/mirror/$A"; printf 'x'; } >"$WORK/bad/$A"
 ln -s "$WORK/bad" "$WORK/serve/bad"
 set +e
-out=$(SQUAD_BASE_URL="http://127.0.0.1:$PORT/bad" SQUAD_VERSION="$TAG" bash "$ROOT/install.sh" --dir "$WORK/badinst" 2>&1)
+out=$(SQUAD_BASE_URL="http://127.0.0.1:$PORT/bad" SQUAD_VERSION="$TAG" "$BASH" "$ROOT/install.sh" --dir "$WORK/badinst" 2>&1)
 rc=$?
 set -e
 if [ $rc -ne 0 ] && grep -q 'checksum mismatch' <<< "$out" && [ ! -e "$WORK/badinst/squad" ]; then
@@ -145,10 +202,10 @@ else record host/non-writable-dir 1 "$out"; fi
 
 # HOME unset, no --dir.
 set +e
-out=$(env -u HOME SQUAD_VERSION="$TAG" bash "$ROOT/install.sh" 2>&1); rc=$?
+out=$(env -u HOME SQUAD_VERSION="$TAG" "$BASH" "$ROOT/install.sh" 2>&1); rc=$?
 set -e
 if [ $rc -ne 0 ] && grep -q 'HOME is not set' <<< "$out"; then record host/home-unset 0 "refused cleanly"; else record host/home-unset 1 "$out"; fi
-out=$(env -u HOME bash "$ROOT/install.sh" --dir "$WORK/nohome" 2>&1) && [ -x "$WORK/nohome/squad" ] && record host/home-unset-with-dir 0 "installed with --dir" || record host/home-unset-with-dir 1 "$out"
+out=$(env -u HOME "$BASH" "$ROOT/install.sh" --dir "$WORK/nohome" 2>&1) && [ -x "$WORK/nohome/squad" ] && record host/home-unset-with-dir 0 "installed with --dir" || record host/home-unset-with-dir 1 "$out"
 
 # Uninstall removes only the binary.
 touch "$D/other-file"
@@ -172,7 +229,7 @@ for combo in "Linux aarch64" "Linux armv7l" "Darwin x86_64" "FreeBSD amd64" "Lin
   # shellcheck disable=SC2086
   fake $combo
   set +e
-  out=$(PATH="$WORK/fake:$PATH" bash "$ROOT/install.sh" --dry-run 2>&1); rc=$?
+  out=$(PATH="$WORK/fake:$PATH" "$BASH" "$ROOT/install.sh" --dry-run 2>&1); rc=$?
   set -e
   if [ $rc -ne 0 ] && grep -q 'no prebuilt release' <<< "$out" && grep -q 'setup.sh' <<< "$out"; then
     record "detect/$combo" 0 "unsupported, exit $rc"
@@ -181,10 +238,10 @@ for combo in "Linux aarch64" "Linux armv7l" "Darwin x86_64" "FreeBSD amd64" "Lin
   fi
 done
 fake Darwin x86_64 rosetta
-out=$(PATH="$WORK/fake:$PATH" bash "$ROOT/install.sh" --dry-run 2>&1) && grep -q 'aarch64-apple-darwin' <<< "$out" && record detect/rosetta 0 "x86_64 shell on Apple silicon picks aarch64-apple-darwin" || record detect/rosetta 1 "$out"
+out=$(PATH="$WORK/fake:$PATH" "$BASH" "$ROOT/install.sh" --dry-run 2>&1) && grep -q 'aarch64-apple-darwin' <<< "$out" && record detect/rosetta 0 "x86_64 shell on Apple silicon picks aarch64-apple-darwin" || record detect/rosetta 1 "$out"
 fake Darwin arm64
-out=$(PATH="$WORK/fake:$PATH" bash "$ROOT/install.sh" --dry-run 2>&1) && grep -q 'aarch64-apple-darwin' <<< "$out" && record detect/macos-arm64 0 "aarch64-apple-darwin" || record detect/macos-arm64 1 "$out"
+out=$(PATH="$WORK/fake:$PATH" "$BASH" "$ROOT/install.sh" --dry-run 2>&1) && grep -q 'aarch64-apple-darwin' <<< "$out" && record detect/macos-arm64 0 "aarch64-apple-darwin" || record detect/macos-arm64 1 "$out"
 
 echo
-echo "passed: $PASS  failed: $FAIL"
+echo "passed: $PASS  failed: $FAIL  skipped: $SKIP"
 [ "$FAIL" -eq 0 ]

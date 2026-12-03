@@ -51,3 +51,11 @@ fn insufficient_comparisons_summary_explains_the_outcome_instead_of_repeating_th
     assert!(summary.contains("Too few usable comparisons to produce an order."));
     assert!(!summary.contains("Criterion:"));
 }
+
+#[test]
+fn product_names_before_a_dash_are_not_internal_item_addresses() {
+    let source = "# RANK\n\nCriterion: storage\n\nResult: ranked\n\n## ORDER\n\n1. S3 — object storage (score 1.0)\n2. R2 — object storage (score 0.0)\n";
+    let saved = result::render(source, ContestKind::Rank, &ResultMeta::default());
+    assert!(saved.contains("1. S3 — object storage (score 1.0)"));
+    assert!(saved.contains("2. R2 — object storage (score 0.0)"));
+}

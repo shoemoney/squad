@@ -65,7 +65,9 @@ async fn cancellation_and_acceptance_are_serialized_and_old_attempts_rejected() 
 
 #[tokio::test]
 async fn daily_limit_refuses_queued_calls_and_dispatched_calls_finish() {
-    let f = Fixture::new(2, 45).await;
+    // This exercises one accounting day, independently of the wall clock.
+    let day = chrono::NaiveDate::from_ymd_opt(2026, 12, 3).unwrap();
+    let f = Fixture::with_accounting_day(2, 45, day).await;
     f.use_paid_prices();
     f.fake
         .completions(vec![
@@ -214,11 +216,15 @@ async fn full_capacity_one_mailbox_never_blocks_bounded_ingress_or_loses_durable
     let mut mailbox = f.bus.register(ExecutorKey::Member(nick("member0")));
     f.send("@member0 missed wake").await;
     // The durable acknowledgement may precede its best-effort wake delivery.
-    squad_test_support::timeout(Duration::from_secs(5), "agents_worker.rs::full_capacity_one_mailbox_never_blocks_bounded_ingress_or_loses_durable_work", async {
-        while mailbox.is_empty() {
-            tokio::task::yield_now().await;
-        }
-    })
+    squad_test_support::timeout(
+        Duration::from_secs(5),
+        "full mailbox initial wake delivery",
+        async {
+            while mailbox.is_empty() {
+                tokio::task::yield_now().await;
+            }
+        },
+    )
     .await
     .unwrap();
     assert_eq!(mailbox.len(), 1);
@@ -236,14 +242,16 @@ async fn full_capacity_one_mailbox_never_blocks_bounded_ingress_or_loses_durable
             .await
         }));
     }
-    squad_test_support::timeout(Duration::from_secs(5), "agents_worker.rs::full_capacity_one_mailbox_never_blocks_bounded_ingress_or_loses_durable_work", async {
-        for task in pending {
-            assert!(matches!(
-                task.await.unwrap(),
-                RequestResult::Accepted { .. }
-            ));
-        }
-    })
+    squad_test_support::timeout(
+        Duration::from_secs(5),
+        "whole full-mailbox acknowledgement batch",
+        async {
+            for task in pending {
+                let result = task.await.unwrap();
+                assert!(matches!(result, RequestResult::Accepted { .. }));
+            }
+        },
+    )
     .await
     .unwrap();
     assert_eq!(mailbox.len(), 1);
@@ -258,7 +266,8 @@ async fn full_capacity_one_mailbox_never_blocks_bounded_ingress_or_loses_durable
 
 #[tokio::test]
 async fn dispatch_rechecks_outstanding_reservations_against_current_limit() {
-    let f = Fixture::new(2, 50).await;
+    let day = chrono::NaiveDate::from_ymd_opt(2026, 12, 3).unwrap();
+    let f = Fixture::with_accounting_day(2, 50, day).await;
     f.use_paid_prices();
     let id = f.send("@member0 reserved before the limit changed").await[0];
     f.store
@@ -267,7 +276,7 @@ async fn dispatch_rechecks_outstanding_reservations_against_current_limit() {
                 db,
                 "over-current-limit",
                 Some(id),
-                &chrono::Local::now().format("%Y-%m-%d").to_string(),
+                &day.to_string(),
                 100,
                 20_000_000,
             )

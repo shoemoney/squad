@@ -1,0 +1,12 @@
+{
+  "count_as_complete": false,
+  "interrupted_suite": true,
+  "interrupted_tests": [
+    "squad-core::contest_watchdog$every_work_kind_settles_when_abandoned_exhausted_or_expired",
+    "squad-core::grill_workflows$real_floor_is_limited_to_selected_participants",
+    "squad-tui::now_what_workflows$standalone_scripted_results_can_rematch_and_write_prd_from_canonical_setup",
+    "squad-tui::now_what_workflows$realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts"
+  ],
+  "reason": "Stopped the owned verification batch to fix the observed wizard readiness-cache race before five fresh complete runs.",
+  "real_failures": []
+}

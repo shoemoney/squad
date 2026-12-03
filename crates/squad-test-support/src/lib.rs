@@ -1,4 +1,4 @@
-//! Bounded test waits. Product deadlines and simulated time must not use this crate.
+//! Test-only waits and process controls. Product deadlines must not use this crate.
 use std::{
     fmt,
     future::Future,
@@ -101,5 +101,40 @@ pub async fn wait_until<S: fmt::Debug>(
         }
         deadline.check(state);
         tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+}
+
+/// Preserve explicit hunt controls when a fixture clears its child's environment.
+/// Application settings and credentials are still supplied by each fixture.
+pub fn isolated_process_environment() -> Vec<(&'static str, std::ffi::OsString)> {
+    let mut controls = Vec::new();
+    if let Some(zone) = std::env::var_os("TZ") {
+        controls.push(("TZ", zone));
+    }
+    if std::env::var_os("SQUAD_FLAKE_HUNT").as_deref() != Some(std::ffi::OsStr::new("1")) {
+        return controls;
+    }
+    controls.extend(
+        [
+            "SQUAD_FLAKE_HUNT",
+            "TMPDIR",
+            "LD_PRELOAD",
+            "SQUAD_SLOW_TMP",
+            "FAKETIME",
+            "FAKETIME_DONT_FAKE_MONOTONIC",
+            "FAKETIME_NO_CACHE",
+            "NO_FAKE_STAT",
+            "FAKETIME_SKIP_CMDS",
+        ]
+        .into_iter()
+        .filter_map(|name| std::env::var_os(name).map(|value| (name, value))),
+    );
+    controls
+}
+
+/// Mark an accepted PTY checkpoint for the supervising inactivity watchdog.
+pub fn pty_progress() {
+    if let Some(path) = std::env::var_os("SQUAD_PTY_PROGRESS_FILE") {
+        std::fs::write(path, b"progress").expect("record accepted PTY checkpoint");
     }
 }

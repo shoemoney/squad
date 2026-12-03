@@ -1,0 +1,1492 @@
+[
+  {
+    "kind": "crosscheck.state",
+    "payload": {
+      "contestId": "01a23c23-eff6-7283-8ef6-8bd14ea99e61",
+      "gridVersion": 1,
+      "planId": "01a23c23-eff6-7283-8ef6-8bd287911a6d",
+      "planVersion": 1,
+      "stateVersion": 15,
+      "status": "COMPLETE",
+      "stepId": null,
+      "terminalReason": null
+    }
+  },
+  {
+    "kind": "crosscheck.ruling",
+    "payload": {
+      "contestId": "01a23c23-eff6-7283-8ef6-8bd14ea99e61",
+      "ruling": {
+        "additions": [
+          {
+            "auditWorkId": "01a23c26-19c5-72a6-8237-f4e8d55ff955",
+            "decision": {
+              "kind": "added"
+            },
+            "reason": "Ultra's upheld missed case: the plan names no off-VM store for all committed notes and defines no completeness check proving every committed note is present; cell d14f40b7 intersects seven grid cells and the gap is real and unresolved."
+          },
+          {
+            "auditWorkId": "01a23c26-19c5-72a6-8237-f4ea3a005e9c",
+            "decision": {
+              "kind": "added"
+            },
+            "reason": "Super's upheld missed case: copying the live SQLite file can produce an inconsistent or corrupt backup that never opens; the plan performs no backup validity or test-restore check, a genuine missing case."
+          }
+        ],
+        "cells": [
+          {
+            "cellId": "d14f40b7-f7c6-4d3f-97df-b55e6ec6db45",
+            "citation": null,
+            "proposedFix": "Name off-VM store (S3/NFS) and add completeness check (manifest/checksums or row-count reconciliation vs live DB).",
+            "reason": "Plan names no off-VM store and no completeness check for all committed notes; ultra's upheld missed case and grid item confirm the gap.",
+            "status": "gap"
+          },
+          {
+            "cellId": "eaacb18d-88f0-4452-961f-cb891fa520da",
+            "citation": null,
+            "proposedFix": "Back up VM image or ensure VM can be recreated from external storage.",
+            "reason": "Nano's review is sound: plan only restores SQLite, not full VM OS/runtime/packages/config/credentials.",
+            "status": "gap"
+          },
+          {
+            "cellId": "1ad4833d-18ee-4262-a446-92a532c642b0",
+            "citation": null,
+            "proposedFix": "Add automated verification script and test restore within weekly 15-minute window.",
+            "reason": "Nano's review is sound: plan lacks explicit backup verification and scripted restore for non-DBA within 15 minutes.",
+            "status": "gap"
+          },
+          {
+            "cellId": "7b944dfc-234f-4f10-b02f-227fe6d38bf3",
+            "citation": {
+              "location": "plan",
+              "quote": "restore the newest if the VM fails"
+            },
+            "proposedFix": null,
+            "reason": "Both audits upheld: restore from externally copied backups after VM failure covers complete loss of the sole VM with no local state.",
+            "status": "covered"
+          },
+          {
+            "cellId": "8e0c8a04-7b3b-40cf-bed3-7c0f5d4ae40b",
+            "citation": null,
+            "proposedFix": "Add backup verification, rotation, and drills within the 15-minute weekly window.",
+            "reason": "Super's review is sound: retaining seven files implies rotation only; verification, drills, and the 15-minute weekly window are absent.",
+            "status": "gap"
+          },
+          {
+            "cellId": "40c94aea-36b0-488e-8826-e890e48a24ea",
+            "citation": {
+              "location": "plan",
+              "quote": "We back up the SQLite file nightly by copying it while the app runs, retain seven files and restore the newest if the VM fails."
+            },
+            "proposedFix": null,
+            "reason": "Both audits upheld: nightly file copy/restore needs no DBA expertise, so the citation covers the cell's entire case.",
+            "status": "covered"
+          },
+          {
+            "cellId": "5bc5ce77-df16-4ac1-baf2-d11a175afbd3",
+            "citation": null,
+            "proposedFix": "Policy: on-call operator may initiate recovery without external DBA or manager approval.",
+            "reason": "Ultra's review is sound: plan mentions no operator authority or recovery-initiation process.",
+            "status": "gap"
+          },
+          {
+            "cellId": "601058be-2b10-49df-8b4e-7ac808d961af",
+            "citation": null,
+            "proposedFix": "Document recovery decision timeline and checkpoints for the 15-minute budget.",
+            "reason": "Super's review is sound: no decision timeline, checkpoints, or 15-minute budget documentation exists.",
+            "status": "gap"
+          },
+          {
+            "cellId": "2a467cf9-a162-4df2-bf39-092156646016",
+            "citation": null,
+            "proposedFix": "Append-only off-VM decision log, writable and readable without DBA authorization.",
+            "reason": "Ultra's review is sound: plan does not mention recording or reviewing operator decisions affecting note integrity.",
+            "status": "gap"
+          },
+          {
+            "cellId": "6445e843-3e1d-490f-83d9-1df2e174a6e2",
+            "citation": null,
+            "proposedFix": "Define off-VM store and hash-based completeness verification for the full note set.",
+            "reason": "Nano's review is sound: plan does not name an off-VM store or define a completeness check for all notes.",
+            "status": "gap"
+          },
+          {
+            "cellId": "59bbebdf-f7b6-42e0-a20a-1469323b580e",
+            "citation": null,
+            "proposedFix": "Specify store, completeness check, and schedule verification/rotation/drill within 15 minutes.",
+            "reason": "Nano's review is sound: plan omits off-VM store, completeness check, and verification/rotation/drill timing.",
+            "status": "gap"
+          },
+          {
+            "cellId": "6b276c13-1a50-4be5-9948-59c289aba86d",
+            "citation": null,
+            "proposedFix": "Name off-VM store and create completeness check.",
+            "reason": "Nano's review is sound: operator-executable recovery item is covered, but plan lacks off-VM store definition.",
+            "status": "gap"
+          },
+          {
+            "cellId": "b17f2542-3240-4eaa-ad65-03842fc711a9",
+            "citation": null,
+            "proposedFix": "Name store with completeness check and grant operator sole recovery authority.",
+            "reason": "Ultra's review is sound: neither item is covered; interaction requires both store/completeness proof and authority to act without delay.",
+            "status": "gap"
+          },
+          {
+            "cellId": "7a3a534e-90b7-40e0-ad2f-755a00e018ae",
+            "citation": null,
+            "proposedFix": "Name store with completeness check and document checkpointed 15-minute timeline.",
+            "reason": "Ultra's review is sound: plan lacks store naming, completeness check, and documented timeline/checkpoints.",
+            "status": "gap"
+          },
+          {
+            "cellId": "d6d77783-3e2d-46bb-8792-4b7462501e6f",
+            "citation": null,
+            "proposedFix": "Name store with completeness check; log every recovery action including backup file chosen.",
+            "reason": "Ultra's review is sound: plan covers neither store/completeness check nor decision log for operator actions.",
+            "status": "gap"
+          },
+          {
+            "cellId": "191f784a-a874-43d5-aa3a-0a33daea12df",
+            "citation": null,
+            "proposedFix": "Back up VM image or ensure VM can be recreated from external storage.",
+            "reason": "Nano's review is sound: plan only restores SQLite; full VM OS restore is not covered.",
+            "status": "gap"
+          },
+          {
+            "cellId": "2e513acf-345d-41a2-8f88-e16041366076",
+            "citation": null,
+            "proposedFix": "Add VM image backup and verification/rotation within 15-minute window.",
+            "reason": "Nano's review is sound: plan lacks VM OS restore and verification/rotation steps.",
+            "status": "gap"
+          },
+          {
+            "cellId": "aa0e1c16-3bc0-4657-9a1d-b5d37ee64d86",
+            "citation": null,
+            "proposedFix": "Ensure VM OS, runtime, packages, config, credentials recoverable via VM image backup.",
+            "reason": "Nano's review is sound: plan lacks full VM OS restore; operator-executable recovery steps are covered.",
+            "status": "gap"
+          },
+          {
+            "cellId": "4f53c68d-0941-4913-8458-b8682b94ad36",
+            "citation": null,
+            "proposedFix": "Full VM restore via IaC/golden image; grant operator sole authority to trigger it.",
+            "reason": "Ultra's review is sound: plan only restores SQLite, not the full VM stack needed to open notes.",
+            "status": "gap"
+          },
+          {
+            "cellId": "cd031ac2-87f2-4a9a-b282-64779fcacba5",
+            "citation": null,
+            "proposedFix": "Full VM restore procedure with checkpointed 15-minute timeline.",
+            "reason": "Ultra's review is sound: plan lacks full VM restore and documented timeline/checkpoints for 15-minute budget.",
+            "status": "gap"
+          },
+          {
+            "cellId": "b94da7b9-fab0-4b16-9a00-83e1eddb46a0",
+            "citation": null,
+            "proposedFix": "Full VM restore; decision log captures each restore step for integrity review without DBA.",
+            "reason": "Ultra's review is sound: plan lacks full VM restore and decision logging for operator actions.",
+            "status": "gap"
+          },
+          {
+            "cellId": "58462d11-c561-4439-b5e2-e42efdf6df86",
+            "citation": null,
+            "proposedFix": "Implement verification script, rotation, and drill within 15-minute weekly limit.",
+            "reason": "Nano's review is sound: plan lacks backup verification and rotation; restore simplicity is covered.",
+            "status": "gap"
+          },
+          {
+            "cellId": "502ce7ee-8390-4208-9e67-f1e7d54cdf16",
+            "citation": null,
+            "proposedFix": "Add verification and scripted restore; define off-VM store for completeness.",
+            "reason": "Nano's review is sound: plan lacks verification and scripted restore; operator-executable recovery is covered.",
+            "status": "gap"
+          },
+          {
+            "cellId": "37f95440-1e91-42a7-b4d1-b03b289e4c9a",
+            "citation": null,
+            "proposedFix": "Add verification and scripted restore; ensure VM loss recovery from external storage.",
+            "reason": "Nano's review is sound: plan lacks verification; operator recovery and VM loss handling are covered.",
+            "status": "gap"
+          },
+          {
+            "cellId": "90a158a9-8633-4987-be34-daa079beb48b",
+            "citation": null,
+            "proposedFix": "Single verify-and-restore script; non-DBA executes in 15 minutes; operator sole authority.",
+            "reason": "Ultra's review is sound: plan lacks verification, scripting, non-DBA usability, and 15-minute limit.",
+            "status": "gap"
+          },
+          {
+            "cellId": "132f2602-5d5e-4980-af6d-7fc8219b0e32",
+            "citation": null,
+            "proposedFix": "Scripted verify-and-restore with documented 15-minute checkpointed timeline.",
+            "reason": "Ultra's review is sound: plan lacks scripted simplicity, non-DBA focus, and documented timeline/checkpoints.",
+            "status": "gap"
+          },
+          {
+            "cellId": "fdd6bc7f-8302-4908-b4f8-4e9c08f540d2",
+            "citation": null,
+            "proposedFix": "Scripted verify-and-restore; log each execution for integrity review without DBA.",
+            "reason": "Ultra's review is sound: plan lacks non-DBA scripted simplicity and decision logging.",
+            "status": "gap"
+          },
+          {
+            "cellId": "d23cbe2f-f2a2-441b-8169-559c3579293c",
+            "citation": null,
+            "proposedFix": "Grant operator sole authority to initiate note recovery without external approval.",
+            "reason": "Super's review is sound: restore-after-failure addresses item one, but no sole recovery authority exists.",
+            "status": "gap"
+          },
+          {
+            "cellId": "ea2bf1c6-6a6a-4a5d-934f-96e20e6772ab",
+            "citation": null,
+            "proposedFix": "Add verification and drills within 15-minute weekly window; grant operator sole recovery authority.",
+            "reason": "Super's review is sound: seven files implies rotation only; verification, drills, window, and authority missing.",
+            "status": "gap"
+          },
+          {
+            "cellId": "069d0a7d-c703-428b-8e2a-12d1c3b546b9",
+            "citation": null,
+            "proposedFix": "Grant operator sole authority to initiate recovery without external approval.",
+            "reason": "Super's review is sound: file copy/restore fits operator, but sole authority without approval is not stated.",
+            "status": "gap"
+          },
+          {
+            "cellId": "a3b5513b-7e75-41ae-be24-3dced3377c71",
+            "citation": null,
+            "proposedFix": "Document decision timeline and checkpoints within 15-minute weekly budget.",
+            "reason": "Super's review is sound: no documented timeline, checkpoints, or 15-minute budget exists.",
+            "status": "gap"
+          },
+          {
+            "cellId": "8e261ccb-6525-4e59-a043-1430b7a04c38",
+            "citation": null,
+            "proposedFix": "Add verification and drills within 15-minute weekly window, plus timeline/checkpoint documentation.",
+            "reason": "Super's review is sound: only rotation implied; verification, drills, window, timeline missing.",
+            "status": "gap"
+          },
+          {
+            "cellId": "97fcbcd8-b97b-4d06-acc3-83a8eb2b57ad",
+            "citation": null,
+            "proposedFix": "Document decision timeline and checkpoints for 15-minute operator budget.",
+            "reason": "Super's review is sound: file copy/restore fits operator, but timeline, checkpoints, and budget docs missing.",
+            "status": "gap"
+          },
+          {
+            "cellId": "e9f27f44-6b26-4fe9-8c54-bb6dac4968bf",
+            "citation": null,
+            "proposedFix": "Add recording and review of operator decisions affecting note integrity without DBA.",
+            "reason": "Super's review is sound: recording and review of operator decisions affecting note integrity is absent.",
+            "status": "gap"
+          },
+          {
+            "cellId": "97ae7e37-9d7d-4740-a1c0-38a9512a962a",
+            "citation": null,
+            "proposedFix": "Add verification and drills within 15-minute weekly window, plus decision recording/review.",
+            "reason": "Super's review is sound: only rotation implied; verification, drills, window, decision recording/review missing.",
+            "status": "gap"
+          },
+          {
+            "cellId": "1bd142e5-4043-45c4-afa5-1d5432ffd125",
+            "citation": null,
+            "proposedFix": "Add recording and review of operator decisions affecting note integrity without DBA.",
+            "reason": "Super's review is sound: file copy/restore fits operator, but recording and review of decisions is absent.",
+            "status": "gap"
+          }
+        ],
+        "residualRisks": [
+          "Off-VM store unnamed and no completeness check for all committed notes; recovery may lose notes after total VM loss (cell d14f40b7 plus seven intersecting pair cells; ultra's missed case added).",
+          "Live SQLite copy may be inconsistent or corrupt and never open; no backup validity or test-restore check exists (super's missed case added)."
+        ]
+      },
+      "workId": "01a23c29-9cb9-76e6-b1b4-43bf61d3852e"
+    }
+  },
+  {
+    "kind": "crosscheck.report",
+    "payload": {
+      "auditClean": false,
+      "auditsComplete": true,
+      "boundedStop": false,
+      "contestId": "01a23c23-eff6-7283-8ef6-8bd14ea99e61",
+      "failedAuditors": [],
+      "failedInventories": [],
+      "failedReviewers": [],
+      "gridVersion": 1,
+      "ledger": [
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "d14f40b7-f7c6-4d3f-97df-b55e6ec6db45",
+            "items": [
+              "Name the off-VM store holding all committed notes and define a completeness check proving every committed note, not a subset, is present."
+            ],
+            "key": "single:dep1",
+            "originators": [
+              "super"
+            ],
+            "reviewer": "ultra"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "d14f40b7-f7c6-4d3f-97df-b55e6ec6db45",
+            "citation": null,
+            "proposedFix": "Name the off-VM store (e.g., S3 bucket, NFS mount) and define a completeness check (e.g., manifest with note IDs + checksums, row-count comparison against app DB).",
+            "reason": "Plan only says 'copying it while the app runs' and 'retain seven files'; it does not name an off-VM store nor define a completeness check proving every committed note is present.",
+            "status": "gap"
+          },
+          "ruling": {
+            "cellId": "d14f40b7-f7c6-4d3f-97df-b55e6ec6db45",
+            "citation": null,
+            "proposedFix": "Name off-VM store (S3/NFS) and add completeness check (manifest/checksums or row-count reconciliation vs live DB).",
+            "reason": "Plan names no off-VM store and no completeness check for all committed notes; ultra's upheld missed case and grid item confirm the gap.",
+            "status": "gap"
+          }
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "eaacb18d-88f0-4452-961f-cb891fa520da",
+            "items": [
+              "Restore the Linux VM OS, runtime, packages, configuration, and credentials so recovered notes can be opened and used."
+            ],
+            "key": "single:dep2",
+            "originators": [
+              "super"
+            ],
+            "reviewer": "nano"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "eaacb18d-88f0-4452-961f-cb891fa520da",
+            "citation": null,
+            "proposedFix": "Back up VM image or ensure VM can be recreated from external storage.",
+            "reason": "Plan only copies SQLite file; does not cover full VM OS restore.",
+            "status": "gap"
+          },
+          "ruling": {
+            "cellId": "eaacb18d-88f0-4452-961f-cb891fa520da",
+            "citation": null,
+            "proposedFix": "Back up VM image or ensure VM can be recreated from external storage.",
+            "reason": "Nano's review is sound: plan only restores SQLite, not full VM OS/runtime/packages/config/credentials.",
+            "status": "gap"
+          }
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "1ad4833d-18ee-4262-a446-92a532c642b0",
+            "items": [
+              "Make backup verification and restore simple or scripted enough for a non-DBA operator to finish within the weekly 15-minute limit."
+            ],
+            "key": "single:dep3",
+            "originators": [
+              "super"
+            ],
+            "reviewer": "nano"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "1ad4833d-18ee-4262-a446-92a532c642b0",
+            "citation": null,
+            "proposedFix": "Add automated verification script and test restore to meet 15\u2011minute weekly window.",
+            "reason": "Plan lacks explicit backup verification and scripted restore for non\u2011DBA within 15\u202fmin.",
+            "status": "gap"
+          },
+          "ruling": {
+            "cellId": "1ad4833d-18ee-4262-a446-92a532c642b0",
+            "citation": null,
+            "proposedFix": "Add automated verification script and test restore within weekly 15-minute window.",
+            "reason": "Nano's review is sound: plan lacks explicit backup verification and scripted restore for non-DBA within 15 minutes.",
+            "status": "gap"
+          }
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "7b944dfc-234f-4f10-b02f-227fe6d38bf3",
+            "items": [
+              "Handle complete loss of the sole Linux VM with no surviving local state by recovering from external durable storage."
+            ],
+            "key": "single:oc1",
+            "originators": [
+              "ultra"
+            ],
+            "reviewer": "super"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "7b944dfc-234f-4f10-b02f-227fe6d38bf3",
+            "citation": {
+              "location": "plan",
+              "quote": "restore the newest if the VM fails"
+            },
+            "proposedFix": null,
+            "reason": "Restore from the externally copied backup after VM failure covers complete loss of the sole VM with no surviving local state.",
+            "status": "covered"
+          },
+          "ruling": {
+            "cellId": "7b944dfc-234f-4f10-b02f-227fe6d38bf3",
+            "citation": {
+              "location": "plan",
+              "quote": "restore the newest if the VM fails"
+            },
+            "proposedFix": null,
+            "reason": "Both audits upheld: restore from externally copied backups after VM failure covers complete loss of the sole VM with no local state.",
+            "status": "covered"
+          }
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "8e0c8a04-7b3b-40cf-bed3-7c0f5d4ae40b",
+            "items": [
+              "Keep backup verification, rotation, and any recovery drill within the 15-minute weekly operator window."
+            ],
+            "key": "single:oc2",
+            "originators": [
+              "ultra"
+            ],
+            "reviewer": "super"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "8e0c8a04-7b3b-40cf-bed3-7c0f5d4ae40b",
+            "citation": null,
+            "proposedFix": "Add backup verification and recovery drills, and confirm all fit within a 15-minute weekly operator window.",
+            "reason": "Only retaining seven files implies rotation; verification, drills, and the 15-minute weekly window are absent.",
+            "status": "gap"
+          },
+          "ruling": {
+            "cellId": "8e0c8a04-7b3b-40cf-bed3-7c0f5d4ae40b",
+            "citation": null,
+            "proposedFix": "Add backup verification, rotation, and drills within the 15-minute weekly window.",
+            "reason": "Super's review is sound: retaining seven files implies rotation only; verification, drills, and the 15-minute weekly window are absent.",
+            "status": "gap"
+          }
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "40c94aea-36b0-488e-8826-e890e48a24ea",
+            "items": [
+              "Require recovery steps executable by a general Linux operator without database-administration expertise."
+            ],
+            "key": "single:oc3",
+            "originators": [
+              "ultra"
+            ],
+            "reviewer": "nano"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "40c94aea-36b0-488e-8826-e890e48a24ea",
+            "citation": {
+              "location": "plan",
+              "quote": "We back up the SQLite file nightly by copying it while the app runs, retain seven files and restore the newest if the VM fails."
+            },
+            "proposedFix": null,
+            "reason": "Recovery steps are simple file copy, executable by any Linux operator without DB expertise.",
+            "status": "covered"
+          },
+          "ruling": {
+            "cellId": "40c94aea-36b0-488e-8826-e890e48a24ea",
+            "citation": {
+              "location": "plan",
+              "quote": "We back up the SQLite file nightly by copying it while the app runs, retain seven files and restore the newest if the VM fails."
+            },
+            "proposedFix": null,
+            "reason": "Both audits upheld: nightly file copy/restore needs no DBA expertise, so the citation covers the cell's entire case.",
+            "status": "covered"
+          }
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "5bc5ce77-df16-4ac1-baf2-d11a175afbd3",
+            "items": [
+              "Grant the operator sole authority to initiate note recovery without external approval."
+            ],
+            "key": "single:dr1",
+            "originators": [
+              "nano"
+            ],
+            "reviewer": "ultra"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "5bc5ce77-df16-4ac1-baf2-d11a175afbd3",
+            "citation": null,
+            "proposedFix": "Add a policy statement: 'The on-call operator may initiate note recovery without external approval; no DBA or manager sign-off required.'",
+            "reason": "Plan does not mention operator authority or recovery initiation process.",
+            "status": "gap"
+          },
+          "ruling": {
+            "cellId": "5bc5ce77-df16-4ac1-baf2-d11a175afbd3",
+            "citation": null,
+            "proposedFix": "Policy: on-call operator may initiate recovery without external DBA or manager approval.",
+            "reason": "Ultra's review is sound: plan mentions no operator authority or recovery-initiation process.",
+            "status": "gap"
+          }
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "601058be-2b10-49df-8b4e-7ac808d961af",
+            "items": [
+              "Document the decision timeline and checkpoints so recovery fits the 15-minute weekly operator budget."
+            ],
+            "key": "single:dr2",
+            "originators": [
+              "nano"
+            ],
+            "reviewer": "super"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "601058be-2b10-49df-8b4e-7ac808d961af",
+            "citation": null,
+            "proposedFix": "Document the recovery decision timeline and checkpoints so recovery fits the 15-minute weekly budget.",
+            "reason": "No decision timeline, checkpoints, or 15-minute budget documentation exists in the plan.",
+            "status": "gap"
+          },
+          "ruling": {
+            "cellId": "601058be-2b10-49df-8b4e-7ac808d961af",
+            "citation": null,
+            "proposedFix": "Document recovery decision timeline and checkpoints for the 15-minute budget.",
+            "reason": "Super's review is sound: no decision timeline, checkpoints, or 15-minute budget documentation exists.",
+            "status": "gap"
+          }
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "2a467cf9-a162-4df2-bf39-092156646016",
+            "items": [
+              "Record and review operator decisions affecting note integrity, with no DBA authorization required."
+            ],
+            "key": "single:dr3",
+            "originators": [
+              "nano"
+            ],
+            "reviewer": "ultra"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "2a467cf9-a162-4df2-bf39-092156646016",
+            "citation": null,
+            "proposedFix": "Require an append-only decision log (timestamp, operator, action, affected notes) stored off-VM; no DBA authorization needed to write or read it.",
+            "reason": "Plan does not mention recording or reviewing operator decisions affecting note integrity.",
+            "status": "gap"
+          },
+          "ruling": {
+            "cellId": "2a467cf9-a162-4df2-bf39-092156646016",
+            "citation": null,
+            "proposedFix": "Append-only off-VM decision log, writable and readable without DBA authorization.",
+            "reason": "Ultra's review is sound: plan does not mention recording or reviewing operator decisions affecting note integrity.",
+            "status": "gap"
+          }
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "6445e843-3e1d-490f-83d9-1df2e174a6e2",
+            "items": [
+              "Name the off-VM store holding all committed notes and define a completeness check proving every committed note, not a subset, is present.",
+              "Handle complete loss of the sole Linux VM with no surviving local state by recovering from external durable storage."
+            ],
+            "key": "pair:dep1+oc1",
+            "originators": [
+              "super",
+              "ultra"
+            ],
+            "reviewer": "nano"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "6445e843-3e1d-490f-83d9-1df2e174a6e2",
+            "citation": null,
+            "proposedFix": "Define off\u2011VM storage location and implement hash\u2011based completeness verification for full note set.",
+            "reason": "Plan does not name off\u2011VM store or define completeness check for all notes.",
+            "status": "gap"
+          },
+          "ruling": {
+            "cellId": "6445e843-3e1d-490f-83d9-1df2e174a6e2",
+            "citation": null,
+            "proposedFix": "Define off-VM store and hash-based completeness verification for the full note set.",
+            "reason": "Nano's review is sound: plan does not name an off-VM store or define a completeness check for all notes.",
+            "status": "gap"
+          }
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "59bbebdf-f7b6-42e0-a20a-1469323b580e",
+            "items": [
+              "Name the off-VM store holding all committed notes and define a completeness check proving every committed note, not a subset, is present.",
+              "Keep backup verification, rotation, and any recovery drill within the 15-minute weekly operator window."
+            ],
+            "key": "pair:dep1+oc2",
+            "originators": [
+              "super",
+              "ultra"
+            ],
+            "reviewer": "nano"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "59bbebdf-f7b6-42e0-a20a-1469323b580e",
+            "citation": null,
+            "proposedFix": "Specify off\u2011VM store, add completeness check, and schedule verification, rotation, and drill to stay within 15\u2011minute window.",
+            "reason": "Plan omits off\u2011VM store naming, completeness check, and backup verification/rotation/drill within 15\u202fmin.",
+            "status": "gap"
+          },
+          "ruling": {
+            "cellId": "59bbebdf-f7b6-42e0-a20a-1469323b580e",
+            "citation": null,
+            "proposedFix": "Specify store, completeness check, and schedule verification/rotation/drill within 15 minutes.",
+            "reason": "Nano's review is sound: plan omits off-VM store, completeness check, and verification/rotation/drill timing.",
+            "status": "gap"
+          }
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "6b276c13-1a50-4be5-9948-59c289aba86d",
+            "items": [
+              "Name the off-VM store holding all committed notes and define a completeness check proving every committed note, not a subset, is present.",
+              "Require recovery steps executable by a general Linux operator without database-administration expertise."
+            ],
+            "key": "pair:dep1+oc3",
+            "originators": [
+              "super",
+              "ultra"
+            ],
+            "reviewer": "nano"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "6b276c13-1a50-4be5-9948-59c289aba86d",
+            "citation": null,
+            "proposedFix": "Name off\u2011VM store and create completeness check; recovery steps already meet operator requirement.",
+            "reason": "Plan lacks off\u2011VM store definition; item2 (operator\u2011executable recovery) is covered.",
+            "status": "gap"
+          },
+          "ruling": {
+            "cellId": "6b276c13-1a50-4be5-9948-59c289aba86d",
+            "citation": null,
+            "proposedFix": "Name off-VM store and create completeness check.",
+            "reason": "Nano's review is sound: operator-executable recovery item is covered, but plan lacks off-VM store definition.",
+            "status": "gap"
+          }
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "b17f2542-3240-4eaa-ad65-03842fc711a9",
+            "items": [
+              "Name the off-VM store holding all committed notes and define a completeness check proving every committed note, not a subset, is present.",
+              "Grant the operator sole authority to initiate note recovery without external approval."
+            ],
+            "key": "pair:dep1+dr1",
+            "originators": [
+              "nano",
+              "super"
+            ],
+            "reviewer": "ultra"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "b17f2542-3240-4eaa-ad65-03842fc711a9",
+            "citation": null,
+            "proposedFix": "Implement both: name the off-VM store with completeness check, and grant operator sole recovery authority. Ensure the store's completeness proof is available to the operator at recovery start.",
+            "reason": "Neither item is covered; their interaction requires the operator to have both the store location/completeness proof and authority to act on it without delay.",
+            "status": "gap"
+          },
+          "ruling": {
+            "cellId": "b17f2542-3240-4eaa-ad65-03842fc711a9",
+            "citation": null,
+            "proposedFix": "Name store with completeness check and grant operator sole recovery authority.",
+            "reason": "Ultra's review is sound: neither item is covered; interaction requires both store/completeness proof and authority to act without delay.",
+            "status": "gap"
+          }
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "7a3a534e-90b7-40e0-ad2f-755a00e018ae",
+            "items": [
+              "Name the off-VM store holding all committed notes and define a completeness check proving every committed note, not a subset, is present.",
+              "Document the decision timeline and checkpoints so recovery fits the 15-minute weekly operator budget."
+            ],
+            "key": "pair:dep1+dr2",
+            "originators": [
+              "nano",
+              "super"
+            ],
+            "reviewer": "ultra"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "7a3a534e-90b7-40e0-ad2f-755a00e018ae",
+            "citation": null,
+            "proposedFix": "Name the off-VM store with completeness check, and document a step-by-step recovery timeline with checkpoints (e.g., 0m: fetch manifest, 5m: verify checksums, 10m: restore DB, 15m: smoke test) that fits the 15-minute budget.",
+            "reason": "Plan lacks store naming, completeness check, and any documented decision timeline or checkpoints.",
+            "status": "gap"
+          },
+          "ruling": {
+            "cellId": "7a3a534e-90b7-40e0-ad2f-755a00e018ae",
+            "citation": null,
+            "proposedFix": "Name store with completeness check and document checkpointed 15-minute timeline.",
+            "reason": "Ultra's review is sound: plan lacks store naming, completeness check, and documented timeline/checkpoints.",
+            "status": "gap"
+          }
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "d6d77783-3e2d-46bb-8792-4b7462501e6f",
+            "items": [
+              "Name the off-VM store holding all committed notes and define a completeness check proving every committed note, not a subset, is present.",
+              "Record and review operator decisions affecting note integrity, with no DBA authorization required."
+            ],
+            "key": "pair:dep1+dr3",
+            "originators": [
+              "nano",
+              "super"
+            ],
+            "reviewer": "ultra"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "d6d77783-3e2d-46bb-8792-4b7462501e6f",
+            "citation": null,
+            "proposedFix": "Name the off-VM store with completeness check, and require the decision log to record every recovery action (including which backup file was chosen) so integrity impact is reviewable without DBA.",
+            "reason": "Plan covers neither the store/completeness check nor the decision log for operator actions.",
+            "status": "gap"
+          },
+          "ruling": {
+            "cellId": "d6d77783-3e2d-46bb-8792-4b7462501e6f",
+            "citation": null,
+            "proposedFix": "Name store with completeness check; log every recovery action including backup file chosen.",
+            "reason": "Ultra's review is sound: plan covers neither store/completeness check nor decision log for operator actions.",
+            "status": "gap"
+          }
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "191f784a-a874-43d5-aa3a-0a33daea12df",
+            "items": [
+              "Restore the Linux VM OS, runtime, packages, configuration, and credentials so recovered notes can be opened and used.",
+              "Handle complete loss of the sole Linux VM with no surviving local state by recovering from external durable storage."
+            ],
+            "key": "pair:dep2+oc1",
+            "originators": [
+              "super",
+              "ultra"
+            ],
+            "reviewer": "nano"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "191f784a-a874-43d5-aa3a-0a33daea12df",
+            "citation": null,
+            "proposedFix": "Back up VM image or ensure VM can be recreated from external storage.",
+            "reason": "Plan only restores SQLite; full VM OS restore is not covered.",
+            "status": "gap"
+          },
+          "ruling": {
+            "cellId": "191f784a-a874-43d5-aa3a-0a33daea12df",
+            "citation": null,
+            "proposedFix": "Back up VM image or ensure VM can be recreated from external storage.",
+            "reason": "Nano's review is sound: plan only restores SQLite; full VM OS restore is not covered.",
+            "status": "gap"
+          }
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "2e513acf-345d-41a2-8f88-e16041366076",
+            "items": [
+              "Restore the Linux VM OS, runtime, packages, configuration, and credentials so recovered notes can be opened and used.",
+              "Keep backup verification, rotation, and any recovery drill within the 15-minute weekly operator window."
+            ],
+            "key": "pair:dep2+oc2",
+            "originators": [
+              "super",
+              "ultra"
+            ],
+            "reviewer": "nano"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "2e513acf-345d-41a2-8f88-e16041366076",
+            "citation": null,
+            "proposedFix": "Add VM image backup and verification/rotation steps to meet 15\u2011minute window.",
+            "reason": "Plan lacks VM OS restore and verification/rotation steps.",
+            "status": "gap"
+          },
+          "ruling": {
+            "cellId": "2e513acf-345d-41a2-8f88-e16041366076",
+            "citation": null,
+            "proposedFix": "Add VM image backup and verification/rotation within 15-minute window.",
+            "reason": "Nano's review is sound: plan lacks VM OS restore and verification/rotation steps.",
+            "status": "gap"
+          }
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "aa0e1c16-3bc0-4657-9a1d-b5d37ee64d86",
+            "items": [
+              "Restore the Linux VM OS, runtime, packages, configuration, and credentials so recovered notes can be opened and used.",
+              "Require recovery steps executable by a general Linux operator without database-administration expertise."
+            ],
+            "key": "pair:dep2+oc3",
+            "originators": [
+              "super",
+              "ultra"
+            ],
+            "reviewer": "nano"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "aa0e1c16-3bc0-4657-9a1d-b5d37ee64d86",
+            "citation": null,
+            "proposedFix": "Ensure VM OS, runtime, packages, config, and credentials are recoverable (e.g., VM image backup).",
+            "reason": "Plan lacks full VM OS restore; recovery steps for operator are covered.",
+            "status": "gap"
+          },
+          "ruling": {
+            "cellId": "aa0e1c16-3bc0-4657-9a1d-b5d37ee64d86",
+            "citation": null,
+            "proposedFix": "Ensure VM OS, runtime, packages, config, credentials recoverable via VM image backup.",
+            "reason": "Nano's review is sound: plan lacks full VM OS restore; operator-executable recovery steps are covered.",
+            "status": "gap"
+          }
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "4f53c68d-0941-4913-8458-b8682b94ad36",
+            "items": [
+              "Restore the Linux VM OS, runtime, packages, configuration, and credentials so recovered notes can be opened and used.",
+              "Grant the operator sole authority to initiate note recovery without external approval."
+            ],
+            "key": "pair:dep2+dr1",
+            "originators": [
+              "nano",
+              "super"
+            ],
+            "reviewer": "ultra"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "4f53c68d-0941-4913-8458-b8682b94ad36",
+            "citation": null,
+            "proposedFix": "Define a full VM restore procedure (OS image, runtime, packages, config, credentials) using infrastructure-as-code or golden image; grant operator sole authority to trigger it.",
+            "reason": "Plan only restores the SQLite file, not the full VM stack needed to open and use recovered notes.",
+            "status": "gap"
+          },
+          "ruling": {
+            "cellId": "4f53c68d-0941-4913-8458-b8682b94ad36",
+            "citation": null,
+            "proposedFix": "Full VM restore via IaC/golden image; grant operator sole authority to trigger it.",
+            "reason": "Ultra's review is sound: plan only restores SQLite, not the full VM stack needed to open notes.",
+            "status": "gap"
+          }
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "cd031ac2-87f2-4a9a-b282-64779fcacba5",
+            "items": [
+              "Restore the Linux VM OS, runtime, packages, configuration, and credentials so recovered notes can be opened and used.",
+              "Document the decision timeline and checkpoints so recovery fits the 15-minute weekly operator budget."
+            ],
+            "key": "pair:dep2+dr2",
+            "originators": [
+              "nano",
+              "super"
+            ],
+            "reviewer": "ultra"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "cd031ac2-87f2-4a9a-b282-64779fcacba5",
+            "citation": null,
+            "proposedFix": "Define full VM restore procedure and document a 15-minute checkpointed timeline (e.g., 0m: launch VM from image, 5m: inject credentials, 10m: restore SQLite, 15m: verify app starts).",
+            "reason": "Plan lacks full VM restore and any documented timeline/checkpoints for the 15-minute budget.",
+            "status": "gap"
+          },
+          "ruling": {
+            "cellId": "cd031ac2-87f2-4a9a-b282-64779fcacba5",
+            "citation": null,
+            "proposedFix": "Full VM restore procedure with checkpointed 15-minute timeline.",
+            "reason": "Ultra's review is sound: plan lacks full VM restore and documented timeline/checkpoints for 15-minute budget.",
+            "status": "gap"
+          }
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "b94da7b9-fab0-4b16-9a00-83e1eddb46a0",
+            "items": [
+              "Restore the Linux VM OS, runtime, packages, configuration, and credentials so recovered notes can be opened and used.",
+              "Record and review operator decisions affecting note integrity, with no DBA authorization required."
+            ],
+            "key": "pair:dep2+dr3",
+            "originators": [
+              "nano",
+              "super"
+            ],
+            "reviewer": "ultra"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "b94da7b9-fab0-4b16-9a00-83e1eddb46a0",
+            "citation": null,
+            "proposedFix": "Define full VM restore procedure and require the decision log to capture each restore step (image version, credential injection, DB restore) for integrity review without DBA.",
+            "reason": "Plan lacks full VM restore and decision logging for operator actions.",
+            "status": "gap"
+          },
+          "ruling": {
+            "cellId": "b94da7b9-fab0-4b16-9a00-83e1eddb46a0",
+            "citation": null,
+            "proposedFix": "Full VM restore; decision log captures each restore step for integrity review without DBA.",
+            "reason": "Ultra's review is sound: plan lacks full VM restore and decision logging for operator actions.",
+            "status": "gap"
+          }
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "58462d11-c561-4439-b5e2-e42efdf6df86",
+            "items": [
+              "Make backup verification and restore simple or scripted enough for a non-DBA operator to finish within the weekly 15-minute limit.",
+              "Keep backup verification, rotation, and any recovery drill within the 15-minute weekly operator window."
+            ],
+            "key": "pair:dep3+oc2",
+            "originators": [
+              "super",
+              "ultra"
+            ],
+            "reviewer": "nano"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "58462d11-c561-4439-b5e2-e42efdf6df86",
+            "citation": null,
+            "proposedFix": "Implement verification script, rotation, and drill to stay within 15\u2011minute weekly limit.",
+            "reason": "Plan lacks backup verification and rotation; restore simplicity is covered.",
+            "status": "gap"
+          },
+          "ruling": {
+            "cellId": "58462d11-c561-4439-b5e2-e42efdf6df86",
+            "citation": null,
+            "proposedFix": "Implement verification script, rotation, and drill within 15-minute weekly limit.",
+            "reason": "Nano's review is sound: plan lacks backup verification and rotation; restore simplicity is covered.",
+            "status": "gap"
+          }
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "502ce7ee-8390-4208-9e67-f1e7d54cdf16",
+            "items": [
+              "Make backup verification and restore simple or scripted enough for a non-DBA operator to finish within the weekly 15-minute limit.",
+              "Require recovery steps executable by a general Linux operator without database-administration expertise."
+            ],
+            "key": "pair:dep3+oc3",
+            "originators": [
+              "super",
+              "ultra"
+            ],
+            "reviewer": "nano"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "502ce7ee-8390-4208-9e67-f1e7d54cdf16",
+            "citation": null,
+            "proposedFix": "Add verification and scripted restore; define off\u2011VM store for completeness.",
+            "reason": "Plan lacks verification and scripted restore; operator\u2011executable recovery is covered.",
+            "status": "gap"
+          },
+          "ruling": {
+            "cellId": "502ce7ee-8390-4208-9e67-f1e7d54cdf16",
+            "citation": null,
+            "proposedFix": "Add verification and scripted restore; define off-VM store for completeness.",
+            "reason": "Nano's review is sound: plan lacks verification and scripted restore; operator-executable recovery is covered.",
+            "status": "gap"
+          }
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "37f95440-1e91-42a7-b4d1-b03b289e4c9a",
+            "items": [
+              "Make backup verification and restore simple or scripted enough for a non-DBA operator to finish within the weekly 15-minute limit.",
+              "Handle complete loss of the sole Linux VM with no surviving local state by recovering from external durable storage."
+            ],
+            "key": "pair:dep3+oc1",
+            "originators": [
+              "super",
+              "ultra"
+            ],
+            "reviewer": "nano"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "37f95440-1e91-42a7-b4d1-b03b289e4c9a",
+            "citation": null,
+            "proposedFix": "Add verification and scripted restore; ensure VM loss recovery from external storage.",
+            "reason": "Plan lacks verification; operator\u2011executable recovery and VM loss handling are covered.",
+            "status": "gap"
+          },
+          "ruling": {
+            "cellId": "37f95440-1e91-42a7-b4d1-b03b289e4c9a",
+            "citation": null,
+            "proposedFix": "Add verification and scripted restore; ensure VM loss recovery from external storage.",
+            "reason": "Nano's review is sound: plan lacks verification; operator recovery and VM loss handling are covered.",
+            "status": "gap"
+          }
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "90a158a9-8633-4987-be34-daa079beb48b",
+            "items": [
+              "Make backup verification and restore simple or scripted enough for a non-DBA operator to finish within the weekly 15-minute limit.",
+              "Grant the operator sole authority to initiate note recovery without external approval."
+            ],
+            "key": "pair:dep3+dr1",
+            "originators": [
+              "nano",
+              "super"
+            ],
+            "reviewer": "ultra"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "90a158a9-8633-4987-be34-daa079beb48b",
+            "citation": null,
+            "proposedFix": "Provide a single script (or runbook with <5 commands) that verifies backup integrity and restores notes; confirm a non-DBA can execute it in \u226415 minutes; grant operator sole authority to run it.",
+            "reason": "Plan describes nightly copy and manual restore of newest file but does not address verification, scripting, non-DBA usability, or 15-minute limit.",
+            "status": "gap"
+          },
+          "ruling": {
+            "cellId": "90a158a9-8633-4987-be34-daa079beb48b",
+            "citation": null,
+            "proposedFix": "Single verify-and-restore script; non-DBA executes in 15 minutes; operator sole authority.",
+            "reason": "Ultra's review is sound: plan lacks verification, scripting, non-DBA usability, and 15-minute limit.",
+            "status": "gap"
+          }
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "132f2602-5d5e-4980-af6d-7fc8219b0e32",
+            "items": [
+              "Make backup verification and restore simple or scripted enough for a non-DBA operator to finish within the weekly 15-minute limit.",
+              "Document the decision timeline and checkpoints so recovery fits the 15-minute weekly operator budget."
+            ],
+            "key": "pair:dep3+dr2",
+            "originators": [
+              "nano",
+              "super"
+            ],
+            "reviewer": "ultra"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "132f2602-5d5e-4980-af6d-7fc8219b0e32",
+            "citation": null,
+            "proposedFix": "Provide a scripted verify-and-restore procedure with a documented 15-minute checkpointed timeline (e.g., 0m: run verify, 5m: fetch backup, 10m: restore, 15m: validate).",
+            "reason": "Plan lacks scripted simplicity, non-DBA focus, and any documented decision timeline/checkpoints.",
+            "status": "gap"
+          },
+          "ruling": {
+            "cellId": "132f2602-5d5e-4980-af6d-7fc8219b0e32",
+            "citation": null,
+            "proposedFix": "Scripted verify-and-restore with documented 15-minute checkpointed timeline.",
+            "reason": "Ultra's review is sound: plan lacks scripted simplicity, non-DBA focus, and documented timeline/checkpoints.",
+            "status": "gap"
+          }
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "fdd6bc7f-8302-4908-b4f8-4e9c08f540d2",
+            "items": [
+              "Make backup verification and restore simple or scripted enough for a non-DBA operator to finish within the weekly 15-minute limit.",
+              "Record and review operator decisions affecting note integrity, with no DBA authorization required."
+            ],
+            "key": "pair:dep3+dr3",
+            "originators": [
+              "nano",
+              "super"
+            ],
+            "reviewer": "ultra"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "fdd6bc7f-8302-4908-b4f8-4e9c08f540d2",
+            "citation": null,
+            "proposedFix": "Provide a scripted verify-and-restore procedure and require the decision log to record each execution (timestamp, operator, backup version, verification result) for integrity review without DBA.",
+            "reason": "Plan lacks scripted simplicity for non-DBA and decision logging for operator actions.",
+            "status": "gap"
+          },
+          "ruling": {
+            "cellId": "fdd6bc7f-8302-4908-b4f8-4e9c08f540d2",
+            "citation": null,
+            "proposedFix": "Scripted verify-and-restore; log each execution for integrity review without DBA.",
+            "reason": "Ultra's review is sound: plan lacks non-DBA scripted simplicity and decision logging.",
+            "status": "gap"
+          }
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "d23cbe2f-f2a2-441b-8169-559c3579293c",
+            "items": [
+              "Handle complete loss of the sole Linux VM with no surviving local state by recovering from external durable storage.",
+              "Grant the operator sole authority to initiate note recovery without external approval."
+            ],
+            "key": "pair:dr1+oc1",
+            "originators": [
+              "nano",
+              "ultra"
+            ],
+            "reviewer": "super"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "d23cbe2f-f2a2-441b-8169-559c3579293c",
+            "citation": null,
+            "proposedFix": "Grant the operator sole authority to initiate note recovery without external approval.",
+            "reason": "Restore-after-failure addresses item one, but the plan never grants the operator sole recovery authority or removes external approval for the pair.",
+            "status": "gap"
+          },
+          "ruling": {
+            "cellId": "d23cbe2f-f2a2-441b-8169-559c3579293c",
+            "citation": null,
+            "proposedFix": "Grant operator sole authority to initiate note recovery without external approval.",
+            "reason": "Super's review is sound: restore-after-failure addresses item one, but no sole recovery authority exists.",
+            "status": "gap"
+          }
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "ea2bf1c6-6a6a-4a5d-934f-96e20e6772ab",
+            "items": [
+              "Keep backup verification, rotation, and any recovery drill within the 15-minute weekly operator window.",
+              "Grant the operator sole authority to initiate note recovery without external approval."
+            ],
+            "key": "pair:dr1+oc2",
+            "originators": [
+              "nano",
+              "ultra"
+            ],
+            "reviewer": "super"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "ea2bf1c6-6a6a-4a5d-934f-96e20e6772ab",
+            "citation": null,
+            "proposedFix": "Add verification and drills within a 15-minute weekly window, and grant the operator sole recovery authority.",
+            "reason": "Seven files implies rotation only; verification, drills, the weekly window, and operator sole authority are all missing.",
+            "status": "gap"
+          },
+          "ruling": {
+            "cellId": "ea2bf1c6-6a6a-4a5d-934f-96e20e6772ab",
+            "citation": null,
+            "proposedFix": "Add verification and drills within 15-minute weekly window; grant operator sole recovery authority.",
+            "reason": "Super's review is sound: seven files implies rotation only; verification, drills, window, and authority missing.",
+            "status": "gap"
+          }
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "069d0a7d-c703-428b-8e2a-12d1c3b546b9",
+            "items": [
+              "Require recovery steps executable by a general Linux operator without database-administration expertise.",
+              "Grant the operator sole authority to initiate note recovery without external approval."
+            ],
+            "key": "pair:dr1+oc3",
+            "originators": [
+              "nano",
+              "ultra"
+            ],
+            "reviewer": "super"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "069d0a7d-c703-428b-8e2a-12d1c3b546b9",
+            "citation": null,
+            "proposedFix": "Grant the operator sole authority to initiate recovery without external approval.",
+            "reason": "File copy/restore suits a general Linux operator, but sole operator authority without approval is not stated.",
+            "status": "gap"
+          },
+          "ruling": {
+            "cellId": "069d0a7d-c703-428b-8e2a-12d1c3b546b9",
+            "citation": null,
+            "proposedFix": "Grant operator sole authority to initiate recovery without external approval.",
+            "reason": "Super's review is sound: file copy/restore fits operator, but sole authority without approval is not stated.",
+            "status": "gap"
+          }
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "a3b5513b-7e75-41ae-be24-3dced3377c71",
+            "items": [
+              "Handle complete loss of the sole Linux VM with no surviving local state by recovering from external durable storage.",
+              "Document the decision timeline and checkpoints so recovery fits the 15-minute weekly operator budget."
+            ],
+            "key": "pair:dr2+oc1",
+            "originators": [
+              "nano",
+              "ultra"
+            ],
+            "reviewer": "super"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "a3b5513b-7e75-41ae-be24-3dced3377c71",
+            "citation": null,
+            "proposedFix": "Document the decision timeline and checkpoints keeping recovery within the 15-minute weekly budget.",
+            "reason": "Restore-after-failure addresses item one, but no documented timeline, checkpoints, or 15-minute budget exists.",
+            "status": "gap"
+          },
+          "ruling": {
+            "cellId": "a3b5513b-7e75-41ae-be24-3dced3377c71",
+            "citation": null,
+            "proposedFix": "Document decision timeline and checkpoints within 15-minute weekly budget.",
+            "reason": "Super's review is sound: no documented timeline, checkpoints, or 15-minute budget exists.",
+            "status": "gap"
+          }
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "8e261ccb-6525-4e59-a043-1430b7a04c38",
+            "items": [
+              "Keep backup verification, rotation, and any recovery drill within the 15-minute weekly operator window.",
+              "Document the decision timeline and checkpoints so recovery fits the 15-minute weekly operator budget."
+            ],
+            "key": "pair:dr2+oc2",
+            "originators": [
+              "nano",
+              "ultra"
+            ],
+            "reviewer": "super"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "8e261ccb-6525-4e59-a043-1430b7a04c38",
+            "citation": null,
+            "proposedFix": "Add verification and drills within the 15-minute weekly window, plus timeline and checkpoint documentation.",
+            "reason": "Only rotation is implied; verification, drills, the weekly window, and timeline/checkpoint documentation are missing.",
+            "status": "gap"
+          },
+          "ruling": {
+            "cellId": "8e261ccb-6525-4e59-a043-1430b7a04c38",
+            "citation": null,
+            "proposedFix": "Add verification and drills within 15-minute weekly window, plus timeline/checkpoint documentation.",
+            "reason": "Super's review is sound: only rotation implied; verification, drills, window, timeline missing.",
+            "status": "gap"
+          }
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "97fcbcd8-b97b-4d06-acc3-83a8eb2b57ad",
+            "items": [
+              "Require recovery steps executable by a general Linux operator without database-administration expertise.",
+              "Document the decision timeline and checkpoints so recovery fits the 15-minute weekly operator budget."
+            ],
+            "key": "pair:dr2+oc3",
+            "originators": [
+              "nano",
+              "ultra"
+            ],
+            "reviewer": "super"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "97fcbcd8-b97b-4d06-acc3-83a8eb2b57ad",
+            "citation": null,
+            "proposedFix": "Document the decision timeline and checkpoints so recovery fits the 15-minute weekly operator budget.",
+            "reason": "File copy/restore suits a general Linux operator, but timeline, checkpoints, and the 15-minute budget documentation are missing.",
+            "status": "gap"
+          },
+          "ruling": {
+            "cellId": "97fcbcd8-b97b-4d06-acc3-83a8eb2b57ad",
+            "citation": null,
+            "proposedFix": "Document decision timeline and checkpoints for 15-minute operator budget.",
+            "reason": "Super's review is sound: file copy/restore fits operator, but timeline, checkpoints, and budget docs missing.",
+            "status": "gap"
+          }
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "e9f27f44-6b26-4fe9-8c54-bb6dac4968bf",
+            "items": [
+              "Handle complete loss of the sole Linux VM with no surviving local state by recovering from external durable storage.",
+              "Record and review operator decisions affecting note integrity, with no DBA authorization required."
+            ],
+            "key": "pair:dr3+oc1",
+            "originators": [
+              "nano",
+              "ultra"
+            ],
+            "reviewer": "super"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "e9f27f44-6b26-4fe9-8c54-bb6dac4968bf",
+            "citation": null,
+            "proposedFix": "Add recording and review of operator decisions affecting note integrity with no DBA authorization required.",
+            "reason": "Restore-after-failure addresses item one, but recording and review of operator decisions affecting note integrity is absent.",
+            "status": "gap"
+          },
+          "ruling": {
+            "cellId": "e9f27f44-6b26-4fe9-8c54-bb6dac4968bf",
+            "citation": null,
+            "proposedFix": "Add recording and review of operator decisions affecting note integrity without DBA.",
+            "reason": "Super's review is sound: recording and review of operator decisions affecting note integrity is absent.",
+            "status": "gap"
+          }
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "97ae7e37-9d7d-4740-a1c0-38a9512a962a",
+            "items": [
+              "Keep backup verification, rotation, and any recovery drill within the 15-minute weekly operator window.",
+              "Record and review operator decisions affecting note integrity, with no DBA authorization required."
+            ],
+            "key": "pair:dr3+oc2",
+            "originators": [
+              "nano",
+              "ultra"
+            ],
+            "reviewer": "super"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "97ae7e37-9d7d-4740-a1c0-38a9512a962a",
+            "citation": null,
+            "proposedFix": "Add verification and drills within a 15-minute weekly window, plus recording and review of operator decisions.",
+            "reason": "Only rotation is implied; verification, drills, the weekly window, and decision recording/review are missing.",
+            "status": "gap"
+          },
+          "ruling": {
+            "cellId": "97ae7e37-9d7d-4740-a1c0-38a9512a962a",
+            "citation": null,
+            "proposedFix": "Add verification and drills within 15-minute weekly window, plus decision recording/review.",
+            "reason": "Super's review is sound: only rotation implied; verification, drills, window, decision recording/review missing.",
+            "status": "gap"
+          }
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "1bd142e5-4043-45c4-afa5-1d5432ffd125",
+            "items": [
+              "Require recovery steps executable by a general Linux operator without database-administration expertise.",
+              "Record and review operator decisions affecting note integrity, with no DBA authorization required."
+            ],
+            "key": "pair:dr3+oc3",
+            "originators": [
+              "nano",
+              "ultra"
+            ],
+            "reviewer": "super"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "1bd142e5-4043-45c4-afa5-1d5432ffd125",
+            "citation": null,
+            "proposedFix": "Add recording and review of operator decisions affecting note integrity with no DBA authorization required.",
+            "reason": "File copy/restore suits a general Linux operator, but recording and review of operator decisions is absent.",
+            "status": "gap"
+          },
+          "ruling": {
+            "cellId": "1bd142e5-4043-45c4-afa5-1d5432ffd125",
+            "citation": null,
+            "proposedFix": "Add recording and review of operator decisions affecting note integrity without DBA.",
+            "reason": "Super's review is sound: file copy/restore fits operator, but recording and review of decisions is absent.",
+            "status": "gap"
+          }
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "916697a6-c112-4c62-b3e8-f8ed7b6e6a00",
+            "items": [
+              "The plan does not name the off-VM store holding all committed notes nor define a completeness check proving every committed note is present, which is required by cell d14f40b7-f7c6-4d3f-97df-b55e6ec6db45 and intersects with 7 other grid cells."
+            ],
+            "key": "audit:01a23c26-19c5-72a6-8237-f4e8d55ff955",
+            "originators": [
+              "ultra"
+            ],
+            "reviewer": null
+          },
+          "challenges": [],
+          "review": null,
+          "ruling": {
+            "cellId": "916697a6-c112-4c62-b3e8-f8ed7b6e6a00",
+            "citation": null,
+            "proposedFix": "Add to the plan: specify the off-VM storage location (e.g., cloud object storage, NFS mount, or remote server) and define a completeness verification method such as checksum manifest comparison or row-count reconciliation against the live database.",
+            "reason": "Without a named off-VM store and completeness check, the backup strategy cannot guarantee all notes are captured, undermining recovery correctness for total VM loss.",
+            "status": "gap"
+          }
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "42369d4e-053f-46a1-96ea-93653724165c",
+            "items": [
+              "The grid may miss that copying the SQLite file while the app runs can produce an inconsistent or corrupt backup, so the restored file may not open even though the copy succeeded."
+            ],
+            "key": "audit:01a23c26-19c5-72a6-8237-f4ea3a005e9c",
+            "originators": [
+              "super"
+            ],
+            "reviewer": null
+          },
+          "challenges": [],
+          "review": null,
+          "ruling": {
+            "cellId": "42369d4e-053f-46a1-96ea-93653724165c",
+            "citation": null,
+            "proposedFix": "Add a backup usability verification step, such as running an integrity check on a restored copy before retention, and include a test restore within the weekly operator window.",
+            "reason": "The plan verifies nothing about backup validity; restore assumes the newest copied file is usable.",
+            "status": "gap"
+          }
+        }
+      ],
+      "omitted": [],
+      "planId": "01a23c23-eff6-7283-8ef6-8bd287911a6d",
+      "planVersion": 1,
+      "residualRisks": [
+        {
+          "acceptanceEventId": null,
+          "case": "Off-VM store unnamed and no completeness check for all committed notes; recovery may lose notes after total VM loss (cell d14f40b7 plus seven intersecting pair cells; ultra's missed case added).",
+          "id": "64678821-06e7-41f0-82a4-3d103d3e87b2",
+          "proposedFix": "Off-VM store unnamed and no completeness check for all committed notes; recovery may lose notes after total VM loss (cell d14f40b7 plus seven intersecting pair cells; ultra's missed case added)."
+        },
+        {
+          "acceptanceEventId": null,
+          "case": "Live SQLite copy may be inconsistent or corrupt and never open; no backup validity or test-restore check exists (super's missed case added).",
+          "id": "533e0447-8567-4aaa-ac35-399140cf4a9c",
+          "proposedFix": "Live SQLite copy may be inconsistent or corrupt and never open; no backup validity or test-restore check exists (super's missed case added)."
+        }
+      ]
+    }
+  }
+]
