@@ -262,6 +262,7 @@ class Verification:
             target = 'x86_64-unknown-linux-gnu'
         else:
             raise RuntimeError(f'unsupported release platform: {osname}/{arch}')
+        self.data['release_target'] = target
         archive = 'squad-cli-' + target + '.tar.xz'
         base = 'https://github.com/shoemoney/squad/releases/download/' + self.args.tag
         for filename in (archive, archive + '.sha256'):
@@ -378,6 +379,38 @@ class Verification:
             self.check('first-screen', 'FAIL', e)
         self.data['limitations'].append('No built-in offline-fixture command is documented by the published CLI. Full offline runs require the development-only mock_openrouter companion; suite evidence is separate from no-key smoke evidence.')
 
+    def migration_fixture(self, env):
+        """Provision the owner's immutable legacy release fixture without gh/auth."""
+        fetcher = self.work / 'source-mcp-data/scripts/e2e/fetch-v080.py'
+        if not fetcher.is_file():
+            return
+        try:
+            cache = self.work / 'migration-fixture'
+            cache.mkdir()
+            name = 'squad-cli-' + self.data['release_target']
+            archive = name + '.tar.xz'
+            base = 'https://github.com/shoemoney/squad/releases/download/v0.8.0/'
+            for filename in (archive, archive + '.sha256'):
+                self.fetch(base + filename, cache / filename)
+            # A populated cache avoids the owner's optional gh download path.
+            # Its hardcoded reviewed checksum, version and safe extraction are
+            # authoritative; the legacy executable is never the candidate.
+            rc = self.run([sys.executable, fetcher, cache], 'migration-fixture.log')
+            if rc:
+                raise RuntimeError('legacy release fixture verification failed; see migration-fixture.log')
+            binary = cache / name / 'squad'
+            receipt = json.loads((binary.parent / 'verified-release.json').read_text())
+            if receipt['version'] != 'v0.8.0' or receipt['binary_sha256'] != digest(binary):
+                raise RuntimeError('legacy release fixture receipt mismatch')
+            self.data['migration_fixture'] = dict(receipt, binary=str(binary))
+            (self.report / 'migration-fixture.json').write_text(json.dumps(receipt, indent=2) + '\n')
+            env['SQUAD_E2E_V080'] = str(binary)
+            self.check('migration-fixture', 'PASS', 'independently verified published v0.8.0; receipt and hashes retained')
+        except Exception as error:
+            # Continue the suite: legacy-dependent rows must fail explicitly,
+            # while unrelated MCP/data rows still execute.
+            self.check('migration-fixture', 'FAIL', error)
+
     def suites(self):
         # Tool Python/dependencies may be supplied by a venv. Do not put them
         # in product PATH. uv is not used: its implicit cache escapes the sandbox.
@@ -434,6 +467,8 @@ class Verification:
             old = self.data['suites'][name]
             started = time.monotonic()
             try:
+                if name == 'mcp-data':
+                    self.migration_fixture(suiteenv)
                 if digest(self.bin) != self.data['binary_sha256']:
                     raise RuntimeError('Installed binary changed before suite execution')
                 rc = self.run(cmd, 'suite-' + name + '.log', suiteenv, cwd=tree, timeout=2100)
