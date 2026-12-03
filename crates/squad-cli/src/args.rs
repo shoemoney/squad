@@ -499,7 +499,7 @@ impl Cli {
                 stderr: &mut std::io::stderr(),
             }
             .record(serde_json::json!({
-                "type": "help",
+                "type": if error.kind() == clap::error::ErrorKind::DisplayVersion { "version" } else { "help" },
                 "text": error.to_string()
             }));
         } else if json {
