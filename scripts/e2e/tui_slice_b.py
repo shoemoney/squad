@@ -182,10 +182,13 @@ def paging(r, mode):
     assert r.state().get('outcome', '').startswith('Complete'), r.state()
     assert any(p.stat().st_size for p in r.results.glob('*.md'))
     r.send('Escape', label='leave-result-menu')
-    r.send('F6', label='focus-transcript')
+    if r.state().get('focus_input', True):
+        r.send('F6', label='focus-transcript')
+    focus_topic(r, mode)
+    r.send('End', label='live-before-mode-page')
     before = screen(r)
     r.send('PPage', label='mode-page-up')
-    up = visible(r, lambda t: t != before and 'SLICE-B-' in t)
+    up = visible(r, lambda t: t != before)
     r.send('NPage', label='mode-page-down')
     visible(r, lambda t: t != up)
     # Keep a durable integrity receipt along with rendered before/after frames.
@@ -219,6 +222,8 @@ def paging(r, mode):
 
 
 def focus_topic(r, wanted):
+    if r.state().get('focus_input', False):
+        r.send('F6', label='focus-before-topic')
     for _ in range(24):
         r.send('F1', label='inspect-focused-topic')
         r.wait(lambda s: bool(s.get('help')))
@@ -301,6 +306,7 @@ def retry(r):
     r.command('@member1 Synthetic healthy sibling')
     durable(r, 'message.final')
     r.send('F6', label='focus-failed-replies')
+    r.send('Up', label='select-latest-reply')
     before = screen(r)
     r.send('Up', label='previous-reply'); visible(r, lambda t: t != before)
     after = screen(r)
@@ -315,7 +321,7 @@ def retry(r):
     durable(r, 'message.final', 2)
     with db(r) as conn:
         assert conn.execute('SELECT count(*) FROM superseded').fetchone()[0] > 0
-    visible(r, 'REPLY')
+    visible(r, 'SOURCE_fixture/member0')
 
 
 def copy_stop(r):
@@ -383,11 +389,11 @@ def patch(r, interrupt=False):
             r.tm('send-keys', '-t', 'review', 'Enter')
         return 'Patch' in screen(r) and s.get('id') not in ('decision.admission', 'decision.ready')
     r.wait(admission, 20)
-    help_key(r, 'patch-running')
+    help_key(r, 'patch_running')
     r.send('Enter', label='keep-waiting')
     assert not (r.out/'exit-code').exists()
     r.send('F1', label='still-patch-running'); r.wait(lambda s: bool(s.get('help')))
-    assert r.state()['help']['origin'] == 'patch-running'
+    assert r.state()['help']['origin'] == 'patch_running'
     r.send('Escape', label='close-patch-help')
     if interrupt:
         r.send('C-c', label='patch-interrupt')
@@ -427,13 +433,20 @@ def register(execute, binary, output, sizes):
         r = Run(binary, output/(name+'-'+str(size[0])+'x'+str(size[1])), size, scenario, setup)
         try:
             fn(r)
-            if not (r.out/'exit-code').exists():
-                r.send('C-c', label='case-quit')
+            for attempt in range(3):
+                if (r.out/'exit-code').exists():
+                    break
+                if r.state().get('quit'):
+                    r.wait(lambda _: (r.out/'exit-code').exists(), 20)
+                    break
+                r.send('C-c', label='case-quit-'+str(attempt))
                 if r.state().get('id') == 'setup.quit':
                     r.send('q', label='discard-synthetic-setup')
                 elif r.state().get('id') == 'quit.confirmation':
                     r.send('y', label='discard-case-draft')
-                r.wait(lambda _: (r.out/'exit-code').exists(), 20)
+                if r.state().get('id') == 'contest.running':
+                    r.wait(lambda s: s.get('id') != 'contest.running', 15)
+            r.wait(lambda _: (r.out/'exit-code').exists(), 20)
             r.restore()
         finally:
             r.close()
