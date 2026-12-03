@@ -524,7 +524,13 @@ impl HelpState {
             _ => "Keep the existing constraints".into(),
         };
         lines.push(format!("/answer {answer}"));
-        lines.push("> [Enter] Continue with /continue; read its effect below.".into());
+        let context = squad_protocol::parser::ParseContext {
+            pending_human: Some(p.clone()),
+            ..Default::default()
+        };
+        if let Some(row) = crate::pause::default_row(&context) {
+            lines.push(row);
+        }
         lines.push("Example above: replace the text with your own observation or decision.".into());
         lines.push(match p.kind {
             K::Readback => "/continue leaves unanswered entries OPEN and proceeds with the review.",

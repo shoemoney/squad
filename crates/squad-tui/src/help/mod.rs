@@ -742,6 +742,11 @@ pub fn task_context(app: &crate::app::App) -> Option<(HelpContext, String)> {
         format!(
             "Waiting for you: Participant selection\nChoose {count} eligible @names, names only, then Enter. /stop cancels selection."
         )
+    } else if let Some(next) = crate::pause::continuation(&app.session.snapshot.context) {
+        format!(
+            "Waiting for you: {phase_label}\n{phase_answer}\nEnter {} · or type {} · /answer edits your plan · /stop cancels",
+            next.label, next.command
+        )
     } else if outcome == RunOutcome::Running {
         format!(
             "Now running: {} · {phase_label}\n{phase_answer}\nA reply usually takes seconds to a few minutes; elapsed time and provider retry deadlines appear in the room. Enter waits; F6 reads earlier replies; /stop stops work.{}",
