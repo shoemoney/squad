@@ -1,5 +1,6 @@
 ---
 source: crates/squad-core/tests/probe_export.rs
+assertion_line: 238
 expression: "render(&snapshot, ExportScope::Probe, Some(contest)).unwrap()"
 ---
 # Squad transcript
@@ -94,15 +95,15 @@ Do not open or modify the case
 
 ## Frozen anonymous items
 
-## 00000000-0000-4000-8000-000000000001
+## Loose connector
 
 Loose connector
 
-## 00000000-0000-4000-8000-000000000002
+## Regulator vibration
 
 Regulator vibration
 
-## 00000000-0000-4000-8000-000000000003
+## Read indicator
 
 Read indicator
 
@@ -132,17 +133,17 @@ delta
 
 ## Prediction matrix
 
-## Explanation 00000000-0000-4000-8000-000000000001
+## Explanation Loose connector
 
-## Check 00000000-0000-4000-8000-000000000003
+## Check Read indicator
 
 red
 
 Conditional on the explanation
 
-## Explanation 00000000-0000-4000-8000-000000000002
+## Explanation Regulator vibration
 
-## Check 00000000-0000-4000-8000-000000000003
+## Check Read indicator
 
 green
 
@@ -150,33 +151,33 @@ Conditional on the explanation
 
 ## Decision tree
 
-Start at root
+Start at Step 3
 
-## Node green
+## Node Step 1
 
-Remaining possibilities: 00000000-0000-4000-8000-000000000002
+Remaining possibilities: Regulator vibration
 
 Review regulator documentation
 
-## Node red
+## Node Step 2
 
-Remaining possibilities: 00000000-0000-4000-8000-000000000001
+Remaining possibilities: Loose connector
 
 Inspect the connector within the brief's limits
 
-## Node root
+## Node Step 3
 
-Check 00000000-0000-4000-8000-000000000003: measure Indicator color
+Check Read indicator: measure Indicator color
 
-green → green
+green → Step 1
 
-red → red
+red → Step 2
 
-Unexpected result → unexpected; reopen the diagnostic brief.
+Unexpected result → Step 4; reopen the diagnostic brief.
 
-## Node unexpected
+## Node Step 4
 
-Remaining possibilities: 00000000-0000-4000-8000-000000000001, 00000000-0000-4000-8000-000000000002
+Remaining possibilities: Loose connector, Regulator vibration
 
 Reopen the brief; neither predicted result occurred
 

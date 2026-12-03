@@ -103,9 +103,26 @@ pub(super) fn render(out: &mut String, payload: &EnvelopePayload) -> bool {
                 }
             }
             heading(out, "Decision tree");
-            paragraph(out, &format!("Start at {}", s.data.decision_tree.root));
+            let steps: BTreeMap<_, _> = s
+                .data
+                .decision_tree
+                .nodes
+                .keys()
+                .enumerate()
+                .map(|(i, id)| (id.as_str(), format!("Step {}", i + 1)))
+                .collect();
+            let step = |id: &str| {
+                steps
+                    .get(id)
+                    .map(String::as_str)
+                    .unwrap_or("Reassess the brief")
+            };
+            paragraph(
+                out,
+                &format!("Start at {}", step(s.data.decision_tree.root.as_str())),
+            );
             for (id, node) in &s.data.decision_tree.nodes {
-                heading(out, &format!("Node {id}"));
+                heading(out, &format!("Node {}", step(id)));
                 match node {
                     ProbeNode::Check {
                         check_id,
@@ -115,12 +132,13 @@ pub(super) fn render(out: &mut String, payload: &EnvelopePayload) -> bool {
                     } => {
                         paragraph(out, &format!("Check {check_id}: measure {measurement}"));
                         for (result, next) in branches {
-                            paragraph(out, &format!("{result} → {next}"));
+                            paragraph(out, &format!("{result} → {}", step(next.as_str())));
                         }
                         paragraph(
                             out,
                             &format!(
-                                "Unexpected result → {unexpected}; reopen the diagnostic brief."
+                                "Unexpected result → {}; reopen the diagnostic brief.",
+                                step(unexpected.as_str())
                             ),
                         );
                     }

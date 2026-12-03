@@ -75,7 +75,8 @@ fn house_style_includes_check_findings_and_positions_not_keys() {
         },
     );
     assert!(
-        shareable.starts_with("# Status page\n\n## Overview\n\nA hosted public page with alerts.")
+        shareable.starts_with("# Status page\n\n")
+            && shareable.contains("## Overview\n\nA hosted public page with alerts.")
     );
     let opening = shareable.lines().take(20).collect::<Vec<_>>().join("\n");
     assert!(
@@ -85,7 +86,11 @@ fn house_style_includes_check_findings_and_positions_not_keys() {
                 .unwrap()
                 .is_match(&opening)
     );
-    assert!(shareable.contains("## Risks still open") && shareable.contains("<details>"));
+    assert!(
+        shareable.contains("## Risks still open")
+            && shareable.contains("## Run details")
+            && !shareable.contains("<details>")
+    );
     if let Ok(dir) = std::env::var("POLISH_E_CAPTURE") {
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(format!("{dir}/saved-prd.md"), &shareable).unwrap();

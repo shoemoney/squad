@@ -36,7 +36,14 @@ async fn drive(command: &str, scenario: &str, kind: ContestKind) -> Driven {
     config.agents = (0..6)
         .map(|i| config::AgentConfig {
             nick: format!("member{i}").parse().unwrap(),
-            model: format!("fixture/member{i}"),
+            model: format!(
+                "fixture/member{}",
+                if scenario == "one-member-offline" {
+                    (i + 1) % 6
+                } else {
+                    i
+                }
+            ),
             persona: String::new(),
             reasoning_effort: None,
         })
@@ -209,7 +216,7 @@ fn check_result(d: &Driven, ack: &str, saved: &str, topic: &str) {
         );
     }
     let appendix = saved
-        .find("\n## Appendix: evidence and provenance")
+        .find("\n## Run details")
         .unwrap_or_else(|| panic!("{kind:?}: appendix heading missing"));
     let main = &saved[..appendix];
     for width in [80, 82] {
@@ -235,16 +242,13 @@ fn check_result(d: &Driven, ack: &str, saved: &str, topic: &str) {
             .find(|p| !p.starts_with('#') && !p.is_empty())
             .unwrap()
     } else {
-        let result_at = main
-            .find("\n## Result\n\n")
-            .unwrap_or_else(|| panic!("{kind:?}: result missing"));
-        main[result_at + 13..].split("\n\n").next().unwrap()
+        main.split("\n\n").nth(1).unwrap()
     };
     assert!(
         paragraph.trim().len() > 20,
         "{kind:?}: result paragraph too thin: {paragraph:?}"
     );
-    assert!(main.contains("\n## How this was produced\n"), "{kind:?}");
+    assert!(saved.contains("\n### How this was produced\n"), "{kind:?}");
     assert!(
         !main.contains("{\""),
         "{kind:?}: raw JSON before the appendix"
@@ -294,6 +298,7 @@ fn topic_for(name: &str) -> &'static str {
         "trace" => "Retention",
         "tune" => "PROMPT answer clearly",
         "bass_ackwards_prd" => "a self-hosted status page",
+        "negative_nancy" => "All requests are accepted",
         _ => unreachable!(),
     }
 }
@@ -304,7 +309,7 @@ macro_rules! golden {
             let (name, cmd, scenario, kind) = COMMANDS[$idx];
             let d = drive(cmd, scenario, kind).await;
             assert!(
-                d.full.starts_with("<!-- Squad /export"),
+                d.full.starts_with("# "),
                 "export first line: {}",
                 d.full.lines().next().unwrap()
             );
@@ -337,6 +342,7 @@ golden!(golden_debug, 14);
 golden!(golden_trace, 15);
 golden!(golden_tune, 16);
 golden!(golden_bass_ackwards_prd, 17);
+golden!(golden_negative_nancy, 18);
 
 pub const COMMANDS: &[(&str, &str, &str, ContestKind)] = &[
     (
@@ -447,6 +453,12 @@ pub const COMMANDS: &[(&str, &str, &str, ContestKind)] = &[
         "happy",
         ContestKind::BassAckwardsPrd,
     ),
+    (
+        "negative_nancy",
+        "@all $negative_nancy --rounds 1 All requests are accepted without authentication.",
+        "happy",
+        ContestKind::NegativeNancy,
+    ),
 ];
 
 /// A contest that failed part-way is saved as a labelled partial, in human terms.
@@ -466,14 +478,8 @@ async fn partial(index: usize, scenario: &str) {
             .starts_with(&format!("# {}: ", label(kind))),
         "{saved}"
     );
-    assert_eq!(
-        lines.find(|l| !l.is_empty()).unwrap(),
-        "> **PARTIAL — stopped before completion.** This is what the contest had produced; it is not a final result.",
-        "{saved}"
-    );
-    let appendix = saved
-        .find("\n## Appendix: evidence and provenance")
-        .unwrap();
+    assert!(saved.contains("> **PARTIAL — stopped before completion.** This is what the contest had produced; it is not a final result."), "{saved}");
+    let appendix = saved.find("\n## Run details").unwrap();
     let main = &saved[..appendix];
     assert!(
         !main.contains("{\"") && !main.contains("```json"),
@@ -497,4 +503,20 @@ async fn partial_survey() {
 #[tokio::test]
 async fn partial_rank() {
     partial(12, "malformed").await;
+}
+
+/// Exercise the same committed writers after one real offline member failure.
+#[tokio::test]
+async fn every_mode_saves_with_one_member_unavailable() {
+    for &(name, command, _, kind) in COMMANDS {
+        let d = drive(command, "one-member-offline", kind).await;
+        let (_, saved) = save(&d, Some("fixture-session")).await;
+        assert!(saved.starts_with("# "), "{name}: {saved}");
+        assert!(saved.contains("## Run details"), "{name}: {saved}");
+        if let Ok(dir) = std::env::var("SAVE_DUMP") {
+            std::fs::write(format!("{dir}/{name}.failed.export.md"), &d.full).unwrap();
+            std::fs::write(format!("{dir}/{name}.failed.save.md"), &saved).unwrap();
+        }
+        d.room.shutdown().await.unwrap();
+    }
 }

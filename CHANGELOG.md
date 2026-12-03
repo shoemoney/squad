@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## [0.9.0-beta.1] - Unreleased
 
+- Make saved results title-first, name Probe possibilities and checks, replace opaque references with readable labels, move provenance to plain Markdown Run details, disclose failed replies, and convert wide tables to lists.
+
 - Reject malformed saved numeric limits, Tune setup bounds, unavailable forecast bindings and overflowing call-release counts; preserve Unicode boundaries in session identifiers.
 
 - Explain Tune failures without internal reason codes; preserve Trace audit fields, Readback recap-first transcripts, and title-first saved documents.

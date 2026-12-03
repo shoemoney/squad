@@ -24,7 +24,7 @@ fn rank_document_names_items_and_retains_comparison_audit_in_appendix() {
     assert!(!main.contains("rank.compare"));
     for id in ["I1", "I2", "P1", "C1"] {
         assert!(!main.contains(id));
-        assert!(appendix.contains(id));
+        assert!(!appendix.contains(id));
     }
-    assert!(appendix.contains("winner=A; More impact"));
+    assert!(main.contains("winner=A; More impact"));
 }

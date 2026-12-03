@@ -37,7 +37,7 @@ pub fn report_text(report: &RankReport, full: bool) -> String {
             let losses: u32 = t.wins.iter().map(|r| r[i]).sum();
             let _ = writeln!(
                 out,
-                "{}. {} (score {:.9}; {wins}–{losses})",
+                "{}. {} (score {:.2} points; {wins} wins, {losses} losses)",
                 pos + 1,
                 if full {
                     format!("{} — {}", s.items[i].item_id, s.items[i].text)

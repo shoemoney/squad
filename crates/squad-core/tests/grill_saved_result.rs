@@ -22,7 +22,6 @@ fn saved_grill_opens_with_the_final_plan_even_when_appendix_heading_is_empty() {
         "Original brief.",
         "Waiting for replies.",
         "Initial plan.",
-        "How do bursts",
         "rounds_complete",
         "01900000",
     ] {
@@ -31,8 +30,9 @@ fn saved_grill_opens_with_the_final_plan_even_when_appendix_heading_is_empty() {
             "main result leaks {excluded}: {main}"
         );
     }
-    assert!(appendix.contains("How do bursts stay bounded?"));
-    assert!(appendix.contains("Reject excess work."));
+    assert!(main.contains("How do bursts stay bounded?"));
+    assert!(!appendix.contains("How do bursts"));
+    assert!(main.contains("Reject excess work."));
 }
 
 #[test]

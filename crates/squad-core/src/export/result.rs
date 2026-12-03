@@ -14,13 +14,13 @@ use squad_protocol::ContestKind;
 use std::fmt::Write;
 
 /// Metadata prefix used only by the full-evidence `/export` file.
-pub const EXPORT_NOTE_PREFIX: &str = "<!-- Squad /export";
+pub const EXPORT_NOTE_PREFIX: &str = "> Squad /export";
 pub const PARTIAL_LABEL: &str = "PARTIAL — stopped before completion";
 
 /// First line of an `/export` file: which artifact this is and how to get the other.
 pub fn export_note() -> String {
     format!(
-        "{EXPORT_NOTE_PREFIX} · complete transcript and evidence. For the shareable result, run /save. -->\n"
+        "{EXPORT_NOTE_PREFIX} · complete transcript and evidence. For the shareable result, run /save.\n"
     )
 }
 /// Run facts the exporter cannot see; the caller reads them from its session.
@@ -147,25 +147,9 @@ fn is_uuid_at(b: &[u8], i: usize) -> bool {
     }) && (i == 0 || !b[i - 1].is_ascii_alphanumeric())
         && b.get(i + 36).is_none_or(|c| !c.is_ascii_alphanumeric())
 }
-/// Replace every UUID with its first eight characters.
-// i advances by complete UTF-8 characters or a verified 36-byte ASCII UUID.
-fn shorten_uuids(text: &str) -> String {
-    let b = text.as_bytes();
-    let mut out = String::with_capacity(text.len());
-    let mut i = 0;
-    while i < b.len() {
-        if is_uuid_at(b, i) {
-            out.push_str(&text[i..i + 8]);
-            i += 36;
-        } else {
-            let Some(ch) = text[i..].chars().next() else {
-                break;
-            };
-            out.push(ch);
-            i += ch.len_utf8();
-        }
-    }
-    out
+/// Keep identities intact until the final presentation pass can name references.
+fn retain_identities(text: &str) -> String {
+    text.to_owned()
 }
 fn has_uuid(text: &str) -> bool {
     let b = text.as_bytes();
@@ -743,7 +727,13 @@ fn grill(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
                 .unwrap_or("Final plan"),
             clean(&doc.secs[at].body)
         ),
-        appendix: doc.span(end, doc.secs.len()),
+        appendix: doc.span(
+            end,
+            doc.secs[end..]
+                .iter()
+                .position(|s| s.title.starts_with("Grill round "))
+                .map_or(doc.secs.len(), |i| end + i),
+        ),
     })
 }
 
@@ -811,7 +801,7 @@ fn crosscheck(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
             None => kind,
         };
         if item.starts_with("Addition ") {
-            let _ = writeln!(extra, "- {}", shorten_uuids(&key));
+            let _ = writeln!(extra, "- {}", retain_identities(&key));
         } else if let Some(g) = groups.iter_mut().find(|g| g.0 == key) {
             g.1 += 1;
         } else {
@@ -993,8 +983,12 @@ fn decide(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     let label = names
         .iter()
         .find(|(id, _)| *id == winner)
-        .map_or(winner.clone(), |(id, n)| format!("{n} ({id})"));
-    let mut body = clean(&h1.body.replace("DECIDE\n", ""));
+        .map_or(winner.clone(), |(_, n)| n.clone());
+    let mut named_body = h1.body.replace("DECIDE\n", "");
+    for (id, name) in &names {
+        named_body = super::readable::replace_word(&named_body, id, name);
+    }
+    let mut body = clean(&named_body);
     for s in doc.secs.get(1..stop)? {
         body.push_str("\n\n");
         body.push_str(&sec_md(s, 1));
@@ -1480,7 +1474,14 @@ fn partial(doc: &Doc, meta: &ResultMeta) -> Parts {
             continue;
         }
         body.push_str("\n\n");
-        body.push_str(&sec_md(s, shift));
+        if s.title.contains(" — ") && s.title.split(" — ").next().is_some_and(|t| t.contains('.'))
+        {
+            let label = s.title.split(" — ").next().unwrap_or("Accepted evidence");
+            let label = label.split('.').next_back().unwrap_or(label);
+            let _ = write!(body, "### {}\n\n{}", humanize(label), clean(&s.body));
+        } else {
+            body.push_str(&sec_md(s, shift));
+        }
     }
     let outcome = doc
         .secs
@@ -1554,27 +1555,70 @@ fn strip_saved_line(full: &str) -> &str {
     }
 }
 
+fn failure_summary(doc: &Doc) -> Vec<String> {
+    let mut members = std::collections::BTreeMap::new();
+    for section in doc.prefixed("Call failure details ·") {
+        let member = section.title.split(" · ").nth(1).unwrap_or("A member");
+        let lower = section.body.to_lowercase();
+        let reason = if lower.contains("429") || lower.contains("rate") {
+            "was rate limited"
+        } else if lower.contains("format") || lower.contains("parse") || lower.contains("invalid") {
+            "returned an unusable reply"
+        } else {
+            "could not complete a reply"
+        };
+        members.insert(
+            member.to_owned(),
+            format!("{member} {reason}; that reply did not contribute to the result."),
+        );
+    }
+    members.into_values().collect()
+}
+
+const RECORD_HEADING: &str = "\n## Complete record\n\n";
+
+/// Title-first full evidence file. The plain Markdown record boundary lets the
+/// result writer consume the original typed sections without parsing its summary.
+pub(super) fn render_export(body: &str, kind: Option<ContestKind>) -> String {
+    let doc = parse(body);
+    let meta = ResultMeta::default();
+    let summary = kind.and_then(|kind| parts(kind, &doc, &meta))
+        .map_or_else(|| "Accepted replies and the available outcome are recorded below. Review the evidence before acting on this run.".into(), |parts| parts.summary);
+    let title = body
+        .lines()
+        .find(|line| line.starts_with("# "))
+        .unwrap_or("# Squad transcript");
+    let document = format!(
+        "{title}\n\n{}{RECORD_HEADING}{body}\n## Run details\n\n{}",
+        summary_lines(&summary),
+        export_note()
+    );
+    super::readable::document(&document)
+}
+
 /// Render the shareable artifact. An export whose shape is not recognised is kept
 /// whole, cleaned of JSON, rather than dropped.
 pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
-    let mut doc = parse(strip_saved_line(strip_note(full)));
+    let full = full
+        .split_once(RECORD_HEADING)
+        .map_or(full, |(_, record)| record);
+    let named = super::readable::resolve_titles(full);
+    let mut doc = parse(strip_saved_line(strip_note(&named)));
     doc.secs
         .retain(|s| s.title != "Saved follow-up raw evidence");
-    // Provider evidence is already sanitized at transport. Keep its original
-    // text in the appendix instead of turning raw JSON into a cleaned summary.
-    let diagnostics = if kind == ContestKind::Tournament {
-        doc.prefixed("Provider diagnostic ·")
-            .map(|s| format!("### {}\n\n{}", s.title, s.body))
-            .collect::<Vec<_>>()
-    } else {
-        vec![]
-    };
-    if !diagnostics.is_empty() {
-        doc.secs
-            .retain(|s| !s.title.starts_with("Provider diagnostic ·"));
+    let failures = failure_summary(&doc);
+    if let Some(details) = doc.index("Run details") {
+        doc.secs.truncate(details);
     }
-    let parts = parts(kind, &doc, meta).unwrap_or_else(|| unrecognised(&doc, meta));
-    let mut rendered = if kind == ContestKind::BassAckwardsPrd
+    doc.secs.retain(|s| {
+        !s.title.starts_with("Call failure details ·")
+            && !s.title.starts_with("Provider diagnostic ·")
+    });
+    let mut parts = parts(kind, &doc, meta).unwrap_or_else(|| unrecognised(&doc, meta));
+    if !failures.is_empty() {
+        parts.summary = format!("{} {}", failures.join(" "), parts.summary);
+    }
+    let rendered = if kind == ContestKind::BassAckwardsPrd
         && !meta.partial
         && doc.index("Appendix").is_some()
     {
@@ -1617,22 +1661,23 @@ pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
                 prd.push_str(&sec_md(sec, 0));
             }
         }
+        // Open the PRD with the same short outcome summary as every other mode.
+        if let Some((title, rest)) = prd.split_once("\n\n") {
+            prd = format!("{title}\n\n{}\n\n{rest}", summary_lines(&parts.summary));
+        }
         // Preserve the provenance appendix generated by the shared composer.
         let wrapped = compose(parts, meta);
-        if let Some((_, provenance)) = wrapped.split_once("## How this was produced") {
-            prd.push_str("## How this was produced");
+        if let Some((_, provenance)) = wrapped.split_once("## Run details") {
+            prd.push_str("## Run details");
             prd.push_str(provenance);
         }
         prd
     } else {
         compose(parts, meta)
     };
-    for raw in diagnostics {
-        if let Some(at) = rendered.rfind("</details>") {
-            rendered.insert_str(at, &format!("{raw}\n"));
-        }
-    }
-    squad_protocol::human::deduplicate_finding_descriptions(&rendered)
+    super::readable::document(&squad_protocol::human::deduplicate_finding_descriptions(
+        &rendered,
+    ))
 }
 
 /// Answers collected from the room before a pick or a final result existed.
@@ -1645,14 +1690,33 @@ pub fn render_answers(answers: &str, meta: &ResultMeta) -> String {
         "The answers are below."
     };
     let body = doc.span(0, n);
-    compose(
+    super::readable::document(&compose(
         Parts {
             summary: format!("{} from the room. {note}", plural(n, "answer", "answers")),
             body: squeeze(&body),
             appendix: String::new(),
         },
         meta,
-    )
+    ))
+}
+
+fn summary_lines(summary: &str) -> String {
+    let mut lines = vec![String::new()];
+    for word in trunc(summary, 270).split_whitespace() {
+        let last = lines.last_mut().expect("summary has a line");
+        if !last.is_empty() && last.chars().count() + word.chars().count() + 1 > 72 {
+            lines.push(word.to_owned());
+        } else {
+            if !last.is_empty() {
+                last.push(' ');
+            }
+            last.push_str(word);
+        }
+    }
+    if lines.len() == 1 {
+        lines.push("Read the result and its supporting evidence below.".into());
+    }
+    lines.join("\n")
 }
 
 fn compose(parts: Parts, meta: &ResultMeta) -> String {
@@ -1661,20 +1725,16 @@ fn compose(parts: Parts, meta: &ResultMeta) -> String {
         .strip_prefix("Original question:\n")
         .and_then(|text| text.split("\n\n").next())
         .unwrap_or(&meta.topic);
-    let topic = trunc(&shorten_uuids(&topic.replace('`', "")), 110);
+    let topic = trunc(&retain_identities(&topic.replace('`', "")), 110);
     let mut out = String::new();
     let _ = write!(out, "# {}: {topic}\n\n", meta.label);
+    let _ = write!(out, "{}\n\n", summary_lines(&parts.summary));
     if meta.partial {
         let _ = write!(
             out,
             "> **{PARTIAL_LABEL}.** This is what the contest had produced; it is not a final result.\n\n"
         );
     }
-    let _ = write!(
-        out,
-        "## Result\n\n{}\n\n",
-        shorten_uuids(parts.summary.trim())
-    );
     let heading = if meta.partial {
         "What exists so far"
     } else {
@@ -1683,11 +1743,15 @@ fn compose(parts: Parts, meta: &ResultMeta) -> String {
     let _ = write!(
         out,
         "## {heading}\n\n{}\n\n",
-        shorten_uuids(&squad_protocol::human::deduplicate_finding_descriptions(
+        retain_identities(&squad_protocol::human::deduplicate_finding_descriptions(
             parts.body.trim()
         ))
     );
-    out.push_str("## How this was produced\n\n");
+    let appendix = parts.appendix.trim();
+    if !appendix.is_empty() && !appendix.contains("```json") {
+        let _ = write!(out, "## Supporting evidence\n\n{appendix}\n\n");
+    }
+    out.push_str("## Run details\n\n### How this was produced\n\n");
     let members = if meta.members.is_empty() {
         "not recorded".to_owned()
     } else {
@@ -1736,13 +1800,13 @@ fn compose(parts: Parts, meta: &ResultMeta) -> String {
         "- **Date:** {}",
         meta.date.as_deref().unwrap_or("not recorded")
     );
-    let session = meta.session_id.as_deref().map(shorten_uuids);
+    let session = meta.session_id.as_deref().map(retain_identities);
     let _ = writeln!(
         out,
         "- **Session:** {}",
         session.as_deref().unwrap_or("not recorded")
     );
-    out.push_str("\n## Appendix: evidence and provenance\n\n<details>\n<summary>Evidence and provenance</summary>\n\n");
+    out.push_str("\n");
     if let Some(id) = &meta.contest_id {
         let _ = writeln!(out, "- **Contest ID:** `{id}`");
     }
@@ -1754,12 +1818,7 @@ fn compose(parts: Parts, meta: &ResultMeta) -> String {
         out,
         "- **Complete transcript and evidence:** in the original room, run `/export {target}`.\n"
     );
-    let appendix = parts.appendix.trim();
-    if !appendix.is_empty() {
-        out.push_str(appendix);
-        out.push('\n');
-    }
-    out.push_str("\n</details>\n");
+    out.push('\n');
     out
 }
 
@@ -1769,7 +1828,7 @@ pub fn line_count(markdown: &str) -> usize {
 }
 
 /// Where the appendix starts; everything before it is the shareable body.
-pub const APPENDIX_HEADING: &str = "## Appendix: evidence and provenance";
+pub const APPENDIX_HEADING: &str = "## Run details";
 
 #[cfg(test)]
 mod regression_tests {

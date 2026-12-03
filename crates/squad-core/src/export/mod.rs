@@ -6,6 +6,7 @@
 pub mod census;
 mod crosscheck;
 mod probe;
+mod readable;
 pub mod result;
 pub mod survey;
 mod tournament;
@@ -123,7 +124,12 @@ pub fn export(
             );
         }
     }
-    Ok(result::export_note() + &body)
+    let kind = id.and_then(|id| {
+        snapshot.events.iter().find_map(|event| {
+            contest_kind(&event.content).and_then(|(contest, kind)| (contest == id).then_some(kind))
+        })
+    });
+    Ok(result::render_export(&body, kind))
 }
 /// Read-only adapter entry point; no model, runtime, credential, or terminal access.
 /// The store integration constructs the source from its data directory and room.
@@ -191,7 +197,51 @@ pub fn render(
             }
         }
     }
-    render_public(&public, scope, id)
+    let mut rendered = render_public(&public, scope.clone(), id)?;
+    // Frozen public titles give every reference the same meaning throughout the report.
+    for event in &public.events {
+        if let EnvelopePayload::CaseOpened(case) = &event.content
+            && let CaseMaterial::Probe(material) = &case.material
+        {
+            for item in &material.explanations {
+                rendered = rendered.replace(&item.id.to_string(), item.data.explanation.as_str());
+            }
+            for item in &material.checks {
+                rendered = rendered.replace(&item.id.to_string(), item.data.check.as_str());
+            }
+        }
+    }
+    // Mode-specific exports return early from their projections. Include the same
+    // terminal failure facts for those modes as for transcript-based modes.
+    let mut work = BTreeMap::new();
+    let mut ordered = public.events.iter().collect::<Vec<_>>();
+    ordered.sort_by_key(|event| event.commit.seq);
+    for event in ordered {
+        if let EnvelopePayload::WorkState(state) = &event.content
+            && (scope == ExportScope::Room || state.contest_id.or(state.debate_id) == id)
+        {
+            work.insert(state.work_id, state);
+        }
+    }
+    for state in work.into_values() {
+        if state.status == WorkStatus::Failed
+            && let Some(error) = &state.error
+            && !rendered.contains(&format!("Call failure details · {}", state.target))
+        {
+            block(
+                &mut rendered,
+                &format!("Call failure details · {}", state.target),
+                &format!(
+                    "Code: {:?}; status: {}",
+                    error.code,
+                    error
+                        .provider_status
+                        .map_or_else(|| "unavailable".into(), |code| code.to_string())
+                ),
+            );
+        }
+    }
+    Ok(rendered)
 }
 fn render_public(
     snapshot: &ExportSnapshot,

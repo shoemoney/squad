@@ -25,17 +25,17 @@ fn partial_forecast_renders_its_frame_in_human_terms_with_the_label_on_top() {
         "# Forecast: Will the project launch by 2027-12-31?"
     );
     assert!(saved.contains("> **PARTIAL — stopped before completion.**"));
-    let main = saved
-        .split("## Appendix: evidence and provenance")
-        .next()
-        .unwrap();
+    let main = saved.split("## Run details").next().unwrap();
     assert!(!main.contains('{') && !main.contains("```json"), "{main}");
     assert!(
         main.contains("- **Resolution criteria:** Public production release"),
         "{main}"
     );
     assert!(main.contains("| Direction | Text |"), "{main}");
-    assert!(main.contains("It ended as: cancelled."), "{main}");
+    assert!(
+        main.replace('\n', " ").contains("It ended as: cancelled."),
+        "{main}"
+    );
     assert!(
         !main.contains("01a228a1-1f30-70dd"),
         "no UUID in the body: {main}"
@@ -48,13 +48,13 @@ fn partial_forecast_renders_its_frame_in_human_terms_with_the_label_on_top() {
 
 #[test]
 fn saved_title_opens_the_document_and_appendix_names_the_evidence_command() {
-    assert!(result::export_note().starts_with("<!-- Squad /export"));
+    assert!(result::export_note().starts_with("> Squad /export"));
     assert!(result::export_note().contains("/save"));
     let saved = result::render(PARTIAL_FORECAST, ContestKind::Forecast, &meta(true));
     let first = saved.lines().next().unwrap();
     assert!(first.starts_with("# Forecast:"), "{first}");
     assert!(saved.contains("`/export forecast "));
-    assert!(saved.contains("<details>"));
+    assert!(!saved.contains("<details>") && saved.contains("## Run details"));
 }
 
 #[test]
@@ -68,23 +68,20 @@ fn a_finished_run_has_no_partial_label_and_no_uuid_before_the_appendix() {
     };
     let saved = result::render(export, ContestKind::Forge, &m);
     assert!(!saved.contains("PARTIAL"));
-    let main = saved
-        .split("## Appendix: evidence and provenance")
-        .next()
-        .unwrap();
-    assert!(main.contains("The artifact 01a228a1 body."), "{main}");
-    assert!(
-        main.contains("## Result\n\nFusion by @a beat the best draft."),
-        "{main}"
-    );
+    let main = saved.split("## Run details").next().unwrap();
+    assert!(main.contains("The artifact Reference 1 body."), "{main}");
+    assert!(main.contains("Fusion by @a beat the best draft."), "{main}");
 }
 
 #[test]
-fn topic_title_shortens_uuids() {
+fn topic_title_names_uuid_references() {
     let mut m = meta(false);
     m.topic = "Review 01a228a1-1f30-70dd-a385-6e9fd6dd5abd".into();
     let saved = result::render_answers("## @a\n\nAnswer\n", &m);
-    assert_eq!(saved.lines().next().unwrap(), "# Forecast: Review 01a228a1");
+    assert_eq!(
+        saved.lines().next().unwrap(),
+        "# Forecast: Review Reference 1"
+    );
 }
 
 #[test]
@@ -103,7 +100,7 @@ fn tournament_summary_includes_the_champions_final_answer_or_non_answer_label() 
         );
         let saved = result::render(&source, ContestKind::Tournament, &ResultMeta::default());
         let summary = saved.split("## Full result").next().unwrap();
-        assert!(summary.contains(answer), "{saved}");
+        assert!(summary.replace('\n', " ").contains(answer), "{saved}");
         assert!(
             saved.contains(&format!("### Champion's final answer\n\n{answer}")),
             "{saved}"
@@ -215,7 +212,10 @@ fn resaving_a_legacy_prd_moves_its_serialized_input_out_of_the_deliverable() {
             ..Default::default()
         },
     );
-    assert!(saved.starts_with("# Queue PRD\n\nA durable queue with fenced workers."));
+    assert!(
+        saved.starts_with("# Queue PRD\n\n")
+            && saved.contains("A durable queue with fenced workers.")
+    );
     let opening = saved.lines().take(20).collect::<Vec<_>>().join("\n");
     assert!(
         !opening.contains('{') && !opening.contains("01900000") && !opening.contains("<!--"),
@@ -230,7 +230,7 @@ fn resaving_a_legacy_prd_moves_its_serialized_input_out_of_the_deliverable() {
 }
 
 #[test]
-fn partial_prd_keeps_its_machine_source_record_in_the_collapsed_appendix() {
+fn partial_prd_points_to_its_complete_machine_record_without_dumping_it() {
     let source = serde_json::json!({"endResult":"Saved evidence 1:\n{\"source\":\"01900000-0000-7000-8000-000000000001\"}"});
     let full = format!(
         "# Bass ackwards PRD\n\nNo PRD saved. State: stopped.\n\n## Full contest record\n\n### bass_ackwards_prd.setup\n\n```json\n{source}\n```\n"
@@ -243,9 +243,9 @@ fn partial_prd_keeps_its_machine_source_record_in_the_collapsed_appendix() {
         "{main}"
     );
     assert!(
-        appendix.contains("<details>")
-            && appendix.contains("```json")
-            && appendix.contains("01900000-0000-7000-8000-000000000001")
+        !appendix.contains("<details>")
+            && !appendix.contains("```json")
+            && appendix.contains("/export forecast 01a228a1-1f30-70dd-a385-6e9fd6dd5abd")
     );
 }
 
