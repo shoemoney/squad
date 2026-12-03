@@ -452,3 +452,9 @@ Source789d371f mergedba039be2. All506 parent focused cases pass, covering agent/
 ## Provider JSON bounds integration
 
 Sourcea2b4c41c merged1e0c561f. All111 parent focused cases pass:32 agent units,66 core units and13 doctor cases, with strict workspace all-target review-state Clippy and formatting. The non-streaming body reader enforces16MiB before append and rejects malformed/non-object JSON. Eight runner threads and unchanged deadlines were used without a timeout multiplier. The newly started894d6693 aggregate was interrupted (exit-2) after this completed batch raced its freeze check; it is separately archived and not counted as passing. Final validation must cover the bounded transport reader.
+
+## Transport union sweep and checkpoint CI
+
+The exact frozen gate at409a17cc passes formatting and strict workspace Clippy, then completes409 harnesses with3528 raw passes, one failure and16 existing ignores (aggregate101). The only failure is MCP HTTP cancellation/disconnect observing a late provider request after durable work cancellation. A separate worker first-poll cancellation gap is confirmed; the repair will retain the existing no-new-call assertion and deadlines while adding execution settlement observation. The complete log is preserved before any source edit.
+
+Checkpoint CI [46987264054](https://github.com/shoemoney/squad/actions/runs/46987264054), immutable sourcea82bbdb4, completed allseven jobs green: Linux3139 Nextest passes/16 skips and macOS3137/14, with doctests, formatting, Clippy and setup/shell jobs passing. This older checkpoint does not validate the later hardening or forthcoming cancellation repair. Final updated-source CI remains required.
