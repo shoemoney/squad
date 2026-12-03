@@ -1,16 +1,16 @@
 {
-  "name": "verification-02",
-  "complete_suite": true,
-  "threads": 16,
-  "timezone": "Pacific/Honolulu",
+  "name": "attempt-02-verification-04",
+  "complete_suite": false,
+  "threads": 4,
+  "timezone": "UTC",
   "stress": true,
   "external_stress": true,
   "slow_sync_ms": 0,
-  "midnight": false,
+  "midnight": true,
   "temp_filesystem": "tmpfs",
-  "started_epoch": 1796309914.9066906,
-  "duration_s": 580.519,
-  "exit_code": 0,
+  "started_epoch": 1796309914.9290729,
+  "duration_s": 1041.154,
+  "exit_code": 100,
   "head": "edb7330589908870e4fe0b76f42c0353abc5bf4e",
   "build_revision": "edb7330589908870e4fe0b76f42c0353abc5bf4e",
   "command": [
@@ -24,11 +24,12 @@
     "--profile",
     "ci",
     "--test-threads",
-    "16",
+    "4",
     "--retries",
     "0",
     "--no-fail-fast",
     "--message-format",
     "libtest-json-plus"
-  ]
+  ],
+  "original_name": "verification-04"
 }
