@@ -901,6 +901,17 @@ async fn serve(
                         model["context_length"] = json!(8192);
                         model["pricing"] = json!({"prompt":"0.0000001","completion":"0.0000002"});
                     }
+                    // Keep every available paid replacement small, including
+                    // newly shipped proven paid models. This scenario proves
+                    // the explicit free fallback when no paid context fits.
+                    let paid = ["prompt", "completion", "request"].iter().any(|field| {
+                        model["pricing"][field].as_str()
+                            .and_then(|value| value.parse::<f64>().ok())
+                            .is_some_and(|value| value > 0.0)
+                    });
+                    if paid {
+                        model["context_length"] = json!(8192);
+                    }
                 }
             }
             if scenario == "chaos-chain-paid" {

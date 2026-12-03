@@ -1202,16 +1202,42 @@ async fn patch_cutoff_models_default_preserves_findings_then_nancy_resume_saves_
                 s.contains("Choose models") && s.contains("Save and open")
             });
             capture(&pty, "run13-patch-model-picker");
+            let repair_picker = pty.contents();
             pty.send(b"\r");
             repaired = true;
             pty.wait_for("Patch retry rebound after model save", |s| {
                 s.contains("Run this step") || (s.contains("Now what?") && s.contains("Retry"))
             });
+            assert!(
+                !pty.contents()
+                    .contains("Every current Patch author has failed"),
+                "fresh selection must rebind the saved Patch; picker: {repair_picker}; roster: {}; screen: {}",
+                std::fs::read_to_string(session.join("session-roster.json")).unwrap(),
+                pty.contents(),
+            );
             if !pty.contents().contains("Run this step") {
                 pty.send(b"\r");
             }
         }
-        pty.wait_for("rebound Patch quote", |s| s.contains("Run this step"));
+        pty.wait_for("rebound Patch quote", |s| {
+            s.contains("Run this step") || s.contains("Every current Patch author has failed")
+        });
+        let db = rusqlite::Connection::open(session.join("squad.db")).unwrap();
+        let bindings = db
+            .prepare("SELECT nick, resolved_slug FROM models ORDER BY nick")
+            .unwrap()
+            .query_map([], |row| {
+                Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+            })
+            .unwrap()
+            .collect::<Result<Vec<_>, _>>()
+            .unwrap();
+        assert!(
+            pty.contents().contains("Run this step"),
+            "fresh selection must reach a checked Patch quote; roster: {}; bindings: {bindings:?}; screen: {}",
+            std::fs::read_to_string(session.join("session-roster.json")).unwrap(),
+            pty.contents(),
+        );
         pty.send(b"\r");
     }
     assert!(
@@ -1891,9 +1917,7 @@ async fn enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd
             previous = screen.clone();
         }
         capture(&pty, "8192-current");
-        if screen.contains("Choose models")
-            && price_change_frames.last() != Some(&screen)
-        {
+        if screen.contains("Choose models") && price_change_frames.last() != Some(&screen) {
             price_change_frames.push(screen.clone());
             if price_change_frames.len() > 4 {
                 price_change_frames.remove(0);
