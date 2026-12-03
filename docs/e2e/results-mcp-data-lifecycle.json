@@ -6,140 +6,140 @@
   "features": {
     "data-released-v080-upgrade": {
       "status": "PASS",
-      "seconds": 1.23
+      "seconds": 1.534
     },
     "data-migration-01": {
       "status": "PASS",
-      "seconds": 0.602
+      "seconds": 0.524
     },
     "data-migration-02": {
       "status": "PASS",
-      "seconds": 0.576
+      "seconds": 0.597
     },
     "data-migration-03": {
       "status": "PASS",
-      "seconds": 0.651
+      "seconds": 0.535
     },
     "data-migration-04": {
       "status": "PASS",
-      "seconds": 0.583
+      "seconds": 0.591
     },
     "data-migration-05": {
       "status": "PASS",
-      "seconds": 0.598
+      "seconds": 0.6
     },
     "data-migration-06": {
       "status": "PASS",
-      "seconds": 0.629
+      "seconds": 0.66
     },
     "data-migration-07": {
       "status": "PASS",
-      "seconds": 0.562
+      "seconds": 0.651
     },
     "data-migration-08": {
       "status": "PASS",
-      "seconds": 0.554
+      "seconds": 0.648
     },
     "data-migration-09": {
       "status": "PASS",
-      "seconds": 0.58
+      "seconds": 0.67
     },
     "data-migration-10": {
       "status": "PASS",
-      "seconds": 0.576
+      "seconds": 0.657
     },
     "data-migration-11": {
       "status": "PASS",
-      "seconds": 0.602
+      "seconds": 0.671
     },
     "data-migration-12": {
       "status": "PASS",
-      "seconds": 0.577
+      "seconds": 0.701
     },
     "data-migration-13": {
       "status": "PASS",
-      "seconds": 0.606
+      "seconds": 0.663
     },
     "data-migration-14": {
       "status": "PASS",
-      "seconds": 0.592
+      "seconds": 0.676
     },
     "data-migration-15": {
       "status": "PASS",
-      "seconds": 0.605
+      "seconds": 0.682
     },
     "data-migration-16": {
       "status": "PASS",
-      "seconds": 0.545
+      "seconds": 0.717
     },
     "data-migration-17": {
       "status": "PASS",
-      "seconds": 0.648
+      "seconds": 0.741
     },
     "data-migration-18": {
       "status": "PASS",
-      "seconds": 0.613
+      "seconds": 0.702
     },
     "data-migration-19": {
       "status": "PASS",
-      "seconds": 0.645
+      "seconds": 0.659
     },
     "data-migration-20": {
       "status": "PASS",
-      "seconds": 0.703
+      "seconds": 0.682
     },
     "data-migration-21": {
       "status": "PASS",
-      "seconds": 0.642
+      "seconds": 0.744
     },
     "data-migration-22": {
       "status": "PASS",
-      "seconds": 0.654
+      "seconds": 0.782
     },
     "data-migration-23": {
       "status": "PASS",
-      "seconds": 0.657
+      "seconds": 0.82
     },
     "data-migration-24": {
       "status": "PASS",
-      "seconds": 0.737
+      "seconds": 0.707
     },
     "data-migration-25": {
       "status": "PASS",
-      "seconds": 0.756
+      "seconds": 0.975
     },
     "data-migration-26": {
       "status": "PASS",
-      "seconds": 0.711
+      "seconds": 0.864
     },
     "data-migration-27": {
       "status": "PASS",
-      "seconds": 0.705
+      "seconds": 0.891
     },
     "data-migration-24-nancy-branch": {
       "status": "PASS",
-      "seconds": 0.655
+      "seconds": 0.821
     },
     "data-session-list": {
       "status": "PASS",
-      "seconds": 0.497
+      "seconds": 0.575
     },
     "data-session-delete-confirmed": {
       "status": "PASS",
-      "seconds": 0.396
+      "seconds": 0.451
     },
     "data-session-rename": {
       "status": "PASS",
-      "seconds": 0.408
+      "seconds": 0.477
     },
     "data-session-delete": {
       "status": "XFAIL",
       "detail": "AssertionError: E2E-DATA-004: session delete workflow is not implemented (mcp_data.py:59)",
-      "seconds": 0.325
+      "seconds": 0.396
     },
     "data-writer-version-marker": {
       "status": "PASS",
-      "seconds": 0.668
+      "seconds": 0.694
     }
   },
   "historicalSchemaShapes": {
@@ -12896,6 +12896,12 @@
       "archive_sha256": "2157d7904602f2bdef5b635f3b28cdc4be668e60a0deaf486e219861db38f1f5",
       "binary_sha256": "f4ef1e8de74d306cbcd4a01179e7d12176d3f73c9c975a6d36fb5524639dcabf",
       "source": "https://github.com/shoemoney/squad/releases/tag/v0.8.0"
+    },
+    "releasedCustomWorkIndexLoss": {
+      "startingSchema": 1,
+      "endingSchema": 26,
+      "indexPreserved": false,
+      "binarySha256": "f4ef1e8de74d306cbcd4a01179e7d12176d3f73c9c975a6d36fb5524639dcabf"
     }
   },
   "outputFieldEvidence": {
@@ -14559,7 +14565,8 @@
       "data-migration-24-nancy-branch",
       "data-migration-25",
       "data-migration-26",
-      "data-migration-27"
+      "data-migration-27",
+      "data-released-v080-upgrade"
     ],
     "mcp-output-trophies": [
       "data-migration-01",
@@ -14589,7 +14596,8 @@
       "data-migration-24-nancy-branch",
       "data-migration-25",
       "data-migration-26",
-      "data-migration-27"
+      "data-migration-27",
+      "data-released-v080-upgrade"
     ],
     "mcp-output-dailyspend-day": [
       "data-migration-01",
@@ -14619,7 +14627,8 @@
       "data-migration-24-nancy-branch",
       "data-migration-25",
       "data-migration-26",
-      "data-migration-27"
+      "data-migration-27",
+      "data-released-v080-upgrade"
     ],
     "mcp-output-dailyspend-spent-usd": [
       "data-migration-01",
@@ -14649,7 +14658,8 @@
       "data-migration-24-nancy-branch",
       "data-migration-25",
       "data-migration-26",
-      "data-migration-27"
+      "data-migration-27",
+      "data-released-v080-upgrade"
     ],
     "mcp-output-dailyspend-reserved-usd": [
       "data-migration-01",
@@ -14679,7 +14689,8 @@
       "data-migration-24-nancy-branch",
       "data-migration-25",
       "data-migration-26",
-      "data-migration-27"
+      "data-migration-27",
+      "data-released-v080-upgrade"
     ],
     "mcp-output-dailyspend-limit-usd": [
       "data-migration-01",
@@ -14709,7 +14720,8 @@
       "data-migration-24-nancy-branch",
       "data-migration-25",
       "data-migration-26",
-      "data-migration-27"
+      "data-migration-27",
+      "data-released-v080-upgrade"
     ],
     "mcp-output-dailyspend-unknown-calls": [
       "data-migration-01",
@@ -14739,7 +14751,8 @@
       "data-migration-24-nancy-branch",
       "data-migration-25",
       "data-migration-26",
-      "data-migration-27"
+      "data-migration-27",
+      "data-released-v080-upgrade"
     ],
     "mcp-output-dailyspend-has-unreconciled-charges": [
       "data-migration-01",
@@ -14769,7 +14782,8 @@
       "data-migration-24-nancy-branch",
       "data-migration-25",
       "data-migration-26",
-      "data-migration-27"
+      "data-migration-27",
+      "data-released-v080-upgrade"
     ],
     "mcp-output-dailyspend": [
       "data-migration-01",
@@ -14799,7 +14813,8 @@
       "data-migration-24-nancy-branch",
       "data-migration-25",
       "data-migration-26",
-      "data-migration-27"
+      "data-migration-27",
+      "data-released-v080-upgrade"
     ],
     "mcp-output-model-nick": [
       "data-migration-01",
@@ -14829,7 +14844,8 @@
       "data-migration-24-nancy-branch",
       "data-migration-25",
       "data-migration-26",
-      "data-migration-27"
+      "data-migration-27",
+      "data-released-v080-upgrade"
     ],
     "mcp-output-model-requested-slug": [
       "data-migration-01",
@@ -14859,7 +14875,8 @@
       "data-migration-24-nancy-branch",
       "data-migration-25",
       "data-migration-26",
-      "data-migration-27"
+      "data-migration-27",
+      "data-released-v080-upgrade"
     ],
     "mcp-output-model-resolved-slug": [
       "data-migration-01",
@@ -14889,7 +14906,8 @@
       "data-migration-24-nancy-branch",
       "data-migration-25",
       "data-migration-26",
-      "data-migration-27"
+      "data-migration-27",
+      "data-released-v080-upgrade"
     ],
     "mcp-output-model-context-length": [
       "data-migration-01",
@@ -14919,7 +14937,8 @@
       "data-migration-24-nancy-branch",
       "data-migration-25",
       "data-migration-26",
-      "data-migration-27"
+      "data-migration-27",
+      "data-released-v080-upgrade"
     ],
     "mcp-output-model-roster-order": [
       "data-migration-01",
@@ -14949,7 +14968,8 @@
       "data-migration-24-nancy-branch",
       "data-migration-25",
       "data-migration-26",
-      "data-migration-27"
+      "data-migration-27",
+      "data-released-v080-upgrade"
     ],
     "mcp-output-model-resolved-at": [
       "data-migration-01",
@@ -14979,7 +14999,8 @@
       "data-migration-24-nancy-branch",
       "data-migration-25",
       "data-migration-26",
-      "data-migration-27"
+      "data-migration-27",
+      "data-released-v080-upgrade"
     ],
     "mcp-output-model-free": [
       "data-migration-01",
@@ -15009,7 +15030,8 @@
       "data-migration-24-nancy-branch",
       "data-migration-25",
       "data-migration-26",
-      "data-migration-27"
+      "data-migration-27",
+      "data-released-v080-upgrade"
     ],
     "mcp-output-model-pricing": [
       "data-migration-01",
@@ -15039,7 +15061,8 @@
       "data-migration-24-nancy-branch",
       "data-migration-25",
       "data-migration-26",
-      "data-migration-27"
+      "data-migration-27",
+      "data-released-v080-upgrade"
     ],
     "mcp-output-models": [
       "data-migration-01",
@@ -15069,7 +15092,8 @@
       "data-migration-24-nancy-branch",
       "data-migration-25",
       "data-migration-26",
-      "data-migration-27"
+      "data-migration-27",
+      "data-released-v080-upgrade"
     ],
     "mcp-output-presence-nick": [
       "data-migration-01",
@@ -15099,7 +15123,8 @@
       "data-migration-24-nancy-branch",
       "data-migration-25",
       "data-migration-26",
-      "data-migration-27"
+      "data-migration-27",
+      "data-released-v080-upgrade"
     ],
     "mcp-output-presence-status": [
       "data-migration-01",
@@ -15129,7 +15154,8 @@
       "data-migration-24-nancy-branch",
       "data-migration-25",
       "data-migration-26",
-      "data-migration-27"
+      "data-migration-27",
+      "data-released-v080-upgrade"
     ],
     "mcp-output-presence-queue-depth": [
       "data-migration-01",
@@ -15159,7 +15185,8 @@
       "data-migration-24-nancy-branch",
       "data-migration-25",
       "data-migration-26",
-      "data-migration-27"
+      "data-migration-27",
+      "data-released-v080-upgrade"
     ],
     "mcp-output-presence-observed-at": [
       "data-migration-01",
@@ -15189,7 +15216,8 @@
       "data-migration-24-nancy-branch",
       "data-migration-25",
       "data-migration-26",
-      "data-migration-27"
+      "data-migration-27",
+      "data-released-v080-upgrade"
     ]
   }
 }

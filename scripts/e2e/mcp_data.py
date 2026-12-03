@@ -1295,6 +1295,34 @@ async def released_case():
             ledger(directory)
 
 
+    await released_index_impact_case()
+
+
+async def released_index_impact_case():
+    """Establish impact with the immutable release, rather than infer it."""
+    old = Path(os.environ["SQUAD_E2E_V080"]).resolve()
+    receipt = json.loads((old.parent / "verified-release.json").read_text())
+    check(receipt["binary_sha256"] == hashlib.sha256(old.read_bytes()).hexdigest(),
+          "release verification receipt does not match executable")
+    with tempfile.TemporaryDirectory(prefix="squad-released-index-impact-") as directory:
+        home = Path(directory)
+        (home / "room").mkdir()
+        with sqlite3.connect(home / "room/squad.db") as db:
+            db.executescript((ROOT / "crates/squad-store/migrations/0001_initial.sql").read_text())
+            db.execute("CREATE INDEX released_custom_work_index ON work(target)")
+            db.execute("PRAGMA user_version=1")
+        async with Provider() as provider, Server(home, provider, binary=old) as server:
+            await server.tool("squad_roster", {})
+        with database(home) as db:
+            preserved = bool(db.execute("SELECT COUNT(*) FROM sqlite_master WHERE name='released_custom_work_index'").fetchone()[0])
+            check(db.execute("PRAGMA user_version").fetchone()[0] == 26,
+                  "released impact fixture did not migrate to its actual schema")
+        check(not preserved, "released index-loss reproduction changed; reassess historical impact")
+        RELEASE_EVIDENCE["releasedCustomWorkIndexLoss"] = {"startingSchema": 1, "endingSchema": 26,
+                                                          "indexPreserved": preserved,
+                                                          "binarySha256": receipt["binary_sha256"]}
+
+
 def followup_schema(db):
     """Historical v24 layout, independently assembled before binary migration."""
     definition = db.execute("SELECT sql FROM sqlite_schema WHERE name='work'").fetchone()[0]
