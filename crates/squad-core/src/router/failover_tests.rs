@@ -322,14 +322,14 @@ fn first_paid_patch_failover_uses_actual_frozen_input_and_never_recycles_or_chan
             body: "Build an offline queue".into(), resolved_quotes: vec![], debate_id: None, case_id: None, contest_id: Some(ContestId::new()),
         }));
         question.base.id = question_message_id.to_string().parse().unwrap();
-        group.push(&tx, question).expect("valid canonical question envelope");
+        group.push(tx, question).expect("valid canonical question envelope");
         let mut plan = super::super::envelope(plan_id, Actor::System, vec![Recipient::Me], EnvelopePayload::ContestReport(ContestReport {
             contest_id: ContestId::new(), step_id: StepId::new(), artifact_event_ids: vec![], skipped_work_ids: vec![], data: serde_json::json!({"body":"Retain the canonical queue plan.","findings":[{"title":"Bound queue admission","evidence":"Admission can exceed capacity","severity":"high"}]}),
         }));
         plan.base.id = plan_id;
-        group.push(&tx, plan).expect("valid canonical plan envelope");
+        group.push(tx, plan).expect("valid canonical plan envelope");
         for (nick, order, model) in [("eve",0,"fixture/free"),("alice",1,"fixture/alice"),("bob",2,"fixture/bob")] {
-            review_candidate(&tx,nick,order,model)?;
+            review_candidate(tx,nick,order,model)?;
         }
         tx.execute("UPDATE catalog SET pricing_json='{\"prompt\":\"0.000001\",\"completion\":\"0.000002\"}' WHERE slug!='fixture/free'",[])?;
         Ok(group.accepted(seed_id))
