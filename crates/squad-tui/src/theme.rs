@@ -2,7 +2,7 @@ pub mod data;
 pub mod filter;
 pub mod palette;
 pub mod picker;
-// Stable palette identities and default-foreground prose.
+// Every coloured style owns its foreground and background.
 use crate::fx::{ColorTier, Palette, Role, ThemeMode};
 use ratatui::{
     buffer::Buffer,
@@ -21,7 +21,16 @@ impl Theme {
     }
     pub fn with_mode(tier: ColorTier, mode: ThemeMode) -> Self {
         Self {
-            palette: Palette::with_mode(tier, mode),
+            palette: if tier == ColorTier::NoColor || mode == ThemeMode::Mono {
+                Palette::with_mode(ColorTier::NoColor, ThemeMode::Mono)
+            } else {
+                let name = if mode == ThemeMode::Light {
+                    "light"
+                } else {
+                    "dark"
+                };
+                Palette::from_data(tier, data::builtin(name).expect("built-in theme"))
+            },
         }
     }
     pub fn named(tier: ColorTier, name: &str, dir: &std::path::Path) -> Result<Self, String> {
@@ -52,51 +61,48 @@ impl Theme {
     pub fn is_mono(&self) -> bool {
         self.palette.tier == ColorTier::NoColor
     }
-    /// Readable secondary text: muted colour, or italic default foreground in mono.
+    /// Readable secondary text: muted colour, or italic inherited pair in mono.
     /// Terminal DIM is reserved for decorative rules.
     pub fn quiet_chrome(&self) -> Style {
         match self.palette.role(Role::Muted) {
-            ratatui::style::Color::Reset => Style::default().add_modifier(Modifier::ITALIC),
-            muted => Style::default().fg(muted),
+            ratatui::style::Color::Reset => self.body().add_modifier(Modifier::ITALIC),
+            muted => self.body().fg(muted),
         }
     }
     /// Separators and borders: present, never competing with the text they frame.
     pub fn rule(&self) -> Style {
         match self.palette.role(Role::Rule) {
-            ratatui::style::Color::Reset => Style::default().add_modifier(Modifier::DIM),
-            rule => Style::default().fg(rule),
+            ratatui::style::Color::Reset => self.body().add_modifier(Modifier::DIM),
+            rule => self.body().fg(rule),
         }
     }
     /// The one accent colour at normal weight, for lines that must not also be bold.
     pub fn accent(&self) -> Style {
-        Style::default().fg(self.palette.chrome())
+        self.body().fg(self.palette.chrome())
     }
     /// Focus labels use bold; reverse video is reserved for selected rows.
     pub fn focus_label(&self) -> Style {
         self.chrome()
     }
     pub fn event_accent(&self) -> Style {
-        Style::default()
+        self.body()
             .fg(self.palette.chrome())
             .add_modifier(Modifier::BOLD)
     }
     pub fn chrome(&self) -> Style {
-        Style::default()
+        self.body()
             .fg(self.palette.chrome())
             .add_modifier(Modifier::BOLD)
     }
     pub fn author(&self, nick: &str, slot: usize) -> Style {
-        Style::default()
+        self.body()
             .fg(self.palette.member(nick, slot))
             .add_modifier(Modifier::BOLD)
     }
     pub fn body(&self) -> Style {
-        if !self.palette.legacy {
-            return Style::default()
-                .fg(self.palette.text())
-                .bg(self.palette.background());
-        }
         Style::default()
+            .fg(self.palette.text())
+            .bg(self.palette.background())
     }
     /// The nine roles every screen draws from: text, quiet, accent, focus, success, warning,
     /// error, border and selected. Panels, strips and cards all go through these, so a colour
@@ -126,16 +132,20 @@ impl Theme {
                 _ => self.accent(),
             };
         }
-        Style::default().fg(self.palette.semantic(role))
+        self.body().fg(self.palette.semantic(role))
     }
     /// The highlighted row of a list. Reverse video survives every colour tier.
     pub fn selected(&self) -> Style {
-        self.focus_label().add_modifier(Modifier::REVERSED)
+        if let Some((fg, bg)) = self.palette.selection() {
+            self.body().fg(fg).bg(bg).add_modifier(Modifier::BOLD)
+        } else {
+            self.focus_label().add_modifier(Modifier::REVERSED)
+        }
     }
     fn semantic(&self, role: Role, mono: Modifier) -> Style {
         match self.palette.role(role) {
-            ratatui::style::Color::Reset => Style::default().add_modifier(mono),
-            colour => Style::default().fg(colour).add_modifier(Modifier::BOLD),
+            ratatui::style::Color::Reset => self.body().add_modifier(mono),
+            colour => self.body().fg(colour).add_modifier(Modifier::BOLD),
         }
     }
     /// A framed surface: rounded quiet border, the title padded away from the corners in
@@ -155,9 +165,9 @@ impl Theme {
     }
     pub fn surface(&self) -> Style {
         if self.palette.legacy {
-            Style::default()
+            self.body()
         } else {
-            Style::default()
+            self.body()
                 .fg(self.palette.text())
                 .bg(self.palette.data.background("surface", self.palette.tier))
         }
@@ -178,7 +188,7 @@ impl Theme {
     /// label. Mono uses a heavy border and bold title.
     pub fn overlay<'a>(&self, title: &'a str) -> Block<'a> {
         let edge = if self.is_mono() {
-            Style::default().add_modifier(Modifier::BOLD)
+            self.body().add_modifier(Modifier::BOLD)
         } else {
             self.accent().add_modifier(Modifier::BOLD)
         };

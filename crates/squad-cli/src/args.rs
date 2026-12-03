@@ -225,6 +225,8 @@ fn has_positional(args: impl Iterator<Item = std::ffi::OsString>) -> bool {
 
 #[derive(Debug, Subcommand)]
 pub enum Command {
+    /// List available modes without configuration or provider calls
+    Modes,
     /// Run a planning chain without opening the terminal UI
     #[command(after_help = "Examples:\n  squad run plan 'Build a task service' -o service-prd.md")]
     Run {
