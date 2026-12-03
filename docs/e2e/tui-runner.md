@@ -5,6 +5,7 @@ Builds are serialized. On wick use the dedicated target directory and eight Carg
 ```sh
 export CARGO_TARGET_DIR="$HOME/squad-targets/e2e-tui"
 export CARGO_BUILD_JOBS=8
+export CARGO_INCREMENTAL=0
 cargo build -p squad-cli --features review-state --bin squad --example mock_openrouter
 cargo test -p squad-cli --features review-state --test pty --no-run
 scripts/e2e/run-tui.sh "$CARGO_TARGET_DIR/debug/squad" --fast
@@ -21,7 +22,7 @@ The fixture executable must be beside the supplied candidate at
 `examples/mock_openrouter`. To run a candidate from another directory, place its
 matching fixture there and pass `--pty-harness /absolute/path/to/pty-test-executable`.
 The existing Rust PTY harness receives `SQUAD_E2E_BINARY` so it launches that exact
-candidate. A missing harness leaves those rows NOT_RUN and fails the full check.
+candidate. A missing or incompatible harness explicitly fails its affected contracts and the full check.
 
 Six independent owned sessions run concurrently by default; `--workers 1` through
 `--workers 6` changes that limit. Each has a private tmux socket, loopback fixture,

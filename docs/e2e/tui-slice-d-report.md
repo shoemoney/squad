@@ -13,14 +13,22 @@ assertions are reported as FAIL rather than accepted under these names.
 
 ## Coverage gaps
 
-Five rows remain unproved: CancelledReply and OfflineMember recovery have no
-successful real-PTY producer/recovery journey yet; missing_key has no live caller;
-UseSummary and WithoutSmallest have handlers but no menu constructor emits them.
-The generated feature table records the specific reasons. The failed unresolved
-model probe (TUI-D-004) is explicitly a coverage probe, not a claimed product bug.
-Ordinary cancellation reaches accounting recovery; a request-time 503 returns to
-composer help after dismissal. Those observations do not prove either missing
-recovery branch.
+Three rows remain GAP: missing_key has no live caller; UseSummary and
+WithoutSmallest have handlers but no menu constructor emits them. Their exact
+reasons remain in the generated table; none is waived as a pass.
+
+CancelledReply and OfflineMember now have actual failed-case producers: an
+unauthorized standalone judge call and a server-failed standalone judge call.
+Both show their specific recovery instructions in rendered help. Recovery
+repairs the private fixture key or restores the provider, sends a healthy judge
+question, follows up on the same sealed case, then saves a complete tournament
+report and opens it to the reader end. Both journeys passed at both sizes in
+`/tmp/squad-tui-live-recovery-controls-before-v2`.
+
+The prior unresolved-model probe (TUI-D-004) was a coverage assumption, not a
+product defect. Its failed attempts remain in earlier receipts and history. A
+separate positive journey now asserts the actual startup refusal, model-check
+help, no admitted work, clean quit, private model repair and saved/read result.
 
 ## Stronger terminal-failure evidence
 

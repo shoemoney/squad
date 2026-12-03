@@ -4,28 +4,45 @@
     "models": [
       {
         "model": "fixture/judge",
+        "completion": "0",
         "prompt": "0",
-        "completion": "0"
+        "request": "0",
+        "web_search": "0"
       },
       {
         "model": "fixture/member0",
+        "completion": "0",
         "prompt": "0",
-        "completion": "0"
+        "request": "0",
+        "web_search": "0"
       },
       {
         "model": "fixture/member1",
+        "completion": "0",
         "prompt": "0",
-        "completion": "0"
+        "request": "0",
+        "web_search": "0"
       },
       {
         "model": "fixture/member2",
+        "completion": "0",
         "prompt": "0",
-        "completion": "0"
+        "request": "0",
+        "web_search": "0"
       },
       {
         "model": "fixture/member3",
+        "completion": "0",
         "prompt": "0",
-        "completion": "0"
+        "request": "0",
+        "web_search": "0"
+      },
+      {
+        "model": "perplexity/sonar-pro-search",
+        "completion": "0",
+        "prompt": "0",
+        "request": "0",
+        "web_search": "0"
       }
     ],
     "journey": "chaos-chain-(80, 24)"
@@ -35,28 +52,45 @@
     "models": [
       {
         "model": "fixture/judge",
+        "completion": "0",
         "prompt": "0",
-        "completion": "0"
+        "request": "0",
+        "web_search": "0"
       },
       {
         "model": "fixture/member0",
+        "completion": "0",
         "prompt": "0",
-        "completion": "0"
+        "request": "0",
+        "web_search": "0"
       },
       {
         "model": "fixture/member1",
+        "completion": "0",
         "prompt": "0",
-        "completion": "0"
+        "request": "0",
+        "web_search": "0"
       },
       {
         "model": "fixture/member2",
+        "completion": "0",
         "prompt": "0",
-        "completion": "0"
+        "request": "0",
+        "web_search": "0"
       },
       {
         "model": "fixture/member3",
+        "completion": "0",
         "prompt": "0",
-        "completion": "0"
+        "request": "0",
+        "web_search": "0"
+      },
+      {
+        "model": "perplexity/sonar-pro-search",
+        "completion": "0",
+        "prompt": "0",
+        "request": "0",
+        "web_search": "0"
       }
     ],
     "journey": "chaos-chain-(120, 36)"

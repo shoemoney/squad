@@ -4,7 +4,7 @@
     "size": "80x24",
     "command": "/answer O1",
     "rendered_input_frames": [
-      "0033-command.txt"
+      "0032-command.txt"
     ]
   },
   {
@@ -12,7 +12,7 @@
     "size": "120x36",
     "command": "/answer O1",
     "rendered_input_frames": [
-      "0033-command.txt"
+      "0031-command.txt"
     ]
   },
   {
@@ -20,7 +20,7 @@
     "size": "80x24",
     "command": "/continue",
     "rendered_input_frames": [
-      "0035-command.txt"
+      "0033-command.txt"
     ]
   },
   {
