@@ -4,6 +4,7 @@ The response gate controls readiness, never a timed delay. Every asserted key
 has a before/after text capture; private session stores remain in the run folder.
 """
 import contextlib
+import hashlib
 import http.client
 import http.server
 import json
@@ -129,6 +130,16 @@ def paging(r, mode):
     try:
         chat(r)
         material = '\n'.join(f'SLICE-A-{i:03d} authenticate requests and retain backups.' for i in range(90))
+        if mode == 'debug':
+            gate.release.set()
+            paste_command(r, '@member0 ' + material)
+            visible(r, lambda t: 'member0 · complete' in t, 'preceding-scrollable-reply', 25)
+            gate.release.clear()
+            material = 'Requests stall after deployment\n--\nInspect local logs only'
+        if mode == 'decide':
+            material += '\n--\nBuild\nBuy'
+        elif mode == 'crosscheck':
+            material += '\n--\nInspect local logs and prevent data loss.'
         paste_command(r, '@all $' + mode + ' ' + material)
         r.wait('contest.running')
         assert gate.reached.wait(10), 'No offline completion reached the gate'
@@ -160,6 +171,9 @@ def controls(r):
     visible(r, lambda t: '[x] member0' in t, 'selection-visible')
     r.send('C-y', label='copy-selected')
     visible(r, lambda t: 'Copy requested' in t or 'Copied' in t or 'Copy not confirmed' in t, 'copy-feedback')
+    r.wait(lambda s: any('\u001b]52;c;' in json.loads(line)[2]
+                         for path in r.out.glob('segment-*.cast')
+                         for line in path.read_text().splitlines()[1:]))
     r.send('Enter', label='message-actions')
     visible(r, lambda t: 'Actions' in t and 'Quote' in t, 'actions-open')
     help_at(r, 'actions')
@@ -302,6 +316,11 @@ def report(r, mode, topic):
     if r.state().get('id') == 'wizard.start':
         r.send('c', label='report-chat')
     r.send('F6', label='report-focus')
+    for _ in range(8):
+        r.send('PPage', label='report-earlier')
+    before = screen(r)
+    r.send('NPage', label='report-page-down')
+    visible(r, lambda t: t != before, 'report-later')
     found = False
     for _ in range(16):
         r.send('F1', label='focused-topic')
@@ -312,12 +331,6 @@ def report(r, mode, topic):
             break
         r.send('Down', label='next-report-row')
     assert found, 'Could not focus ' + topic
-    # Move to the beginning, then prove PageDown changes rendered report text.
-    for _ in range(8):
-        r.send('PPage', label='report-earlier')
-    before = screen(r)
-    r.send('NPage', label='report-page-down')
-    visible(r, lambda t: t != before, 'report-later')
     assert any(p.stat().st_size for p in r.results.glob('*.md'))
     durable(r)
 
@@ -332,6 +345,14 @@ def panel(r, mode, key):
         r.send('c', label='panel-chat')
     r.send('Escape', label='dismiss-notices')
     r.send('End', label='panel-live')
+    if key == 'F5':
+        before = screen(r)
+        r.send(key, label='grid-collapse')
+        visible(r, lambda t: t != before, 'completed-grid-collapsed', 2)
+        r.send(key, label='grid-expand')
+        visible(r, lambda t: t == before, 'grid-restored')
+        durable(r)
+        return
     before = screen(r)
     r.send(key, label='panel-toggle')
     changed = visible(r, lambda t: t != before, 'panel-changed')
@@ -367,6 +388,7 @@ def credits(r):
         # Startup owns the terminal before the room's structural channel exists.
         # Keep the normal fixture key but enable startup ping in the owned launcher.
         r.setup = True
+        (r.home / 'review.settings').touch(mode=0o600)
         wait = r.wait
         r.wait = lambda *args, **kwargs: None
         try:
@@ -395,16 +417,16 @@ def credits(r):
 
 def admission(r):
     chat(r)
-    # A writer on this journey's own database holds the real admission commit.
-    with sqlite3.connect(database(r)) as db:
-        db.execute('BEGIN IMMEDIATE')
-        try:
-            r.command('@member0 SLICE-A-ADMISSION')
-            help_at(r, 'admission-wait')
-            r.send('C-c', label='quit-awaiting-admission')
-            r.wait(lambda s: s.get('quit') is True)
-        finally:
-            db.rollback()
+    r.send(text='@member0 SLICE-A-ADMISSION', label='admission-draft')
+    # Queue help with submission so it observes the real pre-acknowledgement
+    # state even when the local database acknowledges in less than one frame.
+    r.journal.emit('dispatch', key='Enter F1', before=r.state())
+    r.tm('send-keys', '-t', 'review', 'Enter', 'F1')
+    state = r.wait(lambda s: bool(s.get('help')))
+    assert state['help']['origin'] == 'admission-wait', state
+    visible(r, lambda t: 'Waiting for acknowledgement' in t, 'admission-help-rendered')
+    r.send('C-c', label='quit-awaiting-admission')
+    r.wait(lambda s: s.get('quit') is True)
 
 
 def register(execute, kit_case, sizes):
@@ -413,6 +435,10 @@ def register(execute, kit_case, sizes):
     def case(name, fn, scenario='happy', extra=None, setup=False, defect=None):
         def checked(r):
             r.env['COLORFGBG'] = '15;0'
+            (r.out / 'slice-a-driver.json').write_text(json.dumps({
+                path.name: hashlib.sha256(path.read_bytes()).hexdigest()
+                for path in (Path(__file__), MAPPING)
+            }, indent=2) + '\n')
             fn(r)
             if not (r.out / 'exit-code').exists() and not r.state().get('quit'):
                 r.send('C-c', label='case-exit')
@@ -443,7 +469,7 @@ def register(execute, kit_case, sizes):
         case('slice-a-report-' + mode, lambda r, m=mode, t=topic: report(r, m, t),
              defect='TUI-A-CASE-FOCUS' if mode == 'debate' else None)
     case('slice-a-detail', lambda r: panel(r, 'debate', 'F7'))
-    case('slice-a-grid', lambda r: panel(r, 'crosscheck', 'F5'))
+    case('slice-a-grid', lambda r: panel(r, 'crosscheck', 'F5'), defect='TUI-A-GRID-COMPLETE')
     case('slice-a-human', human)
     case('slice-a-modelcheck', modelcheck)
     case('slice-a-credits', credits)
