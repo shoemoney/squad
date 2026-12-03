@@ -1535,7 +1535,16 @@ fn suggested_path_follows_findings_then_patch_nancy_and_build_spec() {
         let menu = app.now_what.menu.as_ref().unwrap();
         assert_eq!(menu.options[menu.selected].action, suggested);
         assert!(!menu.unavailable.contains_key(&menu.selected));
-        assert!(menu.trail.as_ref().unwrap().contains("Negative Nancy"));
+        if kind == ContestKind::Tournament && action.is_none() {
+            assert!(menu.trail.as_ref().unwrap().contains("Negative Nancy"));
+        } else {
+            let label = if action == Some(Action::Patch) {
+                "Patch"
+            } else {
+                squad_tui::help::topic(squad_tui::help::kind_context(kind)).title
+            };
+            assert_eq!(menu.trail.as_deref(), Some(format!("[{label}]").as_str()));
+        }
         if kind == ContestKind::BlowItUp {
             assert!(!menu.options.iter().any(|o| o.action == Action::BlowUp));
             assert!(menu.options.iter().any(|o| o.label == "Blow it up again"));
