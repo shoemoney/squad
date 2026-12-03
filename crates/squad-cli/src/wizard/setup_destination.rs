@@ -111,7 +111,7 @@ fn existing_file_readable(path: &Path, metadata: &std::fs::Metadata) -> Result<(
     Ok(())
 }
 
-fn prepare_destination(path: &Path) -> Result<(), String> {
+pub(super) fn prepare_destination(path: &Path) -> Result<(), String> {
     if path == Path::new("/dev/null") || path == Path::new("NUL") {
         return Err("This input file cannot store private settings. Choose another file or continue session-only.".into());
     }
@@ -198,7 +198,7 @@ fn unavailable(path: &Path) -> bool {
 }
 
 fn destination_title(path: &Path, reason: &str) -> Vec<String> {
-    vec!["Choose where to keep setup".into(),format!("{} cannot save a private key and roster.",squad_tui::startup::path_line(path,72)),reason.into(),"No provider checks have started. Choose a destination before checking the key or scanning.".into()]
+    vec!["Choose where to keep setup".into(),format!("{} cannot save a private key and roster.",squad_tui::startup::path_line(path,72)),reason.into(),"Choose a destination before any further provider checks. No model scan starts until this is resolved.".into()]
 }
 
 /// A null input file deliberately isolates the room. Never silently replace it
@@ -219,6 +219,18 @@ pub(super) async fn choose(
         Ok(()) => return Ok(Some((original, false))),
         Err(reason) => reason,
     };
+    choose_after_failure(original, reason, options, terminal, guard, pending).await
+}
+
+/// Reopen the same explicit destination choices after a late persistence failure.
+pub(super) async fn choose_after_failure(
+    original: PathBuf,
+    reason: String,
+    options: &LoadOptions,
+    terminal: &mut Terminal<squad_tui::terminal::FrameBackend<squad_tui::terminal::TerminalOutput>>,
+    guard: &mut squad_tui::terminal::TerminalGuard,
+    pending: &mut std::collections::VecDeque<Event>,
+) -> Result<Option<(PathBuf, bool)>, String> {
     let row = |key, label: &str, description: &str, action| OptionRow {
         key,
         label: label.into(),
@@ -239,7 +251,7 @@ pub(super) async fn choose(
             row(
                 'p',
                 "Choose a writable settings file",
-                "Type an explicit path; the key is saved privately only after model selection.",
+                "Type an explicit path; the validated key is saved privately before model checks.",
                 DestinationAction::File,
             ),
             row(

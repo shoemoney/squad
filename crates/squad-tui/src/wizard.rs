@@ -262,7 +262,7 @@ pub fn render_key_at_destination(
     }
     if y < body.bottom() {
         Paragraph::new(path.map_or_else(||"Session only: the key stays in memory and is not saved. Only nonsecret model IDs are retained. Supply the key again after exit.".into(),|path|format!(
-            "Saved only after you choose models, where only you can read it:\n{}",
+            "After a successful check, the key is saved privately before model checks, where only you can read it:\n{}",
             crate::startup::wrap_path(path, usize::from(body.width))
         )))
         .style(theme.quiet_chrome())
@@ -588,7 +588,7 @@ impl Picker {
                 "use free models ($0)",
                 "go back",
             ][self.selected.min(3)];
-            lines.push(format!("Enter will {action} (preselected). r retries; k changes the key; f scans free models; b goes back. ↑/↓ choose. Nothing is saved."));
+            lines.push(format!("Enter will {action} (preselected). r retries; k changes the key; f scans free models; b goes back. ↑/↓ choose. Model selections are unchanged."));
         } else if self.low_ready() {
             let default = [
                 "use the ready models",

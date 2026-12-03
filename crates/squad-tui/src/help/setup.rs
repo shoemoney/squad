@@ -1,6 +1,34 @@
 //! Specific repairs for every setup failure construction site.
 pub const REPAIRS: &[(&str, &str)] = &[
     (
+        "The validated key cannot be saved safely. Choose session-only or use another key.",
+        "The validated key remains in memory; existing settings are kept. Choose a writable regular file or session-only in the destination choices, then retry. No model checks start until the key can be retained in the chosen way. Esc or q exits setup.",
+    ),
+    (
+        "Cannot create a private key file. Choose another file or session-only.",
+        "The validated key remains in memory; existing settings are kept. Choose a writable regular file or session-only in the destination choices, then retry. No model checks start until the key can be retained in the chosen way. Esc or q exits setup.",
+    ),
+    (
+        "Cannot save the validated key. Choose another file or session-only.",
+        "The validated key remains in memory; existing settings are kept. Choose a writable regular file or session-only in the destination choices, then retry. No model checks start until the key can be retained in the chosen way. Esc or q exits setup.",
+    ),
+    (
+        "Cannot atomically save the validated key. Choose another file or session-only.",
+        "The validated key remains in memory; existing settings are kept. Choose a writable regular file or session-only in the destination choices, then retry. No model checks start until the key can be retained in the chosen way. Esc or q exits setup.",
+    ),
+    (
+        "Cannot read the existing settings to preserve them. Choose another file or session-only.",
+        "The validated key remains in memory; existing settings are kept. Choose a writable regular file or session-only in the destination choices, then retry. No model checks start until the key can be retained in the chosen way. Esc or q exits setup.",
+    ),
+    (
+        "Cannot read model availability choices.",
+        "Use a working interactive terminal at least 80 columns by 24 rows, then restart squad setup. Your validated key may already be saved privately; model selections are unchanged. Enter chooses try later, p opens paid scan consent, and Esc or q exits.",
+    ),
+    (
+        "Cannot draw model availability choices.",
+        "Use a working interactive terminal at least 80 columns by 24 rows, then restart squad setup. Your validated key may already be saved privately; model selections are unchanged. Enter chooses try later, p opens paid scan consent, and Esc or q exits.",
+    ),
+    (
         "The parent path is not a directory. Choose another file or continue session-only.",
         "Before any provider checks, Enter or s keeps the key in memory for this session. Press p to choose a regular readable file in a writable directory; private creation and atomic replacement are checked before scanning. Esc or q exits without changing the original input file. F1 explains the selected choice.",
     ),
@@ -50,11 +78,11 @@ pub const REPAIRS: &[(&str, &str)] = &[
     ),
     (
         "Cannot draw setup choices.",
-        "Use a working interactive terminal at least 80 columns by 24 rows, then restart squad setup. No changes were saved; Continue setup is the safe default when the choices can be displayed.",
+        "Use a working interactive terminal at least 80 columns by 24 rows, then restart squad setup. Existing model selections are kept; a key that already validated may have been saved privately. Continue setup is the safe default when the choices can be displayed.",
     ),
     (
         "Cannot read setup choices.",
-        "Check terminal input and restart squad setup. No changes were saved. Enter or Esc keeps editing when the choices can accept input; q explicitly quits setup.",
+        "Check terminal input and restart squad setup. Model selections are kept; a key that already validated may have been saved privately. Enter or Esc keeps editing when the choices can accept input; q explicitly quits setup.",
     ),
     (
         "Cannot create configuration directory.",
@@ -66,19 +94,19 @@ pub const REPAIRS: &[(&str, &str)] = &[
     ),
     (
         "Cannot draw catalog update.",
-        "Run setup in a real interactive terminal at least 80 columns by 24 rows. Check terminal input/output, then restart squad setup. No new settings are saved until confirmation.",
+        "Run setup in a real interactive terminal at least 80 columns by 24 rows. Check terminal input/output, then restart squad setup. Validated keys are saved privately before model checks; model selections wait for confirmation.",
     ),
     (
         "Cannot draw model picker.",
-        "Run setup in a real interactive terminal at least 80 columns by 24 rows. Check terminal input/output, then restart squad setup. No new settings are saved until confirmation.",
+        "Run setup in a real interactive terminal at least 80 columns by 24 rows. Check terminal input/output, then restart squad setup. Validated keys are saved privately before model checks; model selections wait for confirmation.",
     ),
     (
         "Cannot draw setup scan.",
-        "Run setup in a real interactive terminal at least 80 columns by 24 rows. Check terminal input/output, then restart squad setup. No new settings are saved until confirmation.",
+        "Run setup in a real interactive terminal at least 80 columns by 24 rows. Check terminal input/output, then restart squad setup. Validated keys are saved privately before model checks; model selections wait for confirmation.",
     ),
     (
         "Cannot draw setup.",
-        "Run setup in a real interactive terminal at least 80 columns by 24 rows. Check terminal input/output, then restart squad setup. No new settings are saved until confirmation.",
+        "Run setup in a real interactive terminal at least 80 columns by 24 rows. Check terminal input/output, then restart squad setup. Validated keys are saved privately before model checks; model selections wait for confirmation.",
     ),
     (
         "Cannot prepare existing settings privately.",
@@ -86,7 +114,7 @@ pub const REPAIRS: &[(&str, &str)] = &[
     ),
     (
         "Cannot read catalog input.",
-        "Run setup in a real interactive terminal at least 80 columns by 24 rows. Check terminal input/output, then restart squad setup. No new settings are saved until confirmation.",
+        "Run setup in a real interactive terminal at least 80 columns by 24 rows. Check terminal input/output, then restart squad setup. Validated keys are saved privately before model checks; model selections wait for confirmation.",
     ),
     (
         "Cannot read configuration file.",
@@ -98,19 +126,19 @@ pub const REPAIRS: &[(&str, &str)] = &[
     ),
     (
         "Cannot read picker input.",
-        "Run setup in a real interactive terminal at least 80 columns by 24 rows. Check terminal input/output, then restart squad setup. No new settings are saved until confirmation.",
+        "Run setup in a real interactive terminal at least 80 columns by 24 rows. Check terminal input/output, then restart squad setup. Validated keys are saved privately before model checks; model selections wait for confirmation.",
     ),
     (
         "Cannot read price-check input.",
-        "Run setup in a real interactive terminal at least 80 columns by 24 rows. Check terminal input/output, then restart squad setup. No new settings are saved until confirmation.",
+        "Run setup in a real interactive terminal at least 80 columns by 24 rows. Check terminal input/output, then restart squad setup. Validated keys are saved privately before model checks; model selections wait for confirmation.",
     ),
     (
         "Cannot read scan input.",
-        "Run setup in a real interactive terminal at least 80 columns by 24 rows. Check terminal input/output, then restart squad setup. No new settings are saved until confirmation.",
+        "Run setup in a real interactive terminal at least 80 columns by 24 rows. Check terminal input/output, then restart squad setup. Validated keys are saved privately before model checks; model selections wait for confirmation.",
     ),
     (
         "Cannot read setup input.",
-        "Run setup in a real interactive terminal at least 80 columns by 24 rows. Check terminal input/output, then restart squad setup. No new settings are saved until confirmation.",
+        "Run setup in a real interactive terminal at least 80 columns by 24 rows. Check terminal input/output, then restart squad setup. Validated keys are saved privately before model checks; model selections wait for confirmation.",
     ),
     (
         "Cannot replace configuration.",
@@ -122,15 +150,15 @@ pub const REPAIRS: &[(&str, &str)] = &[
     ),
     (
         "Cannot start setup screen.",
-        "Run setup in a real interactive terminal at least 80 columns by 24 rows. Check terminal input/output, then restart squad setup. No new settings are saved until confirmation.",
+        "Run setup in a real interactive terminal at least 80 columns by 24 rows. Check terminal input/output, then restart squad setup. Validated keys are saved privately before model checks; model selections wait for confirmation.",
     ),
     (
         "Cannot start setup terminal.",
-        "Run setup in a real interactive terminal at least 80 columns by 24 rows. Check terminal input/output, then restart squad setup. No new settings are saved until confirmation.",
+        "Run setup in a real interactive terminal at least 80 columns by 24 rows. Check terminal input/output, then restart squad setup. Validated keys are saved privately before model checks; model selections wait for confirmation.",
     ),
     (
         "Could not reach OpenRouter; check connectivity and retry.",
-        "Open Quit setup choices with Esc, check connectivity and system TLS with squad doctor --online, then restart setup. The key has not been saved.",
+        "Open Quit setup choices with Esc, check connectivity and system TLS with squad doctor --online, then restart setup. This check has not saved a new key; existing settings are kept.",
     ),
     (
         "Existing settings need repair. Run squad setup --env-file with a new writable file path.",
@@ -138,7 +166,7 @@ pub const REPAIRS: &[(&str, &str)] = &[
     ),
     (
         "HTTP client unavailable.",
-        "Open Quit setup choices with Esc, check connectivity and system TLS with squad doctor --online, then restart setup. The key has not been saved.",
+        "Open Quit setup choices with Esc, check connectivity and system TLS with squad doctor --online, then restart setup. This check has not saved a new key; existing settings are kept.",
     ),
     (
         "Invalid candidate nick.",
@@ -150,7 +178,7 @@ pub const REPAIRS: &[(&str, &str)] = &[
     ),
     (
         "Invalid key format.",
-        "Paste a valid key without spaces, then press Enter. Nothing is saved yet. Esc opens Quit setup choices; Continue setup is selected.",
+        "Paste a valid key without spaces, then press Enter. This check has not saved a new key; existing settings are kept. Esc opens Quit setup choices; Continue setup is selected.",
     ),
     (
         "Invalid key response; retry.",
@@ -162,7 +190,7 @@ pub const REPAIRS: &[(&str, &str)] = &[
     ),
     (
         "Key rejected; create or paste another key.",
-        "Paste a valid key without spaces, then press Enter. Nothing is saved yet. Esc opens Quit setup choices; Continue setup is selected.",
+        "Paste a valid key without spaces, then press Enter. This check has not saved a new key; existing settings are kept. Esc opens Quit setup choices; Continue setup is selected.",
     ),
     (
         "No free models available; retry catalog update.",
@@ -170,7 +198,7 @@ pub const REPAIRS: &[(&str, &str)] = &[
     ),
     (
         "Paste a key without whitespace.",
-        "Paste a valid key without spaces, then press Enter. Nothing is saved yet. Esc opens Quit setup choices; Continue setup is selected.",
+        "Paste a valid key without spaces, then press Enter. This check has not saved a new key; existing settings are kept. Esc opens Quit setup choices; Continue setup is selected.",
     ),
     (
         "Provider error; try again.",

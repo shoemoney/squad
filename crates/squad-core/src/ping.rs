@@ -282,6 +282,29 @@ fn reason(error: &TransportError) -> String {
                 Kind::Unknown => "bad response",
                 _ => "request rejected",
             };
+            // Publish only recognized public quota facts, never provider prose
+            // which may echo a key, prompt or diagnostic payload.
+            if matches!(kind, Kind::RateLimited)
+                && let Some(provider_reason) = error.provider_reason()
+                && provider_reason
+                    .to_ascii_lowercase()
+                    .contains("free-models-per-day")
+            {
+                let mut detail =
+                    "rate limited; free-models-per-day account quota reached".to_owned();
+                let reset = provider_reason
+                    .rsplit_once("[free-quota-reset-ms=")
+                    .and_then(|(_, tail)| tail.split_once(']'))
+                    .and_then(|(value, _)| value.parse::<i64>().ok())
+                    .filter(|value| *value > 0)
+                    .filter(|value| {
+                        chrono::DateTime::<chrono::Utc>::from_timestamp_millis(*value).is_some()
+                    });
+                if let Some(reset) = reset {
+                    detail.push_str(&format!(" [free-quota-reset-ms={reset}]"));
+                }
+                return detail;
+            }
             format!("{prefix}; {}", kind.message())
         }
         TransportError::ModelNotFound => failure_detail(Some(404), ""),
@@ -1042,5 +1065,85 @@ mod current_snapshot_cache_tests {
         assert!(result.cached_age_seconds.is_some());
         assert_eq!(result.response.as_deref(), Some("Earlier healthy answer"));
         assert_eq!(result.contest_readiness(), readiness::Readiness::Ready);
+    }
+}
+
+#[cfg(test)]
+mod setup_quota_reason_tests {
+    use super::*;
+    #[test]
+    fn named_free_daily_quota_preserves_provider_cause_and_actual_reset_evidence() {
+        let message =
+            "Rate limit exceeded: free-models-per-day. [free-quota-reset-ms=1796342400000]";
+        let error = TransportError::Failure {
+            kind: squad_agents::openrouter::ProviderFailureKind::RateLimited,
+            status: Some(429),
+            message: message.into(),
+            raw: message.into(),
+        };
+        let detail = reason(&error);
+        assert!(detail.starts_with("rate limited"));
+        assert!(detail.contains("free-models-per-day"), "{detail}");
+        assert!(
+            detail.contains("[free-quota-reset-ms=1796342400000]"),
+            "{detail}"
+        );
+    }
+    #[test]
+    fn daily_quota_detail_keeps_only_the_named_cause_and_validated_public_reset() {
+        let synthetic_credential = ["sk", "or", "SYNTHETIC-ONLY-CANARY"].join("-");
+        let message = format!(
+            "free-models-per-day; private-debug-marker; PRIVATE-PROMPT-CANARY; {synthetic_credential}; [free-quota-reset-ms=1796342400000]"
+        );
+        let error = TransportError::Failure {
+            kind: squad_agents::openrouter::ProviderFailureKind::RateLimited,
+            status: Some(429),
+            message: message.clone(),
+            raw: message,
+        };
+        let detail = reason(&error);
+        // These assertions intentionally never print the private test canary.
+        assert!(
+            !detail.contains(&synthetic_credential),
+            "quota detail must not echo credential-like text"
+        );
+        assert!(
+            !detail.contains("private-debug-marker"),
+            "quota detail must omit diagnostic prose"
+        );
+        assert!(
+            !detail.contains("PRIVATE-PROMPT-CANARY"),
+            "quota detail must omit prompt echoes"
+        );
+        assert!(detail.contains("free-models-per-day"));
+        assert!(detail.contains("[free-quota-reset-ms=1796342400000]"));
+    }
+
+    #[test]
+    fn daily_quota_detail_drops_invalid_reset_tokens_without_echoing_them() {
+        for value in ["not-a-timestamp", "-1", "9223372036854775807"] {
+            let error = TransportError::Failure {
+                kind: squad_agents::openrouter::ProviderFailureKind::RateLimited,
+                status: Some(429),
+                message: format!("free-models-per-day [free-quota-reset-ms={value}]"),
+                raw: String::new(),
+            };
+            let detail = reason(&error);
+            assert!(detail.contains("free-models-per-day"));
+            assert!(!detail.contains("reset-ms="));
+        }
+    }
+
+    #[test]
+    fn ordinary_rate_limit_does_not_claim_an_account_daily_quota() {
+        let error = TransportError::Failure {
+            kind: squad_agents::openrouter::ProviderFailureKind::RateLimited,
+            status: Some(429),
+            message: "Provider is busy".into(),
+            raw: String::new(),
+        };
+        let detail = reason(&error);
+        assert!(detail.starts_with("rate limited"));
+        assert!(!detail.contains("free-models-per-day") && !detail.contains("reset-ms="));
     }
 }

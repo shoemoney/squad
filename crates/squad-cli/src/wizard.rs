@@ -1,5 +1,9 @@
-//! Transactional first-run setup. Secrets stay in memory until the final confirmation.
+//! First-run setup: validated credentials persist privately before model selection.
+mod credential;
+mod quota;
 mod setup_destination;
+mod unavailable;
+static KEY_SAVED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 use crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
 use ratatui::{
     Terminal,
@@ -566,6 +570,7 @@ async fn run_with_recovery_task(
     exhausted_result: Option<&mut bool>,
 ) -> Result<Option<SavedSetup>, String> {
     INTERRUPTED.store(false, std::sync::atomic::Ordering::SeqCst);
+    KEY_SAVED.store(false, std::sync::atomic::Ordering::SeqCst);
     let mut recovery_exhausted = false;
     let result = run_inner(
         options,
@@ -585,7 +590,13 @@ async fn run_with_recovery_task(
         *output = recovery_exhausted;
     }
     if matches!(&result, Ok(None)) && quit_exit_code() == 0 && !recovery_exhausted {
-        println!("No setup changes were saved. Run squad again when you are ready.");
+        if KEY_SAVED.load(std::sync::atomic::Ordering::SeqCst) {
+            println!(
+                "A validated key was saved privately. No model selections were changed. Run squad again when you are ready."
+            );
+        } else {
+            println!("No setup changes were saved. Run squad again when you are ready.");
+        }
     }
     result
 }
@@ -614,7 +625,7 @@ async fn run_inner(
     ))
     .map_err(|_| "Cannot start setup screen.")?;
     let mut pending = std::collections::VecDeque::new();
-    let Some((path, session_only)) = setup_destination::choose(
+    let Some((mut path, mut session_only)) = setup_destination::choose(
         path,
         options,
         reuse_session,
@@ -631,8 +642,8 @@ async fn run_inner(
     // or nonregular input, and an explicit replacement file must be honored.
     let mut selected_options = options.clone();
     selected_options.env_file = Some(path.clone());
-    let options = &selected_options;
-    let key_destination = (!session_only).then(|| squad_tui::startup::path_line(&path, 48));
+    let options = &mut selected_options;
+    let mut key_destination = (!session_only).then(|| squad_tui::startup::path_line(&path, 48));
     let mut seed_env = environment.clone();
     seed_env.insert(
         "OPENROUTER_API_KEY".into(),
@@ -666,6 +677,8 @@ async fn run_inner(
     let mut tone = Tone::Plain;
     let mut free_only = prd_free_recovery;
     let mut validated = false;
+    let mut persisted_key: Option<(PathBuf, String)> = None;
+    let mut pending_key_error: Option<String> = None;
     if existing.is_some() {
         let theme = setup_theme(guard.capabilities().background);
         terminal
@@ -696,6 +709,7 @@ async fn run_inner(
     }
     let mut scan_session: Option<crate::sessions::Session> = None;
     let mut force_scan = false;
+    let mut prefer_paid_scan = false;
     'setup: loop {
         let mut key_help: Option<squad_tui::widgets::help::HelpState> = None;
         while !validated {
@@ -784,7 +798,7 @@ async fn run_inner(
                         tone = Tone::Plain;
                     }
                     bindings::HELP_FUNCTION => {
-                        status="Paste your key, then press Enter to check it. Nothing is saved until you have chosen your models. Esc opens Quit setup; Enter keeps editing.".into();
+                        status="Paste your key, then press Enter to check it. A validated key is saved privately now; model selections change only after confirmation. Esc opens Quit setup; Enter keeps editing.".into();
                         tone = Tone::Plain;
                     }
                     KeyCode::Char(_) if append_key_text(&mut key, &event) => {}
@@ -846,9 +860,20 @@ async fn run_inner(
                                 .map_err(|_| "Cannot draw setup.")?;
                             tokio::select! {
                                 result=&mut validation, if completed.is_none() => {
+                                    // The network answer may arrive while help is open.
+                                    // Save immediately; help must not delay credential retention.
+                                    if result.is_ok() && !session_only {
+                                        match credential::save(&path,&candidate_key) {
+                                            Ok(()) => {
+                                                persisted_key=Some((path.clone(),candidate_key.clone()));
+                                                KEY_SAVED.store(true,std::sync::atomic::Ordering::SeqCst);
+                                            },
+                                            Err(reason) => pending_key_error=Some(reason),
+                                        }
+                                    }
                                     if let Some(help) = &mut checking_help {
                                         help.set_origin_notice(match &result {
-                                            Ok(_) => "The key was accepted. Close help to continue to model checks. Nothing is saved yet.".into(),
+                                            Ok(_) => if session_only { "The key was accepted for this session only. Close help to choose model checks. Model selections are unchanged.".into() } else if pending_key_error.is_some() { "The key was accepted, but could not be saved. Close help to choose a writable file or continue for this session only.".into() } else { "The key was accepted and saved privately. Close help to choose model checks. Model selections are unchanged.".into() },
                                             Err(cause) => format!("{}
 {}
 Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::help::setup::repair(cause).unwrap_or("Check the provider and retry, or exit setup.")),
@@ -882,7 +907,11 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                             }
                             Some(Ok(free)) => {
                                 free_only = prd_free_recovery || free;
-                                validated = true;
+                                validated = !(prefer_paid_scan && free_only);
+                                if !validated {
+                                    status="This key still has no paid credits. Add credits or enter a funded key, then press Enter to check again. Esc opens Quit setup.".into();
+                                    tone = Tone::Problem;
+                                }
                             }
                             Some(Err(message)) => {
                                 status = message;
@@ -900,7 +929,42 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                 tone = Tone::Plain;
             }
         }
-        let mut include_paid = session_scan_includes_paid(existing, free_only);
+        // Credential persistence is independent of model scans or selection.
+        // A late filesystem failure returns to destination choices before any
+        // catalog or model request, retaining the validated key in memory.
+        while !session_only && persisted_key.as_ref() != Some(&(path.clone(), key.clone())) {
+            match pending_key_error
+                .take()
+                .map_or_else(|| credential::save(&path, &key), Err)
+            {
+                Ok(()) => {
+                    persisted_key = Some((path.clone(), key.clone()));
+                    KEY_SAVED.store(true, std::sync::atomic::Ordering::SeqCst);
+                }
+                Err(reason) => {
+                    let Some((chosen, memory_only)) = setup_destination::choose_after_failure(
+                        path.clone(),
+                        reason,
+                        options,
+                        &mut terminal,
+                        &mut guard,
+                        &mut pending,
+                    )
+                    .await?
+                    else {
+                        return Ok(None);
+                    };
+                    path = chosen;
+                    session_only = memory_only;
+                    options.env_file = Some(path.clone());
+                    key_destination =
+                        (!session_only).then(|| squad_tui::startup::path_line(&path, 48));
+                }
+            }
+        }
+        let mut include_paid = !free_only
+            && (std::mem::take(&mut prefer_paid_scan)
+                || session_scan_includes_paid(existing, free_only));
         {
             let theme = setup_theme(guard.capabilities().background);
             terminal
@@ -1031,7 +1095,7 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                 }
                 if stopped(&input) {
                     validated = false;
-                    status = "Key not saved. Edit it or press Enter to check again.".into();
+                    status = "Key kept. Model selections unchanged. Edit the key or press Enter to check again.".into();
                     tone = Tone::Plain;
                     continue 'setup;
                 }
@@ -1159,7 +1223,7 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                 result=&mut check, if completed_scan.is_none()=>{
                     let result = result.map_err(|e|e.to_string())?;
                     if let Some(help) = &mut scan_help {
-                        help.set_origin_notice("Model checks finished. Close help to inspect the results and choose models. Nothing is saved yet.".into());
+                        help.set_origin_notice("Model checks finished. Close help to choose models. The validated key is kept; model selections are unchanged.".into());
                         completed_scan = Some(result);
                     } else { break result; }
                 },
@@ -1215,6 +1279,7 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
         let stale_notice = (!stale.is_empty()).then(||format!("Dropped unavailable bindings: {}. Choose the working models below, retry the scan, or go back.", stale.join(", ")));
         // Picker eligibility follows the scan the user approved, rather than
         // whether their account happens to have paid credits available.
+        let quota_notice = quota::for_report(&report, chrono::Utc::now());
         let mut picker = Picker::new(candidates, report, !include_paid);
         picker.preferred_judge = catalog
             .candidates
@@ -1291,6 +1356,32 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
             } else {
                 "No proven free replacement fits this step. Back is selected: return to edit the brief; the original material is kept.".into()
             };
+        }
+        if !reuse_session && unavailable::no_usable(&picker) {
+            match unavailable::choose(
+                &picker,
+                quota_notice.as_ref(),
+                session_only,
+                &mut terminal,
+                &mut guard,
+                &mut pending,
+            )
+            .await?
+            {
+                unavailable::Decision::Later | unavailable::Decision::Quit => return Ok(None),
+                unavailable::Decision::Paid => {
+                    if free_only {
+                        // A free-tier/no-credit key cannot approve paid work.
+                        // Keep its saved credential while offering a funded key.
+                        validated = false;
+                        status="This key has no paid credits. Add credits at OpenRouter or enter a funded key, then check it to review the paid scan price. Esc opens Quit setup.".into();
+                        tone = Tone::Plain;
+                    }
+                    prefer_paid_scan = true;
+                    force_scan = true;
+                    continue 'setup;
+                }
+            }
         }
         if let Some(failed) = judge_recovery {
             let current = existing.ok_or("Judge repair requires an active room.")?;

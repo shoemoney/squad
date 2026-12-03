@@ -47,6 +47,7 @@ All notable changes to Squad will be documented in this file, following
 
 ## [0.9.0-beta.1] - 2026-12-03
 
+- Save validated credentials privately before model scans; keep settings intact and offer a working try-later, paid-consent or quit choice when no free model is usable, with explicit account-quota reset times.
 - Show numeric likely and maximum prices before every paid chain stage, including Patch and repaired rosters; include eligible automatic Patch replacements in its maximum.
 
 - Prove private settings creation and atomic replacement before any setup provider check; preserve existing file and directory metadata and keep rejected inputs usable through session-only setup.
