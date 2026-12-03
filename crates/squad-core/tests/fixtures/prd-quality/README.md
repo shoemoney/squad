@@ -1,0 +1,38 @@
+# Captured PRD quality replay
+
+`captured-task-tracker.json` contains the PRD setup, acceptance inputs/grouping,
+frozen definition of done, planning trees and final document extracted read-only
+from the supplied cc90c0395 session. It contains no credentials or environment
+files. The original request precedes the patched plan, then the finding ledger.
+The champion is not separately supplied. The original narrow document and
+consensus selection are retained as regression evidence.
+
+`repaired-task-tracker.json` is a **scripted synthetic** complete build response,
+not a newly generated paid-model result. The loopback responder first emits the
+captured narrow document (with replay-local source identities), then emits this
+response only when the existing repair prompt arrives. Its acceptance tests and
+trees are scripted from the same request. Another replay always returns the bad
+merge and checks that saved fallback coverage remains incomplete.
+
+Run without external providers:
+
+```sh
+CARGO_TARGET_DIR=$HOME/squad-targets/prd-quality cargo test -j 6 -p squad-core --lib quality_regressions
+CARGO_TARGET_DIR=$HOME/squad-targets/prd-quality cargo test -j 6 -p squad-core --test bass_ackwards_prd_workflows captured_
+CARGO_TARGET_DIR=$HOME/squad-targets/prd-quality cargo test -j 6 -p squad-core --test followup_recovery_property prd_quality_three_requests
+```
+
+The context test admits this request, a tiny offline counter and the existing
+large captured status-page request using the existing checked summary/staging
+choices with a 131,072-token paid member. It makes zero provider attempts.
+
+Accounting from the supplied session: 22 PRD attempts, zero unresolved receipts,
+98,107 reconciled microdollars for this stage, and 293,141 for the whole session.
+Summing all 81 PRD UsageRecord update events (37 carrying an amount) reproduces
+$0.1569746688, displayed as $0.1570. Even latest-event float totals differ from
+ledger microdollar rounding; use reconciled attempt microdollars for labels.
+The saved-file Run details calculation is owned by `crates/squad-tui/src/save.rs`
+and the saved-document writer, outside this change's territory. Its owner must
+replace event summation with canonical per-attempt accounting and label the
+amount “This PRD stage”. Core's PRD report now includes its own precisely labelled
+stage accounting from that ledger, including unresolved receipt count.

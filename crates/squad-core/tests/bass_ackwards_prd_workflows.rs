@@ -19,6 +19,9 @@ struct Fixture {
 }
 impl Fixture {
     async fn new() -> Self {
+        Self::with_answers(Answers).await
+    }
+    async fn with_answers(answers: impl Respond + 'static) -> Self {
         let dir = tempfile::tempdir().unwrap();
         let options = config::LoadOptions {
             env_file: None,
@@ -48,7 +51,7 @@ impl Fixture {
         fake.catalog(serde_json::json!({"data":models})).await;
         Mock::given(method("POST"))
             .and(path("/api/v1/chat/completions"))
-            .respond_with(Answers)
+            .respond_with(answers)
             .mount(&fake.server)
             .await;
         Self {
@@ -1612,5 +1615,184 @@ async fn retained_explicit_failed_free_judge_never_selects_paid_room_alternative
         .call(move |db| squad_store::bass_ackwards_prd::get(db, current.contest_id, "report"))
         .unwrap();
     assert!(report.markdown.contains("assembled without a judge merge"));
+    f.assert_ledger();
+}
+
+/// Loopback-only replay: the captured bad merge is rejected and its existing
+/// repair grant receives a scripted complete build. No provider is contacted.
+#[derive(Clone)]
+struct QualityReplay {
+    repair_succeeds: bool,
+}
+impl Respond for QualityReplay {
+    fn respond(&self, request: &HttpRequest) -> ResponseTemplate {
+        let body: Value = serde_json::from_slice(&request.body).unwrap();
+        let text = body["messages"][1]["content"].as_str().unwrap();
+        let data = extract_data(text);
+        let schema = &body["response_format"]["json_schema"]["schema"]["properties"];
+        if schema.get("items").is_some() {
+            return streaming(&json!({"items":[
+                {"localId":"a","test":"Offline, add a task, edit its title, complete it, search its notes and restart; the exact task and status persist.","verifiedBy":"Browser offline acceptance test"},
+                {"localId":"b","test":"Export a backup, change tasks, restore it and compare every persisted field with the exported snapshot.","verifiedBy":"Backup round-trip equality test"},
+                {"localId":"c","test":"Inject write and restore failure; recovery retains prior records, rejects stale edits and clears migration backups only after commit.","verifiedBy":"Crash and quota fault tests"}
+            ]}).to_string(), "stop");
+        }
+        if schema.get("nodes").is_some() {
+            let mut tree = fixtures::tree();
+            tree["nodes"][0]["deliverable"] =
+                json!("Offline task workflow with add, edit, complete and search");
+            tree["nodes"][1]["deliverable"] =
+                json!("Export and restore validated backup snapshots");
+            tree["nodes"][2]["deliverable"] =
+                json!("Transactional Store interface with failure recovery and migration cleanup");
+            return streaming(&tree.to_string(), "stop");
+        }
+        if schema.get("milestones").is_none() {
+            return Answers.respond(request);
+        }
+        let f: Value = serde_json::from_str(include_str!(
+            "fixtures/prd-quality/captured-task-tracker.json"
+        ))
+        .unwrap();
+        let mut doc = f["document"].clone();
+        // Canonicalize captured identities to this replay's newly assigned sources.
+        let mut keys = BTreeMap::new();
+        for m in doc["milestones"].as_array().unwrap() {
+            for p in m["phases"].as_array().unwrap() {
+                for l in p["lineItems"].as_array().unwrap() {
+                    keys.insert(l["key"].as_str().unwrap().to_owned(), l["localId"].clone());
+                }
+            }
+        }
+        for m in doc["milestones"].as_array_mut().unwrap() {
+            m["key"] = Value::Null;
+            m["provenance"]["sourceLabels"] = data["sourceLabels"].clone();
+            for p in m["phases"].as_array_mut().unwrap() {
+                p["key"] = Value::Null;
+                for l in p["lineItems"].as_array_mut().unwrap() {
+                    l["key"] = Value::Null;
+                    l["sources"] = json!([data["sourceIds"][0]]);
+                    l["serves"] = json!(["D1"]);
+                    for dep in l["dependsOn"].as_array_mut().unwrap() {
+                        *dep = keys[dep.as_str().unwrap()].clone();
+                    }
+                }
+            }
+        }
+        if self.repair_succeeds && text.contains("Repair your prior response") {
+            doc = serde_json::from_str(include_str!(
+                "fixtures/prd-quality/repaired-task-tracker.json"
+            ))
+            .unwrap();
+            for m in doc["milestones"].as_array_mut().unwrap() {
+                m["provenance"]["sourceLabels"] = data["sourceLabels"].clone();
+                for p in m["phases"].as_array_mut().unwrap() {
+                    for l in p["lineItems"].as_array_mut().unwrap() {
+                        l["sources"] = json!([data["sourceIds"][0]]);
+                        l["serves"] = json!(["D1", "D2", "D3"]);
+                    }
+                }
+            }
+        }
+        streaming(&doc.to_string(), "stop")
+    }
+}
+#[tokio::test]
+async fn captured_task_tracker_merge_replays_offline_through_quality_repair() {
+    let f = Fixture::with_answers(QualityReplay {
+        repair_succeeds: true,
+    })
+    .await;
+    let captured: Value = serde_json::from_str(include_str!(
+        "fixtures/prd-quality/captured-task-tracker.json"
+    ))
+    .unwrap();
+    let h = Harness::new(&f);
+    let command = format!(
+        "@all $bass_ackwards_prd {}",
+        captured["setup"]["endResult"].as_str().unwrap()
+    );
+    let result = h.send(&command);
+    assert!(
+        matches!(result, RequestResult::Accepted { .. }),
+        "{result:?}"
+    );
+    h.pump().await;
+    let db = f.db();
+    let doc: String = db
+        .query_row(
+            "SELECT body FROM bass_ackwards_prd_records WHERE record_key='document'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    let doc: Value = serde_json::from_str(&doc).unwrap();
+    assert_eq!(doc["title"], "Local-First Task Tracker v1");
+    let repairs: i64 = db.query_row("SELECT COUNT(*) FROM mode_repairs WHERE rejected_output LIKE '%Restore and Upgrade Gates%'", [], |r| r.get(0)).unwrap();
+    assert_eq!(repairs, 1);
+    let checks: String = db
+        .query_row(
+            "SELECT body FROM bass_ackwards_prd_records WHERE record_key='checks'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    let checks: Value = serde_json::from_str(&checks).unwrap();
+    assert_eq!(checks["covered"], true, "{checks}");
+    assert_eq!(checks["dependencies"], true, "{checks}");
+    let (cost_micros, unresolved) =
+        squad_core::router::bass_ackwards_prd::stage_accounting(&db, h.state().contest_id).unwrap();
+    let reported: i64 = db
+        .query_row(
+            "SELECT COALESCE(SUM(reported_cost_micros),0) FROM attempts",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(cost_micros, reported);
+    assert_eq!(unresolved, 0);
+    let contest = h.state().contest_id;
+    let report: bass_ackwards_prd::BassAckwardsPrdReport = h
+        .store
+        .call(move |db| squad_store::bass_ackwards_prd::get(db, contest, "report"))
+        .unwrap();
+    assert!(report.markdown.contains(&format!(
+        "PRD stage at save: ${:.6}",
+        reported as f64 / 1_000_000.
+    )));
+    f.assert_ledger();
+}
+
+#[tokio::test]
+async fn captured_prd_quality_exhaustion_discloses_remaining_request_gaps() {
+    let f = Fixture::with_answers(QualityReplay {
+        repair_succeeds: false,
+    })
+    .await;
+    let captured: Value = serde_json::from_str(include_str!(
+        "fixtures/prd-quality/captured-task-tracker.json"
+    ))
+    .unwrap();
+    let h = Harness::new(&f);
+    let result = h.send(&format!(
+        "@all $bass_ackwards_prd {}",
+        captured["setup"]["endResult"].as_str().unwrap()
+    ));
+    assert!(matches!(result, RequestResult::Accepted { .. }));
+    h.pump().await;
+    let state = h.state();
+    assert_eq!(state.state, BassAckwardsPrdStatus::Complete);
+    assert_eq!(
+        state.terminal_reason.as_ref().unwrap().as_str(),
+        "saved_with_findings"
+    );
+    let report: bass_ackwards_prd::BassAckwardsPrdReport = h
+        .store
+        .call(move |db| squad_store::bass_ackwards_prd::get(db, state.contest_id, "report"))
+        .unwrap();
+    assert!(!report.checks.covered);
+    assert!(report.markdown.contains("Coverage incomplete:"));
+    assert!(report.markdown.contains("offline"));
+    assert!(!report.markdown.contains("PRD structure checks passed: 4/4"));
     f.assert_ledger();
 }

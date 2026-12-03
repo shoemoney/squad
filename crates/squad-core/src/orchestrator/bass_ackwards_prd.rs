@@ -92,6 +92,54 @@ pub fn freeze(
         single_source,
     })
 }
+/// A requested capability does not become optional merely because only one
+/// planner supplied its acceptance test. Preserve its recorded support honestly.
+#[allow(clippy::indexing_slicing)] // Read-only JSON properties; absent fields are null.
+pub fn freeze_for_request(
+    grouping: &BassAckwardsPrdGrouping,
+    items: &serde_json::Value,
+    material: &str,
+) -> squad_store::Result<BassAckwardsPrdDone> {
+    let mut done = freeze(grouping, items)?;
+    let requested = terms(original_request(material));
+    let sources = items
+        .as_array()
+        .ok_or_else(squad_store::bass_ackwards_prd::invalid)?;
+    let candidates = done.single_source.clone();
+    for group in candidates {
+        if done.items.len() >= MAX_FROZEN_DONE {
+            break;
+        }
+        if terms(&group.text).intersection(&requested).count() < 2 {
+            continue;
+        }
+        if done.items.iter().any(|i| i.test == group.text) {
+            continue;
+        }
+        let matches = sources
+            .iter()
+            .filter(|v| group.source_refs.iter().any(|r| v["ref"] == *r))
+            .collect::<Vec<_>>();
+        done.items.push(BassAckwardsPrdDoneEntry {
+            id: format!("D{}", done.items.len() + 1),
+            test: group.text.clone(),
+            verified_by: matches
+                .first()
+                .and_then(|v| v["verifiedBy"].as_str())
+                .unwrap_or("")
+                .into(),
+            support: matches
+                .iter()
+                .filter_map(|v| v["label"].as_str())
+                .collect::<BTreeSet<_>>()
+                .len(),
+            source_refs: group.source_refs.clone(),
+        });
+        done.single_source
+            .retain(|g| g.source_refs != group.source_refs);
+    }
+    Ok(done)
+}
 pub fn lens(rotation: &[MemberNick], nick: &MemberNick) -> squad_store::Result<&'static str> {
     let index = rotation
         .iter()
@@ -192,9 +240,10 @@ pub fn checks(d: &BassAckwardsPrdDocument, done: &BassAckwardsPrdDone) -> BassAc
         .filter(|i| !served.contains(&i.id))
         .map(|i| i.id.clone())
         .collect::<Vec<_>>();
-    let dependencies = lines
-        .iter()
-        .all(|l| l.depends_on.iter().all(|d| ids.contains(d)));
+    let dependencies = dependency_findings(d).is_empty()
+        && lines
+            .iter()
+            .all(|l| l.depends_on.iter().all(|d| ids.contains(d)));
     let mut paths: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for _ in 0..lines.len() {
         for l in &lines {
@@ -251,6 +300,176 @@ pub fn checks(d: &BassAckwardsPrdDocument, done: &BassAckwardsPrdDone) -> BassAc
         levels,
         critical_path: critical,
     }
+}
+/// The saved chain carries the original question before the current plan and ledger.
+/// Keep this extraction independent of model-selected acceptance-test consensus.
+pub fn original_request(material: &str) -> &str {
+    material
+        .split_once("Original question:\n")
+        .map(|(_, tail)| {
+            tail.split("\n\nCurrent best version:")
+                .next()
+                .unwrap_or(tail)
+                .split("\n\nNo final plan")
+                .next()
+                .unwrap_or(tail)
+                .trim()
+        })
+        .unwrap_or(material)
+}
+fn terms(text: &str) -> BTreeSet<String> {
+    text.split(|c: char| !c.is_alphanumeric())
+        .filter(|s| !s.is_empty())
+        .map(|s| {
+            let s = s.to_lowercase();
+            match s.as_str() {
+                "editing" | "edited" | "edits" => "edit".into(),
+                "adding" | "added" | "adds" => "add".into(),
+                "completed" | "completion" | "completing" => "complete".into(),
+                "exports" | "exporting" | "exported" => "export".into(),
+                "restores" | "restoring" | "restored" => "restore".into(),
+                "searching" | "searches" => "search".into(),
+                "tests" | "testing" => "test".into(),
+                "tasks" => "task".into(),
+                "backups" => "backup".into(),
+                _ => s,
+            }
+        })
+        .collect()
+}
+/// A conservative lexical check of explicitly requested capabilities. This is
+/// evidence of named-term coverage, never a claim of semantic completeness.
+pub fn request_gaps(
+    d: &BassAckwardsPrdDocument,
+    done: &BassAckwardsPrdDone,
+    material: &str,
+) -> Vec<String> {
+    let request = original_request(material);
+    // Goal nouns alone are not a machine-checkable acceptance contract. Check
+    // explicit must/include clauses, including their subsequent list sentences.
+    let lower = request.to_lowercase();
+    let start = ["must ", "should ", "include ", "support ", "let users "]
+        .iter()
+        .filter_map(|marker| lower.find(marker))
+        .min();
+    let Some(start) = start else {
+        return vec![];
+    };
+    let required = terms(request.get(start..).unwrap_or(request));
+    let mut covered = BTreeSet::new();
+    for item in &done.items {
+        covered.extend(terms(&item.test));
+    }
+    // Preconditions, risks, questions and appendices cannot stand in for work.
+    for line in d.lines() {
+        covered.extend(terms(&line.text));
+    }
+    let scaffolding = terms(
+        "must should include support let users user work works and the this that with for from they their them can are be it its a an to of on in or as at by not no keep first version small concrete acceptance implementation plan design one person after before into through when then also allow allows able use using make provide ensure",
+    );
+    required
+        .difference(&covered)
+        .filter(|term| term.len() > 2 && !scaffolding.contains(*term))
+        .cloned()
+        .collect()
+}
+/// Derive producer/consumer edges from declared deliverables and preconditions.
+/// Exact normalized phrases avoid inventing semantic links between unrelated work.
+#[allow(clippy::expect_used)] // Fixed regex literal.
+pub fn dependency_findings(d: &BassAckwardsPrdDocument) -> Vec<String> {
+    let pattern = regex::Regex::new(
+        r"(?i)^(?:create|build|implement|add) (?:the |a |an )?(.+?)(?:[.;]| that | before |$)",
+    )
+    .expect("constant producer pattern");
+    let normalize = |s: &str| {
+        s.split(|c: char| !c.is_alphanumeric())
+            .filter(|s| !s.is_empty())
+            .map(str::to_lowercase)
+            .collect::<Vec<_>>()
+            .join(" ")
+    };
+    let lines = d.lines();
+    let mut findings = vec![];
+    for producer in &lines {
+        let captured = pattern.captures(&producer.text);
+        let deliverable = producer
+            .text
+            .split_once("Creates:")
+            .map(|(_, tail)| tail.split([';', '.', '\n']).next().unwrap_or(tail))
+            .or_else(|| captured.as_ref().and_then(|c| c.get(1).map(|m| m.as_str())));
+        let Some(deliverable) = deliverable else {
+            continue;
+        };
+        for artifact in deliverable.split(" and ").flat_map(|s| s.split(',')) {
+            let artifact = normalize(artifact.trim_start_matches("the "));
+            if artifact.len() < 4 {
+                continue;
+            }
+            for consumer in &lines {
+                let p = identity(&producer.key, &producer.local_id);
+                let c = identity(&consumer.key, &consumer.local_id);
+                if p != c
+                    && format!(" {} ", normalize(&consumer.precondition))
+                        .contains(&format!(" {artifact} "))
+                    && !consumer.depends_on.iter().any(|id| id == p)
+                {
+                    findings.push(format!("{c} consumes {artifact} created by {p}; list {p} in dependsOn so the consumer is at a later level."));
+                }
+            }
+        }
+    }
+    findings
+}
+pub fn checks_for_request(
+    d: &BassAckwardsPrdDocument,
+    done: &BassAckwardsPrdDone,
+    material: &str,
+) -> BassAckwardsPrdChecks {
+    let mut result = checks(d, done);
+    let gaps = request_gaps(d, done, material);
+    result.covered &= gaps.is_empty();
+    result.uncovered.extend(
+        gaps.into_iter()
+            .map(|term| format!("Original request: {term}")),
+    );
+    result
+}
+/// Validate candidate documents before committing them, using the same bounded
+/// diagnostic repair as schema failures. Sparse updates are checked after expansion.
+#[allow(clippy::indexing_slicing)] // Read-only JSON properties; absent fields are null.
+pub fn quality_findings(
+    kind: &WorkKind,
+    data: &serde_json::Value,
+    output: &serde_json::Value,
+) -> Vec<String> {
+    let candidate = if *kind == WorkKind::BassAckwardsPrdMerge {
+        serde_json::from_value::<BassAckwardsPrdDocument>(output.clone()).ok()
+    } else if matches!(
+        kind,
+        WorkKind::BassAckwardsPrdRevise
+            | WorkKind::BassAckwardsPrdFinalize
+            | WorkKind::BassAckwardsPrdApply
+    ) {
+        let prior = serde_json::from_value::<BassAckwardsPrdDocument>(data["document"].clone());
+        let edits = serde_json::from_value::<Vec<BassAckwardsPrdEdit>>(output["edits"].clone());
+        match (prior, edits) {
+            (Ok(prior), Ok(edits)) => apply_edits(&prior, &edits).ok(),
+            _ => None,
+        }
+    } else {
+        None
+    };
+    let Some(candidate) = candidate else {
+        return vec![];
+    };
+    let mut findings = dependency_findings(&candidate);
+    if let Ok(done) = serde_json::from_value::<BassAckwardsPrdDone>(data["done"].clone()) {
+        let gaps = request_gaps(&candidate, &done, data["endResult"].as_str().unwrap_or(""));
+        if !gaps.is_empty() {
+            findings.insert(0, format!("Original request terms missing from requirements/tasks: {}. Specify the complete build on the patched plan; integrate findings without narrowing scope.", gaps.join(", ")));
+        }
+    }
+    findings
 }
 fn path_order(path: &[String], ids: &[String]) -> Vec<usize> {
     path.iter()
@@ -657,5 +876,109 @@ mod redaction_tests {
                 "nested":[{"ref":"alice", "text":"[redacted] and [redacted]"}, 17, null]
             })
         );
+    }
+}
+
+#[cfg(test)]
+mod quality_regressions {
+    use super::*;
+    fn captured() -> serde_json::Value {
+        serde_json::from_str(include_str!(
+            "../../tests/fixtures/prd-quality/captured-task-tracker.json"
+        ))
+        .unwrap()
+    }
+    #[test]
+    fn captured_prd_does_not_pass_declared_dependency_check() {
+        let f = captured();
+        let d = serde_json::from_value(f["document"].clone()).unwrap();
+        let done = serde_json::from_value(f["done"].clone()).unwrap();
+        assert!(
+            !checks(&d, &done).dependencies,
+            "three missing producer edges must fail"
+        );
+    }
+    #[test]
+    fn captured_prd_does_not_cover_original_request() {
+        let f = captured();
+        let d = serde_json::from_value(f["document"].clone()).unwrap();
+        let done = serde_json::from_value(f["done"].clone()).unwrap();
+        assert!(!checks_for_request(&d, &done, f["setup"]["endResult"].as_str().unwrap()).covered);
+    }
+    #[test]
+    fn captured_producer_edges_put_consumers_at_later_levels() {
+        let f = captured();
+        let mut d: BassAckwardsPrdDocument = serde_json::from_value(f["document"].clone()).unwrap();
+        for m in &mut d.milestones {
+            for p in &mut m.phases {
+                for l in &mut p.line_items {
+                    let needed: &[&str] = match l.key.as_deref().unwrap() {
+                        "K3" => &["K15"],
+                        "K11" | "K18" => &["K17"],
+                        "K14" => &["K18"],
+                        "K19" => &["K18", "K17"],
+                        _ => &[],
+                    };
+                    l.depends_on.extend(needed.iter().map(|s| s.to_string()));
+                }
+            }
+        }
+        let done = serde_json::from_value(f["done"].clone()).unwrap();
+        let checked = checks(&d, &done);
+        assert!(checked.dependencies, "{:?}", dependency_findings(&d));
+        assert!(checked.acyclic);
+        for l in d.lines() {
+            let level = checked
+                .levels
+                .iter()
+                .position(|v| v.contains(l.key.as_ref().unwrap()))
+                .unwrap();
+            for dep in &l.depends_on {
+                let producer = checked.levels.iter().position(|v| v.contains(dep)).unwrap();
+                assert!(level > producer);
+            }
+        }
+    }
+    #[test]
+    fn request_capability_with_single_support_stays_in_main_requirements() {
+        let items = serde_json::json!([
+            {"ref":"a","label":"A","test":"Tasks work offline after restart","verifiedBy":"Offline restart"},
+            {"ref":"b","label":"B","test":"Tasks work offline after restart","verifiedBy":"Offline restart"},
+            {"ref":"c","label":"A","test":"Users can search tasks","verifiedBy":"Search test"},
+            {"ref":"d","label":"B","test":"Users can add tasks","verifiedBy":"Add test"},
+            {"ref":"e","label":"A","test":"Users can add tasks","verifiedBy":"Add test"}
+        ]);
+        let grouping = BassAckwardsPrdGrouping {
+            groups: vec![
+                BassAckwardsPrdGroup {
+                    text: "Tasks work offline after restart".into(),
+                    source_refs: vec!["a".into(), "b".into()],
+                },
+                BassAckwardsPrdGroup {
+                    text: "Users can add tasks".into(),
+                    source_refs: vec!["d".into(), "e".into()],
+                },
+                BassAckwardsPrdGroup {
+                    text: "Users can search tasks".into(),
+                    source_refs: vec!["c".into()],
+                },
+            ],
+        };
+        let done = freeze_for_request(
+            &grouping,
+            &items,
+            "A task tracker must add and search tasks offline",
+        )
+        .unwrap();
+        assert_eq!(done.items.len(), 3);
+        assert_eq!(
+            done.items
+                .iter()
+                .find(|i| i.test.contains("search"))
+                .unwrap()
+                .support,
+            1
+        );
+        assert!(done.single_source.is_empty());
     }
 }
