@@ -1,6 +1,6 @@
 # Post-release verification rehearsal
 
-Overall: **unverified**. No live provider calls, tags, publication, or system service changes.
+Overall: **unverified**. Linux matrix evidence and owner requests are in the [Linux rehearsal report](LINUX-REPORT.md). No live provider calls, tags, publication, or system service changes.
 
 The complete pre-restart fixture-backed runs and the later independent post-suite hash runs are retained separately. All runs exit nonzero; beta failures are not waived.
 
@@ -32,7 +32,7 @@ Released archives contain no mock provider or Rust test companions. TUI review-s
 - MCP/data owner: provide the output of scripts/e2e/prepare-mcp-data.py: mock_openrouter, squad-mcp-companion, and squad-e2e-tools.json with sourceFingerprint, sourceCommit, and artifact hashes for the exact suite revision. Always enumerate inventory NOT_RUN rows after prerequisite failure. The refreshed failure is FileNotFoundError for squad-e2e-tools.json; do not classify that as a beta product failure.
 - TUI owner: provide a prebuilt PTY kit that honors SQUAD_E2E_BINARY throughout, implement the 5 GAP rows listed in results, and provide screen-driven released-artifact assertions for journeys currently requiring SQUAD_REVIEW_STATE. Keep remaining development-only rows explicit.
 
-The verifier accepts SQUAD_VERIFY_FIXTURE, SQUAD_VERIFY_TOOLS_MANIFEST, SQUAD_VERIFY_MCP_TESTS, and SQUAD_VERIFY_PTY_HARNESS as explicit absolute tooling paths, copies and hashes them, and forwards only those owned copies. It never discovers a companion by modification time. Use native --keep execution for these supplied companion bundles on Linux until container companion forwarding is implemented (the container currently forwards only an explicit Linux fixture).
+The verifier accepts SQUAD_VERIFY_FIXTURE, SQUAD_VERIFY_TOOLS_MANIFEST, SQUAD_VERIFY_MCP_TESTS, and SQUAD_VERIFY_PTY_HARNESS as explicit absolute tooling paths, copies and hashes them, and forwards only those owned copies. It never discovers a companion by modification time. At the macOS milestone, container forwarding supported only the fixture. The Linux milestone adds explicit forwarding for all four supplied tools; see the [Linux report](LINUX-REPORT.md).
 
 ## Release-day and Linux commands
 
@@ -47,7 +47,7 @@ See [the runbook](../../release/POST-RELEASE-VERIFICATION.md) for tooling setup 
 /bin/bash scripts/release/verify-release.sh v0.9.0-beta.1 --method archive --report .release-evidence/beta-linux-archive
 ```
 
-Docker daemon was unavailable; no Linux or amd64-emulation execution is claimed. The script does not start Docker. Native Linux acceptance remains required. Eight network-free contract checks and ShellCheck passed with macOS Bash 3.2. The mutation regression proves candidate replacement stops execution before the next suite.
+During the macOS milestone, Docker was unavailable and no Linux execution was claimed. The [Linux supplement](LINUX-REPORT.md) now records native x86_64 container execution; beta release acceptance remains unverified. The script does not start Docker. Eight network-free contract checks and ShellCheck passed with macOS Bash 3.2. The mutation regression proves candidate replacement stops execution before the next suite.
 
 Implementation milestone: 9e7254bef (plus preceding commits on test/v1.0.0-post-release-verify). Report evidence is committed separately.
 

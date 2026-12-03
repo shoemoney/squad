@@ -1,0 +1,47 @@
+# Published Squad verification
+
+**Overall: FAIL**
+
+Tag: `v0.9.0-beta.1`; method: `archive`; platform: `Linux-7.0.0-43-generic-x86_64-with-glibc2.44`.
+
+## Checks
+
+| Check | Status | Detail |
+| --- | --- | --- |
+| sources | PASS | synthetic inventories and runners |
+| checksum | PASS | 90ee225c84455d0b3a9ba70002357bffaab522bd35352ad795e70c629ae5ae87 |
+| install | PASS | installed bytes match independently verified release archive |
+| version | PASS | squad 0.9.0-beta.1 |
+| synthetic-smoke | PASS | synthetic candidate; no product smoke claimed |
+| synthetic-offline | PASS | synthetic fixture; no provider or product coverage claimed |
+| binary-integrity-cli | FAIL | Installed candidate changed; refusing further execution |
+| uninstall | PASS | exit 0; retained config/data: []; unexpected: [] |
+
+## Suites
+
+| Suite | Status | Counts | Skipped |
+| --- | --- | --- | --- |
+| cli | FAIL | {"PASS": 2} | 0 |
+| tui | FAIL | {"NOT_RUN": 2} | 2 |
+| mcp-data | FAIL | {"NOT_RUN": 2} | 2 |
+
+Tooling, checkout SHAs, exact failing row IDs and reasons are in `summary.json`.
+Install output: `install.log`; smoke output: `smoke-*.log`; suite output: `suite-*.log`.
+Raw suite JSON is retained alongside the normalized report. No known failure is waived.
+
+## Limitations
+
+- Offline provider fixture supplied as test tooling; candidate bytes are never rebuilt. No companion MCP/PTY Rust test executable is supplied implicitly.
+
+## cli nonpassing rows
+
+
+## tui nonpassing rows
+
+- `one`: **NOT_RUN** — 
+- `two`: **NOT_RUN** — 
+
+## mcp-data nonpassing rows
+
+- `one`: **NOT_RUN** — 
+- `two`: **NOT_RUN** — 

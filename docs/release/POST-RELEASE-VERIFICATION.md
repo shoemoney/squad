@@ -61,51 +61,142 @@ installed-byte comparison or version check fails.
 
 ## Release day: Linux x86_64
 
-Run on a supported glibc distribution (Ubuntu 22.04+, Debian 12+):
+Use the already-running Docker daemon on a native x86_64 Linux host. Each
+invocation below creates a new named `squad-prv-*` container using only the
+default bridge. The verifier never starts a daemon or changes networks. It
+installs distro tooling, uses a non-root product user, and removes the container.
+Source worktrees use a child-only `022` checkout umask so executable-bit source
+fingerprints match the reviewed helper receipts. Product homes and reports keep
+private permissions. Only the verifier source directory and explicitly selected helper files are
+mounted read-only; the report is the sole writable host mount. Report files
+are returned to the invoking host UID/GID. No caller keys or `.env` files are
+passed to the container.
+
+Prepare the reviewed Linux test helpers first. The beta rehearsal used these
+exact commands (the helper build uses `CARGO_BUILD_JOBS=6`, equivalent to `-j 6`):
 
 ```bash
-/bin/bash scripts/release/verify-release.sh v1.0.0 --method installer --report .release-evidence/1.0.0-linux-installer
-/bin/bash scripts/release/verify-release.sh v1.0.0 --method archive --report .release-evidence/1.0.0-linux-archive
+git fetch origin test/v1.0.0-e2e-inventory-cli test/v1.0.0-e2e-tui test/v1.0.0-e2e-mcp-data
+mkdir -p .release-tools
+git worktree add --detach .release-tools/linux-helper-source origin/test/v1.0.0-e2e-mcp-data
+# Check the one-minute load before each build; wait if above 24.
+uptime
+CARGO_TARGET_DIR="$PWD/.release-tools/linux-target" CARGO_BUILD_JOBS=6 \
+  python3 .release-tools/linux-helper-source/scripts/e2e/prepare-mcp-data.py
+
+git worktree add --detach .release-tools/linux-tui-source origin/test/v1.0.0-e2e-tui
+uptime
+CARGO_TARGET_DIR="$PWD/.release-tools/linux-target" cargo test --locked -j 6 \
+  --manifest-path .release-tools/linux-tui-source/Cargo.toml \
+  -p squad-cli --test pty --no-run --message-format=json > .release-tools/linux-pty-build.log
 ```
 
-When Docker's daemon works, native Linux automatically uses a disposable
-`linux/amd64` Ubuntu 24.04 container. The container installs only verification
-tooling, copies the verifier, fetches suite sources independently, and mounts
-only the report directory writable. It never forwards keys. On a native Linux
-host, an explicitly supplied `SQUAD_VERIFY_FIXTURE` executable is mounted read-only
-and copied as harness tooling; macOS executables are never passed to Linux.
-Without a Linux fixture, missing companion tooling remains a reported prerequisite failure. Without
-Docker, the command uses the host with a fresh HOME and factory PATH. The
-report identifies the OS; `/.dockerenv` prevents recursive containers. `--keep`
-and `--live` select native execution; `--linux --keep` is refused.
+The helper source checkout must retain all Git executable bits. With a
+restrictive caller umask, run each helper `git worktree add` in a
+`(umask 022; git worktree add ...)` subshell before building. The MCP owner’s
+fingerprint includes executable permission bits; a different checkout mode
+invalidates its receipt even at the same source commit.
 
-On this Mac Docker's daemon was unavailable. The coordinator's exact Linux
-beta rehearsal command is:
+Select the **compiler-reported executable**, never a timestamp-based glob. The
+rehearsal selected `debug/deps/pty-e4de281e72268611` from that JSON output. The
+admission loads were 15.40 and 19.388; no build ran above the limit. Cargo
+reported 84 seconds for the fixture, 8.91 seconds for the MCP test helper, and
+96 seconds for the PTY helper. The release candidate was never built or
+substituted. Cargo also compiles a development CLI as a test dependency; that
+executable is not selected or installed.
+
+For release day, build these helpers from the exact release tag containing the
+merged runners, rather than beta owner branches. MCP's receipt must match the
+suite source fingerprint and helper source commit. If those branches move,
+rebuild their helpers before using the newer suite checkout. The verifier
+fetches source refs on every invocation and records their exact SHAs.
 
 ```bash
-/bin/bash scripts/release/verify-release.sh v0.9.0-beta.1 --method installer --report .release-evidence/beta-linux-installer
-/bin/bash scripts/release/verify-release.sh v0.9.0-beta.1 --method archive --report .release-evidence/beta-linux-archive
+export SQUAD_VERIFY_FIXTURE="$PWD/.release-tools/linux-target/debug/examples/mock_openrouter"
+export SQUAD_VERIFY_TOOLS_MANIFEST="$PWD/.release-tools/linux-target/debug/squad-e2e-tools.json"
+export SQUAD_VERIFY_MCP_TESTS="$PWD/.release-tools/linux-target/debug/squad-mcp-companion"
+export SQUAD_VERIFY_PTY_HARNESS="$PWD/.release-tools/linux-target/debug/deps/pty-e4de281e72268611"
 ```
 
-For that beta rehearsal, build the Linux fixture from its owner branch first
-(the beta source itself lacks the current traffic-observation fixture API):
+The verifier also downloads the immutable published v0.8.0 migration fixture
+when the MCP owner provides `fetch-v080.py`. It prepopulates a private cache
+with the archive and checksum, then runs that unmodified checker, including its
+reviewed hardcoded checksum and version check. No `gh` login is needed. The
+receipt and both hashes are recorded separately from the beta candidate;
+fixture preparation failure remains red and does not skip unrelated MCP rows.
+
+These are the exact completed beta matrix commands (each needs an empty report
+directory). All use the public installer or independently checksum-verified
+published archive, not a development executable:
 
 ```bash
-git fetch origin test/v1.0.0-e2e-mcp-data
-git worktree add --detach .release-tools/fixture-source origin/test/v1.0.0-e2e-mcp-data
-CARGO_TARGET_DIR="$HOME/squad-targets/post-release" cargo build --locked -j 8 \
-  --manifest-path .release-tools/fixture-source/Cargo.toml -p squad-cli --example mock_openrouter
-export SQUAD_VERIFY_FIXTURE="$HOME/squad-targets/post-release/debug/examples/mock_openrouter"
-# Run both beta commands above, then clean only these owned paths:
-git worktree remove --force .release-tools/fixture-source
-rm -rf "$HOME/squad-targets/post-release"
+/bin/bash scripts/release/verify-release.sh v0.9.0-beta.1 --linux --image ubuntu:24.04 --method installer --report .release-evidence/linux-rechecked-ubuntu-installer
+/bin/bash scripts/release/verify-release.sh v0.9.0-beta.1 --linux --image ubuntu:24.04 --method archive --report .release-evidence/linux-rechecked-ubuntu-archive
+/bin/bash scripts/release/verify-release.sh v0.9.0-beta.1 --linux --image debian:stable-slim --method installer --report .release-evidence/linux-rechecked-debian-installer
+/bin/bash scripts/release/verify-release.sh v0.9.0-beta.1 --linux --image debian:stable-slim --method archive --report .release-evidence/linux-rechecked-debian-archive
+/bin/bash scripts/release/verify-release.sh v0.9.0-beta.1 --linux --image fedora:latest --method installer --report .release-evidence/linux-rechecked-fedora-installer
+/bin/bash scripts/release/verify-release.sh v0.9.0-beta.1 --linux --image fedora:latest --method archive --report .release-evidence/linux-rechecked-fedora-archive
 ```
 
-To explicitly request the container from a Mac with a working Docker daemon,
-add `--linux`. An amd64 run on an arm64 host is an emulation smoke check; it
-does not prove native scheduling, signal behavior, timing, or the glibc 2.35
-floor (Ubuntu 24.04 has newer glibc). Native Linux acceptance is still needed.
-The script never starts Docker or changes system settings.
+| Image | Method | Wall seconds | Process exit |
+| --- | --- | --- | --- |
+| ubuntu:24.04 | installer | 2176.514 | 1 |
+| ubuntu:24.04 | archive | 2168.246 | 1 |
+| debian:stable-slim | installer | 2220.048 | 1 |
+| debian:stable-slim | archive | 2200.608 | 1 |
+| fedora:latest | installer | 2023.913 | 1 |
+| fedora:latest | archive | 2114.253 | 1 |
+
+Measured on 2026-12-03; wall time includes clean-image tooling setup, source
+checkout, smoke checks, suites, uninstall and report copy. Runs overlap on a
+shared host, so these are rehearsal durations rather than performance rankings.
+
+For `v1.0.0` release-day acceptance, use the same six commands with tag `v1.0.0`
+and new `.release-evidence/1.0.0-<image>-<method>` report directories. Never
+reuse a nonempty directory. See the [Linux rehearsal report](../reports/post-release-verification-2026-12-03/LINUX-REPORT.md)
+for all rows, exact image digests, source revisions, seeded failure proofs,
+runner-owner requests and cleanup receipts. Beta failures are not waived.
+
+After the last run, remove only the owned helper source worktrees and target:
+
+```bash
+git worktree remove --force .release-tools/linux-helper-source
+git worktree remove --force .release-tools/linux-tui-source
+rm -rf .release-tools/linux-target
+```
+
+A released Linux binary cannot prove candidate-only `SQUAD_REVIEW_STATE`
+journeys, a development feature configuration, or the full Rust unit/integration
+suite against a development candidate. MCP rows `mcp-material-directory-swap`
+and `mcp-output-task-error` additionally require the compiled `e2e-hooks`
+markers (`SQUAD_E2E_RACE_BARRIER` and `SQUAD_E2E_TASK_PENDING`). Keep each
+such row explicit and obtain separate Linux development-build evidence. The
+current MCP clock proof is Darwin-only even with that feature: its owner must
+provide a Linux monotonic-clock adapter while preserving the production
+30-minute advertised TTL. Generic cargo-build hints do not become green
+verification-tool skips; the verifier retains these MCP classifications as
+unverified support rows until that evidence contract is supplied. A compiled mock provider, MCP
+companion or PTY helper supplies test support; it does not replace the installed
+candidate or prove new candidate behavior. Missing helpers, GAPs, omitted rows,
+XFAIL and nonzero runner exits remain failures. The beta's missing embedded
+commit/build metadata is not retroactively proven by associating its checksum
+and version with a fetched Git tag; the report distinguishes that association
+from embedded or reproducible-build provenance.
+
+Ubuntu 24.04, Debian stable and Fedora latest test their recorded userlands on
+the host kernel. They do not prove the glibc 2.35 minimum (also test Ubuntu
+22.04), distro-specific kernels, a desktop display server, or macOS behavior.
+The PTY smoke uses its own controlling terminal; Docker `-t` is unnecessary.
+`LANG=C` and the product factory PATH are deliberate. Kernel network isolation
+from all outbound traffic is not claimed; fixtures use loopback and unexpected
+HTTP requests are directed at a closed loopback proxy.
+
+Native Linux automatically chooses Ubuntu 24.04 if Docker works and `--keep`
+and `--live` are absent. `--image` chooses one of the three supported images.
+`--linux` requires Docker and fails red if it is unavailable. Native `--keep`
+retains the sandbox after uninstall; `--linux --keep` is refused. Do not use
+`--live` for this matrix. An amd64 run from an arm64 Mac is an emulation check,
+not native Linux signal/timing acceptance.
 
 ## Reports and exit status
 

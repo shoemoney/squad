@@ -1,6 +1,6 @@
 # Linux verifier proofs
 
-These synthetic checks verify the release tool, not the beta product. They ran inside the Fedora archive container with the exact controller bytes identified in each summary. No live providers or candidate substitutions were used.
+These synthetic checks verify the release tool, not the beta product. They ran inside the Fedora archive container with the exact controller bytes identified in each summary. No live providers were used; fault seeds operate only on synthetic candidate files.
 
 | Input | Verdict | Exit | Sandbox removed |
 | --- | --- | --- | --- |

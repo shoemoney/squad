@@ -1,0 +1,57 @@
+
+running 1 test
+
+thread 'session_picker_rename_delete_at_both_terminal_sizes' (5404) panicked at crates/squad-cli/tests/../../squad-agents/tests/support/pty_deadline.rs:39:5:
+PTY test session_picker_rename_delete_at_both_terminal_sizes failed under its scaled overall deadline (multiplier=1, ExitStatus(unix_wait_status(25856))):
+
+
+running 1 test
+durable work at /repo/.release-sandboxes/squad-release-dzot2nry/tmp/.tmpM44tQc: []
+
+thread 'session_picker_rename_delete_at_both_terminal_sizes' (5409) panicked at crates/squad-cli/tests/pty.rs:260:17:
+timed out waiting for pty.rs completion after 30s (SQUAD_TEST_TIMEOUT_MULTIPLIER=1); state: completion still pending; session actions; screen was:
+                                                                                
+  ┌Sessions · Esc / q close──────────────────────────────────────────────────┐  
+  │Drafts stay with their sessions while this app is open.                   │  
+  │> New room · 2026-12-03T22:31:29Z · 0 msgs                                │  
+  │  New room · 2026-12-03T22:31:27Z · 0 msgs                                │  
+  │Selected: New room · 2026-12-03T22:31:29Z · 0 msgs                        │  
+  │Session ID: 01a23e08-bca9-76d2-89c3-6555da2a3696                          │  
+  │                                                                          │  
+  │                                                                          │  
+  │                                                                          │  
+  │                                                                          │  
+  │                                                                          │  
+  │                                                                          │  
+  │                                                                          │  
+  │                                                                          │  
+  │                                                                          │  
+  │                                                                          │  
+  │                                                                          │  
+  │                                                                          │  
+  │                                                                          │  
+  │                                                                          │  
+  │                                                                          │  
+  └↑/↓ choose · PgUp/PgDn page · Enter switch · F1 help · Ctrl+C exit────────┘  
+                                                                                
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test session_picker_rename_delete_at_both_terminal_sizes ... FAILED
+
+failures:
+
+failures:
+    session_picker_rename_delete_at_both_terminal_sizes
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 57 filtered out; finished in 33.63s
+
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test session_picker_rename_delete_at_both_terminal_sizes ... FAILED
+
+failures:
+
+failures:
+    session_picker_rename_delete_at_both_terminal_sizes
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 57 filtered out; finished in 33.70s
+
