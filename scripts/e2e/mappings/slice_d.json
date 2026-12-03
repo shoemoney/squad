@@ -20,6 +20,19 @@
     "tui-mode-probe-failure": "slice-d:failure-probe",
     "tui-mode-crosscheck-failure": "slice-d:failure-crosscheck",
     "tui-mode-readback-failure": "slice-d:failure-readback",
-    "tui-mode-tune-failure": "slice-d:failure-tune"
+    "tui-mode-tune-failure": "slice-d:failure-tune",
+    "tui-palette-insert": "slice-d:palette-actions",
+    "tui-palette-key": "slice-d:palette-actions",
+    "tui-palette-local": "slice-d:palette-actions",
+    "tui-palette-topic": "slice-d:palette-actions",
+    "tui-palette-sessions": "slice-d:palette-actions",
+    "tui-overlay-participant-details": "slice-d:palette-actions",
+    "tui-state-models-details": "slice-d:palette-actions",
+    "tui-overlay-debug-open": "slice-d:overlays",
+    "tui-overlay-completion-open": "slice-d:overlays",
+    "tui-overlay-search-open": "slice-d:overlays",
+    "tui-chain-resume-tournament": "slice-d:chain-resumes",
+    "tui-chain-resume-attack": "slice-d:chain-resumes",
+    "tui-chain-resume-patch": "slice-d:chain-resumes"
   }
 }
