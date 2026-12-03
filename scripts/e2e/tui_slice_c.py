@@ -687,7 +687,7 @@ def transcript_controls(r):
     r.wait(lambda s: r.tm('capture-pane', '-p', '-t', 'review') != previous)
     # SGR wheel-up at a point inside the transcript, through the actual PTY.
     before = frame(r, 'before-wheel')
-    r.tm('send-keys', '-t', 'review', '-l', '\x1b[<64;8;8M')
+    r.tm('send-keys', '-t', 'review', '-l', f'\x1b[<64;{r.w // 2};8M')
     r.wait(lambda s: r.tm('capture-pane', '-p', '-t', 'review') != before)
     frame(r, 'wheel-scrolled')
     key(r, 'C-f', lambda s: s.get('surface') == 'search')
