@@ -74,7 +74,7 @@ impl Fixture {
         rusqlite::Connection::open(self.config.data_dir.join("squad.db")).unwrap()
     }
     pub fn assert_daily_projection(&self, state: &squad_core::RoomState) {
-        let (spent, held, unknown): (i64, i64, u32) = self.db().query_row(
+        let (spent, held, unknown): (i64, i64, u64) = self.db().query_row(
             "SELECT COALESCE(SUM(spent_micros),0),COALESCE(SUM(reserved_micros),0),COALESCE(SUM(unknown_calls),0) FROM spend_daily WHERE day=?",
             [&state.daily_spend.day],
             |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
