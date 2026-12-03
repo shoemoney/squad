@@ -23,6 +23,10 @@ TOOLS = ("uname", "mkdir", "mktemp", "rm", "cp", "mv", "chmod", "tar", "xz")
 if not MACOS:
     TOOLS += ("ldd",)
 REAL = {name: shutil.which(name) for name in TOOLS}
+# xz is deliberately unavailable on stock macOS. Keep its negative contract
+# using a harmless placeholder; native libarchive must never invoke it.
+if MACOS and not REAL["xz"]:
+    REAL["xz"] = "/usr/bin/false"
 HASH_TOOL = "sha256sum" if shutil.which("sha256sum") else "shasum"
 HASH_PATH = shutil.which(HASH_TOOL)
 if not HASH_PATH:
@@ -173,6 +177,8 @@ def libc_test(name, callback):
 
 def missing(case, name):
     (case.bin / name).unlink()
+    if name == "xz":
+        script(case.bin / "tar", 'if [ "$1" = --version ]; then echo "tar (GNU tar)"; else exit 1; fi\n')
     if name == "curl":
         (case.bin / "wget").unlink()
     case.run()
@@ -196,6 +202,60 @@ def install(case):
 
 test("install/only-declared-tools", install)
 
+
+def native_tar_without_xz(case):
+    if not MACOS:
+        return
+    (case.bin / "xz").unlink()
+    case.run()
+    case.installed()
+
+
+if MACOS:
+    test("install/macos-system-tar-no-xz", native_tar_without_xz)
+
+
+def directory_destination(case):
+    (case.dest / "squad").mkdir(parents=True)
+    case.run()
+    case.check(case.result.returncode != 0, "directory destination accepted")
+    case.check("is a directory" in case.result.stdout and "--dir" in case.result.stdout,
+               "missing directory recovery advice")
+    case.check(list(case.dest.iterdir()) == [case.dest / "squad"], "stray staged file")
+    case.check(not list((case.dest / "squad").iterdir()), "installed inside directory")
+
+
+test("install/refuse-directory-destination", directory_destination)
+
+
+
+
+def download_failure(case):
+    case.dest.mkdir()
+    original = case.dest / "squad"
+    original.write_text("existing copy")
+    script(case.bin / "curl", "exit 7\n")
+    case.run()
+    case.check(case.result.returncode != 0, "failed download accepted")
+    case.check("connection/proxy" in case.result.stdout and "--version" in case.result.stdout,
+               "missing network recovery advice")
+    case.check(original.read_text() == "existing copy", "failed download replaced existing copy")
+    case.check(list(case.dest.iterdir()) == [original], "failed download left staged files")
+
+
+test("download/failure-keeps-existing-copy", download_failure)
+
+
+def blocked_profile(case):
+    case.env.update(SQUAD_MODIFY_PATH="1", SHELL="/bin/zsh")
+    (case.home / ".zshrc").mkdir()
+    case.run()
+    case.installed()
+    case.check("cannot update" in case.result.stdout and "manually" in case.result.stdout,
+               "profile failure did not give manual recovery")
+
+
+test("profile/unwritable-explains-installed-state", blocked_profile)
 
 def checksum_ok(case, value):
     case.checksum(value(case.digest))

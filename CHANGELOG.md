@@ -6,6 +6,10 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+- Installer: explain failed downloads and filesystem recovery, refuse directory destinations, and stage replacements in uniquely created files. Preserve existing binaries on failure and give manual PATH advice when a shell profile cannot be updated.
+- Developer fixtures: support macOS Bash 3.2 in the offline launcher and diagnose missing Cargo, tmux, Python and capture packages before starting work; demo help no longer downloads dependencies.
+- Run native stock-PATH installer and user-script smoke checks on both macOS and Linux, alongside closed prerequisite tests.
+
 - Installer: stop refusing a stock Mac. macOS has no `xz` command, and its system `tar` unpacks `.tar.xz` by itself, so `xz` is now required only when `tar` cannot read the archive alone (Linux still gets the package hint).
 
 ## [0.9.0-beta.1] - 2026-12-03

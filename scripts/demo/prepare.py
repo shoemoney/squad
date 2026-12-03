@@ -303,6 +303,16 @@ def live(binary, out):
         'data': str(out / 'data'), 'resume': str(out / 'resume.sh'), 'prd': [str(out / 'routing-prd.md')]}, indent=2))
 
 
+def check_offline_tools(parser):
+    if not shutil.which('tmux'):
+        parser.error('Missing tmux. Install tmux (macOS: brew install tmux; Linux: install tmux), then retry')
+    try:
+        import pyte
+        from PIL import Image
+    except ImportError:
+        parser.error('Missing pyte/Pillow. Use uv run --with pyte==0.8.2 --with pillow==12.3.0 scripts/demo/prepare-session.sh, or install them in a Python virtual environment')
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--slate', choices=('catalog', 'mcp', 'install', 'preflight'), help=argparse.SUPPRESS)
@@ -338,7 +348,7 @@ def main():
         sys.exit(subprocess.call([config['binary'], '--env-file', '/dev/null', '--data-dir', config['data'], '--no-ping', '--no-catalog-update', '--theme', 'dark', '-r'], env=env, cwd=config['cwd']))
     if a.resume:
         sys.exit(resume(a.resume))
-    binary = Path(a.binary).resolve()
+    binary = Path(shutil.which(a.binary) or a.binary).resolve()
     if not binary.is_file():
         p.error('Build the review-state squad binary and mock_openrouter example first')
     out = Path(a.output).resolve() if a.output else Path(tempfile.mkdtemp(prefix='squad-demo-')) / 'prepared'
@@ -356,6 +366,7 @@ def main():
             p.error('--capture is offline only')
         live(binary, out)
     elif a.capture:
+        check_offline_tools(p)
         from harness import Run
         from journeys import setup_ready
         out.mkdir(mode=0o700, parents=True)
@@ -369,6 +380,7 @@ def main():
                 r.close()
             offline(binary, out / ('chain-' + suffix), size)
     else:
+        check_offline_tools(p)
         offline(binary, out, (120, 36))
     print('PASS prepared: ' + str(out))
 

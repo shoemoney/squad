@@ -1,6 +1,13 @@
 #!/usr/bin/env bash
 # Exercise setup against the real built doctor, with isolated configuration/state.
 set -euo pipefail
+if [[ ${1:-} == --help ]]; then
+    echo 'Usage: scripts/test-setup-doctor.sh; needs cargo and Python 3.9+, builds Squad via setup with disposable configuration and no provider calls'
+    exit 0
+fi
+for tool in cargo python3; do
+    command -v "$tool" >/dev/null 2>&1 || { echo "Missing $tool. Install the developer prerequisites with ./setup.sh and put ~/.cargo/bin on PATH, then retry this test." >&2; exit 2; }
+done
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 cd -- "$root"
 fixture=$(mktemp -d)

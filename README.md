@@ -102,7 +102,7 @@ No `curl`? Use `wget`:
 wget -qO- https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash
 ```
 
-It downloads the latest release for your platform, verifies its SHA-256 checksum, and puts `squad` in `~/.local/bin`. The installer uses no `sudo`. It needs `bash`, `curl` (or `wget`), trusted CA certificates, `tar`, `xz` (Linux only: the macOS system `tar` unpacks `.tar.xz` by itself, so a stock Mac needs nothing extra), and `sha256sum` (or macOS's `shasum`), plus the standard system utilities `uname`, `mkdir`, `mktemp`, `rm`, `cp`, `mv` and `chmod` (Linux package: `coreutils`). Linux also needs `ldd` from its glibc package; macOS Rosetta detection uses the system `sysctl`. Optional macOS `xattr` removes quarantine when available. No `awk` or other external text parser is needed. Missing commands are diagnosed before any download, with package-manager instructions. Supported: **macOS on Apple silicon** and **Linux x64** (glibc 2.35 or newer; not Alpine). If the install directory is not on your `PATH`, it prints the exact line to add to a profile under the effective `HOME`. The removal command repeats your installation directory; retain its `--dir` when uninstalling a custom location.
+It downloads the latest release for your platform, verifies its SHA-256 checksum, and puts `squad` in `~/.local/bin`. The installer uses no `sudo`. It needs `bash`, `curl` (or `wget`), trusted CA certificates, `tar`, `xz` (Linux only: the macOS system `tar` unpacks `.tar.xz` by itself, so the binary installer needs no Homebrew or Xcode Command Line Tools on a stock Mac), and `sha256sum` (or macOS's `shasum`), plus the standard system utilities `uname`, `mkdir`, `mktemp`, `rm`, `cp`, `mv` and `chmod` (Linux package: `coreutils`). Linux also needs `ldd` from its glibc package; macOS Rosetta detection uses the system `sysctl`. Optional macOS `xattr` removes quarantine when available. No `awk` or other external text parser is needed. Missing commands are diagnosed before any download, with package-manager instructions. Supported: **macOS on Apple silicon** and **Linux x64** (glibc 2.35 or newer; not Alpine). If the install directory is not on your `PATH`, it prints the exact line to add to a profile under the effective `HOME`. The removal command repeats your installation directory; retain its `--dir` when uninstalling a custom location.
 
 On minimal Linux installations, install the download/unpack prerequisites first
 (as root, or prefix the package-manager commands with `sudo`):
@@ -145,7 +145,7 @@ curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh \
   | bash -s -- --version v0.8.0
 ```
 
-`--dry-run` prints what it would do and changes nothing. `bash install.sh --uninstall` removes the binary and leaves your key, config and sessions alone. `bash install.sh --help` lists every option.
+`--dry-run` prints what it would do and changes nothing (without a pinned version it contacts GitHub to resolve the latest tag). `bash install.sh --uninstall` removes the binary and leaves your key, config and sessions alone. `bash install.sh --help` lists every option.
 
 </details>
 
@@ -201,7 +201,7 @@ for exact commands, outputs and first-run key screens.
 
 | Observed symptom in a clean environment | Next step |
 |:--|:--|
-| `curl` or `xz` is absent | Install the prerequisites above, then rerun the same install command. |
+| `curl` is absent, or Linux needs `xz` | Install the prerequisites above, then rerun. macOS uses its system `curl` and `tar`; it does not need a separate `xz`. |
 | `install: cannot create regular file '…/.local/bin/squad': No such file or directory` | Run `mkdir -p ~/.local/bin`, then repeat `install`. |
 | Installer says `~/.local/bin` is not on PATH | Run `export PATH="$HOME/.local/bin:$PATH"` now; add the printed line to your shell profile for future terminals. |
 
@@ -584,7 +584,7 @@ A readable 1.5-second empty-key setup leads to an editorial comparison of free-s
 | Press `F1` (or `?` outside a text field) | Context help. `/help [topic]` opens a topic, and `/` filters. No model call, no cost. |
 | Press `Tab` on an empty line | The starter menu. `@`+Tab lists members, `$`+Tab lists modes, `/`+Tab lists commands. |
 
-Check the install any time with `squad --version` and `squad --help`.
+Check the install any time with `squad --version` and `squad --help`. The published v0.8.0 and v0.9.0-beta.1 binaries do not ship shell completion generation or a man page; use `squad help` and `squad <command> --help`. No completion or man-page installation is required.
 
 ## 📟 Squad at a glance
 
@@ -3362,6 +3362,10 @@ A rejected fixture key leads to a visible masked replacement and prior-key expla
 
 | You see | What to do |
 |---|---|
+| Installer `download failed` / HTTP 404 | Check the tag at GitHub Releases; use `--version v0.8.0` for stable or `--version v0.9.0-beta.1` for the beta. Check connectivity and proxy settings, then retry. The existing binary is kept. |
+| Installer directory is not writable, or `squad` is a directory | Use `--dir "$HOME/bin"` and add it to PATH as printed. The installer never needs sudo. Move an obstructing directory aside before retrying. |
+| `squad: command not found` after installation | Apply the printed `export PATH=...` line in this shell, or run `"$HOME/.local/bin/squad" --version` directly. |
+| `Missing cargo`, `Missing tmux` or `Missing python3` in a demo tool | These are developer/demo prerequisites, separate from the binary install. Follow [the offline fixture](docs/offline-fixture.md) or [walkthrough](docs/demo/walkthrough.md); omit `--tmux` for an ordinary terminal. |
 | `OPENROUTER_API_KEY is required. Add it to .env or the process environment.` | Add the key to `.env`, or export it in your shell. Remember that a process variable wins over the file. |
 | `Configure 1 to 12 members with SQUAD_MODEL_<NICK>.` | Add at least one `SQUAD_MODEL_*` line, and no more than 12. |
 | `Invalid member nick...` or `Reserved member nick...` | Use a lowercase nick that is not `me`, `all`, `judge`, `system` or `squad`. |
@@ -3441,7 +3445,7 @@ shellcheck setup.sh scripts/*.sh
 ./scripts/test-setup.sh
 ```
 
-`./scripts/test-setup.sh` runs the installer against a closed `PATH` with mock tools. It checks that the installer does not change the host.
+`python3 scripts/test-stock-machine.py` runs native installer and user-entry checks with a fresh HOME, `/bin/bash` and `PATH=/usr/bin:/bin:/usr/sbin:/sbin`. CI runs it on macOS and Linux; `--seed-missing-tool` must fail. `./scripts/test-setup.sh` runs the installer against a closed `PATH` with mock tools. It checks that the installer does not change the host.
 
 The workspace denies `unsafe` code and treats Clippy warnings as errors.
 

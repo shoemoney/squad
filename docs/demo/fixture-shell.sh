@@ -13,15 +13,32 @@
 # Build first: cargo build -p squad-cli --bin squad --example mock_openrouter
 
 SQUAD_FIXTURE_REPO=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
+for fixture_binary in "$SQUAD_FIXTURE_REPO/target/debug/squad" "$SQUAD_FIXTURE_REPO/target/debug/examples/mock_openrouter"; do
+    if [[ ! -x $fixture_binary ]]; then
+        echo "Missing $fixture_binary. Build first: cargo build -p squad-cli --bin squad --example mock_openrouter" >&2
+        return 2
+    fi
+done
 SQUAD_FIXTURE_ROOT=$(mktemp -d)
-"$SQUAD_FIXTURE_REPO/target/debug/examples/mock_openrouter" --scenario "${1:-happy}" ${SQUAD_FIXTURE_ARGS:-} \
+fixture_args=()
+read -r -a fixture_args <<< "${SQUAD_FIXTURE_ARGS:-}"
+"$SQUAD_FIXTURE_REPO/target/debug/examples/mock_openrouter" --scenario "${1:-happy}" ${fixture_args[@]+"${fixture_args[@]}"} \
     > "$SQUAD_FIXTURE_ROOT/environment" &
 SQUAD_FIXTURE_PID=$!
 disown "$SQUAD_FIXTURE_PID" 2>/dev/null
-for _ in $(seq 1 200); do
-    [[ $(tail -n 1 "$SQUAD_FIXTURE_ROOT/environment") == 'export SQUAD_DEBATE_CONFIRM_USD=100' ]] && break
+fixture_ready=false
+for ((fixture_attempt=0; fixture_attempt<200; fixture_attempt++)); do
+    if [[ $(tail -n 1 "$SQUAD_FIXTURE_ROOT/environment") == 'export SQUAD_DEBATE_CONFIRM_USD=100' ]]; then fixture_ready=true; break; fi
+    kill -0 "$SQUAD_FIXTURE_PID" 2>/dev/null || break
     sleep 0.05
 done
+if ! $fixture_ready; then
+    kill "$SQUAD_FIXTURE_PID" 2>/dev/null || true
+    wait "$SQUAD_FIXTURE_PID" 2>/dev/null || true
+    rm -rf -- "$SQUAD_FIXTURE_ROOT"
+    echo 'Fixture failed to start. Rebuild mock_openrouter, then source this script again.' >&2
+    return 2
+fi
 # shellcheck disable=SC1091
 . "$SQUAD_FIXTURE_ROOT/environment"
 mkdir -p "$SQUAD_FIXTURE_ROOT/bin" "$SQUAD_FIXTURE_ROOT/work"
