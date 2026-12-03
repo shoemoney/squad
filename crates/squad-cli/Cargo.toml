@@ -24,6 +24,7 @@ rustix = { version = "1", default-features = false, features = ["std", "process"
 review-state = ["squad-tui/review-state"]
 
 [dependencies]
+semver = "1"
 clap_complete = "4"
 clap_mangen = "0.3"
 squad-agents = { workspace = true }

@@ -17,6 +17,9 @@ fs2 = "0.4"
 # rusqlite 0.41 bundles patched SQLite >=3.54 (RUSTSEC-2026-0459).
 rusqlite = { version = "0.41", features = ["bundled"] }
 
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
 [dev-dependencies]
 rusqlite = { version = "0.41", features = ["trace"] }
 squad-test-support.workspace = true

@@ -7,7 +7,11 @@
 
 The 1.0 release bar is **not met**. There are 302 recorded coverage gaps. Per-mode terminal failure handling, three human-pause variations, context-specific key hints, several overlay/recovery edges, and early chain-stage quit/resume paths still need executable assertions. Dynamic palette entries and some per-mode phase combinations also need finer inventory rows; the inventory is not yet an exhaustive enumeration of the entire interactive surface.
 
-## Measured candidate run
+## Integration correction
+
+The historical results below and `tui-results.json` retain the worker's original receipt. Integration found that substring matching assigned the left-click binding to a keyboard-only editor journey. That journey does not assert a mouse click. Current source mapping now leaves left-click as GAP and tests the distinction: the corrected historical classification is **372 PASS, 303 GAP, two XFAIL** out of 677 rows. This does not create fresh candidate execution evidence or change the original recorded source/binary hashes.
+
+## Measured candidate run (original receipt)
 
 | Item | Result |
 |---|---:|

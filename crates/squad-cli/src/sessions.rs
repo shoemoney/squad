@@ -1127,11 +1127,11 @@ pub fn render(sessions: &[Summary]) -> String {
             ""
         };
         text.push_str(&format!(
-            "{}  {}  {} {}  {}{}\n",
-            session.short_id, opened, session.messages, noun, prompt, ellipsis
+            "{}  {} {}  {}{}\n",
+            opened, session.messages, noun, prompt, ellipsis
         ));
     }
-    text.push_str("Resume one with: squad -r <short-id>. A bare squad starts a new session.\n");
+    text.push_str("Resume the latest with: squad -r. Use squad sessions --json for selection identifiers. A bare squad starts a new session.\n");
     text
 }
 

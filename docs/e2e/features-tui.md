@@ -7,7 +7,7 @@
 - A test mapping names an executable assertion, not evidence that the current candidate passed it. See runner `results.json` for execution status.
 - Existing PTY help/chain coverage: `crates/squad-cli/tests/pty.rs:2336`, `:2529`, `:2592`; `crates/squad-cli/tests/support/guided_pty.rs:134`, `:330`, `:426`. These run in the workspace gate; they do not prove an arbitrary supplied binary.
 
-726 feature rows; 723 mapped to candidate journeys; 3 GAP rows.
+726 feature rows; 722 mapped to candidate journeys; 4 GAP rows.
 
 Run `scripts/e2e/run-tui.sh BINARY`; `--fast` selects smoke journeys. Full mode journeys are long (both 80x24 and 120x36). The fixture executable must be next to BINARY at `examples/mock_openrouter`. Evidence lives outside Git; every feature receives PASS, FAIL, XFAIL or NOT_RUN/GAP in JSON. Full release mode exits nonzero with GAP/NOT_RUN.
 
@@ -26,7 +26,7 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-binding-composer-delete-editor | Composer: Delete | crates/squad-tui/src/help/bindings.rs:487 | editor |
 | tui-binding-composer-esc-editor | Composer: Esc | crates/squad-tui/src/help/bindings.rs:295 | slice-c:composer |
 | tui-binding-composer-home-editor | Composer: Home | crates/squad-tui/src/help/bindings.rs:471 | editor |
-| tui-binding-composer-left-click-editor | Composer: Left click | crates/squad-tui/src/help/bindings.rs:375 | editor |
+| tui-binding-composer-left-click-editor | Composer: Left click | crates/squad-tui/src/help/bindings.rs:375 | GAP |
 | tui-binding-composer-left-editor | Composer: Left | crates/squad-tui/src/help/bindings.rs:455 | editor |
 | tui-binding-composer-mouse-wheel-editor | Composer: Mouse wheel | crates/squad-tui/src/help/bindings.rs:367 | slice-c:transcript-controls |
 | tui-binding-composer-right-editor | Composer: Right | crates/squad-tui/src/help/bindings.rs:463 | editor |
@@ -192,7 +192,7 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-hint-actions-enter | Actions: canonical Enter binding | crates/squad-tui/src/help/content/panels.rs:94 | slice-a:controls |
 | tui-hint-actions-select | Actions: canonical Select binding | crates/squad-tui/src/help/content/panels.rs:94 | slice-a:controls |
 | tui-hint-admissionwaiting-help | AdmissionWaiting: canonical Help binding | crates/squad-tui/src/help/content/room.rs:226 | slice-a:admission |
-| tui-hint-admissionwaiting-quit | AdmissionWaiting: canonical Quit binding | crates/squad-tui/src/help/content/room.rs:226 | slice-a:admission |
+| tui-hint-admissionwaiting-quit | Ctrl+C cancels the pending request and keeps the room open | crates/squad-tui/src/help/content/room.rs:226 | slice-a:admission |
 | tui-hint-bassackwardsprd-escape | BassAckwardsPrd: canonical Escape binding | crates/squad-tui/src/help/content/modes.rs:539 | pty:help_coverage_live_topics_and_origin_roundtrip |
 | tui-hint-bassackwardsprd-help | BassAckwardsPrd: canonical Help binding | crates/squad-tui/src/help/content/modes.rs:539 | pty:help_coverage_live_topics_and_origin_roundtrip |
 | tui-hint-bassackwardsprd-pagedown | BassAckwardsPrd: canonical PageDown binding | crates/squad-tui/src/help/content/modes.rs:539 | slice-a:paging-bass_ackwards_prd |
@@ -710,11 +710,11 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-state-quit-confirmation | quit.confirmation | crates/squad-tui/src/review_state.rs:67 | pty:guided_pty::keyboard_contract_root_exits_restore_terminal |
 | tui-state-reader-ready | reader.ready | crates/squad-tui/src/review_state.rs:235 | pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves |
 | tui-state-room-ready | room.ready | crates/squad-tui/src/review_state.rs:63 | navigation |
-| tui-state-setup-consent | Setup structural step setup.consent | crates/squad-cli/src/wizard.rs:775 | kit:paid-scan |
-| tui-state-setup-key | Setup structural step setup.key | crates/squad-cli/src/wizard.rs:550 | kit:setup-good-key |
-| tui-state-setup-picker | Setup structural step setup.picker | crates/squad-cli/src/wizard.rs:1124 | kit:paid-scan |
-| tui-state-setup-quit | Setup structural step setup.quit | crates/squad-cli/src/wizard.rs:243 | pty:keyboard_contract_setup_root_routes_and_terminal_restoration |
-| tui-state-setup-scan | Setup structural step setup.scan | crates/squad-cli/src/wizard.rs:964 | slice-c:setup-scan-free |
+| tui-state-setup-consent | Setup structural step setup.consent | crates/squad-cli/src/wizard.rs:776 | kit:paid-scan |
+| tui-state-setup-key | Setup structural step setup.key | crates/squad-cli/src/wizard.rs:551 | kit:setup-good-key |
+| tui-state-setup-picker | Setup structural step setup.picker | crates/squad-cli/src/wizard.rs:1125 | kit:paid-scan |
+| tui-state-setup-quit | Setup structural step setup.quit | crates/squad-cli/src/wizard.rs:244 | pty:keyboard_contract_setup_root_routes_and_terminal_restoration |
+| tui-state-setup-scan | Setup structural step setup.scan | crates/squad-cli/src/wizard.rs:965 | slice-c:setup-scan-free |
 | tui-state-terminal-small | terminal.small | crates/squad-tui/src/review_state.rs:41 | navigation |
 | tui-state-theme-picker | theme.picker | crates/squad-tui/src/review_state.rs:45 | themes |
 | tui-state-wizard-expert-offer | wizard.expert_offer | crates/squad-tui/src/review_state.rs:56 | slice-c:guided-offer |

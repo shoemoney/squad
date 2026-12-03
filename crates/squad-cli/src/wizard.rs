@@ -80,6 +80,7 @@ pub fn open_key_page() -> String {
     };
     match std::process::Command::new(opener)
         .arg(KEY_URL)
+        .env_remove("OPENROUTER_API_KEY")
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())

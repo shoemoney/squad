@@ -63,6 +63,7 @@ def inventory():
                 add('hint-'+slug(block[1])+'-'+slug(match[1]),block[1]+': canonical '+match[1]+' binding',path,block.start())
             for index, key in enumerate(re.finditer(r'\(\s*"([^"]+)"\s*,\s*"([^"]+)"',keys)):
                 add('hint-'+slug(block[1])+'-'+slug(key[1]),key[1]+': '+key[2],path,block.start())
+    rows['tui-hint-admissionwaiting-quit']['feature']='Ctrl+C cancels the pending request and keeps the room open'
     path='crates/squad-tui/src/help/bindings.rs'; text=source(path)
     for match in re.finditer(r'b!\(\s*"([^"]+)".*?M::\w+,\s*(\w+),\s*"([^"]+)"',text,re.S):
         add('binding-global-'+slug(match[1])+'-'+slug(match[2]),match[1]+': '+match[3],path,match.start())
@@ -164,7 +165,7 @@ def inventory():
     for row in rows.values():
         if row['id'] in {'tui-binding-global-'+value for value in ('alt-down-historynext','alt-up-historyprevious','ctrl-e-lineend','ctrl-k-killline','ctrl-u-clearline','ctrl-w-deleteword','ctrl-z-suspend','f6-focus')}:
             row['test']='editor'
-        if row['id'].startswith('tui-binding-composer-') and '-shift-' not in row['id'] and any(token in row['id'] for token in ('ctrl-j','alt-enter','up-down','ctrl-a','left','right','home','backspace','delete')):
+        if row['id'] in {'tui-binding-composer-'+key+'-editor' for key in ('ctrl-j','alt-enter','up-down','ctrl-a','left','right','home','backspace','delete')}:
             row['test']='editor'
     rows['tui-help-transcript']['test']='editor'
     for row in rows.values():
@@ -249,6 +250,10 @@ def document(rows):
     return '\n'.join(lines)+'\n'
 
 def self_test():
+    mapped = {row['id']: row['test'] for row in inventory()}
+    assert mapped['tui-binding-composer-left-click-editor'] == 'GAP'
+    assert mapped['tui-binding-composer-left-editor'] == 'editor'
+    assert mapped['tui-binding-composer-right-editor'] == 'editor'
     # Exercise the actual --check failure path without mutating a shared source
     # tree while another owner or workspace test is reading it.
     import contextlib

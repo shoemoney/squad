@@ -5,28 +5,93 @@ Use a status page for a model-routing API as the through-line. Avoid a question 
 answer needs current external facts. The fixture deliberately keeps some risks open:
 “Complete” means the process finished, not that the plan is safe.
 
+## Before you film
+
+- Use the exact binary in the slate: `squad --version`. The default installer
+  selects stable 0.8.0; the README's explicit beta line selects v0.9.0-beta.1.
+- Rehearse at **120×36** cells in a dark terminal; **100×30** is the checked
+  minimum. Choose a readable font/crop on the recording display before the take.
+- Wait for **Saved to** or **PRD saved**, not “Saving result”, before advancing.
+  Enter accepts highlighted source/context summaries; **y** accepts a separate
+  Y/N cost card. Enter on that cost card cancels.
+- In the saved reader, **d** opens Run details and **d** returns. **End** moves
+  to the bottom of the current page. **Esc** returns from the report to its menu.
+- Keep PRD partial-coverage, remaining-risk and uncovered-DoD warnings visible.
+  “Complete” describes the workflow, not a guarantee about its answer.
+- The daily budget strip truncates sub-cent amounts to cents. Use saved Run
+  details for per-run cost. Updated builds' F8 shows **session** member totals
+  to six decimals; the published beta can show `n/a` there after contest work.
+- **n** keeps guidance at the expert offer. Ctrl+C with a draft can ask to
+  discard; read the prompt, or Ctrl+U then Ctrl+C to clear an unwanted draft.
+  Setup has its own **q Quit setup** confirmation.
+- At a 256-open-files warning, quit, run `ulimit -n 1024` in that shell and
+  relaunch. Keep offline fixture labels visible; never imply a staged failure
+  is a live provider outage.
+
 ## Prepare off camera
 
-Preparation needs Python 3, tmux and uv (or pyte/Pillow already installed). Resume needs Python 3 and the preserved binaries.
+### Real models first: installed Squad and your key
 
-Build once (six jobs; one build at a time on the selected development host):
+Run the chain once before recording. This option needs only the released binary,
+your OpenRouter key, and a terminal. It makes real provider calls. Start a new
+private demo data folder with a small daily admission limit:
 
 ```bash
-CARGO_TARGET_DIR="$HOME/squad-targets/demo" CARGO_BUILD_JOBS=6 \
-  cargo build -p squad-cli --features review-state --bin squad --example mock_openrouter
-scripts/demo/prepare-session.sh --binary "$HOME/squad-targets/demo/debug/squad" \
-  --capture --output "$HOME/squad-demo/take-01"
+SQUAD_DAILY_MAX_USD=0.05 squad --data-dir "$HOME/squad-demo/real-take-01" --theme dark
 ```
 
-The output must be new. The normal command without `--capture` prepares one 120×36
-session. `--capture` also rehearses setup and the complete chain at 120×36 and 100×30.
-It uses the review kit's state channel, private HOME/config/data, `/dev/null` instead
-of an environment file, a loopback provider, and synthetic prices. It never reads
-the real user data directory. Only its own processes are stopped. Keep the preparation
-directory in place: saved paths are absolute. Do not move it after preparing.
+If setup opens, paste the key off camera and choose the **free roster**. Free
+models need no credit but have availability and request limits. At the guided
+root choose Build a plan, Tournament, enter
+`Design a public status page for a model-routing API`, then accept the participant
+choice. After each saved result, Enter follows **Blow it up → Patch → Negative
+Nancy → Write the PRD → Read**. Read every summary before accepting it. Leave
+unresolved findings visible. Do not increase a cap just to keep a take moving.
+A daily admission limit is not a provider hard-spend guarantee.
 
-For the matrix below, set `DEMO="$HOME/squad-demo/take-01/chain-120x36"` in the
-presenter's shell **off camera**. Each checkpoint has a launcher:
+When the PRD is saved, quit. On camera, resume that same finished room:
+
+```bash
+SQUAD_DAILY_MAX_USD=0.05 squad --data-dir "$HOME/squad-demo/real-take-01" --theme dark -r
+```
+
+Use `-r SESSION-ID` if that folder contains several rooms. Keep the same data
+folder and exported limit. Resume needs startup metadata and your key; it does
+not regenerate the finished result unless you choose a new action. Label it
+**REAL MODELS — prepared earlier** and every jump **TIME SKIP**. Record a separate
+setup clip off camera if the edit needs it. Real provider quality, wait time and
+failover cannot be scheduled; use the offline option for a deterministic fault
+sequence. The `--live` preparation helper remains optional for experienced users
+who explicitly select three free member IDs and a distinct free judge; it is not
+needed for this two-command path.
+
+### Offline checkpoints: installed Squad, Python 3 and tmux
+
+From this checkout, run:
+
+```bash
+scripts/demo/prepare-session.sh --binary "$(command -v squad)" --capture --output "$HOME/squad-demo/take-01"
+DEMO="$HOME/squad-demo/take-01/chain-120x36"
+scripts/demo/preflight.sh --prepared "$DEMO"
+```
+
+No Cargo, Rust toolchain, uv, pyte, Pillow, provider account or real key is needed.
+`--capture` prepares the full chain at **120×36 and 100×30**; on macOS it also
+captures owned native Terminal windows (Screen Recording/Automation permission
+required). Without `--capture`, it prepares one 120×36 room and text evidence.
+On other platforms it retains text captures. Output must be new. Preparation
+checks for the development state channel up front, prints the selected driver,
+and drives the actual app using named rendered markers and stable screen text.
+This works with the published v0.9.0-beta.1 binary. It does not wait a fixed time
+and assume a reply saved successfully.
+
+The standard-library Python fixture mirrors the walkthrough's Rust fixture
+contracts, including synthetic prices, malformed replies, automatic Patch
+replacement and PRD context recovery. It binds only to loopback and has no
+external-provider forwarding. Its credential and HOME/config/data are synthetic
+and private; no user environment file is read. Keep this checkout, Python 3,
+tmux, the installed binary and output directory in place: paths are absolute.
+No sibling example executable is needed. Only owned processes/windows are closed.
 
 | Launcher | Starts at |
 |---|---|
@@ -36,47 +101,19 @@ presenter's shell **off camera**. Each checkpoint has a launcher:
 | `"$DEMO/resume-Prd.sh"` | Finished Nancy; Write the PRD selected |
 | `"$DEMO/resume.sh"` | Finished PRD; Read selected |
 
-These launchers start a private loopback fixture for startup metadata, then clean it
-up when Squad exits. They are offline; they still need that fixture executable.
-Keep this checkout, Python 3, the binary and sibling `examples/mock_openrouter` until recording is finished.
-The data stays separate from all ordinary Squad sessions.
+Every launcher starts a new private Python fixture for startup metadata and
+cleans it up when Squad exits. Preparation actually opens every launcher and
+checks its highlighted action before reporting success. Preflight checks the
+exact prepared binary hash, saved PRD, session integrity and selected ledger.
+Offline preflight needs no key and makes no provider probes; outside a terminal
+it explicitly reports the captured preparation geometry. For a different live
+opening ledger, pass its exact `--data-dir /path/to/sessions/SESSION-ID` and
+export the same `SQUAD_DAILY_MAX_USD` used for that opening.
 
-For an optional **real** finished run, export the key off camera and three distinct
-free member IDs as `DEMO_FREE_MODEL`, `DEMO_FREE_MODEL_2`, `DEMO_FREE_MODEL_3`,
-and a fourth distinct free ID as `DEMO_FREE_JUDGE`, then run:
-
-```bash
-scripts/demo/prepare-session.sh --live --binary /path/to/squad \
-  --output "$HOME/squad-demo/live-take-01"
-```
-
-This makes actual provider calls. It checks every catalog price component is zero,
-uses only those free seats and the separate free judge, and sets a $0.05 daily admission limit.
-The stated catalog token/request ceiling is **$0.00**, not a promise of availability.
-It stops after 15 minutes or a failed step and never silently substitutes fixture
-answers. Its `resume.sh` inherits the key at launch; no key is serialized. A paid
-live chain is intentionally outside this preparation tool's scope: daily admission
-limits cannot guarantee a paid per-run hard ceiling.
-
-Before recording, export `SQUAD_THEME=dark`, unset `NO_COLOR`, set `SQUAD_BINARY`
-to the rehearsed executable, and run:
-
-```bash
-scripts/demo/preflight.sh --binary "$SQUAD_BINARY" --prepared "$DEMO" \
-  --data-dir /path/to/live-opening-root/sessions/EXACT-SESSION-ID
-# Owner only, off camera, after choosing DEMO_FREE_MODEL and DEMO_PAID_MODEL:
-scripts/demo/preflight.sh --live --binary "$SQUAD_BINARY" --prepared "$DEMO" \
-  --data-dir /path/to/live-opening-root/sessions/EXACT-SESSION-ID
-```
-
-Use the exact session leaf containing `squad.db`, not its parent. It checks today's
-actual spend, reservations, unresolved charges and any in-room daily-limit override.
-Use that same selected session and exported daily limit for the live opening.
-`--live` sends exactly one tiny free and one tiny paid completion (16 output tokens
-each), only after catalog pricing gives a conservative combined bound below $0.049.
-It refuses unknown/additional billable components or costly models before sending
-completions. These direct probes are separate from Squad's ledger. A timeout is a
-failure, never a silent retry. No key or raw provider error is printed.
+Owner-only `preflight.sh --live` remains available for two tiny real probes after
+explicit free/paid model selection and a conservative price check; do not run it
+for an offline take. It spends outside Squad's ledger. The offline tests make no
+real provider calls.
 
 **Editing contract:** display `TIME SKIP — resumed completed run; no new model calls`
 on every jump between completed checkpoints. For fixture material, additionally
@@ -96,11 +133,11 @@ The [capture index](captures/README.md) maps these beats to actual terminal text
 |---|---|---|---|---|
 | 0:00–0:20 / 20s | Start on the room's guided start screen. No keys for the first sentence. | Build a plan, Break something, Just chat. | “One model can give you one very confident answer. I want several independent attempts, then a way to challenge the winner.” | The problem and the guided entry. **Prepared room**, no model work. |
 | 0:20–1:00 / 40s | Show the prepared setup clip: launch `squad --env-file /path/to/NEW-private-settings --data-dir /path/to/NEW-demo-root --theme dark setup`; type key **off camera**, Enter; on scan consent choose **f**, then Enter at the free picker. Show the masked-key frame for two seconds. **TIME SKIP — free scan completed earlier.** | Masked credential; free roster ticked; separate free judge; price classes; ready room. | “One OpenRouter key, several models. This free roster costs nothing per model reply, but those models have limits.” | First-run path in under a minute of screen time, not a guarantee that a provider scan takes under a minute. **Prepared setup clip**; committed rehearsal uses a synthetic credential. |
-| 1:00–1:50 / 50s | Optional live start: Enter (Build), Enter (Tournament); type `Design a public status page for a model-routing API`; Enter (participants), Enter (everyone). If the highlighted computed shorter-plan summary appears, Enter. At a Y/N cost card review and press **y**. After at most 8s, Ctrl+C to stop working, then Ctrl+C to quit. **TIME SKIP** to `"$DEMO/resume-BlowUp.sh"`, Enter in shell. Press **v** to read the tournament; **d** for Run details, then **End**; **Esc** to return to its result menu. | Tournament champion; saved report; anonymized rankings and critiques in the report. | “They write independently. The judge sees labelled entries, not the model names, and eliminates the weakest until one plan wins.” | Independent proposals and blind judging. **Optional real models** only for the opening; **resumed finished tournament** for the result. Fixture judge scores demonstrate mechanics, not quality. |
+| 1:00–1:50 / 50s | Optional live start: Enter (Build), Enter (Tournament); type `Design a public status page for a model-routing API`; Enter (participants), Enter (everyone). If the highlighted computed shorter-plan summary appears, Enter. At a Y/N cost card review and press **y**. After at most 8s, Ctrl+C to stop working, then Ctrl+C to quit. **TIME SKIP** to `"$DEMO/resume-BlowUp.sh"`, Enter in shell. Press **v** to read the tournament; **d** for Run details, then **End**; **d** returns to the report and **Esc** to its result menu. | Tournament champion; saved report; anonymized rankings and critiques in the report. | “They write independently. The judge sees labelled entries, not the model names, and eliminates the weakest until one plan wins.” | Independent proposals and blind judging. **Optional real models** only for the opening; **resumed finished tournament** for the result. Fixture judge scores demonstrate mechanics, not quality. |
 | 1:50–2:35 / 45s | Ctrl+C to quit. **TIME SKIP** to `"$DEMO/resume-Patch.sh"`. Enter (Patch), Enter at its source/cost summary. Pause for the short fixture step; on completion **F7**, then PgDn only if needed to see the `patching instead` notice naming the failed member and its replacement. **Esc** closes details. | The failure is recorded; another member completes the patch. Budget strip shows spent, pending and remaining; details retain the replacement after the transient error passes. For a precise per-run price, read the tournament/Nancy saved report, press **d** for Run details, then **End**; sub-cent budget totals round on the strip. | “That member couldn't finish, so another model takes over the same job automatically. A failed attempt can still cost money; pending reserves and unknown charges aren't zero.” | Actual app fail-over with deterministic injected failure. **Offline fixture running now**, synthetic replies/prices. If unavailable, **TIME SKIP** to `resume-Nancy.sh`, F7, show recorded replacement. Never force a real outage. |
 | 2:35–4:00 / 85s | Resume the Patch result (`resume-Nancy.sh` if needed). Enter (Nancy), Enter (source/cost summary). **TIME SKIP** to `resume-Prd.sh` when Nancy has finished. Enter (Write PRD), Enter at the checked summary; if selected, Enter for the extractive-summary/staged recovery. **TIME SKIP** to `resume.sh` for the finished PRD. | The breadcrumb advances Tournament → Blow it up → Patch → Negative Nancy → PRD. Saved files and unresolved findings remain visible. | “Enter takes the suggested next step: attack it, patch it, ask for failure reasons, then turn the surviving plan into a saved PRD. Each step gets fresh context; the original material stays saved.” | The rehearsed complete chain uses Enter after the brief, including labelled context and cost summaries. **Prepared results** remove model waits. Keep every cut label. Do not imply missing coverage was reviewed. |
 | 4:00–4:40 / 40s | At the finished PRD menu press Enter. PgDn once, **End**, **Home**, **Esc**. | Actual saved Markdown opens in Squad's reader. Overview, requirements, milestones, definition of done, remaining risks and partial-coverage warning. Press **d** to inspect Run details, then **d** to return to the same result position. End shows the bottom without endless blank scrolling. | “This is the file on disk. It includes what is still open and how it was produced, so the next person can review it before building.” | A usable artifact and bounded reader. **Resumed finished session**; no calls. Keep the caveats visible. |
-| 4:40–5:30 / 50s | Enter at Read again only if returning from another screen; **q** leaves the reader. If the expert offer appears, **n** keeps guidance. **F8**, Down, **Esc**. Show the prepared free-picker clip again; Down moves the selection, Space ticks, **Esc** leaves without saving. Then in shell show `squad --env-file /dev/null --no-catalog-update catalog`. | Actual model IDs and per-member usage; proven-model list; FREE/PAID classes and a per-reply price basis. Budget strip remains a daily limit, not a per-run price. | “Ready means it answered; proven means it passed the listed contest checks, not that its answer is right. These prices use a stated reply size, and the daily limit includes reservations.” | Routing is inspectable; readiness, price estimates and billed usage have distinct meanings. **Prepared picker / offline list**, no scan on camera. |
+| 4:40–5:30 / 50s | Enter at Read again only if returning from another screen; **q** leaves the reader. If the expert offer appears, **n** keeps guidance. **F8**, Down, **Esc**. Show the separately recorded free-picker clip again; Down moves the selection, Space ticks, **Esc** leaves without saving. Then in shell show `squad --env-file /dev/null --no-catalog-update catalog`. | Actual model IDs; in updated builds, session member usage (not per-run cost); proven-model list. The picker clip supplies FREE/PAID classes and the per-reply price basis, which the offline catalog list does not show. Budget strip remains a daily limit, not a per-run price. | “Ready means it answered; proven means it passed the listed contest checks, not that its answer is right. These prices use a stated reply size, and the daily limit includes reservations.” | Routing is inspectable; readiness, price estimates and billed usage have distinct meanings. **Prepared picker / offline list**, no scan on camera. |
 | 5:30–6:00 / 30s | Ctrl+C to quit any open app. In shell type `squad mcp --help | head -4`, Enter. Finish on the install line below; **do not execute an install during the take**. | MCP entry point, then one copyable install command. | “Coding agents can call the same workflows through the MCP server. Install Squad, bring an OpenRouter key, and try the free roster.” | Same engine available to agents; clear next action. **Local help only**, no provider work. |
 
 Close on:
@@ -109,8 +146,9 @@ Close on:
 curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash
 ```
 
-The install line follows the released channel; the walkthrough candidate may be newer
-than the published installer. Keep `squad --version` in the recording slate.
+The default install line installs stable **0.8.0**. Use the README's explicit
+`--version v0.9.0-beta.1` beta line to offer the exact filmed version. Keep
+`squad --version` in the recording slate.
 
 ## Ninety-second cut
 

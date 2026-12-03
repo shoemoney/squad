@@ -1,0 +1,6 @@
+{
+  "binary_sha256": "81e2d7a729386a6a13a001efd2891e35422be96166ba0162b4581ad63f4088a3",
+  "source_head": "45f4f33732e83afe69cc5c50195c21653f18016c",
+  "features": "review-state",
+  "provider": "loopback fixture only"
+}
