@@ -415,7 +415,11 @@ pub fn prepare(
             retain_source(tx, g, id, input, &setup, &conversation.variable_updates)?;
             refusal.contest_id = Some(contest);
             if let Some(recovery) = &mut refusal.recovery {
-                recovery.details.as_object_mut().ok_or_else(invalid)?.insert("preStart".into(), true.into());
+                recovery
+                    .details
+                    .as_object_mut()
+                    .ok_or_else(invalid)?
+                    .insert("preStart".into(), true.into());
             }
             return Ok(RequestResult::Rejected {
                 request_id: id,

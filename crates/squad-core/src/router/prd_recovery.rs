@@ -345,8 +345,8 @@ impl Router {
                 (q.reserved_usd - q.remaining_usd).max(0.),
             )
             .unwrap_or(i64::MAX);
-            let raised =
-                (self.daily_max.saturating_add(extra).saturating_add(9_999) / 10_000).saturating_mul(10_000);
+            let raised = (self.daily_max.saturating_add(extra).saturating_add(9_999) / 10_000)
+                .saturating_mul(10_000);
             options.push(RecoveryOption {
                 entry_tokens: None,
                 key: "l".into(),
@@ -360,7 +360,10 @@ impl Router {
             });
         }
         let preferred = selected.map(|(i, _)| i).unwrap_or(models);
-        options.get_mut(preferred).ok_or(StoreError::Unavailable)?.selected = true;
+        options
+            .get_mut(preferred)
+            .ok_or(StoreError::Unavailable)?
+            .selected = true;
         options.push(RecoveryOption {
             entry_tokens: None,
             key: "q".into(),

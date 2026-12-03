@@ -412,6 +412,18 @@ fn corrupt_debugging_consistency_counts_fail_at_load() {
             );
         }
     }
+    // Historical evidence stays readable, while live admission remains strict.
+    run.differential[0].consistent_results = 0;
+    squad_store::debugging::save(&db, id, &run).unwrap();
+    let mut partial = serde_json::to_value(&setup).unwrap();
+    partial["participants"] = serde_json::json!([]);
+    db.execute(
+        "UPDATE debugging_runs SET setup_json=? WHERE contest_id=?",
+        params![partial.to_string(), id.to_string()],
+    )
+    .unwrap();
+    assert!(squad_store::debugging::run(&db, id).is_ok());
+    assert!(squad_store::debugging::setup(&db, id).is_err());
     // Round-domain validation remains mandatory even for historical snapshots.
     for bad in [
         serde_json::json!(0),
