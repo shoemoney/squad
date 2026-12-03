@@ -3,10 +3,11 @@
 # binaries, providers, network, Docker or compilation are involved.
 set -euo pipefail
 ROOT=$(cd "${BASH_SOURCE[0]%/*}/.." && pwd)
-exec python3 - "$ROOT" <<'PY'
+exec python3 - "$ROOT" "$BASH" <<'PY'
 import hashlib
 import io
 import os
+import platform
 from pathlib import Path
 import shlex
 import shutil
@@ -16,13 +17,23 @@ import tarfile
 import tempfile
 
 ROOT = Path(sys.argv[1])
-BASH = shutil.which("bash")
-TOOLS = ("uname", "mkdir", "mktemp", "rm", "cp", "mv", "chmod", "tar", "xz", "ldd")
+BASH = str(Path(sys.argv[2]).resolve())
+MACOS = platform.system() == "Darwin"
+TOOLS = ("uname", "mkdir", "mktemp", "rm", "cp", "mv", "chmod", "tar", "xz")
+if not MACOS:
+    TOOLS += ("ldd",)
 REAL = {name: shutil.which(name) for name in TOOLS}
+HASH_TOOL = "sha256sum" if shutil.which("sha256sum") else "shasum"
+HASH_PATH = shutil.which(HASH_TOOL)
+if not HASH_PATH:
+    raise SystemExit("test host needs sha256sum or shasum (macOS: /usr/bin/shasum)")
+HASH_COMMAND = shlex.quote(HASH_PATH) + (" -a 256" if HASH_TOOL == "shasum" else "")
 VERSION = "v99.88.77"
-ARCHIVE = "squad-cli-x86_64-unknown-linux-gnu.tar.xz"
+TARGET = "aarch64-apple-darwin" if MACOS else "x86_64-unknown-linux-gnu"
+ARCHIVE = "squad-cli-" + TARGET + ".tar.xz"
 PASS = 0
 FAIL = 0
+SKIP = 0
 
 
 def script(path, body):
@@ -48,8 +59,11 @@ class Case:
         (self.bin / "bash").symlink_to(BASH)
         # Every installer subprocess sees only this whitelist. In particular,
         # none of awk/sed/grep/head/tail/cut/tr/ls/basename/dirname/touch/cat exists.
-        script(self.bin / "uname", 'case "$1" in -s) echo Linux;; -m) echo x86_64;; *) exit 1;; esac\n')
-        script(self.bin / "ldd", 'echo "ldd (GNU libc) 2.39"\n')
+        os_name, arch = ("Darwin", "arm64") if MACOS else ("Linux", "x86_64")
+        script(self.bin / "uname", 'case "$1" in -s) echo ' + os_name +
+               ';; -m) echo ' + arch + ';; *) exit 1;; esac\n')
+        if not MACOS:
+            script(self.bin / "ldd", 'echo "ldd (GNU libc) 2.39"\n')
         script(self.bin / "curl", '''printf 'curl %s\\n' "$*" >> "$DOWNLOAD_LOG"
 output=""; url=""
 while [ "$#" -gt 0 ]; do
@@ -94,16 +108,13 @@ fi
 ''')
         payload = b"#!" + os.fsencode(BASH) + b"\nprintf 'squad 99.88.77\\n'\n"
         with tarfile.open(self.mirror / ARCHIVE, "w:xz") as archive:
-            entry = tarfile.TarInfo("squad-cli-x86_64-unknown-linux-gnu/squad")
+            entry = tarfile.TarInfo("squad-cli-" + TARGET + "/squad")
             entry.size = len(payload)
             entry.mode = 0o755
             archive.addfile(entry, io.BytesIO(payload))
         self.digest = hashlib.sha256((self.mirror / ARCHIVE).read_bytes()).hexdigest()
         self.checksum(self.digest + "  " + ARCHIVE + "\n")
-        sha = shutil.which("sha256sum")
-        if not sha:
-            raise RuntimeError("test host needs sha256sum")
-        (self.bin / "sha256sum").symlink_to(sha)
+        (self.bin / HASH_TOOL).symlink_to(HASH_PATH)
         self.env = {
             "PATH": str(self.bin), "HOME": str(self.home), "SHELL": "/bin/bash",
             "SQUAD_BASE_URL": "https://offline.invalid/mirror", "SQUAD_VERSION": VERSION,
@@ -151,6 +162,15 @@ def test(name, callback):
             print("PASS " + name, flush=True)
 
 
+def libc_test(name, callback):
+    global SKIP
+    if MACOS:
+        SKIP += 1
+        print("SKIP " + name + ": skipped on macOS: needs ldd", flush=True)
+    else:
+        test(name, callback)
+
+
 def missing(case, name):
     (case.bin / name).unlink()
     if name == "curl":
@@ -163,8 +183,10 @@ def missing(case, name):
         case.check("xz-utils" in case.result.stdout, "missing actionable xz package")
 
 
-for tool in TOOLS + ("curl", "sha256sum"):
+for tool in TOOLS + ("curl", HASH_TOOL):
     test("preflight/" + tool, lambda case, tool=tool: missing(case, tool))
+if MACOS:
+    libc_test("preflight/ldd", lambda case: missing(case, "ldd"))
 
 
 def install(case):
@@ -211,13 +233,13 @@ for name, value in (
 
 
 def shasum(case):
-    (case.bin / "sha256sum").unlink()
+    (case.bin / HASH_TOOL).unlink()
     # A hostile -c branch makes accidental use of checksum-file verification
     # observable, including shasum's otherwise nonfatal formatting warnings.
     script(case.bin / "shasum", '''printf '%s\\n' "$*" >> "$MIRROR/shasum-args"
 case " $* " in *" -c "*) echo 'WARNING: improperly formatted checksum lines' >&2; exit 1;; esac
 [ "$1" = -a ] && [ "$2" = 256 ] || exit 1
-exec "''' + shutil.which("sha256sum") + '''" "$3"
+exec ''' + HASH_COMMAND + ''' "$3"
 ''')
     case.checksum("\n# comment\n" + case.digest + "  arbitrary-name\n")
     case.run()
@@ -345,8 +367,8 @@ def platform(case, os_name, arch, libc=None):
 
 
 test("platform/unsupported", lambda case: platform(case, "FreeBSD", "x86_64"))
-test("platform/musl", lambda case: platform(case, "Linux", "x86_64", "musl libc (x86_64)\nVersion 1.2.5"))
-test("platform/old-glibc", lambda case: platform(case, "Linux", "x86_64", "ldd (GNU libc) 2.34"))
+libc_test("platform/musl", lambda case: platform(case, "Linux", "x86_64", "musl libc (x86_64)\nVersion 1.2.5"))
+libc_test("platform/old-glibc", lambda case: platform(case, "Linux", "x86_64", "ldd (GNU libc) 2.34"))
 test("platform/rosetta-needs-sysctl", lambda case: platform(case, "Darwin", "x86_64"))
 
 
@@ -389,6 +411,6 @@ esac
 
 
 test("latest/api-fallback-no-text-tools", api_fallback)
-print("\nOffline installer contracts: %d passed, %d failed" % (PASS, FAIL))
+print("\nOffline installer contracts: %d passed, %d failed, %d skipped" % (PASS, FAIL, SKIP))
 sys.exit(1 if FAIL else 0)
 PY
