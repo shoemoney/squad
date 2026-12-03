@@ -146,10 +146,10 @@ impl App {
                                         }
                                         picker.edit = PickerEdit::Browse;
                                         picker.notice = Some("Session renamed.".into());
-                                        if let Some(n) = &self.session_navigation {
-                                            if let Ok(entries) = n.list() {
-                                                picker.entries = entries;
-                                            }
+                                        if let Some(n) = &self.session_navigation
+                                            && let Ok(entries) = n.list()
+                                        {
+                                            picker.entries = entries;
                                         }
                                     }
                                     Err(error) => picker.notice = Some(error),

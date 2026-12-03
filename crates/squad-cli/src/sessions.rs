@@ -1267,14 +1267,11 @@ impl squad_tui::session_picker::SessionNavigation for Navigation {
                     .map(|row| squad_tui::session_picker::SessionEntry {
                         id: row.id,
                         label: format!(
-                            "{} · {} · {}",
+                            "{} · {} · {} · ${:.4}",
                             row.name,
                             row.last_opened,
-                            format!(
-                                "{} · ${:.4}",
-                                row.mode,
-                                row.cost_micros as f64 / 1_000_000.0
-                            )
+                            row.mode,
+                            row.cost_micros as f64 / 1_000_000.0
                         ),
                         unavailable: row.damaged,
                     })
