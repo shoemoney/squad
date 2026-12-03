@@ -335,25 +335,24 @@ fn first_paid_patch_failover_uses_actual_frozen_input_and_never_recycles_or_chan
         Ok(group.accepted(seed_id))
     }).unwrap();
     store.call(move |db| {
-        let tx = db.transaction()?;
-        let mut group = squad_store::commit::CommitGroup::speculative(&tx)?;
         let roster: Vec<MemberNick> = ["alice","bob","eve","carol"].into_iter().map(|n|n.parse().unwrap()).collect();
         let bindings: std::collections::BTreeMap<String,ExecutorBinding> = roster.iter().map(|nick|(nick.to_string(),ExecutorBinding {
             model: Text::new(format!("fixture/{}",if nick.as_str()=="eve" {"free"}else{nick.as_str()})).unwrap(), effort:ReasoningEffort::Low,
         })).collect();
         let source = SavedFollowup { mode:FollowupMode::Patch, question:question_id, plan:Some(plan_id), final_entries:vec![], findings:vec![plan_id], participants:vec![roster[0].clone()], leader:Some(roster[0].clone()), summary:false,prd_staged:false,prd_free_roster:false };
         let id = EventId::new();
-        let resolved = super::super::followups::resolve(&tx,id,source.clone(),&roster,&bindings)?;
-        super::super::ordinary_message_context(&tx,&mut group,id,resolved.input,resolved.parsed.unwrap(),&roster,&bindings,true).expect("valid resolved Patch admission");
+        squad_store::commit::commit(db, id, "patch-fixture", "failed-authors", |tx, group| {
+        let resolved = super::super::followups::resolve(tx,id,source.clone(),&roster,&bindings)?;
+        super::super::ordinary_message_context(tx,group,id,resolved.input,resolved.parsed.unwrap(),&roster,&bindings,true).expect("valid resolved Patch admission");
         tx.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.patchValidation',json(?)) WHERE trigger_event_id=?",params![serde_json::to_string(&resolved.patch_validation.unwrap())?,id.to_string()])?;
         let work_id: String = tx.query_row("SELECT work_id FROM work",[],|r|r.get(0))?;
         tx.execute("UPDATE work SET status='running',attempt=1,history_through=COALESCE(history_through,(SELECT MAX(pos) FROM history WHERE context_id=work.context_id)),lease_owner=?,lease_until='2099-01-01T00:00:00Z' WHERE work_id=?",params![serde_json::to_string(&ExecutorKey::Member(roster[0].clone()))?,work_id])?;
-        let (work,binding) = squad_store::work::template(&tx,work_id.parse().unwrap())?.unwrap();
-        let original_history = squad_store::history::read(&tx,&work.context_id,work.history_through)?;
+        let (work,binding) = squad_store::work::template(tx,work_id.parse().unwrap())?.unwrap();
+        let original_history = squad_store::history::read(tx,&work.context_id,work.history_through)?;
         assert!(original_history.iter().any(|entry|entry.content.contains("F1") && entry.content.contains("Bound queue admission")));
         let grant = ExecutionGrant { work:work.clone(),binding,owner:ExecutorKey::Member(roster[0].clone()),fence:0,epoch:1,lease_until:chrono::Utc::now(),deadline:None };
-        squad_store::accounting::start_priced(&tx,&grant,chrono::Utc::now(),"2026-12-03",Some(4096),1_000_000)?;
-        let settle_zero = |grant:&ExecutionGrant| squad_store::accounting::reconcile(&tx,&UsageRecord {
+        squad_store::accounting::start_priced(tx,&grant,chrono::Utc::now(),"2026-12-03",Some(4096),1_000_000)?;
+        let settle_zero = |grant:&ExecutionGrant| squad_store::accounting::reconcile(tx,&UsageRecord {
             provider_metadata:Default::default(),work_id:grant.work.work_id,attempt:grant.work.attempt,target:grant.work.target.clone(),context_id:grant.work.context_id.clone(),provider_request_id:None,model:grant.binding.model.clone(),started_at:chrono::Utc::now(),ended_at:Some(chrono::Utc::now()),outcome:UsageOutcome::Failed,usage:Some(Usage {input_tokens:0,output_tokens:0,cost_usd:Some(0.)}),estimated_cost_usd:Some(0.),debate_id:grant.work.debate_id,case_id:grant.work.case_id,contest_id:grant.work.contest_id,response_model:None,day:"2026-12-03".into(),
         });
         settle_zero(&grant)?;
@@ -363,48 +362,52 @@ fn first_paid_patch_failover_uses_actual_frozen_input_and_never_recycles_or_chan
         // Probe that existing budget rule without changing the successful fallback case.
         tx.execute_batch("SAVEPOINT patch_budget_probe")?;
         tx.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.fallbackBudgetMicros',0) WHERE work_id=?",[work.work_id.to_string()])?;
-        assert!(!try_next(&tx,&mut group,id,&work,&failure)?);
+        assert!(!try_next(tx,group,id,&work,&failure)?);
         let stopped:String=tx.query_row("SELECT json_extract(scheduling_meta,'$.patchAutomaticStop') FROM work WHERE work_id=?",[work.work_id.to_string()],|row|row.get(0))?;
         assert!(stopped.contains("admitted budget") && stopped.contains("untried explicit retry"));
         let work_count:i64=tx.query_row("SELECT COUNT(*) FROM work WHERE trigger_event_id=?",[id.to_string()],|row|row.get(0))?;
         assert_eq!(work_count,1,"a refused automatic replacement admits no extra work");
         tx.execute_batch("ROLLBACK TO patch_budget_probe; RELEASE patch_budget_probe")?;
-        assert!(try_next(&tx,&mut group,id,&work,&failure)?,"small frozen paid prompt must fit the retained attempt ceiling");
+        assert!(try_next(tx,group,id,&work,&failure)?,"small frozen paid prompt must fit the retained attempt ceiling");
         let durable_failure:String=tx.query_row("SELECT error_json FROM work WHERE work_id=?",[work.work_id.to_string()],|row|row.get(0))?;
         let durable_failure:serde_json::Value=serde_json::from_str(&durable_failure)?;
         assert_eq!(durable_failure["recovery"]["details"]["patchFailedModel"],"fixture/alice","the failed binding must survive even if no UsageRecord is emitted");
         let next: String = tx.query_row("SELECT json_extract(scheduling_meta,'$.replacedBy') FROM work WHERE work_id=?",[work.work_id.to_string()],|r|r.get(0))?;
-        let (replacement,binding) = squad_store::work::template(&tx,next.parse().unwrap())?.unwrap();
+        let (replacement,binding) = squad_store::work::template(tx,next.parse().unwrap())?.unwrap();
         assert_eq!(binding.model.as_str(),"fixture/bob","free candidate cannot replace a paid Patch automatically");
         assert_eq!(replacement.attempt,1);
         let meta:String=tx.query_row("SELECT scheduling_meta FROM work WHERE work_id=?",[next],|r|r.get(0))?;
         let meta:serde_json::Value=serde_json::from_str(&meta)?;
         assert_eq!(meta["frozenInputBound"],4096);
         assert_eq!(meta["patchValidation"],serde_json::json!({"findingIds":["F1"]}));
-        let history=squad_store::history::read(&tx,&replacement.context_id,replacement.history_through)?;
+        let history=squad_store::history::read(tx,&replacement.context_id,replacement.history_through)?;
         assert_eq!(history.len(),original_history.len());
         for (old,new) in original_history.iter().zip(&history) { assert_eq!(old.content,new.content); }
         tx.execute("UPDATE work SET status='running',attempt=1,history_through=COALESCE(history_through,(SELECT MAX(pos) FROM history WHERE context_id=work.context_id)),lease_owner=?,lease_until='2099-01-01T00:00:00Z' WHERE work_id=?",params![serde_json::to_string(&ExecutorKey::Member(roster[1].clone()))?,replacement.work_id.to_string()])?;
         let replacement_grant = ExecutionGrant {work:replacement.clone(),binding:binding.clone(),owner:ExecutorKey::Member(roster[1].clone()),fence:0,epoch:1,lease_until:chrono::Utc::now(),deadline:None};
         // Dispatch's unknown-size first check must use the same retained bound.
-        squad_store::accounting::start_priced(&tx,&replacement_grant,chrono::Utc::now(),"2026-12-03",None,1_000_000)?;
+        squad_store::accounting::start_priced(tx,&replacement_grant,chrono::Utc::now(),"2026-12-03",None,1_000_000)?;
         settle_zero(&replacement_grant)?;
         failure.work_id=Some(replacement.work_id);
-        assert!(try_next(&tx,&mut group,id,&replacement,&failure)?,"an untried third paid author must remain eligible");
+        assert!(try_next(tx,group,id,&replacement,&failure)?,"an untried third paid author must remain eligible");
         let third: String = tx.query_row("SELECT json_extract(scheduling_meta,'$.replacedBy') FROM work WHERE work_id=?",[replacement.work_id.to_string()],|r|r.get(0))?;
-        let (third,third_binding)=squad_store::work::template(&tx,third.parse().unwrap())?.unwrap();
+        let (third,third_binding)=squad_store::work::template(tx,third.parse().unwrap())?.unwrap();
         assert_eq!(third_binding.model.as_str(),"fixture/carol");
         tx.execute("UPDATE work SET status='running',attempt=1,history_through=COALESCE(history_through,(SELECT MAX(pos) FROM history WHERE context_id=work.context_id)),lease_owner=?,lease_until='2099-01-01T00:00:00Z' WHERE work_id=?",params![serde_json::to_string(&ExecutorKey::Member(roster[3].clone()))?,third.work_id.to_string()])?;
         let third_grant = ExecutionGrant {work:third.clone(),binding:third_binding,owner:ExecutorKey::Member(roster[3].clone()),fence:0,epoch:1,lease_until:chrono::Utc::now(),deadline:None};
-        squad_store::accounting::start_priced(&tx,&third_grant,chrono::Utc::now(),"2026-12-03",None,1_000_000)?;
+        squad_store::accounting::start_priced(tx,&third_grant,chrono::Utc::now(),"2026-12-03",None,1_000_000)?;
         settle_zero(&third_grant)?;
         failure.work_id=Some(third.work_id);
-        assert!(!try_next(&tx,&mut group,id,&third,&failure)?,"all paid physical authors exhausted; a free author cannot replace a paid work automatically");
-        super::super::executor::terminal(&tx,&mut group,id,&third,failure)?;
+        assert!(!try_next(tx,group,id,&third,&failure)?,"all paid physical authors exhausted; a free author cannot replace a paid work automatically");
+        super::super::executor::terminal(tx,group,id,&third,failure)?;
         let terminal_failure:String=tx.query_row("SELECT error_json FROM work WHERE work_id=?",[third.work_id.to_string()],|row|row.get(0))?;
         let terminal_failure:serde_json::Value=serde_json::from_str(&terminal_failure)?;
         assert!(terminal_failure["recovery"]["details"]["patchAutomaticStop"].as_str().unwrap().contains("price class"),"the terminal stop must explain actual replacement eligibility");
 
+            Ok(group.accepted(id))
+        })?;
+        // The next user action observes the complete preceding failure commit.
+        let tx = db.transaction()?;
         // Explicit retry can choose an untried free author, but cannot recycle a failed paid binding.
         let retry=super::super::followups::resolve(&tx,EventId::new(),source.clone(),&roster,&bindings)?;
         let retained:SavedFollowup=serde_json::from_str(retry.input.text.as_str().strip_prefix(SAVED_FOLLOWUP_PREFIX).unwrap())?;
