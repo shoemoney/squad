@@ -39,7 +39,10 @@ async fn invoke_provider(root: &Path, args: &[&str], server: &FakeOpenRouter) ->
         .env("SQUAD_PING", "off")
         .env("HOME", root)
         .current_dir(root)
-        .env("OPENROUTER_API_KEY", "fixture")
+        .env(
+            "OPENROUTER_API_KEY",
+            "offline-test-authorization-credential",
+        )
         .env("OPENROUTER_BASE_URL", server.base_url())
         .env("SQUAD_MODEL_A", MODEL)
         .env("SQUAD_MODEL_B", MODEL)
@@ -285,8 +288,8 @@ fn doctor_exit_codes_and_secret_exclusion() {
     let output = invoke(temp.path(), &["doctor"], Some("test-secret-never-print"));
     assert_eq!(output.status.code(), Some(0));
     let text = String::from_utf8(output.stdout).unwrap();
-    assert!(text.contains("Credential presence: present"));
-    assert!(text.contains("Data directory: writable"));
+    assert!(text.contains("Credential presence: PASS - present"));
+    assert!(text.contains("Data directory: PASS - writable"));
     assert!(text.contains("unsuitable for TUI"));
     assert!(text.contains("Overall: PASS"));
     assert!(!text.contains("test-secret-never-print"));
@@ -296,7 +299,7 @@ fn doctor_exit_codes_and_secret_exclusion() {
     assert!(
         String::from_utf8(output.stdout)
             .unwrap()
-            .contains("Credential presence: missing")
+            .contains("Credential presence: FAIL - missing")
     );
     let output = invoke(temp.path(), &["doctor"], Some(""));
     assert_eq!(output.status.code(), Some(1));
@@ -308,7 +311,7 @@ fn doctor_exit_codes_and_secret_exclusion() {
     assert_eq!(output.status.code(), Some(1));
     let text = String::from_utf8(output.stdout).unwrap();
     assert!(text.contains("Environment file not found: missing-file."));
-    assert!(text.contains("Data directory: writable"));
+    assert!(text.contains("Data directory: PASS - writable"));
 }
 
 #[test]
@@ -319,7 +322,7 @@ fn doctor_continues_after_unwritable_directory() {
     assert_eq!(output.status.code(), Some(1));
     let text = String::from_utf8(output.stdout).unwrap();
     assert!(text.contains("Data directory is not writable:"));
-    assert!(text.contains("Credential presence: missing"));
+    assert!(text.contains("Credential presence: FAIL - missing"));
     assert!(text.contains("Terminal capabilities:"));
     assert!(text.contains("Model identity: no recorded attempts"));
 }
@@ -339,7 +342,10 @@ fn non_utf8_environment_never_panics_or_prints_values() {
             .env("SQUAD_PING", "off")
             .env("SQUAD_PING", "off")
             .env("HOME", temp.path())
-            .env("OPENROUTER_API_KEY", "fixture")
+            .env(
+                "OPENROUTER_API_KEY",
+                "offline-test-authorization-credential",
+            )
             .env(
                 variable,
                 OsString::from_vec(b"never-print-this-secret\xff".to_vec()),
@@ -376,7 +382,7 @@ fn doctor_reports_all_errors_and_uses_file_data_directory() {
         "OPENROUTER_API_KEY is required",
         "SQUAD_ROUNDS must",
         "Reserved member nick",
-        "Credential presence: missing",
+        "Credential presence: FAIL - missing",
     ] {
         assert!(text.contains(expected), "{text}");
     }
@@ -401,7 +407,7 @@ async fn doctor_warns_about_existing_public_directory_and_send_accepts_symlinks(
     for path in ["data's folder", "link"] {
         let output = invoke(temp.path(), &["doctor", "--data-dir", path], None);
         let text = String::from_utf8(output.stdout).unwrap();
-        assert!(text.contains("Data directory: writable"), "{text}");
+        assert!(text.contains("Data directory: PASS - writable"), "{text}");
         let has_session = data.join("sessions.db").exists();
         assert!(text.contains(if has_session {
             "Data directory mode: 0700"
@@ -417,7 +423,7 @@ async fn doctor_warns_about_existing_public_directory_and_send_accepts_symlinks(
         // dirs canonicalize under /private), and that directory is the one under test.
         let reported = text
             .lines()
-            .find_map(|l| l.strip_prefix("Data directory: writable - "))
+            .find_map(|l| l.strip_prefix("Data directory: PASS - writable - "))
             .expect("writable line");
         if !has_session {
             assert!(
@@ -474,7 +480,10 @@ fn no_home_requires_explicit_data_directory() {
             .env_clear()
             .env("SQUAD_PING", "off")
             .env("SQUAD_PING", "off")
-            .env("OPENROUTER_API_KEY", "fixture")
+            .env(
+                "OPENROUTER_API_KEY",
+                "offline-test-authorization-credential",
+            )
             .current_dir(temp.path())
             .args(args)
             .output()
@@ -741,7 +750,7 @@ fn invalid_census_seed_reports_exact_error_and_continues_independent_doctor_chec
     assert_eq!(output.status.code(), Some(1));
     let text = String::from_utf8(output.stdout).unwrap();
     assert!(text.contains("SQUAD_CENSUS_PASSES must be an integer from 1 to 5."));
-    assert!(text.contains("Data directory: writable"));
+    assert!(text.contains("Data directory: PASS - writable"));
     assert!(text.contains("Terminal capabilities:"));
     assert!(text.contains("Daily accounting:"));
 }

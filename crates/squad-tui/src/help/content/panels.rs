@@ -2,15 +2,18 @@ use super::super::{HelpContext, HelpTopic};
 #[allow(non_upper_case_globals)]
 pub static Participants: HelpTopic = HelpTopic {
     id: "participants",
-    title: "Model details",
-    summary: "F8 shows model identity, presence, queue and per-member usage. Esc / q / F8 close. Up and Down choose a member. Budget: spent is known daily cost; pending is reserved money for admitted work, including unsettled calls. Remaining is the limit minus spent and reserve. Unknown counts calls whose final cost is unavailable; ~ marks incomplete accounting. A completed answer may still retain a reservation while accounting is unknown.",
+    title: "Cost",
+    summary: "FREE models cost $0. Paid prices depend on the model, input, output and retries. Contest cost previews show likely and maximum cost. The daily budget is per session, not your whole OpenRouter account. The spend bar and F8 show usage. Spent is known daily cost; pending reserves money for unfinished or unsettled calls. Remaining is the limit minus spent and pending. Unknown counts calls whose final cost is unavailable; ~ marks incomplete accounting. A completed answer may retain a reservation until its cost is known.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Participants),
         super::super::bindings::hint(super::super::bindings::Action::Up),
         super::super::bindings::hint(super::super::bindings::Action::Down),
     ],
     commands: &[("/help", "Open contextual help")],
-    tips: &[],
+    tips: &[
+        "F8 also shows model identity, presence, queue and per-member usage. Up and Down choose a member; Esc / q / F8 close.",
+        "Set SQUAD_DAILY_MAX_USD before starting Squad; 0 allows free models only. The default is $150 per local day in each session. Other tools using your OpenRouter key are not counted here.",
+    ],
     see_also: &[HelpContext::Composer],
 };
 #[allow(non_upper_case_globals)]

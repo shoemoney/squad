@@ -329,6 +329,7 @@ async fn transport_failure(scenario: &str) -> squad_agents::openrouter::Transpor
             visible_ceiling: 2048,
             published_output_limit: 16384,
             supports_reasoning: true,
+            supports_structured_output: true,
             reasoning_effort: ReasoningEffort::Medium,
             reasoning_explicit: false,
             response_format: None,

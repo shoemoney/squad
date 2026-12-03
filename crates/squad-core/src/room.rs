@@ -845,7 +845,7 @@ impl RoomHandle {
     ) -> Result<BTreeMap<ContestId, UserMessageInput>, RoomError> {
         let _guard = self.gate.read().await;
         Ok(self.store()?.call(|db| {
-            let mut query = db.prepare("SELECT c.contest_id,c.state_json,c.pending_request_json FROM contests c WHERE c.epoch=(SELECT epoch FROM room_meta) AND c.active=0 AND c.pending_request_json IS NOT NULL AND (c.state_json LIKE '%\"cancelled\"%' OR c.state_json LIKE '%\"CANCELLED\"%') AND NOT EXISTS(SELECT 1 FROM work w WHERE w.contest_id=c.contest_id OR w.debate_id=c.contest_id) ORDER BY c.rowid DESC LIMIT 1")?;
+            let mut query = db.prepare("SELECT c.contest_id,c.state_json,COALESCE(c.pending_request_json,json_object('input',json(a.body))) FROM contests c LEFT JOIN bass_ackwards_prd_records a ON a.contest_id=c.contest_id AND a.record_key='cancelled_admission_input' AND c.kind='bass_ackwards_prd' AND json_extract(c.state_json,'$.state')='STOPPED' AND json_extract(c.state_json,'$.terminalReason')='cancelled' WHERE c.epoch=(SELECT epoch FROM room_meta) AND c.active=0 AND (c.kind!='bass_ackwards_prd' OR (json_extract(c.state_json,'$.state')='STOPPED' AND json_extract(c.state_json,'$.terminalReason')='cancelled')) AND (c.pending_request_json IS NOT NULL OR a.body IS NOT NULL) AND (c.state_json LIKE '%\"cancelled\"%' OR c.state_json LIKE '%\"CANCELLED\"%') AND NOT EXISTS(SELECT 1 FROM work w WHERE w.contest_id=c.contest_id OR w.debate_id=c.contest_id) ORDER BY c.rowid DESC LIMIT 1")?;
             let mut drafts = BTreeMap::new();
             for row in query.query_map([], |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?, row.get::<_, String>(2)?)))? {
                 let (id, state, pending) = row?;
