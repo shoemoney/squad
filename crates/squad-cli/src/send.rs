@@ -97,7 +97,7 @@ async fn execute<R: RoomApi>(
                 false,
             )
             .map_err(io_error)?;
-        return Ok(1);
+        return Ok(2);
     }
     for seq in &args.quote {
         let Some(record) = context
@@ -115,7 +115,7 @@ async fn execute<R: RoomApi>(
                     false,
                 )
                 .map_err(io_error)?;
-            return Ok(1);
+            return Ok(2);
         };
         meta.quote.push(record.event_id);
     }
@@ -125,7 +125,7 @@ async fn execute<R: RoomApi>(
             output
                 .error(Some(id), error.code, &error.message, false)
                 .map_err(io_error)?;
-            return Ok(1);
+            return Ok(crate::explain::exit_code(error.code));
         }
     };
     // Local commands retain their schemas and never invent durable receipts.
@@ -152,12 +152,16 @@ async fn execute<R: RoomApi>(
                 let name = serde_json::to_value(scope).expect("scope serializes");
                 let filename = contest_id.map_or_else(
                     || "squad-room.md".to_owned(),
-                    |id| format!("squad-{}-{id}.md", name.as_str().unwrap()),
+                    |id| format!("squad-{}-{id}.md", name.as_str().unwrap_or("contest")),
                 );
                 let path = std::env::current_dir().map_err(io_error)?.join(&filename);
+                let json_path = output
+                    .json
+                    .then(|| crate::export::json_path(&path))
+                    .transpose()?;
                 std::fs::write(&path, markdown).map_err(io_error)?;
                 if output.json {
-                    let mut value = json!({"type":"export.ready","requestId":id,"scope":scope,"filename":filename,"path":path});
+                    let mut value = json!({"type":"export.ready","requestId":id,"scope":scope,"filename":filename,"path":json_path});
                     if let Some(id) = contest_id {
                         value["id"] = json!(id);
                     }
@@ -195,7 +199,7 @@ async fn execute<R: RoomApi>(
             output
                 .error(Some(id), error.code, &error.message, false)
                 .map_err(io_error)?;
-            return Ok(1);
+            return Ok(crate::explain::exit_code(error.code));
         }
     };
     // Capture a high watermark after subscribing, before creating this request.
@@ -228,7 +232,7 @@ async fn execute<R: RoomApi>(
                 output
                     .refusal(request_id, &error, &message)
                     .map_err(io_error)?;
-                return Ok(1);
+                return Ok(crate::explain::exit_code(error.code));
             }
             RequestResult::Internal(InternalResult::Text { text }) => {
                 if output.json && is_help {
@@ -287,7 +291,7 @@ async fn execute<R: RoomApi>(
                             false,
                         )
                         .map_err(io_error)?;
-                    return Ok(1);
+                    return Ok(2);
                 }
                 let next_id = EventId::new();
                 let yes = accepted == Some(true);
@@ -382,9 +386,12 @@ async fn execute<R: RoomApi>(
         }
     };
     let mut usage = std::collections::BTreeMap::new();
+    let mut human_context = crate::output::HumanContext::default();
     let mut seen = BTreeSet::new();
     let mut rounds = std::collections::BTreeMap::<ContestId, u32>::new();
     let mut reported_failure = false;
+    let mut failure = None::<ErrorPayload>;
+    let mut produced_result = false;
     loop {
         let state = room.state().await;
         // Capture progress before history, then refresh relevance after reading it:
@@ -396,6 +403,38 @@ async fn execute<R: RoomApi>(
         for event in events {
             if R::relevant(&state, request_id, &event) && seen.insert(event.base.id) {
                 reported_failure |= matches!(event.content, EnvelopePayload::Error(_));
+                let event_error = match &event.content {
+                    EnvelopePayload::Error(error) => Some(error),
+                    EnvelopePayload::WorkState(work) => work.error.as_ref(),
+                    _ => None,
+                };
+                if let Some(error) = event_error
+                    && (failure.is_none()
+                        || matches!(
+                            error.code,
+                            ErrorCode::DAILY_MAX_REACHED | ErrorCode::COST_UNKNOWN
+                        ))
+                {
+                    failure = Some(error.clone());
+                }
+                produced_result |= match &event.content {
+                    EnvelopePayload::TournamentEntry(entry) => {
+                        matches!(&entry.outcome, DebateTurnOutcome::Completed { .. })
+                    }
+                    EnvelopePayload::DebateTurn(turn) => {
+                        matches!(&turn.outcome, DebateTurnOutcome::Completed { .. })
+                    }
+                    EnvelopePayload::MessageFinal(_)
+                    | EnvelopePayload::AgentReply(_)
+                    | EnvelopePayload::ContestArtifact(_)
+                    | EnvelopePayload::CaseRuling(_)
+                    | EnvelopePayload::Verdict(_)
+                    | EnvelopePayload::TournamentResult(_)
+                    | EnvelopePayload::TournamentChampion(_)
+                    | EnvelopePayload::CensusReport(_)
+                    | EnvelopePayload::ContestReport(_) => true,
+                    _ => false,
+                };
                 let latest_round = match &event.content {
                     EnvelopePayload::DebateState(state) => {
                         let round = rounds.entry(state.debate_id).or_default();
@@ -419,9 +458,15 @@ async fn execute<R: RoomApi>(
                         continue;
                     }
                 }
-                output
-                    .event_with_round(&event, latest_round)
-                    .map_err(io_error)?;
+                if output.json || args.verbose {
+                    output
+                        .event_with_round(&event, latest_round)
+                        .map_err(io_error)?;
+                } else {
+                    output
+                        .human_event_with_context(&event, latest_round, &mut human_context)
+                        .map_err(io_error)?;
+                }
             }
             watermark = Some(event.commit.seq);
         }
@@ -442,7 +487,7 @@ async fn execute<R: RoomApi>(
                             None => unknown += 1,
                         }
                     }
-                    if !args.verbose {
+                    if !args.verbose && output.json {
                         output.event(event).map_err(io_error)?;
                     }
                 }
@@ -457,17 +502,47 @@ async fn execute<R: RoomApi>(
                     .map_err(io_error)?;
                 }
             }
-            if output.json && progress == Progress::Failed && !reported_failure {
-                output
-                    .error(
-                        Some(request_id),
+            if progress == Progress::Failed && !reported_failure {
+                let (code, message) = failure.as_ref().map_or(
+                    (
                         ErrorCode::PROVIDER_ERROR,
                         "One or more members failed; inspect the committed events for details.",
-                        false,
-                    )
+                    ),
+                    |error| (error.code, error.text.as_str()),
+                );
+                output
+                    .error(Some(request_id), code, message, false)
                     .map_err(io_error)?;
             }
-            return Ok(u8::from(progress == Progress::Failed));
+            if !output.json {
+                output
+                    .human_line(match progress {
+                        Progress::Failed if produced_result => {
+                            "Partially completed; some members failed."
+                        }
+                        Progress::Failed => "Failed; no result was produced.",
+                        Progress::AwaitingHuman => {
+                            "Paused; follow the instructions above to continue."
+                        }
+                        _ => "Completed.",
+                    })
+                    .map_err(io_error)?;
+            }
+            return Ok(if progress == Progress::Failed {
+                if produced_result {
+                    1
+                } else {
+                    match failure.as_ref().map(|error| error.code) {
+                        Some(ErrorCode::DAILY_MAX_REACHED | ErrorCode::COST_UNKNOWN) => 6,
+                        Some(ErrorCode::WORK_CANCELLED) => 130,
+                        _ => 5,
+                    }
+                }
+            } else if progress == Progress::AwaitingHuman {
+                1
+            } else {
+                0
+            });
         }
         // Each evaluation re-reads and re-links the whole history, so wait for the
         // feed (a safety poll covers a missed wakeup) and coalesce bursts into one pass.
@@ -524,13 +599,22 @@ fn reservation_diagnostic(
     else {
         return fallback.to_owned();
     };
-    let max_micros = (limit * 1e6).round() as i64;
-    let spent_micros = (spent * 1e6).round() as i64;
+    let (Some(max_micros), Some(spent_micros)) =
+        (diagnostic_micros(limit), diagnostic_micros(spent))
+    else {
+        return fallback.to_owned();
+    };
+    let requested = match requested {
+        Some(amount) => match diagnostic_micros(amount) {
+            Some(amount) => Some(amount),
+            None => return fallback.to_owned(),
+        },
+        None => None,
+    };
     match requested {
-        Some(amount) => squad_store::accounting::daily_max_text(
-            max_micros,
-            Some((spent_micros, (amount * 1e6).round() as i64)),
-        ),
+        Some(amount) => {
+            squad_store::accounting::daily_max_text(max_micros, Some((spent_micros, amount)))
+        }
         None => format!(
             "{} (Spent ${spent:.6} today; this request's conservative reservation will not fit.)",
             squad_store::accounting::daily_max_text(max_micros, None)
@@ -538,8 +622,35 @@ fn reservation_diagnostic(
     }
 }
 
+// Diagnostic rounding preserves the existing display convention, while rejecting
+// damaged amounts instead of silently saturating a float-to-integer cast.
+fn diagnostic_micros(usd: f64) -> Option<i64> {
+    let micros = (usd * 1e6).round();
+    if usd.is_finite() && usd >= 0.0 && micros.is_finite() && micros < i64::MAX as f64 {
+        Some(micros as i64)
+    } else {
+        None
+    }
+}
+
 #[cfg(test)]
 mod diagnostic_tests {
+    #[test]
+    fn damaged_amounts_preserve_the_original_failure_diagnostic() {
+        for amount in [-1.0, f64::NAN, f64::INFINITY, f64::MAX, i64::MAX as f64] {
+            assert_eq!(super::diagnostic_micros(amount), None);
+            assert_eq!(
+                super::reservation_diagnostic(
+                    &serde_json::json!({"dailySpend":{"spentUsd":0,"limitUsd":2.5}}),
+                    Some(amount),
+                    "Cannot reserve this request."
+                ),
+                "Cannot reserve this request."
+            );
+        }
+        assert_eq!(super::diagnostic_micros(0.0), Some(0));
+        assert_eq!(super::diagnostic_micros(0.000001), Some(1));
+    }
     #[test]
     fn low_spend_reservation_refusal_does_not_claim_cap_was_spent() {
         let text = super::reservation_diagnostic(

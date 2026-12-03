@@ -12,10 +12,13 @@ pub mod debates;
 pub mod ephemeral;
 pub mod executor;
 pub(crate) mod failover;
+#[cfg(test)]
+mod followup_prd_route_tests;
 mod followups;
 pub(crate) mod fresh;
 pub mod grill;
 pub mod picks;
+mod prd_recovery;
 pub mod preflight;
 pub mod probe;
 pub mod recovery;
@@ -71,7 +74,7 @@ pub fn envelope(
 pub fn error(code: ErrorCode, text: impl Into<String>) -> ErrorPayload {
     ErrorPayload {
         code,
-        text: Text::new(text).expect("nonempty error"),
+        text: Text::diagnostic(text),
         retryable: false,
         related_event_id: None,
         work_id: None,
@@ -268,28 +271,62 @@ impl Router {
             .store
             .call(move |db| squad_store::accounting::effective_daily_max(db, &day, baseline))?;
         let followup = match &request {
-            Request::FollowupStart { source, .. } => Some(source.clone()),
+            Request::FollowupStart { source, .. } | Request::FollowupQuote { source, .. } => {
+                Some(source.clone())
+            }
             _ => None,
         };
         let mut outcome = match self.process_request(request, owner) {
             Ok(outcome) => outcome,
-            Err(error)
-                if followup.is_some()
-                    && error.domain_code() == Some(ErrorCode::DAILY_MAX_REACHED) =>
-            {
-                CommitOutcome {
-                    result: rejected(original_id, error),
-                    events: vec![],
-                    duplicate: false,
-                }
-            }
+            Err(error) if followup.is_some() && error.domain_code().is_some() => CommitOutcome {
+                result: rejected(original_id, error),
+                events: vec![],
+                duplicate: false,
+            },
             Err(error) => return Err(error),
         };
+        let followup = followup.or_else(|| {
+            outcome.events.iter().rev().find_map(|event| {
+                let EnvelopePayload::BassAckwardsPrdSetup(setup) = &event.content else {
+                    return None;
+                };
+                if let Some(value) = setup.settings.get("savedFollowup")
+                    && let Ok(source) = serde_json::from_value::<SavedFollowup>(value.clone())
+                {
+                    return Some(source);
+                }
+                Some(SavedFollowup {
+                    mode: FollowupMode::Prd,
+                    question: event.base.id,
+                    plan: None,
+                    final_entries: vec![],
+                    findings: vec![],
+                    participants: setup.participants.clone(),
+                    leader: setup.participants.first().cloned(),
+                    summary: false,
+                    prd_staged: false,
+                    prd_free_roster: false,
+                })
+            })
+        });
         if let Some(source) = followup
             && let RequestResult::Rejected { error, .. } = &mut outcome.result
-            && error.code == ErrorCode::DAILY_MAX_REACHED
         {
-            *error = self.followup_budget_recovery(original_id, source, error.clone())?;
+            let original = source.clone();
+            let roster = self.roster.clone();
+            let source = match self
+                .store
+                .call(move |db| followups::normalize_prd_source(db, source, &roster))
+            {
+                Ok(source) => source,
+                Err(e) if e.domain_code().is_some() => original,
+                Err(e) => return Err(e),
+            };
+            *error = if error.code == ErrorCode::DAILY_MAX_REACHED {
+                self.followup_budget_recovery(original_id, source, error.clone())?
+            } else {
+                self.followup_input_recovery(source, error.clone())?
+            };
         }
         if human
             && !outcome.duplicate
@@ -494,6 +531,7 @@ impl Router {
         }
         Ok(outcome)
     }
+    #[allow(clippy::unwrap_used)] // The notice code is the nonempty literal PATCH_FINDING_IDS.
     fn process_request(
         &mut self,
         request: Request,
@@ -568,7 +606,9 @@ impl Router {
             let max = self.daily_max;
             let estimate = self.store.call(move |db| {
                 let tx = db.transaction()?;
-                let resolved = followups::resolve(&tx, request_id, source, &roster)?;
+                let source = followups::normalize_prd_source(&tx, source, &roster)?;
+                let bindings = prd_recovery::bindings_for_source(&tx, &source, &bindings, &roster)?;
+                let resolved = followups::resolve(&tx, request_id, source, &roster, &bindings)?;
                 let parsed = resolved.parsed.ok_or(StoreError::Unavailable)?;
                 let kind = new_mode_parsed_kind(&parsed).ok_or(StoreError::Domain(
                     ErrorCode::INVALID_COMMAND,
@@ -590,18 +630,24 @@ impl Router {
                         preconfirmed: false,
                     },
                 )?;
-                let RequestResult::PendingConfirmation {
-                    preflight: PendingPreflight::Contest(plan),
-                    ..
-                } = result
-                else {
-                    return Err(StoreError::Unavailable);
+                let plan = match result {
+                    RequestResult::PendingConfirmation {
+                        preflight: PendingPreflight::Contest(plan),
+                        ..
+                    } => plan,
+                    RequestResult::Rejected { error, .. } => {
+                        return Err(StoreError::Refusal(Box::new(error)));
+                    }
+                    _ => return Err(StoreError::Unavailable),
                 };
                 let mut estimate = plan.estimate;
                 let day = chrono::Local::now().format("%Y-%m-%d").to_string();
                 let spend = squad_store::accounting::daily(&tx, &day)?;
-                estimate.remaining_usd =
-                    (max - spend.spent_micros - spend.reserved_micros).max(0) as f64 / 1e6;
+                estimate.remaining_usd = (max
+                    .saturating_sub(spend.spent_micros)
+                    .saturating_sub(spend.reserved_micros))
+                .max(0) as f64
+                    / 1e6;
                 tx.rollback()?;
                 Ok(estimate)
             })?;
@@ -614,7 +660,7 @@ impl Router {
         let id = request_id(&request);
         let digest = squad_store::commit::digest(&request)?;
         let roster = self.roster.clone();
-        let bindings = self.bindings.clone();
+        let mut bindings = self.bindings.clone();
         let engine_config = self.engine_config.clone();
         // MCP previews must never dispatch before their caller checks the bounded cost.
         let preview = matches!(
@@ -652,7 +698,9 @@ impl Router {
             let mut patch_validation = None;
             let (request,fresh,stored_reference) = match request {
                 Request::FollowupStart {request_id,source} => {
-                    let resolved=followups::resolve(tx,request_id,source,&roster)?;
+                    let source=followups::normalize_prd_source(tx,source,&roster)?;
+                    bindings=prd_recovery::bindings_for_source(tx,&source,&bindings,&roster)?;
+                    let resolved=followups::resolve(tx,request_id,source,&roster,&bindings)?;
                     patch_validation = resolved.patch_validation;
                     if let Some(setup)=resolved.grill {
                         return grill::prepare(tx,group,id,resolved.input,setup,&bindings,max,threshold,false,engine_config.as_ref().ok_or(StoreError::Unavailable)?,false);
@@ -760,7 +808,7 @@ impl Router {
                 Request::ContestConfirm {contest_id,plan_id,..} if squad_store::schema::validate_contest_kind(tx,contest_id,ContestKind::Probe)? => return probe::resolve(tx,group,id,contest_id,plan_id,false,max),
                 Request::ContestCancel {contest_id,plan_id,..} if squad_store::schema::validate_contest_kind(tx,contest_id,ContestKind::Probe)? => return probe::resolve(tx,group,id,contest_id,plan_id,true,max),
                 Request::ContestExpire {contest_id,plan_id,..} => return tournaments::expire(tx,group,id,contest_id,plan_id),
-                Request::ContestStop {contest_id,..}=>stop::tournament(tx,group,id,contest_id)?,
+                Request::ContestStop {contest_id,..}=>stop::contest(tx,group,id,contest_id)?,
                 Request::CrosscheckAccept {contest_id,expected_state_version,plan_event_id,grid_event_id,cell_ids,reason,..}=>crosscheck::accept(tx,group,id,contest_id,expected_state_version,plan_event_id,grid_event_id,cell_ids,reason)?,
                 Request::DebateConfirm {debate_id,plan_id,..}|Request::ContestConfirm {contest_id:debate_id,plan_id,..}=>{
                     if squad_store::schema::validate_contest_kind(tx,debate_id,ContestKind::Tournament)? { return tournaments::resolve(tx,group,id,debate_id,plan_id,false,max); }
@@ -1066,7 +1114,7 @@ impl Router {
                         EnvelopePayload::TournamentEntry(entry) => {
                             squad_store::contests::associate(tx,entry.contest_id,ContestKind::Tournament,seq)?;
                             let DebateTurnOutcome::Completed{content,..}=&entry.outcome else{return Err(authorization::forbidden());};
-                            squad_store::history::project(tx,&squad_store::history::attributed(&event,work.context_id.clone(),"tournament.entry",HistoryRole::Assistant,Some(entry.entrant.to_string()),content.clone()))?;
+                            squad_store::history::project(tx,&squad_store::history::attributed(&event,work.context_id.clone(),"tournament.entry",HistoryRole::Assistant,Some(entry.entrant.to_string()),content.clone())?)?;
                             squad_store::work::finish(tx,work_id,WorkStatus::Completed,seq)?;
                         }
                         EnvelopePayload::MessageFinal(reply) => {
@@ -1079,7 +1127,7 @@ impl Router {
                                     HistoryRole::Assistant,
                                     Some(work.target.to_string()),
                                     reply.content.clone(),
-                                ),
+                                )?,
                             )?;
                             squad_store::work::finish(tx, work_id, WorkStatus::Completed, seq)?;
                             if let Some(step)=work.step_id {squad_store::contest_steps::settle(tx,step,&work.target,None)?;}
@@ -1107,7 +1155,7 @@ impl Router {
                                     HistoryRole::Assistant,
                                     Some("judge".into()),
                                     serde_json::to_string(score)?,
-                                ),
+                                )?,
                             )?;
                         }
                         EnvelopePayload::Verdict(verdict) => {
@@ -1126,7 +1174,7 @@ impl Router {
                                     HistoryRole::Assistant,
                                     Some("judge".into()),
                                     ruling.content.to_string(),
-                                ),
+                                )?,
                             )?;
                             squad_store::work::finish(tx, work_id, WorkStatus::Completed, seq)?;
                         }
@@ -1995,7 +2043,7 @@ fn ordinary_message_context(
             HistoryRole::User,
             None,
             content.clone(),
-        );
+        )?;
         if let Some(contest) = held {
             squad_store::history::defer(tx, contest, &projection)?;
         } else {
@@ -2020,7 +2068,11 @@ fn ordinary_message_context(
             contest_id: None,
             step_id: None,
         };
-        squad_store::work::insert(tx, &work, &bindings[nick.as_str()], held)?;
+        let binding = bindings.get(nick.as_str()).ok_or(StoreError::Domain(
+            ErrorCode::MODEL_UNAVAILABLE,
+            "Selected member has no available model binding",
+        ))?;
+        squad_store::work::insert(tx, &work, binding, held)?;
     }
     Ok(())
 }

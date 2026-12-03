@@ -71,10 +71,7 @@ pub fn save(
             })?
             .collect::<rusqlite::Result<Vec<_>>>()?;
         for (reservation, day, amount) in rows {
-            tx.execute(
-                "UPDATE spend_daily SET reserved_micros=reserved_micros-? WHERE day=?",
-                params![amount, day],
-            )?;
+            squad_store::accounting::release_daily(tx, &day, amount)?;
             tx.execute(
                 "DELETE FROM reservations WHERE reservation_id=?",
                 [reservation],
@@ -367,7 +364,9 @@ pub fn prepare(
         estimate: DebateEstimate {
             estimated_usd: normal,
             reserved_usd: reserved,
-            remaining_usd: max.saturating_sub(daily.spent_micros + daily.reserved_micros) as f64
+            remaining_usd: max
+                .saturating_sub(daily.spent_micros.saturating_add(daily.reserved_micros))
+                as f64
                 / 1e6,
             model_calls: setup.normal_calls(),
         },
@@ -396,16 +395,19 @@ pub fn prepare(
         EnvelopePayload::ContestPreflight(plan.clone()),
     )?;
     tx.execute("UPDATE contests SET plan_id=?,plan_json=?,expires_at=?,pending_request_json=? WHERE contest_id=?",params![plan.plan_id.to_string(),serde_json::to_string(&plan)?,plan.expires_at.to_rfc3339(),serde_json::json!({"input":input,"preconfirmed":preconfirmed,"max":max,"threshold":threshold}).to_string(),contest.to_string()])?;
-    if max <= daily.spent_micros + daily.reserved_micros
-        || reserved * 1e6 > max.saturating_sub(daily.spent_micros + daily.reserved_micros) as f64
+    let reserved_micros =
+        squad_store::accounting::reservation_micros(reserved).map_err(|_| invalid())?;
+    if max <= daily.spent_micros.saturating_add(daily.reserved_micros)
+        || reserved_micros
+            > max.saturating_sub(daily.spent_micros.saturating_add(daily.reserved_micros))
     {
         state.status = CensusStatus::Failed;
         state.terminal_reason = Some(Text::new("daily_max_reached").expect("reason"));
-        state.state_version += 1;
+        state.state_version = state.state_version.saturating_add(1);
         let mut error = super::daily_cap_error(
             tx,
             &chrono::Local::now().format("%Y-%m-%d").to_string(),
-            (reserved * 1e6).ceil() as i64,
+            reserved_micros,
             max,
         );
         error.contest_id = Some(contest);
@@ -458,7 +460,7 @@ pub fn resolve(
     }
     let expired = group.accepted_at >= plan.expires_at;
     let version = state.state_version;
-    state.state_version += 1;
+    state.state_version = state.state_version.saturating_add(1);
     if cancel || expired {
         state.status = CensusStatus::Stopped;
         state.terminal_reason =
@@ -530,13 +532,13 @@ pub fn continue_plan(
     }
     let mut plan = squad_store::census::plan(tx, contest)?;
     if let Some(text) = replacement {
-        plan.version += 1;
+        plan.version = plan.version.checked_add(1).ok_or_else(invalid)?;
         plan.text = text;
         plan.source_event_ids = vec![];
     }
     if let Some(event) = plan_event_id {
         let (text, refs) = source(tx, &parser::PlanSource::Quoted { event_id: event })?;
-        plan.version += 1;
+        plan.version = plan.version.checked_add(1).ok_or_else(invalid)?;
         plan.text = Text::new(text).map_err(|_| invalid())?;
         plan.source_event_ids = refs;
     }
@@ -555,7 +557,7 @@ pub fn continue_plan(
     state.status = CensusStatus::WaitingForParticipants;
     state.step_id = None;
     state.unfinished_work_ids.clear();
-    state.state_version += 1;
+    state.state_version = state.state_version.saturating_add(1);
     tx.execute(
         "UPDATE census_runs SET current_plan_json=? WHERE contest_id=?",
         params![serde_json::to_string(&plan)?, contest.to_string()],
@@ -632,10 +634,7 @@ pub fn continue_plan(
             .collect::<rusqlite::Result<Vec<_>>>()?
         };
         for (reservation, day, amount) in rows {
-            tx.execute(
-                "UPDATE spend_daily SET reserved_micros=reserved_micros-? WHERE day=?",
-                params![amount, day],
-            )?;
+            squad_store::accounting::release_daily(tx, &day, amount)?;
             tx.execute(
                 "DELETE FROM reservations WHERE reservation_id=?",
                 [reservation],
@@ -703,7 +702,7 @@ pub(crate) fn drive_move(
         }
         let version = state.state_version;
         state.status = CensusStatus::Hunting;
-        state.state_version += 1;
+        state.state_version = state.state_version.saturating_add(1);
         save(tx, group, id, &state, Some(version))?;
         return Ok(group.accepted(id));
     }
@@ -711,7 +710,7 @@ pub(crate) fn drive_move(
         let version = state.state_version;
         state.status = CensusStatus::Complete;
         state.terminal_reason = Some(Text::new("Pass limit reached").expect("reason"));
-        state.state_version += 1;
+        state.state_version = state.state_version.saturating_add(1);
         save(tx, group, id, &state, Some(version))?;
         return Ok(group.accepted(id));
     }
@@ -771,7 +770,7 @@ pub(crate) fn drive_move(
     }
     let version = state.state_version;
     if state.status == CensusStatus::Failed {
-        state.state_version += 1;
+        state.state_version = state.state_version.saturating_add(1);
         save(tx, group, id, &state, Some(version))?;
         return Ok(group.accepted(id));
     }
@@ -813,9 +812,7 @@ pub(crate) fn drive_move(
                     };
                     let output: CensusHuntOutput = serde_json::from_value(artifact.data.clone())?;
                     let lens = script::lens(
-                        maps["assignments"][member.as_str()]
-                            .as_u64()
-                            .ok_or_else(invalid)? as usize,
+                        super::bounds::saved_usize(&maps["assignments"], member.as_str(), None)?,
                         state.pass,
                     );
                     let hunt = CensusHunt {
@@ -1048,7 +1045,7 @@ pub(crate) fn drive_move(
     state.artifact_event_ids.extend(artifact_ids);
     state.unfinished_work_ids.clear();
     state.step_id = None;
-    state.state_version += 1;
+    state.state_version = state.state_version.saturating_add(1);
     save(tx, group, id, &state, Some(version))?;
     Ok(group.accepted(id))
 }
@@ -1200,7 +1197,13 @@ fn allocate(
         }
         script::redact_prose(&mut data, setup);
         let name = kind.census_composition().ok_or_else(invalid)?;
-        let mut binding = setup.models[&target.to_string()].clone();
+        let mut binding = (*setup.models.get(&target.to_string()).ok_or_else(|| {
+            squad_store::StoreError::Domain(
+                ErrorCode::INVALID_REFERENCE,
+                "Saved run references missing model, prompt, or score data; start a new run",
+            )
+        })?)
+        .clone();
         if judge {
             binding.effort = constants::NEW_MODE_JUDGE_REASONING_EFFORT;
         }
@@ -1218,7 +1221,7 @@ fn allocate(
             round: None,
             replay: None,
             case_id: case,
-            prompt_ref: Some(setup.prompt_refs[name].clone()),
+            prompt_ref: Some((*setup.prompt_refs.get(name).ok_or_else(|| squad_store::StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Saved run references missing model, prompt, or score data; start a new run"))?).clone()),
             max_output_tokens: Some(if judge {
                 constants::NEW_MODE_JUDGE_VISIBLE_TOKENS
             } else {
@@ -1370,7 +1373,7 @@ fn allocate(
     let mut next = state.clone();
     next.step_id = Some(step_id);
     next.unfinished_work_ids = work.iter().map(|w| w.work_id).collect();
-    next.state_version += 1;
+    next.state_version = next.state_version.saturating_add(1);
     save(tx, group, id, &next, Some(state.state_version))
 }
 
@@ -1420,7 +1423,7 @@ impl Router {
                 }
                 if matches!(signal, CensusTransition::Stop | CensusTransition::Fail) {
                     let version = state.state_version;
-                    state.state_version += 1;
+                    state.state_version = state.state_version.saturating_add(1);
                     state.status = if signal == CensusTransition::Stop {
                         CensusStatus::Stopped
                     } else {
@@ -1446,4 +1449,24 @@ impl Router {
                 Ok(result)
             })
     }
+}
+
+/// Replace the current call pointer as well as the generic assignment. Census's
+/// barrier consumes this journal, so retaining the failed ID would end the pass.
+pub(crate) fn replace_work(
+    tx: &Transaction<'_>,
+    group: &mut CommitGroup,
+    id: EventId,
+    contest: ContestId,
+    old: WorkId,
+    new: WorkId,
+) -> Result<()> {
+    let mut state = squad_store::census::state(tx, contest)?;
+    if let Some(slot) = state.unfinished_work_ids.iter_mut().find(|w| **w == old) {
+        *slot = new;
+        let version = state.state_version;
+        state.state_version = state.state_version.saturating_add(1);
+        save(tx, group, id, &state, Some(version))?;
+    }
+    Ok(())
 }

@@ -9,19 +9,19 @@ XX┃ Filter:                                                                  �
 XX┃ > Toggle expert / guided menus                              runs Ctrl+G  ┃XX
 XX┃   Clear and repaint the screen                              runs Ctrl+L  ┃XX
 XX┃   Suspend unavailable: notice explains Ctrl+C to quit       runs Ctrl+Z  ┃XX
-XX┃   Help                                                      runs F1 / ?  ┃XX
-XX┃   Close / stop / dismiss outcome                               runs Esc  ┃XX
+XX┃   Help                                                          runs F1  ┃XX
+XX┃   Back one step; press twice to stop a contest                 runs Esc  ┃XX
 XX┃   Focus                                                         runs F6  ┃XX
 XX┃   Models                                                        runs F8  ┃XX
 XX┃   Details                                                unavailable F7  ┃XX
 XX┃   Grid                                                   unavailable F5  ┃XX
 XX┃   Trace claim                                            unavailable F9  ┃XX
 XX┃   Diagnostics                                                  runs F12  ┃XX
-XX┃   Page up                                                     runs PgUp  ┃XX
-XX┃   Page down                                                   runs PgDn  ┃XX
 XX┃ Toggle expert / guided menus                                             ┃XX
+XX┃                                                                          ┃XX
+XX┃                                                                          ┃XX
 XX┃ Up / Down move · PgUp / PgDn page                                        ┃XX
-XX┃ Enter run / insert · Esc close · 1 of 157                                ┃XX
+XX┃ Enter run / insert · Esc close · 1 of 176                                ┃XX
 XX┃                                                                          ┃XX
 XX┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛XX
 XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX

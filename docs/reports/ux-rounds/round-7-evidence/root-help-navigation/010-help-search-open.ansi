@@ -1,0 +1,24 @@
+[38;2;145;149;157m SQUAD / New room
+[1m[38;2;255;210;63m┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃[0m [1m[38;2;255;210;63mTournament mode[0m                                                              [1m[38;2;255;210;63m┃
+┃[0m @all $tournament Design a puzzle game @peers: Start with all entrants        [1m[38;2;255;210;63m┃
+┃[0m voting; omit @peers for one judge                                            [1m[38;2;255;210;63m┃
+┃[0m /stop: Stop active work                                                      [1m[38;2;255;210;63m┃
+┃[0m /save: Save selected result                                                  [1m[38;2;255;210;63m┃
+┃[0m /export tournament: Export latest contest transcript and evidence for this   [1m[38;2;255;210;63m┃
+┃[0m mode                                                                         [1m[38;2;255;210;63m┃
+┃[0m Elimination rounds choose a winner. Review the preflight, then follow        [1m[38;2;255;210;63m┃
+┃[0m progress and any human prompts in the transcript.                            [1m[38;2;255;210;63m┃
+┃[0m Tip: Results appear in the transcript. Esc twice within two seconds also     [1m[38;2;255;210;63m┃
+┃[0m stops the active contest.                                                    [1m[38;2;255;210;63m┃
+┃[0m Tip: With @peers, the round block counts received ballots. F7 toggles ballot [1m[38;2;255;210;63m┃
+┃[0m progress, entries and critiques. Voter numbers follow the original entrant   [1m[38;2;255;210;63m┃
+┃[0m order, including eliminated entrants.                                        [1m[38;2;255;210;63m┃
+┃[0m Tip: Entrants vote blind on other entries, never their own. Five or more     [1m[38;2;255;210;63m┃
+┃[0m valid voters use the mean; fewer use the median. The round result explains   [1m[38;2;255;210;63m┃
+┃[0m any tie or judge fallback.                                                   [1m[38;2;255;210;63m┃
+┃[0m [1m[38;2;255;210;63mLocal keys[0m                                                                   [1m[38;2;255;210;63m┃
+┃[0m [38;2;145;149;157mTopics: Tournament mode · / search · Tab index                              [39m [1m[38;2;255;210;63m┃
+┃[0m [38;2;145;149;157m1-18 of 24 · PgDn more                                                      [39m [1m[38;2;255;210;63m┃
+┗[38;2;145;149;157m Enter insert example · PgUp/PgDn scroll · Tab index · g globals [38;2;255;210;63m━━━━━━━━━━━━━┛
+[0m[38;2;145;149;157mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

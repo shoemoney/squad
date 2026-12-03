@@ -38,6 +38,12 @@ fn missing_key_launch_and_doctor_share_safe_setup() {
             String::from_utf8_lossy(&output.stderr)
         );
         assert!(!output.status.success());
+        if command.is_empty() {
+            assert_eq!(output.status.code(), Some(2));
+            assert!(text.contains("needs an interactive terminal"));
+            assert!(text.contains("squad run plan"));
+            continue;
+        }
         for label in ["OS config file", "Setup file"] {
             assert!(
                 text.contains(&format!("{label}: {}", os_config.display())),
@@ -141,6 +147,12 @@ fn resume_errors_offer_commands_or_create_session() {
     for args in [vec!["export", "room"], vec!["-r"]] {
         let output = invoke(root.path(), &args, true);
         let text = String::from_utf8_lossy(&output.stderr);
+        if args == vec!["-r"] {
+            assert_eq!(output.status.code(), Some(2));
+            assert!(text.contains("needs an interactive terminal"));
+            assert!(text.contains("squad send"));
+            continue;
+        }
         assert!(text.contains("No sessions yet"), "{text}");
         assert!(text.contains("run squad in an interactive terminal"));
         assert!(!text.contains("Recent sessions:"));
@@ -340,4 +352,62 @@ fn default_roster_upgrade_notice_is_visible_once_and_explicit_rosters_are_untouc
             .unwrap()
             .is_none()
     );
+}
+
+#[test]
+fn plain_guidance_is_copyable_offline_and_never_misdiagnoses_the_terminal() {
+    for (args, term, plain_env) in [
+        (vec!["--plain"], "xterm-256color", "0"),
+        (vec![], "dumb", "0"),
+        (vec![], "xterm-256color", "1"),
+    ] {
+        let root = tempfile::tempdir().unwrap();
+        let output = Command::new(env!("CARGO_BIN_EXE_squad"))
+            .env_clear()
+            .env("HOME", root.path())
+            .env("TERM", term)
+            .env("SQUAD_PLAIN", plain_env)
+            .current_dir(root.path())
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+        let text = String::from_utf8(output.stdout).unwrap();
+        assert_eq!(text.trim(), squad_cli::onboarding::PLAIN_HELP);
+        assert!(!text.contains("open a terminal") && !text.contains("needs an interactive"));
+        assert!(text.lines().all(|line| line.len() <= 80));
+        assert!(!text.contains('\x1b'));
+        assert!(output.stderr.is_empty());
+        assert_eq!(std::fs::read_dir(root.path()).unwrap().count(), 0);
+        for command in text
+            .lines()
+            .filter_map(|line| line.strip_prefix("  squad "))
+        {
+            // These examples use simple single quotes, so preserve each quoted word group.
+            let mut words = vec!["squad".to_owned()];
+            let mut quoted = false;
+            let mut word = String::new();
+            for c in command.chars().chain(std::iter::once(' ')) {
+                if c == '\'' {
+                    quoted = !quoted;
+                } else if c == ' ' && !quoted {
+                    if !word.is_empty() {
+                        words.push(std::mem::take(&mut word));
+                    }
+                } else {
+                    word.push(c);
+                }
+            }
+            let result = <Cli as clap::Parser>::try_parse_from(words);
+            assert!(
+                result.is_ok() || result.unwrap_err().kind() == clap::error::ErrorKind::DisplayHelp,
+                "{command}"
+            );
+        }
+        let modes = invoke(root.path(), &["modes"], false);
+        assert!(modes.status.success());
+        let modes = String::from_utf8(modes.stdout).unwrap();
+        assert!(modes.contains("tournament") && modes.contains("prd"));
+        assert_eq!(std::fs::read_dir(root.path()).unwrap().count(), 0);
+    }
 }

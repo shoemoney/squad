@@ -75,7 +75,7 @@ pub struct CrosscheckState {
 impl CrosscheckState {
     pub fn validate(&self) -> ValidationResult {
         ensure(
-            self.state_version > 0
+            (1..=i64::MAX as u64).contains(&self.state_version)
                 && self.plan_version > 0
                 && (!matches!(
                     self.status,
@@ -532,6 +532,8 @@ impl CrosscheckCaseMaterial {
             Self::Rule { .. } => "crosscheck.rule",
         }
     }
+    // All mutable paths are object properties in locally generated typed schemas;
+    // no provider/saved schema can replace an intermediate object with a scalar.
     pub fn response_schema(&self) -> serde_json::Value {
         let mut schema = match self {
             Self::ExtractGoal { .. } => validation::schema::<CrosscheckGoal>(),
@@ -608,6 +610,8 @@ pub fn exact_cells(actual: impl Iterator<Item = CellId>, expected: &[CellId]) ->
 }
 
 impl CrosscheckState {
+    // CrosscheckStatus derives Serialize as a string enum with nonempty names;
+    // that conversion is infallible and each name satisfies Text's invariant.
     pub fn generic(&self) -> GenericContestState {
         GenericContestState {
             contest_id: self.contest_id,

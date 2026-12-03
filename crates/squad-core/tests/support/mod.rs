@@ -113,7 +113,8 @@ impl Fixture {
                 max,
             )
             .unwrap(),
-        );
+        )
+        .unwrap();
         let fake = FakeOpenRouter::start().await;
         Self {
             dir,

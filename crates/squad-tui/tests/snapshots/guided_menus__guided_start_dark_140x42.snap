@@ -4,43 +4,42 @@ expression: text
 ---
  SQUAD / New room
 Free · paid requests disabled · request limits apply
-╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+╭ Start here · Ctrl+G: expert/guided ──────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │ What are you here to do?                                                                                                                 │
 │                                                                                                                                          │
 │ > 1. [p] Build a plan                                                                                                                    │
-│     Compete for the best plan; find risks, fix them, save the PRD                                                                        │
 │   2. [b] Break something                                                                                                                 │
-│     Test, attack or improve what already exists                                                                                          │
 │   3. [c] Just chat                                                                                                                       │
-│     Open the room                                                                                                                        │
 │                                                                                                                                          │
-│ Enter chooses · Esc opens plain chat · Ctrl+C exits                                                                                      │
-│ $ / @ / Ctrl+P / F1: normal prompt · Ctrl+G: expert/guided                                                                               │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
-│                                                                                                                                          │
+│     Compete for the best plan; find risks, fix them, save the PRD                                                                        │
+│     You provide: a goal or question, then choose models.                                                                                 │
+│     You get: a plan you can test, improve and save as a PRD.                                                                             │
+│     Cost: priced when you start.                                                                                                         │
+│ ↑/↓ Enter · Esc chat · q/Ctrl+C quit · F1/? help · $/@ normal prompt                                                                     │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 ─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-> @all your question…  ·  F1 help
-INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
+> @all your question…

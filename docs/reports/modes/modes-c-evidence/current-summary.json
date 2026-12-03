@@ -1,0 +1,11 @@
+{
+  "journeys": 68,
+  "states": {
+    "STOPPED": 24,
+    "COMPLETE": 44
+  },
+  "readers": 56,
+  "documents": 180,
+  "captures": 4841,
+  "pty_frames": 6830
+}

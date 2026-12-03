@@ -141,3 +141,53 @@ fn ready<T>(mut future: ReaderFuture<'_, T>) -> Result<T, ReaderError> {
         std::task::Poll::Pending => panic!("store reader must be ready"),
     }
 }
+
+#[test]
+fn corrupted_fallback_history_shapes_return_a_useful_error() {
+    let (store, work, _) = fixture();
+    let id = work.work_id;
+    store.call(move |db| {
+        db.execute("INSERT INTO catalog VALUES('test/model',1000000,65536,'{\"prompt\":\"0\",\"completion\":\"0\"}','[]','2026-12-02T00:00:00Z')",[])?;
+        db.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.failedModels',json('[]')) WHERE work_id=?",[id.to_string()])?;
+        Ok(())
+    }).unwrap();
+    let reader = ScopedReaders::new(store.clone(), ExecutorKey::Member("a".parse().unwrap()), 1);
+    for raw in ["", "{", "null", "[]", "42", "\"wrong shape\""] {
+        store
+            .call(move |db| {
+                db.execute("UPDATE history SET content=?", [raw])?;
+                Ok(())
+            })
+            .unwrap();
+        let error = ready(HistoryReader::for_work(&reader, id)).unwrap_err();
+        assert!(
+            matches!(error,ReaderError::StoreUnavailable { message } if message.contains("Saved fallback projection"))
+        );
+    }
+}
+
+#[test]
+fn missing_census_word_limit_in_a_saved_row_returns_a_useful_error() {
+    let (store, mut work, _) = fixture();
+    let id = work.work_id;
+    work.kind = WorkKind::CensusHunt;
+    store
+        .call(move |db| {
+            db.execute(
+                "INSERT INTO census_work_inputs(work_id,values_json) VALUES(?,?)",
+                params![
+                    id.to_string(),
+                    serde_json::json!({"mode_data_json":"{}"}).to_string()
+                ],
+            )?;
+            let error = squad_store::census::validate_output(db, &work, &serde_json::json!({}))
+                .unwrap_err();
+            assert!(
+                error
+                    .to_string()
+                    .contains("Saved Census input lacks a step word limit")
+            );
+            Ok(())
+        })
+        .unwrap();
+}

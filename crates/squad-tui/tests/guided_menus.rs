@@ -66,6 +66,59 @@ fn doors_build_parser_checked_contest_requests() {
         );
     }
 }
+
+#[test]
+fn pasted_cr_material_keeps_negotiate_sections_separate_through_admission() {
+    for material in [
+        "Our goal\r--\rTheir position",
+        "Our goal\r\n--\rTheir position",
+    ] {
+        let mut a = app();
+        a.guided.screen = Some(Screen::Input(Door::Build, "$negotiate".into()));
+        paste(&mut a, material);
+        assert_eq!(a.input.text(), "Our goal\n--\nTheir position");
+        key(&mut a, KeyCode::Enter);
+        assert!(matches!(a.guided.screen, Some(Screen::Participants(..))));
+        key(&mut a, KeyCode::Enter);
+        assert!(
+            matches!(&a.pending, Some(Request::UserMessage { input, .. })
+            if input.text.as_str().contains("Our goal\n--\nTheir position"))
+        );
+    }
+}
+#[test]
+fn crosscheck_guidance_preserves_plan_then_goal_at_admission() {
+    for width in [80, 120] {
+        let mut a = app();
+        a.guided.screen = Some(Screen::Input(Door::Break, "$crosscheck".into()));
+        let shown = frame(&mut a, width, 24);
+        let plan_hint = shown.find("Plan to audit").expect("plan hint is visible");
+        let goal_hint = shown.find("your goal").expect("goal hint is visible");
+        assert!(plan_hint < goal_hint, "{shown}");
+        paste(
+            &mut a,
+            "Retry failed requests twice.\n--\nKeep latency under one second.",
+        );
+        key(&mut a, KeyCode::Enter);
+        assert!(matches!(a.guided.screen, Some(Screen::Participants(..))));
+        key(&mut a, KeyCode::Enter);
+        let Some(Request::UserMessage {
+            parsed:
+                squad_protocol::parser::ParsedInput::Crosscheck {
+                    plan: squad_protocol::parser::PlanSource::Pasted { text },
+                    goal_constraints: Some(goal),
+                    ..
+                },
+            ..
+        }) = a.pending
+        else {
+            panic!("Crosscheck request missing");
+        };
+        assert_eq!(text.as_str(), "Retry failed requests twice.");
+        assert_eq!(goal.as_str(), "Keep latency under one second.");
+    }
+}
+
 #[test]
 fn every_mode_appears_once_and_can_submit_valid_input() {
     let build = squad_tui::guided::modes(Door::Build);
@@ -130,11 +183,17 @@ fn back_and_escape_at_each_step_and_normal_command_escape() {
             let mut a = app();
             a.guided.screen = Some(screen.clone());
             key(&mut a, escape);
-            assert!(a.guided.screen.is_none(), "{screen:?} {escape:?}");
             assert!(a.pending.is_none());
             if escape == KeyCode::F(1) {
+                assert_eq!(a.guided.screen.as_ref(), Some(&screen));
                 assert!(a.help.is_some());
+                key(&mut a, KeyCode::Esc);
+                assert!(a.help.is_none() && a.pending.is_none());
+                assert_eq!(a.guided.screen.as_ref(), Some(&screen));
+            } else {
+                assert!(a.guided.screen.is_none(), "{screen:?} {escape:?}");
             }
+            assert!(a.pending.is_none());
         }
         let mut a = app();
         a.guided.screen = Some(screen.clone());
@@ -142,7 +201,7 @@ fn back_and_escape_at_each_step_and_normal_command_escape() {
             Event::Key(KeyEvent::new(KeyCode::Char('p'), KeyModifiers::CONTROL)),
             Duration::ZERO,
         );
-        assert!(a.guided.screen.is_none());
+        assert_eq!(a.guided.screen, Some(screen));
         assert!(a.palette.is_some());
     }
 }
@@ -251,7 +310,7 @@ fn input_file_and_invalid_path_recovery_and_participant_selection() {
     key(&mut a, KeyCode::Enter);
     assert!(a.pending.is_some());
     assert!(
-        matches!(&a.pending,Some(Request::UserMessage{input,..}) if input.text.as_str().starts_with("@alpha @beta @gamma $blow_it_up ```"))
+        matches!(&a.pending,Some(Request::UserMessage{input,..}) if input.text.as_str().starts_with("@alpha @beta @gamma $blow_it_up\n```\n"))
     );
 }
 #[test]
@@ -412,7 +471,7 @@ fn back_from_long_material_keeps_mode_choices_and_exit_visible_at_eighty_columns
     key(&mut a, KeyCode::Esc);
     let text = frame(&mut a, 80, 24);
     assert!(
-        text.contains("census") && text.contains("0/[q] Back") && text.contains("normal prompt")
+        text.contains("Census") && text.contains("0/[q] Back") && text.contains("normal prompt")
     );
     assert_eq!(a.input.text(), material);
     key(&mut a, KeyCode::Enter);
@@ -460,4 +519,562 @@ fn guided_participants_use_display_names_and_numbers_resolve_to_roster_members()
         matches!(&a.pending, Some(Request::UserMessage { input, .. })
         if input.text.as_str().starts_with("@gemma_26b @openai @super $tournament"))
     );
+}
+
+/// Enumerate the guided offline journey states, including every canonical mode.
+fn keyboard_journey() -> Vec<Screen> {
+    let mut states = vec![Screen::Start, Screen::Offer];
+    for door in [Door::Build, Door::Break] {
+        states.push(Screen::Modes(door));
+        for (mode, _) in squad_tui::guided::modes(door) {
+            states.push(Screen::Input(door, mode.into()));
+            states.push(Screen::Participants(
+                door,
+                mode.into(),
+                "Retained plan".into(),
+            ));
+        }
+    }
+    states
+}
+
+#[test]
+fn keyboard_contract_at_every_guided_journey_step() {
+    for screen in keyboard_journey() {
+        for code in [
+            KeyCode::Esc,
+            KeyCode::Char('q'),
+            KeyCode::Char('c'),
+            KeyCode::Char('?'),
+            KeyCode::F(1),
+        ] {
+            let mut a = app();
+            a.guided.screen = Some(screen.clone());
+            let editing = matches!(screen, Screen::Input(..) | Screen::Participants(..));
+            let selected = if matches!(screen, Screen::Modes(_)) {
+                1
+            } else {
+                0
+            };
+            a.guided.selected = selected;
+            assert_eq!(a.composer_active(), editing, "{screen:?}");
+            if code == KeyCode::Char('?') {
+                let visible = frame(&mut a, 80, 24);
+                assert_eq!(
+                    visible.contains("F1/? help"),
+                    !editing,
+                    "{screen:?}: {visible}"
+                );
+            }
+            let modifiers = if code == KeyCode::Char('c') {
+                KeyModifiers::CONTROL
+            } else {
+                KeyModifiers::NONE
+            };
+            a.handle(Event::Key(KeyEvent::new(code, modifiers)), Duration::ZERO);
+            match code {
+                KeyCode::Esc => {
+                    assert!(!a.quit, "Esc never quits {screen:?}");
+                    match &screen {
+                        Screen::Modes(_) => assert_eq!(a.guided.screen, Some(Screen::Start)),
+                        Screen::Input(d, _) => assert_eq!(a.guided.screen, Some(Screen::Modes(*d))),
+                        Screen::Participants(d, m, _) => {
+                            assert_eq!(a.guided.screen, Some(Screen::Input(*d, m.clone())))
+                        }
+                        _ => (),
+                    }
+                }
+                KeyCode::Char('q') if editing => {
+                    assert_eq!(a.input.text(), "q", "{screen:?}");
+                    assert!(!a.quit);
+                }
+                KeyCode::Char('q') if screen == Screen::Start => assert!(a.quit),
+                KeyCode::Char('q') if matches!(screen, Screen::Modes(_)) => {
+                    assert_eq!(a.guided.screen, Some(Screen::Start));
+                    assert!(!a.quit);
+                }
+                KeyCode::Char('c') => {
+                    if matches!(screen, Screen::Participants(..)) {
+                        assert!(
+                            a.quit_confirmation && !a.quit,
+                            "material is unsaved {screen:?}"
+                        );
+                    } else {
+                        assert!(a.quit, "idle Ctrl+C {screen:?}");
+                    }
+                }
+                KeyCode::Char('?') if editing => {
+                    assert!(a.help.is_none());
+                    assert_eq!(a.input.text(), "?");
+                }
+                KeyCode::F(1) | KeyCode::Char('?') => {
+                    assert!(a.help.is_some(), "{screen:?} {code:?}");
+                    assert!(!a.composer_active());
+                    assert_eq!(a.guided.screen, Some(screen.clone()));
+                    key(&mut a, KeyCode::Esc);
+                    assert!(a.help.is_none());
+                    assert_eq!(a.guided.screen, Some(screen.clone()));
+                    assert_eq!(a.guided.selected, selected);
+                    assert_eq!(a.composer_active(), editing);
+                }
+                _ => (),
+            }
+        }
+    }
+}
+
+#[test]
+fn keyboard_contract_draft_quit_is_safe_and_back_restores_selected_rows() {
+    let mut a = app();
+    key(&mut a, KeyCode::Down);
+    key(&mut a, KeyCode::Enter);
+    assert_eq!(a.guided.screen, Some(Screen::Modes(Door::Break)));
+    key(&mut a, KeyCode::Down);
+    let selected = a.guided.selected;
+    key(&mut a, KeyCode::Enter);
+    key(&mut a, KeyCode::Esc);
+    assert_eq!(a.guided.selected, selected);
+    key(&mut a, KeyCode::Esc);
+    assert_eq!(a.guided.selected, 1);
+    key(&mut a, KeyCode::Esc);
+    paste(&mut a, "Unsaved question");
+    for safe in [KeyCode::Enter, KeyCode::Esc, KeyCode::Char('n')] {
+        a.interrupt();
+        assert!(a.quit_confirmation && !a.quit);
+        key(&mut a, safe);
+        assert!(!a.quit_confirmation && !a.quit);
+        assert_eq!(a.input.text(), "Unsaved question");
+    }
+    a.interrupt();
+    key(&mut a, KeyCode::Char('y'));
+    assert!(a.quit);
+}
+
+#[test]
+fn keyboard_contract_overlay_focus_and_palette_filter() {
+    for overlay in [
+        "models", "details", "debug", "sessions", "palette", "themes", "help",
+    ] {
+        let mut a = app();
+        a.guided.screen = None;
+        paste(&mut a, "retained draft");
+        match overlay {
+            "models" => a.participant_details = true,
+            "details" => a.transient = Some("Status details\nFixture".into()),
+            "debug" => a.debug_open = true,
+            "sessions" => a.session_picker = Some(Default::default()),
+            "palette" => a.palette = Some(squad_tui::palette::Palette::from_app(&a)),
+            "themes" => a.open_themes(),
+            _ => key(&mut a, KeyCode::F(1)),
+        }
+        assert!(!a.composer_active(), "{overlay}");
+        if overlay != "help" {
+            key(&mut a, KeyCode::F(1));
+            assert!(a.help.is_some(), "{overlay}");
+            key(&mut a, KeyCode::Esc);
+            assert!(!a.composer_active(), "{overlay} still owns focus");
+        }
+        key(&mut a, KeyCode::Esc);
+        assert!(a.composer_active(), "{overlay} closed");
+        assert_eq!(a.input.text(), "retained draft");
+    }
+    let mut a = app();
+    a.palette = Some(squad_tui::palette::Palette::from_app(&a));
+    key(&mut a, KeyCode::Char('?'));
+    assert!(a.help.is_none());
+    assert_eq!(a.palette.as_ref().unwrap().query, "?");
+    key(&mut a, KeyCode::F(1));
+    assert!(a.help.is_some());
+    key(&mut a, KeyCode::Esc);
+    assert_eq!(a.palette.as_ref().unwrap().query, "?");
+}
+
+#[test]
+fn keyboard_contract_interrupt_and_escape_running_contest_under_every_overlay() {
+    for overlay in ["none", "help", "palette", "models", "themes"] {
+        let mut a = app();
+        a.guided.screen = None;
+        let id = ContestId::new();
+        a.session.contests.insert(
+            id,
+            squad_tui::session::ContestView {
+                state: Some(ContestState::Generic(GenericContestState {
+                    contest_id: id,
+                    kind: ContestKind::Crosscheck,
+                    state_version: 1,
+                    status: Text::new("RUNNING").unwrap(),
+                    step_id: None,
+                    artifact_event_ids: vec![],
+                    terminal_reason: None,
+                })),
+                ..Default::default()
+            },
+        );
+        match overlay {
+            "help" => key(&mut a, KeyCode::F(1)),
+            "palette" => a.palette = Some(squad_tui::palette::Palette::from_app(&a)),
+            "models" => a.participant_details = true,
+            "themes" => a.open_themes(),
+            _ => (),
+        }
+        a.handle(
+            Event::Key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL)),
+            Duration::ZERO,
+        );
+        assert!(!a.quit && !a.quit_confirmation, "{overlay}");
+        assert!(matches!(a.pending, Some(Request::Stop { .. })), "{overlay}");
+        assert!(a.session.contests.contains_key(&id));
+    }
+    let mut a = app();
+    a.guided.screen = None;
+    let id = ContestId::new();
+    a.session.contests.insert(
+        id,
+        squad_tui::session::ContestView {
+            state: Some(ContestState::Generic(GenericContestState {
+                contest_id: id,
+                kind: ContestKind::Crosscheck,
+                state_version: 1,
+                status: Text::new("RUNNING").unwrap(),
+                step_id: None,
+                artifact_event_ids: vec![],
+                terminal_reason: None,
+            })),
+            ..Default::default()
+        },
+    );
+    key(&mut a, KeyCode::Esc);
+    assert!(a.stop_confirmation.is_some() && a.pending.is_none());
+    key(&mut a, KeyCode::Enter);
+    assert!(a.stop_confirmation.is_none() && a.pending.is_none());
+    key(&mut a, KeyCode::Esc);
+    key(&mut a, KeyCode::Esc);
+    assert!(matches!(a.pending, Some(Request::Stop { .. })) && !a.quit);
+}
+
+#[test]
+fn keyboard_contract_capture_80x24() {
+    let Ok(destination) = std::env::var("SQUAD_KEYBOARD_CAPTURE_DIR") else {
+        return;
+    };
+    let capture = |a: &mut App, name: &str| {
+        let mut term = Terminal::new(TestBackend::new(80, 24)).unwrap();
+        term.draw(|f| squad_tui::ui::render(a, f, Duration::ZERO))
+            .unwrap();
+        let buffer = term.backend().buffer();
+        let cells: Vec<_> = buffer
+            .content
+            .iter()
+            .map(|c| {
+                serde_json::json!({
+                    "symbol":c.symbol(), "fg":format!("{:?}",c.fg), "bg":format!("{:?}",c.bg),
+                    "modifiers":format!("{:?}",c.modifier)
+                })
+            })
+            .collect();
+        let root = std::path::Path::new(&destination);
+        std::fs::create_dir_all(root).unwrap();
+        std::fs::write(
+            root.join(format!("{name}.cells.json")),
+            serde_json::to_vec(&cells).unwrap(),
+        )
+        .unwrap();
+        std::fs::write(root.join(format!("{name}.txt")), frame(a, 80, 24)).unwrap();
+    };
+    let mut a = app();
+    capture(&mut a, "guided-root-focus");
+    key(&mut a, KeyCode::Char('p'));
+    let forge = squad_tui::guided::modes(Door::Build)
+        .iter()
+        .position(|(mode, _)| *mode == "$forge")
+        .unwrap();
+    for _ in 0..forge {
+        key(&mut a, KeyCode::Down);
+    }
+    capture(&mut a, "forge-selected");
+    key(&mut a, KeyCode::Enter);
+    paste(&mut a, "A retained plan");
+    capture(&mut a, "forge-input-focus");
+    key(&mut a, KeyCode::F(1));
+    capture(&mut a, "forge-help");
+    key(&mut a, KeyCode::Esc);
+    capture(&mut a, "forge-input-restored");
+    key(&mut a, KeyCode::Esc);
+    assert_eq!(a.guided.selected, forge);
+    capture(&mut a, "forge-row-restored");
+    a.session_id = Some("offline-keyboard-session".into());
+    for (code, name) in [
+        (KeyCode::F(7), "forge-status-drawer"),
+        (KeyCode::F(8), "forge-model-drawer"),
+        (KeyCode::F(12), "forge-diagnostics-drawer"),
+    ] {
+        key(&mut a, code);
+        capture(&mut a, name);
+        key(&mut a, KeyCode::Esc);
+        assert_eq!(a.guided.selected, forge);
+    }
+    a.guided.screen = None;
+    a.palette = Some(squad_tui::palette::Palette::from_app(&a));
+    key(&mut a, KeyCode::Char('?'));
+    capture(&mut a, "palette-question-filter");
+    key(&mut a, KeyCode::F(1));
+    capture(&mut a, "palette-function-help");
+    key(&mut a, KeyCode::Esc);
+    capture(&mut a, "palette-filter-restored");
+    key(&mut a, KeyCode::Esc);
+    a.interrupt();
+    capture(&mut a, "draft-discard-safe-default");
+}
+
+#[test]
+fn keyboard_contract_drawers_return_to_the_same_guided_row_and_step() {
+    for screen in keyboard_journey() {
+        for code in [KeyCode::F(8), KeyCode::F(12)] {
+            let mut a = app();
+            a.guided.screen = Some(screen.clone());
+            a.guided.selected = 1;
+            key(&mut a, code);
+            assert!(!a.composer_active());
+            assert_eq!(a.guided.screen, Some(screen.clone()));
+            assert!(a.participant_details || a.debug_open);
+            let visible = frame(&mut a, 80, 24);
+            assert!(
+                visible.contains(if code == KeyCode::F(8) {
+                    "Model details"
+                } else {
+                    "Diagnostics"
+                }),
+                "{screen:?} {code:?}: {visible}"
+            );
+            key(&mut a, KeyCode::Esc);
+            assert!(!a.participant_details && !a.debug_open);
+            assert_eq!(a.guided.screen, Some(screen.clone()));
+            assert_eq!(a.guided.selected, 1);
+        }
+    }
+}
+
+#[test]
+fn keyboard_contract_table_for_overlay_and_text_owners() {
+    for owner in [
+        "models", "details", "debug", "sessions", "palette", "themes", "help", "search", "export",
+    ] {
+        for code in [
+            KeyCode::Esc,
+            KeyCode::Char('q'),
+            KeyCode::Char('c'),
+            KeyCode::Char('?'),
+            KeyCode::F(1),
+        ] {
+            let mut a = app();
+            a.guided.screen = None;
+            paste(&mut a, "retained draft");
+            match owner {
+                "models" => a.participant_details = true,
+                "details" => a.transient = Some("Status details\nFixture".into()),
+                "debug" => a.debug_open = true,
+                "sessions" => a.session_picker = Some(Default::default()),
+                "palette" => a.palette = Some(squad_tui::palette::Palette::from_app(&a)),
+                "themes" => a.open_themes(),
+                "help" => key(&mut a, KeyCode::F(1)),
+                "search" => a.open_search(),
+                "export" => a.export_path = Some(Default::default()),
+                _ => unreachable!(),
+            }
+            let modifiers = if code == KeyCode::Char('c') {
+                KeyModifiers::CONTROL
+            } else {
+                KeyModifiers::NONE
+            };
+            a.handle(Event::Key(KeyEvent::new(code, modifiers)), Duration::ZERO);
+            assert!(!a.quit, "{owner} {code:?}");
+            assert_eq!(a.input.text(), "retained draft", "{owner} {code:?}");
+            match code {
+                KeyCode::Char('c') => {
+                    assert!(a.quit_confirmation, "{owner}");
+                    key(&mut a, KeyCode::Enter);
+                    assert!(!a.quit && !a.quit_confirmation);
+                }
+                KeyCode::Esc => assert!(a.composer_active(), "{owner}"),
+                KeyCode::Char('q' | '?') if matches!(owner, "palette" | "search" | "export") => {
+                    let query = match owner {
+                        "palette" => &a.palette.as_ref().unwrap().query,
+                        "search" => &a.search.query,
+                        _ => a.export_path.as_ref().unwrap().text(),
+                    };
+                    assert_eq!(query, if code == KeyCode::Char('q') { "q" } else { "?" });
+                    assert!(a.help.is_none());
+                }
+                KeyCode::Char('q') => assert!(a.composer_active(), "{owner}"),
+                KeyCode::F(1) | KeyCode::Char('?') if owner == "help" => assert!(a.help.is_none()),
+                KeyCode::F(1) | KeyCode::Char('?') => {
+                    assert!(a.help.is_some(), "{owner}");
+                    key(&mut a, KeyCode::Esc);
+                    assert!(!a.composer_active(), "{owner} restored");
+                }
+                _ => unreachable!(),
+            }
+        }
+    }
+}
+
+#[test]
+fn keyboard_contract_palette_pops_back_to_its_parent_help() {
+    let mut a = app();
+    a.guided.screen = Some(Screen::Input(Door::Build, "$forge".into()));
+    paste(&mut a, "retained plan");
+    key(&mut a, KeyCode::F(1));
+    let help = a.help.as_mut().unwrap();
+    help.filtering = true;
+    help.filter = "forge".into();
+    help.scroll = 3;
+    a.handle(
+        Event::Key(KeyEvent::new(KeyCode::Char('p'), KeyModifiers::CONTROL)),
+        Duration::ZERO,
+    );
+    assert!(a.palette.is_some() && a.help.is_none());
+    key(&mut a, KeyCode::Char('?'));
+    key(&mut a, KeyCode::F(1));
+    assert!(a.help.is_some());
+    key(&mut a, KeyCode::Esc);
+    assert!(a.help.is_none());
+    assert_eq!(a.palette.as_ref().unwrap().query, "?");
+    key(&mut a, KeyCode::Esc);
+    assert!(a.palette.is_none());
+    let help = a.help.as_ref().unwrap();
+    assert!(help.filtering);
+    assert_eq!(help.filter, "forge");
+    assert_eq!(help.scroll, 3);
+    assert_eq!(
+        a.guided.screen,
+        Some(Screen::Input(Door::Build, "$forge".into()))
+    );
+    assert_eq!(a.input.text(), "retained plan");
+}
+
+#[test]
+fn keyboard_contract_interrupt_waits_for_admission_acknowledgement() {
+    let mut a = app();
+    a.awaiting_ack = true;
+    a.interrupt();
+    assert!(!a.quit && a.pending.is_none());
+    let preflight = PendingPreflight::Debate(DebatePreflight {
+        judge_only: false,
+        debate_id: ContestId::new(),
+        plan_id: PlanId::new(),
+        expires_at: "2026-12-02T00:00:00Z".parse().unwrap(),
+        estimate: DebateEstimate {
+            estimated_usd: 1.,
+            reserved_usd: 1.,
+            remaining_usd: 10.,
+            model_calls: 2,
+        },
+        judge_model: None,
+        warning: None,
+        confirmation_required: true,
+        debaters: ["alpha".parse().unwrap(), "beta".parse().unwrap()],
+        rounds: 1,
+        judge_requested: false,
+        opening_round_required: false,
+    });
+    a.acknowledge(RequestResult::PendingConfirmation {
+        request_id: EventId::new(),
+        preflight,
+        cursor: Cursor::new(1).unwrap(),
+    });
+    assert!(!a.quit);
+    assert!(matches!(a.pending, Some(Request::DebateCancel { .. })));
+}
+
+#[test]
+fn repeated_interrupt_does_not_bypass_cancellation() {
+    let mut a = app();
+    a.awaiting_ack = true;
+    a.handle(
+        Event::Key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL)),
+        Duration::ZERO,
+    );
+    a.handle(
+        Event::Key(KeyEvent::new_with_kind(
+            KeyCode::Char('c'),
+            KeyModifiers::CONTROL,
+            crossterm::event::KeyEventKind::Repeat,
+        )),
+        Duration::ZERO,
+    );
+    assert!(!a.quit && a.pending.is_none());
+    a.acknowledge(RequestResult::Accepted {
+        request_id: EventId::new(),
+        event_ids: vec![],
+        cursor: None,
+    });
+    assert!(matches!(a.pending, Some(Request::Stop { .. })));
+    a.pending = None;
+    a.awaiting_ack = false;
+    a.handle(
+        Event::Key(KeyEvent::new_with_kind(
+            KeyCode::Char('c'),
+            KeyModifiers::CONTROL,
+            crossterm::event::KeyEventKind::Repeat,
+        )),
+        Duration::ZERO,
+    );
+    assert!(
+        !a.quit,
+        "a held interrupt stays safe after cancellation settles"
+    );
+}
+
+#[test]
+fn status_drawer_is_visible_above_the_preserved_guided_menu() {
+    let mut a = app();
+    a.guided.screen = Some(Screen::Modes(Door::Build));
+    a.guided.selected = 1;
+    a.session_id = Some("offline-session-identity".into());
+    key(&mut a, KeyCode::F(7));
+    assert!(a.transient.is_some());
+    assert!(frame(&mut a, 80, 24).contains("offline-session-identity"));
+    key(&mut a, KeyCode::Esc);
+    assert_eq!(a.guided.screen, Some(Screen::Modes(Door::Build)));
+    assert_eq!(a.guided.selected, 1);
+}
+
+#[test]
+fn focus_shortcut_still_opens_the_normal_transcript_from_guided_steps() {
+    for screen in keyboard_journey() {
+        let mut a = app();
+        a.guided.screen = Some(screen);
+        let _ = a
+            .input
+            .apply(squad_tui::widgets::input::EditorAction::Insert(
+                "Retained draft".into(),
+            ));
+        key(&mut a, KeyCode::F(6));
+        assert!(a.guided.screen.is_none() && !a.focus_input);
+        assert_eq!(a.input.text(), "Retained draft");
+        assert!(!a.quit);
+    }
+}
+
+#[test]
+fn discard_dialog_owns_paste_and_requires_a_fresh_confirmation_press() {
+    let mut a = app();
+    a.guided.screen = None;
+    paste(&mut a, "Retained draft");
+    a.request_quit();
+    paste(&mut a, "must not reach the draft");
+    assert_eq!(a.input.text(), "Retained draft");
+    assert!(a.quit_confirmation && !a.quit);
+    a.handle(
+        Event::Key(KeyEvent::new_with_kind(
+            KeyCode::Char('y'),
+            KeyModifiers::NONE,
+            crossterm::event::KeyEventKind::Repeat,
+        )),
+        Duration::ZERO,
+    );
+    assert!(a.quit_confirmation && !a.quit);
+    key(&mut a, KeyCode::Esc);
+    assert!(!a.quit_confirmation && !a.quit);
+    assert_eq!(a.input.text(), "Retained draft");
 }

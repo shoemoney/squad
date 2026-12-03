@@ -291,7 +291,9 @@ where
     app.session.restore(room.state().await);
     app.restore_plan_chain_intent();
     app.refresh_chain_references();
-    app.restore_now_what();
+    if app.input.text().is_empty() && app.guided.screen.is_none() {
+        app.restore_now_what();
+    }
     app.open_start_menu();
     app.track_completed_contests();
     app.refresh_preview();
@@ -314,6 +316,8 @@ where
     let mut result_save: Option<tokio::task::JoinHandle<crate::save::GuidedSave>> = None;
     let result = async {
         while !app.quit {
+            #[cfg(feature = "review-state")]
+            crate::review_state::observe(app, None);
             let now = app.now(); app.expire(now);
             if result_save.is_none() && ack.is_none() && let Some((id,job))=app.prepare_now_what() {
                 let room=room.clone();
@@ -356,7 +360,13 @@ where
                     if !app.dirty && !app.redraw { continue; }
                     // Draw must happen ahead of another ready feed batch. A
                     // sustained burst cannot starve a frame once its deadline is due.
-                    if std::mem::take(&mut app.redraw) { terminal.clear()?; }
+                    if std::mem::take(&mut app.redraw) {
+                        // Input belongs to the event reader. Terminal::clear queries
+                        // cursor position synchronously and competes for its replies.
+                        terminal.backend_mut().clear()?;
+                        terminal.swap_buffers();
+                        terminal.swap_buffers();
+                    }
                     terminal.draw(|frame| ui::render(app, frame, now))?;
                     app.draws += 1; app.dirty = false; input_pending = false; input_batch = 0; effect_at = None; last_draw = Some(app.now());
                     app.fx.observe_frame(FrameSample { draw_and_flush: started.elapsed(), bytes_per_second: 0, input_wait: Duration::ZERO });

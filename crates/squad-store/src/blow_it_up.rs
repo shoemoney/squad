@@ -89,5 +89,5 @@ pub fn state(db: &Connection, id: ContestId) -> Result<BlowItUpState> {
         [id.to_string()],
         |r| r.get(0),
     )?;
-    Ok(serde_json::from_str(&raw)?)
+    crate::error::decode_state(&raw, BlowItUpState::validate)
 }

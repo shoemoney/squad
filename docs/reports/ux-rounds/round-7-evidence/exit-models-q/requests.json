@@ -1,0 +1,50 @@
+[
+  {
+    "t": 327716.655745958,
+    "path": "/api/v1/models",
+    "mode": "happy",
+    "model": null,
+    "stream": false,
+    "status": 200
+  },
+  {
+    "t": 327716.6599,
+    "path": "/api/v1/chat/completions",
+    "mode": "happy",
+    "model": "fixture/member0",
+    "stream": false,
+    "status": 200
+  },
+  {
+    "t": 327716.6600165,
+    "path": "/api/v1/chat/completions",
+    "mode": "happy",
+    "model": "fixture/member1",
+    "stream": false,
+    "status": 200
+  },
+  {
+    "t": 327716.660101208,
+    "path": "/api/v1/chat/completions",
+    "mode": "happy",
+    "model": "fixture/member3",
+    "stream": false,
+    "status": 200
+  },
+  {
+    "t": 327716.660196083,
+    "path": "/api/v1/chat/completions",
+    "mode": "happy",
+    "model": "fixture/member2",
+    "stream": false,
+    "status": 200
+  },
+  {
+    "t": 327716.660276,
+    "path": "/api/v1/chat/completions",
+    "mode": "happy",
+    "model": "fixture/judge",
+    "stream": false,
+    "status": 200
+  }
+]

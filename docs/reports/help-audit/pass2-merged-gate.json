@@ -1,0 +1,57 @@
+{
+  "testedCommit": "7683c781",
+  "integrationCommit": "aea48401",
+  "command": "env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG bash -c 'cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast'",
+  "cargoTargetDir": "$HOME/squad-targets/help-everywhere",
+  "buildJobs": 2,
+  "exitCode": 101,
+  "format": "passed",
+  "clippy": "passed",
+  "testRootSummaries": 391,
+  "tests": {
+    "passed": 2928,
+    "failed": 3,
+    "ignored": 14
+  },
+  "failedTests": [
+    "checked_in_audit_covers_the_runtime_help_inventory",
+    "default_picker_caps_answering_models_and_keeps_distinctive_id_suffixes",
+    "model_picker_footer_is_one_row_with_help_and_exit_at_every_supported_width"
+  ],
+  "counting": "Last test-result summary per Cargo Running/Doc-tests block; nested PTY child summaries are excluded.",
+  "log": "/tmp/help-pass2-merged-gate.log",
+  "logSha256": "7d39d1f54e0f13ed6905641cbf26756568b959a3276f351fdc48808d9503cb49",
+  "afterGate": "Picker control grouping repaired without weakening its visible-row or one-row-primary-control assertions. Focused results and cleanup in verification.md. The explicitly excluded theme hook remains a mandatory failing audit contract.",
+  "focusedFixCommit": "80215e5c",
+  "focusedChecks": {
+    "onramp": {
+      "passed": 44,
+      "failed": 0
+    },
+    "tui": {
+      "passed": 173,
+      "failed": 1,
+      "remainingFailure": "checked_in_audit_covers_the_runtime_help_inventory (excluded theme F1 hook)"
+    },
+    "parallelPty": {
+      "passed": 28,
+      "failed": 6,
+      "cause": "Host openpty -6 before app launch"
+    },
+    "serialPty": {
+      "passed": 34,
+      "failed": 0,
+      "testThreads": 1,
+      "assertionsAndDeadlines": "unchanged"
+    },
+    "format": "passed",
+    "clippy": "squad-tui and squad-cli, all targets, -D warnings passed",
+    "inventory": "717 source sites match 683 approved contracts"
+  },
+  "cleanup": {
+    "dedicatedTargetRemoved": true,
+    "path": "/Users/shoemoney/squad-targets/help-everywhere",
+    "previousSize": "60G",
+    "servicesStopped": false
+  }
+}

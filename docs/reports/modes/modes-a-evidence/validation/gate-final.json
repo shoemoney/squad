@@ -1,0 +1,20 @@
+{
+  "exit_code": 101,
+  "format": "passed",
+  "clippy": "passed",
+  "completed_test_targets": 397,
+  "tests": {
+    "passed": 3039,
+    "failed": 1,
+    "ignored": 16
+  },
+  "failed_tests": [
+    "palette_draws_only_its_own_rectangle_and_snapshot"
+  ],
+  "code_commit": "8e4ff4b66f687daca84764f0745ff708fea53e87",
+  "report_head_before_final_commit": "bffc1eee09476a19332f39d8544bf70edd7a8512",
+  "command": "env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG bash -c 'cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast'",
+  "CARGO_BUILD_JOBS": 8,
+  "CARGO_TARGET_DIR": "/data/cache/targets/modes-a",
+  "target_directory_removed": true
+}

@@ -1,0 +1,24 @@
+[38;2;145;149;157m SQUAD / New room
+[1m[38;2;255;210;63m┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃[0m [1m[38;2;255;210;63mModel details[0m                                                                [1m[38;2;255;210;63m┃
+┃[0m /help: Open contextual help                                                  [1m[38;2;255;210;63m┃
+┃[0m F8 shows model identity, presence, queue and per-member usage. Esc / q / F8  [1m[38;2;255;210;63m┃
+┃[0m close. Up and Down choose a member. Budget: spent is known daily cost;       [1m[38;2;255;210;63m┃
+┃[0m pending is reserved money for admitted work, including unsettled calls.      [1m[38;2;255;210;63m┃
+┃[0m Remaining is the limit minus spent and reserve. Unknown counts calls whose   [1m[38;2;255;210;63m┃
+┃[0m final cost is unavailable; ~ marks incomplete accounting. A completed answer [1m[38;2;255;210;63m┃
+┃[0m may still retain a reservation while accounting is unknown.                  [1m[38;2;255;210;63m┃
+┃[0m [1m[38;2;255;210;63mLocal keys[0m                                                                   [1m[38;2;255;210;63m┃
+┃[0m F8: Models                                                                   [1m[38;2;255;210;63m┃
+┃[0m Up: Previous                                                                 [1m[38;2;255;210;63m┃
+┃[0m Down: Next                                                                   [1m[38;2;255;210;63m┃
+┃[0m g: Global keys                                                               [1m[38;2;255;210;63m┃
+┃[0m                                                                              [1m[38;2;255;210;63m┃
+┃[0m                                                                              [1m[38;2;255;210;63m┃
+┃[0m                                                                              [1m[38;2;255;210;63m┃
+┃[0m                                                                              [1m[38;2;255;210;63m┃
+┃[0m                                                                              [1m[38;2;255;210;63m┃
+┃[0m [38;2;145;149;157mTopics: Model details · / search · Tab index                                [39m [1m[38;2;255;210;63m┃
+┃[0m [38;2;145;149;157m1-13 of 13 · end                                                            [39m [1m[38;2;255;210;63m┃
+┗[38;2;145;149;157m PgUp/PgDn scroll · Tab index · / search · g globals [38;2;255;210;63m━━━━━━━━━━━━━━━━━━━━━━━━━┛
+[0m[38;2;145;149;157mTRANSCRIPT · Ctrl+F search · F6 focus · ? help · Ctrl+C quit · Ctrl+P commands

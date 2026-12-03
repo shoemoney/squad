@@ -10,13 +10,13 @@ use std::path::{Path, PathBuf};
 /// Internal state ordinals are stages, not user-requested round counts.
 fn progress_stage(tool: &str, state: &Value, rounds: u32) -> String {
     let phase = state["state"].as_str().unwrap_or("Preparing");
-    let round = state["round"].as_u64().unwrap_or(0) as u32;
+    let round = state["round"].as_u64().unwrap_or(0);
     if tool == "squad_negative_nancy" {
         return match phase {
-            "ATTACKING" if round <= rounds => format!("Attack {round} of {rounds}"),
+            "ATTACKING" if round <= u64::from(rounds) => format!("Attack {round} of {rounds}"),
             "ATTACKING" => format!(
                 "Attack {} of {rounds} (after revision)",
-                round.saturating_sub(rounds + 1)
+                round.saturating_sub(u64::from(rounds).saturating_add(1))
             ),
             "REVISING" => "Revision".into(),
             _ => phase.to_lowercase().replace('_', " "),
@@ -34,6 +34,17 @@ fn progress_stage(tool: &str, state: &Value, rounds: u32) -> String {
 }
 
 const MAX_FILE: u64 = 1024 * 1024;
+
+// JSON path fields must be lossless and must not ask json! to serialize an
+// arbitrary Path: serde rejects non-Unicode paths, and json! panics on errors.
+fn report_path_text(path: &Path) -> Result<&str, BackendError> {
+    path.to_str().ok_or_else(|| {
+        BackendError::new(
+            ErrorCode::INVALID_REFERENCE,
+            "Could not export report. The report path is not valid UTF-8.",
+        )
+    })
+}
 
 #[cfg(test)]
 fn material(args: &ModeArgs, cwd: &Path, allow: &[PathBuf]) -> Result<String, BackendError> {
@@ -65,54 +76,44 @@ fn material_with_policy(
             if data.as_ref().is_some_and(|d| path.starts_with(d)) {
                 return Err(refused());
             }
-            let implicit_safe = cwd.parent().is_some()
-                && home.as_deref() != Some(cwd)
-                && !data.as_ref().is_some_and(|d| cwd.starts_with(d));
-            // Keep the explicit root's spelling as well as its physical path:
-            // Darwin's /var alias need not spell the canonical /private/var root.
+            let real_cwd = cwd.canonicalize().map_err(|_| refused())?;
+            let implicit_safe = real_cwd.parent().is_some()
+                && home.as_deref() != Some(real_cwd.as_path())
+                && !data.as_ref().is_some_and(|d| real_cwd.starts_with(d));
+            // Keep both spellings. Platform aliases (for example /var on macOS)
+            // must not break containment, and the supplied spelling must still
+            // reject hidden credential paths even when a symlink resolves safely.
             let roots = implicit_safe
-                .then(|| (cwd.to_path_buf(), cwd.to_path_buf()))
+                .then(|| (cwd.to_path_buf(), real_cwd))
                 .into_iter()
                 .chain(allow.iter().filter_map(|p| {
                     let spelled = cwd.join(p);
-                    let real = spelled.canonicalize().ok()?;
-                    Some((spelled, real))
+                    spelled.canonicalize().ok().map(|real| (spelled, real))
                 }));
-            let allowed =
-                roots
-                    .filter(|(_, real)| real.is_dir())
-                    .any(|(spelled_root, real_root)| {
-                        let Ok(real) = path.strip_prefix(&real_root) else {
-                            return false;
-                        };
-                        let Ok(spelled) = input
-                            .strip_prefix(&spelled_root)
-                            .or_else(|_| input.strip_prefix(&real_root))
-                        else {
-                            return false;
-                        };
-                        safe_components(real)
-                            && safe_components(spelled)
-                            && [&spelled_root, &real_root].iter().all(|root| {
-                                !root.components().any(|c| {
-                                    matches!(
-                                        c.as_os_str().to_str(),
-                                        Some(".ssh" | ".aws" | ".gnupg" | ".config" | ".git")
-                                    )
-                                })
-                            })
-                    });
+            let allowed = roots
+                .filter(|(_, real)| real.is_dir())
+                .any(|(spelled_root, root)| {
+                    let Ok(real) = path.strip_prefix(&root) else {
+                        return false;
+                    };
+                    let Ok(spelled) = input.strip_prefix(&spelled_root) else {
+                        return false;
+                    };
+                    safe_components(real)
+                        && safe_components(spelled)
+                        && !root.components().chain(spelled_root.components()).any(|c| {
+                            matches!(
+                                c.as_os_str().to_str(),
+                                Some(".ssh" | ".aws" | ".gnupg" | ".config" | ".git")
+                            )
+                        })
+                });
             if !allowed {
                 return Err(refused());
             }
-            let mut open = std::fs::OpenOptions::new();
-            open.read(true);
-            #[cfg(unix)]
-            {
-                use std::os::unix::fs::OpenOptionsExt;
-                open.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
-            }
-            let file = open.open(&path).map_err(|_| {
+            // The canonical spelling can change after policy validation. Open
+            // every component without following links, including directories.
+            let file = open_material_file(&path).map_err(|_| {
                 BackendError::new(ErrorCode::INVALID_REFERENCE, "File cannot be read.")
             })?;
             if !file
@@ -156,6 +157,40 @@ fn material_with_policy(
             "Supply exactly 1 nonempty subject or path, at most 1048576 bytes.",
         )),
     }
+}
+
+/// Resolve a previously canonicalized absolute path using directory handles.
+/// O_NOFOLLOW on only the leaf does not prevent an intermediate directory from
+/// being replaced with a symlink between policy validation and the open.
+#[cfg(unix)]
+fn open_material_file(path: &Path) -> std::io::Result<std::fs::File> {
+    use rustix::fs::{Mode, OFlags, open, openat};
+    let mut directory = open(
+        "/",
+        OFlags::RDONLY | OFlags::DIRECTORY | OFlags::CLOEXEC,
+        Mode::empty(),
+    )?;
+    let mut components = path.components();
+    if !matches!(components.next(), Some(std::path::Component::RootDir)) {
+        return Err(std::io::Error::from(std::io::ErrorKind::InvalidInput));
+    }
+    let mut components = components.peekable();
+    while let Some(component) = components.next() {
+        let std::path::Component::Normal(name) = component else {
+            return Err(std::io::Error::from(std::io::ErrorKind::InvalidInput));
+        };
+        let mut flags = OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::CLOEXEC;
+        if components.peek().is_some() {
+            flags |= OFlags::DIRECTORY;
+        }
+        directory = openat(&directory, name, flags, Mode::empty())?;
+    }
+    Ok(directory.into())
+}
+
+#[cfg(not(unix))]
+fn open_material_file(path: &Path) -> std::io::Result<std::fs::File> {
+    std::fs::File::open(path)
 }
 
 fn safe_components(path: &Path) -> bool {
@@ -211,7 +246,21 @@ pub fn alias_options() -> Value {
     ])
 }
 
+// ModeArgs derives struct serialization with scalar/string/vector fields, so
+// to_value produces an object; clones retain that shape until the removals.
 pub fn options(tool: &str, args: &ModeArgs, code: Option<ErrorCode>) -> Value {
+    // Recovery is a small control message, independent of accepted material size.
+    // Bound the complete argument object, including vectors and JSON escaping.
+    let mut safe_args = args.clone();
+    if serde_json::to_vec(&safe_args).map_or(true, |bytes| bytes.len() > 2048) {
+        safe_args.subject = Some(
+            "Replace this placeholder with review material, or use a permitted file path.".into(),
+        );
+        safe_args.focus = None;
+        safe_args.path = None;
+        safe_args.members = None;
+    }
+    let args = &safe_args;
     let mut retry = serde_json::to_value(args).unwrap_or_default();
     retry.as_object_mut().expect("arguments").remove("max_usd");
     let spending = "Costs up to a newly chosen ceiling; needs max_usd for paid models. Without max_usd, uses verified free models only.";
@@ -291,11 +340,28 @@ impl Backend {
         args: ModeArgs,
         ctx: RequestContext<RoleServer>,
     ) -> Result<Value, BackendError> {
+        let disconnected = || {
+            ctx.ct.is_cancelled()
+                || self.stopping.is_cancelled()
+                || ctx.peer.is_transport_closed()
+                || (!ctx
+                    .meta
+                    .client_capabilities()
+                    .is_some_and(|c| c.supports_tasks())
+                    && ctx
+                        .extensions
+                        .get::<axum::http::request::Parts>()
+                        .and_then(|parts| {
+                            parts.extensions.get::<crate::mcp::http::RequestLifetime>()
+                        })
+                        .is_some_and(|lifetime| lifetime.0.is_cancelled()))
+        };
         let cwd = std::env::current_dir()
             .and_then(|p| p.canonicalize())
             .map_err(|_| {
                 BackendError::new(ErrorCode::UNAVAILABLE, "Working directory is unavailable.")
             })?;
+        report_path_text(&cwd)?;
         let config = self.config.as_ref().map_err(|_| {
             BackendError::new(ErrorCode::CONFIG_INVALID, "Configuration unavailable.")
         })?;
@@ -417,7 +483,7 @@ impl Backend {
             format!("{selection} ${mode} {rounds}Review material supplied separately{peers}")
         };
         let input = UserMessageInput {
-            message_id: id.to_string().parse().expect("UUID"),
+            message_id: MessageId::from_event(id),
             text: Text::new(&raw).map_err(|_| {
                 BackendError::new(
                     ErrorCode::MESSAGE_TOO_LARGE,
@@ -446,7 +512,7 @@ impl Backend {
                 focus: args.focus.clone(),
             }
         };
-        if ctx.ct.is_cancelled() {
+        if disconnected() {
             return Err(BackendError::new(
                 ErrorCode::NOT_READY,
                 "Cancelled before admission; 0 calls started.",
@@ -471,13 +537,14 @@ impl Backend {
             contest,
             plan: Some(preflight.plan_id),
             armed: true,
+            workers: self.mode_workers.clone(),
         };
         let bound = preflight
             .settings
             .get("worstCaseUsd")
             .and_then(Value::as_f64)
             .unwrap_or(preflight.estimate.reserved_usd);
-        if bound > args.max_usd.unwrap_or(0.) || ctx.ct.is_cancelled() {
+        if bound > args.max_usd.unwrap_or(0.) || disconnected() {
             mode_submission(
                 room.submit(Request::ContestCancel {
                     request_id: EventId::new(),
@@ -486,6 +553,12 @@ impl Backend {
                 })
                 .await,
             )?;
+            if disconnected() {
+                return Err(BackendError::new(
+                    ErrorCode::NOT_READY,
+                    "Cancelled before admission; 0 calls started.",
+                ));
+            }
             return Err(BackendError::new(
                 ErrorCode::DAILY_MAX_REACHED,
                 format!(
@@ -503,11 +576,18 @@ impl Backend {
             .await,
         )?;
         cleanup.plan = None;
+        #[cfg(feature = "review-state")]
+        if std::env::var_os("SQUAD_REVIEW_MCP_ADMISSION_ERROR").is_some() {
+            return Err(BackendError::new(
+                ErrorCode::UNAVAILABLE,
+                "Could not read tournament history.",
+            ));
+        }
         let mut count = 0;
         let mut cursor = state.events.last().map(|e| e.commit.seq.get()).unwrap_or(0);
         let mut last_round = String::new();
         let final_state = loop {
-            if ctx.ct.is_cancelled() {
+            if disconnected() {
                 mode_submission(
                     room.submit(Request::ContestStop {
                         request_id: EventId::new(),
@@ -607,7 +687,16 @@ impl Backend {
         let markdown = RoomApi::export(room, scope, Some(contest))
             .await
             .map_err(|e| BackendError::new(e.code, "Could not export report."))?;
-        let mut output = mode_result(&final_state, contest, tool);
+        let mut output = mode_result(&final_state.events, contest, tool)?;
+        // The core's expanded local report may name its private cache. The MCP
+        // report is a public chaining input, so remove that locator before disk I/O.
+        let markdown = output["report"]["finished"]["savedResultPath"]
+            .as_str()
+            .filter(|path| !path.is_empty())
+            .map_or_else(
+                || markdown.clone(),
+                |path| markdown.replace(path, "session report (private locator omitted)"),
+            );
         let markdown = if output["status"] != "COMPLETE" {
             format!(
                 "# {}\n\n{}",
@@ -624,7 +713,6 @@ impl Backend {
         output["cost"] = json!(activity.usage);
         output["max_usd"] = json!(args.max_usd.unwrap_or(0.));
         output["worst_case_usd"] = json!(bound);
-        output["contest_id"] = json!(contest);
         output["options"] = json!([
             {"label":if tool=="squad_grill" {"Cross-examine this result again"} else {"Review this result again"},"selected":true,"description":"Costs up to a newly chosen ceiling; needs max_usd for paid models. Without max_usd, uses verified free models only.","call":{"name":if tool=="squad_grill" {"squad_grill"} else {"squad_negative_nancy"},"arguments":{"path":"REPORT_PATH"}}},
             {"label":"Inspect roster","call":{"name":"squad_roster","arguments":{}}},
@@ -647,6 +735,7 @@ impl Backend {
             ));
         }
         let path = dir.join(format!("{contest}.md"));
+        let path_text = report_path_text(&path)?;
         let key = &self
             .config
             .as_ref()
@@ -669,8 +758,9 @@ impl Backend {
             .map_err(|_| {
                 BackendError::new(ErrorCode::UNAVAILABLE, "Could not finish saving report.")
             })?;
-        output["report_path"] = json!(path);
-        output["options"][0]["call"]["arguments"]["path"] = json!(path);
+        output["report_path"] = json!(path_text);
+        public_evidence(&mut output, &mut BTreeMap::new());
+        output["options"][0]["call"]["arguments"]["path"] = json!(path_text);
         if let Some(members) = &args.members {
             output["options"][0]["call"]["arguments"]["members"] = json!(members);
         }
@@ -687,6 +777,39 @@ impl Backend {
         serde_json::from_str(&clean).map_err(|_| {
             BackendError::new(ErrorCode::INTERNAL_ERROR, "Cannot encode redacted result.")
         })
+    }
+}
+
+/// Preserve evidence links with report-local labels, without exposing core event
+/// IDs, tie-break seeds or private cache locators. The saved file is the locator.
+fn public_evidence(value: &mut Value, labels: &mut BTreeMap<String, String>) {
+    fn label(value: &mut Value, labels: &mut BTreeMap<String, String>) {
+        if let Some(id) = value.as_str() {
+            let next = format!("source-{}", labels.len() + 1);
+            *value = json!(labels.entry(id.to_owned()).or_insert(next));
+        }
+    }
+    match value {
+        Value::Object(object) => {
+            for key in ["savedResultPath", "questionEventId", "tieKey"] {
+                object.remove(key);
+            }
+            for (key, child) in object {
+                match key.as_str() {
+                    "vectorId" => label(child, labels),
+                    "sourceVectorIds" => {
+                        if let Some(ids) = child.as_array_mut() {
+                            for id in ids {
+                                label(id, labels);
+                            }
+                        }
+                    }
+                    _ => public_evidence(child, labels),
+                }
+            }
+        }
+        Value::Array(array) => array.iter_mut().for_each(|v| public_evidence(v, labels)),
+        _ => {}
     }
 }
 
@@ -710,9 +833,16 @@ fn contest_state(payload: &EnvelopePayload, id: ContestId) -> Option<Value> {
     (value["contestId"] == id.to_string()).then_some(value)
 }
 
-fn mode_result(state: &State, id: ContestId, tool: &str) -> Value {
+// Root and finding objects are built locally; the only nested mutable option
+// paths are in the fixed nonempty options literal above. Saved report fields are
+// read through Value indexing, which returns null for absent/wrong shapes.
+fn mode_result(
+    events: &[CommittedEnvelope],
+    id: ContestId,
+    tool: &str,
+) -> Result<Value, BackendError> {
     let mut out = json!({"status":"partial","findings":[],"placements":[],"revised_plan":null,"champion_answer":null,"warnings":[]});
-    let runs = project_runs(&state.events);
+    let runs = project_runs(events);
     let accepted_rounds = runs
         .get(&id)
         .map(|r| {
@@ -723,7 +853,7 @@ fn mode_result(state: &State, id: ContestId, tool: &str) -> Value {
         })
         .unwrap_or_default();
     let mut provenance: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
-    for event in &state.events {
+    for event in events {
         if let EnvelopePayload::ContestArtifact(a) = &event.content
             && a.contest_id == id
         {
@@ -740,7 +870,7 @@ fn mode_result(state: &State, id: ContestId, tool: &str) -> Value {
             }
         }
     }
-    for event in &state.events {
+    for event in events {
         match &event.content {
             EnvelopePayload::ContestArtifact(a) if a.contest_id == id => {
                 let body = a.body.as_ref().unwrap_or(&a.data);
@@ -778,7 +908,9 @@ fn mode_result(state: &State, id: ContestId, tool: &str) -> Value {
                     "forge.report" => {
                         out["report"] = body.clone();
                         out["champion_answer"] = body["body"].clone();
-                        out["warnings"] = body["skipped"].clone();
+                        let skipped = body.get("skipped").and_then(Value::as_array).ok_or_else(||
+                            BackendError::new(ErrorCode::INVALID_REFERENCE, "Could not export report. Saved Forge report has invalid skipped entries."))?;
+                        out["warnings"] = json!(skipped);
                     }
                     _ => {}
                 }
@@ -809,17 +941,25 @@ fn mode_result(state: &State, id: ContestId, tool: &str) -> Value {
                 if w.contest_id == Some(id)
                     && matches!(w.status, WorkStatus::Failed | WorkStatus::Cancelled) =>
             {
-                out["warnings"].as_array_mut().unwrap().push(json!(format!(
-                    "{} did not finish: {}",
-                    match &w.target {
-                        Target::Member(n) => n.as_str(),
-                        Target::Judge => "judge",
-                    },
-                    w.error
-                        .as_ref()
-                        .map(|e| e.text.as_str())
-                        .unwrap_or("cancelled")
-                )));
+                out["warnings"]
+                    .as_array_mut()
+                    .ok_or_else(|| {
+                        BackendError::new(
+                            ErrorCode::INVALID_REFERENCE,
+                            "Could not export report. Saved contest warnings must be an array.",
+                        )
+                    })?
+                    .push(json!(format!(
+                        "{} did not finish: {}",
+                        match &w.target {
+                            Target::Member(n) => n.as_str(),
+                            Target::Judge => "judge",
+                        },
+                        w.error
+                            .as_ref()
+                            .map(|e| e.text.as_str())
+                            .unwrap_or("cancelled")
+                    )));
             }
             _ => {}
         }
@@ -836,8 +976,7 @@ fn mode_result(state: &State, id: ContestId, tool: &str) -> Value {
             .map(|e| e["answer"].clone())
             .unwrap_or(Value::Null);
     }
-    if let Some(s) = state
-        .events
+    if let Some(s) = events
         .iter()
         .rev()
         .find_map(|e| contest_state(&e.content, id))
@@ -868,8 +1007,21 @@ fn mode_result(state: &State, id: ContestId, tool: &str) -> Value {
                 .as_str()
                 .unwrap_or("No terminal reason was recorded.")
         ));
+    } else {
+        out["summary"] = json!(
+            out["report"]["summary"]
+                .as_str()
+                .filter(|s| !s.trim().is_empty())
+                .unwrap_or(match tool {
+                    "squad_blow_it_up" => "Attack and challenge complete. Review the ranked surviving findings and saved report.",
+                    "squad_tournament" => "Peer tournament complete. Review the champion plan, placements and saved report.",
+                    "squad_grill" => "Cross-examination complete. Review the revised plan, questions and saved report.",
+                    "squad_forge" => "Drafting, critique and fusion complete. Review the champion plan and saved report.",
+                    _ => "Contest complete. Review the findings and saved report before using the plan."
+                })
+        );
     }
-    out
+    Ok(out)
 }
 
 /// Also runs on read/export failure or an abruptly dropped future.
@@ -878,6 +1030,7 @@ struct Cleanup {
     contest: ContestId,
     plan: Option<PlanId>,
     armed: bool,
+    workers: tokio_util::task::TaskTracker,
 }
 impl Drop for Cleanup {
     fn drop(&mut self) {
@@ -887,7 +1040,11 @@ impl Drop for Cleanup {
         let room = self.room.clone();
         let contest = self.contest;
         let plan = self.plan;
-        tokio::spawn(async move {
+        let Ok(runtime) = tokio::runtime::Handle::try_current() else {
+            // Without a runtime the durable work is left for startup recovery.
+            return;
+        };
+        runtime.spawn(self.workers.track_future(async move {
             let request = match plan {
                 Some(plan_id) => Request::ContestCancel {
                     request_id: EventId::new(),
@@ -900,16 +1057,87 @@ impl Drop for Cleanup {
                 },
             };
             let _ = room.submit(request).await;
-        });
+        }));
     }
 }
 
 #[cfg(test)]
 mod tests {
+    #[cfg(unix)]
+    #[test]
+    fn report_paths_reject_non_unicode_before_json_serialization() {
+        use std::os::unix::ffi::OsStringExt;
+        let path =
+            std::path::PathBuf::from(std::ffi::OsString::from_vec(b"report-\xff.md".to_vec()));
+        let error = super::report_path_text(&path).unwrap_err();
+        assert_eq!(error.code, squad_protocol::ErrorCode::INVALID_REFERENCE);
+        assert!(error.message.contains("report path is not valid UTF-8"));
+        assert_eq!(
+            super::report_path_text(std::path::Path::new("résumé.md")).unwrap(),
+            "résumé.md"
+        );
+    }
+
+    #[test]
+    fn help_review_file_limit_tracks_the_file_policy() {
+        let cause = format!("Expected a regular UTF-8 file of at most {MAX_FILE} bytes.");
+        let repair = squad_tui::help::mcp::repair(&cause).expect("file limit needs specific help");
+        assert!(repair.contains(&MAX_FILE.to_string()));
+    }
     use super::*;
     fn args(value: Value) -> ModeArgs {
         serde_json::from_value(value).unwrap()
     }
+    #[test]
+    fn corrupted_forge_report_replay_returns_a_useful_error() {
+        let contest = ContestId::new();
+        for skipped in [Value::Null, json!("wrong type"), json!({}), json!(1)] {
+            let request = EventId::new();
+            let event = CommittedEnvelope {
+                base: EnvelopeBase {
+                    version: 1,
+                    id: EventId::new(),
+                    room_id: MainRoom::Main,
+                    correlation_id: request,
+                    causation_id: Some(request),
+                    sender: Actor::System,
+                    recipients: vec![Recipient::Me],
+                    created_at: std::time::SystemTime::now().into(),
+                },
+                commit: CommitFields {
+                    seq: Cursor::new(1).unwrap(),
+                    accepted_at: std::time::SystemTime::now().into(),
+                    commit_index: 0,
+                    commit_size: 1,
+                },
+                content: EnvelopePayload::ContestArtifact(ContestArtifact {
+                    kind: Some(ContestKind::Forge),
+                    round: None,
+                    actor: None,
+                    audience: None,
+                    body: None,
+                    contest_id: contest,
+                    step_id: StepId::new(),
+                    artifact_kind: "forge.report".parse().unwrap(),
+                    work_id: None,
+                    source_refs: vec![],
+                    data: json!({"skipped":skipped}),
+                }),
+            };
+            let error = mode_result(&[event], contest, "squad_forge").unwrap_err();
+            assert_eq!(error.code, ErrorCode::INVALID_REFERENCE);
+            assert!(error.message.contains("Saved Forge report"));
+        }
+        assert!(
+            progress_stage(
+                "squad_negative_nancy",
+                &json!({"round":u64::MAX,"state":"ATTACKING"}),
+                u32::MAX
+            )
+            .contains("after revision")
+        );
+    }
+
     #[test]
     fn progress_numbers_stay_within_requested_attack_rounds() {
         for (round, phase, expected) in [
@@ -961,6 +1189,34 @@ mod tests {
             Some(ErrorCode::INVALID_COMMAND),
         );
         assert_eq!(choices[0]["call"]["arguments"]["rounds"], 1);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn material_open_refuses_directory_symlink_swapped_after_validation() {
+        use std::{fs, io::Read, os::unix::fs::symlink};
+        let root = tempfile::tempdir().unwrap();
+        let outside = tempfile::tempdir().unwrap();
+        let directory = root.path().join("documents");
+        fs::create_dir(&directory).unwrap();
+        fs::write(directory.join("plan.md"), "Approved plan").unwrap();
+        fs::write(outside.path().join("plan.md"), "Private outside material").unwrap();
+        // Freeze exactly the canonical path policy validation would approve.
+        let checked = directory.join("plan.md").canonicalize().unwrap();
+        let mut text = String::new();
+        open_material_file(&checked)
+            .unwrap()
+            .read_to_string(&mut text)
+            .unwrap();
+        assert_eq!(text, "Approved plan");
+        fs::rename(&directory, root.path().join("original")).unwrap();
+        symlink(outside.path(), &directory).unwrap();
+        assert!(open_material_file(&checked).is_err());
+        // The leaf remains an ordinary file: leaf-only O_NOFOLLOW would read it.
+        assert_eq!(
+            fs::read_to_string(&checked).unwrap(),
+            "Private outside material"
+        );
     }
 
     #[test]

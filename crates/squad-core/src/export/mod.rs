@@ -6,6 +6,7 @@
 pub mod census;
 mod crosscheck;
 mod probe;
+mod readable;
 pub mod result;
 pub mod survey;
 mod tournament;
@@ -28,6 +29,9 @@ pub struct ExportSnapshot {
     pub artifacts: BTreeMap<EventId, PublicArtifact>,
     /// Mode adapter derives these only from owning committed generic state boundaries.
     pub boundaries: BTreeMap<EventId, Banner>,
+    /// Post-judgment legends from the exact stored round/replay. Never derive
+    /// these from ranking order, which differs from blind assignment order.
+    pub tournament_labels: BTreeMap<CaseId, Vec<(String, MemberNick)>>,
 }
 
 /// Only human-visible mode fields belong here. No settings, prompts, label maps,
@@ -123,7 +127,8 @@ pub fn export(
             );
         }
     }
-    Ok(result::export_note() + &body)
+    let kind = scope_kind(&scope);
+    Ok(result::render_export(&body, kind))
 }
 /// Read-only adapter entry point; no model, runtime, credential, or terminal access.
 /// The store integration constructs the source from its data directory and room.
@@ -134,6 +139,32 @@ pub fn export_offline(
 ) -> Result<String, ExportError> {
     export(source, scope, id)
 }
+fn scope_kind(scope: &ExportScope) -> Option<ContestKind> {
+    Some(match scope {
+        ExportScope::Debate => ContestKind::Debate,
+        ExportScope::Tournament => ContestKind::Tournament,
+        ExportScope::Grill => ContestKind::Grill,
+        ExportScope::Census => ContestKind::Census,
+        ExportScope::Crosscheck => ContestKind::Crosscheck,
+        ExportScope::Survey => ContestKind::Survey,
+        ExportScope::Probe => ContestKind::Probe,
+        ExportScope::Forge => ContestKind::Forge,
+        ExportScope::Tune => ContestKind::Tune,
+        ExportScope::BassAckwardsPrd => ContestKind::BassAckwardsPrd,
+        ExportScope::Forecast => ContestKind::Forecast,
+        ExportScope::Decide => ContestKind::Decide,
+        ExportScope::Negotiate => ContestKind::Negotiate,
+        ExportScope::BlowItUp => ContestKind::BlowItUp,
+        ExportScope::NegativeNancy => ContestKind::NegativeNancy,
+        ExportScope::Readback => ContestKind::Readback,
+        ExportScope::Debugging => ContestKind::Debugging,
+        ExportScope::Trace => ContestKind::Trace,
+        ExportScope::Rank => ContestKind::Rank,
+
+        _ => return None,
+    })
+}
+
 fn check_scope(scope: &ExportScope, id: Option<ContestId>) -> Result<(), ExportError> {
     if *scope == ExportScope::Room {
         return if id.is_some() {
@@ -149,6 +180,23 @@ fn check_scope(scope: &ExportScope, id: Option<ContestId>) -> Result<(), ExportE
 }
 
 /// Render only accepted human-visible fields. Input order is canonicalized by cursor.
+fn public_probe_label(text: &str, kind: &str, number: usize) -> String {
+    use unicode_segmentation::UnicodeSegmentation;
+    let first = text
+        .lines()
+        .find(|line| !line.trim().is_empty())
+        .unwrap_or_default();
+    let first = first.split_whitespace().collect::<Vec<_>>().join(" ");
+    if first.is_empty() {
+        return format!("{kind} {number}");
+    }
+    let bounded = first.graphemes(true).take(64).collect::<String>();
+    if bounded == first && text.lines().count() == 1 {
+        return first;
+    }
+    format!("{kind} {number}: {bounded}…")
+}
+
 pub fn render(
     snapshot: &ExportSnapshot,
     scope: ExportScope,
@@ -191,7 +239,81 @@ pub fn render(
             }
         }
     }
-    render_public(&public, scope, id)
+    let mut rendered = render_public(&public, scope.clone(), id)?;
+    // Frozen public titles give every reference the same meaning throughout the report.
+    for event in &public.events {
+        if let EnvelopePayload::CaseOpened(case) = &event.content
+            && let CaseMaterial::Probe(material) = &case.material
+        {
+            for (index, item) in material.explanations.iter().enumerate() {
+                let label =
+                    public_probe_label(item.data.explanation.as_str(), "Explanation", index + 1);
+                rendered =
+                    readable::replace_public_reference(&rendered, &item.id.to_string(), &label);
+            }
+            for (index, item) in material.checks.iter().enumerate() {
+                let label = public_probe_label(item.data.check.as_str(), "Check", index + 1);
+                rendered =
+                    readable::replace_public_reference(&rendered, &item.id.to_string(), &label);
+            }
+        }
+    }
+    // Mode-specific exports return early from their projections. Include the same
+    // terminal failure facts for those modes as for transcript-based modes.
+    let mut work = BTreeMap::new();
+    let mut ordered = public.events.iter().collect::<Vec<_>>();
+    ordered.sort_by_key(|event| event.commit.seq);
+    for event in ordered {
+        if let EnvelopePayload::WorkState(state) = &event.content
+            && (scope == ExportScope::Room || state.contest_id.or(state.debate_id) == id)
+        {
+            work.insert(state.work_id, state);
+        }
+    }
+    let has_failure = |out: &str, target: &str| {
+        out.lines().any(|line| {
+            line.starts_with("## Call failure details ·")
+                && line.split(" · ").nth(1) == Some(target)
+        })
+    };
+    for state in work.into_values() {
+        if state.status == WorkStatus::Failed
+            && let Some(error) = &state.error
+            && !has_failure(&rendered, &state.target.to_string())
+        {
+            block(
+                &mut rendered,
+                &format!("Call failure details · {}", state.target),
+                &format!(
+                    "Code: {:?}; status: {}",
+                    error.code,
+                    error
+                        .provider_status
+                        .map_or_else(|| "unavailable".into(), |code| code.to_string())
+                ),
+            );
+        }
+    }
+    // A malformed Grill question becomes a pass even when its transport call
+    // succeeded. Preserve that participant failure for the result summary too.
+    for event in &public.events {
+        if let EnvelopePayload::GrillPass(pass) = &event.content
+            && (scope == ExportScope::Room || Some(pass.contest_id) == id)
+            && pass.reason != GrillPassReason::Pass
+            && !has_failure(&rendered, pass.griller.as_str())
+        {
+            block(
+                &mut rendered,
+                &format!("Call failure details · {}", pass.griller),
+                if pass.reason == GrillPassReason::Timeout {
+                    "Code: PROVIDER_TIMEOUT"
+                } else {
+                    "Code: MODE_INVALID_OUTPUT"
+                },
+            );
+        }
+    }
+    Ok(rendered)
 }
 fn render_public(
     snapshot: &ExportSnapshot,
@@ -287,29 +409,7 @@ fn render_public(
     }
     if let Some(id) = id {
         let kind = kinds.get(&id).ok_or(ExportError::ContestNotFound)?;
-        let expected = match scope {
-            ExportScope::Debate => ContestKind::Debate,
-            ExportScope::Tournament => ContestKind::Tournament,
-            ExportScope::Grill => ContestKind::Grill,
-            ExportScope::Census => ContestKind::Census,
-            ExportScope::Crosscheck => ContestKind::Crosscheck,
-            ExportScope::Survey => ContestKind::Survey,
-            ExportScope::Probe => ContestKind::Probe,
-            ExportScope::Forge => ContestKind::Forge,
-            ExportScope::Tune => ContestKind::Tune,
-            ExportScope::BassAckwardsPrd => ContestKind::BassAckwardsPrd,
-            ExportScope::Forecast => ContestKind::Forecast,
-            ExportScope::Decide => ContestKind::Decide,
-            ExportScope::Negotiate => ContestKind::Negotiate,
-            ExportScope::BlowItUp => ContestKind::BlowItUp,
-            ExportScope::NegativeNancy => ContestKind::NegativeNancy,
-            ExportScope::Readback => ContestKind::Readback,
-            ExportScope::Debugging => ContestKind::Debugging,
-            ExportScope::Trace => ContestKind::Trace,
-            ExportScope::Rank => ContestKind::Rank,
-
-            _ => unreachable!(),
-        };
+        let expected = scope_kind(&scope).ok_or(ExportError::UnsupportedScope)?;
         if *kind != expected {
             return Err(ExportError::ScopeMismatch);
         }
@@ -470,7 +570,8 @@ fn render_public(
                 if r.data.get("peerBallot").is_some()
                     && r.data["round"]
                         .as_u64()
-                        .is_some_and(|n| peer_rankings.contains_key(&(r.contest_id, n as u32))) =>
+                        .and_then(|n| u32::try_from(n).ok())
+                        .is_some_and(|n| peer_rankings.contains_key(&(r.contest_id, n))) =>
             {
                 continue;
             }
@@ -660,6 +761,19 @@ fn render_public(
                 }
             }
             payload if tournament::render(&mut out, payload) => {
+                if let EnvelopePayload::TournamentRanking(ranking) = payload
+                    && ranking.peer.is_none()
+                    && ranking
+                        .ranking
+                        .iter()
+                        .filter_map(|row| row.critique.as_deref())
+                        .any(tournament::has_comparison_reference)
+                {
+                    tournament::comparison_legend(
+                        &mut out,
+                        snapshot.tournament_labels.get(&ranking.case_id),
+                    );
+                }
                 if let EnvelopePayload::TournamentEntry(entry) = payload {
                     let failed=events.iter().any(|e|matches!(&e.content,EnvelopePayload::TournamentState(s) if s.contest_id==entry.contest_id && ((s.round==entry.round && s.replay>entry.replay) || (s.state==TournamentStatus::Failed && s.round==entry.round && s.replay==entry.replay))));
                     if failed {
@@ -805,7 +919,17 @@ fn render_public(
                     ),
                 );
                 if let Some(reason) = &v.terminal_reason {
-                    paragraph(&mut out, reason);
+                    paragraph(
+                        &mut out,
+                        match reason.as_str() {
+                            "rounds_complete" => "All planned rounds are complete.",
+                            "leader_failed" => "The plan author could not complete the revision.",
+                            "grillers_exhausted" => "No more questioners are available.",
+                            "survived" => "The plan survived the questions.",
+                            "stopped" => "Stopped at the user's request.",
+                            _ => reason,
+                        },
+                    );
                 }
             }
             EnvelopePayload::GrillPlan(v) => block(
@@ -1138,24 +1262,39 @@ impl ExportSource for StoreExportSource {
             rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
         )
         .map_err(|_| ExportError::ReadFailed)?;
-        let events = squad_store::export::room(&mut db).map_err(|_| ExportError::ReadFailed)?;
-        Ok(ExportSnapshot {
-            events,
-            ..Default::default()
-        })
+        store_snapshot(&mut db).map_err(|_| ExportError::ReadFailed)
     }
 }
 impl ExportSource for squad_store::Store {
     fn snapshot(&self) -> Result<ExportSnapshot, ExportError> {
-        self.call(|db| {
-            let events = squad_store::export::room(db)?;
-            Ok(ExportSnapshot {
-                events,
-                ..Default::default()
-            })
-        })
-        .map_err(|_| ExportError::ReadFailed)
+        self.call(store_snapshot)
+            .map_err(|_| ExportError::ReadFailed)
     }
+}
+
+fn store_snapshot(db: &mut rusqlite::Connection) -> squad_store::Result<ExportSnapshot> {
+    let tx = db.transaction()?;
+    let events = squad_store::events::page(&tx, None, usize::MAX)?;
+    let mut tournament_labels = BTreeMap::new();
+    for e in &events {
+        if let EnvelopePayload::TournamentRanking(ranking) = &e.content {
+            let labels = squad_store::tournaments::labels(
+                &tx,
+                ranking.contest_id,
+                ranking.round,
+                ranking.replay,
+            )?;
+            if !labels.is_empty() {
+                tournament_labels.insert(ranking.case_id, labels);
+            }
+        }
+    }
+    tx.commit()?;
+    Ok(ExportSnapshot {
+        events,
+        tournament_labels,
+        ..Default::default()
+    })
 }
 
 pub mod forge;

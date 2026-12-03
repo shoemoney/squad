@@ -9,6 +9,7 @@ use squad_protocol::{
     config::{AgentConfig, LoadOptions, SquadConfig},
     roster::PickerCandidate,
 };
+use squad_tui::help::bindings::{self, Action};
 use std::{
     collections::BTreeMap,
     io::{self, Write},
@@ -188,11 +189,98 @@ pub struct SavedSetup {
     pub resume: Option<String>,
 }
 fn stopped(event: &Event) -> bool {
-    matches!(event,Event::Key(key) if key.kind != KeyEventKind::Release && (key.code==KeyCode::Esc || (key.code==KeyCode::Char('c') && key.modifiers.contains(KeyModifiers::CONTROL))))
+    matches!(event,Event::Key(key) if key.kind != KeyEventKind::Release && (bindings::matches(key, Action::Escape) || bindings::matches(key, Action::Quit)))
 }
+fn append_key_text(text: &mut String, key: &crossterm::event::KeyEvent) -> bool {
+    if key.kind != KeyEventKind::Release
+        && !key
+            .modifiers
+            .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT)
+        && let KeyCode::Char(c) = key.code
+    {
+        text.push(c);
+        return true;
+    }
+    false
+}
+
 fn setup_quit(event: &Event) -> bool {
     stopped(event)
-        || matches!(event, Event::Key(key) if key.kind != KeyEventKind::Release && key.code == KeyCode::Char('q'))
+        || matches!(event, Event::Key(key) if key.kind != KeyEventKind::Release && key.code == bindings::QUIT_LETTER)
+}
+async fn confirm_quit_setup(
+    terminal: &mut Terminal<squad_tui::terminal::FrameBackend<squad_tui::terminal::TerminalOutput>>,
+    guard: &mut squad_tui::terminal::TerminalGuard,
+    pending: &mut std::collections::VecDeque<Event>,
+) -> Result<bool, String> {
+    use squad_tui::widgets::menu::{Choice, Menu, OptionRow};
+    let mut menu = Menu::new(
+        vec!["Quit setup? Unsaved changes will be lost.".into()],
+        vec![
+            OptionRow {
+                key: 'n',
+                label: "Continue setup".into(),
+                description: "Keep editing".into(),
+                compact_label: None,
+                price: None,
+                action: false,
+            },
+            OptionRow {
+                key: 'q',
+                label: "Quit setup".into(),
+                description: "Discard unsaved setup".into(),
+                compact_label: None,
+                price: None,
+                action: true,
+            },
+        ],
+        0,
+    );
+    menu.hint = "↑/↓ choose · Enter selects · Esc / n continue · q Quit setup · F1 help".into();
+    let mut help: Option<squad_tui::widgets::help::HelpState> = None;
+    loop {
+        #[cfg(feature = "review-state")]
+        squad_tui::review_state::setup("setup.quit", menu.selected, false, false);
+        let theme = setup_theme(guard.capabilities().background);
+        terminal
+            .draw(|f| {
+                menu.render(f.area(), f.buffer_mut(), &theme, false);
+                if let Some(help) = &help {
+                    squad_tui::widgets::help::render_themed(help, f.area(), f.buffer_mut(), &theme);
+                }
+            })
+            .map_err(|_| "Cannot draw setup choices.")?;
+        if let Event::Key(key) = next_event(guard, pending)
+            .await
+            .map_err(|_| "Cannot read setup choices.")?
+            && key.kind == KeyEventKind::Press
+        {
+            if let Some(reader) = &mut help {
+                if reader.key(&key) {
+                    help = None;
+                }
+                continue;
+            }
+            if bindings::matches(&key, Action::Help) {
+                let mut reader = squad_tui::widgets::help::HelpState::read_only(
+                    squad_tui::help::HelpContext::QuitConfirm,
+                );
+                reader.set_origin_notice(format!("Selected: {}. Close help, then Enter chooses this row; Esc or n keeps editing. q discards unsaved setup. Help never chooses either option.", menu.options[menu.selected].label));
+                help = Some(reader);
+                continue;
+            }
+            if bindings::matches(&key, Action::Quit) {
+                INTERRUPTED.store(false, std::sync::atomic::Ordering::SeqCst);
+                return Ok(false);
+            }
+            if let Choice::Selected(quit) = menu.key(key) {
+                if !quit {
+                    INTERRUPTED.store(false, std::sync::atomic::Ordering::SeqCst);
+                }
+                return Ok(quit);
+            }
+        }
+    }
 }
 async fn next_event(
     guard: &mut squad_tui::terminal::TerminalGuard,
@@ -200,7 +288,7 @@ async fn next_event(
 ) -> io::Result<Event> {
     loop {
         if let Some(event) = pending.pop_front() {
-            if matches!(&event, Event::Key(k) if k.kind != KeyEventKind::Release && k.code == KeyCode::Char('c') && k.modifiers.contains(KeyModifiers::CONTROL))
+            if matches!(&event, Event::Key(k) if k.kind != KeyEventKind::Release && bindings::matches(k, Action::Quit))
             {
                 INTERRUPTED.store(true, std::sync::atomic::Ordering::SeqCst);
             }
@@ -215,6 +303,7 @@ async fn next_event(
 }
 
 /// Dropping the pending load cancels its requests; input errors must also end the wait.
+#[cfg(test)]
 async fn catalog_until_quit<T>(
     load: impl std::future::Future<Output = T>,
     mut input: impl AsyncFnMut() -> io::Result<Event>,
@@ -233,6 +322,53 @@ async fn catalog_until_quit<T>(
     }
 }
 
+async fn catalog_with_help<T>(
+    load: impl std::future::Future<Output = T>,
+    guard: &mut squad_tui::terminal::TerminalGuard,
+    terminal: &mut squad_tui::startup::StartupTerminal,
+    pending: &mut std::collections::VecDeque<Event>,
+    operation: &str,
+    summary: impl Fn(&T) -> String,
+) -> io::Result<Option<T>> {
+    tokio::pin!(load);
+    let mut help: Option<squad_tui::widgets::help::HelpState> = None;
+    let mut completed = None;
+    loop {
+        if help.is_none() && completed.is_some() {
+            return Ok(completed.take());
+        }
+        let theme = setup_theme(guard.capabilities().background);
+        terminal.draw(|frame| {
+            let body = squad_tui::wizard::frame(&theme, frame.area(), frame.buffer_mut(), operation, &[("F1/?", "Help"), ("Esc/q", "Back"), ("Ctrl+C", "Cancel lookup")]);
+            Paragraph::new("Reading model information. No model reply is being generated. Keep waiting, or use the labelled exit controls.").wrap(Wrap { trim: false }).render(body, frame.buffer_mut());
+            if let Some(help) = &help { squad_tui::widgets::help::render_themed(help, frame.area(), frame.buffer_mut(), &theme); }
+        })?;
+        tokio::select! {
+            result=&mut load, if completed.is_none() => {
+                if let Some(help) = &mut help { help.set_origin_notice(format!("{operation}\n{}\nClose help to continue to the next step.", summary(&result))); }
+                completed = Some(result);
+            },
+            input=next_event(guard, pending) => {
+                let input = input?;
+                if interrupted(&input) { return Ok(None); }
+                if let Some(open) = &mut help {
+                    match input {
+                        Event::Key(key) if key.kind != KeyEventKind::Release => { if open.key(&key) { help = None; } },
+                        Event::Paste(text) => open.paste(&text),
+                        _ => (),
+                    }
+                } else if setup_quit(&input) { return Ok(None); }
+                else if matches!(&input, Event::Key(key) if key.kind != KeyEventKind::Release && matches!(key.code, KeyCode::F(1) | KeyCode::Char('?'))) {
+                    let mut page = squad_tui::widgets::help::HelpState::read_only(squad_tui::help::HelpContext::CatalogWait);
+                    page.notice = Some(format!("{operation}\nWaiting for the read-only catalog request. No paid scan has been approved by opening help."));
+                    help = Some(page);
+                }
+            },
+            _=tokio::time::sleep(Duration::from_millis(30))=>(),
+        }
+    }
+}
+
 static INTERRUPTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 pub fn quit_exit_code() -> u8 {
     if INTERRUPTED.load(std::sync::atomic::Ordering::SeqCst) {
@@ -247,8 +383,55 @@ pub async fn run(
     existing: Option<&SquadConfig>,
     reuse_session: bool,
 ) -> Result<Option<SavedSetup>, String> {
+    run_with_min_context(options, environment, existing, reuse_session, None).await
+}
+
+pub async fn run_with_min_context(
+    options: &LoadOptions,
+    environment: &BTreeMap<String, String>,
+    existing: Option<&SquadConfig>,
+    reuse_session: bool,
+    minimum_context: Option<u64>,
+) -> Result<Option<SavedSetup>, String> {
+    run_with_recovery_class(
+        options,
+        environment,
+        existing,
+        reuse_session,
+        minimum_context,
+        false,
+    )
+    .await
+}
+
+/// PRD budget recovery explicitly offers a free roster; its scan and defaults
+/// must not silently inherit the paid session's selection or full-source bounds.
+pub async fn run_prd_free_recovery(
+    options: &LoadOptions,
+    environment: &BTreeMap<String, String>,
+    existing: &SquadConfig,
+) -> Result<Option<SavedSetup>, String> {
+    run_with_recovery_class(options, environment, Some(existing), true, None, true).await
+}
+
+async fn run_with_recovery_class(
+    options: &LoadOptions,
+    environment: &BTreeMap<String, String>,
+    existing: Option<&SquadConfig>,
+    reuse_session: bool,
+    minimum_context: Option<u64>,
+    prd_free_recovery: bool,
+) -> Result<Option<SavedSetup>, String> {
     INTERRUPTED.store(false, std::sync::atomic::Ordering::SeqCst);
-    let result = run_inner(options, environment, existing, reuse_session).await;
+    let result = run_inner(
+        options,
+        environment,
+        existing,
+        reuse_session,
+        minimum_context,
+        prd_free_recovery,
+    )
+    .await;
     if matches!(&result, Ok(None)) && quit_exit_code() == 0 {
         println!("No setup changes were saved. Run squad again when you are ready.");
     }
@@ -259,7 +442,12 @@ async fn run_inner(
     environment: &BTreeMap<String, String>,
     existing: Option<&SquadConfig>,
     reuse_session: bool,
+    minimum_context: Option<u64>,
+    prd_free_recovery: bool,
 ) -> Result<Option<SavedSetup>, String> {
+    if let Some(config) = existing {
+        crate::sessions::remember_config(config).map_err(|error| error.message)?;
+    }
     let path = destination(options)?;
     let mut guard = squad_tui::terminal::TerminalGuard::enter_startup()
         .map_err(|_| "Cannot start setup terminal.")?;
@@ -298,7 +486,7 @@ async fn run_inner(
     let mut pending = std::collections::VecDeque::new();
     let mut status = String::new();
     let mut tone = Tone::Plain;
-    let mut free_only = false;
+    let mut free_only = prd_free_recovery;
     let mut validated = false;
     if existing.is_some() {
         let theme = setup_theme(guard.capabilities().background);
@@ -318,7 +506,7 @@ async fn run_inner(
         guard.detect_background();
         match validate_key(&base, &key).await {
             Ok(free) => {
-                free_only = free;
+                free_only = prd_free_recovery || free;
                 validated = true;
             }
             Err(message) => {
@@ -331,8 +519,17 @@ async fn run_inner(
     let mut scan_session: Option<crate::sessions::Session> = None;
     let mut force_scan = false;
     'setup: loop {
+        let mut key_help: Option<squad_tui::widgets::help::HelpState> = None;
         while !validated {
             let theme = setup_theme(guard.capabilities().background);
+            squad_tui::review_state::observe_setup(
+                "setup.key",
+                key_help.as_ref(),
+                0,
+                key.chars().count(),
+                tone == Tone::Problem,
+                &[],
+            );
             terminal
                 .draw(|f| {
                     render_key_at(
@@ -343,35 +540,80 @@ async fn run_inner(
                         &status,
                         tone,
                         &squad_tui::startup::path_line(&path, 48),
-                    )
+                    );
+                    if let Some(help) = &key_help {
+                        squad_tui::widgets::help::render_themed(
+                            help,
+                            f.area(),
+                            f.buffer_mut(),
+                            &theme,
+                        );
+                    }
                 })
                 .map_err(|_| "Cannot draw setup.")?;
             guard.detect_background();
             let input = next_event(&mut guard, &mut pending)
                 .await
                 .map_err(|_| "Cannot read setup input.")?;
+            if matches!(&input, Event::Paste(_))
+                && let Some(help) = &mut key_help
+            {
+                help.refuse_private_paste();
+                continue;
+            }
+            if let Event::Key(event) = &input {
+                if event.kind == KeyEventKind::Release {
+                    continue;
+                }
+                if let Some(help) = &mut key_help {
+                    if interrupted(&input) {
+                        return Ok(None);
+                    }
+                    if help.key(event) {
+                        key_help = None;
+                    }
+                    continue;
+                }
+                if event.code == bindings::HELP_FUNCTION {
+                    let mut help = squad_tui::widgets::help::HelpState::read_only(
+                        squad_tui::help::HelpContext::WizardKey,
+                    );
+                    if tone == Tone::Problem {
+                        let cause = crate::explain::scrub(&status);
+                        help.notice = Some(match squad_tui::help::setup::repair(&cause) {
+                            Some(fix) => format!("{cause}\n{fix}"),
+                            None => cause,
+                        });
+                    }
+                    key_help = Some(help);
+                    continue;
+                }
+            }
             if stopped(&input) {
-                return Ok(None);
+                if interrupted(&input) && key.is_empty() {
+                    return Ok(None);
+                }
+                if confirm_quit_setup(&mut terminal, &mut guard, &mut pending).await? {
+                    return Ok(None);
+                }
+                continue;
             }
             match input {
                 Event::Paste(text) => key.extend(text.chars().filter(|c| !c.is_control())),
                 Event::Key(event) if event.kind != KeyEventKind::Release => match event.code {
-                    KeyCode::Char('q') if key.is_empty() => return Ok(None),
-                    KeyCode::Char('o') if key.is_empty() => {
+                    bindings::OPEN_KEY_PAGE if event.modifiers.contains(KeyModifiers::ALT) => {
                         status = open_key_page();
                         tone = Tone::Plain;
                     }
-                    KeyCode::Char('?') => {
-                        status="Paste your key, then press Enter to check it. Nothing is saved until you have chosen your models. Esc quits.".into();
+                    bindings::HELP_FUNCTION => {
+                        status="Paste your key, then press Enter to check it. Nothing is saved until you have chosen your models. Esc opens Quit setup; Enter keeps editing.".into();
                         tone = Tone::Plain;
                     }
-                    KeyCode::Char(c) if !event.modifiers.contains(KeyModifiers::CONTROL) => {
-                        key.push(c)
-                    }
-                    KeyCode::Backspace => {
+                    KeyCode::Char(_) if append_key_text(&mut key, &event) => {}
+                    bindings::BACKSPACE => {
                         key.pop();
                     }
-                    KeyCode::Enter => {
+                    bindings::ENTER => {
                         terminal
                             .draw(|f| {
                                 render_key_at(
@@ -379,7 +621,7 @@ async fn run_inner(
                                     f.area(),
                                     f.buffer_mut(),
                                     key.chars().count(),
-                                    "Checking your key with OpenRouter… Esc quits",
+                                    "Checking your key with OpenRouter… Ctrl+C cancels",
                                     Tone::Working,
                                     &squad_tui::startup::path_line(&path, 48),
                                 )
@@ -388,13 +630,80 @@ async fn run_inner(
                         let candidate_key = key.clone();
                         let validation = validate_key(&base, &candidate_key);
                         tokio::pin!(validation);
+                        let mut checking_help: Option<squad_tui::widgets::help::HelpState> = None;
+                        let mut completed: Option<Result<bool, String>> = None;
                         let result = loop {
-                            tokio::select! { result=&mut validation=>break Some(result),input=next_event(&mut guard,&mut pending)=> { if input.as_ref().is_ok_and(stopped) {break None;} } }
+                            if checking_help.is_none() && completed.is_some() {
+                                break completed.take();
+                            }
+                            let theme = setup_theme(guard.capabilities().background);
+                            squad_tui::review_state::observe_setup(
+                                "setup.key-check",
+                                checking_help.as_ref(),
+                                0,
+                                key.chars().count(),
+                                false,
+                                &[],
+                            );
+                            terminal
+                                .draw(|frame| {
+                                    render_key_at(
+                                        &theme,
+                                        frame.area(),
+                                        frame.buffer_mut(),
+                                        key.chars().count(),
+                                        "Checking your key with OpenRouter… Ctrl+C cancels",
+                                        Tone::Working,
+                                        &squad_tui::startup::tidy_path(&path),
+                                    );
+                                    if let Some(help) = &checking_help {
+                                        squad_tui::widgets::help::render_themed(
+                                            help,
+                                            frame.area(),
+                                            frame.buffer_mut(),
+                                            &theme,
+                                        );
+                                    }
+                                })
+                                .map_err(|_| "Cannot draw setup.")?;
+                            tokio::select! {
+                                result=&mut validation, if completed.is_none() => {
+                                    if let Some(help) = &mut checking_help {
+                                        help.set_origin_notice(match &result {
+                                            Ok(_) => "The key was accepted. Close help to continue to model checks. Nothing is saved yet.".into(),
+                                            Err(cause) => format!("{}
+{}
+Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::help::setup::repair(cause).unwrap_or("Check the provider and retry, or exit setup.")),
+                                        });
+                                    }
+                                    completed = Some(result);
+                                },
+                                input=next_event(&mut guard, &mut pending) => {
+                                    let input = input.map_err(|_| "Cannot read setup input.")?;
+                                    if interrupted(&input) { break None; }
+                                    match input {
+                                        Event::Key(event) if event.kind != KeyEventKind::Release => {
+                                            if let Some(help) = &mut checking_help { if help.key(&event) { checking_help = None; } }
+                                            else if matches!(event.code, KeyCode::F(1) | KeyCode::Char('?')) { checking_help = Some(squad_tui::widgets::help::HelpState::read_only(squad_tui::help::HelpContext::KeyCheck)); }
+                                            else if bindings::matches(&event, Action::Escape) { break None; }
+                                        },
+                                        Event::Paste(_) => if let Some(help) = &mut checking_help { help.refuse_private_paste(); },
+                                        _ => (),
+                                    }
+                                },
+                                _=tokio::time::sleep(Duration::from_millis(30))=>(),
+                            }
                         };
                         match result {
-                            None => return Ok(None),
+                            None => {
+                                INTERRUPTED.store(false, std::sync::atomic::Ordering::SeqCst);
+                                status =
+                                    "Key check cancelled. Enter retries · Esc opens Quit setup."
+                                        .into();
+                                tone = Tone::Plain;
+                            }
                             Some(Ok(free)) => {
-                                free_only = free;
+                                free_only = prd_free_recovery || free;
                                 validated = true;
                             }
                             Some(Err(message)) => {
@@ -413,36 +722,51 @@ async fn run_inner(
                 tone = Tone::Plain;
             }
         }
-        let mut include_paid = false;
+        let mut include_paid = session_scan_includes_paid(existing, free_only);
         if !free_only {
             let mut estimate_env = environment.clone();
             estimate_env.insert("OPENROUTER_API_KEY".into(), key.clone());
             let config = accepted_scan_config(options, &estimate_env, existing)?;
-            let Some(estimate) = catalog_until_quit(
+            let Some(estimate) = catalog_with_help(
                 paid_scan_estimate(&base, &key, config.budget.daily_max_usd),
-                async || next_event(&mut guard, &mut pending).await,
+                &mut guard,
+                &mut terminal,
+                &mut pending,
+                "Checking the optional paid scan price",
+                |estimate| estimate.clone(),
             )
             .await
             .map_err(|_| "Cannot read setup input.")?
             else {
-                return Ok(None);
+                INTERRUPTED.store(false, std::sync::atomic::Ordering::SeqCst);
+                validated = false;
+                status = "Model lookup cancelled. Key kept; Enter retries · Esc opens Quit setup."
+                    .into();
+                continue 'setup;
             };
-            let mut scan_help = false;
+            let mut scan_help: Option<squad_tui::widgets::help::HelpState> = None;
             loop {
                 let theme = setup_theme(guard.capabilities().background);
+                squad_tui::review_state::observe_setup(
+                    "setup.consent",
+                    scan_help.as_ref(),
+                    0,
+                    0,
+                    false,
+                    &[],
+                );
                 terminal
                     .draw(|f| {
-                        squad_tui::wizard::render_scan_consent(
+                        squad_tui::wizard::render_scan_consent_with_default(
                             &theme,
                             f.area(),
                             f.buffer_mut(),
                             &estimate,
+                            include_paid,
                         );
-                        if scan_help {
+                        if let Some(help) = &scan_help {
                             squad_tui::widgets::help::render_themed(
-                                &squad_tui::widgets::help::HelpState::new(
-                                    squad_tui::help::HelpContext::ScanConsent,
-                                ),
+                                help,
                                 f.area(),
                                 f.buffer_mut(),
                                 &theme,
@@ -454,13 +778,24 @@ async fn run_inner(
                     .await
                     .map_err(|_| "Cannot read setup input.")?;
                 if interrupted(&input) {
-                    return Ok(None);
+                    if confirm_quit_setup(&mut terminal, &mut guard, &mut pending).await? {
+                        return Ok(None);
+                    }
+                    continue;
+                }
+                if let Some(help) = &mut scan_help {
+                    match input {
+                        Event::Key(key) if key.kind != KeyEventKind::Release => {
+                            if help.key(&key) {
+                                scan_help = None;
+                            }
+                        }
+                        Event::Paste(text) => help.paste(&text),
+                        _ => (),
+                    }
+                    continue;
                 }
                 if stopped(&input) {
-                    if scan_help {
-                        scan_help = false;
-                        continue;
-                    }
                     validated = false;
                     status = "Key not saved. Edit it or press Enter to check again.".into();
                     tone = Tone::Plain;
@@ -470,13 +805,33 @@ async fn run_inner(
                     && event.kind != KeyEventKind::Release
                 {
                     match event.code {
-                        KeyCode::Char('?') | KeyCode::F(1) => scan_help = !scan_help,
-                        KeyCode::Char('f') | KeyCode::Enter if !scan_help => break,
-                        KeyCode::Char('a') if !scan_help => {
+                        bindings::HELP_QUESTION | bindings::HELP_FUNCTION => {
+                            let mut help = squad_tui::widgets::help::HelpState::read_only(
+                                squad_tui::help::HelpContext::ScanConsent,
+                            );
+                            help.notice = Some(format!(
+                                "{} Esc or q returns to key entry.\n{estimate}",
+                                if include_paid {
+                                    "This saved room uses paid models. Enter or a includes paid models; f checks only free models."
+                                } else {
+                                    "Free-only scan is selected. Enter or f checks free models; a approves the paid scan described below."
+                                }
+                            ));
+                            scan_help = Some(help);
+                        }
+                        bindings::FREE_MODELS => {
+                            include_paid = false;
+                            break;
+                        }
+                        bindings::ENTER => break,
+                        bindings::APPROVE_PAID => {
                             include_paid = true;
                             break;
                         }
-                        KeyCode::Char('q') => return Ok(None),
+                        bindings::QUIT_LETTER => {
+                            validated = false;
+                            continue 'setup;
+                        }
                         _ => (),
                     }
                 }
@@ -486,7 +841,7 @@ async fn run_inner(
             let theme = setup_theme(guard.capabilities().background);
             terminal
                 .draw(|f| {
-                    let body = squad_tui::wizard::frame(&theme, f.area(), f.buffer_mut(), "Squad setup · 2 of 3 · Getting the model list", &[("Esc","Quit")]);
+                    let body = squad_tui::wizard::frame(&theme, f.area(), f.buffer_mut(), "Squad setup · 2 of 3 · Getting the model list", &[("Esc","Back")]);
                     Paragraph::new(vec![
                         ratatui::text::Line::styled("Fetching the free-model list from OpenRouter and the Squad repository…", theme.chrome()),
                         ratatui::text::Line::styled("If you are offline, Squad uses the list included with this version.", theme.quiet_chrome()),
@@ -494,16 +849,24 @@ async fn run_inner(
                 })
                 .map_err(|_| "Cannot draw catalog update.")?;
         }
-        let Some(catalog) = catalog_until_quit(
+        let Some(catalog) = catalog_with_help(
             crate::catalog::for_setup(options, environment, &base),
-            async || next_event(&mut guard, &mut pending).await,
+            &mut guard,
+            &mut terminal,
+            &mut pending,
+            "Getting the model list",
+            |catalog| crate::catalog::status_line(catalog, &base),
         )
         .await
         .map_err(|_| "Cannot read catalog input.")?
         else {
-            return Ok(None);
+            INTERRUPTED.store(false, std::sync::atomic::Ordering::SeqCst);
+            validated = false;
+            status =
+                "Model lookup cancelled. Key kept; Enter retries · Esc opens Quit setup.".into();
+            continue 'setup;
         };
-        let candidates = crate::catalog::picker_candidates(&catalog);
+        let candidates = recovery_candidates(crate::catalog::picker_candidates(&catalog), existing);
         let mut env = environment.clone();
         env.insert("OPENROUTER_API_KEY".into(), key.clone());
         env.insert("OPENROUTER_BASE_URL".into(), base.clone());
@@ -512,10 +875,16 @@ async fn run_inner(
         scan.judge.model = catalog
             .candidates
             .iter()
-            .find(|c| c.recommended_judge)
+            .find(|c| {
+                !include_paid && c.free && c.model_id == squad_protocol::roster::DEFAULT_FREE_JUDGE
+            })
+            .or_else(|| catalog.candidates.iter().find(|c| c.recommended_judge))
             .or_else(|| catalog.candidates.first())
             .map(|c| c.model_id.clone())
             .ok_or("No free models available; retry catalog update.")?;
+        if include_paid && let Some(config) = existing {
+            scan.judge.model = config.judge.model.clone();
+        }
         prepare_scan_session(&mut scan, &mut scan_session, reuse_session)?;
         scan.agents = candidates
             .iter()
@@ -557,17 +926,32 @@ async fn run_inner(
         let started = std::time::Instant::now();
         let check = squad_core::ping::diagnose_with_progress(&scan, &progress);
         tokio::pin!(check);
-        let mut scan_help = false;
+        let mut scan_help: Option<squad_tui::widgets::help::HelpState> = None;
+        let mut completed_scan = None;
         let mut report = loop {
+            if scan_help.is_none()
+                && let Some(result) = completed_scan.take()
+            {
+                break result;
+            }
             let theme = setup_theme(guard.capabilities().background);
             screen.set_background(guard.capabilities().background);
+            squad_tui::review_state::observe_setup(
+                "setup.scan",
+                scan_help.as_ref(),
+                0,
+                0,
+                false,
+                &[],
+            );
             terminal
                 .draw(|f| {
-                    if scan_help {
-                        squad_tui::startup::render_scan_help_themed(
-                            &theme,
+                    if let Some(help) = &scan_help {
+                        squad_tui::widgets::help::render_themed(
+                            help,
                             f.area(),
                             f.buffer_mut(),
+                            &theme,
                         );
                     } else {
                         screen.render(f.area(), f.buffer_mut(), started.elapsed());
@@ -575,13 +959,35 @@ async fn run_inner(
                 })
                 .map_err(|_| "Cannot draw setup scan.")?;
             tokio::select! {
-                result=&mut check=>break result.map_err(|e|e.to_string())?,
+                result=&mut check, if completed_scan.is_none()=>{
+                    let result = result.map_err(|e|e.to_string())?;
+                    if let Some(help) = &mut scan_help {
+                        help.set_origin_notice("Model checks finished. Close help to inspect the results and choose models. Nothing is saved yet.".into());
+                        completed_scan = Some(result);
+                    } else { break result; }
+                },
                 update=rx.recv()=>if let Some(update)=update{screen.update(update);},
                 input=next_event(&mut guard,&mut pending)=>{
                     let input=input.map_err(|_| "Cannot read scan input.")?;
-                    if scan_help && matches!(&input, Event::Key(k) if k.kind!=KeyEventKind::Release && k.code==KeyCode::Esc) {scan_help=false;}
-                    else if setup_quit(&input) {return Ok(None);}
-                    else if matches!(&input, Event::Key(k) if k.kind!=KeyEventKind::Release && matches!(k.code,KeyCode::Char('?')|KeyCode::F(1))) {scan_help = !scan_help;}
+                    if let Some(help) = &mut scan_help {
+                        if interrupted(&input) {
+                            scan_help = None;
+                        } else {
+                            match input {
+                                Event::Key(key) if key.kind != KeyEventKind::Release => { if help.key(&key) { scan_help = None; } },
+                                Event::Paste(text) => help.paste(&text),
+                                _ => (),
+                            }
+                            continue;
+                        }
+                    }
+                    if setup_quit(&input) {
+                        INTERRUPTED.store(false, std::sync::atomic::Ordering::SeqCst);
+                        validated = !free_only;
+                        status = "Model scan cancelled. Key kept; Enter retries · Esc opens Quit setup.".into();
+                        continue 'setup;
+                    }
+                    if matches!(&input, Event::Key(k) if k.kind!=KeyEventKind::Release && matches!(k.code,bindings::HELP_QUESTION|bindings::HELP_FUNCTION)) {scan_help = Some(screen.help());}
                 },
                 _=tokio::time::sleep(Duration::from_millis(30))=>(),
             }
@@ -614,8 +1020,12 @@ async fn run_inner(
             .collect::<Vec<_>>();
         let stale_notice = (!stale.is_empty()).then(||format!("Dropped unavailable bindings: {}. Choose the working models below, retry the scan, or go back.", stale.join(", ")));
         let mut picker = Picker::new(candidates, report, free_only);
+        restore_picker_selection(&mut picker, existing);
         picker.apply_proven(catalog.proven.clone());
-        let prices = catalog_until_quit(
+        if picker.nothing_works() {
+            picker.selected = 0;
+        }
+        let prices = catalog_with_help(
             async {
                 tokio::time::timeout(squad_agents::catalog::FETCH_TIMEOUT, async {
                     let client =
@@ -627,13 +1037,24 @@ async fn run_inner(
                 .ok()
                 .flatten()
             },
-            async || next_event(&mut guard, &mut pending).await,
+            &mut guard, &mut terminal, &mut pending,
+            "Reading reply-price estimates", |prices| if prices.is_some() { "Price estimates are available. Review them before choosing models.".into() } else { "The reply-price estimate is unavailable. Inspect the normal cost preview before approving a contest.".into() },
         )
         .await
         .map_err(|_| "Cannot read price-check input.")?;
-        let Some(prices) = prices else {
-            return Ok(None);
-        };
+        let prices = prices.flatten();
+        if prices.is_none() {
+            INTERRUPTED.store(false, std::sync::atomic::Ordering::SeqCst);
+            picker.message = "Reply-price lookup cancelled or unavailable. Choose models; normal cost approval still applies before paid work.".into();
+        }
+        if let Some(minimum) = minimum_context {
+            apply_context_repair(
+                &mut picker,
+                prices.as_ref().unwrap_or(&Default::default()),
+                minimum,
+                include_paid,
+            );
+        }
         if let Some(prices) = prices {
             for c in &picker.candidates {
                 if c.free {
@@ -654,16 +1075,34 @@ async fn run_inner(
             }
         }
 
+        if picker.nothing_works() && minimum_context.is_some() {
+            picker.selected = if include_paid { 2 } else { 3 };
+            picker.message = if include_paid {
+                "No checked replacement fits this step. Use free models ($0) is selected; the paid roster will be replaced only after confirmation.".into()
+            } else {
+                "No proven free replacement fits this step. Back is selected: return to edit the brief; the original material is kept.".into()
+            };
+        }
+        let mut picker_help: Option<squad_tui::widgets::help::HelpState> = None;
         loop {
             let theme = setup_theme(guard.capabilities().background);
             let judge_notice = match (
                 stale_notice.as_deref(),
-                debate_judge(&picker).and_then(|(_, notice)| notice),
+                debate_judge_with_existing(&picker, include_paid && existing.is_some())
+                    .and_then(|(_, notice)| notice),
             ) {
                 (Some(stale), Some(judge)) => Some(format!("{stale} {judge}")),
                 (Some(stale), None) => Some(stale.to_owned()),
                 (None, judge) => judge,
             };
+            squad_tui::review_state::observe_setup(
+                "setup.picker",
+                picker_help.as_ref(),
+                picker.selected,
+                0,
+                picker.ready_count() == 0,
+                &picker.checked,
+            );
             terminal
                 .draw(|f| {
                     picker.render_themed_with_judge(
@@ -671,69 +1110,148 @@ async fn run_inner(
                         f.area(),
                         f.buffer_mut(),
                         judge_notice.as_deref(),
-                    )
+                    );
+                    if let Some(help) = &picker_help {
+                        squad_tui::widgets::help::render_themed(
+                            help,
+                            f.area(),
+                            f.buffer_mut(),
+                            &theme,
+                        );
+                    }
                 })
                 .map_err(|_| "Cannot draw model picker.")?;
             let input = next_event(&mut guard, &mut pending)
                 .await
                 .map_err(|_| "Cannot read picker input.")?;
             if interrupted(&input) {
-                return Ok(None);
-            }
-            if stopped(&input) {
-                if picker.low_ready() {
+                if confirm_quit_setup(&mut terminal, &mut guard, &mut pending).await? {
                     return Ok(None);
                 }
-                validated = false;
-                status = "Nothing saved. Check your key again, or press Esc to quit.".into();
+                continue;
+            }
+            if let Event::Paste(text) = &input
+                && let Some(help) = &mut picker_help
+            {
+                help.paste(text);
+                continue;
+            }
+            if let Event::Key(event) = &input {
+                if event.kind == KeyEventKind::Release {
+                    continue;
+                }
+                if let Some(help) = &mut picker_help {
+                    if help.key(event) {
+                        picker_help = None;
+                    }
+                    continue;
+                }
+                if matches!(event.code, KeyCode::F(1) | KeyCode::Char('?')) {
+                    picker_help = Some(picker.help());
+                    continue;
+                }
+            }
+            if stopped(&input) {
+                if reuse_session {
+                    return Ok(None);
+                }
+                validated = !free_only;
+                status = "Nothing saved. Check your key again; Esc opens Quit setup.".into();
                 tone = Tone::Plain;
                 continue 'setup;
             }
             if let Event::Key(event) = input
                 && event.kind != KeyEventKind::Release
             {
+                if picker.nothing_works() {
+                    match event.code {
+                        KeyCode::Up => picker.selected = picker.selected.saturating_sub(1),
+                        KeyCode::Down => picker.selected = (picker.selected + 1).min(3),
+                        KeyCode::Enter
+                        | KeyCode::Char('r')
+                        | KeyCode::Char('k')
+                        | KeyCode::Char('f')
+                        | KeyCode::Char('b')
+                        | KeyCode::Char('q') => {
+                            let action = match event.code {
+                                KeyCode::Char('r') => 0,
+                                KeyCode::Char('k') => 1,
+                                KeyCode::Char('f') => 2,
+                                KeyCode::Char('b') | KeyCode::Char('q') => 3,
+                                _ => picker.selected,
+                            };
+                            if action == 0 || action == 2 {
+                                if action == 2 {
+                                    free_only = true;
+                                }
+                                force_scan = true;
+                                continue 'setup;
+                            }
+                            if reuse_session && action == 3 {
+                                return Ok(None);
+                            }
+                            validated = false;
+                            key.clear();
+                            continue 'setup;
+                        }
+                        _ => {}
+                    }
+                    continue;
+                }
                 if picker.low_ready() {
                     let choice = match event.code {
-                        KeyCode::Char('e') => {
-                            picker.expert = true;
+                        bindings::EXPERT => {
+                            if !picker.expert {
+                                picker.toggle_expert();
+                            }
                             picker.low_ready_ack = true;
                             continue;
                         }
-                        KeyCode::Enter => picker.low_ready_default(),
-                        KeyCode::Char('u') if picker.ready_count() > 0 => 0,
-                        KeyCode::Char('s') => 1,
-                        KeyCode::Char('a') => 2,
-                        KeyCode::Esc | KeyCode::Char('q') => return Ok(None),
+                        bindings::ENTER => picker.low_ready_default(),
+                        bindings::USE_READY if picker.ready_count() > 0 => 0,
+                        bindings::INCLUDE_SHAKY => 1,
+                        bindings::APPROVE_PAID => 2,
+                        bindings::ESCAPE | bindings::QUIT_LETTER => {
+                            if reuse_session {
+                                return Ok(None);
+                            }
+                            validated = !free_only;
+                            continue 'setup;
+                        }
                         _ => continue,
                     };
                     match choice {
                         0 => picker.low_ready_ack = true,
                         1 => picker.include_shaky(),
                         _ => {
-                            validated = false;
+                            validated = !free_only;
                             continue 'setup;
                         }
                     }
                     continue;
                 }
                 match event.code {
-                    KeyCode::Char('e')=>{picker.toggle_expert();},
-                    KeyCode::Char('q')=>return Ok(None),
-                    KeyCode::Char('r')=>{force_scan=true; continue 'setup;},
-                    KeyCode::Up|KeyCode::Char('k')=>picker.move_row(false),
-                    KeyCode::Down|KeyCode::Char('j')=>picker.move_row(true),
-                    KeyCode::Char(' ')=>picker.toggle(),
-                    KeyCode::Char('f')=>picker.select_free(),
-                    KeyCode::Char('?')=>picker.message="Tick 1 to 12 members. FREE models cost nothing; PAID ones are charged to your OpenRouter credits. Enter saves and opens the room.".into(),
-                    KeyCode::Enter if picker.valid()=>{
+                    bindings::EXPERT=>{picker.toggle_expert();},
+                    bindings::QUIT_LETTER=>{if reuse_session {return Ok(None);} validated= !free_only; continue 'setup;},
+                    bindings::SETUP_RETRY=>{force_scan=true; continue 'setup;},
+                    bindings::UP|bindings::PREVIOUS_ROW=>picker.move_row(false),
+                    bindings::DOWN|bindings::NEXT_ROW=>picker.move_row(true),
+                    bindings::SELECT=>picker.toggle(),
+                    bindings::FREE_MODELS=>picker.select_free(),
+                    bindings::HELP_QUESTION=>picker.message="Tick 1 to 12 members. FREE models cost nothing; PAID ones are charged to your OpenRouter credits. Enter saves and opens the room.".into(),
+                    bindings::ENTER if picker.valid()=>{
                         let selected:Vec<_>=picker.candidates.iter().zip(&picker.checked).filter_map(|(c,t)|t.then_some(c)).collect();
-                        let judge=debate_judge(&picker).expect("valid picker").0;
+                        let Some((judge, _))=debate_judge_with_existing(&picker, include_paid && existing.is_some()) else {
+                            picker.message="No working judge answered. Press r to rescan (recommended), q to change your key, or Esc to go back.".into();
+                            continue;
+                        };
                         save(&path,&key,&picker.candidates,&picker.checked,judge)?;
                         let selected_names=selected.iter().map(|c|c.nick.to_uppercase()).collect();
                         env.retain(|k,_|!k.starts_with("SQUAD_MODEL_") && k!="SQUAD_JUDGE_FALLBACKS" && member_setting_kept(k,&selected_names));
                         for c in selected {env.insert(format!("SQUAD_MODEL_{}",c.nick.to_uppercase()),c.id.clone());}
                         env.insert("SQUAD_JUDGE_FALLBACKS".into(),fallback_names(&picker.candidates,&picker.checked,judge));
                         env.insert("SQUAD_JUDGE_MODEL".into(),judge.into());
+                        remember_selected_roster(&scan, options, &env, &path)?;
                         squad_tui::startup::announce_saved(&path);
                         squad_tui::startup::handoff(guard, terminal);
                         return Ok(Some(SavedSetup{environment:env,path,resume:scan_session.as_ref().map(|s|s.id.clone())}));
@@ -743,6 +1261,19 @@ async fn run_inner(
             }
         }
     }
+}
+
+fn remember_selected_roster(
+    scan: &SquadConfig,
+    options: &LoadOptions,
+    environment: &BTreeMap<String, String>,
+    path: &Path,
+) -> Result<(), String> {
+    let mut selected_options = options.clone();
+    selected_options.env_file = Some(path.to_path_buf());
+    selected_options.data_dir = Some(scan.data_dir.clone());
+    let selected = load_scan_config(&selected_options, environment)?;
+    crate::sessions::remember_config(&selected).map_err(|error| error.message)
 }
 
 fn prepare_scan_session(
@@ -780,6 +1311,203 @@ fn accepted_scan_config(
     // Setup is a recovery scan, even when the room inherited --no-ping.
     scan.ping.enabled = true;
     Ok(scan)
+}
+
+fn session_scan_includes_paid(existing: Option<&SquadConfig>, free_only: bool) -> bool {
+    if free_only {
+        return false;
+    }
+    existing.is_some_and(|config| {
+        if let Some(paid) = crate::sessions::saved_paid_class(config) {
+            return paid;
+        }
+        crate::sessions::saved_resolution(&config.data_dir)
+            .ok()
+            .flatten()
+            .is_some_and(|snapshot| {
+                snapshot
+                    .members
+                    .iter()
+                    .chain(std::iter::once(&snapshot.judge))
+                    .any(|seat| {
+                        (config
+                            .agents
+                            .iter()
+                            .any(|agent| agent.model == seat.configured)
+                            || config.judge.model == seat.configured)
+                            && seat.model.as_ref().is_some_and(|model| !model.is_free())
+                    })
+            })
+    })
+}
+
+fn recovery_candidates(
+    mut candidates: Vec<PickerCandidate>,
+    existing: Option<&SquadConfig>,
+) -> Vec<PickerCandidate> {
+    if let Some(config) = existing {
+        let snapshot = crate::sessions::saved_resolution(&config.data_dir)
+            .ok()
+            .flatten();
+        for agent in &config.agents {
+            let saved_free = snapshot
+                .as_ref()
+                .and_then(|snapshot| {
+                    snapshot
+                        .members
+                        .iter()
+                        .find(|seat| seat.configured == agent.model)
+                })
+                .and_then(|seat| seat.model.as_ref())
+                .map(|model| model.is_free());
+            if let Some(candidate) = candidates
+                .iter_mut()
+                .find(|candidate| candidate.nick == agent.nick.as_str())
+            {
+                candidate.free =
+                    saved_free.unwrap_or(candidate.id == agent.model && candidate.free);
+                candidate.id = agent.model.clone();
+                candidate.hidden = false;
+            } else if !candidates
+                .iter()
+                .any(|candidate| candidate.id == agent.model)
+            {
+                candidates.push(PickerCandidate {
+                    id: agent.model.clone(),
+                    nick: agent.nick.to_string(),
+                    free: saved_free.unwrap_or(false),
+                    note: Some("Saved room model".into()),
+                    order: candidates.len() as u32,
+                    hidden: false,
+                });
+            }
+        }
+    }
+    candidates
+}
+
+fn apply_context_repair(
+    picker: &mut Picker,
+    models: &std::collections::BTreeMap<String, squad_agents::resolver::Model>,
+    minimum: u64,
+    paid: bool,
+) {
+    for (index, result) in picker.results.iter_mut().enumerate() {
+        let fits = models
+            .get(&result.model)
+            .is_some_and(|model| u64::from(model.context_length) >= minimum);
+        if !fits
+            || !picker.proven.contains(&result.model)
+            || result.contest_readiness() == squad_core::ping::readiness::Readiness::NotReady
+        {
+            result.ok = false;
+            result.detail = format!(
+                "No proven context fit: this step needs at least {minimum} tokens. Original material is kept."
+            );
+            picker.checked[index] = false;
+        }
+    }
+    let same_class = picker
+        .results
+        .iter()
+        .filter(|r| r.ok && r.price_known && r.free != paid)
+        .count()
+        >= 3;
+    picker.checked.fill(false);
+    let mut count = 0;
+    for (index, result) in picker.results.iter().enumerate() {
+        if result.ok
+            && result.price_known
+            && count < squad_tui::wizard::DEFAULT_ROSTER_SIZE
+            && (if same_class {
+                result.free != paid
+            } else {
+                result.free
+            })
+        {
+            picker.checked[index] = true;
+            count += 1;
+        }
+    }
+    if let Some(judge) = &mut picker.judge
+        && (!models
+            .get(&judge.model)
+            .is_some_and(|model| u64::from(model.context_length) >= minimum)
+            || !picker.proven.contains(&judge.model))
+    {
+        judge.ok = false;
+    }
+    if paid && !same_class {
+        // The disclosed $0 fallback applies to the whole room, including its judge.
+        picker.free_only = true;
+        picker.judge = picker
+            .results
+            .iter()
+            .find(|result| {
+                result.ok
+                    && result.price_known
+                    && result.free
+                    && picker.proven.contains(&result.model)
+                    && result.contest_readiness()
+                        != squad_core::ping::readiness::Readiness::NotReady
+            })
+            .cloned();
+    }
+    if same_class && paid {
+        picker.judge = picker
+            .results
+            .iter()
+            .find(|result| result.ok && result.price_known && !result.free)
+            .cloned();
+    }
+    if count < 3 {
+        for result in &mut picker.results {
+            result.ok = false;
+        }
+        picker.checked.fill(false);
+    }
+    picker.low_ready_ack = false;
+    picker.selected = picker
+        .checked
+        .iter()
+        .position(|checked| *checked)
+        .unwrap_or(0);
+    picker.message = if paid && !same_class && count > 0 {
+        "Use the proven free roster ($0 per model reply), replacing the paid roster. Enter saves this price change; Esc goes back.".into()
+    } else {
+        format!(
+            "Proven replacements need at least {minimum} context tokens; Enter saves the selected roster in the same price class."
+        )
+    };
+}
+
+fn restore_picker_selection(picker: &mut Picker, existing: Option<&SquadConfig>) {
+    let Some(config) = existing else {
+        return;
+    };
+    let checked: Vec<_> = picker
+        .candidates
+        .iter()
+        .zip(&picker.results)
+        .map(|(candidate, result)| {
+            result.ok
+                && result.price_known
+                && (!picker.free_only || result.free)
+                && config
+                    .agents
+                    .iter()
+                    .any(|agent| agent.model == candidate.id || agent.model == result.model)
+        })
+        .collect();
+    if checked.iter().any(|checked| *checked) {
+        picker.checked = checked;
+        picker.selected = picker
+            .checked
+            .iter()
+            .position(|checked| *checked)
+            .unwrap_or(0);
+        picker.message = "Working models from this saved room are selected. Space changes a tick; f selects free models; Enter saves; Esc returns.".into();
+    }
 }
 
 /// Price only paid picker candidates, retaining useful estimates when another
@@ -852,6 +1580,13 @@ async fn paid_scan_estimate(base: &str, key: &str, budget: f64) -> String {
 
 /// Select a scanned judge without adding it to the speaking roster.
 pub fn debate_judge(picker: &Picker) -> Option<(&str, Option<String>)> {
+    debate_judge_with_existing(picker, false)
+}
+
+fn debate_judge_with_existing(
+    picker: &Picker,
+    preserve_judge: bool,
+) -> Option<(&str, Option<String>)> {
     let selected: Vec<_> = picker
         .candidates
         .iter()
@@ -866,14 +1601,36 @@ pub fn debate_judge(picker: &Picker) -> Option<(&str, Option<String>)> {
                 .any(|r| r.nick == c.nick && r.model == id)
     };
     let outside = |id: &str| !selected.iter().any(|c| matches(c, id));
-    let eligible = |r: &&PingResult| r.ok && r.price_known && (!picker.free_only || r.free);
+    let eligible = |r: &&PingResult| {
+        r.ok && r.price_known
+            && (!picker.free_only
+                || (r.free
+                    && (picker.proven.contains(&r.model)
+                        || r.model == squad_protocol::roster::DEFAULT_FREE_JUDGE)
+                    && r.contest_readiness() != squad_core::ping::readiness::Readiness::NotReady))
+    };
     let recommended = picker.judge.as_ref().filter(eligible);
     let free_spare = picker
         .results
         .iter()
         .filter(eligible)
         .find(|r| r.free && outside(&r.model));
-    let judge_result = free_spare
+    let judge_result = recommended
+        .filter(|_| preserve_judge)
+        .or_else(|| {
+            picker
+                .free_only
+                .then(|| {
+                    picker
+                        .judge
+                        .iter()
+                        .chain(picker.results.iter())
+                        .filter(eligible)
+                        .find(|r| r.model == squad_protocol::roster::DEFAULT_FREE_JUDGE)
+                })
+                .flatten()
+        })
+        .or(free_spare)
         .or(recommended.filter(|r| r.free))
         .or_else(|| picker.results.iter().filter(eligible).find(|r| r.free))
         // Paid judges require an explicitly ticked paid model.
@@ -884,9 +1641,11 @@ pub fn debate_judge(picker: &Picker) -> Option<(&str, Option<String>)> {
                 .filter(eligible)
                 .find(|r| selected.iter().any(|c| matches(c, &r.model)))
         });
-    let judge = judge_result
-        .map(|r| r.model.as_str())
-        .or_else(|| selected.first().map(|c| c.id.as_str()))?;
+    let judge = judge_result.map(|r| r.model.as_str()).or_else(|| {
+        (!picker.free_only)
+            .then(|| selected.first().map(|c| c.id.as_str()))
+            .flatten()
+    })?;
     let distinct = picker
         .results
         .iter()
@@ -909,6 +1668,13 @@ pub fn debate_judge(picker: &Picker) -> Option<(&str, Option<String>)> {
             format!("{nick} will judge debates; it is not in the room ({tier})")
         } else {
             format!("Debate judge: {nick} ({tier})")
+        }
+    });
+    let notice = notice.map(|notice| {
+        if judge == squad_protocol::roster::DEFAULT_FREE_JUDGE && !picker.proven.contains(judge) {
+            format!("{notice}; full catalog proof incomplete (contest-chain evidence only)")
+        } else {
+            notice
         }
     });
     Some((judge, notice))
@@ -990,7 +1756,7 @@ fn load_scan_config(
 }
 
 fn interrupted(event: &Event) -> bool {
-    matches!(event,Event::Key(key) if key.kind != KeyEventKind::Release && key.code==KeyCode::Char('c') && key.modifiers.contains(KeyModifiers::CONTROL))
+    matches!(event,Event::Key(key) if key.kind != KeyEventKind::Release && bindings::matches(key, Action::Quit))
 }
 
 fn setting_name(line: &str) -> &str {
@@ -1006,10 +1772,214 @@ fn setting_name(line: &str) -> &str {
 mod tests {
     use super::*;
     #[test]
+    fn fresh_picker_confirmation_beats_paid_provisional_scan() {
+        let root = tempfile::tempdir().unwrap();
+        let options = LoadOptions {
+            env_file: Some("/dev/null".into()),
+            data_dir: Some(root.path().into()),
+            working_dir: root.path().into(),
+            config_dir: None,
+            default_data_dir: root.path().into(),
+        };
+        let env = BTreeMap::from([("OPENROUTER_API_KEY".into(), "synthetic".into())]);
+        let scan = load_scan_config(&options, &env).unwrap();
+        let db = squad_store::open(root.path().join("squad.db")).unwrap();
+        db.execute_batch(
+            "CREATE TABLE startup_resolution (id INTEGER PRIMARY KEY, snapshot_json TEXT NOT NULL)",
+        )
+        .unwrap();
+        let scanned_seat = serde_json::json!({
+            "nick":"paid", "configured":"fixture/paid", "model":null,
+            "error":null, "probes":[], "free":false
+        });
+        let provisional = serde_json::json!({
+            "catalog":{"fetched_at":0,"models":{}}, "cached":false,
+            "members":[scanned_seat], "judge":scanned_seat, "diagnostics":[]
+        });
+        db.execute(
+            "INSERT INTO startup_resolution VALUES (1, ?1)",
+            [provisional.to_string()],
+        )
+        .unwrap();
+        let mut selected_env = env.clone();
+        selected_env.insert("SQUAD_MODEL_FREE".into(), "fixture/free".into());
+        selected_env.insert("SQUAD_JUDGE_MODEL".into(), "fixture/free".into());
+        remember_selected_roster(&scan, &options, &selected_env, Path::new("/dev/null")).unwrap();
+        // Main treats the scan's allocated session as a resume. Its restore
+        // must use the confirmed ticks rather than all provisional candidates.
+        let mut resumed = load_scan_config(&options, &env).unwrap();
+        crate::sessions::restore_config(&mut resumed).unwrap();
+        assert_eq!(resumed.agents.len(), 1);
+        assert_eq!(resumed.agents[0].nick.as_str(), "free");
+        assert_eq!(resumed.agents[0].model, "fixture/free");
+        assert_eq!(resumed.judge.model, "fixture/free");
+        assert!(!session_scan_includes_paid(Some(&resumed), false));
+    }
+
+    #[test]
+    fn paid_recovery_restores_session_roster_before_scan() {
+        let root = tempfile::tempdir().unwrap();
+        let options = LoadOptions {
+            env_file: Some("/dev/null".into()),
+            data_dir: Some(root.path().into()),
+            working_dir: root.path().into(),
+            config_dir: None,
+            default_data_dir: root.path().into(),
+        };
+        let env = BTreeMap::from([("OPENROUTER_API_KEY".into(), "synthetic".into())]);
+        let mut existing = load_scan_config(&options, &env).unwrap();
+        let db = squad_store::open(root.path().join("squad.db")).unwrap();
+        db.execute_batch(
+            "CREATE TABLE startup_resolution (id INTEGER PRIMARY KEY, snapshot_json TEXT NOT NULL)",
+        )
+        .unwrap();
+        let model = squad_agents::resolver::Model {
+            id: "fixture/paid".into(),
+            context_length: 32000,
+            output_limit: 4000,
+            supported_parameters: vec![],
+            reasoning_efforts: vec![],
+            pricing: serde_json::json!({"prompt":"0.000001", "completion":"0.000002"}),
+        };
+        let seat = squad_agents::resolver::PinnedModel {
+            nick: "paid".into(),
+            configured: model.id.clone(),
+            model: Some(model),
+            error: None,
+            probes: vec![],
+            free: false,
+        };
+        let snapshot = squad_agents::resolver::ResolutionSnapshot {
+            catalog: squad_agents::resolver::CatalogSnapshot {
+                fetched_at: 0,
+                models: BTreeMap::new(),
+            },
+            cached: false,
+            members: vec![seat.clone()],
+            judge: squad_agents::resolver::PinnedModel {
+                nick: "judge".into(),
+                ..seat
+            },
+            diagnostics: vec![],
+        };
+        db.execute(
+            "INSERT INTO startup_resolution VALUES (1, ?1)",
+            [serde_json::to_string(&snapshot).unwrap()],
+        )
+        .unwrap();
+        crate::sessions::restore_config(&mut existing).unwrap();
+        let scan = accepted_scan_config(&options, &env, Some(&existing)).unwrap();
+        assert_eq!(
+            scan.agents.len(),
+            1,
+            "resume must retain the saved roster instead of scanning the current free defaults"
+        );
+        assert_eq!(scan.agents[0].model, "fixture/paid");
+        assert_eq!(scan.judge.model, "fixture/paid");
+        assert!(session_scan_includes_paid(Some(&scan), false));
+        assert!(
+            !session_scan_includes_paid(Some(&scan), true),
+            "a key without credits must stay free-only"
+        );
+        assert!(
+            !session_scan_includes_paid(None, false),
+            "new setup still defaults to free"
+        );
+        let candidates = recovery_candidates(Vec::new(), Some(&scan));
+        assert_eq!(candidates.len(), 1);
+        assert_eq!(candidates[0].id, "fixture/paid");
+        assert!(!candidates[0].free);
+        let mut picker = Picker::new(
+            candidates,
+            squad_core::ping::PingReport {
+                models: vec![PingResult {
+                    nick: "paid".into(),
+                    model: "fixture/paid".into(),
+                    free: false,
+                    price_known: true,
+                    ok: true,
+                    detail: "fixture".into(),
+                    response: None,
+                    latency_ms: 0,
+                    cached_age_seconds: None,
+                    readiness: None,
+                }],
+                notice: None,
+            },
+            false,
+        );
+        restore_picker_selection(&mut picker, Some(&scan));
+        assert_eq!(
+            picker.checked,
+            vec![true],
+            "working saved paid models remain selected"
+        );
+        picker.judge = Some(picker.results[0].clone());
+        let mut free_spare = picker.results[0].clone();
+        free_spare.nick = "free".into();
+        free_spare.model = "fixture/free".into();
+        free_spare.free = true;
+        picker.results.push(free_spare);
+        assert_eq!(debate_judge(&picker).unwrap().0, "fixture/free");
+        assert_eq!(
+            debate_judge_with_existing(&picker, true).unwrap().0,
+            "fixture/paid"
+        );
+        assert_eq!(scan.budget, existing.budget);
+        assert_eq!(scan.openrouter_api_key, existing.openrouter_api_key);
+        crate::sessions::remember_config(&scan).unwrap();
+        // A cancelled free-only scan may replace the provisional resolution,
+        // but must never replace the active room or its paid recovery default.
+        let mut provisional = snapshot;
+        provisional.members[0].nick = "free".into();
+        for seat in provisional
+            .members
+            .iter_mut()
+            .chain(std::iter::once(&mut provisional.judge))
+        {
+            seat.configured = "fixture/free".into();
+            seat.free = true;
+            let model = seat.model.as_mut().unwrap();
+            model.id = "fixture/free".into();
+            model.pricing = serde_json::json!({"prompt":"0", "completion":"0"});
+        }
+        db.execute(
+            "UPDATE startup_resolution SET snapshot_json=?1 WHERE id=1",
+            [serde_json::to_string(&provisional).unwrap()],
+        )
+        .unwrap();
+        let mut reopened = load_scan_config(&options, &env).unwrap();
+        crate::sessions::restore_config(&mut reopened).unwrap();
+        assert_eq!(reopened.agents.len(), 1);
+        assert_eq!(reopened.agents[0].model, "fixture/paid");
+        assert_eq!(reopened.judge.model, "fixture/paid");
+        crate::sessions::remember_config(&reopened).unwrap();
+        assert!(session_scan_includes_paid(Some(&reopened), false));
+        let saved: serde_json::Value = serde_json::from_slice(
+            &std::fs::read(root.path().join("session-roster.json")).unwrap(),
+        )
+        .unwrap();
+        assert!(saved.get("openrouter_api_key").is_none());
+        assert!(saved["members"][0].get("persona").is_none());
+        let area = ratatui::layout::Rect::new(0, 0, 80, 24);
+        let mut buffer = ratatui::buffer::Buffer::empty(area);
+        squad_tui::wizard::render_scan_consent_with_default(
+            &setup_theme(None),
+            area,
+            &mut buffer,
+            "Fixture estimate: $0.01",
+            true,
+        );
+        let text: String = buffer.content.iter().map(|cell| cell.symbol()).collect();
+        assert!(text.contains("Enter/a"));
+        assert!(text.contains("This saved room uses paid models"));
+    }
+
+    #[test]
     fn setup_quit_ignores_keyboard_release_events() {
         for (code, modifiers) in [
-            (KeyCode::Char('q'), KeyModifiers::NONE),
-            (KeyCode::Esc, KeyModifiers::NONE),
+            (bindings::QUIT_LETTER, KeyModifiers::NONE),
+            (bindings::ESCAPE, KeyModifiers::NONE),
             (KeyCode::Char('c'), KeyModifiers::CONTROL),
         ] {
             let mut key = crossterm::event::KeyEvent::new(code, modifiers);
@@ -1074,7 +2044,7 @@ mod tests {
 
     #[tokio::test]
     async fn catalog_load_quits_without_waiting_for_network() {
-        for code in [KeyCode::Esc, KeyCode::Char('q'), KeyCode::Char('c')] {
+        for code in [bindings::ESCAPE, bindings::QUIT_LETTER, KeyCode::Char('c')] {
             let modifiers = if code == KeyCode::Char('c') {
                 KeyModifiers::CONTROL
             } else {
@@ -1165,6 +2135,11 @@ mod recheck_tests {
                     true,
                 );
                 picker.checked = (0..13).map(|i| i < count).collect();
+                assert!(
+                    debate_judge(&picker).is_none(),
+                    "unproven seats cannot judge a free default"
+                );
+                picker.proven = picker.results.iter().map(|r| r.model.clone()).collect();
                 let (judge, notice) = debate_judge(&picker).unwrap();
                 assert!(
                     !picker
@@ -1183,6 +2158,21 @@ mod recheck_tests {
                 } else {
                     assert!(notice.is_none(), "One member cannot debate.");
                 }
+                for result in &mut picker.results {
+                    result.readiness = Some(squad_core::ping::readiness::Check {
+                        status: squad_core::ping::readiness::Readiness::NotReady,
+                        reason: "fixture failure".into(),
+                        catalog_version: "fixture".into(),
+                        checked_at: 0,
+                    });
+                }
+                if let Some(judge) = &mut picker.judge {
+                    judge.ok = false;
+                }
+                assert!(
+                    debate_judge(&picker).is_none(),
+                    "current failure overrides old proof"
+                );
             }
         }
     }
@@ -1232,6 +2222,7 @@ mod alias_judge_recheck {
             true,
         );
         picker.checked = vec![true, true, false];
+        picker.proven = picker.results.iter().map(|r| r.model.clone()).collect();
         let (judge, notice) = debate_judge(&picker).unwrap();
         assert_eq!(judge, "fixture/m2");
         assert_eq!(
@@ -1260,7 +2251,7 @@ mod scan_price_tests {
                 });
             }
         });
-        for code in [KeyCode::Esc, KeyCode::Char('q')] {
+        for code in [bindings::ESCAPE, bindings::QUIT_LETTER] {
             let result = tokio::time::timeout(
                 std::time::Duration::from_millis(500),
                 catalog_until_quit(paid_scan_estimate(&base, "synthetic", 2.0), async || {
@@ -1366,6 +2357,250 @@ mod stale_scan_tests {
                 .expect("recovery returns a picker report instead of a fatal unknown-model error");
             assert!(report.models.iter().any(|m| m.nick == "stale" && !m.ok));
             assert!(report.models.iter().any(|m| m.nick == "healthy" && m.ok));
+        }
+    }
+}
+
+#[cfg(test)]
+mod printable_key_tests {
+    use super::*;
+    #[test]
+    fn every_printable_ascii_character_is_key_text() {
+        for byte in b' '..=b'~' {
+            let key =
+                crossterm::event::KeyEvent::new(KeyCode::Char(byte as char), KeyModifiers::NONE);
+            let mut text = String::new();
+            assert!(!stopped(&Event::Key(key)));
+            assert!(append_key_text(&mut text, &key));
+            assert_eq!(text, (byte as char).to_string());
+        }
+    }
+}
+
+#[cfg(test)]
+mod context_repair_tests {
+    use super::*;
+    #[test]
+    fn small_paid_roster_prefers_larger_proven_paid_then_disclosed_free_then_back() {
+        for paid_available in [true, false] {
+            let mut models = BTreeMap::new();
+            let mut candidates = Vec::new();
+            let mut results = Vec::new();
+            for (prefix, free, context) in [
+                ("small", false, 8192),
+                ("paid", false, if paid_available { 1_000_000 } else { 8192 }),
+                ("free", true, 1_000_000),
+            ] {
+                for index in 0..3 {
+                    let nick = format!("{prefix}{index}");
+                    let id = format!("fixture/{nick}");
+                    models.insert(id.clone(), squad_agents::resolver::Model {
+                        id: id.clone(), context_length: context, output_limit: 65536,
+                        supported_parameters: vec![], reasoning_efforts: vec![],
+                        pricing: serde_json::json!({"prompt":if free {"0"} else {"0.000001"},"completion":if free {"0"} else {"0.000002"}}),
+                    });
+                    candidates.push(PickerCandidate {
+                        id: id.clone(),
+                        nick: nick.clone(),
+                        free,
+                        note: None,
+                        order: candidates.len() as u32,
+                        hidden: false,
+                    });
+                    results.push(PingResult {
+                        nick,
+                        model: id,
+                        free,
+                        price_known: true,
+                        ok: true,
+                        detail: "ready".into(),
+                        response: None,
+                        latency_ms: 0,
+                        cached_age_seconds: None,
+                        readiness: None,
+                    });
+                }
+            }
+            let proven = models.keys().cloned().collect();
+            let mut picker = Picker::new(
+                candidates,
+                squad_core::ping::PingReport {
+                    models: results,
+                    notice: None,
+                },
+                false,
+            );
+            picker.apply_proven(proven);
+            apply_context_repair(&mut picker, &models, 200_000, true);
+            assert!(picker.valid());
+            let selected: Vec<_> = picker
+                .results
+                .iter()
+                .zip(&picker.checked)
+                .filter_map(|(r, checked)| checked.then_some(r))
+                .collect();
+            assert_eq!(selected.len(), 3);
+            assert!(selected.iter().all(|r| r.free != paid_available && models[&r.model].context_length >= 200_000));
+            if paid_available {
+                assert!(picker.judge.as_ref().is_some_and(
+                    |judge| !judge.free && models[&judge.model].context_length >= 200_000
+                ));
+            }
+            if !paid_available {
+                assert!(picker.message.contains("$0") && picker.message.contains("paid roster"));
+            }
+            apply_context_repair(&mut picker, &models, 2_000_000, true);
+            assert!(picker.nothing_works());
+            assert_eq!(picker.count(), 0);
+        }
+    }
+    #[test]
+    fn free_context_repair_replaces_a_fitting_paid_judge() {
+        let mut models = BTreeMap::new();
+        let mut results = Vec::new();
+        let mut candidates = Vec::new();
+        for index in 0..3 {
+            let id = format!("fixture/free{index}");
+            models.insert(
+                id.clone(),
+                squad_agents::resolver::Model {
+                    id: id.clone(),
+                    context_length: 1_000_000,
+                    output_limit: 65536,
+                    supported_parameters: vec![],
+                    reasoning_efforts: vec![],
+                    pricing: serde_json::json!({"prompt":"0","completion":"0"}),
+                },
+            );
+            candidates.push(PickerCandidate {
+                id: id.clone(),
+                nick: format!("free{index}"),
+                free: true,
+                note: None,
+                order: index,
+                hidden: false,
+            });
+            results.push(PingResult {
+                nick: format!("free{index}"),
+                model: id,
+                free: true,
+                price_known: true,
+                ok: true,
+                detail: "ready".into(),
+                response: None,
+                latency_ms: 0,
+                cached_age_seconds: None,
+                readiness: None,
+            });
+        }
+        let mut paid = results[0].clone();
+        paid.model = "fixture/paid-judge".into();
+        paid.nick = "paid-judge".into();
+        paid.free = false;
+        let mut model = models[&results[0].model].clone();
+        model.id = paid.model.clone();
+        model.pricing = serde_json::json!({"prompt":"0.000001","completion":"0.000002"});
+        models.insert(paid.model.clone(), model);
+        candidates.push(PickerCandidate {
+            id: paid.model.clone(),
+            nick: paid.nick.clone(),
+            free: false,
+            note: None,
+            order: 3,
+            hidden: false,
+        });
+        results.push(paid.clone());
+        let mut picker = Picker::new(
+            candidates,
+            squad_core::ping::PingReport {
+                models: results,
+                notice: None,
+            },
+            false,
+        );
+        picker.apply_proven(models.keys().cloned().collect());
+        picker.judge = Some(paid);
+        apply_context_repair(&mut picker, &models, 200_000, true);
+        let (judge, _) =
+            debate_judge_with_existing(&picker, true).expect("free fallback has a judge");
+        assert!(
+            models[judge].is_free(),
+            "advertised free roster retained {judge}"
+        );
+        assert!(picker.free_only);
+        assert!(picker.valid());
+    }
+}
+
+#[cfg(test)]
+mod ernie_default_tests {
+    use super::*;
+    use squad_core::ping::PingReport;
+
+    #[test]
+    fn ernie_default_is_independent_of_full_proof_and_keeps_selected_fallbacks() {
+        for unavailable in [false, true] {
+            let ids = [
+                ("super", "nvidia/nemotron-3.5-super-vl:free"),
+                ("ultra", "nvidia/nemotron-3-ultra-550b-a55b:free"),
+                ("nano", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"),
+                ("ernie", "baidu/ernie-5.5-flash-preview:free"),
+            ];
+            let candidates = ids
+                .iter()
+                .enumerate()
+                .map(|(order, (nick, id))| PickerCandidate {
+                    id: (*id).into(),
+                    nick: (*nick).into(),
+                    free: true,
+                    note: None,
+                    order: order as u32,
+                    hidden: false,
+                })
+                .collect();
+            let mut results: Vec<_> = ids
+                .iter()
+                .map(|(nick, id)| PingResult {
+                    nick: (*nick).into(),
+                    model: (*id).into(),
+                    free: true,
+                    price_known: true,
+                    ok: *nick != "ernie" || !unavailable,
+                    detail: "fixture".into(),
+                    response: None,
+                    latency_ms: 0,
+                    cached_age_seconds: None,
+                    readiness: None,
+                })
+                .collect();
+            let mut judge = results[3].clone();
+            judge.nick = "judge".into();
+            results.push(judge);
+            let mut picker = Picker::new(
+                candidates,
+                PingReport {
+                    models: results,
+                    notice: None,
+                },
+                true,
+            );
+            picker.proven = ids[..3].iter().map(|(_, id)| (*id).into()).collect();
+            picker.checked = vec![true, true, true, false];
+            let (judge, notice) = debate_judge(&picker).unwrap();
+            assert!(!picker.proven.contains(ids[3].1));
+            if unavailable {
+                assert_eq!(
+                    judge, ids[0].1,
+                    "an unavailable judge must retain the existing entrant fallback"
+                );
+            } else {
+                assert_eq!(judge, ids[3].1);
+                assert_eq!(
+                    fallback_names(&picker.candidates, &picker.checked, judge),
+                    "super,ultra,nano"
+                );
+                assert!(notice.unwrap().contains("full catalog proof incomplete"));
+            }
         }
     }
 }

@@ -72,27 +72,34 @@ pub fn report_text_with_details(report: &CensusReport, details: bool) -> String 
         );
     }
     for missing in &report.missing {
-        let _ = writeln!(out, "Missing: @{} · {}", missing.member, missing.step);
+        let phase = match missing.step.as_str() {
+            "census.hunt" => "gap search",
+            "census.rate" => "gap review",
+            other => other,
+        };
+        let _ = writeln!(out, "Missing: @{} · {phase}", missing.member);
     }
-    let _ = writeln!(
-        out,
-        "\nChao1 provenance: f1={}, f2={}, branch={}, unrounded U={}; found={}, estimate lower bound={}, estimate upper bound={}; input gaps: {}",
-        report.f1,
-        report.f2,
-        report.formula_branch,
-        report.unseen,
-        report.found(),
-        report.estimate_low.map_or("null".into(), |v| v.to_string()),
-        report
-            .estimate_high
-            .map_or("null".into(), |v| v.to_string()),
-        report
-            .input_gap_ids
-            .iter()
-            .map(ToString::to_string)
-            .collect::<Vec<_>>()
-            .join(", ")
-    );
+    if details {
+        let _ = writeln!(
+            out,
+            "\nChao1 provenance: f1={}, f2={}, branch={}, unrounded U={}; found={}, estimate lower bound={}, estimate upper bound={}; input gaps: {}",
+            report.f1,
+            report.f2,
+            report.formula_branch,
+            report.unseen,
+            report.found(),
+            report.estimate_low.map_or("null".into(), |v| v.to_string()),
+            report
+                .estimate_high
+                .map_or("null".into(), |v| v.to_string()),
+            report
+                .input_gap_ids
+                .iter()
+                .map(ToString::to_string)
+                .collect::<Vec<_>>()
+                .join(", ")
+        );
+    }
     out.push_str("\nDiscovery curve\n");
     for point in &report.discovery {
         let _ = writeln!(

@@ -1,0 +1,24 @@
+ SQUAD / hello                                                                  
+~$0.00 ▱▱▱▱▱▱▱▱ $150.00 · pending $0.01 · remaining $149.98 · 1 unknown         
+a · 1            │me · complete                                                 
+ready            │  hello                                                       
+b · 1                                                                           
+ready            ▌b · complete                                                  
+                 ▌  Retained fixture output                                     
+                 ▌                                                              
+                 ▌a · incomplete · cancelled                                    
+                 ▌  Work cancelled before output. send again: Up recalls it     
+                 ▌  — Output stopped: cancelled before it finished.             
+                 ▌                                                              
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+Cost unknown · Esc dismiss · F7: reserves and pending … · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help                                               
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands      

@@ -1,0 +1,24 @@
+┏ Squad setup · 1 of 3 · Your OpenRouter key ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ OpenRouter key                                                               ┃
+┃ What can I do here?                                                          ┃
+┃ One OpenRouter key runs free and paid models. Creating a key is free. Paste  ┃
+┃ it privately; Enter validates, o opens the key page, Esc opens Quit setup    ┃
+┃ choices; Enter keeps editing. F1 opens help; ? is typed literally.           ┃
+┃ Local keys                                                                   ┃
+┃ Ctrl+C: Cancel running work; otherwise quit                                  ┃
+┃ F1: Help                                                                     ┃
+┃ squad setup: Open guided setup                                               ┃
+┃ If this went wrong                                                           ┃
+┃ No key is saved until you confirm the roster. It is then saved in your       ┃
+┃ settings file, readable only by you.                                         ┃
+┃ Related topics                                                               ┃
+┃ /help models: Choose models                                                  ┃
+┃ g: Global keys                                                               ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃ Topics: OpenRouter key · / search · Tab index                                ┃
+┃ 1-15 of 15 · end                                                             ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

@@ -49,8 +49,18 @@ pub(super) fn render(payload: &EnvelopePayload) -> Option<String> {
                 squad_protocol::human::label(&s.lens)
             );
             for i in &s.response.items {
-                let _ = writeln!(out, "- {}: {} — {}", i.local_id, i.item, i.rationale);
+                let display = legacy_case(i.item.as_str()).unwrap_or_else(|| i.item.to_string());
+                let _ = writeln!(out, "- {}: {} — {}", i.local_id, display, i.rationale);
             }
+            preserve_case_labels(
+                &mut out,
+                s.contest_id,
+                &s.response
+                    .items
+                    .iter()
+                    .map(|item| item.item.clone())
+                    .collect::<Vec<_>>(),
+            );
         }
         EnvelopePayload::CrosscheckGrid(g) => {
             let _ = writeln!(
@@ -66,7 +76,7 @@ pub(super) fn render(payload: &EnvelopePayload) -> Option<String> {
                     "- Normalized {} · {}: {} · sources {}",
                     item.id,
                     squad_protocol::human::label(&item.lens),
-                    item.item,
+                    legacy_case(item.item.as_str()).unwrap_or_else(|| item.item.to_string()),
                     item.source_item_ids
                         .iter()
                         .map(|s| s.local_id.as_str())
@@ -74,13 +84,21 @@ pub(super) fn render(payload: &EnvelopePayload) -> Option<String> {
                         .join(", ")
                 );
             }
+            preserve_case_labels(
+                &mut out,
+                g.contest_id,
+                &g.items
+                    .iter()
+                    .map(|item| item.item.clone())
+                    .collect::<Vec<_>>(),
+            );
             for c in &g.cells {
                 let _ = writeln!(
                     out,
                     "- {} · {} · {} · reviewer {} · contributors {}",
                     c.cell_id,
                     c.key,
-                    squad_protocol::human::list_label(&c.items),
+                    case_labels(&c.items),
                     c.reviewer
                         .as_ref()
                         .map(|n| n.as_str())
@@ -94,7 +112,7 @@ pub(super) fn render(payload: &EnvelopePayload) -> Option<String> {
                     "- Cap omission {} · {} · {}",
                     c.cell_id,
                     c.key,
-                    squad_protocol::human::list_label(&c.items)
+                    case_labels(&c.items)
                 );
             }
         }
@@ -168,7 +186,7 @@ pub(super) fn render(payload: &EnvelopePayload) -> Option<String> {
                     out,
                     "- {} · {} · acceptance {}",
                     c.cell.cell_id,
-                    squad_protocol::human::list_label(&c.cell.items),
+                    case_labels(&c.cell.items),
                     c.acceptance_event_id
                         .map_or_else(|| "none".to_string(), |id| id.to_string())
                 );
@@ -177,6 +195,7 @@ pub(super) fn render(payload: &EnvelopePayload) -> Option<String> {
                 } else {
                     out.push_str("  Open: no accepted review.\n");
                 }
+                preserve_case_labels(&mut out, r.contest_id, &c.cell.items);
             }
             for risk in &r.residual_risks {
                 let _ = writeln!(
@@ -256,5 +275,68 @@ pub(super) fn partial(a: &ContestArtifact, actor: &Actor) -> Option<String> {
             Some(out)
         }
         _ => None,
+    }
+}
+
+fn legacy_case(text: &str) -> Option<String> {
+    static CASE: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        regex::Regex::new(r#"\A"([a-z_]+)" case ([0-9]+)\z"#).expect("constant legacy lens label")
+    });
+    let captures = CASE.captures(text)?;
+    let lens: CrosscheckLens =
+        serde_json::from_value(serde_json::Value::String(captures[1].to_owned())).ok()?;
+    let number = captures[2].parse::<u64>().ok()?.checked_add(1)?;
+    Some(format!(
+        "{} · case {number}",
+        squad_protocol::human::label(&lens)
+    ))
+}
+fn case_labels(items: &[Text]) -> String {
+    items
+        .iter()
+        .map(|item| legacy_case(item.as_str()).unwrap_or_else(|| item.to_string()))
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+fn preserve_case_labels(out: &mut String, contest: ContestId, items: &[Text]) {
+    if items
+        .iter()
+        .any(|item| legacy_case(item.as_str()).is_some())
+    {
+        // The shared document projection moves this exact structured source to
+        // Run details; the durable original remains untouched.
+        let evidence = serde_json::json!({"contestId":contest,"originalCrosscheckLabels":items});
+        let _ = writeln!(out, "\n```json\n{evidence}\n```\n");
+    }
+}
+#[cfg(test)]
+mod legacy_label_tests {
+    use super::*;
+    #[test]
+    fn captured_zero_based_lens_labels_get_a_scoped_display_and_exact_evidence() {
+        let items = vec![
+            Text::new("\"decision_rights\" case 0").unwrap(),
+            Text::new("\"operating_conditions\" case 0").unwrap(),
+        ];
+        let display = case_labels(&items);
+        assert!(display.contains("decision rights · case 1"), "{display}");
+        assert!(
+            display.contains("operating conditions · case 1"),
+            "{display}"
+        );
+        let mut source = format!("# Crosscheck\n\n## Coverage ledger\n\n- {display}\n");
+        preserve_case_labels(&mut source, ContestId::new(), &items);
+        let rendered = super::super::readable::document(&source);
+        let (body, details) = rendered.split_once("## Run details").unwrap();
+        assert!(!body.contains("decision_rights") && !body.contains("case 0"));
+        assert!(details.contains(r#"\"decision_rights\" case 0"#));
+        for text in [
+            "Do not split deployment into four milestones.",
+            "See case 42 and case 0.",
+            "https://example.com/decision_rights",
+            "\"unknown_lens\" case 0",
+        ] {
+            assert_eq!(legacy_case(text), None);
+        }
     }
 }

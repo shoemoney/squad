@@ -208,6 +208,57 @@ fn check(session: &Session, composed: &mut Composed, id: ContestId, heading: &st
         )),
         "terminal action row: {text}"
     );
+    // Every mode's offline terminal fixture is measured at both release viewports.
+    for (width, height) in [(80, 24), (120, 36)] {
+        let mut fixture = Composed::default();
+        fixture.prepare(session, width, &Palette::new(ColorTier::TrueColor));
+        let card = fixture
+            .transcript
+            .message(id.to_string().parse().unwrap())
+            .unwrap();
+        for line in card
+            .before_body
+            .iter()
+            .chain(&card.widget_rows)
+            .chain(&card.after_body)
+        {
+            assert!(
+                line.width() < width as usize,
+                "{width}x{height} row overruns: {line}"
+            );
+            let line = line.to_string();
+            assert!(
+                !line.trim_start().starts_with("# ") && !line.contains("**"),
+                "unrendered Markdown: {line}"
+            );
+        }
+        let area = ratatui::layout::Rect::new(0, 0, width, height);
+        let source = format!("{} {} {}", card.source, card.author, card.status);
+        let words = source
+            .split(|c: char| !c.is_alphanumeric())
+            .filter(|w| !w.is_empty())
+            .collect::<std::collections::BTreeSet<_>>();
+        for top in (0..fixture.transcript.total_rows()).step_by(height as usize) {
+            let mut b = ratatui::buffer::Buffer::empty(area);
+            squad_tui::widgets::transcript::render(
+                &fixture.transcript,
+                top,
+                area,
+                &mut b,
+                &Palette::new(ColorTier::TrueColor),
+            );
+            for row in b.content.chunks(width as usize) {
+                let text = row.iter().map(|c| c.symbol()).collect::<String>();
+                if text.chars().last().is_some_and(char::is_alphanumeric) {
+                    let end = text.rsplit(|c: char| !c.is_alphanumeric()).next().unwrap();
+                    assert!(
+                        words.contains(end),
+                        "{width}x{height} clips a word without ellipsis: {text}"
+                    );
+                }
+            }
+        }
+    }
     assert_eq!(composed.outcome_bar.len(), 2);
     assert!(composed.outcome_bar[0].contains(heading));
     assert!(!session.active_contest());
@@ -319,7 +370,7 @@ async fn terminal_rank_keeps_report_without_comparison_phase() {
         "c".parse().unwrap(),
     ];
     let (pairs, votes_per_pair, deal) = squad_core::orchestrator::rank::design(3, &participants, 2);
-    let report = RankReport {
+    let mut report = RankReport {
         setup: RankSetup {
             criterion: "Impact".into(),
             items: (1..=3)
@@ -342,6 +393,29 @@ async fn terminal_rank_keeps_report_without_comparison_phase() {
         skipped: vec![],
         reason: "ranked".into(),
     };
+    for (nick, deals) in &report.setup.deal {
+        report.batches.insert(
+            nick.clone(),
+            RankBatch {
+                choices: deals
+                    .iter()
+                    .map(|deal| RankChoice {
+                        pair_id: deal.pair_id.clone(),
+                        winner: if deal.a < deal.b {
+                            RankWinner::A
+                        } else {
+                            RankWinner::B
+                        },
+                        reason: "Lower numbered proposal has more impact".into(),
+                    })
+                    .collect(),
+            },
+        );
+    }
+    report.tally = Some(squad_core::orchestrator::rank::aggregate(
+        &report.setup,
+        &report.batches,
+    ));
     room.commit(Actor::System, payload(state("rank", id, "COMPARING", 1)));
     room.commit(
         Actor::System,
@@ -368,7 +442,18 @@ async fn terminal_rank_keeps_report_without_comparison_phase() {
         .transcript
         .message(id.to_string().parse().unwrap())
         .unwrap();
-    assert!(card.source.contains("Result: ranked"), "{}", card.source);
+    assert!(
+        card.source
+            .contains("Result: ranked by the accepted pairwise comparisons."),
+        "{}",
+        card.source
+    );
+    assert!(!card.source.contains("Result: ranked\n"));
+    for order in ["1. Proposal 1", "2. Proposal 2", "3. Proposal 3"] {
+        assert!(card.source.contains(order), "{}", card.source);
+    }
+    assert!(!card.source.contains("No fitted order"));
+    assert!(!card.source.contains("## COMPARISONS"));
     let exports = composed.terminal_exports;
     composed.invalidate_artifacts();
     composed.prepare(&session, 100, &Palette::new(ColorTier::TrueColor));
@@ -1438,11 +1523,10 @@ async fn footer_uses_the_running_attempts_published_limits_and_retry_status() {
             &a,
             squad_tui::help::HelpContext::Composer,
         );
-        assert!(
-            help.notice
-                .unwrap()
-                .contains(limits.lines().nth(1).unwrap())
-        );
+        let notice = help.notice.unwrap();
+        assert!(notice.contains("Provider calls have time and silence limits."));
+        assert!(notice.contains("F7 opens per-member call details; Esc closes help."));
+        assert!(!notice.contains(limits.lines().nth(1).unwrap()));
         assert!(
             a.session
                 .contest_call_details()
@@ -1538,10 +1622,26 @@ async fn dead_end_every_contest_terminal_outcome_opens_now_what() {
             } else {
                 squad_tui::now_what::Action::Rematch
             };
+            // This fixture deliberately has no admitted question, artifacts, or
+            // saved plan. The usual next step must explain its missing input;
+            // Enter must select a path which can run without inventing material.
+            let suggested = menu
+                .options
+                .iter()
+                .position(|row| row.action == expected)
+                .unwrap();
+            if expected != squad_tui::now_what::Action::Leave {
+                assert!(
+                    menu.unavailable.contains_key(&suggested),
+                    "{mode}/{status}: missing material must disable the suggested action"
+                );
+            }
             assert_eq!(
-                menu.options[menu.selected].action, expected,
-                "{mode}/{status}: follow the suggested path after a result or retry after a failure"
+                menu.options[menu.selected].action,
+                squad_tui::now_what::Action::Leave,
+                "{mode}/{status}: no material has been admitted"
             );
+            assert!(!menu.unavailable.contains_key(&menu.selected));
             assert!(menu.unavailable.values().all(|reason| !reason.is_empty()));
             assert_eq!(menu.options[menu.exit].key, 'q');
             assert!(menu.hint.contains("F1") && menu.hint.contains('$'));
@@ -1666,4 +1766,91 @@ fn presence_only_work_retains_scoped_clock_and_execution_activity() {
     session.snapshot.participants[0].status = PresenceStatus::Idle;
     assert!(!session.execution_in_flight());
     assert!(session.provider_wait_hint(now).is_none());
+}
+
+#[test]
+fn empty_enter_waits_without_validating_or_submitting_during_provider_work() {
+    use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
+    use squad_tui::{app::App, fx::TerminalCaps};
+    let caps = TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap();
+    let mut app = App::new(caps);
+    app.guided.screen = None;
+    app.focus_input = true;
+    app.session.snapshot.context.roster = vec!["openai".parse().unwrap()];
+    app.session.snapshot.participants.push(Presence {
+        nick: "openai".parse().unwrap(),
+        status: PresenceStatus::Streaming,
+        work_id: Some(WorkId::new()),
+        queue_depth: 0,
+        error_code: None,
+        observed_at: chrono_now(),
+    });
+    app.session.followup_cards.insert(
+        MessageId::new(),
+        FollowupDisplay {
+            message: "A previous saved task".into(),
+            attachment: "Retained source".into(),
+            rows: vec![],
+        },
+    );
+    app.notice = Some("Keep watching the reply".into());
+    assert!(
+        app.session
+            .provider_wait_hint(chrono_now())
+            .unwrap()
+            .contains("▶ Wait")
+    );
+    app.handle(
+        Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    assert!(app.pending.is_none());
+    assert!(
+        app.transient.is_none(),
+        "Wait must not open old saved-material details"
+    );
+    assert!(!app.awaiting_ack);
+    assert_eq!(app.notice.as_deref(), Some("Keep watching the reply"));
+    assert!(app.input.text().is_empty());
+    app.handle(
+        Event::Key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL)),
+        Duration::ZERO,
+    );
+    assert!(app.stop_confirmation.is_some() || matches!(app.pending, Some(Request::Stop { .. })));
+}
+
+#[test]
+fn census_plan_pause_is_human_waiting_with_exact_replacement_guidance() {
+    use squad_tui::session::{ContestView, LifecycleStatus};
+    let id = ContestId::new();
+    let mut session = Session::default();
+    let waiting = state("census", id, "WAITING_FOR_PLAN", 1);
+    session.contests.insert(
+        id,
+        ContestView {
+            state: Some(waiting.clone()),
+            ..Default::default()
+        },
+    );
+    session.snapshot.context.active_contest = Some(waiting);
+    let lifecycle = session.latest_lifecycle().unwrap();
+    assert_eq!(lifecycle.status, LifecycleStatus::HumanWaiting);
+    for text in [
+        "/continue keeps this plan",
+        "/continue \"replacement plan\"",
+        "/stop",
+    ] {
+        assert!(lifecycle.next_actions.contains(text));
+        assert!(session.contests[&id].report_header().contains(text));
+    }
+    assert!(
+        !session.contests[&id]
+            .report_header()
+            .contains("Report in progress")
+    );
+    session.contests.get_mut(&id).unwrap().state = Some(state("census", id, "COMPLETE", 2));
+    assert_eq!(
+        session.latest_lifecycle().unwrap().status,
+        LifecycleStatus::Complete
+    );
 }

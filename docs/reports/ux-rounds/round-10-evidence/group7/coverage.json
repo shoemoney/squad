@@ -1,0 +1,74 @@
+[
+  {
+    "group": 7,
+    "name": "expert-workflow",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group7/120x36-dark-on-dark/expert-workflow",
+    "status": "reached"
+  },
+  {
+    "group": 7,
+    "name": "expert-workflow",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group7/80x24-light-on-dark/expert-workflow",
+    "status": "reached"
+  },
+  {
+    "group": 7,
+    "name": "expert-workflow",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group7/120x36-light-on-light/expert-workflow",
+    "status": "reached"
+  },
+  {
+    "group": 7,
+    "name": "expert-workflow",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group7/80x24-dark-on-dark/expert-workflow",
+    "status": "reached"
+  },
+  {
+    "group": 7,
+    "name": "expert-workflow",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group7/120x36-light-on-dark/expert-workflow",
+    "status": "reached"
+  },
+  {
+    "group": 7,
+    "name": "expert-workflow",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group7/80x24-light-on-light/expert-workflow",
+    "status": "reached"
+  }
+]

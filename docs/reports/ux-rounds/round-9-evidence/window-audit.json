@@ -1,0 +1,6 @@
+{
+  "recorded_owned_window_ids": 472,
+  "remaining_recorded_owned_ids": [],
+  "all_recorded_owned_windows_closed": true,
+  "cleanup": "Closed leftover owned Unicode-test window 664 only after its live TTY matched recorded /dev/ttys016"
+}

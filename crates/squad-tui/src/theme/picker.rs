@@ -80,20 +80,28 @@ impl Picker {
     ) {
         use ratatui::{
             layout::Rect,
-            widgets::{Block, Borders, Clear, Widget},
+            widgets::{Clear, Widget},
         };
-        let width = (area.width / 3).max(24).min(area.width);
-        let panel = Rect::new(
-            area.right().saturating_sub(width),
-            area.y + 2.min(area.height),
-            width,
-            area.height.saturating_sub(5),
-        );
+        let side = crate::layout::drawer_width(area.width);
+        let panel = if side > 0 {
+            Rect::new(
+                area.right() - side,
+                area.y + 2.min(area.height),
+                side,
+                area.height.saturating_sub(5),
+            )
+        } else {
+            let height = area.height.saturating_sub(5).min(11);
+            Rect::new(
+                area.x,
+                area.bottom().saturating_sub(height + 3),
+                area.width,
+                height,
+            )
+        };
+        theme.dim_outside(buf, area, panel);
         Clear.render(panel, buf);
-        let block = Block::default()
-            .borders(Borders::ALL)
-            .title(" Themes ")
-            .style(theme.body());
+        let block = theme.panel_focused("Themes");
         let inner = block.inner(panel);
         block.render(panel, buf);
         let mut menu = self.menu.clone();
@@ -101,7 +109,8 @@ impl Picker {
         if let Some(notice) = &self.notice {
             menu.title.push(notice.clone());
         }
-        menu.hint = "↑/↓ preview\nEnter keep\nEsc restore previous\nF1 help · Ctrl+C exit".into();
+        menu.hint =
+            "↑/↓ preview · Enter keep · Esc restore previous · F1 help · Ctrl+C exit".into();
         menu.render(inner, buf, theme, false);
     }
 }
@@ -132,12 +141,14 @@ impl App {
                 return;
             }
             if key.code == KeyCode::F(1) {
-                self.theme_manual = picker.previous_manual;
-                self.apply_theme_switch(picker.previous);
-                self.help = Some(crate::widgets::help::HelpState::new(
-                    crate::help::HelpContext::Commands,
+                self.theme_picker = Some(picker);
+                self.help = Some(crate::widgets::help::HelpState::from_app(
+                    self,
+                    crate::help::HelpContext::ThemePicker,
                 ));
-            } else if key.code == KeyCode::Esc {
+            } else if key.code == crate::help::bindings::ESCAPE
+                || (key.code == crate::help::bindings::QUIT_LETTER && key.modifiers.is_empty())
+            {
                 self.theme_manual = picker.previous_manual;
                 self.apply_theme_switch(picker.previous);
                 self.notice = Some("Previous theme restored · /theme opens the picker.".into());

@@ -6,6 +6,7 @@ fn human_final_and_errors_strip_terminal_controls() {
     let attack = "before\x1b]52;c;Y2xpcGJvYXJk\x07\x1b[2J\u{9b}31m\u{9d}hidden\u{9c}after";
     let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
     let mut output = Output {
+        quiet: false,
         json: false,
         stdout: &mut stdout,
         stderr: &mut stderr,
@@ -23,6 +24,7 @@ fn json_final_remains_roundtrippable_without_raw_escape_bytes() {
     let event = support::reply(1, "before\x1b]52;c;data\x07\u{9d}52;c;data\u{9c}after");
     let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
     Output {
+        quiet: false,
         json: true,
         stdout: &mut stdout,
         stderr: &mut stderr,

@@ -1,0 +1,24 @@
+tournament · Cancelled
+0 findings remain · 0 fixed
+No result produced · retry, change models or leave
+The contest was cancelled before it finished.
+Now what?
+Read full error: e.
+No partial tournament result is available for ‘’. Try /export tournament to
+inspect this contest.
+
+Recover
+  [r] ↻  Retry · unavailable
+  [m] ⚙  Change models
+  [e] ▤  Read full error · free
+> [q] →  Back to the room · free
+
+
+
+
+
+
+
+
+
+↓ Enter · Tab more · [q]/Esc · Ctrl+C quit · F1 · $/@ normal prompt; result kept

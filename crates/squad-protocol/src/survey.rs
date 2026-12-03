@@ -90,7 +90,7 @@ impl SurveyState {
             )?;
         }
         ensure(
-            self.state_version > 0
+            (1..=i64::MAX as u64).contains(&self.state_version)
                 && self
                     .artifact_event_ids
                     .iter()
@@ -114,9 +114,12 @@ pub struct SurveyPreflight {
 }
 impl SurveyPreflight {
     pub fn counts(members: usize, collect: bool) -> (u32, u32) {
-        let m = members as u32;
-        let q = u32::from(collect);
-        (q * m + 2 * m + 2, 2 * q * m + 4 * m + 6)
+        let m = members as u128;
+        let q = u128::from(collect);
+        (
+            u32::try_from(q * m + 2 * m + 2).unwrap_or(u32::MAX),
+            u32::try_from(2 * q * m + 4 * m + 6).unwrap_or(u32::MAX),
+        )
     }
     pub fn validate(&self) -> ValidationResult {
         self.source.validate()?;

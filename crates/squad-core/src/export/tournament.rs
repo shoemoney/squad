@@ -1,6 +1,6 @@
 use super::{heading, paragraph};
 use squad_protocol::*;
-pub(super) const ANSWER_MARKER: &str = "<!-- squad tournament answer -->";
+pub(super) const ANSWER_MARKER: &str = "**Answer**";
 pub(super) fn answer(out: &mut String, text: &str) {
     // Quote every line so model headings cannot become transcript section headers.
     let quoted = text
@@ -239,4 +239,26 @@ pub(super) fn render(out: &mut String, payload: &EnvelopePayload) -> bool {
         _ => return false,
     }
     true
+}
+
+/// Preserve critiques verbatim, interpreting comparison letters with the actual
+/// accepted execution's map instead of guessing from winner/ranking order.
+pub(super) fn comparison_legend(out: &mut String, labels: Option<&Vec<(String, MemberNick)>>) {
+    let legend = labels.filter(|labels| !labels.is_empty()).map(|labels| {
+        labels
+            .iter()
+            .map(|(label, nick)| format!("{label} = {nick}"))
+            .collect::<Vec<_>>()
+            .join("; ")
+    });
+    paragraph(out, &legend.map_or_else(
+        || "Comparison labels: the stored round/replay map is unavailable; letter references in the supplied critiques cannot be resolved.".into(),
+        |legend| format!("Comparison labels for this round and replay: {legend}."),
+    ));
+}
+
+pub(super) fn has_comparison_reference(critique: &str) -> bool {
+    regex::Regex::new(r"\b[A-Z]\b")
+        .expect("constant blind comparison pattern")
+        .is_match(critique)
 }

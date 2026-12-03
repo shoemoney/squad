@@ -64,8 +64,10 @@ pub async fn execute(
                 return failed_with(context, &grant, ErrorCode::PROVIDER_ERROR, Some(&e)).await;
             }
         };
-        let decoded = validation::json_object(&output.content);
-        let non_answer = grant.work.kind == WorkKind::NegativeNancyAttack
+        let cut_off = output.finish_reason == FinishReason::Length;
+        let decoded = complete_object(&output);
+        let non_answer = !cut_off
+            && grant.work.kind == WorkKind::NegativeNancyAttack
             && decoded.as_ref().map_or(true, |body| {
                 off_task(body) || validate_shape(&grant.work.kind, body).is_err()
             });
@@ -79,7 +81,7 @@ pub async fn execute(
                 name: None,
                 content: output.content,
             });
-            request.messages.push(ChatMessage{role:"user".into(),name:Some("squad".into()),content:format!("Reminder: give only concrete reasons this plan will fail. No praise, defence or fixes. Return JSON within 700 words. Required schema: {}. Filled example (use evidence from the actual target): {{\"reasons\":[{{\"title\":\"Unauthenticated requests\",\"severity\":\"high\",\"evidence\":\"All requests are accepted without authentication.\",\"duplicateOf\":null}}],\"offTask\":null}}", squad_protocol::negative_nancy::output_schema(&grant.work.kind).unwrap())});
+            request.messages.push(ChatMessage{role:"user".into(),name:Some("squad".into()),content:format!("Reminder: give only concrete reasons this plan will fail. No praise, defence or fixes. Return JSON within 700 words. Required schema: {}. Filled example (use evidence from the actual target): {{\"reasons\":[{{\"title\":\"Unauthenticated requests\",\"severity\":\"high\",\"evidence\":\"All requests are accepted without authentication.\",\"duplicateOf\":null}}],\"offTask\":null}}", squad_protocol::negative_nancy::output_schema(&grant.work.kind).ok_or(ReaderError::NotRunnable)?)});
             match super::tournament::remind_completed_answer(
                 context,
                 &grant,
@@ -98,9 +100,15 @@ pub async fn execute(
         if non_answer {
             body = label(body);
         }
-        match validate_shape(&grant.work.kind, &body)
-            .and_then(|()| validate(&grant.work.kind, data, &body))
-        {
+        let valid = if cut_off {
+            Err(validation::ValidationError {
+                message: "The answer was cut off; return a shorter complete object".into(),
+            })
+        } else {
+            validate_shape(&grant.work.kind, &body)
+                .and_then(|()| validate(&grant.work.kind, data, &body))
+        };
+        match valid {
             Ok(()) => return submit_body(context, &grant, body).await,
             Err(reason) => {
                 let repair = (grant.work.attempt < 2).then(|| JudgeRepairData {
@@ -108,7 +116,7 @@ pub async fn execute(
                     rejected_output: output.content,
                     validation_errors: vec![reason.message],
                 });
-                return acknowledged(context.submit.submit(ExecutorRequest::Failed{work_id:grant.work.work_id,attempt:grant.work.attempt,fence:grant.fence,epoch:grant.epoch,repair,error:ErrorPayload{recovery:None,code:ErrorCode::MODE_INVALID_OUTPUT,text:Text::new("This member could not supply valid Nancy output. Other members continue; /stop leaves.").unwrap(),retryable:false,related_event_id:Some(grant.work.trigger_event_id),work_id:Some(grant.work.work_id),debate_id:None,case_id:None,earliest_cursor:None,retry_action:None,contest_id:grant.work.contest_id,provider_status:None,provider_message:None}}).await);
+                return acknowledged(context.submit.submit(ExecutorRequest::Failed{work_id:grant.work.work_id,attempt:grant.work.attempt,fence:grant.fence,epoch:grant.epoch,repair,error:ErrorPayload{recovery:None,code:ErrorCode::MODE_INVALID_OUTPUT,text:Text::new("This member could not supply valid Nancy output. Completed critiques are retained; /save keeps evidence; /stop leaves.").map_err(|_| ReaderError::NotRunnable)?,retryable:false,related_event_id:Some(grant.work.trigger_event_id),work_id:Some(grant.work.work_id),debate_id:None,case_id:None,earliest_cursor:None,retry_action:None,contest_id:grant.work.contest_id,provider_status:None,provider_message:None}}).await);
             }
         }
     }
@@ -139,7 +147,7 @@ async fn submit_body(
             squad_protocol::negative_nancy::composition(&grant.work.kind)
                 .ok_or(ReaderError::NotRunnable)?,
         )
-        .unwrap(),
+        .map_err(|_| ReaderError::NotRunnable)?,
         work_id: Some(grant.work.work_id),
         source_refs: vec![],
         data: json!({}),

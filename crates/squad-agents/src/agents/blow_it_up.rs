@@ -22,7 +22,7 @@ pub async fn execute(
             return failed_with(context, grant, ErrorCode::PROVIDER_ERROR, Some(&e)).await;
         }
     };
-    let result = validation::json_object(&output.content).and_then(|v| {
+    let result = complete_object(&output).and_then(|v| {
         validate_shape(&grant.work.kind, &v)
             .and_then(|()| validate(&grant.work.kind, data, &v))
             .map(|()| v)
@@ -45,7 +45,7 @@ pub async fn execute(
                     squad_protocol::blow_it_up::composition(&grant.work.kind)
                         .ok_or(ReaderError::NotRunnable)?,
                 )
-                .unwrap(),
+                .map_err(|_| ReaderError::NotRunnable)?,
                 work_id: Some(grant.work.work_id),
                 source_refs: vec![],
                 data: serde_json::json!({}),
@@ -85,7 +85,7 @@ pub async fn execute(
                             } else {
                                 ErrorCode::MODE_INVALID_OUTPUT
                             },
-                            text: Text::new(if repairing { "This answer did not match the required format; trying one repair with the schema and example." } else if already_repaired && grant.work.attempt > 1 { "This member forfeited the step: its answer still did not match the required format after one repair. Other members continue; review the result, rerun, or leave." } else { "This slot was forfeited: no usable answer within its allowed attempts. Review the partial result, rerun, or leave." }).unwrap(),
+                            text: Text::new(if repairing { "This answer did not match the required format; trying one repair with the schema and example." } else if already_repaired && grant.work.attempt > 1 { "This member forfeited the step: its answer still did not match the required format after one repair. Other members continue; review the result, rerun, or leave." } else { "This slot was forfeited: no usable answer within its allowed attempts. Review the partial result, rerun, or leave." }).map_err(|_| ReaderError::NotRunnable)?,
                             retryable: false,
                             related_event_id: Some(grant.work.trigger_event_id),
                             work_id: Some(grant.work.work_id),

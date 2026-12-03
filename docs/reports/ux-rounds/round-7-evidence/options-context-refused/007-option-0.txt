@@ -1,0 +1,24 @@
+
+ Request cannot start as configured
+
+ Contest requests exceed these model contexts (conservative UTF-8 byte bound,
+ not a tokenizer count):
+ judge / judge.tournament (fixture/judge): context 1024; needs up to 141391
+ including output and safety; over by 140367.
+ member0 / reply (fixture/member0): context 1024; needs up to 174702 including
+ output and safety; over by 173678.
+ member1 / reply (fixture/member1): context 1024; needs up to 174702 including
+ output and safety; over by 173678.
+ member2 / reply (fixture/member2): context 1024; needs up to 174702 including
+ output and safety; over by 173678.
+ perplexity / reply (fixture/member3): context 1024; needs up to 174702
+ including output and safety; over by 173678.
+
+
+
+
+
+   1. Choose different models
+ > Esc. Cancel; keep the draft
+ ↑/↓ select · Enter choose · PgUp/PgDn details · Esc cancel · Ctrl+C exit
+

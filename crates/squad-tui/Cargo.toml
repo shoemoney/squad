@@ -7,7 +7,11 @@ license.workspace = true
 repository.workspace = true
 rust-version.workspace = true
 
+[features]
+review-state = []
+
 [dependencies]
+sha2 = "0.10"
 serde.workspace = true
 squad-protocol = { workspace = true }
 squad-core = { workspace = true }

@@ -117,14 +117,23 @@ pub(crate) fn contest_activity(db: &Connection, contest_id: ContestId) -> Result
     )?;
     let mut rows = attempts.query([&id])?;
     while let Some(row) = rows.next()? {
-        usage.calls += 1;
+        usage.calls = usage.calls.saturating_add(1);
         if let Some(json) = row.get::<_, Option<String>>(0)? {
             let recorded: Usage = serde_json::from_str(&json)?;
             usage.input_tokens = usage.input_tokens.saturating_add(recorded.input_tokens);
             usage.output_tokens = usage.output_tokens.saturating_add(recorded.output_tokens);
         }
-        cost_micros += row.get::<_, Option<i64>>(1)?.unwrap_or_default() as u128;
-        usage.unknown_calls += u64::from(row.get::<_, bool>(2)?);
+        let cost =
+            u128::try_from(row.get::<_, Option<i64>>(1)?.unwrap_or_default()).map_err(|_| {
+                squad_store::StoreError::Domain(
+                    ErrorCode::INVALID_REFERENCE,
+                    "Stored usage cost is negative",
+                )
+            })?;
+        cost_micros = cost_micros.saturating_add(cost);
+        usage.unknown_calls = usage
+            .unknown_calls
+            .saturating_add(u64::from(row.get::<_, bool>(2)?));
     }
     usage.cost_usd = cost_micros as f64 / 1e6;
     Ok(ContestActivity { work, usage })

@@ -19,16 +19,39 @@ use ratatui::{
 };
 use std::time::Duration;
 
+fn paint_help(app: &App, area: Rect, frame: &mut Frame<'_>, theme: &crate::theme::Theme) {
+    if let Some(help) = &app.help {
+        if let Some(rect) = crate::widgets::help::modal_rect(area) {
+            clear_overlay_rows(rect, area, frame.buffer_mut());
+            theme.dim_outside(frame.buffer_mut(), area, rect);
+        }
+        crate::widgets::help::render_themed(help, area, frame.buffer_mut(), theme);
+    }
+}
+fn paint_theme_picker(
+    app: &App,
+    area: Rect,
+    outcome_area: Rect,
+    frame: &mut Frame<'_>,
+    theme: &crate::theme::Theme,
+) {
+    if let Some(picker) = &app.theme_picker {
+        let preview = Rect::new(
+            area.x,
+            area.y,
+            area.width,
+            outcome_area
+                .y
+                .saturating_sub(area.y)
+                .saturating_add(3)
+                .min(area.height),
+        );
+        picker.render(preview, frame.buffer_mut(), theme);
+    }
+}
+
 pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     render_with_waits(app, frame, now, &squad_core::waiting_notices());
-    if app.readiness_admission.pending.is_some() {
-        crate::readiness_admission::render(
-            &app.readiness_admission,
-            &app.theme,
-            frame.area(),
-            frame.buffer_mut(),
-        );
-    }
     crate::markdown::sanitize_buffer(frame.buffer_mut());
 }
 
@@ -51,18 +74,33 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     };
     let mut geometry = layout::with_input_rows(area, input_rows);
     if app.theme_picker.is_some() {
-        let panel = (area.width / 3).max(24).min(area.width);
+        let panel = layout::drawer_width(area.width);
         geometry.transcript.width = geometry.transcript.width.saturating_sub(panel);
     }
     app.input_area = geometry.input;
     let theme = app.theme.clone();
     if geometry.viewport == layout::Viewport::TooSmall {
         app.palette = None;
-        crate::screens::terminal_too_small(
+        let work = app.contest_running() || app.reply_running();
+        let action = if app.awaiting_ack && app.preflight_cancel_pending {
+            "Quit after cancel"
+        } else if !app.session.snapshot.preflights.is_empty() && !app.awaiting_ack {
+            "Cancel preview"
+        } else if work || (app.awaiting_ack && !app.now_what.quote_pending) {
+            "Cancel work"
+        } else {
+            "Quit"
+        };
+        crate::screens::terminal_too_small_with_controls(
             area,
             frame.buffer_mut(),
             &app.session.snapshot.daily_spend.label(),
+            action,
+            app.quit_confirmation,
         );
+        if let Some(help) = &app.help {
+            crate::widgets::help::render_themed(help, area, frame.buffer_mut(), &theme);
+        }
         app.fx.settle();
         theme.palette.finish_buffer(frame.buffer_mut());
         return;
@@ -71,12 +109,6 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         .session
         .last_error
         .clone()
-        .or_else(|| {
-            app.session
-                .phase_notice
-                .as_ref()
-                .map(|(_, text)| text.clone())
-        })
         .or_else(|| app.notice.clone());
     if app.guided.screen.is_none()
         && let Some(state) = crate::help::dead_end(app)
@@ -124,9 +156,24 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             app.session.transcript.new_activity()
         ));
     }
-    let primary = app
-        .session
-        .provider_wait_hint(squad_protocol::DateTime::from(std::time::SystemTime::now()))
+    let active_replacement = app.session.active_replacement_notice();
+    let replacing = active_replacement.is_some();
+    let primary = active_replacement
+        .as_ref()
+        .and_then(|_| {
+            app.session
+                .provider_wait_hint(squad_protocol::DateTime::from(std::time::SystemTime::now()))
+        })
+        .or_else(|| {
+            app.session
+                .phase_notice
+                .as_ref()
+                .map(|(_, text)| text.clone())
+        })
+        .or_else(|| {
+            app.session
+                .provider_wait_hint(squad_protocol::DateTime::from(std::time::SystemTime::now()))
+        })
         .or_else(|| {
             app.awaiting_ack.then(|| {
                 app.working
@@ -135,6 +182,10 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             })
         });
     let mut notices: Vec<String> = notice.into_iter().collect();
+    if let Some(replacement) = active_replacement {
+        // Preserve failed-attempt details in F7 while current recovery leads.
+        notices.insert(0, replacement);
+    }
     notices.extend(waits.iter().cloned());
     if app.search_open {
         notices.insert(
@@ -151,7 +202,24 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     if complete_room {
         notices.retain(|s| !s.starts_with("Expert mode on"));
     }
+    if replacing
+        && let Some((_, phase)) = &app.session.phase_notice
+        && !notices.contains(phase)
+    {
+        notices.push(phase.clone());
+    }
     app.status_notices.clone_from(&notices);
+    if let Some(menu) = &app.now_what.menu {
+        app.status_notices.extend(menu.title.iter().cloned());
+        if let Some(error) = app.now_what.result.as_ref().and_then(|r| r.error.as_ref()) {
+            app.status_notices.push(error.clone());
+        }
+        if let Some(reason) = menu.unavailable.get(&menu.selected) {
+            app.status_notices.push(reason.clone());
+        } else if let Some(option) = menu.options.get(menu.selected) {
+            app.status_notices.push(option.description.clone());
+        }
+    }
     let exceptional = notices.first().map(|text| {
         let mut suffix = if notices.len() > 1 {
             format!(" · +{} notices · F7", notices.len() - 1)
@@ -195,15 +263,43 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             )]
         }
     });
-    let notice = primary
-        .into_iter()
+    let mut notice = primary
+        .iter()
+        .flat_map(|text| {
+            crate::markdown::wrap_lines(&[Line::raw(text.as_str())], usize::from(area.width))
+                .into_iter()
+                .map(|line| line.to_string())
+        })
         .chain(exceptional.into_iter().flatten())
         .collect::<Vec<_>>();
+    // Keep the room's controls visible even when a phase/diagnostic is long.
+    // The complete primary remains in F7 instead of overrunning the viewport.
+    let available = geometry
+        .transcript
+        .height
+        .saturating_sub(3)
+        .min(3)
+        .min(geometry.input.y.saturating_sub(area.y));
+    if notice.len() > usize::from(available) {
+        if let Some(primary) = primary
+            && !app.status_notices.contains(&primary)
+        {
+            app.status_notices.push(primary);
+        }
+        notice.truncate(usize::from(available));
+    }
     let rows = notice.len() as u16;
     geometry.transcript.height = geometry.transcript.height.saturating_sub(rows);
-    geometry.participants.height = geometry.participants.height.saturating_sub(rows);
+    if geometry.viewport == layout::Viewport::Wide {
+        geometry.participants.height = geometry.participants.height.saturating_sub(rows);
+    }
     geometry.divider.height = geometry.divider.height.saturating_sub(rows);
-    let notice_area = Rect::new(area.x, geometry.input.y - rows, area.width, rows);
+    let notice_area = Rect::new(
+        area.x,
+        geometry.input.y.saturating_sub(rows),
+        area.width,
+        rows,
+    );
     let compact_start_area = if matches!(app.guided.screen, Some(crate::guided::Screen::Start))
         && app.compact_start_menu()
     {
@@ -221,8 +317,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     };
     app.composed
         .set_outcome_width(if app.theme_picker.is_some() {
-            area.width
-                .saturating_sub((area.width / 3).max(24).min(area.width))
+            area.width.saturating_sub(layout::drawer_width(area.width))
         } else {
             area.width
         });
@@ -239,7 +334,9 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         .len()
         .min(if complete_room { 1 } else { 2 }) as u16;
     geometry.transcript.height = geometry.transcript.height.saturating_sub(outcome_rows);
-    geometry.participants.height = geometry.participants.height.saturating_sub(outcome_rows);
+    if geometry.viewport == layout::Viewport::Wide {
+        geometry.participants.height = geometry.participants.height.saturating_sub(outcome_rows);
+    }
     geometry.divider.height = geometry.divider.height.saturating_sub(outcome_rows);
     let outcome_area = Rect::new(
         area.x,
@@ -433,6 +530,42 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         participants_area,
         buffer,
     );
+    if geometry.viewport == layout::Viewport::Narrow && participants_area.height > 0 {
+        use ratatui::widgets::Widget;
+        let summary = if members.is_empty() {
+            "No members · /models to choose".to_owned()
+        } else {
+            format!(
+                "Members · {}",
+                members
+                    .iter()
+                    .map(|m| m.nick.as_str())
+                    .collect::<Vec<_>>()
+                    .join(" · ")
+            )
+        };
+        let focused = !app.focus_input && !app.read_only_surface();
+        let summary = if focused {
+            format!("Transcript · {summary}")
+        } else {
+            summary
+        };
+        ratatui::widgets::Clear.render(participants_area, buffer);
+        buffer.set_string(
+            participants_area.x,
+            participants_area.y,
+            crate::widgets::menu::compact_text(&summary, participants_area.width as usize),
+            theme.quiet_chrome(),
+        );
+        if focused {
+            buffer.set_string(
+                participants_area.x,
+                participants_area.y,
+                "Transcript",
+                theme.focus_label(),
+            );
+        }
+    }
     let transcript = crate::widgets::transcript::render(
         &app.composed.transcript,
         top,
@@ -612,7 +745,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         .ok()
         .filter(|v| !v.recipients.is_empty())
         .map_or("squad".into(), |v| v.recipients.join(" "));
-    let label_style = if app.focus_input {
+    let label_style = if app.composer_active() {
         theme.focus_label()
     } else {
         theme.quiet_chrome()
@@ -659,21 +792,24 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     let title = Rect::new(geometry.input.x, geometry.input.y, geometry.input.width, 1);
     Paragraph::new(Line::from(vec![
         Span::styled(
-            format!(
-                "─ Input{input_status} · To {recipients}{to_status}{} ",
-                if app.quotes.ids.is_empty() {
-                    String::new()
-                } else {
-                    format!(
-                        " · {} quoted {}",
-                        app.quotes.ids.len(),
-                        if app.quotes.ids.len() == 1 {
-                            "reply"
-                        } else {
-                            "replies"
-                        }
-                    )
-                }
+            crate::widgets::menu::compact_text(
+                &format!(
+                    "─ Input{input_status} · To {recipients}{to_status}{} ",
+                    if app.quotes.ids.is_empty() {
+                        String::new()
+                    } else {
+                        format!(
+                            " · {} quoted {}",
+                            app.quotes.ids.len(),
+                            if app.quotes.ids.len() == 1 {
+                                "reply"
+                            } else {
+                                "replies"
+                            }
+                        )
+                    }
+                ),
+                usize::from(title.width.saturating_sub(1)),
             ),
             label_style,
         ),
@@ -694,9 +830,9 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         editor,
         frame.buffer_mut(),
         &mut app.input,
-        app.theme_picker.is_none(),
+        complete_room && app.theme_picker.is_none(), // Completion hints omit the global help key.
     );
-    if app.focus_input
+    if app.composer_active()
         && app.theme_picker.is_none()
         && app.now_what.menu.is_none()
         && crate::recovery::decision(app).is_none()
@@ -717,7 +853,39 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             .collect::<Vec<_>>(),
     )
     .render(notice_area, frame.buffer_mut());
-    let footer = crate::help::bindings::key_strip(app.text_entry_focused());
+    let mut footer = crate::help::bindings::key_strip(app.text_entry_focused());
+    if !app.composer_active() && !app.text_entry_focused() {
+        let owner = if app.quit_confirmation {
+            "DIALOG"
+        } else if app.help.is_some() {
+            "HELP"
+        } else if app.guided.screen.is_some() || app.now_what.menu.is_some() {
+            "MENU"
+        } else if app.read_only_surface() {
+            "PANEL"
+        } else {
+            "TRANSCRIPT"
+        };
+        footer = footer.replacen("TRANSCRIPT", owner, 1);
+    }
+    if app.session.active_contest() || app.session.execution_in_flight() {
+        footer = footer.replace("Ctrl+C quit", "Ctrl+C stop");
+    }
+    if app.quit_confirmation
+        && !app
+            .help
+            .as_ref()
+            .is_some_and(|help| help.opened_from() == crate::help::HelpContext::QuitConfirm)
+    {
+        use crate::help::bindings::{Action, key};
+        footer = format!(
+            "DIALOG · {} / {} / {} keep editing · {} discard and quit",
+            key(Action::Enter),
+            key(Action::Escape),
+            key(Action::Cancel),
+            key(Action::Confirm)
+        );
+    }
     // The back-to-live prefix is part of the line, so the optional "commands" tail is
     // only added when everything still fits; it is never what gets clipped.
     let prefix = if app.session.transcript.follow {
@@ -732,9 +900,13 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     } else {
         format!("{prefix}{footer}")
     };
-    let footer = if app.theme_picker.is_some() {
+    let footer = if (app.theme_picker.is_some()
+        || app.now_what.menu.is_some()
+        || app.guided.screen.is_some())
+        && !app.quit_confirmation
+    {
         String::new()
-    } else if complete_room {
+    } else if complete_room && !app.quit_confirmation {
         completion_hints(
             app.session
                 .latest_lifecycle()
@@ -760,6 +932,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             transcript_area.height.min(12),
         );
         clear_overlay_rows(details, area, frame.buffer_mut());
+        theme.dim_outside(frame.buffer_mut(), area, details);
         let mut lines = vec![ratatui::text::Line::styled(
             format!("↑/↓ choose · {}", bindings::close_hint("F8")),
             theme.quiet_chrome(),
@@ -767,7 +940,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         lines.extend(member.lines(&theme.palette));
         Paragraph::new(lines)
             .wrap(ratatui::widgets::Wrap { trim: false })
-            .block(theme.panel("Model details"))
+            .block(theme.panel_focused("Model details"))
             .render(details, frame.buffer_mut());
     }
     if !app.quotes.ids.is_empty() {
@@ -798,7 +971,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         Paragraph::new(text).render(rect, frame.buffer_mut());
     }
     if app.completion_open
-        && app.focus_input
+        && app.composer_active()
         && !app.search_open
         && !app.participant_details
         && app.export_path.is_none()
@@ -810,16 +983,15 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             .all(|s| s.starts_with('$') && crate::typeahead::MODES.iter().any(|(m, _)| m == s));
         let height = ((app.completion.items.len().min(6) + if grouped { 2 } else { 0 }) as u16)
             .min(geometry.transcript.height);
-        completion::render(
-            &app.completion,
-            Rect::new(
-                geometry.input.x + 2,
-                geometry.transcript.bottom() - height,
-                geometry.input.width.saturating_sub(2),
-                height,
-            ),
-            frame.buffer_mut(),
+        let popup = Rect::new(
+            geometry.input.x + 2,
+            geometry.transcript.bottom() - height,
+            geometry.input.width.saturating_sub(2),
+            height,
         );
+        clear_overlay_rows(popup, area, frame.buffer_mut());
+        theme.dim_outside(frame.buffer_mut(), area, popup);
+        completion::render_themed(&app.completion, popup, frame.buffer_mut(), &theme);
     }
     // The rectangle of a modal dialog, if one is open: everything outside it is quieted below.
     let mut dialog: Option<Rect> = None;
@@ -832,7 +1004,14 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         let rect = preflight::dialog_rect(&view, &source, geometry.transcript, &theme);
         dialog = Some(rect);
         clear_overlay_rows(rect, area, frame.buffer_mut());
-        preflight::render_themed(&view, &source, rect, frame.buffer_mut(), &theme);
+        preflight::render_themed_with_default(
+            &view,
+            &source,
+            rect,
+            frame.buffer_mut(),
+            &theme,
+            app.recovery_review,
+        );
     }
     if let Some(text) = &app.transient {
         let ping = text.starts_with("Model ping check\n");
@@ -842,9 +1021,10 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         let content = if ping {
             text.lines()
                 .map(|line| {
-                    line.chars()
-                        .take(usize::from(area.width.saturating_sub(2)))
-                        .collect::<String>()
+                    crate::widgets::menu::compact_text(
+                        line,
+                        usize::from(area.width.saturating_sub(2)),
+                    )
                 })
                 .collect::<Vec<_>>()
                 .join("\n")
@@ -859,7 +1039,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         } else {
             crate::markdown::rendered_lines(&content, usize::from(target.width.saturating_sub(4)))
         };
-        let status = text.starts_with("Status details\n") || text.starts_with("Saved material\n");
+        let status = app.scrollable_details();
         let paragraph = Paragraph::new(rendered).wrap(Wrap { trim: false });
         if status {
             let max = paragraph
@@ -921,10 +1101,15 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     app.fx.post(frame.buffer_mut(), area, now);
     if app.debug_open || app.fx.debug_tag().is_some() {
         let debug_rect = if app.debug_open {
-            clear_overlay_rows(geometry.transcript, area, frame.buffer_mut());
-            let panel = theme.panel("Diagnostics");
-            let inner = panel.inner(geometry.transcript);
-            panel.render(geometry.transcript, frame.buffer_mut());
+            let mut region = geometry.transcript;
+            if geometry.viewport == layout::Viewport::Narrow {
+                region.height += region.y.saturating_sub(geometry.participants.y);
+                region.y = geometry.participants.y;
+            }
+            clear_overlay_rows(region, area, frame.buffer_mut());
+            let panel = theme.panel_focused("Diagnostics");
+            let inner = panel.inner(region);
+            panel.render(region, frame.buffer_mut());
             inner
         } else {
             geometry.status
@@ -991,7 +1176,15 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     }
     // The pane that has the keys is marked: a heavy bar down the gutter between roster and
     // transcript while the transcript is focused (the composer's label carries its own focus).
-    if !app.focus_input && !app.read_only_surface() && geometry.divider.height > 0 {
+    if !app.focus_input
+        && !app.read_only_surface()
+        && app.help.is_none()
+        && app.palette.is_none()
+        && app.theme_picker.is_none()
+        && app.guided.screen.is_none()
+        && app.now_what.menu.is_none()
+        && geometry.divider.height > 0
+    {
         for y in geometry.divider.y..geometry.divider.bottom() {
             frame
                 .buffer_mut()
@@ -1006,7 +1199,11 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     {
         theme.dim_outside(frame.buffer_mut(), area, rect);
     }
-    if let Some(menu) = &app.now_what.menu {
+    if let Some(menu) = &app.now_what.menu
+        && !app.read_only_surface()
+        && app.export_path.is_none()
+        && !app.search_open
+    {
         if app.now_what.reading {
             Clear.render(area, frame.buffer_mut());
             if let Some(saved) = app.now_what.result.as_ref().and_then(|r| r.saved.as_ref()) {
@@ -1016,31 +1213,104 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
                 ))
                 .style(theme.body())
                 .render(Rect::new(area.x, area.y, area.width, 1), frame.buffer_mut());
+                if app
+                    .now_what
+                    .reader_source
+                    .as_ref()
+                    .is_none_or(|(raw, _)| raw != &saved.markdown)
+                {
+                    let human = squad_protocol::human::deduplicate_finding_descriptions(
+                        &crate::markdown::without_comments(&saved.markdown),
+                    );
+                    let (body, details) = crate::markdown::split_run_details(&human);
+                    app.now_what.reader_source = Some((saved.markdown.clone(), body));
+                    app.now_what.reader_details = details;
+                }
+                let source = if app.now_what.reading_details {
+                    app.now_what.reader_details.as_deref().unwrap_or("")
+                } else {
+                    &app.now_what
+                        .reader_source
+                        .as_ref()
+                        .expect("prepared reader source")
+                        .1
+                };
                 let reader = app
                     .now_what
                     .reader_markdown
                     .get_or_insert_with(crate::markdown::MarkdownRenderer::new);
                 reader.update(
                     "saved-result",
-                    &crate::markdown::without_comments(&saved.markdown),
+                    source,
                     true,
-                    usize::from(area.width),
+                    usize::from(area.width.min(94)),
                 );
-                let start = usize::from(app.now_what.read_scroll);
+                let height = usize::from(area.height.saturating_sub(3));
+                app.now_what.reader_height = height;
+                let start = crate::markdown::reader_top(
+                    app.now_what.read_scroll,
+                    reader.reader_row_count(),
+                    height,
+                );
+                app.now_what.read_scroll = start;
                 reader.render_rows_themed(
-                    start..start + usize::from(area.height.saturating_sub(2)),
+                    start..(start + height).min(reader.reader_row_count()),
                     Rect::new(
-                        area.x,
+                        area.x + area.width.saturating_sub(94) / 2,
                         area.y + 1,
-                        area.width,
-                        area.height.saturating_sub(2),
+                        area.width.min(94),
+                        area.height.saturating_sub(3),
                     ),
                     frame.buffer_mut(),
                     &theme.palette,
                 );
-                Paragraph::new(
-                    "Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit",
-                )
+                if reader.reader_row_count() == 0 && height > 0 {
+                    Paragraph::new("  Empty document")
+                        .style(theme.body())
+                        .render(
+                            Rect::new(area.x, area.y + 1, area.width, 1),
+                            frame.buffer_mut(),
+                        );
+                }
+                let total = reader.reader_row_count().max(1);
+                let end = (start + height).min(total);
+                let position = if end >= total {
+                    "100% · End of document".to_owned()
+                } else {
+                    format!("{}%", end * 100 / total)
+                };
+                let view = if app.now_what.reading_details {
+                    "Technical details"
+                } else {
+                    "Result"
+                };
+                Paragraph::new(format!("{view} · {position}"))
+                    .style(theme.body())
+                    .render(
+                        Rect::new(area.x, area.bottom().saturating_sub(2), area.width, 1),
+                        frame.buffer_mut(),
+                    );
+                let toggle = if app.now_what.reader_details.is_some() {
+                    format!(
+                        " · {}: {}",
+                        crate::help::bindings::key(crate::help::bindings::Action::ResultDetails),
+                        if app.now_what.reading_details {
+                            "result"
+                        } else {
+                            "technical details"
+                        }
+                    )
+                } else {
+                    String::new()
+                };
+                let back = if app.now_what.reading_details {
+                    "result"
+                } else {
+                    "menu"
+                };
+                Paragraph::new(format!(
+                    "PgUp/Dn Home/End{toggle} · Esc: {back} · Enter/q: room · F1"
+                ))
                 .style(theme.body())
                 .render(
                     Rect::new(area.x, area.bottom().saturating_sub(1), area.width, 1),
@@ -1059,7 +1329,11 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     if let Some(picker) = &app.session_picker {
         crate::session_picker::render(picker, area, frame.buffer_mut());
     }
-    if app.guided.screen.is_some() {
+    if app.guided.screen.is_some()
+        && !app.read_only_surface()
+        && app.export_path.is_none()
+        && !app.search_open
+    {
         crate::guided::render(
             app,
             compact_start_area.unwrap_or(Rect::new(
@@ -1071,13 +1345,16 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             frame.buffer_mut(),
         );
     }
-    if let Some(help) = &app.help {
-        if let Some(rect) = crate::widgets::help::modal_rect(area) {
-            clear_overlay_rows(rect, area, frame.buffer_mut());
-            theme.dim_outside(frame.buffer_mut(), area, rect);
-        }
-        crate::widgets::help::render_themed(help, area, frame.buffer_mut(), &theme);
+    crate::recovery::render(app, frame);
+    if app.readiness_admission.pending.is_some() {
+        crate::readiness_admission::render(
+            &app.readiness_admission,
+            &app.theme,
+            frame.area(),
+            frame.buffer_mut(),
+        );
     }
+    crate::widgets::help::HelpState::sync_prompt(app);
     if let Some(palette) = &app.palette {
         clear_overlay_rows(
             crate::widgets::palette::modal_rect(area),
@@ -1091,20 +1368,23 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         );
         crate::widgets::palette::render_themed(palette, area, frame.buffer_mut(), &theme);
     }
-    crate::recovery::render(app, frame);
-    if let Some(picker) = &app.theme_picker {
-        let preview = Rect::new(
-            area.x,
-            area.y,
-            area.width,
-            outcome_area
-                .y
-                .saturating_sub(area.y)
-                .saturating_add(3)
-                .min(area.height),
+    paint_theme_picker(app, area, outcome_area, frame, &theme);
+    if app.quit_confirmation {
+        let rect = Rect::new(
+            area.x + area.width.saturating_sub(66) / 2,
+            area.y + area.height.saturating_sub(7) / 2,
+            area.width.min(66),
+            area.height.min(7),
         );
-        picker.render(preview, frame.buffer_mut(), &theme);
+        clear_overlay_rows(rect, area, frame.buffer_mut());
+        theme.dim_outside(frame.buffer_mut(), area, rect);
+        Paragraph::new("Unsaved text will be lost.\n\n▶ [Enter / Esc / n] Keep editing\n  [y] Discard and quit · F1 / ? Help")
+            .block(theme.overlay("Discard unsaved draft?"))
+            .wrap(Wrap { trim: false })
+            .render(rect, frame.buffer_mut());
     }
+    // Help owns input and the final visual layer above every room modal.
+    paint_help(app, area, frame, &theme);
     theme.palette.finish_buffer(frame.buffer_mut());
 }
 

@@ -13,11 +13,48 @@ use futures::StreamExt;
 use squad_protocol::*;
 use tokio_util::sync::CancellationToken;
 
+// Frozen JSON is saved data. These conversions reject wrong types and narrowing
+// overflow instead of letting casts silently change executor limits or rounds.
+fn stored_u32(value: &serde_json::Value) -> Result<u32, ReaderError> {
+    value
+        .as_u64()
+        .and_then(|v| u32::try_from(v).ok())
+        .ok_or(ReaderError::NotRunnable)
+}
+fn stored_usize(value: &serde_json::Value) -> Result<usize, ReaderError> {
+    value
+        .as_u64()
+        .and_then(|v| usize::try_from(v).ok())
+        .ok_or(ReaderError::NotRunnable)
+}
+
 pub struct StreamOutput {
     pub content: String,
     pub finish_reason: FinishReason,
     pub usage: Option<squad_protocol::Usage>,
 }
+/// A syntactically closed object can still be a provider-truncated answer.
+fn complete_json(output: &StreamOutput) -> serde_json::Result<serde_json::Value> {
+    if output.finish_reason == FinishReason::Length {
+        return Err(<serde_json::Error as serde::de::Error>::custom(
+            "The answer was cut off; return a shorter complete object",
+        ));
+    }
+    serde_json::from_str(validation::strip_code_fence(&output.content))
+}
+
+/// Preserve the modes that already accept one unambiguous object inside prose.
+fn complete_object(
+    output: &StreamOutput,
+) -> Result<serde_json::Value, validation::ValidationError> {
+    if output.finish_reason == FinishReason::Length {
+        return Err(validation::ValidationError {
+            message: "The answer was cut off; return a shorter complete object".into(),
+        });
+    }
+    validation::json_object(&output.content)
+}
+
 #[derive(Debug)]
 pub enum ExecutionError {
     Reader(ReaderError),
@@ -44,7 +81,7 @@ pub async fn provider_status(
                 fence: grant.fence,
                 epoch: grant.epoch,
                 limits,
-                text: Text::new(text).expect("provider status"),
+                text: Text::diagnostic(text),
             })
             .await,
     )
@@ -211,7 +248,10 @@ pub async fn stream_attempt(
     }
     account.submit(context.submit.as_ref()).await?;
     let authorized_deadline = grant.deadline.map(|deadline| {
-        tokio::time::Instant::now() + (deadline - chrono::Utc::now()).to_std().unwrap_or_default()
+        let now = tokio::time::Instant::now();
+        // An unrepresentable saved deadline expires immediately, through the timeout path.
+        now.checked_add((deadline - chrono::Utc::now()).to_std().unwrap_or_default())
+            .unwrap_or(now)
     });
     let ExecutionPolicy::SingleAttempt(class) = request.policy else {
         unreachable!("attempt policy")
@@ -229,7 +269,7 @@ pub async fn stream_attempt(
     progress_tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
     let mut content = String::new();
     let mut finish = None;
-    let mut chunk_index = 0;
+    let mut chunk_index = 0_u64;
     let mut retry_after = None;
     let mut error = TransportError::Disconnected;
     loop {
@@ -354,7 +394,11 @@ pub async fn stream_attempt(
                         account.submit(context.submit.as_ref()).await?;
                         return Err(error.into());
                     }
-                    chunk_index += 1;
+                    let Some(next) = chunk_index.checked_add(1) else {
+                        error = TransportError::MalformedEvent;
+                        break;
+                    };
+                    chunk_index = next;
                 }
                 content.push_str(&text);
             }
@@ -366,6 +410,8 @@ pub async fn stream_attempt(
                     _ => None,
                 }
             }
+            // This guard proves finish exists through the accounting awaits;
+            // no other task can mutate this local Option.
             StreamEvent::Complete { .. } if finish.is_some() => {
                 account.finish(UsageOutcome::Completed, chrono::Utc::now());
                 account.submit(context.submit.as_ref()).await?;
@@ -543,7 +589,7 @@ pub async fn failed_detail(
                 repair: None,
                 error: ErrorPayload {
                     code,
-                    text: Text::new(text).expect("error code"),
+                    text: Text::diagnostic(text),
                     retryable,
                     related_event_id: Some(grant.work.trigger_event_id),
                     work_id: Some(grant.work.work_id),
@@ -670,4 +716,84 @@ pub async fn execute_bare(
     )
     .map_err(ExecutionError::Transport)?;
     executor_output(stream_attempt(context, grant, client, request, cancel, false).await?)
+}
+
+#[cfg(test)]
+mod complete_answer_tests {
+    use super::*;
+    #[test]
+    fn cutoff_guard_keeps_the_existing_wrapped_object_contract() {
+        let mut output = StreamOutput {
+            content: "Here is my answer:\n```json\n{\"plan\":\"complete\"}\n```\nEnd.".into(),
+            finish_reason: FinishReason::Stop,
+            usage: None,
+        };
+        assert_eq!(complete_object(&output).unwrap()["plan"], "complete");
+        assert!(
+            complete_json(&output).is_err(),
+            "strict modes retain their strict contract"
+        );
+        output.finish_reason = FinishReason::Length;
+        assert!(
+            complete_object(&output)
+                .unwrap_err()
+                .message
+                .contains("cut off")
+        );
+        output.finish_reason = FinishReason::Stop;
+        output.content = "{\"a\":1} and {\"b\":2}".into();
+        assert!(
+            complete_object(&output).is_err(),
+            "ambiguous objects remain invalid"
+        );
+    }
+    #[test]
+    fn provider_cutoff_is_rejected_even_when_json_is_closed() {
+        let mut output = StreamOutput {
+            content: "{\"plan\":\"partial\"}".into(),
+            finish_reason: FinishReason::Length,
+            usage: None,
+        };
+        assert!(
+            complete_json(&output)
+                .unwrap_err()
+                .to_string()
+                .contains("cut off")
+        );
+        output.finish_reason = FinishReason::Stop;
+        assert_eq!(complete_json(&output).unwrap()["plan"], "partial");
+    }
+}
+
+#[cfg(test)]
+mod saved_count_tests {
+    #[test]
+    fn frozen_counts_reject_wrong_types_negative_and_oversized_values() {
+        for value in [
+            serde_json::Value::Null,
+            serde_json::json!(-1),
+            serde_json::json!(1.5),
+            serde_json::json!("1"),
+            serde_json::json!([]),
+            serde_json::json!({}),
+        ] {
+            assert_eq!(
+                super::stored_u32(&value),
+                Err(squad_protocol::ReaderError::NotRunnable)
+            );
+            assert_eq!(
+                super::stored_usize(&value),
+                Err(squad_protocol::ReaderError::NotRunnable)
+            );
+        }
+        for value in [0, 1, u64::from(u32::MAX)] {
+            assert_eq!(
+                super::stored_u32(&serde_json::json!(value)).unwrap(),
+                u32::try_from(value).unwrap()
+            );
+        }
+        for value in [u64::from(u32::MAX) + 1, u64::MAX] {
+            assert!(super::stored_u32(&serde_json::json!(value)).is_err());
+        }
+    }
 }

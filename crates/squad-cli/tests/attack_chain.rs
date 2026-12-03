@@ -100,6 +100,8 @@ impl Fixture {
             .submit(Request::FollowupStart {
                 request_id: EventId::new(),
                 source: SavedFollowup {
+                    prd_staged: false,
+                    prd_free_roster: false,
                     mode,
                     question,
                     plan: Some(plan),
@@ -123,6 +125,16 @@ impl Fixture {
     async fn until(&self, label: &str, check: impl Fn() -> bool) {
         squad_test_support::timeout(Duration::from_secs(60), label, async {
             while !check() {
+                if let Some(ContestState::Selection(selection)) = self.room.state().await.active_contest
+                    && selection.state == ContestSelectionStatus::AwaitingPick {
+                    let result=self.room.submit(Request::ContestPick{request_id:EventId::new(),contest_id:selection.contest_id,nicks:selection.answers.iter().take(selection.required_picks as usize).map(|a|a.nick.clone()).collect()}).await;
+                    assert!(matches!(result,RequestResult::Accepted{..}),"{result:?}");
+                }
+                let waiting:Option<(String,u64)>=self.db.query_row("SELECT contest_id,state_version FROM contests WHERE active=1 AND kind='census' AND json_extract(state_json,'$.status')='WAITING_FOR_PLAN'",[],|r|Ok((r.get(0)?,r.get::<_,i64>(1)? as u64))).ok();
+                if let Some((contest,version))=waiting {
+                    let result=self.room.submit(Request::CensusContinue{request_id:EventId::new(),contest_id:contest.parse().unwrap(),expected_state_version:version,plan_event_id:None,replacement_text:None}).await;
+                    assert!(matches!(result,RequestResult::Accepted{..}),"{result:?}");
+                }
                 if let Some(pending) = squad_store::contest_steps::pending_human(&self.db).unwrap()
                 {
                     let result = self
@@ -131,7 +143,7 @@ impl Fixture {
                             request_id: EventId::new(),
                             contest_id: pending.contest_id,
                             expected_state_version: pending.state_version,
-                            text: None,
+                            text: if self.db.query_row("SELECT EXISTS(SELECT 1 FROM contests WHERE kind='debug' AND active=1)",[],|r|r.get::<_,bool>(0)).unwrap() {Some("O1 resolver returned no address".into())} else {None},
                         })
                         .await;
                     assert!(
@@ -173,8 +185,30 @@ impl Fixture {
                 .unwrap_or(false)
         })
         .await;
-        let state:String=self.db.query_row("SELECT json_extract(state_json,'$.state') FROM contests WHERE kind=? ORDER BY rowid DESC LIMIT 1",[kind],|r|r.get(0)).unwrap();
-        assert_eq!(state, expected);
+        let state:String=self.db.query_row("SELECT COALESCE(json_extract(state_json,'$.state'),json_extract(state_json,'$.status')) FROM contests WHERE kind=? ORDER BY rowid DESC LIMIT 1",[kind],|r|r.get(0)).unwrap();
+        assert_eq!(
+            state,
+            expected,
+            "{kind}: {} / {:?}",
+            self.db
+                .query_row(
+                    "SELECT state_json FROM contests WHERE kind=? ORDER BY rowid DESC LIMIT 1",
+                    [kind],
+                    |r| r.get::<_, String>(0)
+                )
+                .unwrap(),
+            self.db
+                .prepare("SELECT kind,status,error_json FROM work WHERE status='failed'")
+                .unwrap()
+                .query_map([], |r| Ok((
+                    r.get::<_, String>(0)?,
+                    r.get::<_, String>(1)?,
+                    r.get::<_, Option<String>>(2)?
+                )))
+                .unwrap()
+                .collect::<Result<Vec<_>, _>>()
+                .unwrap()
+        );
         let pending:i64=self.db.query_row("SELECT COUNT(*) FROM work WHERE contest_id=(SELECT contest_id FROM contests WHERE kind=? ORDER BY rowid DESC LIMIT 1) AND status IN ('queued','running')",[kind],|r|r.get(0)).unwrap();
         assert_eq!(pending, 0, "terminal {kind} retained pending work");
     }
@@ -426,4 +460,129 @@ async fn format_exhaustion_switches_member_and_saves_prd_without_consensus() {
 #[tokio::test]
 async fn length_cut_patch_asks_for_shorter_then_switches_member() {
     format_failover_chain("patch-length").await;
+}
+
+async fn singleton_smoke(mode: &str, command: &str) {
+    eprintln!("faulted singleton smoke: {mode}");
+    let f = Fixture::open("singleton-429").await;
+    f.command(command).await;
+    f.finished(
+        mode,
+        if mode == "debate" {
+            "COMPLETED"
+        } else {
+            "COMPLETE"
+        },
+    )
+    .await;
+    let replacements:i64=f.db.query_row("SELECT COUNT(*) FROM work WHERE status='failed' AND json_extract(scheduling_meta,'$.replacedBy') IS NOT NULL",[],|r|r.get(0)).unwrap();
+    assert!(replacements > 0, "{mode} must use a replacement");
+    let completed:i64=f.db.query_row("SELECT COUNT(*) FROM work WHERE status='completed' AND json_extract(scheduling_meta,'$.failedModels') IS NOT NULL",[],|r|r.get(0)).unwrap();
+    assert!(completed > 0, "{mode} must accept replacement output");
+    f.room.shutdown().await.unwrap();
+}
+macro_rules! singleton_smoke_test {
+    ($name:ident, $mode:literal, $command:literal) => {
+        #[tokio::test]
+        async fn $name() {
+            singleton_smoke($mode, $command).await;
+        }
+    };
+}
+singleton_smoke_test!(
+    singleton_census,
+    "census",
+    "$CENSUS_PASSES=1 @all $census Build a database service"
+);
+singleton_smoke_test!(
+    singleton_crosscheck,
+    "crosscheck",
+    "@all $crosscheck Maintain service.\n--\nKeep the service available; no extra staff."
+);
+singleton_smoke_test!(
+    singleton_grill,
+    "grill",
+    "$GRILL_ROUNDS=1 @all $grill Build a database service"
+);
+singleton_smoke_test!(
+    singleton_debate,
+    "debate",
+    "@member0 @member1 $debate Compare offline designs @judge"
+);
+singleton_smoke_test!(
+    singleton_probe,
+    "probe",
+    "@all $probe Intermittent noise, fan ruled out, inspect indicator only"
+);
+singleton_smoke_test!(
+    singleton_forge,
+    "forge",
+    "@all $forge Write a concise announcement -- Keep it direct"
+);
+singleton_smoke_test!(
+    singleton_forecast,
+    "forecast",
+    "@all $forecast Will the project launch by 2027-12-31?"
+);
+singleton_smoke_test!(singleton_decide, "decide", "@all $decide Choose a database");
+singleton_smoke_test!(
+    singleton_negotiate,
+    "negotiate",
+    "$NEGOTIATE_ROUNDS=1 @all $negotiate Reliable delivery -- Supplier needs cash"
+);
+singleton_smoke_test!(
+    singleton_readback,
+    "readback",
+    "@all $readback The service retains records. The operator deletes backups. The client retries requests."
+);
+singleton_smoke_test!(singleton_debug, "debug", "@all $debug DNS resolution fails");
+singleton_smoke_test!(
+    singleton_trace,
+    "trace",
+    "@all $trace Retention\n--\nRecords are retained for thirty days."
+);
+singleton_smoke_test!(
+    singleton_rank,
+    "rank",
+    "@all $rank User impact\n--\nRepair data loss\nImprove search\nRefresh icons"
+);
+singleton_smoke_test!(
+    singleton_survey,
+    "survey",
+    "@all $survey Why test software?"
+);
+singleton_smoke_test!(
+    singleton_tune,
+    "tune",
+    "$TUNE_GENERATIONS=1 @all $tune Answer clearly\n--\nprovide helpful concise answers"
+);
+
+#[tokio::test]
+async fn nancy_critique_cutoffs_exhaust_repair_instead_of_becoming_nonanswers() {
+    let f = Fixture::open("chaos-chain").await;
+    f.command("@member0 $negative_nancy ```A bounded local service.``` --rounds 1")
+        .await;
+    f.finished("negative_nancy", "COMPLETE").await;
+    // @member0 selects the author; Nancy still critiques with the whole room.
+    // Its two cut-off critique seats must forfeit after repair, while the
+    // other four critics finish. A parallel seat is not a single-seat step.
+    let failed:i64=f.db.query_row("SELECT COUNT(*) FROM work WHERE kind='negative_nancy.attack' AND target='member0' AND status='failed' AND attempt=2",[],|r|r.get(0)).unwrap();
+    assert_eq!(
+        failed, 2,
+        "both critique rounds must exhaust repair instead of accepting a cut-off nonanswer"
+    );
+    let invalid_completions:i64=f.db.query_row("SELECT COUNT(*) FROM work WHERE kind='negative_nancy.attack' AND target='member0' AND status='completed'",[],|r|r.get(0)).unwrap();
+    assert_eq!(
+        invalid_completions, 0,
+        "a cut-off critique cannot become an accepted off-task answer"
+    );
+    let completed: i64 =
+        f.db.query_row(
+            "SELECT COUNT(*) FROM work WHERE kind='negative_nancy.attack' AND status='completed'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(completed, 8, "the other four critics finish both phases");
+    f.room.shutdown().await.unwrap();
 }

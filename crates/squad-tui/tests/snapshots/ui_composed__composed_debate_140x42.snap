@@ -4,43 +4,43 @@ expression: output
 ---
  SQUAD / How should we build a reliable · Resumed: 10 messages
 $0.42 ▰▒▱▱▱▱▱▱ $2.00 · pending $0.16 · remaining $1.42
-claude · claude-opus claude vs openai · Round 3 of 3 · total 24 : 21
-ready                │▌  process dies between those steps, the client retries with the same identity and receives the original receipt. No
-fable · claude-fable │▌  answer is lost or charged twice.
-ready                │
-openai · gpt-sol-lat │▌  @openai · complete
-ready                │▌  Opening: protect the human loop. A durable answer is useful only if the person can still type while all models
-gemini · 4-neon      │▌  stream. Drain a bounded feed batch, paint the newest prepared rows, and service input first. Put a measurable
-ready                │▌  latency target in the contract.
-grok · grok-latest   │
-ready                │Round 1 · claude  8 :  7 openai · tally 8 : 7
-muse · muse-wonder   │Round 2 / 3 ──────────────────────────────────────────────────────────────────────────────────────────────────────────
-ready                │▌  @claude · complete
-perplexity · sonar-p │▌  Your scheduling contract is necessary, but what does it preserve after a crash? Keep transient deltas outside the
-ready                │▌  authoritative log. The reducer must replace previews with committed outcomes by message and attempt, so a
-                     │▌  reconnect cannot turn one answer into three copies.
-                     │
-                     │▌  @openai · complete
-                     │▌  Agreed on identities. Now test the hostile path: a long code fence, a resize, and a delayed verdict while twelve
-                     │▌  replies arrive. Cache Markdown blocks, virtualize visible rows, and reserve a frame deadline. Correct recovery
-                     │▌  and responsive presentation should share one test harness.
-                     │
-                     │Round 2 · claude  8 :  7 openai · tally 16 : 14
-                     │Round 3 / 3 · Closing ────────────────────────────────────────────────────────────────────────────────────────────────
-                     │▌  @claude · complete
-                     │▌  Closing: start with one source of truth. Commit receipts, usage, and final outcomes atomically. Replay
-                     │▌  reconstructs the room without replaying celebrations. I accept the input-first scheduler as part of the delivery
-                     │▌  contract: durability is the foundation, and latency is how people experience it.
-                     │
-                     │▌  @openai · complete
-                     │▌  Closing: make both promises observable. Track commit receipts and p99 draw time in the same rehearsal. Fail the
-                     │▌  release if either regresses. Keep the writer small, keep input immediate, and let a deterministic demo prove the
-                     │▌  product before a real provider is connected.
-                     │
-                     │Round 3 · claude  8 :  7 openai · tally 24 : 21
-                     │Round tally
-                     │claude 24 [━━━━━━━━━━━━━━━━━━━━━━━━] 21 openai
+claude · claude-opu… claude vs openai · Round 3 of 3 · total 24 : 21
+ready                 ▌  process dies between those steps, the client retries with the same identity and receives the original receipt. No
+fable · claude-fabl…  ▌  answer is lost or charged twice.
+ready
+openai · gpt-sol-la…  ▌  @openai · complete
+ready                 ▌  Opening: protect the human loop. A durable answer is useful only if the person can still type while all models
+gemini · 4-neon       ▌  stream. Drain a bounded feed batch, paint the newest prepared rows, and service input first. Put a measurable
+ready                 ▌  latency target in the contract.
+grok · grok-latest
+ready                 Round 1 · claude  8 :  7 openai · tally 8 : 7
+muse · muse-wonder    Round 2 / 3 ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+ready                 ▌  @claude · complete
+perplexity · sonar-…  ▌  Your scheduling contract is necessary, but what does it preserve after a crash? Keep transient deltas outside the
+ready                 ▌  authoritative log. The reducer must replace previews with committed outcomes by message and attempt, so a
+                      ▌  reconnect cannot turn one answer into three copies.
+
+                      ▌  @openai · complete
+                      ▌  Agreed on identities. Now test the hostile path: a long code fence, a resize, and a delayed verdict while twelve
+                      ▌  replies arrive. Cache Markdown blocks, virtualize visible rows, and reserve a frame deadline. Correct recovery
+                      ▌  and responsive presentation should share one test harness.
+
+                      Round 2 · claude  8 :  7 openai · tally 16 : 14
+                      Round 3 / 3 · Closing ────────────────────────────────────────────────────────────────────────────────────────────────
+                      ▌  @claude · complete
+                      ▌  Closing: start with one source of truth. Commit receipts, usage, and final outcomes atomically. Replay
+                      ▌  reconstructs the room without replaying celebrations. I accept the input-first scheduler as part of the delivery
+                      ▌  contract: durability is the foundation, and latency is how people experience it.
+
+                      ▌  @openai · complete
+                      ▌  Closing: make both promises observable. Track commit receipts and p99 draw time in the same rehearsal. Fail the
+                      ▌  release if either regresses. Keep the writer small, keep input immediate, and let a deterministic demo prove the
+                      ▌  product before a real provider is connected.
+
+                      Round 3 · claude  8 :  7 openai · tally 24 : 21
+                      Round tally
+                      claude 24 [━━━━━━━━━━━━━━━━━━━━━━━━] 21 openai
 
 ─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-> @all your question…  ·  F1 help
+> @all your question…
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

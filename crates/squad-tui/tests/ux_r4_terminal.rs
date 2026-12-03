@@ -58,36 +58,65 @@ fn light_frames_carry_no_faint_text_and_quiet_text_is_a_real_grey() {
             .map(|c| c.symbol().to_owned())
             .collect();
         assert!(faint.is_empty(), "{term_vars:?}: faint cells {faint:?}");
-        for cell in &buffer.content {
+        for (index, cell) in buffer.content.iter().enumerate() {
             if let Some(rgb) = to_rgb(cell.fg)
                 && cell.symbol().chars().any(char::is_alphanumeric)
             {
                 assert!(
                     contrast_ratio(rgb, LIGHT_BACKGROUND) >= TEXT_CONTRAST,
-                    "{term_vars:?}: {:?}",
-                    cell.fg
+                    "{term_vars:?}: {cell:?}, row {}",
+                    row_text(&buffer, (index / 100) as u16)
                 );
             }
         }
     }
 }
 
-/// Dark mono keeps faint: terminals with no colour have nothing else to say "quiet" with.
+/// Colored quiet text uses a fixed readable pair; mono keeps its inherited pair
+/// and non-color emphasis instead of depending on a terminal's color blend.
 #[test]
-fn dark_and_mono_frames_keep_faint_for_quiet_text() {
+fn dark_frames_use_explicit_quiet_text_and_mono_keeps_faint() {
     for vars in [
         vec![("TERM", "xterm-256color"), ("COLORTERM", "truecolor")],
         vec![("TERM", "xterm"), ("NO_COLOR", "1")],
     ] {
         let mut app = app(&vars, (100, 30));
         let buffer = draw(&mut app, (100, 30));
-        assert!(
-            buffer
-                .content
-                .iter()
-                .any(|c| c.modifier.contains(Modifier::DIM)),
-            "{vars:?}"
-        );
+        if app.theme.is_mono() {
+            assert!(
+                buffer
+                    .content
+                    .iter()
+                    .any(|c| c.modifier.contains(Modifier::DIM)),
+                "{vars:?}"
+            );
+            assert!(
+                buffer
+                    .content
+                    .iter()
+                    .all(|c| (c.fg, c.bg) == (Color::Reset, Color::Reset))
+            );
+        } else {
+            let quiet = app.theme.quiet_chrome().fg.unwrap();
+            assert_ne!(quiet, app.theme.body().fg.unwrap());
+            assert!(
+                buffer
+                    .content
+                    .iter()
+                    .any(|c| c.fg == quiet && c.symbol().chars().any(char::is_alphanumeric))
+            );
+            for cell in &buffer.content {
+                assert!(!cell.modifier.contains(Modifier::DIM), "{vars:?}: {cell:?}");
+                assert!(matches!(cell.fg, Color::Rgb(..)) && matches!(cell.bg, Color::Rgb(..)));
+                if cell.symbol().chars().any(char::is_alphanumeric) {
+                    assert!(
+                        contrast_ratio(to_rgb(cell.fg).unwrap(), to_rgb(cell.bg).unwrap())
+                            >= TEXT_CONTRAST,
+                        "{vars:?}: {cell:?}"
+                    );
+                }
+            }
+        }
     }
 }
 
@@ -133,10 +162,10 @@ async fn a_copy_request_is_written_to_the_terminal() {
         key(KeyCode::F(6), KeyModifiers::NONE),
         key(KeyCode::Down, KeyModifiers::NONE),
         key(KeyCode::Char('y'), KeyModifiers::CONTROL),
-        key(KeyCode::Char('c'), KeyModifiers::CONTROL),
     ] {
         tx.send(Ok(event)).await.unwrap();
     }
+    drop(tx); // EOF ends this copy-only fixture; Ctrl+C now cancels active work.
     let mut terminal = Terminal::new(TestBackend::new(100, 30)).unwrap();
     let mut out: Vec<u8> = Vec::new();
     event_loop::run_with_clipboard(&mut app, room, &mut terminal, &mut rx, &mut out)
@@ -240,7 +269,7 @@ fn start_here_is_as_tall_as_its_content() {
 
 /// The too-small screen is one bold, centred sentence: the size needed, the size had, the way out.
 #[test]
-fn too_small_screen_is_one_centred_sentence() {
+fn too_small_screen_centres_recovery_and_marks_the_default_action() {
     let mut app = app(&[("TERM", "xterm-256color")], (50, 14));
     let buffer = draw(&mut app, (50, 14));
     let text: String = (0..14)
@@ -250,8 +279,17 @@ fn too_small_screen_is_one_centred_sentence() {
         .join(" ");
     assert_eq!(
         text,
-        "Terminal too small: needs 80×24, has 50×14. Resize to continue, or Ctrl+C to quit."
+        "Terminal too small: needs 80×24, has 50×14. Resize to continue, or Ctrl+C to quit. > Ctrl+C: Quit"
     );
+    let default = (0..14)
+        .find(|y| row_text(&buffer, *y).contains("> Ctrl+C: Quit"))
+        .unwrap();
+    // Final composition resolves reverse video to the theme's explicit pair.
+    let selected = app.theme.palette.selection().expect("color selection pair");
+    for x in 0..buffer.area.width {
+        let cell = &buffer[(x, default)];
+        assert_eq!((cell.fg, cell.bg), selected, "selected row column {x}");
+    }
     let rows: Vec<u16> = (0..14)
         .filter(|y| !row_text(&buffer, *y).trim().is_empty())
         .collect();
@@ -727,12 +765,11 @@ mod copy_through_the_loop {
         ] {
             tx.send(Ok(event)).await.unwrap();
         }
-        // Keep the channel open until the copy has been reported, then quit.
+        // Leave time for the asynchronous tool report, then close fixture input.
+        // Ctrl+C intentionally replaces the copy notice with work cancellation.
         tokio::spawn(async move {
             tokio::time::sleep(Duration::from_millis(600)).await;
-            let _ = tx
-                .send(Ok(key(KeyCode::Char('c'), KeyModifiers::CONTROL)))
-                .await;
+            drop(tx);
         });
         let mut terminal = Terminal::new(TestBackend::new(100, 30)).unwrap();
         let mut out = Vec::new();
@@ -1067,4 +1104,74 @@ mod composer_history {
         assert!(input.restore_draft());
         assert_eq!(input.text(), "my draft");
     }
+}
+
+#[test]
+fn r10_small_guard_highlights_working_quit_and_restores_the_editor_on_resize() {
+    let mut app = app(&[("TERM", "xterm-256color")], (30, 10));
+    app.input.restore_submission("Keep this draft");
+    let buffer = draw(&mut app, (30, 10));
+    let text = (0..10)
+        .map(|y| row_text(&buffer, y))
+        .collect::<Vec<_>>()
+        .join(" ")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    assert!(text.contains("Resize to continue"), "{text}");
+    assert!(text.contains("> Ctrl+C: Quit"), "{text}");
+    assert!(!text.contains("> Resize"), "{text}");
+    app.handle(Event::Resize(80, 24), Duration::ZERO);
+    let restored = draw(&mut app, (80, 24));
+    assert_eq!(app.input.text(), "Keep this draft");
+    assert!(!(0..24).any(|y| row_text(&restored, y).contains("Terminal too small")));
+    // A fresh idle guard can always quit through the route it advertises.
+    let mut idle = self::app(&[("TERM", "xterm-256color")], (30, 10));
+    draw(&mut idle, (30, 10));
+    idle.handle(
+        Event::Key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL)),
+        Duration::ZERO,
+    );
+    assert!(idle.quit);
+}
+
+#[test]
+fn tiny_guard_paints_discard_confirmation_and_keeps_the_default_safe() {
+    for choice in [KeyCode::Enter, KeyCode::Esc, KeyCode::Char('y')] {
+        let mut app = app(&[("TERM", "xterm-256color")], (30, 10));
+        app.input.restore_submission("Keep this draft");
+        app.handle(
+            Event::Key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL)),
+            Duration::ZERO,
+        );
+        assert!(app.quit_confirmation && !app.quit);
+        let buffer = draw(&mut app, (30, 10));
+        let text = (0..10)
+            .map(|y| row_text(&buffer, y))
+            .collect::<Vec<_>>()
+            .join(" ");
+        assert!(text.contains("Discard unsaved draft?"));
+        assert!(text.contains("> Enter/Esc: Keep editing"));
+        assert!(text.contains("y: Discard and quit"));
+        app.handle(
+            Event::Key(KeyEvent::new(choice, KeyModifiers::NONE)),
+            Duration::ZERO,
+        );
+        assert_eq!(app.quit, choice == KeyCode::Char('y'));
+        assert!(!app.quit_confirmation);
+        assert_eq!(app.input.text(), "Keep this draft");
+    }
+    let mut pending = app(&[("TERM", "xterm-256color")], (30, 10));
+    pending.awaiting_ack = true;
+    let buffer = draw(&mut pending, (30, 10));
+    let text = (0..10)
+        .map(|y| row_text(&buffer, y))
+        .collect::<Vec<_>>()
+        .join(" ");
+    assert!(text.contains("Ctrl+C: Cancel work"), "{text}");
+    pending.handle(
+        Event::Key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL)),
+        Duration::ZERO,
+    );
+    assert!(!pending.quit && !pending.quit_confirmation);
 }

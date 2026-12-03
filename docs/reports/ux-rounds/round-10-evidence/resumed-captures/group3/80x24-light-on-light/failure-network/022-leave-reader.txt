@@ -1,0 +1,24 @@
+ SQUAD / Design a bounded queue · Resumed: 1 message
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+Members · member0 · member1 · member2 · perplexity
+>[p]lan  [b]reak  [c]hat  ·  Type $ to choose a mode
+ TOURNAMENT
+   Complete
+   The contest has finished.
+   Save the result: /save
+   Champion: @member0
+   Champion's final answer: Deploy a public status page with a bounded request
+   queue, outage alerts and persistent history. Verify recovery with a
+   simulated outage before launch.
+   Final placements
+   1. @member0
+   2. @member2
+   3. @perplexity
+   4. @member1
+   /save · /export tournament · F7 details
+
+tournament · Complete · Champion: @member0 · Deploy a public status page with a…
+/save · /export tournament · F7 details · Esc dismiss
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+

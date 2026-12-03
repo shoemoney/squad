@@ -205,6 +205,9 @@ pub struct Work {
 
 impl Work {
     /// Validate executable work. Ownership must also match its frozen assignment at allocation/read time.
+    // Each branch proves its optional contest/step IDs are present before
+    // formatting a context with them. new_mode_visible_tokens is only read in
+    // the explicit match arm for kinds whose definition returns Some.
     pub fn validate(&self) -> crate::validation::ValidationResult {
         use crate::validation::ensure;
         ensure(self.attempt > 0, "executable attempt must be positive")?;

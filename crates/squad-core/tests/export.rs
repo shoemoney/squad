@@ -500,3 +500,40 @@ fn typed_grill_export_retains_versions_and_attributed_appendix() {
         .is_err()
     );
 }
+
+#[test]
+fn grill_terminal_reasons_are_typed_prose_without_rewriting_other_literals() {
+    for (reason, expected) in [
+        ("rounds_complete", "All planned rounds are complete."),
+        (
+            "leader_failed",
+            "The plan author could not complete the revision.",
+        ),
+        ("grillers_exhausted", "No more questioners are available."),
+        ("survived", "The plan survived the questions."),
+        ("stopped", "Stopped at the user's request."),
+        (
+            "Keep docs/reset_password intact.",
+            "Keep docs/reset_password intact.",
+        ),
+    ] {
+        let snapshot = ExportSnapshot {
+            events: vec![event(
+                1,
+                "grill.state",
+                json!({"contestId": CONTEST, "state":"COMPLETE", "stateVersion":1, "round":1, "totalRounds":1, "leader":"alpha", "grillerOrder":["beta"], "turn":0, "planVersion":1, "questionsAsked":1, "passed":0, "terminalReason":reason}),
+            )],
+            ..Default::default()
+        };
+        let rendered = render(
+            &snapshot,
+            ExportScope::Grill,
+            Some(CONTEST.parse().unwrap()),
+        )
+        .unwrap();
+        assert!(rendered.contains(expected), "{rendered}");
+        if reason != expected {
+            assert!(!rendered.lines().any(|line| line == reason), "{rendered}");
+        }
+    }
+}

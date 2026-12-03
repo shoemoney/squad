@@ -5,6 +5,7 @@
 //! accounting, final-result validation and acknowledgement. Use `SingleAttempt`
 //! for engine-owned work; only ordinary replies may use `OrdinaryReply`.
 
+mod credentials;
 mod rate_limit;
 mod rejection;
 mod sse;
@@ -25,6 +26,40 @@ use std::{
 };
 use tokio::time::{Instant, sleep_until};
 use tokio_util::sync::CancellationToken;
+
+const MAX_JSON_RESPONSE_BYTES: usize = 16 * 1024 * 1024;
+fn oversized_json() -> TransportError {
+    TransportError::ProviderResponse {
+        status: None,
+        message: "Provider JSON response exceeded the 16 MiB limit; request a smaller response or try another model".into(),
+        raw: String::new(),
+    }
+}
+fn extend_json_body(body: &mut Vec<u8>, chunk: &[u8]) -> Result<(), TransportError> {
+    if chunk.len() > MAX_JSON_RESPONSE_BYTES.saturating_sub(body.len()) {
+        return Err(oversized_json());
+    }
+    body.extend_from_slice(chunk);
+    Ok(())
+}
+async fn bounded_json(response: reqwest::Response) -> Result<Value, TransportError> {
+    if response
+        .content_length()
+        .is_some_and(|len| len > MAX_JSON_RESPONSE_BYTES as u64)
+    {
+        return Err(oversized_json());
+    }
+    let mut stream = response.bytes_stream();
+    let mut body = Vec::new();
+    while let Some(chunk) = stream.next().await {
+        extend_json_body(&mut body, &chunk.map_err(|_| TransportError::Network)?)?;
+    }
+    let value: Value = serde_json::from_slice(&body).map_err(|_| TransportError::MalformedEvent)?;
+    if !value.is_object() {
+        return Err(TransportError::MalformedEvent);
+    }
+    Ok(value)
+}
 
 /// A provider message already assembled by the context/prompt layer.
 #[derive(Clone, Debug, Serialize)]
@@ -82,6 +117,7 @@ impl DeadlineClass {
 
     /// Once the provider is active, thinking may use the entire call budget.
     pub fn first_output_ms(self) -> u64 {
+        // duration() constructs Duration from a u64 millisecond count, so this is exact.
         self.duration().as_millis() as u64
     }
 
@@ -616,7 +652,10 @@ impl OpenRouterClient {
             return Err(TransportError::InvalidModel);
         }
         let cancel = CancellationToken::new();
-        tokio::time::timeout(timeout, async {
+        let deadline = Instant::now()
+            .checked_add(timeout)
+            .ok_or(TransportError::Deadline)?;
+        tokio::time::timeout_at(deadline, async {
             self.wait_for_model(model, &cancel, timeout).await?;
             let mut body = json!({"model":model,"messages":[{"role":"user","content":prompt}],"stream":false,"max_tokens":max_tokens,"plugins":[{"id":"web","enabled":false}]});
             if let Some(effort) = effort { body["reasoning"] = json!({"effort":effort}); }
@@ -645,7 +684,9 @@ impl OpenRouterClient {
         rate_limit::wait_probe(
             &(self.endpoint.to_string(), model.to_owned()),
             cancel,
-            Instant::now() + timeout,
+            Instant::now()
+                .checked_add(timeout)
+                .ok_or(TransportError::Deadline)?,
         )
         .await
     }
@@ -685,13 +726,11 @@ impl OpenRouterClient {
         if !response.status().is_success() {
             return Err(self.http_error(response).await);
         }
-        let value: Value = response
-            .json()
-            .await
-            .map_err(|_| TransportError::MalformedEvent)?;
+        let mut value = bounded_json(response).await?;
         if value.get("error").is_some() {
             return Err(self.provider_error(&value, None, &value.to_string()));
         }
+        self.redact_value(&mut value);
         Ok(value)
     }
 
@@ -846,10 +885,10 @@ impl OpenRouterClient {
                 let window_ms = (1_000_u64 << (attempt - 1)).min(30_000);
                 let jitter = Duration::from_millis(rand::random_range(0..=window_ms));
                 let delay = retry_after.unwrap_or_default().max(jitter);
-                let wake = Instant::now() + delay;
-                if wake >= deadline {
+                let wake = Instant::now().checked_add(delay);
+                let Some(wake) = wake.filter(|wake| *wake < deadline) else {
                     yield StreamEvent::AttemptFailed { attempt, error: TransportError::Deadline }; return;
-                }
+                };
                 tokio::select! {
                     biased;
                     _ = cancel.cancelled() => { yield StreamEvent::AttemptFailed { attempt, error: TransportError::Cancelled }; return; },
@@ -884,6 +923,7 @@ impl OpenRouterClient {
             let mut refusal = false;
             let mut tool_call = false;
             let mut empty_kind = EmptyResponseKind::NoContent;
+            let mut redactor = credentials::TextRedactor::new(self.credential());
             while let Some(chunk) = bytes.next().await {
                 let chunk = chunk.map_err(|_| TransportError::Network)?;
                 if !chunk.is_empty() { yield StreamEvent::Activity; }
@@ -891,6 +931,11 @@ impl OpenRouterClient {
                     let payload = event.data;
                     if payload == "[DONE]" {
                         if !finished { Err(TransportError::Disconnected)?; }
+                        let text = redactor.finish();
+                        if !text.is_empty() {
+                            visible |= !text.trim().is_empty();
+                            yield StreamEvent::Delta { attempt, text };
+                        }
                         if !visible {
                             let kind = if empty_kind == EmptyResponseKind::Truncated && reasoning {
                                 EmptyResponseKind::ReasoningTruncated
@@ -910,10 +955,11 @@ impl OpenRouterClient {
                         yield StreamEvent::Complete { attempt };
                         return;
                     }
-                    let value: Value = serde_json::from_str(&payload).map_err(|_| TransportError::MalformedEvent)?;
+                    let mut value: Value = serde_json::from_str(&payload).map_err(|_| TransportError::MalformedEvent)?;
                     if event.is_error || value.get("error").is_some() {
                         Err(self.provider_error(&value, None, &payload))?;
                     }
+                    self.redact_value(&mut value);
                     // Only product metadata belongs in durable accounting. Routing
                     // diagnostics repeat on every chunk and are not response sources.
                     let fields = value.as_object().into_iter().flatten()
@@ -940,7 +986,7 @@ impl OpenRouterClient {
                                     if let Some(parts) = content.as_array() {
                                         reasoning |= parts.iter().any(|part| matches!(part.get("type").and_then(Value::as_str), Some("thinking" | "reasoning")));
                                     }
-                                    let text = answer_text(content);
+                                    let text = redactor.push(&answer_text(content));
                                     if !text.is_empty() {
                                         visible |= !text.trim().is_empty();
                                         yield StreamEvent::Delta { attempt, text };
@@ -1038,6 +1084,57 @@ fn model_not_found(value: &Value) -> bool {
 mod tests {
     use super::*;
     #[tokio::test]
+    async fn non_streaming_json_rejects_malformed_types_utf8_and_oversized_bodies() {
+        use wiremock::{
+            Mock, MockServer, ResponseTemplate,
+            matchers::{method, path},
+        };
+        let server = MockServer::start().await;
+        let client = OpenRouterClient::new(&format!("{}/", server.uri()), "fixture").unwrap();
+        for body in [
+            b"".to_vec(),
+            b"{".to_vec(),
+            b"null".to_vec(),
+            b"[]".to_vec(),
+            b"true".to_vec(),
+            b"1".to_vec(),
+            b"{\"text\":\"\xff\"}".to_vec(),
+        ] {
+            server.reset().await;
+            Mock::given(method("GET"))
+                .and(path("/models"))
+                .respond_with(ResponseTemplate::new(200).set_body_bytes(body))
+                .mount(&server)
+                .await;
+            assert_eq!(
+                client.fetch_catalog().await,
+                Err(TransportError::MalformedEvent)
+            );
+        }
+        server.reset().await;
+        Mock::given(method("GET"))
+            .and(path("/models"))
+            .respond_with(ResponseTemplate::new(200).set_body_bytes(vec![
+                b' ';
+                MAX_JSON_RESPONSE_BYTES
+                    + 1
+            ]))
+            .mount(&server)
+            .await;
+        let error = client.fetch_catalog().await.unwrap_err();
+        assert!(error.to_string().contains("16 MiB limit"), "{error}");
+    }
+
+    #[test]
+    fn json_body_limit_is_checked_before_appending_the_extra_byte() {
+        let mut body = vec![b' '; MAX_JSON_RESPONSE_BYTES - 1];
+        extend_json_body(&mut body, b" ").unwrap();
+        assert_eq!(body.len(), MAX_JSON_RESPONSE_BYTES);
+        assert!(extend_json_body(&mut body, b" ").is_err());
+        assert_eq!(body.len(), MAX_JSON_RESPONSE_BYTES);
+    }
+
+    #[tokio::test]
     async fn http_error_keeps_status_and_message_without_credentials_or_headers() {
         use wiremock::{
             Mock, MockServer, ResponseTemplate,
@@ -1122,6 +1219,60 @@ mod tests {
                 .await,
             Err(TransportError::Cancelled)
         );
+    }
+
+    #[tokio::test]
+    async fn unrepresentable_probe_timeouts_fail_before_transport() {
+        let client = OpenRouterClient::new("http://127.0.0.1:1/", "fixture").unwrap();
+        assert_eq!(
+            client.ping("fixture/model", 16, None, Duration::MAX).await,
+            Err(TransportError::Deadline)
+        );
+        assert_eq!(
+            client
+                .contest_probe("fixture/model", "test", 16, None, Duration::MAX)
+                .await,
+            Err(TransportError::Deadline)
+        );
+    }
+
+    #[tokio::test]
+    async fn enormous_non_rate_limited_retry_after_returns_a_deadline_error() {
+        use futures::StreamExt;
+        use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
+        let server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .respond_with(
+                ResponseTemplate::new(503).insert_header("retry-after", "18446744073709551615"),
+            )
+            .expect(1)
+            .mount(&server)
+            .await;
+        let client = OpenRouterClient::new(&format!("{}/", server.uri()), "fixture").unwrap();
+        let events = client
+            .stream(
+                ChatRequest {
+                    model: "fixture/model".into(),
+                    messages: vec![],
+                    visible_ceiling: 16,
+                    published_output_limit: 32,
+                    supports_reasoning: false,
+                    reasoning_effort: ReasoningEffort::Low,
+                    reasoning_explicit: false,
+                    response_format: None,
+                    policy: ExecutionPolicy::OrdinaryReply,
+                },
+                CancellationToken::new(),
+            )
+            .collect::<Vec<_>>()
+            .await;
+        assert!(events.iter().any(|event| matches!(
+            event,
+            StreamEvent::AttemptFailed {
+                error: TransportError::Deadline,
+                ..
+            }
+        )));
     }
 
     #[test]

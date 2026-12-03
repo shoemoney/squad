@@ -1,0 +1,24 @@
+ SQUAD / Design a synthetic bounded offline queue
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Settings (/set)                                                              ┃
+┃ Status details                                                               ┃
+┃ Session: 01a2371c-f8da-74e2-9ad9-e127b2f06361                                ┃
+┃ Model · contest call failed: its answer could not be used for this step. F7  ┃
+┃ details.                                                                     ┃
+┃ member0 · recorded call limits: Each attempt: up to 600 s total; first       ┃
+┃ visible output within 600 s. Before any response: stop after 90 s of         ┃
+┃ silence. After a response: stop after 30 s without provider activity. Model  ┃
+┃ cooldown can add up to 180 s per attempt.                                    ┃
+┃ member1 · recorded call limits: Each attempt: up to 600 s total; first       ┃
+┃ visible output within 600 s. Before any response: stop after 90 s of         ┃
+┃ silence. After a response: stop after 30 s without provider activity. Model  ┃
+┃ cooldown can add up to 180 s per attempt.                                    ┃
+┃ member2 · recorded call limits: Each attempt: up to 600 s total; first       ┃
+┃ visible output within 600 s. Before any response: stop after 90 s of         ┃
+┃ silence. After a response: stop after 30 s without provider activity. Model  ┃
+┃ cooldown can add up to 180 s per attempt.                                    ┃
+┃ perplexity · recorded call limits: Each attempt: up to 600 s total; first    ┃
+┃ Topics: Settings (/set) · / search · Tab index                               ┃
+┃ 1-18 of 96 · PgDn more                                                       ┃
+┗ PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━┛
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

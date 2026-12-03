@@ -22,7 +22,7 @@ pub fn save(
         |r| r.get(0),
     )?;
     let seq = group.push(tx, carrier(id, EnvelopePayload::ProbeState(state.clone())))?;
-    squad_store::probe::save(tx, state, state.state_version - 1, seq)?;
+    squad_store::probe::save(tx, state, state.state_version.saturating_sub(1), seq)?;
     squad_store::contests::associate(tx, state.contest_id, ContestKind::Probe, seq)?;
     if pending && state.state.is_terminal() {
         let (plan, expires): (String, String) = tx.query_row(
@@ -255,7 +255,10 @@ pub fn prepare(
             estimate: DebateEstimate {
                 estimated_usd: nominal,
                 reserved_usd: worst,
-                remaining_usd: (max - spend.spent_micros - spend.reserved_micros) as f64 / 1e6,
+                remaining_usd: (max
+                    .saturating_sub(spend.spent_micros)
+                    .saturating_sub(spend.reserved_micros)) as f64
+                    / 1e6,
                 model_calls: setup.calls(),
             },
             participants,
@@ -395,7 +398,7 @@ pub fn resolve(
     if state.state != ProbeStatus::Preflight {
         return Err(invalid());
     }
-    state.state_version += 1;
+    state.state_version = state.state_version.saturating_add(1);
     state.state = if cancel {
         ProbeStatus::Stopped
     } else if group.accepted_at >= preflight.base.expires_at {
@@ -585,7 +588,7 @@ pub fn allocate(
     if state.state == ProbeStatus::WaitingForParticipants {
         state.state = ProbeStatus::Proposing;
     }
-    state.state_version += 1;
+    state.state_version = state.state_version.saturating_add(1);
     save(tx, group, id, &state)?;
     Ok(group.accepted(id))
 }
@@ -782,7 +785,7 @@ pub fn barrier(
     squad_store::contest_steps::barrier(tx, commit.step_id, seq)?;
     squad_store::contests::associate(tx, state.contest_id, ContestKind::Probe, seq)?;
     state.step_id = None;
-    state.state_version += 1;
+    state.state_version = state.state_version.saturating_add(1);
     save(tx, group, id, &state)
 }
 pub fn redact(text: &str, tokens: &[String]) -> String {
@@ -882,7 +885,7 @@ pub fn transition(
         })
         .expect("literal"),
     );
-    state.state_version += 1;
+    state.state_version = state.state_version.saturating_add(1);
     save(tx, group, id, &state)?;
     tx.execute("UPDATE work SET status='cancelled',runnable=0,lease_fence=lease_fence+1 WHERE contest_id=? AND status IN ('queued','running')",[state.contest_id.to_string()])?;
     Ok(())

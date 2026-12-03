@@ -167,14 +167,21 @@ impl RoomRuntime for LiveRuntime {
         Box::pin(async {
             self.handle
                 .as_mut()
-                .expect("runtime")
+                .ok_or_else(|| {
+                    RoomError::new(
+                        ErrorCode::UNAVAILABLE,
+                        "The room runtime is paused; reopen the room",
+                    )
+                })?
                 .ready()
                 .await
                 .map_err(runtime_error)
         })
     }
     fn wake(&self, ids: &[WorkId]) {
-        self.handle.as_ref().expect("runtime").wake(ids);
+        if let Some(handle) = &self.handle {
+            handle.wake(ids);
+        }
     }
     fn pause(&mut self) -> RoomFuture<'_, ()> {
         Box::pin(async {
@@ -390,7 +397,7 @@ impl RoomHandle {
         let mut resolution = resolver::resolve_persisted_with_progress(
             &client,
             &config,
-            chrono::Utc::now().timestamp() as u64,
+            u64::try_from(chrono::Utc::now().timestamp()).unwrap_or(0),
             &mut persistence,
             progress,
         )
@@ -461,7 +468,15 @@ impl RoomHandle {
             let effort = if judge {
                 config.judge.reasoning_effort
             } else {
-                config.agents[index]
+                config
+                    .agents
+                    .get(index)
+                    .ok_or_else(|| {
+                        RoomError::new(
+                            ErrorCode::INVALID_REFERENCE,
+                            "Saved roster does not match configured members",
+                        )
+                    })?
                     .reasoning_effort
                     .unwrap_or(config.defaults.reasoning_effort)
             };
@@ -496,7 +511,7 @@ impl RoomHandle {
         } else {
             router.drive_contests()?;
         }
-        let bus = InProcessBus::start(router);
+        let bus = InProcessBus::start(router)?;
         let receiver = bus.subscribe();
         let offline: BTreeMap<_, _> = resolution
             .members
@@ -559,7 +574,7 @@ impl RoomHandle {
     pub fn storage_errors(&self) -> Option<std::sync::Arc<std::sync::Mutex<Option<String>>>> {
         self.resources
             .lock()
-            .expect("room resources")
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
             .as_ref()
             .map(|resources| resources.store.errors())
     }
@@ -629,7 +644,7 @@ impl RoomHandle {
         let Some((bus, store)) = self
             .resources
             .lock()
-            .expect("room resources")
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
             .as_ref()
             .map(|r| (r.bus.clone(), r.store.clone()))
         else {
@@ -649,10 +664,17 @@ impl RoomHandle {
             .unwrap_or(true);
         let clear = matches!(request, Request::Clear { .. });
         if clear && !duplicate {
-            let resources = self.resources.lock().expect("room resources").take();
+            let resources = self
+                .resources
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .take();
             if let Some(mut resources) = resources {
                 let stopped = resources.runtime.pause().await;
-                *self.resources.lock().expect("room resources") = Some(resources);
+                *self
+                    .resources
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(resources);
                 if let Err(error) = stopped {
                     return RequestResult::Rejected {
                         request_id: id,
@@ -663,10 +685,17 @@ impl RoomHandle {
         }
         let result = bus.send(request).await;
         if clear && !duplicate {
-            let resources = self.resources.lock().expect("room resources").take();
+            let resources = self
+                .resources
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .take();
             if let Some(mut resources) = resources {
                 let restarted = resources.runtime.reset().await;
-                *self.resources.lock().expect("room resources") = Some(resources);
+                *self
+                    .resources
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(resources);
                 if let Err(error) = restarted {
                     return RequestResult::Rejected {
                         request_id: id,
@@ -715,7 +744,11 @@ impl RoomHandle {
                 Ok(ids)
             });
             if let Ok(ids) = work
-                && let Some(resources) = self.resources.lock().expect("room resources").as_ref()
+                && let Some(resources) = self
+                    .resources
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .as_ref()
             {
                 resources.runtime.wake(&ids);
             }
@@ -723,7 +756,12 @@ impl RoomHandle {
         result
     }
     pub fn subscribe(&self) -> FeedReceiver {
-        if let Some(resources) = self.resources.lock().expect("room resources").as_ref() {
+        if let Some(resources) = self
+            .resources
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .as_ref()
+        {
             return resources.bus.subscribe();
         }
         let (sender, receiver) = tokio::sync::broadcast::channel(1);
@@ -733,7 +771,7 @@ impl RoomHandle {
     fn store(&self) -> Result<Store, RoomError> {
         self.resources
             .lock()
-            .expect("room resources")
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
             .as_ref()
             .map(|r| r.store.clone())
             .ok_or_else(|| RoomError::new(ErrorCode::NOT_READY, "Room is shut down"))
@@ -763,7 +801,10 @@ impl RoomHandle {
     pub async fn try_state(&self) -> Result<RoomState, RoomError> {
         let _guard = self.gate.read().await;
         let presence = {
-            let mut observations = self.observations.lock().expect("room observations");
+            let mut observations = self
+                .observations
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
             loop {
                 match observations.0.try_recv() {
                     Ok(FeedItem::Presence(event)) => {
@@ -791,15 +832,55 @@ impl RoomHandle {
             let tx = db.transaction()?;
             crate::state::snapshot(&tx, &roster, &presence, &local_day(), max)
         })?;
-        *self.cached.lock().expect("room state") = state.clone();
+        *self
+            .cached
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = state.clone();
         Ok(state)
     }
+    /// Recover the latest never-started cancelled editor submission locally.
+    /// This is not part of public RoomState, events, exports or MCP telemetry.
+    pub async fn cancelled_admission_inputs(
+        &self,
+    ) -> Result<BTreeMap<ContestId, UserMessageInput>, RoomError> {
+        let _guard = self.gate.read().await;
+        Ok(self.store()?.call(|db| {
+            let mut query = db.prepare("SELECT c.contest_id,c.state_json,c.pending_request_json FROM contests c WHERE c.epoch=(SELECT epoch FROM room_meta) AND c.active=0 AND c.pending_request_json IS NOT NULL AND (c.state_json LIKE '%\"cancelled\"%' OR c.state_json LIKE '%\"CANCELLED\"%') AND NOT EXISTS(SELECT 1 FROM work w WHERE w.contest_id=c.contest_id OR w.debate_id=c.contest_id) ORDER BY c.rowid DESC LIMIT 1")?;
+            let mut drafts = BTreeMap::new();
+            for row in query.query_map([], |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?, row.get::<_, String>(2)?)))? {
+                let (id, state, pending) = row?;
+                let state: serde_json::Value = serde_json::from_str(&state)?;
+                let reason = state.get("terminalReason").or_else(|| state.pointer("/state/terminalReason"));
+                let cancelled = reason.and_then(serde_json::Value::as_str) == Some("cancelled")
+                    || state.get("state").and_then(serde_json::Value::as_str) == Some("CANCELLED")
+                    || state.pointer("/state/state").and_then(serde_json::Value::as_str) == Some("CANCELLED");
+                if !cancelled { continue; }
+                let pending: serde_json::Value = serde_json::from_str(&pending)?;
+                let input = if let Some(input) = pending.get("input") {
+                    Some(serde_json::from_value(input.clone())?)
+                } else if let Ok(Request::UserMessage { input, .. }) = serde_json::from_value(pending) {
+                    Some(input)
+                } else {
+                    None
+                };
+                if let Some(input) = input {
+                    let id = id.parse().map_err(|_| StoreError::Domain(ErrorCode::INVALID_STATE_TRANSITION, "Invalid retained admission identifier"))?;
+                    drafts.insert(id, input);
+                }
+            }
+            Ok(drafts)
+        })?)
+    }
+
     pub async fn state(&self) -> RoomState {
         match self.try_state().await {
             Ok(state) => state,
             Err(error) => {
                 tracing::error!(code=?error.code,"Room state unavailable; retaining last valid snapshot");
-                self.cached.lock().expect("room state").clone()
+                self.cached
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .clone()
             }
         }
     }
@@ -839,7 +920,11 @@ impl RoomHandle {
     }
     pub async fn shutdown(&self) -> Result<(), RoomError> {
         let _guard = self.gate.write().await;
-        let resources = self.resources.lock().expect("room resources").take();
+        let resources = self
+            .resources
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .take();
         if let Some(resources) = resources {
             let Resources {
                 runtime,

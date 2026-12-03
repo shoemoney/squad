@@ -47,6 +47,9 @@
               "checked"
             ],
             "properties": {
+              "squad_version": {
+                "type": "string"
+              },
               "ballot": {
                 "type": "boolean"
               },

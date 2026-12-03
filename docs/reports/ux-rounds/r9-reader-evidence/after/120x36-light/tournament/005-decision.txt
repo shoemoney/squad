@@ -1,0 +1,36 @@
+🏆 Congratulations! Member1 is your champion.
+0 findings remain · 0 fixed
+Saved to write-a-launch-plan-1.md
+Now what?
+[Tournament] → Blow it up → Patch → Negative Nancy → PRD
+
+> [b] 💣 Blow it up · quote at start
+  [n] !  Negative Nancy · quote at start
+  [p] ✎  Patch the holes · unavailable
+  [q] →  Back to the room · free
+  More actions · Enter expands · Tab folds
+
+    Everyone attacks the plan; keep the holes that survive
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+↓ Enter · Tab more · [q]/Esc · Ctrl+C quit · F1 · $/@ normal prompt; result kept

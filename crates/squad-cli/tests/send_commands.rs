@@ -49,7 +49,7 @@ async fn parser_errors_retain_the_exact_diagnostic() {
     ] {
         let error = squad_protocol::parse(message, &Default::default(), &room.context).unwrap_err();
         let (code, output, _) = send(&room, &args(message, true, false), None).await;
-        assert_eq!(code, 1);
+        assert_eq!(code, 2);
         let record: serde_json::Value = serde_json::from_str(output.trim()).unwrap();
         assert_eq!(record["error"]["message"], error.message);
         assert_eq!(
@@ -127,7 +127,7 @@ async fn command_usage_errors_keep_the_shared_wording_and_never_reach_the_room()
     ] {
         let error = squad_protocol::parse(message, &Default::default(), &room.context).unwrap_err();
         let (code, output, _) = send(&room, &args(message, true, false), None).await;
-        assert_eq!(code, 1, "{message}");
+        assert_eq!(code, 2, "{message}");
         let record: serde_json::Value = serde_json::from_str(output.trim()).unwrap();
         assert_eq!(record["error"]["message"], error.message, "{message}");
     }
@@ -142,7 +142,11 @@ async fn continue_and_accept_without_an_active_mode_context_are_refused_before_t
         "/accept 01900000-0000-7000-8000-000000000009 -- the risk is acceptable",
     ] {
         let (code, output, _) = send(&room, &args(message, true, false), None).await;
-        assert_eq!(code, 1, "{message}: {output}");
+        assert_eq!(
+            code,
+            if message == "/continue" { 1 } else { 2 },
+            "{message}: {output}"
+        );
         let record: serde_json::Value = serde_json::from_str(output.trim()).unwrap();
         assert!(
             record["error"]["message"]

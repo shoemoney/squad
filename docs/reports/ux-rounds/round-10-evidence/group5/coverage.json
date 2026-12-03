@@ -1,0 +1,1514 @@
+[
+  {
+    "group": 5,
+    "name": "debug-operator-letters",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-dark-on-dark/debug-operator-letters",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "trace-inspector",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-dark-on-dark/trace-inspector",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "dumb",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-dark-on-dark/dumb",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "plain",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-dark-on-dark/plain",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "overlays",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-dark-on-dark/overlays",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "format-partial-details",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-dark-on-dark/format-partial-details",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "no-color",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-dark-on-dark/no-color",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "fenced-guided-help",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-dark-on-dark/fenced-guided-help",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "paid-approval-help",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-dark-on-dark/paid-approval-help",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "slow-setup-help",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-dark-on-dark/slow-setup-help",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "rate-partial-details",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-dark-on-dark/rate-partial-details",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "readback-operator-letters",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-dark-on-dark/readback-operator-letters",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "census-operator-letters",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-dark-on-dark/census-operator-letters",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "room-admission-help",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-dark-on-dark/room-admission-help",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "crosscheck-inspector",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-dark-on-dark/crosscheck-inspector",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "hostile",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-dark-on-dark/hostile",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "setup-quit",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-dark-on-dark/setup-quit",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "quit-help",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-dark-on-dark/quit-help",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "grill-operator-letters",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-dark-on-dark/grill-operator-letters",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "debate-operator-letters",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-dark-on-dark/debate-operator-letters",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "debug-operator-letters",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-light-on-dark/debug-operator-letters",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "trace-inspector",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-light-on-dark/trace-inspector",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "dumb",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-light-on-dark/dumb",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "plain",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-light-on-dark/plain",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "overlays",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-light-on-dark/overlays",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "format-partial-details",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-light-on-dark/format-partial-details",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "no-color",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-light-on-dark/no-color",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "fenced-guided-help",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-light-on-dark/fenced-guided-help",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "paid-approval-help",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-light-on-dark/paid-approval-help",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "slow-setup-help",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-light-on-dark/slow-setup-help",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "rate-partial-details",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-light-on-dark/rate-partial-details",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "readback-operator-letters",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-light-on-dark/readback-operator-letters",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "census-operator-letters",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-light-on-dark/census-operator-letters",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "room-admission-help",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-light-on-dark/room-admission-help",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "crosscheck-inspector",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-light-on-dark/crosscheck-inspector",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "hostile",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-light-on-dark/hostile",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "setup-quit",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-light-on-dark/setup-quit",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "quit-help",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-light-on-dark/quit-help",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "grill-operator-letters",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-light-on-dark/grill-operator-letters",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "debate-operator-letters",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-light-on-dark/debate-operator-letters",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "tiny-quit",
+    "size": [
+      30,
+      10
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/30x10-light-on-light/tiny-quit",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "tiny",
+    "size": [
+      30,
+      10
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/30x10-light-on-light/tiny",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "debug-operator-letters",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-light-on-light/debug-operator-letters",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "trace-inspector",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-light-on-light/trace-inspector",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "dumb",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-light-on-light/dumb",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "plain",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-light-on-light/plain",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "overlays",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-light-on-light/overlays",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "format-partial-details",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-light-on-light/format-partial-details",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "no-color",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-light-on-light/no-color",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "fenced-guided-help",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-light-on-light/fenced-guided-help",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "paid-approval-help",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-light-on-light/paid-approval-help",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "slow-setup-help",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-light-on-light/slow-setup-help",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "rate-partial-details",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-light-on-light/rate-partial-details",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "readback-operator-letters",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-light-on-light/readback-operator-letters",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "census-operator-letters",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-light-on-light/census-operator-letters",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "room-admission-help",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-light-on-light/room-admission-help",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "crosscheck-inspector",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-light-on-light/crosscheck-inspector",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "hostile",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-light-on-light/hostile",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "setup-quit",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-light-on-light/setup-quit",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "quit-help",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-light-on-light/quit-help",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "grill-operator-letters",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-light-on-light/grill-operator-letters",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "debate-operator-letters",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-light-on-light/debate-operator-letters",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "debug-operator-letters",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-dark-on-dark/debug-operator-letters",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "trace-inspector",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-dark-on-dark/trace-inspector",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "dumb",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-dark-on-dark/dumb",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "plain",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-dark-on-dark/plain",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "overlays",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-dark-on-dark/overlays",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "format-partial-details",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-dark-on-dark/format-partial-details",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "no-color",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-dark-on-dark/no-color",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "fenced-guided-help",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-dark-on-dark/fenced-guided-help",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "paid-approval-help",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-dark-on-dark/paid-approval-help",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "slow-setup-help",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-dark-on-dark/slow-setup-help",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "rate-partial-details",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-dark-on-dark/rate-partial-details",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "readback-operator-letters",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-dark-on-dark/readback-operator-letters",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "census-operator-letters",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-dark-on-dark/census-operator-letters",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "room-admission-help",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-dark-on-dark/room-admission-help",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "crosscheck-inspector",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-dark-on-dark/crosscheck-inspector",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "hostile",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-dark-on-dark/hostile",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "setup-quit",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-dark-on-dark/setup-quit",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "quit-help",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-dark-on-dark/quit-help",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "grill-operator-letters",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-dark-on-dark/grill-operator-letters",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "debate-operator-letters",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-dark-on-dark/debate-operator-letters",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "tiny-quit",
+    "size": [
+      30,
+      10
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/30x10-dark-on-dark/tiny-quit",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "tiny",
+    "size": [
+      30,
+      10
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/30x10-dark-on-dark/tiny",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "debug-operator-letters",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-light-on-dark/debug-operator-letters",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "trace-inspector",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-light-on-dark/trace-inspector",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "dumb",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-light-on-dark/dumb",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "plain",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-light-on-dark/plain",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "overlays",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-light-on-dark/overlays",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "format-partial-details",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-light-on-dark/format-partial-details",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "no-color",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-light-on-dark/no-color",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "fenced-guided-help",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-light-on-dark/fenced-guided-help",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "paid-approval-help",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-light-on-dark/paid-approval-help",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "slow-setup-help",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-light-on-dark/slow-setup-help",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "rate-partial-details",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-light-on-dark/rate-partial-details",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "readback-operator-letters",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-light-on-dark/readback-operator-letters",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "census-operator-letters",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-light-on-dark/census-operator-letters",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "room-admission-help",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-light-on-dark/room-admission-help",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "crosscheck-inspector",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-light-on-dark/crosscheck-inspector",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "hostile",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-light-on-dark/hostile",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "setup-quit",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-light-on-dark/setup-quit",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "quit-help",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-light-on-dark/quit-help",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "grill-operator-letters",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-light-on-dark/grill-operator-letters",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "debate-operator-letters",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/120x36-light-on-dark/debate-operator-letters",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "debug-operator-letters",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-light-on-light/debug-operator-letters",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "trace-inspector",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-light-on-light/trace-inspector",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "dumb",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-light-on-light/dumb",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "plain",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-light-on-light/plain",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "overlays",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-light-on-light/overlays",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "format-partial-details",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-light-on-light/format-partial-details",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "no-color",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-light-on-light/no-color",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "fenced-guided-help",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-light-on-light/fenced-guided-help",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "paid-approval-help",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-light-on-light/paid-approval-help",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "slow-setup-help",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-light-on-light/slow-setup-help",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "rate-partial-details",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-light-on-light/rate-partial-details",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "readback-operator-letters",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-light-on-light/readback-operator-letters",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "census-operator-letters",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-light-on-light/census-operator-letters",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "room-admission-help",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-light-on-light/room-admission-help",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "crosscheck-inspector",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-light-on-light/crosscheck-inspector",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "hostile",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-light-on-light/hostile",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "setup-quit",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-light-on-light/setup-quit",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "quit-help",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-light-on-light/quit-help",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "grill-operator-letters",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-light-on-light/grill-operator-letters",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "debate-operator-letters",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/80x24-light-on-light/debate-operator-letters",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "tiny-quit",
+    "size": [
+      30,
+      10
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/30x10-light-on-dark/tiny-quit",
+    "status": "reached"
+  },
+  {
+    "group": 5,
+    "name": "tiny",
+    "size": [
+      30,
+      10
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group5/30x10-light-on-dark/tiny",
+    "status": "reached"
+  }
+]

@@ -1,0 +1,8 @@
+{
+  "command": "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast",
+  "source_at_start": "bb4bb4cb0b50c0c53492eb950dcec73846746c3d",
+  "source_at_end": "d5a97d6b0a459b523fbce655152dde619084c879",
+  "exit_code": -2,
+  "seconds": 563.6443655490875,
+  "interrupted_reason": "golden_readback found the title-move save-size regression; stopped to fix the mode-local audit adapter while retaining the original golden test."
+}

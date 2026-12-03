@@ -1,0 +1,36 @@
+[38;2;0;0;0m[48;2;255;255;255mdesign-a-bounded-req-1-prd.md
+               [1mGoal:[0m[38;2;0;0;0m[48;2;255;255;255m Notify operators
+               [1mServes:[0m[38;2;0;0;0m[48;2;255;255;255m Done item 2
+               [1;3mPhase 1 of milestone 2 — Notify[0m[38;2;0;0;0m[48;2;255;255;255m
+               • [ ] Task 2 — Deliver outage alerts (owner: Operator; needs: Page available; after: Task
+                 1; done: Done item 2; risk: Delivery failure)
+               [1mRisks addressed[0m[38;2;0;0;0m[48;2;255;255;255m
+               • [1mUnauthenticated arbitrary requests:[0m[38;2;0;0;0m[48;2;255;255;255m Any outsider submits requests. Raised by flint,
+                 nano, super, ultra. fixed: requests now require authorization.
+               • [1mUnauthenticated requests expose records:[0m[38;2;0;0;0m[48;2;255;255;255m The supplied plan does not bound demand or
+                 prove its release checks under load. Raised by flint, nano, super, ultra. The full
+                 revision now requires an explicit release check.
+               [1mRisks still open[0m[38;2;0;0;0m[48;2;255;255;255m
+               • [1mCapacity can still fail under bursts:[0m[38;2;0;0;0m[48;2;255;255;255m The supplied plan does not bound demand or prove
+                 its release checks under load. Raised by flint, nano, super, ultra. Raised after
+                 revision; not yet handled.
+               [1mValidation checks[0m[38;2;0;0;0m[48;2;255;255;255m
+               [1;3mChecks[0m[38;2;0;0;0m[48;2;255;255;255m
+               • Every line maps to DoD: true
+               • Every DoD item served: false
+               • No missing dependency: true
+               • No dependency cycle: true
+               • Uncovered DoD: Done item 3
+               [1;3mProvenance[0m[38;2;0;0;0m[48;2;255;255;255m
+               • Foundation: ultra — From member tree
+               • Alerts: ultra — From member tree
+               [1mRun details[0m[38;2;0;0;0m[48;2;255;255;255m
+               [1;3mHow this was produced[0m[38;2;0;0;0m[48;2;255;255;255m
+               • [1mMembers:[0m[38;2;0;0;0m[48;2;255;255;255m flint, nano, super, ultra
+               • [1mCost:[0m[38;2;0;0;0m[48;2;255;255;255m $0.0004
+               • [1mDate:[0m[38;2;0;0;0m[48;2;255;255;255m 2026-12-03
+               • [1mSession:[0m[38;2;0;0;0m[48;2;255;255;255m not recorded
+               • [1mContest ID:[0m[38;2;0;0;0m[48;2;255;255;255m [38;2;120;50;130m01a23a6d-5fa4-72b5-b2fa-a79f2b814cf2[38;2;0;0;0m
+               • [1mComplete transcript and evidence:[0m[38;2;0;0;0m[48;2;255;255;255m in the original room, run [38;2;120;50;130m/export bass_ackwards_prd[38;2;0;0;0m
+                 [38;2;120;50;130m01a23a6d-5fa4-72b5-b2fa-a79f2b814cf2[38;2;0;0;0m.
+100% · End of document · PgUp/Dn · Home/End · Esc: menu · Enter/q: room · F1

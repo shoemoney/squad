@@ -1,0 +1,24 @@
+ SQUAD / Design a bounded offline queue
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Status details                                                               ┃
+┃ What can I do here?                                                          ┃
+┃ Saved material                                                               ┃
+┃ Negative Nancy: using the saved plan and original question                   ┃
+┃                                                                              ┃
+┃ Original question: Design a bounded offline queue                            ┃
+┃ Saved plan:                                                                  ┃
+┃ PATCHED_CHAIN_PLAN: authenticate requests and enforce a bounded queue.       ┃
+┃                                                                              ┃
+┃ [F1] fixed: requests now require authorization.                              ┃
+┃                                                                              ┃
+┃ Session: 01a237cc-d283-72c3-8fb7-0d7d147eb3fb                                ┃
+┃                                                                              ┃
+┃ Esc: return to room · Ctrl+C: cancel / quit                                  ┃
+┃ Read the current session, saved material and call status. Up/Down and        ┃
+┃ PgUp/PgDn scroll the details. Esc closes the details and returns to the      ┃
+┃ room; help closes back to the same status and scroll position. No work       ┃
+┃ starts here.                                                                 ┃
+┃ Topics: Status details · / search · Tab index                                ┃
+┃ 1-18 of 33 · PgDn more                                                       ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
+/save · /export bass_ackwards_prd · F7 · Esc back · Ctrl+G mode · Ctrl+C quit

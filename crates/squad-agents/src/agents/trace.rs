@@ -115,15 +115,11 @@ impl WorkExecutor for TraceExecutor {
                     return failed_with(context, &grant, ErrorCode::PROVIDER_ERROR, Some(&e)).await;
                 }
             };
-            let word_limit = bundle["wordLimit"]
-                .as_u64()
-                .ok_or(ReaderError::NotRunnable)? as usize;
+            let word_limit = super::stored_usize(&bundle["wordLimit"])?;
             let mut reason = String::from(
                 "Response schema, references, citations or dispositions failed validation",
             );
-            let result = match serde_json::from_str::<Value>(
-                squad_protocol::validation::strip_code_fence(&output.content),
-            ) {
+            let result = match complete_json(&output) {
                 Err(e) => {
                     reason = format!(
                         "The reply was not one complete JSON object ({} bytes, finish reason {:?}); it was probably cut off. Shorten every field and return the whole object.",
@@ -160,9 +156,7 @@ impl WorkExecutor for TraceExecutor {
                         epoch: grant.epoch,
                         output: EnvelopePayload::ContestArtifact(ContestArtifact {
                             kind: Some(ContestKind::Trace),
-                            round: Some(
-                                bundle["round"].as_u64().ok_or(ReaderError::NotRunnable)? as u32
-                            ),
+                            round: Some(super::stored_u32(&bundle["round"])?),
                             actor: Some(match &grant.work.target {
                                 Target::Judge => Actor::Judge,
                                 Target::Member(n) => Actor::Member(n.clone()),

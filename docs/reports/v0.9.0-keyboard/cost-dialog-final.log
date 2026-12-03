@@ -1,0 +1,103 @@
+   Compiling squad-tui v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/feat-v0.9.0-ux-a-keys-f4c3f77e9025ec1f/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.33s
+     Running tests/chain_d.rs (/data/cache/targets/ux-a/debug/deps/chain_d-1a27d254563da1ad)
+
+running 9 tests
+test fallback_notice_fits_and_retires_when_judging_settles ... ok
+test failures_name_their_phase_and_retire_on_the_next_step_live_and_restored ... ok
+test earlier_result_export_ids_are_available_in_f7_and_absent_from_compact_history ... ok
+test structured_reply_stream_and_completion_keep_machine_fields_in_f7 ... ok
+test prd_failure_explains_consensus_and_offers_the_selected_retry ... ok
+test unchallenged_vector_titles_are_visible_in_the_transcript ... ok
+test rejected_nancy_ballot_is_plain_in_transcript_and_retained_in_details ... ok
+test saved_nancy_and_prd_defaults_advance_even_with_open_findings ... ok
+test completed_chain_steps_are_not_preselected_again_but_failed_attempts_are_retryable ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/now_what.rs (/data/cache/targets/ux-a/debug/deps/now_what-84e1091521c2bbc8)
+
+running 41 tests
+test menu_keys_preselection_and_escape_exit ... ok
+test prd_failures_explain_the_cause_without_reason_codes ... ok
+test reusable_input_step_has_visible_continue_and_back_controls ... ok
+test failed_contest_with_saved_material_does_not_offer_save_recovery ... ok
+test expert_offer_waits_until_the_result_menu_is_dismissed ... ok
+test failed_cost_quote_keeps_the_cause_and_model_repair_choices ... ok
+test free_rooms_label_followups_free_and_patch_requires_findings ... ok
+test expert_paid_confirmation_names_the_approval_and_keeps_its_price ... ok
+test nancy_is_live_in_both_result_menu_and_break_door ... ok
+test leaving_a_result_waits_for_presence_then_returns_with_the_draft_intact ... ok
+test followups_have_only_the_saved_material_and_original_question ... ok
+test typing_a_command_cancels_deferred_return_and_its_waiting_notice ... ok
+test failed_champion_reply_has_failure_wording_and_retries_the_same_action ... ok
+test selected_details_do_not_move_action_rows_and_icons_are_single_code_points ... ok
+test icons_and_expert_choices_preserve_unavailable_style_and_reason ... ok
+test tenth_and_later_menu_rows_use_aligned_letter_keys_only ... ok
+test a_long_failed_plan_cannot_push_the_menu_and_exit_off_screen ... ok
+test startup_defers_paid_prices_until_material_admission ... ok
+test background_save_keeps_the_start_menu_open_after_leaving_the_result ... ok
+test oversized_plan_keeps_choices_and_recovery_changes_input_before_retry ... ok
+test saving_menus_keep_options_visible_but_wait_until_followups_are_ready ... ok
+test failed_reply_and_revision_preselect_and_name_retry_in_both_forms ... ok
+test cost_is_visible_before_a_paid_followup_and_confirmation_can_back_out ... ok
+test one_to_one_actions_use_only_their_recipient_for_context_and_price ... ok
+test a_cancelled_cost_quotes_late_reply_cannot_edit_the_result_menu ... ok
+test read_result_is_local_scrollable_and_returns_without_losing_choices ... ok
+test failed_champion_save_retries_the_exact_job_without_a_contest_lifecycle ... ok
+test forging_a_new_plan_retires_findings_about_the_old_plan ... ok
+test restored_result_keeps_startup_choices_from_covering_its_keys ... ok
+test a_restored_result_never_masks_newer_chat_and_current_reply_results_still_restore ... ok
+test help_coverage_commands_and_palette_leave_the_menu_without_losing_result ... ok
+test shared_guidance_setting_controls_result_menus_and_leave_destination ... ok
+test scripted_results_restore_without_a_user_event_but_late_updates_do_not_mask_new_work ... ok
+test deterministic_failures_select_repair_and_disable_unchanged_retry ... ok
+test nancy_patch_targets_revised_plan_and_remains_listed_without_findings ... ok
+test suggested_path_follows_findings_then_patch_nancy_and_build_spec ... ok
+test keyboard_contract_cost_dialog_returns_to_the_chosen_nondefault_action ... ok
+test menu_snapshots_all_themes_sizes_and_end_states ... ok
+test every_result_kind_has_identical_visible_actions_in_both_forms_at_both_sizes ... ok
+test visible_result_menu_hints_execute_in_every_terminal_state_and_mode ... ok
+test keyboard_contract_result_journeys_keep_menu_reader_and_selection ... ok
+
+test result: ok. 41 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.17s
+
+     Running tests/palette_safety.rs (/data/cache/targets/ux-a/debug/deps/palette_safety-ae8a384a3c5a8250)
+
+running 14 tests
+test custom_theme_diagnostics_use_toml_spans_for_quoted_and_escaped_role_keys ... ok
+test custom_theme_inheritance_diagnostics_and_starter_roundtrip ... ok
+test session_navigation_without_a_host_is_unavailable_and_keeps_draft ... ok
+test bad_startup_theme_falls_back_with_a_notice_and_preserves_no_color_and_light_detection ... ok
+test user_theme_background_infers_light_group_and_basic_terminal_mapping ... ok
+test theme_picker_previews_restores_and_does_not_submit_or_lose_draft ... ok
+test picker_enter_persists_and_an_invalid_custom_preview_keeps_a_usable_exit ... ok
+test mono_can_preview_colour_again_but_no_color_still_wins_and_groups_stay_correct ... ok
+test markdown_block_roles_change_live_without_reparsing_or_rewrapping ... ok
+test result_palette_keeps_its_context_and_reopens_prd_confirmation_without_approval ... ok
+test all_theme_role_pairs_and_member_colours_meet_contrast_after_downmapping ... ok
+test grouped_menu_trail_icons_and_nine_choices_fit_and_stay_readable_in_every_theme_tier ... ok
+test every_builtin_renders_readable_start_and_picker_at_80_by_24 ... ok
+test no_palette_entry_sends_paid_work_or_loses_a_draft_in_any_context ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.56s
+
+     Running tests/plan_chains.rs (/data/cache/targets/ux-a/debug/deps/plan_chains-07c7cde196a56205)
+
+running 13 tests
+test admitted_script_intent_keeps_lineage_when_later_ordinary_input_is_queued ... ok
+test nine_choices_and_group_labels_fit_and_scroll_without_losing_exit ... ok
+test manifest_restores_chain_pending_action_and_distinct_new_plans ... ok
+test failed_save_resumes_the_same_job_without_losing_path_or_request_identity ... ok
+test patch_preserves_ledger_and_recommends_nancy_while_findings_remain ... ok
+test resumed_result_does_not_cover_newer_ordinary_work_but_retains_patch_reply_identity ... ok
+test unadmitted_intent_returns_to_choices_without_automatically_repeating_paid_work ... ok
+test scripted_prd_freshness_uses_its_first_state_not_later_workflow_progress ... ok
+test saved_prd_with_open_findings_recommends_read_and_groups_revision_under_keep_going ... ok
+test changed_file_and_manifest_write_failure_never_queue_a_followup ... ok
+test corrupt_chain_menu_preserves_file_and_restores_followups ... ok
+test resume_settled_patch_reopens_same_menu_default_and_reminds_user ... ok
+test write_prd_is_present_for_every_mode_and_terminal_state ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.73s
+

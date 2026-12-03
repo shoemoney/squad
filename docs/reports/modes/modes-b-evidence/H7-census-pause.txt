@@ -1,0 +1,24 @@
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $1.26 · remaining $198.73
+Members · member0 · member1 · member2 · perplexity
+ Pass 1 · plan 1: new 1, cumulative 1, singletons 0
+
+ Send singletons to $grill.
+ /continue keeps this plan; /continue "replacement plan" patches it. /stop
+ releases the contest claim.
+ Report in progress
+ Step 4 · judge · 1 assignment
+ member0 · done
+ member1 · done
+ member2 · done
+ perplexity · done
+ judge · done
+ member0 · done
+ member1 · done
+ member2 · done
+ perplexity · done
+ judge · done
+
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

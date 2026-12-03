@@ -1,0 +1,97 @@
+{
+  "capture": {
+    "binary": "7be64de8fe1b126cb19af6eba3430346e3d891f5018746af7186054713a61ab2",
+    "fixture_sha256": "dc61ef91b6917174a2eb5dec93eb8cc9298062802dd0a56deb4caa5534873032",
+    "tape": "117ec71252fe9c410fe5c614d41229a3f2b8bd6e21d8916162d969819d6e1b62",
+    "mp4": "eb4a1cacaab836d114ab6cfdbbed851a5f0559ea52d18b2f4979f0c362edc3a2"
+  },
+  "plan": {
+    "payoff": "expert",
+    "shots": [
+      {
+        "moment": "guided",
+        "source": "guided",
+        "panels": [],
+        "kind": "room",
+        "seconds": 2,
+        "badge": "Guided",
+        "context_y": 170
+      },
+      {
+        "moment": "expert",
+        "source": "expert",
+        "panels": [
+          {
+            "anchor": "expert",
+            "box": [
+              30,
+              235,
+              634,
+              32
+            ],
+            "scale_width": 780
+          }
+        ],
+        "badge": "Ctrl+G \u00b7 Expert"
+      },
+      {
+        "moment": "attack-result",
+        "source": "attack-result",
+        "panels": [
+          {
+            "anchor": "guided",
+            "box": [
+              120,
+              294,
+              270,
+              35
+            ],
+            "scale_width": 880
+          },
+          {
+            "anchor": "attack-result",
+            "box": [
+              60,
+              390,
+              880,
+              32
+            ]
+          }
+        ],
+        "badge": "b \u00b7 Blow it up"
+      },
+      {
+        "moment": "guided-menu",
+        "source": "guided-menu",
+        "panels": [
+          {
+            "anchor": "guided-menu",
+            "box": [
+              30,
+              173,
+              740,
+              32
+            ]
+          },
+          {
+            "anchor": "guided-menu",
+            "box": [
+              225,
+              329,
+              240,
+              31
+            ],
+            "scale_width": 740
+          }
+        ],
+        "badge": "Ctrl+G \u00b7 Guided"
+      }
+    ],
+    "canvas_height": 360
+  },
+  "scripts": {
+    "spotlight-camera-r7.py": "78b2f74379ee5fd472606341a5ebeab878febcfc3393e3a51f6c1944b5367f19",
+    "evidence.py": "f6a5504153f43f68bc55aacbc97fd2ffd716f715ecac2ac166d6230f35a73414",
+    "scan.py": "59e546193a3fe638dfcc89b82164d118b49e353f66319defd72e1cd60f30951c"
+  }
+}

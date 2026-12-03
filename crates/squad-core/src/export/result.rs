@@ -10,17 +10,20 @@ use serde_json::Value;
 pub use squad_agents::agents::tournament::{
     is_acknowledgement as is_tournament_acknowledgement, is_non_answer as is_tournament_non_answer,
 };
-use squad_protocol::ContestKind;
+use squad_protocol::{
+    CommittedEnvelope, ContestId, ContestKind, DebateTurnOutcome, EnvelopePayload, Target,
+    WorkStatus,
+};
 use std::fmt::Write;
 
 /// Metadata prefix used only by the full-evidence `/export` file.
-pub const EXPORT_NOTE_PREFIX: &str = "<!-- Squad /export";
+pub const EXPORT_NOTE_PREFIX: &str = "> Squad /export";
 pub const PARTIAL_LABEL: &str = "PARTIAL — stopped before completion";
 
 /// First line of an `/export` file: which artifact this is and how to get the other.
 pub fn export_note() -> String {
     format!(
-        "{EXPORT_NOTE_PREFIX} · complete transcript and evidence. For the shareable result, run /save. -->\n"
+        "{EXPORT_NOTE_PREFIX} · complete transcript and evidence. For the shareable result, run /save.\n"
     )
 }
 /// Run facts the exporter cannot see; the caller reads them from its session.
@@ -56,6 +59,8 @@ struct Parts {
     appendix: String,
 }
 
+// String cuts below count only ASCII fence/heading markers. Section suffixes use
+// enumerate() indices from the same vector, so i + 1 is at most its length.
 fn parse(md: &str) -> Doc {
     let mut doc = Doc {
         preamble: String::new(),
@@ -133,6 +138,8 @@ impl Doc {
     }
 }
 
+// Callers obtain i from this slice; a byte slice cannot exceed isize::MAX, so
+// adding 36 fits usize. The length guard covers every fixed-width probe.
 fn is_uuid_at(b: &[u8], i: usize) -> bool {
     if i + 36 > b.len() {
         return false;
@@ -143,22 +150,9 @@ fn is_uuid_at(b: &[u8], i: usize) -> bool {
     }) && (i == 0 || !b[i - 1].is_ascii_alphanumeric())
         && b.get(i + 36).is_none_or(|c| !c.is_ascii_alphanumeric())
 }
-/// Replace every UUID with its first eight characters.
-fn shorten_uuids(text: &str) -> String {
-    let b = text.as_bytes();
-    let mut out = String::with_capacity(text.len());
-    let mut i = 0;
-    while i < b.len() {
-        if is_uuid_at(b, i) {
-            out.push_str(&text[i..i + 8]);
-            i += 36;
-        } else {
-            let ch = text[i..].chars().next().unwrap();
-            out.push(ch);
-            i += ch.len_utf8();
-        }
-    }
-    out
+/// Keep identities intact until the final presentation pass can name references.
+fn retain_identities(text: &str) -> String {
+    text.to_owned()
 }
 fn has_uuid(text: &str) -> bool {
     let b = text.as_bytes();
@@ -190,6 +184,7 @@ fn scalar(v: &Value) -> Option<String> {
         _ => None,
     }
 }
+#[allow(clippy::unwrap_used)] // flat_objects requires a nonempty array of nonempty objects before these object conversions.
 fn value_md(v: &Value, depth: usize, out: &mut String) {
     let pad = "  ".repeat(depth);
     match v {
@@ -310,7 +305,9 @@ fn clean(body: &str) -> String {
             && line.chars().all(|c| c.is_ascii_uppercase() || c == ' ');
         if caps {
             let mut chars = line.trim().chars();
-            let first = chars.next().unwrap();
+            let Some(first) = chars.next() else {
+                continue;
+            };
             let _ = writeln!(out, "**{first}{}**", chars.as_str().to_lowercase());
         } else {
             out.push_str(line);
@@ -338,7 +335,14 @@ fn squeeze(text: &str) -> String {
 }
 
 fn sec_md(sec: &Sec, shift: usize) -> String {
-    let body = clean(&sec.body);
+    let body = if matches!(
+        sec.title.as_str(),
+        "Supplied PRD prose" | "Verbatim source" | "Exact source (optional evidence)"
+    ) {
+        sec.body.clone()
+    } else {
+        clean(&sec.body)
+    };
     let level = (sec.level + shift).min(6);
     let mut out = format!("{} {}\n\n", "#".repeat(level), sec.title);
     if !body.is_empty() {
@@ -358,14 +362,6 @@ fn first_prose(text: &str) -> Option<String> {
         })
         .map(|p| p.replace('\n', " "))
 }
-fn trunc(text: &str, max: usize) -> String {
-    let flat = text.replace('\n', " ");
-    if flat.chars().count() <= max {
-        return flat;
-    }
-    let cut: String = flat.chars().take(max).collect();
-    format!("{}…", cut.trim_end())
-}
 fn bullets(text: &str) -> usize {
     text.lines().filter(|l| l.starts_with("- ")).count()
 }
@@ -374,6 +370,9 @@ fn plural(n: usize, one: &str, many: &str) -> String {
 }
 
 // ---------------------------------------------------------------- modes
+// Direct section indices below come from position()/index() on the same immutable
+// Doc; fixed fields use explicit length guards. Ranges combining independently
+// found headings use get(range)? because corrupt exports can reorder headings.
 
 fn survey(doc: &Doc, meta: &ResultMeta) -> Option<Parts> {
     let map_at = doc.index("Survey claim map")?;
@@ -426,21 +425,41 @@ fn survey(doc: &Doc, meta: &ResultMeta) -> Option<Parts> {
             let id = l.trim_start_matches("- ").split(':').next()?;
             claims.iter().find(|(c, _)| c == id).map(|(_, t)| t.clone())
         });
-    let members = if meta.members.is_empty() {
-        doc.prefixed("Source @").count()
+    let participation = if meta.members.is_empty() {
+        format!(
+            "{} retained",
+            plural(
+                doc.prefixed("Source @").count(),
+                "source answer",
+                "source answers"
+            )
+        )
     } else {
-        meta.members.len()
+        format!(
+            "{} on the survey roster",
+            plural(meta.members.len(), "member", "members")
+        )
+    };
+    let status = if status.starts_with("DEGRADED · ") {
+        "Reduced participation; details below".to_owned()
+    } else {
+        status.replace("COMPLETE · ", "Complete: ")
     };
     let mut summary = format!(
-        "{} answered and voted. Claim map: {} consensus · {} contested · {} · {}.",
-        plural(members, "member", "members"),
+        "{participation}. {}. Claim map: {} consensus · {} contested · {} · {}.",
+        status.trim_end_matches('.'),
         count("Consensus"),
         count("Contested"),
         plural(count("Lone insights"), "lone insight", "lone insights"),
         plural(count("Lone dissents"), "lone dissent", "lone dissents"),
     );
     if let Some(top) = top {
-        let _ = write!(summary, " Strongest consensus: “{top}”.");
+        let punctuation = if top.trim_end().ends_with(['.', '!', '?', '。', '！', '？']) {
+            ""
+        } else {
+            "."
+        };
+        let _ = write!(summary, " Strongest consensus: “{top}”{punctuation}");
     }
     let mut appendix = String::from("### Claims and their IDs\n\n");
     for (id, text) in &claims {
@@ -461,7 +480,7 @@ fn debate(doc: &Doc, meta: &ResultMeta) -> Option<Parts> {
     let v = doc
         .secs
         .iter()
-        .position(|s| s.title.starts_with("Verdict · debate "))?;
+        .position(|s| s.title.starts_with("Verdict ·"))?;
     let winner = doc.secs[v]
         .body
         .lines()
@@ -501,7 +520,7 @@ fn debate(doc: &Doc, meta: &ResultMeta) -> Option<Parts> {
             let k = if k == "roundTally" {
                 "Round score total (points, not rounds won)"
             } else {
-                "Weighted total"
+                "Weighted total (points)"
             };
             let _ = writeln!(totals, "- {k} · {rest}");
         }
@@ -526,16 +545,20 @@ fn debate(doc: &Doc, meta: &ResultMeta) -> Option<Parts> {
         .as_deref()
         .or_else(|| doc.secs[v].title.split("judge ").nth(1));
     let mut summary = format!("{winner} won the debate");
-    if let Some(j) = judge {
-        let _ = write!(summary, ", ruled by {j}");
+    if judge.is_some() {
+        summary.push_str(", assessed by the debate judge");
     }
-    summary.push('.');
+    let assessed = scores
+        .lines()
+        .filter(|line| line.starts_with("| ") && line.contains("/10 |"))
+        .count();
+    let _ = write!(
+        summary,
+        "; {} assessed.",
+        plural(assessed, "contribution", "contributions")
+    );
     if !decision.is_empty() {
-        let _ = write!(
-            summary,
-            " Reason: {}.",
-            trunc(decision.trim_end_matches('.'), 200)
-        );
+        let _ = write!(summary, " Reason: {}.", decision.trim_end_matches('.'));
     }
     let mut appendix = String::new();
     if let Some(t) = doc.find("Topic") {
@@ -569,6 +592,10 @@ fn tournament_answer(body: &str) -> String {
     if let Some(answer) = body
         .trim_start()
         .strip_prefix(super::tournament::ANSWER_MARKER)
+        .or_else(|| {
+            body.trim_start()
+                .strip_prefix("<!-- squad tournament answer -->")
+        })
     {
         answer
             .strip_prefix('\n')
@@ -646,6 +673,20 @@ fn tournament(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     let final_answer =
         answer.map_or_else(|| "Did not answer".into(), |a| tournament_answer(&a.body));
     let _ = write!(body, "### Champion's final answer\n\n{final_answer}\n");
+    // A short complete prose paragraph is useful context. Larger or formatted
+    // answers belong in the full result, rather than a clipped Markdown preview.
+    let preview = first_prose(&final_answer)
+        .filter(|text| {
+            text.chars().count() <= 180
+                && !final_answer
+                    .lines()
+                    .any(|line| line.trim_start().starts_with(['#', '>', '`']))
+                && !text.contains(['#', '`', '|', '['])
+                && !text.contains("**")
+        })
+        .map_or(String::new(), |text| {
+            format!(" Champion's final answer: {text}")
+        });
     let rankings = doc.prefixed("Accepted ranking").count();
     let rounds = doc
         .prefixed("Accepted ranking")
@@ -656,22 +697,37 @@ fn tournament(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     for s in doc.prefixed("Accepted ranking") {
         appendix.push_str(&sec_md(s, 0));
     }
+    let missing_summary = missing_votes
+        .split("Missing votes:")
+        .filter(|text| !text.trim().is_empty())
+        .map(|text| format!("{}.", text.split(':').next().unwrap_or(text).trim()))
+        .collect::<Vec<_>>()
+        .join(" ");
+    let opening = format!(
+        "{missing_summary} {name} won the tournament after {} ({rankings} accepted rankings, including replays).{}",
+        plural(rounds, "elimination round", "elimination rounds"),
+        if jury.is_empty() {
+            String::new()
+        } else {
+            format!(" {final_vote}")
+        },
+    );
+    let with_preview = format!("{opening}{preview}");
+    let failures = failure_summary(doc).join(" ");
+    // Include a complete short answer only when it leaves room for the full
+    // failure disclosure. Never clip the answer; it remains intact in the body.
+    let summary = if !preview.is_empty()
+        && summary_lines(&format!("{with_preview} {failures}"))
+            .lines()
+            .count()
+            <= 4
+    {
+        with_preview
+    } else {
+        format!("{opening} The complete champion answer follows below.")
+    };
     Some(Parts {
-        summary: format!(
-            "{name} won the tournament after {} ({rankings} accepted rankings, including replays).{}{} Champion's final answer: {}",
-            plural(rounds, "elimination round", "elimination rounds"),
-            if jury.is_empty() {
-                String::new()
-            } else {
-                format!(" {final_vote}")
-            },
-            if missing_votes.is_empty() {
-                String::new()
-            } else {
-                format!(" {missing_votes}")
-            },
-            final_answer
-        ),
+        summary,
         body,
         appendix,
     })
@@ -681,22 +737,47 @@ fn grill(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     let at = doc
         .secs
         .iter()
-        .position(|s| s.title.starts_with("FINAL PLAN v"))?;
-    let end = doc.index("Complete attributed question-and-answer appendix")?;
-    let body = doc.span(at, end);
+        .rposition(|s| s.title.starts_with("FINAL PLAN v"))?;
+    // The exporter emits the appendix heading at the same level as its entries.
+    // Parsing may discard that empty heading; the final-plan section still owns
+    // the deliverable, and the following attributed questions own the evidence.
+    let end = doc
+        .index("Complete attributed question-and-answer appendix")
+        .filter(|&i| i > at)
+        .or_else(|| {
+            doc.secs
+                .iter()
+                .enumerate()
+                .skip(at + 1)
+                .find(|(_, s)| s.title.starts_with('@') && s.title.contains(" · question "))
+                .map(|(i, _)| i)
+        })
+        .unwrap_or(at + 1);
     let questions = doc.secs[end..]
         .iter()
-        .filter(|s| s.title.contains(" · question "))
+        .filter(|s| s.title.starts_with('@') && s.title.contains(" · question "))
         .count();
-    let mut appendix = String::new();
-    appendix.push_str(&doc.span(end, doc.secs.len()));
     Some(Parts {
         summary: format!(
-            "The final plan below survived {}.",
+            "The final plan was revised through {}. Review the answers before using it.",
             plural(questions, "attributed question", "attributed questions")
         ),
-        body,
-        appendix,
+        body: format!(
+            "### {}\n\n{}\n",
+            doc.secs[at]
+                .title
+                .split(" · ")
+                .next()
+                .unwrap_or("Final plan"),
+            clean(&doc.secs[at].body)
+        ),
+        appendix: doc.span(
+            end,
+            doc.secs[end..]
+                .iter()
+                .position(|s| s.title.starts_with("Grill round "))
+                .map_or(doc.secs.len(), |i| end + i),
+        ),
     })
 }
 
@@ -708,26 +789,39 @@ fn census(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         .iter()
         .rposition(|l| l.contains(" · reporting"))
         .unwrap_or(lines.len());
-    let report = lines[..to].join("\n");
+    let report = lines[..to]
+        .iter()
+        .copied()
+        .filter(|line| !line.starts_with("Chao1 provenance:"))
+        .collect::<Vec<_>>()
+        .join("\n");
     let mut it = report.lines();
     let head = it.next().unwrap_or("").to_owned();
     let rest: String = it.collect::<Vec<_>>().join("\n");
+    let rest = rest
+        .replace(" still unfound.", " gaps still unfound.")
+        .replace(
+            "Nothing found yet.",
+            "Found 0 confirmed gaps. Nothing found yet.",
+        );
+    let rest = regex::Regex::new(r"Found (\d+);")
+        .expect("constant count pattern")
+        .replace_all(&rest, |caps: &regex::Captures<'_>| {
+            format!(
+                "Found {} {};",
+                &caps[1],
+                if &caps[1] == "1" { "gap" } else { "gaps" }
+            )
+        })
+        .into_owned();
     let found = rest
         .lines()
-        .find(|l| l.starts_with("Found "))
+        .find(|line| !line.trim().is_empty())
         .unwrap_or("")
         .to_owned();
     let body = format!("**{head}**\n\n{}", clean(&rest));
     let mut appendix = String::new();
     for s in doc.prefixed("Plan version") {
-        appendix.push_str(&sec_md(s, 0));
-    }
-    if let Some(s) = doc
-        .secs
-        .iter()
-        .rev()
-        .find(|s| s.title.starts_with("Anonymous ledger"))
-    {
         appendix.push_str(&sec_md(s, 0));
     }
     Some(Parts {
@@ -746,6 +840,9 @@ fn crosscheck(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         let Some(item) = line.strip_prefix("- ") else {
             continue;
         };
+        if item.starts_with("Residual risk:") {
+            continue;
+        }
         let kind = item.split_once(" · ").map_or(item, |(_, k)| k).to_owned();
         let fix = lines
             .peek()
@@ -759,14 +856,18 @@ fn crosscheck(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
             None => kind,
         };
         if item.starts_with("Addition ") {
-            let _ = writeln!(extra, "- {}", shorten_uuids(&key));
+            let _ = writeln!(extra, "- {}", retain_identities(&key));
         } else if let Some(g) = groups.iter_mut().find(|g| g.0 == key) {
             g.1 += 1;
         } else {
             groups.push((key, 1));
         }
     }
-    let total: usize = groups.iter().map(|g| g.1).sum();
+    let total: usize = groups
+        .iter()
+        .filter(|(kind, _)| kind.starts_with("gap:"))
+        .map(|g| g.1)
+        .sum();
     let mut body = String::from("### Ruling\n\n| Finding | Count |\n|---|---:|\n");
     for (k, n) in &groups {
         let _ = writeln!(body, "| {} | {n} |", k.replace('|', "\\|"));
@@ -784,9 +885,13 @@ fn crosscheck(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     }
     let clean_audit = tail.iter().any(|l| l.contains("Clean audit: true"));
     let summary = format!(
-        "{} ruled on the grid; the audit was {}.",
+        "{} found on the coverage grid; the closure audit {}.",
         plural(total, "gap", "gaps"),
-        if clean_audit { "clean" } else { "not clean" }
+        if clean_audit {
+            "passed"
+        } else {
+            "needs review"
+        }
     );
     let appendix = sec_md(&doc.secs[ledger_at], 0);
     Some(Parts {
@@ -800,27 +905,38 @@ fn probe(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     let tree = doc.index("Decision tree")?;
     let end = doc.index("Probe · complete").unwrap_or(doc.secs.len());
     let body = doc.span(tree, end);
-    let limitation = doc.secs[tree..end]
+    let limitation = doc
+        .secs
+        .get(tree..end)?
         .iter()
         .rev()
         .find(|s| s.title == "Limitation")
         .map(|s| clean(&s.body));
-    let root = doc.secs[tree..end]
-        .iter()
-        .find(|s| s.title.starts_with("Node "))
-        .and_then(|s| {
-            s.body
+    let mut possibilities = std::collections::BTreeSet::new();
+    for section in doc.secs.get(tree..end)? {
+        let Some((_, tail)) = section.body.split_once("Remaining possibilities:") else {
+            continue;
+        };
+        let inline = tail.lines().next().unwrap_or("").trim();
+        let names: Vec<_> = if inline.is_empty() {
+            tail.trim_start()
                 .lines()
-                .map(str::trim)
-                .filter(|l| !l.is_empty())
-                .nth(1)
-                .map(str::to_owned)
-        });
+                .take_while(|line| line.starts_with("- "))
+                .filter_map(|line| line.strip_prefix("- "))
+                .collect()
+        } else {
+            inline.split(", ").collect()
+        };
+        possibilities.extend(
+            names
+                .into_iter()
+                .filter(|name| !name.is_empty() && !matches!(*name, "none" | "—"))
+                .map(str::to_owned),
+        );
+    }
     let summary = format!(
-        "{}{}",
-        root.map_or("The probe produced a decision tree.".into(), |r| format!(
-            "Decision tree: {r}."
-        )),
+        "{} remaining in the decision tree. Follow its checks within the diagnostic brief.{}",
+        plural(possibilities.len(), "possibility", "possibilities"),
         limitation
             .and_then(|l| l.lines().next().map(|f| format!(" {f}.")))
             .unwrap_or_default()
@@ -856,9 +972,28 @@ fn forge(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     let verdict = paras.next()?.trim().to_owned();
     let artifact = paras.next().unwrap_or("").trim().to_owned();
     let stop = doc.index("Ballot label maps").unwrap_or(doc.secs.len());
-    let appendix = doc.span(1, stop);
+    let mut appendix = String::new();
+    for section in &doc.secs[1..stop.max(1)] {
+        if section.title != "Provenance" {
+            appendix.push_str(&sec_md(section, 0));
+        }
+    }
+    if let Some(provenance) = doc.find("Provenance") {
+        let _ = write!(
+            appendix,
+            "\n### Run provenance\n\n{}",
+            clean(&provenance.body)
+        );
+    }
     Some(Parts {
-        summary: verdict,
+        summary: format!(
+            "{} selected. {verdict}",
+            plural(
+                usize::from(!artifact.trim().is_empty()),
+                "winning draft",
+                "winning drafts"
+            )
+        ),
         body: clean(&artifact),
         appendix,
     })
@@ -883,7 +1018,7 @@ fn forecast(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         .position(|s| s.title.starts_with("forecast."))
         .unwrap_or(doc.secs.len());
     let mut body = clean(&h1.body);
-    for s in &doc.secs[1..stop] {
+    for s in doc.secs.get(1..stop)? {
         body.push_str("\n\n");
         body.push_str(&sec_md(s, 1));
     }
@@ -901,7 +1036,16 @@ fn forecast(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         .find(|l| l.starts_with("Spread of the room"))
         .unwrap_or("");
     Some(Parts {
-        summary: format!("{question} {pooled}. {spread}").trim().to_owned(),
+        summary: format!(
+            "{} pooled. {question} {pooled}. {spread}",
+            plural(
+                super::readable::table_column(&h1.body, "Member").len(),
+                "member forecast",
+                "member forecasts"
+            )
+        )
+        .trim()
+        .to_owned(),
         body: squeeze(&body),
         appendix,
     })
@@ -937,9 +1081,13 @@ fn decide(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     let label = names
         .iter()
         .find(|(id, _)| *id == winner)
-        .map_or(winner.clone(), |(id, n)| format!("{n} ({id})"));
-    let mut body = clean(&h1.body.replace("DECIDE\n", ""));
-    for s in &doc.secs[1..stop] {
+        .map_or(winner.clone(), |(_, n)| n.clone());
+    let mut named_body = h1.body.replace("DECIDE\n", "");
+    for (id, name) in &names {
+        named_body = super::readable::replace_word(&named_body, id, name);
+    }
+    let mut body = clean(&named_body);
+    for s in doc.secs.get(1..stop)? {
         body.push_str("\n\n");
         body.push_str(&sec_md(s, 1));
     }
@@ -951,7 +1099,22 @@ fn decide(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         appendix.push_str(&sec_md(s, 0));
     }
     Some(Parts {
-        summary: format!("Winner: {label}. {how}"),
+        summary: format!(
+            "{} ranked. Winner: {label}. {how}",
+            plural(
+                super::readable::table_column(
+                    &h1.body
+                        .lines()
+                        .take_while(|line| !line.starts_with("SCORES"))
+                        .collect::<Vec<_>>()
+                        .join("\n"),
+                    "Option"
+                )
+                .len(),
+                "option",
+                "options"
+            )
+        ),
         body,
         appendix,
     })
@@ -978,10 +1141,7 @@ fn negotiate(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     let summary = format!(
         "A rehearsal across {} against modelled counterparts{}. These are hypothetical counterparts, not facts.",
         plural(tables, "table", "tables"),
-        opening.map_or(String::new(), |o| format!(
-            "; the playbook opens: {}",
-            trunc(&o, 120)
-        ))
+        opening.map_or(String::new(), |o| format!("; the playbook opens: {}", o))
     );
     let mut appendix = String::new();
     for name in ["Role draw", "Outcome counts", "Packages"] {
@@ -1056,11 +1216,25 @@ fn negative_nancy(doc: &Doc, _meta: &ResultMeta) -> Option<Parts> {
                 members.into_iter().collect::<Vec<_>>().join(", ")
             )
         };
-        let line = format!(
-            "- **{}:** {}{who} {handling}\n",
-            fields[2],
-            evidence.unwrap_or("Review before release.")
-        );
+        let caption = evidence
+            .and_then(|detail| {
+                squad_protocol::human::distinct_finding_description(fields[2], detail)
+            })
+            .map_or_else(
+                || {
+                    format!(
+                        "**{}**{}",
+                        fields[2],
+                        if fields[2].ends_with(['.', '!', '?', '。', '！', '？']) {
+                            ""
+                        } else {
+                            "."
+                        }
+                    )
+                },
+                |detail| format!("**{}:** {detail}", fields[2]),
+            );
+        let line = format!("- {caption}{who} {handling}\n");
         if fields[4].to_lowercase().contains("fixed") {
             addressed.push_str(&line);
         } else {
@@ -1095,20 +1269,29 @@ fn blow_it_up(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     let stop = doc.index("Target snapshot").unwrap_or(doc.secs.len());
     let mut vectors = doc.secs[..stop]
         .iter()
-        .filter(|s| s.title.contains(" · score "))
+        .filter(|s| s.title.contains(" · score ") || s.title.contains(" · risk score "))
         .peekable();
     let top = vectors.peek().map(|s| s.title.clone());
     let n = doc.secs[..stop]
         .iter()
-        .filter(|s| s.title.contains(" · score "))
+        .filter(|s| s.title.contains(" · score ") || s.title.contains(" · risk score "))
         .count();
     for s in &doc.secs[..stop] {
         body.push_str("\n\n");
         body.push_str(&sec_md(s, 0));
     }
     let summary = format!(
-        "{} survived the attack{}.",
+        "{} {}{}.",
         plural(n, "vector", "vectors"),
+        if at.contains("Unruled: treat as surviving.") {
+            if n == 1 {
+                "remains unruled and is retained for review"
+            } else {
+                "remain unruled and are retained for review"
+            }
+        } else {
+            "survived the attack"
+        },
         top.map_or(String::new(), |t| format!("; the worst is {t}"))
     );
     let mut appendix = String::new();
@@ -1126,37 +1309,92 @@ fn blow_it_up(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
 }
 
 fn rank(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
-    let h1 = doc.secs.first()?;
-    let stop = doc
-        .index("Win matrix and fitted strengths")
-        .unwrap_or(doc.secs.len());
-    let mut body = clean(&h1.body);
-    for s in &doc.secs[1..stop] {
-        body.push_str("\n\n");
-        body.push_str(&sec_md(s, 1));
-    }
     let order = doc.find("ORDER")?;
-    let top = order
+    let mut names = std::collections::BTreeMap::new();
+    let readable_order = order
         .body
         .lines()
-        .find(|l| l.starts_with("1. "))?
-        .trim_start_matches("1. ")
-        .to_owned();
-    let n = order
-        .body
-        .lines()
-        .filter(|l| l.chars().next().is_some_and(|c| c.is_ascii_digit()))
-        .count();
+        .map(|line| {
+            if let Some((position, rest)) = line.split_once(". ")
+                && position.chars().all(|c| c.is_ascii_digit())
+                && let Some((id, item)) = rest.split_once(" — ")
+            {
+                let name = item.split(" (score ").next().unwrap_or(item);
+                names.insert(id.to_owned(), name.to_owned());
+                format!("{position}. {item}")
+            } else {
+                line.to_owned()
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    let top = readable_order.lines().find_map(|l| l.strip_prefix("1. "))?;
+    let mut body = format!("### Order\n\n{readable_order}\n");
+    if let Some(why) = doc.find("Why the top items") {
+        body.push_str("\n### Why the top items\n\n");
+        for line in why.body.lines() {
+            let shown = line
+                .strip_prefix("- ")
+                .and_then(|l| l.split_once(": "))
+                .and_then(|(id, reason)| names.get(id).map(|name| format!("- {name}: {reason}")))
+                .unwrap_or_else(|| line.to_owned());
+            let _ = writeln!(body, "{shown}");
+        }
+    }
+    let participation = doc
+        .secs
+        .iter()
+        .flat_map(|section| section.body.lines())
+        .filter_map(|line| {
+            if line.starts_with("Judgments returned: ") {
+                Some(line.to_owned())
+            } else {
+                line.strip_prefix("Skipped at rank.compare: ")
+                    .map(|members| format!("Members without usable comparisons: {members}"))
+            }
+        })
+        .collect::<Vec<_>>();
+    if !participation.is_empty() {
+        body.push_str("\n### Participation\n\n");
+        body.push_str(&participation.join("\n\n"));
+        body.push('\n');
+    }
     let judgments = doc.find("All judgments").map_or(0, |s| bullets(&s.body));
+    let cycles = doc
+        .find("CYCLES")
+        .map(|section| {
+            section
+                .body
+                .lines()
+                .filter(|line| line.contains('→'))
+                .collect::<Vec<_>>()
+                .join("\n")
+        })
+        .unwrap_or_default();
+    let audit = doc
+        .find("All judgments")
+        .map(|section| sec_md(section, 0))
+        .unwrap_or_default();
     let appendix = format!(
-        "{} are listed in the full export, with the win matrix and fitted strengths.\n",
-        plural(judgments, "pairwise judgment", "pairwise judgments")
+        "{} (full context: /export rank).\n\n{}\n\n{}",
+        plural(judgments, "pairwise judgment", "pairwise judgments"),
+        cycles,
+        audit
     );
     Some(Parts {
         summary: format!(
             "{} ranked; the top item is {}.",
-            plural(n, "item", "items"),
-            top.split(" (").next().unwrap_or(&top)
+            plural(
+                readable_order
+                    .lines()
+                    .filter(|line| line.split_once(". ").is_some_and(
+                        |(n, _)| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit())
+                    ))
+                    .count(),
+                "item",
+                "items"
+            ),
+            top.split(" (score ").next().unwrap_or(top)
         ),
         body: squeeze(&body),
         appendix,
@@ -1226,7 +1464,19 @@ fn debugging(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         appendix.push_str(&sec_md(s, 0));
     }
     Some(Parts {
-        summary: format!("Result: {result}. {report}"),
+        summary: format!(
+            "{} assessed. Result: {result}. {report}",
+            plural(
+                doc.find("DIFFERENTIAL")
+                    .map_or(0, |section| super::readable::table_column(
+                        &section.body,
+                        "ID"
+                    )
+                    .len()),
+                "hypothesis",
+                "hypotheses"
+            )
+        ),
         body: squeeze(&body),
         appendix,
     })
@@ -1246,11 +1496,16 @@ fn trace(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         .find_map(|l| l.strip_prefix("Result: "))
         .unwrap_or("complete")
         .to_owned();
-    let claims = doc.secs[brief..stop]
+    // A damaged export can reorder headings; reject reversed section ranges.
+    let claims = doc
+        .secs
+        .get(brief..stop)?
         .iter()
         .filter(|s| s.title.starts_with('['))
         .count();
-    let gist = doc.secs[brief + 1..stop]
+    let gist = doc
+        .secs
+        .get(brief + 1..stop)?
         .iter()
         .find_map(|s| first_prose(&s.body))
         .unwrap_or_default();
@@ -1294,7 +1549,21 @@ fn tune(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         }
     }
     Some(Parts {
-        summary: headline,
+        summary: format!(
+            "{} scored. {headline}",
+            plural(
+                doc.find("Held-out scores")
+                    .map_or(0, |section| super::readable::table_column(
+                        &section.body,
+                        "Case"
+                    )
+                    .into_iter()
+                    .collect::<std::collections::BTreeSet<_>>()
+                    .len()),
+                "held-out case",
+                "held-out cases"
+            )
+        ),
         body: squeeze(&body),
         appendix,
     })
@@ -1305,11 +1574,13 @@ fn prd(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     let stop = doc.index("Appendix")?;
     let end = doc.index("Full contest record").unwrap_or(doc.secs.len());
     let mut body = format!("# {}\n\n{}", h1.title, clean(&h1.body));
-    for s in &doc.secs[1..stop] {
+    for s in doc.secs.get(1..stop)? {
         body.push_str("\n\n");
         body.push_str(&sec_md(s, 1));
     }
-    let milestones = doc.secs[1..stop]
+    let milestones = doc
+        .secs
+        .get(1..stop)?
         .iter()
         .filter(|s| s.level == 3 && s.title.starts_with('M'))
         .count();
@@ -1319,9 +1590,9 @@ fn prd(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     let checks = h1
         .body
         .lines()
-        .find(|l| !l.trim().is_empty() && !l.starts_with("**"))
+        .find(|line| line.starts_with("Checks ") || line.starts_with("PRD structure checks "))
         .unwrap_or("")
-        .to_owned();
+        .replace("Checks passed:", "PRD structure checks passed:");
     let appendix = doc.span(stop + 1, end);
     // The deliverable already carries its own title; demote it under "Full result".
     let body = body.replacen(
@@ -1357,7 +1628,14 @@ fn partial(doc: &Doc, meta: &ResultMeta) -> Parts {
             continue;
         }
         body.push_str("\n\n");
-        body.push_str(&sec_md(s, shift));
+        if s.title.contains(" — ") && s.title.split(" — ").next().is_some_and(|t| t.contains('.'))
+        {
+            let label = s.title.split(" — ").next().unwrap_or("Accepted evidence");
+            let label = label.split('.').next_back().unwrap_or(label);
+            let _ = write!(body, "### {}\n\n{}", humanize(label), clean(&s.body));
+        } else {
+            body.push_str(&sec_md(s, shift));
+        }
     }
     let outcome = doc
         .secs
@@ -1380,10 +1658,23 @@ fn partial(doc: &Doc, meta: &ResultMeta) -> Parts {
     }
 }
 
+fn recorded_outcome(doc: &Doc) -> Option<String> {
+    doc.secs
+        .iter()
+        .flat_map(|section| section.body.lines())
+        .chain(doc.preamble.lines())
+        .find_map(|line| {
+            line.strip_prefix("Result: ")
+                .or_else(|| line.strip_prefix("Outcome: "))
+        })
+        .map(str::to_owned)
+}
+
 /// An export whose layout this renderer does not know: kept whole, cleaned of JSON.
 fn unrecognised(doc: &Doc, meta: &ResultMeta) -> Parts {
     let mut whole = partial(doc, meta);
-    whole.summary = first_prose(&doc.preamble)
+    whole.summary = recorded_outcome(doc)
+        .or_else(|| first_prose(&doc.preamble))
         .or_else(|| doc.secs.iter().find_map(|s| first_prose(&s.body)))
         .unwrap_or_else(|| "The full export is reproduced below.".into());
     whole
@@ -1431,27 +1722,373 @@ fn strip_saved_line(full: &str) -> &str {
     }
 }
 
+fn failure_summary(doc: &Doc) -> Vec<String> {
+    fn description(member: &str, reason: &str) -> String {
+        let lower = reason.to_lowercase();
+        let reason = if lower.contains("429")
+            || ["rate limit", "rate_limit", "ratelimit"]
+                .iter()
+                .any(|text| lower.contains(text))
+        {
+            "was rate limited"
+        } else if lower.contains("timeout") || lower.contains("timed out") {
+            "did not reply before the time limit"
+        } else if ["format", "parse", "invalid", "malformed", "unusable"]
+            .iter()
+            .any(|word| lower.contains(word))
+        {
+            "returned an unusable reply"
+        } else if lower.contains("forfeit") {
+            "forfeited after failing to provide a usable entry"
+        } else {
+            "could not complete a reply"
+        };
+        format!("{member} {reason}; that reply did not contribute to the result.")
+    }
+    let mut members = std::collections::BTreeMap::new();
+    for section in doc.prefixed("Call failure details ·") {
+        let member = section.title.split(" · ").nth(1).unwrap_or("A member");
+        let specific = doc.prefixed("Provider diagnostic ·").find_map(|diagnostic| {
+            let target = diagnostic.title.split(" · ").nth(1)?;
+            if target != member && !target.ends_with(&format!("/{member}")) {
+                return None;
+            }
+            let text = diagnostic.body.lines()
+                .filter(|line| *line != super::tournament::ANSWER_MARKER)
+                .map(|line| line.strip_prefix("> ").unwrap_or(line))
+                .collect::<Vec<_>>().join("\n");
+            let value: Value = serde_json::from_str(text.trim()).ok()?;
+            let provider = value.pointer("/error/metadata/provider_name")
+                .or_else(|| value.get("provider_name"))?.as_str()?;
+            let raw = value.pointer("/error/metadata/raw").and_then(Value::as_str)
+                .and_then(|raw| serde_json::from_str::<Value>(raw).ok());
+            let message = raw.as_ref().and_then(|v| v.pointer("/error/message"))
+                .or_else(|| value.pointer("/error/message"))
+                .or_else(|| value.get("error"))?.as_str()?;
+            Some(format!("{member}'s provider {provider} rejected the request: {}; that reply did not contribute to the result.", message.chars().take(160).collect::<String>()))
+        });
+        members.insert(
+            member.to_owned(),
+            specific.unwrap_or_else(|| description(member, &section.body)),
+        );
+    }
+    for section in &doc.secs {
+        if (section.title.starts_with("Round ") || section.title.contains(" · round "))
+            && section.body.trim_start().starts_with("Forfeit")
+        {
+            let member = if section.title.starts_with("Round ") {
+                section.title.split(" · ").nth(2).unwrap_or("An entrant")
+            } else {
+                section.title.split(" · ").next().unwrap_or("A member")
+            };
+            members
+                .entry(member.to_owned())
+                .or_insert_with(|| description(member, &section.body));
+        }
+    }
+    // A transport call can succeed while its reply fails the mode's format
+    // contract. Those members are recorded by the report as skipped, not as
+    // failed WorkState events.
+    let mut missing = |text: &str, stage: Option<&str>| {
+        for value in text.split(',') {
+            let value = value
+                .trim()
+                .trim_start_matches("- ")
+                .trim_start_matches('@');
+            let member = value.split([':', ' ', '·', ';']).next().unwrap_or("");
+            if member.parse::<squad_protocol::MemberNick>().is_ok() {
+                members.entry(member.to_owned()).or_insert_with(|| stage.map_or_else(|| format!(
+                    "{member} did not provide a usable reply for a required step; that reply did not contribute to the result."
+                ), |stage| format!("{member} did not provide {stage}; it did not contribute to the result.")));
+            }
+        }
+    };
+    for section in &doc.secs {
+        if section.title.starts_with("Skipped") {
+            for line in section.body.lines().filter(|line| !line.trim().is_empty()) {
+                missing(line, None);
+            }
+        }
+        for line in section.body.lines() {
+            let value = [
+                "Skipped first forecasts: ",
+                "Skipped interpretation: ",
+                "Skipped members: ",
+                "Skipped member ",
+                "Skipped: ",
+                "Missing: ",
+                "Members without usable comparisons: ",
+                "Skipped @",
+            ]
+            .iter()
+            .find_map(|prefix| line.strip_prefix(prefix))
+            .or_else(|| {
+                line.strip_prefix("Skipped at ")
+                    .and_then(|rest| rest.split_once(": ").map(|(_, members)| members))
+            });
+            if let Some(value) = value {
+                missing(value, None);
+            }
+            if line.starts_with("DEGRADED ·") {
+                for field in line.split(';') {
+                    if let Some((stage, members)) = field.split_once(": ") {
+                        missing(
+                            members,
+                            if stage.contains("first votes") {
+                                Some("a first vote")
+                            } else if stage.contains("answers") {
+                                Some("a survey answer")
+                            } else {
+                                None
+                            },
+                        );
+                    }
+                }
+            }
+            if line.starts_with('@') && line.contains("did not supply only failure reasons:") {
+                missing(line.split(',').next().unwrap_or(line), None);
+            }
+        }
+    }
+    members.into_values().collect()
+}
+
+fn participation_summary(summary: String, failures: &[String]) -> (String, String) {
+    if failures.is_empty() {
+        return (summary, String::new());
+    }
+    let complete = format!("{summary} {}", failures.join(" "));
+    if summary_lines(&complete).lines().count() <= 4 {
+        return (complete, String::new());
+    }
+    // Keep the outcome readable even when an entire roster fails. Every
+    // member's explanation remains directly below it, without clipping.
+    (
+        format!(
+            "{summary} {} did not contribute; see participation details.",
+            failures
+                .iter()
+                .filter_map(|failure| failure.split_whitespace().next())
+                .collect::<Vec<_>>()
+                .join(", ")
+        ),
+        format!(
+            "\n\n### Participation details\n\n{}\n",
+            failures
+                .iter()
+                .map(|failure| format!("- {failure}"))
+                .collect::<Vec<_>>()
+                .join("\n")
+        ),
+    )
+}
+
+const RECORD_HEADING: &str = "\n\n## Complete record\n\n";
+
+/// Title-first full evidence file. The plain Markdown record boundary lets the
+/// result writer consume the original typed sections without parsing its summary.
+pub(super) fn render_export(body: &str, kind: Option<ContestKind>) -> String {
+    let mut doc = parse(body);
+    let failures = failure_summary(&doc);
+    doc.secs.retain(|section| {
+        !section.title.starts_with("Call failure details ·")
+            && !section.title.starts_with("Provider diagnostic ·")
+            && !section.title.starts_with("Skipped")
+    });
+    let meta = ResultMeta::default();
+    let summary = kind.and_then(|kind| parts(kind, &doc, &meta)).filter(|parts| !parts.summary.trim().is_empty())
+        .map_or_else(|| recorded_outcome(&doc).unwrap_or_else(|| if kind.is_some() {
+            "No final outcome is available in this record. Accepted material and the current status are retained below.".into()
+        } else { "Accepted replies and the available outcome are recorded below. Review the evidence before acting on this run.".into() }), |parts| parts.summary);
+    let (summary, participation) = participation_summary(summary, &failures);
+    let title = if kind == Some(ContestKind::BassAckwardsPrd) {
+        body.lines()
+            .find(|line| line.starts_with("# "))
+            .unwrap_or("# PRD")
+            .to_owned()
+    } else {
+        kind.map_or_else(
+            || "# Squad transcript".into(),
+            |kind| format!("# {}", squad_protocol::human::label(&kind)),
+        )
+    };
+    let document = format!(
+        "{title}\n\n{}{participation}{RECORD_HEADING}{body}\n## Run details\n\n{}",
+        summary_lines(&summary),
+        export_note()
+    );
+    super::readable::document(&document)
+}
+
+fn partial_public_artifacts(doc: &Doc, details: usize, kind: ContestKind) -> Vec<Sec> {
+    let mut kept = Vec::new();
+    let mut private_group = None;
+    for section in &doc.secs[details + 1..] {
+        if private_group.is_some_and(|level| section.level <= level) {
+            private_group = None;
+        }
+        if section.title == "Full contest record" {
+            private_group = Some(section.level);
+        }
+        if private_group.is_some() {
+            continue;
+        }
+        let Some((mode, stage)) = section
+            .title
+            .split_whitespace()
+            .next()
+            .and_then(|name| name.split_once('.'))
+        else {
+            continue;
+        };
+        if mode != kind.as_str()
+            || !matches!(
+                stage,
+                "frame"
+                    | "draft"
+                    | "estimate"
+                    | "revise"
+                    | "options"
+                    | "criteria"
+                    | "interpretation"
+                    | "extraction"
+                    | "verdict"
+                    | "hypotheses"
+                    | "tests"
+                    | "result"
+                    | "round"
+                    | "plan"
+                    | "playbook"
+                    | "revision"
+                    | "attack"
+                    | "challenge"
+                    | "final"
+                    | "tally"
+            )
+        {
+            continue;
+        }
+        let author = section
+            .title
+            .split(" · ")
+            .nth(1)
+            .or_else(|| section.title.split(" — ").nth(1));
+        kept.push(Sec {
+            level: 2,
+            title: author.map_or_else(
+                || humanize(stage),
+                |author| format!("{} · {author}", humanize(stage)),
+            ),
+            body: section.body.clone(),
+        });
+    }
+    kept
+}
+
 /// Render the shareable artifact. An export whose shape is not recognised is kept
 /// whole, cleaned of JSON, rather than dropped.
 pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
-    let mut doc = parse(strip_saved_line(strip_note(full)));
+    let full = full
+        .split_once(RECORD_HEADING)
+        .map_or(full, |(_, record)| record);
+    let named = super::readable::resolve_titles(full);
+    let mut doc = parse(strip_saved_line(strip_note(&named)));
+    let mut display_meta = meta.clone();
+    if kind == ContestKind::Debate && display_meta.judge.is_none() {
+        display_meta.judge = doc.prefixed("Verdict ·").find_map(|section| {
+            section
+                .title
+                .split_once("judge ")
+                .map(|(_, binding)| binding.to_owned())
+        });
+    }
+    let meta = &display_meta;
+
     doc.secs
         .retain(|s| s.title != "Saved follow-up raw evidence");
-    // Provider evidence is already sanitized at transport. Keep its original
-    // text in the appendix instead of turning raw JSON into a cleaned summary.
-    let diagnostics = if kind == ContestKind::Tournament {
-        doc.prefixed("Provider diagnostic ·")
-            .map(|s| format!("### {}\n\n{}", s.title, s.body))
-            .collect::<Vec<_>>()
+    let verbatim = doc
+        .index("Run details")
+        .map(|details| {
+            doc.secs[details + 1..]
+                .iter()
+                .enumerate()
+                .filter(|(_, section)| {
+                    matches!(
+                        section.title.as_str(),
+                        "Verbatim source" | "Original markers"
+                    )
+                })
+                .map(|(offset, section)| {
+                    let start = details + 1 + offset;
+                    let end = doc.secs[start + 1..]
+                        .iter()
+                        .position(|child| child.level <= section.level)
+                        .map_or(doc.secs.len(), |offset| start + 1 + offset);
+                    doc.secs[start..end]
+                        .iter()
+                        .map(|section| {
+                            format!(
+                                "{} {}\n\n{}",
+                                "#".repeat(section.level),
+                                section.title,
+                                section.body
+                            )
+                        })
+                        .collect::<String>()
+                })
+                .collect::<Vec<_>>()
+                .join("\n")
+        })
+        .unwrap_or_default();
+    let partial_evidence = if meta.partial {
+        doc.index("Run details")
+            .map(|details| partial_public_artifacts(&doc, details, kind))
+            .unwrap_or_default()
     } else {
-        vec![]
+        Vec::new()
     };
-    if !diagnostics.is_empty() {
+    let failures = failure_summary(&doc);
+    if !failures.is_empty() {
         doc.secs
-            .retain(|s| !s.title.starts_with("Provider diagnostic ·"));
+            .retain(|section| !section.title.starts_with("Skipped"));
+        for section in &mut doc.secs {
+            section.body = section
+                .body
+                .replace(" · No critique (forfeit)", "")
+                .replace(" · forfeit", "");
+            section.body = section
+                .body
+                .lines()
+                .filter_map(|line| {
+                    if line.starts_with("DEGRADED ·") {
+                        Some("Reduced participation.")
+                    } else if line.starts_with("Not re-voted ")
+                        || line.starts_with("Members without usable comparisons:")
+                        || line.starts_with("Missing:")
+                        || line.starts_with("Skipped")
+                    {
+                        None
+                    } else {
+                        Some(line)
+                    }
+                })
+                .collect::<Vec<_>>()
+                .join("\n");
+        }
     }
-    let parts = parts(kind, &doc, meta).unwrap_or_else(|| unrecognised(&doc, meta));
-    let mut rendered = if kind == ContestKind::BassAckwardsPrd
+    if let Some(details) = doc.index("Run details") {
+        doc.secs.truncate(details);
+        doc.secs.extend(partial_evidence);
+    }
+    doc.secs.retain(|s| {
+        !s.title.starts_with("Call failure details ·")
+            && !s.title.starts_with("Provider diagnostic ·")
+    });
+    let mut parts = parts(kind, &doc, meta).unwrap_or_else(|| unrecognised(&doc, meta));
+    let (summary, participation) = participation_summary(parts.summary, &failures);
+    parts.summary = summary;
+    parts.body.insert_str(0, &participation);
+    let rendered = if kind == ContestKind::BassAckwardsPrd
         && !meta.partial
         && doc.index("Appendix").is_some()
     {
@@ -1494,22 +2131,44 @@ pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
                 prd.push_str(&sec_md(sec, 0));
             }
         }
+        // Open the PRD with the same short outcome summary as every other mode.
+        if let Some((title, rest)) = prd.split_once("\n\n") {
+            let rest = if rest.starts_with("A PRD with ") {
+                rest.split_once("\n\n")
+                    .map_or(rest, |(_, remaining)| remaining)
+            } else {
+                rest
+            };
+            prd = format!("{title}\n\n{}\n\n{rest}", summary_lines(&parts.summary));
+        }
+        // Validation findings are part of the deliverable, including single-source
+        // checks and uncovered acceptance items. Keep them before run metadata.
+        let validation = parts
+            .appendix
+            .trim()
+            .strip_prefix("### Appendix from the PRD\n\n")
+            .unwrap_or(parts.appendix.trim());
+        if !validation.is_empty() && !validation.contains("```json") {
+            let _ = write!(prd, "\n## Validation checks\n\n{validation}\n\n");
+        }
         // Preserve the provenance appendix generated by the shared composer.
         let wrapped = compose(parts, meta);
-        if let Some((_, provenance)) = wrapped.split_once("## How this was produced") {
-            prd.push_str("## How this was produced");
+        if let Some((_, provenance)) = wrapped.split_once("## Run details") {
+            prd.push_str("## Run details");
             prd.push_str(provenance);
         }
         prd
     } else {
         compose(parts, meta)
     };
-    for raw in diagnostics {
-        if let Some(at) = rendered.rfind("</details>") {
-            rendered.insert_str(at, &format!("{raw}\n"));
-        }
-    }
-    rendered
+    let rendered = if verbatim.trim().is_empty() {
+        rendered
+    } else {
+        format!("{rendered}\n{verbatim}")
+    };
+    super::readable::document(&squad_protocol::human::deduplicate_finding_descriptions(
+        &rendered,
+    ))
 }
 
 /// Answers collected from the room before a pick or a final result existed.
@@ -1522,14 +2181,92 @@ pub fn render_answers(answers: &str, meta: &ResultMeta) -> String {
         "The answers are below."
     };
     let body = doc.span(0, n);
-    compose(
+    super::readable::document(&compose(
         Parts {
             summary: format!("{} from the room. {note}", plural(n, "answer", "answers")),
             body: squeeze(&body),
             appendix: String::new(),
         },
         meta,
-    )
+    ))
+}
+
+/// The same outcome shown at the start of the saved document and on its result menu.
+pub fn outcome_summary(markdown: &str) -> Option<String> {
+    if !markdown.starts_with("# ") {
+        return None;
+    }
+    let summary = markdown.split("\n\n").nth(1)?.trim();
+    (!summary.is_empty() && !summary.starts_with('#'))
+        .then(|| summary.split_whitespace().collect::<Vec<_>>().join(" "))
+}
+
+/// Participation comes from committed outcomes, never from provider-authored prose.
+pub fn participation_caveat(
+    events: &[CommittedEnvelope],
+    contest: ContestId,
+    members: &[String],
+) -> Option<String> {
+    let roster = members
+        .iter()
+        .map(String::as_str)
+        .collect::<std::collections::BTreeSet<_>>();
+    let failed = events
+        .iter()
+        .filter_map(|event| match &event.content {
+            EnvelopePayload::WorkState(state)
+                if state.contest_id == Some(contest) && state.status == WorkStatus::Failed =>
+            {
+                if let Target::Member(member) = &state.target {
+                    Some(member.as_str())
+                } else {
+                    None
+                }
+            }
+            EnvelopePayload::TournamentEntry(entry)
+                if entry.contest_id == contest
+                    && matches!(entry.outcome, DebateTurnOutcome::Forfeit { .. }) =>
+            {
+                Some(entry.entrant.as_str())
+            }
+            _ => None,
+        })
+        .filter(|member| roster.contains(member))
+        .collect::<std::collections::BTreeSet<_>>()
+        .len();
+    if failed == 0 {
+        return None;
+    }
+    let total = roster.len();
+    Some(format!(
+        "Participation: {}/{total} members without failed replies; {failed} with failed replies that did not contribute. See the report.",
+        total.saturating_sub(failed)
+    ))
+}
+
+fn summary_lines(summary: &str) -> String {
+    static WORDS: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        regex::Regex::new(r"could not complete a reply[;,.]?|was rate limited[;,.]?|returned an unusable reply[;,.]?|did not reply before the time limit[;,.]?|forfeited after failing to provide a usable entry[;,.]?|\S+ did not provide|complete champion answer follows below[;,.]?|\S+")
+            .expect("constant summary phrase pattern")
+    });
+    let normalized = summary.split_whitespace().collect::<Vec<_>>().join(" ");
+    let mut lines = vec![String::new()];
+    for token in WORDS.find_iter(&normalized) {
+        let word = token.as_str();
+        let last = lines.last_mut().expect("summary has a line");
+        if !last.is_empty() && last.chars().count() + word.chars().count() + 1 > 72 {
+            lines.push(word.to_owned());
+        } else {
+            if !last.is_empty() {
+                last.push(' ');
+            }
+            last.push_str(word);
+        }
+    }
+    if lines.len() == 1 {
+        lines.push("Read the result and its supporting evidence below.".into());
+    }
+    lines.join("\n")
 }
 
 fn compose(parts: Parts, meta: &ResultMeta) -> String {
@@ -1538,20 +2275,16 @@ fn compose(parts: Parts, meta: &ResultMeta) -> String {
         .strip_prefix("Original question:\n")
         .and_then(|text| text.split("\n\n").next())
         .unwrap_or(&meta.topic);
-    let topic = trunc(&shorten_uuids(&topic.replace('`', "")), 110);
+    let topic = retain_identities(&topic.replace('\n', " "));
     let mut out = String::new();
     let _ = write!(out, "# {}: {topic}\n\n", meta.label);
+    let _ = write!(out, "{}\n\n", summary_lines(&parts.summary));
     if meta.partial {
         let _ = write!(
             out,
             "> **{PARTIAL_LABEL}.** This is what the contest had produced; it is not a final result.\n\n"
         );
     }
-    let _ = write!(
-        out,
-        "## Result\n\n{}\n\n",
-        shorten_uuids(parts.summary.trim())
-    );
     let heading = if meta.partial {
         "What exists so far"
     } else {
@@ -1560,9 +2293,19 @@ fn compose(parts: Parts, meta: &ResultMeta) -> String {
     let _ = write!(
         out,
         "## {heading}\n\n{}\n\n",
-        shorten_uuids(parts.body.trim())
+        retain_identities(&squad_protocol::human::deduplicate_finding_descriptions(
+            parts.body.trim()
+        ))
     );
-    out.push_str("## How this was produced\n\n");
+    let (appendix, provenance) = parts
+        .appendix
+        .split_once("\n### Run provenance\n\n")
+        .unwrap_or((parts.appendix.as_str(), ""));
+    let appendix = appendix.trim();
+    if !appendix.is_empty() && !appendix.contains("```json") {
+        let _ = write!(out, "## Supporting evidence\n\n{appendix}\n\n");
+    }
+    out.push_str("## Run details\n\n### How this was produced\n\n");
     let members = if meta.members.is_empty() {
         "not recorded".to_owned()
     } else {
@@ -1604,20 +2347,26 @@ fn compose(parts: Parts, meta: &ResultMeta) -> String {
         out,
         "- **Cost:** {}",
         meta.cost_usd
-            .map_or("not recorded".into(), |c| format!("${c:.4}"))
+            .map_or("not recorded".into(), |c| if c == 0.0 || c.abs() >= 1.0 {
+                format!("${c:.2}")
+            } else {
+                format!("${c:.4}")
+            })
     );
     let _ = writeln!(
         out,
         "- **Date:** {}",
         meta.date.as_deref().unwrap_or("not recorded")
     );
-    let session = meta.session_id.as_deref().map(shorten_uuids);
+    let session = meta.session_id.as_deref().map(retain_identities);
     let _ = writeln!(
         out,
         "- **Session:** {}",
-        session.as_deref().unwrap_or("not recorded")
+        session
+            .as_deref()
+            .unwrap_or("native session identifier not recorded")
     );
-    out.push_str("\n## Appendix: evidence and provenance\n\n<details>\n<summary>Evidence and provenance</summary>\n\n");
+    out.push('\n');
     if let Some(id) = &meta.contest_id {
         let _ = writeln!(out, "- **Contest ID:** `{id}`");
     }
@@ -1629,12 +2378,10 @@ fn compose(parts: Parts, meta: &ResultMeta) -> String {
         out,
         "- **Complete transcript and evidence:** in the original room, run `/export {target}`.\n"
     );
-    let appendix = parts.appendix.trim();
-    if !appendix.is_empty() {
-        out.push_str(appendix);
-        out.push('\n');
+    if !provenance.trim().is_empty() {
+        let _ = write!(out, "### Source attribution\n\n{}\n", provenance.trim());
     }
-    out.push_str("\n</details>\n");
+    out.push('\n');
     out
 }
 
@@ -1644,11 +2391,95 @@ pub fn line_count(markdown: &str) -> usize {
 }
 
 /// Where the appendix starts; everything before it is the shareable body.
-pub const APPENDIX_HEADING: &str = "## Appendix: evidence and provenance";
+pub const APPENDIX_HEADING: &str = "## Run details";
 
 #[cfg(test)]
 mod regression_tests {
     use super::*;
+    #[test]
+    fn whole_roster_failure_keeps_a_short_summary_and_every_participation_reason() {
+        let mut raw = String::from("# Census\n\nPass 1 failed without a final report.\n");
+        for member in ["alpha", "bravo", "charlie", "delta", "echo", "foxtrot"] {
+            raw.push_str(&format!("\n### Call failure details · {member} · attempt 2\n\nCode: MODE_INVALID_OUTPUT\nInvalid census response\n"));
+        }
+        let exported = render_export(&raw, Some(ContestKind::Census));
+        let saved = render(
+            &exported,
+            ContestKind::Census,
+            &ResultMeta {
+                label: "Census".into(),
+                scope: "census".into(),
+                partial: true,
+                ..Default::default()
+            },
+        );
+        for document in [&exported, &saved] {
+            let summary = document.split("\n\n").nth(1).unwrap();
+            assert!((2..=4).contains(&summary.lines().count()), "{document}");
+            assert!(
+                summary
+                    .replace('\n', " ")
+                    .contains("foxtrot did not contribute"),
+                "{document}"
+            );
+            let participation = document
+                .split("### Participation details\n")
+                .nth(1)
+                .unwrap();
+            for member in ["alpha", "bravo", "charlie", "delta", "echo", "foxtrot"] {
+                assert_eq!(
+                    participation
+                        .matches(&format!("{member} returned an unusable reply"))
+                        .count(),
+                    1,
+                    "{document}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn export_to_save_retains_verbatim_code_and_accepted_partial_frames() {
+        let code = "```rust\nconst MAX_RETRIES: u32 = 3;\n```";
+        let full = render_export(
+            &format!("# FORGE\n\nThe best draft stands.\n\n{code}\n\n## Borda\n\nOne ballot.\n"),
+            Some(ContestKind::Forge),
+        );
+        let saved = render(
+            &full,
+            ContestKind::Forge,
+            &ResultMeta {
+                label: "Forge".into(),
+                scope: "forge".into(),
+                ..Default::default()
+            },
+        );
+        let (body, details) = saved.split_once(APPENDIX_HEADING).unwrap();
+        assert!(
+            !body.contains("MAX_RETRIES") && details.contains(code),
+            "{saved}"
+        );
+        let partial = render_export(
+            "# FORECAST\n\nPartial run; accepted evidence retained.\n\nOutcome: cancelled\n\n## forecast.frame · judge\n\n```json\n{\"question\":\"Will it launch?\",\"resolutionCriteria\":\"Public production release\"}\n```\n",
+            Some(ContestKind::Forecast),
+        );
+        let saved = render(
+            &partial,
+            ContestKind::Forecast,
+            &ResultMeta {
+                label: "Forecast".into(),
+                scope: "forecast".into(),
+                partial: true,
+                ..Default::default()
+            },
+        );
+        let body = saved.split(APPENDIX_HEADING).next().unwrap();
+        assert!(
+            body.contains("Public production release") && !body.contains("```json"),
+            "{saved}"
+        );
+    }
+
     #[test]
     fn empty_or_reversed_section_spans_are_empty() {
         let doc = parse("## A\n\na\n## B\n\nb\n");

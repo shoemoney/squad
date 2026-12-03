@@ -41,10 +41,7 @@ pub fn save(
             })?
             .collect::<std::result::Result<Vec<_>, _>>()?;
         for (reservation, day, amount) in rows {
-            tx.execute(
-                "UPDATE spend_daily SET reserved_micros=reserved_micros-? WHERE day=?",
-                params![amount, day],
-            )?;
+            squad_store::accounting::release_daily(tx, &day, amount)?;
             tx.execute(
                 "DELETE FROM reservations WHERE reservation_id=?",
                 [reservation],

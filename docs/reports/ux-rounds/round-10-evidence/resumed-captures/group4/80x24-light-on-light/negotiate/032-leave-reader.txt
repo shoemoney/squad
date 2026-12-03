@@ -1,0 +1,24 @@
+ SQUAD / Agree reliable delivery Counterpart: Supplier wants
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here · Ctrl+G: expert/guided ──────────────────────────────────────────╮
+│ What are you here to do?                                                     │
+│                                                                              │
+│ > 1. [p] Build a plan                                                        │
+│   2. [b] Break something                                                     │
+│   3. [c] Just chat                                                           │
+│                                                                              │
+│     Compete for the best plan; find risks, fix them, save the PRD            │
+│     You provide: a goal or question, then choose models.                     │
+│     You get: a plan you can test, improve and save as a PRD.                 │
+│     Cost: priced when you start.                                             │
+│ ↑/↓ Enter · Esc chat · q/Ctrl+C quit · F1/? help · $/@ normal prompt         │
+╰──────────────────────────────────────────────────────────────────────────────╯
+   TABLE 2 left on table: Timing
+   Depends on assumption: Cash pressure is inferred
+   /save · /export negotiate
+
+negotiate · Complete · Opening: Ask about priorities
+/save · /export negotiate · Esc dismiss
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+

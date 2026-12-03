@@ -1,0 +1,49 @@
+{
+  "source": "03885b3ea905879b390faa1fba4a21f9ec32167e",
+  "aggregate_exit": 0,
+  "harness_summaries": 409,
+  "raw_passed": 3507,
+  "raw_failed": 0,
+  "raw_ignored": 16,
+  "required_targets": {
+    "help_coverage": [
+      {
+        "harness": "Running tests/help_coverage.rs (/data/cache/targets/rc09/debug/deps/help_coverage-d0a069914dff5c62)",
+        "status": "ok",
+        "passed": 86,
+        "failed": 0,
+        "ignored": 0
+      }
+    ],
+    "dead_end": [
+      {
+        "harness": "Running tests/dead_end.rs (/data/cache/targets/rc09/debug/deps/dead_end-95b7bd06e6bd73b1)",
+        "status": "ok",
+        "passed": 28,
+        "failed": 0,
+        "ignored": 0
+      }
+    ],
+    "palette_safety": [
+      {
+        "harness": "Running tests/palette_safety.rs (/data/cache/targets/rc09/debug/deps/palette_safety-a8673cbfde0a025a)",
+        "status": "ok",
+        "passed": 15,
+        "failed": 0,
+        "ignored": 0
+      }
+    ]
+  },
+  "chaos_passed": [
+    "guided_pty::enter_only_chaos_chain_is_the_v090_release_bar",
+    "guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd"
+  ],
+  "keyboard_contract_passes": 15,
+  "help_contract_passes": 36,
+  "scope": "Completed checkpoint; late no-panic decoder audit still pending integration.",
+  "extra_pty_passed": 52,
+  "extra_doctor_exit": 0,
+  "setup_exit": 0,
+  "homebrew_exit": 0,
+  "shellcheck_exit": 0
+}

@@ -1,0 +1,12 @@
+{
+  "source": "9c57dffd",
+  "status": "interrupted for eight-item review before completion",
+  "exit_code": 130,
+  "known_distinct_failures": [
+    "offline_fixture::list_names_every_scenario",
+    "pty::foreground_browser_opener_does_not_block_wizard_quit"
+  ],
+  "format": "passed",
+  "clippy": "passed",
+  "prior_host_restart": "unrecoverable /tmp evidence; no completed result claimed"
+}

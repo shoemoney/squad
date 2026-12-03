@@ -921,7 +921,23 @@ async fn direct_ledger_cap_keeps_impact_order_and_reports_cut_entries() {
     assert_eq!(entries[0].entry_id, "entry0");
     assert_eq!(entries[9].entry_id, "entry9");
     let exported = squad_core::export::export(&d.store, ExportScope::Readback, Some(id)).unwrap();
-    assert!(exported.contains("| 1 | 1 | 6 | 10 | 0 | 10 | 2 |"));
+    let row = exported
+        .lines()
+        .find(|line| {
+            line.starts_with('|')
+                && line
+                    .split('|')
+                    .nth(1)
+                    .is_some_and(|cell| cell.trim() == "1")
+        })
+        .expect("convergence row");
+    assert_eq!(
+        row.split('|')
+            .map(str::trim)
+            .filter(|cell| !cell.is_empty())
+            .collect::<Vec<_>>(),
+        ["1", "1", "6", "10", "0", "10", "2"]
+    );
 }
 
 #[tokio::test]

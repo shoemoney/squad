@@ -1,0 +1,23 @@
+Using: Member0's final plan, 4 words, 0 surviving findings, 0 fixed
+Likely $0.50; at most $1.25. Remaining today: $6.00.
+Normal budget admission still applies.
+
+> 1. [y] Continue to admission · at most $1.25
+  2. [q] Back to my result · free
+
+Enter: continue to admission · q/Esc: back to the result · Ctrl+C: cancel / quit
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

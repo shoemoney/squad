@@ -7,7 +7,7 @@ pub fn lines(state: &RankState) -> Vec<String> {
         state
             .terminal_reason
             .as_ref()
-            .map(ToString::to_string)
+            .map(|reason| squad_protocol::human::humanize(reason.as_str()))
             .unwrap_or_default(),
     ]
 }
@@ -99,18 +99,24 @@ fn report_lines(r: &squad_protocol::rank::RankReport) -> Vec<String> {
     lines.extend(
         squad_core::export::rank::report_text(r, false)
             .lines()
-            .map(|line| {
-                if line.trim_start().starts_with("clear gap") {
-                    format!("──────── {line}")
-                } else if line.trim_start().starts_with("close gap") {
-                    format!("········ {line}")
-                } else {
-                    line.to_owned()
-                }
-            }),
+            .map(display_report_line),
     );
 
     lines
+}
+
+fn display_report_line(line: &str) -> String {
+    if line.trim_start().starts_with("clear gap") {
+        format!("──────── {line}")
+    } else if line.trim_start().starts_with("close gap") {
+        format!("········ {line}")
+    } else {
+        ["### ", "## ", "# "]
+            .iter()
+            .find_map(|prefix| line.strip_prefix(prefix))
+            .unwrap_or(line)
+            .to_owned()
+    }
 }
 
 /// Only the committed fitted order can identify a top choice.
@@ -139,5 +145,37 @@ pub fn summary(r: &squad_protocol::rank::RankReport) -> String {
         [] => "No ranking produced".into(),
         [winner] => format!("Top choice: {winner}"),
         _ => format!("Tied top choices: {}", top.join(", ")),
+    }
+}
+
+#[cfg(test)]
+mod review_tests {
+    use super::*;
+    #[test]
+    fn report_headings_are_plain_but_rank_and_gap_information_is_kept() {
+        assert_eq!(display_report_line("# RANK"), "RANK");
+        assert_eq!(display_report_line("## ORDER"), "ORDER");
+        assert_eq!(
+            display_report_line("### Why the top items"),
+            "Why the top items"
+        );
+        assert_eq!(display_report_line("1. Fix data loss"), "1. Fix data loss");
+        assert_eq!(display_report_line("#hashtag"), "#hashtag");
+        assert!(display_report_line("   close gap (60%)").contains("60%"));
+    }
+    #[test]
+    fn terminal_reason_is_explained_in_plain_language() {
+        let state = RankState {
+            contest_id: ContestId::new(),
+            state_version: 1,
+            state: squad_protocol::rank::RankStatus::Failed,
+            step_id: None,
+            artifact_event_ids: vec![],
+            round: 0,
+            terminal_reason: Some("judge_failed".parse().unwrap()),
+        };
+        let text = lines(&state).join("\n");
+        assert!(text.contains("The judge could not finish this step."));
+        assert!(!text.contains("judge_failed"));
     }
 }

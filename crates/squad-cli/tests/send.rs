@@ -35,6 +35,65 @@ async fn partial_failure_preserves_successes_and_exact_event_schema() {
 }
 
 #[tokio::test]
+async fn typed_results_preserve_partial_exit_and_forfeits_remain_provider_failures() {
+    for json_output in [false, true] {
+        for kind in ["tournament.entry", "debate.turn", "case.ruling"] {
+            for completed in [false, true] {
+                if kind == "case.ruling" && !completed {
+                    continue; // Rulings only represent completed generations.
+                }
+                let room = FakeRoom::default();
+                room.progress.set(Progress::Failed);
+                let mut payload =
+                    json!({"messageId":ID,"workId":ID,"triggerEventId":ID,"attempt":1});
+                if kind == "case.ruling" {
+                    payload["caseId"] = json!(ID);
+                    payload["judgeInvocationId"] = json!(ID);
+                    payload["inReplyToEventId"] = json!(ID);
+                    payload["content"] = json!("Retained typed result");
+                    payload["model"] = json!("public/model");
+                    payload["finishReason"] = json!("stop");
+                    payload["usage"] = serde_json::Value::Null;
+                } else {
+                    payload["round"] = json!(1);
+                    if kind == "tournament.entry" {
+                        payload["contestId"] = json!(ID);
+                        payload["replay"] = json!(0);
+                        payload["entrant"] = json!("alpha");
+                    } else {
+                        payload["debateId"] = json!(ID);
+                        payload["speaker"] = json!("alpha");
+                    }
+                    payload["outcome"] = if completed {
+                        json!({"status":"completed","content":"Retained typed result","model":"public/model","finishReason":"stop","usage":null})
+                    } else {
+                        json!({"status":"forfeit","reasonCode":"timeout","text":"No result was produced"})
+                    };
+                }
+                let retained = event(2, kind, payload.clone());
+                room.emitted.borrow_mut().extend([
+                    retained.clone(),
+                    event(3, "error", json!({"code":"PROVIDER_TIMEOUT","text":"Later phase failed","retryable":false})),
+                ]);
+                let (code, output, errors) =
+                    send(&room, &args("@all hello", json_output, false), None).await;
+                assert_eq!(code, if completed { 1 } else { 5 }, "{kind}: {output}");
+                assert_eq!(room.shutdowns.get(), 1);
+                if completed {
+                    assert!(output.contains("Retained typed result"), "{kind}: {output}");
+                }
+                if json_output {
+                    let records = lines(&output);
+                    assert_eq!(records[1]["event"], serde_json::to_value(retained).unwrap());
+                    assert_eq!(records[2]["event"]["kind"], "error");
+                    assert!(errors.is_empty());
+                }
+            }
+        }
+    }
+}
+
+#[tokio::test]
 async fn human_labels_completed_replies() {
     let room = FakeRoom::default();
     room.emitted.borrow_mut().push(reply(2, "A useful answer."));
@@ -42,8 +101,9 @@ async fn human_labels_completed_replies() {
     assert_eq!(code, 0);
     assert!(errors.is_empty());
     insta::assert_snapshot!(output, @"
-    Accepted (cursor 1).
+    Accepted.
     alpha: A useful answer.
+    Completed.
     ");
 }
 
@@ -109,7 +169,7 @@ async fn noninteractive_preflight_never_confirms_or_admits() {
             cursor: Cursor::new(1).unwrap(),
         });
     let (code, output, errors) = send(&room, &args("@all hello", true, false), None).await;
-    assert_eq!(code, 1);
+    assert_eq!(code, 2);
     assert!(errors.is_empty());
     // The refused plan is cancelled so the --yes re-run is not rejected as busy.
     assert_eq!(room.requests.borrow().len(), 2);
@@ -134,7 +194,7 @@ async fn cancel_has_no_fabricated_receipt_or_cursor() {
             cursor: Cursor::new(1).unwrap(),
         });
     let (code, output, _) = send(&room, &args("@all hello", true, false), Some(false)).await;
-    assert_eq!(code, 1);
+    assert_eq!(code, 2);
     let last: serde_json::Value = serde_json::from_str(output.lines().last().unwrap()).unwrap();
     assert_eq!(last["type"], "error");
     assert_eq!(last["error"]["code"], "INVALID_COMMAND");
@@ -202,6 +262,7 @@ async fn interruption_returns_130_after_cleanup() {
         &room,
         &args("@all hello", true, false),
         &mut squad_cli::output::Output {
+            quiet: false,
             json: true,
             stdout: &mut stdout,
             stderr: &mut stderr,
@@ -224,6 +285,7 @@ async fn shutdown_failure_propagates_and_output_failure_still_shuts_down() {
         &room,
         &args("@all hello", true, true),
         &mut squad_cli::output::Output {
+            quiet: false,
             json: true,
             stdout: &mut stdout,
             stderr: &mut stderr,
@@ -239,6 +301,7 @@ async fn shutdown_failure_propagates_and_output_failure_still_shuts_down() {
         &room,
         &args("@all hello", true, true),
         &mut squad_cli::output::Output {
+            quiet: false,
             json: true,
             stdout: &mut stdout,
             stderr: &mut stderr,
@@ -331,8 +394,8 @@ fn lines(output: &str) -> Vec<serde_json::Value> {
 }
 
 #[tokio::test]
-async fn late_and_unscored_round_scores_render_with_tallies_in_human_and_json() {
-    for json in [false, true] {
+async fn late_and_unscored_round_scores_retain_tallies_in_human_diagnostics_and_json() {
+    for (json, verbose) in [(false, false), (false, true), (true, false)] {
         let room = FakeRoom::default();
         room.emitted.borrow_mut().extend([
             event(
@@ -351,7 +414,9 @@ async fn late_and_unscored_round_scores_render_with_tallies_in_human_and_json() 
                 serde_json::json!({"debateId":ID,"caseId":ID,"round":2,"scores":null,"tally":{"alpha":1,"beta":0},"reason":"unscored"}),
             ),
         ]);
-        let (code, output, _) = send(&room, &args("@all hello", json, false), None).await;
+        let mut options = args("@all hello", json, false);
+        options.verbose = verbose;
+        let (code, output, _) = send(&room, &options, None).await;
         assert_eq!(code, 0);
         if json {
             let records = lines(&output);
@@ -367,13 +432,21 @@ async fn late_and_unscored_round_scores_render_with_tallies_in_human_and_json() 
         } else {
             assert!(output.contains("Round 1 score (late):"), "{output}");
             assert!(output.contains("Round 2 unscored (late):"), "{output}");
-            assert!(output.contains("\"tally\""));
+            if verbose {
+                assert!(output.contains("\"tally\""));
+            } else {
+                assert!(output.contains("Tally: alpha: 1, beta: 0"));
+                assert!(output.contains("alpha: 9"));
+                assert!(output.contains("Clear"));
+                assert!(!output.contains(ID));
+                assert!(!output.contains("debateId"));
+            }
         }
     }
 }
 
 #[tokio::test]
-async fn tournament_grill_collecting_and_pick_events_render_through_committed_fixtures() {
+async fn tournament_grill_committed_diagnostics_and_json_keep_full_payloads() {
     let fixtures = [
         (
             "tournament.state",
@@ -399,7 +472,9 @@ async fn tournament_grill_collecting_and_pick_events_render_through_committed_fi
                 .borrow_mut()
                 .push(event(index as u32 + 2, kind, payload.clone()));
         }
-        let (code, output, _) = send(&room, &args("@all $grill hello", json, false), None).await;
+        let mut options = args("@all $grill hello", json, false);
+        options.verbose = true; // Explicit diagnostic output retains committed payloads.
+        let (code, output, progress) = send(&room, &options, None).await;
         assert_eq!(code, 0);
         if json {
             let records = lines(&output);
@@ -414,6 +489,17 @@ async fn tournament_grill_collecting_and_pick_events_render_through_committed_fi
                 "[tournament.state]",
                 "[contest.collecting]",
                 "Plan the launch?",
+            ] {
+                assert!(
+                    progress.contains(needle),
+                    "{needle} missing from stderr: {progress}"
+                );
+                assert!(
+                    !output.contains(needle),
+                    "progress leaked to stdout: {output}"
+                );
+            }
+            for needle in [
                 "[contest.pick_requested]",
                 "Pick the leader",
                 "[contest.picked]",
@@ -502,7 +588,9 @@ async fn four_mode_steps_reports_and_skipped_members_keep_unchanged_shared_paylo
             event(2, "contest.step", step.clone()),
             event(3, "contest.report", report.clone()),
         ]);
-        let (code, output, _) = send(&room, &args("@all $census hello", json, false), None).await;
+        let mut options = args("@all $census hello", json, false);
+        options.verbose = true; // Explicit diagnostic output retains committed payloads.
+        let (code, output, _) = send(&room, &options, None).await;
         assert_eq!(code, 0);
         if json {
             let records = lines(&output);
@@ -590,7 +678,7 @@ async fn yes_confirms_each_mode_but_never_accepts_crosscheck_risks_and_cancel_is
         Some(false),
     )
     .await;
-    assert_eq!(code, 1);
+    assert_eq!(code, 2);
     assert!(matches!(
         room.requests.borrow()[1],
         Request::DebateCancel { .. }
@@ -709,4 +797,54 @@ async fn headless_parser_member_count_refusal_has_selected_edit_and_cancel_optio
         record["error"]["recovery"]["options"][1]["action"],
         "cancel"
     );
+}
+
+#[tokio::test]
+async fn human_usage_hides_records_but_json_and_verbose_retain_them() {
+    for (json_output, verbose) in [(false, false), (false, true), (true, false)] {
+        let room = FakeRoom::default();
+        room.emitted.borrow_mut().extend([
+            reply(2, "A retained answer."),
+            event(3, "usage.record", json!({
+                "workId": ID, "attempt": 1, "target": "alpha", "contextId": "member:alpha",
+                "model": "p/model", "startedAt": "2026-11-24T00:00:00Z",
+                "endedAt": "2026-11-24T00:00:01Z", "outcome": "completed",
+                "usage": {"inputTokens": 10, "outputTokens": 5, "costUsd": 0.001},
+                "providerRequestId": "provider-private-id", "responseModel": "p/model", "day": "2026-11-24"
+            })),
+            event(4, "usage.record", json!({
+                "workId": ID, "attempt": 2, "target": "alpha", "contextId": "member:alpha",
+                "model": "p/model", "startedAt": "2026-11-24T00:00:00Z",
+                "endedAt": "2026-11-24T00:00:01Z", "outcome": "completed",
+                "usage": null, "day": "2026-11-24"
+            })),
+        ]);
+        let mut options = args("@alpha hello", json_output, false);
+        options.verbose = verbose;
+        let (code, stdout, stderr) = send(&room, &options, None).await;
+        assert_eq!(code, 0);
+        assert!(stderr.is_empty());
+        assert!(stdout.contains("A retained answer."));
+        if json_output {
+            let records = lines(&stdout);
+            assert_eq!(
+                records[2]["event"]["payload"]["providerRequestId"],
+                "provider-private-id"
+            );
+            assert_eq!(records.last().unwrap()["calls"], 2);
+            assert_eq!(records.last().unwrap()["unknownCostCalls"], 1);
+        } else {
+            assert!(stdout.contains("Usage: 2 calls; known cost $0.001000; unknown-cost calls: 1"));
+            assert!(stdout.contains("Completed."));
+            for field in [
+                ID,
+                "provider-private-id",
+                "p/model",
+                "workId",
+                "usage.record",
+            ] {
+                assert_eq!(stdout.contains(field), verbose, "{field}: {stdout}");
+            }
+        }
+    }
 }

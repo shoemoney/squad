@@ -1,0 +1,24 @@
+ SQUAD / Design a bounded queue
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+Members · member0 · member1 · member2 · perplexity
+┏ ↑/↓ PgUp/PgDn Home/End scroll · F7/Esc/q close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃   member2 · recorded call limits: Each attempt: up to 600 s total; first     ┃
+┃   visible output within 600 s. Before any response: stop after 90 s of       ┃
+┃   silence. After a response: stop after 30 s without provider activity.      ┃
+┃   Model cooldown can add up to 180 s per attempt.                            ┃
+┃   perplexity · recorded call limits: Each attempt: up to 600 s total;        ┃
+┃   first visible output within 600 s. Before any response: stop after 90 s    ┃
+┃   of silence. After a response: stop after 30 s without provider activity.   ┃
+┃   Model cooldown can add up to 180 s per attempt.                            ┃
+┃   judge · recorded call limits: Each attempt: up to 120 s total; first       ┃
+┃   visible output within 120 s. Before any response: stop after 90 s of       ┃
+┃   silence. After a response: stop after 30 s without provider activity.      ┃
+┃   member0 · attempt 2 · code PROVIDER_ERROR: The model could not finish      ┃
+┃   this step                                                                  ┃
+┃   Esc: close · Ctrl+C: cancel / quit                                         ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+tournament · Complete · Champion: @perplexity · Deploy a public status page…
+/save · /export tournament · F7 details · Esc dismiss
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+

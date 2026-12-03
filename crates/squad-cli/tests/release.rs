@@ -190,7 +190,10 @@ async fn run_env(
     let mut command = squad(root);
     command.envs(env.iter().copied());
     command
-        .env("OPENROUTER_API_KEY", "fixture")
+        .env(
+            "OPENROUTER_API_KEY",
+            "offline-test-authorization-credential",
+        )
         .env("OPENROUTER_BASE_URL", server.base_url())
         .env("SQUAD_JUDGE_MODEL", MODEL)
         .env_remove("HTTPS_PROXY")
@@ -572,13 +575,9 @@ async fn send_text_and_json_output_and_exit_codes() {
     )
     .await;
     assert_eq!(human.status.code(), Some(0), "{human:?}");
-    assert!(
-        text(&human).starts_with("Accepted (cursor "),
-        "{}",
-        text(&human)
-    );
+    assert!(text(&human).starts_with("Accepted.\n"), "{}", text(&human));
     assert!(text(&human).contains("a: Release answer"));
-    assert!(stderr(&human).is_empty());
+    assert_only_progress(&human.stderr);
 
     let json = run(
         root.path(),
@@ -609,7 +608,7 @@ async fn send_text_and_json_output_and_exit_codes() {
         2,
     )
     .await;
-    assert_eq!(failed.status.code(), Some(1), "{failed:?}");
+    assert_eq!(failed.status.code(), Some(5), "{failed:?}");
     assert!(json_records(&failed).iter().any(|r| r["type"] == "ack"));
 
     let invalid = run(
@@ -619,7 +618,7 @@ async fn send_text_and_json_output_and_exit_codes() {
         2,
     )
     .await;
-    assert_eq!(invalid.status.code(), Some(1));
+    assert_eq!(invalid.status.code(), Some(2));
     assert_eq!(
         stderr(&invalid).trim(),
         "Add at least one recipient: @nick or @all."
@@ -631,7 +630,7 @@ async fn send_text_and_json_output_and_exit_codes() {
         2,
     )
     .await;
-    assert_eq!(json_invalid.status.code(), Some(1));
+    assert_eq!(json_invalid.status.code(), Some(2));
     assert_eq!(
         json_records(&json_invalid)[0]["error"]["code"],
         "RECIPIENT_REQUIRED"
@@ -718,7 +717,7 @@ async fn rerun_with_yes_after_a_refused_preflight_is_admitted() {
         )
         .await
         .0;
-        assert_eq!(refused.status.code(), Some(1));
+        assert_eq!(refused.status.code(), Some(2));
         let rerun = run_env(
             root.path(),
             &[
@@ -771,7 +770,7 @@ async fn every_contest_requires_pre_confirmation_without_yes_and_admits_with_yes
         )
         .await
         .0;
-        assert_eq!(refused.status.code(), Some(1), "{kind}: {refused:?}");
+        assert_eq!(refused.status.code(), Some(2), "{kind}: {refused:?}");
         let records = json_records(&refused);
         assert_eq!(records[0]["type"], format!("{kind}.preflight"), "{kind}");
         assert_eq!(records[0]["confirmationRequired"], true, "{kind}");
@@ -853,7 +852,7 @@ async fn human_preflight_is_printed_and_not_confirmed_when_noninteractive() {
     )
     .await
     .0;
-    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(output.status.code(), Some(2));
     let out = text(&output);
     assert!(
         stderr(&output).contains("Confirmation required. Re-run with --yes"),
@@ -926,7 +925,10 @@ async fn room_export_works_offline_while_the_room_is_locked_and_other_commands_r
     // models and doctor never open the room, so the lock does not matter.
     for command in ["models", "doctor"] {
         let output = squad(root.path())
-            .env("OPENROUTER_API_KEY", "fixture")
+            .env(
+                "OPENROUTER_API_KEY",
+                "offline-test-authorization-credential",
+            )
             .env("SQUAD_MODEL_A", MODEL)
             .args([command, "--data-dir", "data"])
             .output_when_ready()
@@ -997,20 +999,21 @@ async fn every_contest_scope_exports_from_the_release_binary_while_locked() {
             text(&exported),
             stderr(&exported)
         );
+        let document = text(&exported);
         assert!(
-            text(&exported).lines().next().is_some_and(|first| first
-                .starts_with("<!-- Squad /export")
-                && first.contains("/save")),
-            "{scope}: the first line says this is /export and how to get /save: {}",
-            text(&exported)
+            document.starts_with("# ")
+                && document.contains("## Run details")
+                && document.contains("For the shareable result, run /save."),
+            "{scope}: {document}"
         );
         assert!(
-            text(&exported)
-                .lines()
-                .nth(1)
-                .is_some_and(|l| l.starts_with('#')),
-            "{scope}: {}",
-            text(&exported)
+            !document.contains("<!-- Squad /export"),
+            "{scope}: {document}"
+        );
+        let summary = document.split("\n\n").nth(1).unwrap();
+        assert!(
+            (2..=4).contains(&summary.lines().count()) && !summary.starts_with('#'),
+            "{scope}: {document}"
         );
         let file = root.path().join(format!("{scope}.md"));
         let to_file = squad(root.path())
@@ -1087,13 +1090,11 @@ async fn grill_scope_exports_after_a_plan_is_grilled_while_locked() {
         text(&exported),
         stderr(&exported)
     );
-    assert!(text(&exported).starts_with("<!-- Squad /export"));
-    assert!(
-        text(&exported)
-            .lines()
-            .nth(1)
-            .is_some_and(|l| l.starts_with('#'))
-    );
+    let document = text(&exported);
+    assert!(document.starts_with("# ") && document.contains("## Run details"));
+    assert!(!document.contains("<!-- Squad /export"));
+    assert!(document.contains("For the shareable result, run /save."));
+    assert!((2..=4).contains(&document.split("\n\n").nth(1).unwrap().lines().count()));
     let mismatch = squad(root.path())
         .args(["export", "tournament", &id, "--data-dir", "data"])
         .output_when_ready()
@@ -1147,7 +1148,10 @@ fn doctor_reports_unknown_cost_calls_and_never_rounds_them_to_zero() {
         .unwrap();
     }
     let output = squad(root.path())
-        .env("OPENROUTER_API_KEY", "fixture")
+        .env(
+            "OPENROUTER_API_KEY",
+            "offline-test-authorization-credential",
+        )
         .args(["doctor", "--data-dir", "data"])
         .output_when_ready()
         .unwrap();
@@ -1171,7 +1175,10 @@ async fn census_passes_is_a_persistent_room_variable_that_overrides_the_environm
     let root = tempfile::tempdir().unwrap();
     let doctor = |seed: &str| {
         let output = squad(root.path())
-            .env("OPENROUTER_API_KEY", "fixture")
+            .env(
+                "OPENROUTER_API_KEY",
+                "offline-test-authorization-credential",
+            )
             .env("SQUAD_CENSUS_PASSES", seed)
             .args(["doctor", "--data-dir", "data"])
             .output_when_ready()
@@ -1204,7 +1211,7 @@ async fn census_passes_is_a_persistent_room_variable_that_overrides_the_environm
         3,
     )
     .await;
-    assert_eq!(bad.status.code(), Some(1));
+    assert_eq!(bad.status.code(), Some(2));
     assert!(doctor("5").contains("effective 3"));
     assert!(server.captured_bodies().await.is_empty());
     // The persisted value is what the census preflight reports, not the seed.
@@ -1267,7 +1274,10 @@ async fn interrupting_a_running_contest_cleans_up_and_leaves_exportable_state() 
     };
     let mut command = squad(root.path());
     command
-        .env("OPENROUTER_API_KEY", "fixture")
+        .env(
+            "OPENROUTER_API_KEY",
+            "offline-test-authorization-credential",
+        )
         .env("OPENROUTER_BASE_URL", server.base_url())
         .env("SQUAD_JUDGE_MODEL", MODEL)
         .env_remove("HTTPS_PROXY")
@@ -1488,4 +1498,12 @@ fn seeded_census_report_exports_offline_and_a_stopped_census_carries_its_caveat(
             .unwrap();
         assert_eq!(wrong.status.code(), Some(2));
     }
+}
+
+fn assert_only_progress(bytes: &[u8]) {
+    let text = std::str::from_utf8(bytes).unwrap();
+    assert_eq!(
+        text, "Collecting results. Press Ctrl+C to cancel.\n",
+        "human progress must be present once, with no internal event objects or metadata"
+    );
 }

@@ -26,6 +26,8 @@ mod peer_showcase;
 mod probe;
 mod rank;
 mod readback;
+mod recording_compact;
+mod recording_showcase;
 mod survey;
 mod tournament;
 mod trace;
@@ -33,6 +35,14 @@ mod tune;
 
 pub const SCENARIOS: &[&str] = &[
     "happy",
+    "chaos-chain",
+    "chaos-chain-paid",
+    "run12-paid-admission",
+    "run12-paid-refusal",
+    "run12-free-recovery",
+    "chain-paid-8192",
+    "nancy-all-format",
+    "singleton-429",
     "patch-champion-429",
     "patch-format",
     "patch-length",
@@ -54,6 +64,7 @@ pub const SCENARIOS: &[&str] = &[
     "ping-timeout",
     "ping-timeout-response",
     "wizard-free",
+    "wizard-recording-compact",
     "wizard-paid",
     "wizard-bad-key",
     "wizard-all-fail",
@@ -76,6 +87,8 @@ pub const SCENARIOS: &[&str] = &[
     "large-plans",
     "peer-jury",
     "peer-showcase",
+    "recording-showcase",
+    "recording-compact",
 ];
 /// Transient server failures rejected before an explicit retry can succeed.
 pub const FAIL_ONCE_REQUESTS: u32 = 2;
@@ -151,6 +164,7 @@ struct Contracts {
     blow_it_up: blow_it_up::Answers,
     patch_calls: std::sync::atomic::AtomicUsize,
     patch_failed_model: std::sync::Mutex<Option<String>>,
+    chaos_failed_models: std::sync::Mutex<std::collections::BTreeMap<String, String>>,
     barrier_reached: std::sync::atomic::AtomicUsize,
     barrier_released: std::sync::atomic::AtomicBool,
 }
@@ -311,10 +325,59 @@ fn setup_catalog(members: usize) -> Value {
     json!({"data":data})
 }
 
+fn run12_ready_free(model: &str) -> bool {
+    matches!(
+        model,
+        "nvidia/nemotron-3.5-super-vl:free"
+            | "nvidia/nemotron-3-ultra-550b-a55b:free"
+            | "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
+    )
+}
+
 fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplate {
-    let Ok(v) = serde_json::from_slice::<Value>(body) else {
+    let Ok(mut v) = serde_json::from_slice::<Value>(body) else {
         return ResponseTemplate::new(400);
     };
+    if scenario == "wizard-recording-compact"
+        && v["messages"].as_array().is_some_and(|m| {
+            m.iter().any(|m| {
+                m["content"]
+                    .as_str()
+                    .is_some_and(|t| t.contains("Save a job safely"))
+            })
+        })
+        && let Some(reply) = recording_compact::respond(&v)
+    {
+        return reply;
+    }
+    if scenario == "recording-compact"
+        && let Some(reply) = recording_compact::respond(&v)
+    {
+        return reply;
+    }
+    if scenario == "recording-showcase"
+        && let Some(reply) = recording_showcase::respond(&v)
+    {
+        return reply;
+    }
+    // The repair scan changes model IDs and local nicknames. Retain the same
+    // deterministic chaos roles while the real request/catalog retain their IDs.
+    let mapped_body = (scenario == "chain-paid-8192").then(|| {
+        let alias = match v["model"].as_str().unwrap_or("") {
+            "nvidia/nemotron-3.5-super-vl:free" => Some("fixture/member3"),
+            "nvidia/nemotron-3-ultra-550b-a55b:free" => Some("fixture/member0"),
+            "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free" => Some("fixture/member1"),
+            "recursive/flint-v1.0:free" | "baidu/ernie-5.5-flash-preview:free" => {
+                Some("fixture/member2")
+            }
+            _ => None,
+        };
+        if let Some(alias) = alias {
+            v["model"] = json!(alias);
+        }
+        serde_json::to_vec(&v).unwrap()
+    });
+    let body = mapped_body.as_deref().unwrap_or(body);
     let req = HttpRequest {
         body: body.to_vec(),
     };
@@ -326,6 +389,76 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
         .and_then(|messages| messages.last())
         .and_then(|message| message["content"].as_str())
         .unwrap_or("");
+
+    if scenario == "singleton-429"
+        && v["model"] == "fixture/judge"
+        && !contracts.tune.is_execution(&v)
+    {
+        return provider_error(429);
+    }
+    if scenario == "singleton-429" && prompt.starts_with("Grill ") {
+        let phase = prompt.lines().take(2).collect::<Vec<_>>().join("\n");
+        let model = v["model"].as_str().unwrap_or("");
+        let mut failed = contracts.chaos_failed_models.lock().unwrap();
+        let first = failed.entry(phase).or_insert_with(|| model.to_owned());
+        if first == model {
+            return provider_error(429);
+        }
+    }
+    if scenario == "nancy-all-format" && prompt.contains("Rewrite the WHOLE") {
+        return streaming("Invalid rewrite after repair", "stop");
+    }
+    if matches!(
+        scenario,
+        "chaos-chain" | "chaos-chain-paid" | "chain-paid-8192"
+    ) {
+        let model = v["model"].as_str().unwrap_or("");
+        let all_text = v["messages"].to_string();
+        if prompt.contains("Tournament prompt and anonymized answers")
+            && (model == "fixture/judge"
+                || (scenario == "chain-paid-8192" && model == "fixture/member3"))
+        {
+            return provider_error(429);
+        }
+        // Stable per-stage targets: don't let arrival order choose the failure.
+        // Tournament ranking retains member3 so Patch starts with that champion.
+        if all_text.contains("Rewrite the current best plan against every unresolved finding.")
+            && model == "fixture/member3"
+        {
+            return streaming("An incomplete patch", "length");
+        }
+        if all_text.contains("Negative Nancy: give ONLY concrete reasons")
+            && model == "fixture/member0"
+        {
+            return streaming(
+                "{\"reasons\":[],\"offTask\":\"partial critique\"}",
+                "length",
+            );
+        }
+        if prompt.contains("Rewrite the WHOLE") {
+            // Keep revision failover coverage in addition to member0's fixed
+            // critique failure: the incoming champion can be a replacement.
+            let mut failed = contracts.chaos_failed_models.lock().unwrap();
+            let first = failed
+                .entry("nancy-revision".into())
+                .or_insert_with(|| model.to_owned());
+            if first == model {
+                return streaming("Invalid rewrite", "stop");
+            }
+        }
+        if all_text.contains("Attack the supplied target") && model == "fixture/member2" {
+            return streaming("Invalid critique", "stop");
+        }
+        if (name == "bass_ackwards_prd_response" || all_text.contains("isolated backward PRD"))
+            && (v["response_format"].to_string().contains("nodeId")
+                || prompt.contains("\"nodeId\""))
+            && model == "fixture/member1"
+        {
+            return ResponseTemplate::new(400).set_body_json(
+                json!({"error":{"message":"context too small for this fixture tree","code":400}}),
+            );
+        }
+    }
 
     if scenario == "judge-429"
         && v["model"] == "fixture/judge"
@@ -406,6 +539,16 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
         && let Some(reply) = peer_showcase::respond(&v)
     {
         return reply;
+    }
+    if matches!(scenario, "chaos-chain-paid" | "chain-paid-8192")
+        && prompt.contains("Rewrite the WHOLE")
+    {
+        return negative_nancy::Answers.respond_paid(&req);
+    }
+    if matches!(scenario, "chaos-chain-paid" | "chain-paid-8192")
+        && prompt.contains("Negative Nancy: give ONLY concrete reasons")
+    {
+        return negative_nancy::Answers.respond_paid(&req);
     }
     if let Some(reply) = tournament::respond(&v, scenario) {
         return reply;
@@ -490,7 +633,32 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
         mode
     };
     match mode {
-        "debate" => debate::Answers.respond(&req),
+        "debate" => {
+            let reply = debate::Answers.respond(&req);
+            let ordinary_answer =
+                reply.body.contains("SOURCE_") || reply.body.contains("CURRENT_TURN_");
+            if matches!(
+                scenario,
+                "chaos-chain" | "chaos-chain-paid" | "chain-paid-8192"
+            ) && v["model"] == "perplexity/sonar-pro-search"
+                && ordinary_answer
+            {
+                return provider_error(503);
+            }
+            if matches!(
+                scenario,
+                "chaos-chain" | "chaos-chain-paid" | "chain-paid-8192"
+            ) && v["model"] == "fixture/member3"
+                && ordinary_answer
+            {
+                streaming(
+                    "CHAOS_PREFERRED_PLAN: use bounded queues, authenticated requests and measurable recovery checks.",
+                    "stop",
+                )
+            } else {
+                reply
+            }
+        }
         "negotiate" => contracts.negotiate.respond(&req),
         "census" => census::Answers.respond(&req),
         "crosscheck" => crosscheck::Answers.respond(&req),
@@ -542,7 +710,9 @@ fn large_plan_answer(body: &[u8], contracts: &Contracts, nth: u32) -> ResponseTe
     let v: Value = serde_json::from_slice(body).unwrap();
     let model = v["model"].as_str().unwrap_or("fixture/member");
     let mut words = vec![format!("LARGE_PLAN_{model}_REPLY_{nth}")];
-    words.extend((0..4999).map(|_| "safe".to_owned()));
+    // Exercise a saved result above 32 KiB while each plan stays within the
+    // 8,192-token entry ceiling, without relying on duplicated raw history.
+    words.extend((0..4999).map(|i| if i % 10 < 7 { "secure" } else { "safe" }.to_owned()));
     streaming(&words.join(" "), "stop")
 }
 async fn serve(
@@ -595,7 +765,10 @@ async fn serve(
         )
     } else if path.starts_with("/api/v1/models") {
         ResponseTemplate::new(if scenario == "catalog-down" { 503 } else { 200 }).set_body_json({
-            let mut catalog = if scenario.starts_with("wizard-") {
+            let mut catalog = if scenario.starts_with("wizard-")
+                || scenario.starts_with("run12-paid-")
+                || scenario == "chain-paid-8192"
+            {
                 setup_catalog(members)
             } else {
                 catalog_for(members)
@@ -603,29 +776,73 @@ async fn serve(
             if matches!(
                 scenario,
                 "ping-free"
+                    | "chaos-chain"
+                    | "nancy-all-format"
+                    | "singleton-429"
                     | "ping-mixed"
                     | "mcp-free"
                     | "patch-champion-429"
                     | "patch-format"
                     | "patch-length"
                     | "patch-all-429"
+                    | "recording-showcase"
+                    | "recording-compact"
                     | "judge-429"
             ) {
                 for model in catalog["data"].as_array_mut().unwrap() {
                     if matches!(
                         scenario,
                         "ping-free"
+                            | "chaos-chain"
+                            | "nancy-all-format"
+                            | "singleton-429"
                             | "mcp-free"
                             | "patch-champion-429"
                             | "patch-format"
                             | "patch-length"
                             | "patch-all-429"
+                            | "recording-showcase"
+                            | "recording-compact"
                             | "judge-429"
                     ) || model["id"] == "fixture/member0"
                     {
                         model["pricing"] =
                             json!({"prompt":"0","completion":"0","request":"0","web_search":"0"});
                     }
+                }
+            }
+            if scenario == "chain-paid-8192" {
+                for model in catalog["data"].as_array_mut().unwrap() {
+                    if model["id"].as_str().is_some_and(|id| {
+                        id.starts_with("fixture/") || id.starts_with("perplexity/")
+                    }) {
+                        model["context_length"] = json!(8192);
+                        model["pricing"] = json!({"prompt":"0.0000001","completion":"0.0000002"});
+                    }
+                }
+            }
+            if scenario == "chaos-chain-paid" {
+                for model in catalog["data"].as_array_mut().unwrap() {
+                    model["context_length"] = json!(128000);
+                    model["top_provider"] = json!({"max_completion_tokens":65536});
+                    model["pricing"] = json!({"prompt":"0.0000001","completion":"0.0000002"});
+                }
+            }
+            if scenario.starts_with("run12-paid-") || scenario == "run12-free-recovery" {
+                for model in catalog["data"].as_array_mut().unwrap() {
+                    let ready_free = run12_ready_free(model["id"].as_str().unwrap_or(""));
+                    model["context_length"] =
+                        json!(if ready_free || scenario == "run12-free-recovery" {
+                            262144
+                        } else {
+                            1000000
+                        });
+                    model["pricing"] = if ready_free || scenario == "run12-free-recovery" {
+                        json!({"prompt":"0", "completion":"0", "request":"0", "web_search":"0"})
+                    } else {
+                        // Even the smallest staged paid PRD must exceed $4.12.
+                        json!({"prompt":"0.00002", "completion":"0.00006"})
+                    };
                 }
             }
             if scenario == "proof-cheap" {
@@ -652,7 +869,7 @@ async fn serve(
         {
             provider_error(401)
         } else {
-            ResponseTemplate::new(200).set_body_json(json!({"data":{"label":"Offline fixture","is_free_tier":scenario!="wizard-paid","limit_remaining":if scenario=="wizard-paid" {100.0}else{0.0}}}))
+            ResponseTemplate::new(200).set_body_json(json!({"data":{"label":"Offline fixture","is_free_tier":!matches!(scenario, "wizard-paid" | "wizard-recording-compact" | "run12-paid-refusal" | "run12-paid-admission" | "chain-paid-8192"),"limit_remaining":if matches!(scenario, "wizard-paid" | "wizard-recording-compact" | "run12-paid-refusal" | "run12-paid-admission" | "chain-paid-8192") {100.0}else{0.0}}}))
         }
     } else if path.starts_with("/api/v1/generation") {
         if scenario == "accounting-timeout" {
@@ -704,8 +921,10 @@ async fn serve(
                 "Ping!"
             };
             let mut ping_usage = usage();
-            if matches!(scenario, "ping-free" | "mcp-free")
-                || (scenario == "ping-mixed" && target)
+            if matches!(
+                scenario,
+                "ping-free" | "mcp-free" | "recording-showcase" | "recording-compact"
+            ) || (scenario == "ping-mixed" && target)
                 || model.ends_with(":free")
                 || model == "openrouter/free"
             {
@@ -772,10 +991,16 @@ async fn serve(
                     scenario,
                     "ping-free"
                         | "mcp-free"
+                        | "chaos-chain"
+                        | "run12-free-recovery"
+                        | "nancy-all-format"
+                        | "singleton-429"
                         | "patch-champion-429"
                         | "patch-format"
                         | "patch-length"
                         | "patch-all-429"
+                        | "recording-showcase"
+                        | "recording-compact"
                         | "judge-429"
                 ) || (scenario == "ping-mixed" && m == "fixture/member0")
                     || m.ends_with(":free")

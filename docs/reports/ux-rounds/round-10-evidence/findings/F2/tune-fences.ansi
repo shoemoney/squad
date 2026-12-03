@@ -1,0 +1,24 @@
+[38;2;255;255;255m[48;2;0;0;0manswer-in-one-concis-1.md
+  [1;4mTune: Answer in one concise sentence[0m[38;2;255;255;255m[48;2;0;0;0m
+  Tuned: 0.50 to 1.00 on held-out cases.
+  Read the result and its supporting evidence below.
+  [1mFull result[0m[38;2;255;255;255m[48;2;0;0;0m
+  Tuned: 0.50 to 1.00 on held-out cases.
+  [1;3mWinning prompt[0m[38;2;255;255;255m[48;2;0;0;0m
+  PROMPT improved and concise; handle uncertainty.
+  [1;3mDiff[0m[38;2;255;255;255m[48;2;0;0;0m
+  [38;2;145;149;157m```diff[38;2;255;255;255m
+  --- original
+  +++ winner
+  [38;2;230;233;239m@@ -1,1 +1,1 @@[38;2;255;255;255m
+  -Answer in one concise sentence
+  [38;2;230;233;239m\ No newline at end of file[38;2;255;255;255m
+  +PROMPT improved and concise; handle uncertainty.
+  [38;2;230;233;239m\ No newline at end of file[38;2;255;255;255m
+  [1;3mLineage[0m[38;2;255;255;255m[48;2;0;0;0m
+  Generation 0 · original
+  Generation 1 · perplexity
+  • Add precision — Avoid incomplete answers (T1)
+  [1;3mHeld-out scores[0m[38;2;255;255;255m[48;2;0;0;0m
+  [1mCase[0m[38;2;255;255;255m[48;2;0;0;0m         │ [1mCriterion[0m[38;2;255;255;255m[48;2;0;0;0m   │ [1mOriginal[0m[38;2;255;255;255m[48;2;0;0;0m │ [1mWinner[0m[38;2;255;255;255m[48;2;0;0;0m
+43% · PgUp/Dn · Home/End · Esc: menu · Enter/q: room · F1

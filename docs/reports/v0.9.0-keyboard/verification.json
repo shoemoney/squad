@@ -1,0 +1,22 @@
+{
+  "source_head": "9416d89f676623fedab9085fe82365328b0dd9a5",
+  "full_gate_attempts": 1,
+  "full_gate_source_head": "7ed40fc2ff37529f2ed1027df589564cb89ef88a",
+  "full_gate_failed_targets": [
+    "squad-cli/onramp",
+    "squad-cli/pty",
+    "squad-tui/app_shell",
+    "squad-tui/m4a_audit",
+    "squad-tui/proven_models",
+    "squad-tui/ux_r4_terminal",
+    "squad-tui/ux_r5_findings"
+  ],
+  "followup_distinct_cases_passed": 334,
+  "final_format": "passed",
+  "final_workspace_clippy": "passed",
+  "retained_frames": 57,
+  "testbackend_frames": 15,
+  "pty_frames": 42,
+  "dedicated_target_removed": true,
+  "status": "verified"
+}

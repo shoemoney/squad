@@ -105,6 +105,8 @@ has driven the room on a Mac terminal.
     the too-small screen at 60×15, and `NO_COLOR`. That is automation against a terminal
     *emulator library*, not a person at a keyboard.
 
+See [Accessibility and scripting](accessibility-and-scripting.md) for the terminal environment contract, ASCII fallback, reduced motion and plain-mode integration status.
+
 ## Feature by feature
 
 | Feature | What Squad does | If the terminal cannot |

@@ -12,7 +12,8 @@ fi
 bin_dir="${CARGO_HOME:-$HOME/.cargo}/bin"
 export PATH="$bin_dir:$PATH"
 
-if cargo nextest --version 2>/dev/null | grep -q "cargo-nextest ${version}\b"; then
+if installed_version=$(cargo nextest --version 2>/dev/null) &&
+    grep -q "cargo-nextest ${version}\b" <<< "$installed_version"; then
     printf 'cargo-nextest %s already installed.\n' "$version"
     exit 0
 fi

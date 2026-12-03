@@ -223,7 +223,8 @@ mod tests {
                 20_000_000,
             )
             .unwrap(),
-        );
+        )
+        .unwrap();
         (store, bus)
     }
 

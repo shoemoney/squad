@@ -17,11 +17,23 @@ pub fn colour(env: &impl Fn(&str) -> Option<OsString>) -> Colour {
             .to_string_lossy()
             .to_lowercase()
     };
-    if env("NO_COLOR").is_some_and(|v| !v.is_empty()) {
+    if env("NO_COLOR").is_some_and(|v| !v.is_empty()) || get("FORCE_COLOR") == "0" {
+        return Colour::None;
+    }
+    let force = get("FORCE_COLOR");
+    if !force.is_empty() && force != "0" {
+        return match force.as_str() {
+            "3" => Colour::TrueColor,
+            "2" => Colour::Ansi256,
+            _ => Colour::Ansi16,
+        };
+    }
+    let forced = !get("CLICOLOR_FORCE").is_empty() && get("CLICOLOR_FORCE") != "0";
+    if get("CLICOLOR") == "0" && !forced {
         return Colour::None;
     }
     let term = get("TERM");
-    if term.is_empty() || term == "dumb" {
+    if (term.is_empty() || term == "dumb") && !forced {
         return Colour::None;
     }
     if matches!(get("COLORTERM").as_str(), "truecolor" | "24bit") {
@@ -598,6 +610,23 @@ mod tests {
                 }))
             };
             assert_eq!(colour(&env), expected);
+        }
+    }
+    #[test]
+    fn force_color_depth_and_no_color_precedence() {
+        for (value, expected) in [
+            ("1", Colour::Ansi16),
+            ("2", Colour::Ansi256),
+            ("3", Colour::TrueColor),
+        ] {
+            let environment = |name: &str| (name == "FORCE_COLOR").then(|| OsString::from(value));
+            assert_eq!(colour(&environment), expected);
+            let environment = |name: &str| match name {
+                "FORCE_COLOR" => Some(OsString::from(value)),
+                "NO_COLOR" => Some(OsString::from("yes")),
+                _ => None,
+            };
+            assert_eq!(colour(&environment), Colour::None);
         }
     }
     #[test]

@@ -1,0 +1,24 @@
+[38;2;255;255;255m[48;2;0;0;0mstaged-prd-smaller-1.md
+  [1mRisks still open[0m[38;2;255;255;255m[48;2;0;0;0m
+  • [1mCapacity can still fail under bursts:[0m[38;2;255;255;255m[48;2;0;0;0m Review before release. Raised after
+    revision; not yet handled.
+  [1mValidation checks[0m[38;2;255;255;255m[48;2;0;0;0m
+  [1;3mChecks[0m[38;2;255;255;255m[48;2;0;0;0m
+  • Every line maps to DoD: true
+  • Every DoD item served: false
+  • No missing dependency: true
+  • No dependency cycle: true
+  • Uncovered DoD: Done item 3
+  [1;3mProvenance[0m[38;2;255;255;255m[48;2;0;0;0m
+  • Foundation: nano — From member tree
+  • Alerts: nano — From member tree
+  [1mRun details[0m[38;2;255;255;255m[48;2;0;0;0m
+  [1;3mHow this was produced[0m[38;2;255;255;255m[48;2;0;0;0m
+  • [1mMembers:[0m[38;2;255;255;255m[48;2;0;0;0m nano, super, ultra
+  • [1mCost:[0m[38;2;255;255;255m[48;2;0;0;0m $0.0003
+  • [1mDate:[0m[38;2;255;255;255m[48;2;0;0;0m 2026-12-03
+  • [1mSession:[0m[38;2;255;255;255m[48;2;0;0;0m not recorded
+  • [1mContest ID:[0m[38;2;255;255;255m[48;2;0;0;0m [38;2;230;200;120m01a23a6b-29d8-7100-bcaf-07d4249588aa[38;2;255;255;255m
+  • [1mComplete transcript and evidence:[0m[38;2;255;255;255m[48;2;0;0;0m in the original room, run [38;2;230;200;120m/export[38;2;255;255;255m
+    [38;2;230;200;120mbass_ackwards_prd 01a23a6b-29d8-7100-bcaf-07d4249588aa[38;2;255;255;255m.
+100% · End of document · PgUp/Dn · Home/End · Esc: menu · Enter/q: room · F1

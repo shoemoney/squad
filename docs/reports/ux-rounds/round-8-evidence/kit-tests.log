@@ -1,0 +1,15 @@
+test_body_ack (test_tools.Tools.test_body_ack) ... ok
+test_capture_fails_without_permission (test_tools.Tools.test_capture_fails_without_permission) ... ok
+test_contract_detects_inert_key (test_tools.Tools.test_contract_detects_inert_key) ... ok
+test_egress_closed (test_tools.Tools.test_egress_closed) ... ok
+test_exact_persistence (test_tools.Tools.test_exact_persistence) ... ok
+test_inventory_visible_footer_only (test_tools.Tools.test_inventory_visible_footer_only) ... ok
+test_matrix_does_not_claim_execution (test_tools.Tools.test_matrix_does_not_claim_execution) ... ok
+test_respawn_segments (test_tools.Tools.test_respawn_segments) ... ok
+test_serialized_clock (test_tools.Tools.test_serialized_clock) ... ok
+test_state_not_screen (test_tools.Tools.test_state_not_screen) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.044s
+
+OK

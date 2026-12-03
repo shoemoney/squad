@@ -113,8 +113,12 @@ impl FailureKind {
                 "Squad blocked this check. Run squad doctor to check your budget and saved data."
             }
             Self::Connection => "Could not reach OpenRouter. Check your connection, then retry.",
-            Self::Overloaded => "Overloaded right now. Wait a minute, then retry.",
-            Self::Unavailable => "Temporarily unavailable. Wait a minute, then retry.",
+            Self::Overloaded => {
+                "Overloaded right now. Follow the provider retry time before retrying."
+            }
+            Self::Unavailable => {
+                "Temporarily unavailable. Follow the provider retry time before retrying."
+            }
             Self::Rejected => "Request rejected. Choose another model or check your key.",
             Self::BadResponse => "The answer could not be read. Retry or choose another model.",
             Self::Other => "OpenRouter gave no reason. Retry or choose another model.",
@@ -354,7 +358,7 @@ async fn check_impl(
                 Ok(()) => {
                     let start = Instant::now();
                     let response = client.ping(&model.id, tokens, model.lowest_reasoning_effort(), Duration::from_secs(config.ping.timeout_seconds)).await;
-                    result.latency_ms = start.elapsed().as_millis() as u64;
+                    result.latency_ms = u64::try_from(start.elapsed().as_millis()).unwrap_or(u64::MAX);
                     let mut attempt = ProbeAttempt::capture(tokens, &response);
                     for value in [&mut attempt.generation_id,&mut attempt.response_model,&mut attempt.error].into_iter().flatten() {
                         *value=config.openrouter_api_key.redact(value);
@@ -531,7 +535,7 @@ pub async fn diagnose_with_progress(
     let snapshot = squad_agents::resolver::resolve_persisted_with_progress(
         &client,
         config,
-        chrono::Utc::now().timestamp() as u64,
+        u64::try_from(chrono::Utc::now().timestamp()).unwrap_or(0),
         &mut persistence,
         progress,
     )

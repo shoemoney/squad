@@ -98,6 +98,13 @@ fn every_prestart_refusal_has_contextual_recovery_and_a_selected_way_forward() {
             choices
                 .options
                 .iter()
+                .any(|o| o.selected && o.action != RecoveryAction::Cancel),
+            "{code:?}: {choices:?}"
+        );
+        assert!(
+            choices
+                .options
+                .iter()
                 .any(|o| o.action == RecoveryAction::Cancel)
         );
         assert!(
@@ -388,5 +395,573 @@ fn command_and_member_completion_leave_refusal_with_material_and_draft_intact() 
             .apply(squad_tui::widgets::input::EditorAction::HistoryPrevious)
             .unwrap();
         assert_eq!(app.input.text(), "@all $tournament GENERATED_DRAFT");
+    }
+}
+
+#[test]
+fn keyboard_contract_refusal_menu_owns_focus_and_back_keys() {
+    use crossterm::event::Event;
+    for code in [
+        KeyCode::Esc,
+        KeyCode::Char('q'),
+        KeyCode::Char('c'),
+        KeyCode::Char('?'),
+        KeyCode::F(1),
+    ] {
+        let mut a = app();
+        assert!(!a.composer_active());
+        let selected = recovery::decision(&a)
+            .unwrap()
+            .options
+            .iter()
+            .position(|o| o.selected);
+        let modifiers = if code == KeyCode::Char('c') {
+            KeyModifiers::CONTROL
+        } else {
+            KeyModifiers::NONE
+        };
+        a.handle(Event::Key(KeyEvent::new(code, modifiers)), Duration::ZERO);
+        match code {
+            KeyCode::Esc | KeyCode::Char('q') => {
+                assert!(recovery::decision(&a).is_none());
+                assert!(a.composer_active() && !a.quit);
+            }
+            KeyCode::Char('c') => assert!(a.quit),
+            _ => {
+                assert!(a.help.is_some() && !a.quit);
+                a.handle(
+                    Event::Key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE)),
+                    Duration::ZERO,
+                );
+                assert!(a.help.is_none());
+                assert!(!a.composer_active());
+                assert_eq!(
+                    recovery::decision(&a)
+                        .unwrap()
+                        .options
+                        .iter()
+                        .position(|o| o.selected),
+                    selected
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn explicit_palette_insert_leaves_the_refusal_owner() {
+    let mut a = app();
+    let entry = squad_tui::palette::Palette::from_app(&a)
+        .entries
+        .into_iter()
+        .find(|e| e.effect == squad_tui::palette::Effect::Insert("@all $forge ".into()))
+        .unwrap();
+    a.run_palette_entry(&entry, Duration::ZERO).unwrap();
+    assert_eq!(a.input.text(), "@all $forge ");
+    assert!(recovery::decision(&a).is_none());
+    assert!(a.composer_active());
+    assert!(a.pending.is_none());
+}
+
+#[test]
+fn guided_escape_recovery_is_dismissed_in_one_press() {
+    let mut app = app();
+    app.guided.admission_origin = Some((
+        squad_tui::guided::Door::Build,
+        "$tournament".into(),
+        "Keep material".into(),
+        "@all".into(),
+    ));
+    app.handle(
+        crossterm::event::Event::Key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    assert!(recovery::decision(&app).is_none());
+    assert_eq!(
+        app.guided.screen,
+        Some(squad_tui::guided::Screen::Modes(
+            squad_tui::guided::Door::Build
+        ))
+    );
+    assert!(!app.quit && app.pending.is_none());
+}
+#[test]
+fn empty_recovery_controls_get_a_safe_usable_exit_without_panicking() {
+    let mut app = app();
+    app.session
+        .error_payload
+        .as_mut()
+        .unwrap()
+        .recovery
+        .as_mut()
+        .unwrap()
+        .options
+        .clear();
+    app.guided.admission_origin = Some((
+        squad_tui::guided::Door::Build,
+        "$tournament".into(),
+        "Keep material".into(),
+        "@all".into(),
+    ));
+    app.handle(
+        crossterm::event::Event::Key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    assert!(recovery::decision(&app).is_none());
+    assert!(!app.quit && app.pending.is_none());
+}
+
+#[test]
+fn guided_enter_on_checked_shorter_plan_confirms_the_selected_allowance() {
+    let mut app = app();
+    app.session.snapshot.context.roster = ["a", "b", "c"].map(|n| n.parse().unwrap()).into();
+    app.guided.enabled = true;
+    app.guided.admission_origin = Some((
+        squad_tui::guided::Door::Build,
+        "$tournament".into(),
+        "Design a bridge".into(),
+        "@all @peers".into(),
+    ));
+    app.handle(
+        crossterm::event::Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    let Some(Request::UserMessage {
+        input,
+        preconfirmed,
+        ..
+    }) = app.pending
+    else {
+        panic!("guided recovery must submit its checked plan")
+    };
+    assert_eq!(input.tournament_entry_tokens, Some(5888));
+    assert!(
+        preconfirmed,
+        "the priced recovery choice must not open another cancellation default"
+    );
+}
+
+#[test]
+fn every_unscoped_refusal_has_an_enabled_preselected_forward_action() {
+    for code in squad_tui::help::recovery::ERRORS {
+        let mut a = app();
+        a.session.error_payload = Some(squad_core::router::error(*code, "Fixture refusal"));
+        recovery::ensure_decision(&mut a);
+        let decision = recovery::decision(&a).unwrap();
+        let selected: Vec<_> = decision
+            .options
+            .iter()
+            .enumerate()
+            .filter(|(_, option)| option.selected)
+            .collect();
+        assert_eq!(selected.len(), 1, "{code:?}");
+        let (index, option) = selected[0];
+        assert_ne!(
+            option.action,
+            RecoveryAction::Cancel,
+            "{code:?}: {decision:?}"
+        );
+        assert!(
+            decision.details["disabled"]
+                .get(index.to_string())
+                .is_none(),
+            "{code:?}: {decision:?}"
+        );
+    }
+}
+
+#[test]
+fn model_repair_carries_the_refused_context_requirement_across_restart() {
+    let mut a = app();
+    let mut error =
+        squad_core::router::error(ErrorCode::CONTEXT_TOO_LARGE, "Material does not fit");
+    error.recovery.as_mut().unwrap().details["contextFailures"] = serde_json::json!([
+        {"requiredUpperBound":200000}, {"requiredUpperBound":250000}
+    ]);
+    a.session.error_payload = Some(error);
+    recovery::key(&mut a, &KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+    assert!(a.picker_requested);
+    let draft = squad_tui::room_adapter::RoomDraft::capture(&a);
+    assert_eq!(draft.minimum_model_context, Some(250000));
+}
+
+#[test]
+fn repaired_roster_review_preselects_confirm_and_enter_submits_the_displayed_plan() {
+    let mut a = app();
+    a.session.dismiss_error();
+    a.recovery_min_context = Some(200000);
+    a.recovery_review = true;
+    let plan_id = PlanId::new();
+    a.session
+        .snapshot
+        .preflights
+        .push(PendingPreflight::Debate(DebatePreflight {
+            judge_only: false,
+            debate_id: ContestId::new(),
+            plan_id,
+            expires_at: "2027-01-01T00:00:00Z".parse().unwrap(),
+            estimate: DebateEstimate {
+                estimated_usd: 1.,
+                reserved_usd: 2.,
+                remaining_usd: 10.,
+                model_calls: 2,
+            },
+            judge_model: None,
+            warning: None,
+            confirmation_required: true,
+            debaters: [Nick::new("alice").unwrap(), Nick::new("bob").unwrap()],
+            rounds: 1,
+            judge_requested: false,
+            opening_round_required: false,
+        }));
+    let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+    terminal
+        .draw(|frame| squad_tui::ui::render(&mut a, frame, Duration::ZERO))
+        .unwrap();
+    let text: String = terminal
+        .backend()
+        .buffer()
+        .content
+        .iter()
+        .map(|c| c.symbol())
+        .collect();
+    assert!(
+        text.contains("▶ [Enter/Y Confirm]") && text.contains("reserve $2.0000"),
+        "{text}"
+    );
+    a.handle(
+        crossterm::event::Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    assert!(matches!(a.pending, Some(Request::DebateConfirm { plan_id: id, .. }) if id == plan_id));
+    assert!(a.recovery_min_context.is_none());
+    assert!(!a.recovery_review);
+}
+
+fn checked_followup_for_review(request_id: EventId, mode: FollowupMode) -> Request {
+    Request::FollowupStart {
+        request_id,
+        source: SavedFollowup {
+            mode,
+            question: EventId::new(),
+            plan: None,
+            final_entries: vec![],
+            findings: vec![],
+            participants: ["a", "b", "c"].map(|nick| nick.parse().unwrap()).into(),
+            leader: Some("a".parse().unwrap()),
+            summary: true,
+            prd_staged: mode == FollowupMode::Prd,
+            prd_free_roster: false,
+        },
+    }
+}
+
+fn paid_confirmation_for_review(request_id: EventId, kind: ContestKind) -> (RequestResult, PlanId) {
+    let plan_id = PlanId::new();
+    (
+        RequestResult::PendingConfirmation {
+            request_id,
+            cursor: Cursor::new(1).unwrap(),
+            preflight: PendingPreflight::Contest(ContestPreflight {
+                contest_id: ContestId::new(),
+                kind,
+                plan_id,
+                expires_at: "2027-01-01T00:00:00Z".parse().unwrap(),
+                estimate: DebateEstimate {
+                    estimated_usd: 1.,
+                    reserved_usd: 2.,
+                    remaining_usd: 10.,
+                    model_calls: 9,
+                },
+                participants: ["a", "b", "c"].map(|nick| nick.parse().unwrap()).into(),
+                confirmation_required: true,
+                warning: None,
+                settings: serde_json::json!({}),
+            }),
+        },
+        plan_id,
+    )
+}
+
+#[test]
+fn matching_checked_paid_prd_confirmation_preselects_approve_and_enter_confirms() {
+    let mut a = app();
+    a.session.dismiss_error();
+    let request_id = EventId::new();
+    a.now_what.pending_request = Some(checked_followup_for_review(request_id, FollowupMode::Prd));
+    let (result, plan_id) = paid_confirmation_for_review(request_id, ContestKind::BassAckwardsPrd);
+    a.acknowledge(result);
+    assert!(a.recovery_review);
+    assert!(
+        a.pending.is_none(),
+        "review must not dispatch paid work automatically"
+    );
+    let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+    terminal
+        .draw(|frame| squad_tui::ui::render(&mut a, frame, Duration::ZERO))
+        .unwrap();
+    let text: String = terminal
+        .backend()
+        .buffer()
+        .content
+        .iter()
+        .map(|cell| cell.symbol())
+        .collect();
+    assert!(
+        text.contains("[Enter/Y Confirm]") && text.contains("reserve $2.0000"),
+        "{text}"
+    );
+    a.handle(
+        crossterm::event::Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    assert!(
+        matches!(a.pending, Some(Request::ContestConfirm { plan_id: id, .. }) if id == plan_id)
+    );
+    assert!(!a.recovery_review);
+}
+
+#[test]
+fn unrelated_stale_and_native_direct_confirmations_keep_enter_to_cancel() {
+    for case in [
+        "stale_request",
+        "different_mode",
+        "different_contest",
+        "native_direct",
+    ] {
+        let mut a = app();
+        a.session.dismiss_error();
+        let request_id = EventId::new();
+        let kind = if case == "different_contest" {
+            ContestKind::Forge
+        } else {
+            ContestKind::BassAckwardsPrd
+        };
+        if case != "native_direct" {
+            a.now_what.pending_request = Some(checked_followup_for_review(
+                if case == "stale_request" {
+                    EventId::new()
+                } else {
+                    request_id
+                },
+                if case == "different_mode" {
+                    FollowupMode::Forge
+                } else {
+                    FollowupMode::Prd
+                },
+            ));
+        }
+        // A stale or differently typed PRD response must clear a prior review.
+        a.recovery_review = matches!(case, "stale_request" | "different_contest");
+        let (result, plan_id) = paid_confirmation_for_review(request_id, kind);
+        a.acknowledge(result);
+        assert!(!a.recovery_review, "{case}");
+        a.handle(
+            crossterm::event::Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+            Duration::ZERO,
+        );
+        assert!(
+            matches!(a.pending, Some(Request::ContestCancel { plan_id: id, .. }) if id == plan_id),
+            "{case}"
+        );
+    }
+}
+
+#[test]
+fn rejected_checked_prd_never_arms_or_leaks_the_confirmation_default() {
+    for prior_review in [false, true] {
+        let mut a = app();
+        a.session.dismiss_error();
+        let request_id = EventId::new();
+        a.now_what.pending_request =
+            Some(checked_followup_for_review(request_id, FollowupMode::Prd));
+        a.recovery_review = prior_review;
+        a.acknowledge(RequestResult::Rejected {
+            request_id,
+            error: squad_core::router::error(
+                ErrorCode::DAILY_MAX_REACHED,
+                "Checked PRD no longer fits",
+            ),
+        });
+        assert!(!a.recovery_review);
+        assert!(a.pending.is_none());
+    }
+}
+
+#[test]
+fn missing_source_edit_opens_a_fresh_mode_brief_without_submitting_work() {
+    let mut a = app();
+    let mut error =
+        squad_core::router::error(ErrorCode::INVALID_REFERENCE, "Saved plan is unavailable");
+    error.recovery = Some(RecoveryDecision {
+        options: vec![RecoveryOption {
+            entry_tokens: None,
+            key: "e".into(),
+            label: "Edit a fresh brief".into(),
+            selected: true,
+            action: RecoveryAction::Edit,
+            draft: Some(FollowupMode::Prd.editor_prefix().into()),
+        }],
+        details: serde_json::json!({"savedFollowup":true}),
+    });
+    a.session.error_payload = Some(error);
+    a.quotes.ids.push(EventId::new());
+    assert!(recovery::key(
+        &mut a,
+        &KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)
+    ));
+    assert_eq!(a.input.text(), "@all $bass_ackwards_prd ");
+    assert!(a.quotes.ids.is_empty());
+    assert!(a.focus_input && a.pending.is_none());
+    assert!(a.session.error_payload.is_none() && a.now_what.menu.is_none());
+}
+
+#[test]
+fn exhausted_model_scan_can_return_to_an_editable_retained_brief() {
+    use squad_tui::{now_what::ResultPlan, room_adapter::RoomDraft, session::LifecycleStatus};
+    let mut before = app();
+    before.recovery_review = true;
+    before.now_what.blocked_action = Some(squad_tui::now_what::Action::Prd);
+    before.now_what.result = Some(ResultPlan {
+        chain: None,
+        repeat: None,
+        id: ContestId::new(),
+        kind: ContestKind::Tournament,
+        question: "Build a bounded queue".into(),
+        rematch_prompt: String::new(),
+        rematch_command: None,
+        plan: Some("Authenticate every submission".into()),
+        action: None,
+        champion: None,
+        members: vec![],
+        saved: None,
+        root: None,
+        findings: Some("Reject overload".into()),
+        status: LifecycleStatus::Complete,
+        error: None,
+        can_save: false,
+    });
+    let mut draft = RoomDraft::capture(&before);
+    draft.edit_after_cancelled_model_repair();
+    let mut after = App::new(TerminalCaps::resolve(|_| None, false, Size::new(80, 24)).unwrap());
+    draft.restore(&mut after);
+    for text in [
+        "@all Build a bounded queue",
+        "Authenticate every submission",
+        "Reject overload",
+    ] {
+        assert!(after.input.text().contains(text));
+    }
+    assert!(after.focus_input && !after.recovery_review && after.pending.is_none());
+}
+
+#[test]
+fn fitting_budget_alternative_never_claims_all_funds_are_exhausted() {
+    for width in [80, 160] {
+        let mut app = app();
+        app.session.snapshot.context.roster = ["alice", "bob", "carol"]
+            .into_iter()
+            .map(|n| n.parse().unwrap())
+            .collect();
+        let mut error = squad_core::router::error(
+            ErrorCode::DAILY_MAX_REACHED,
+            "Selected maximum $4.85; $4.37 remains of today's $5.00 limit.",
+        );
+        error.recovery.as_mut().unwrap().options.insert(
+            0,
+            RecoveryOption {
+                key: "1".into(),
+                label: "Run with three members (maximum $2.67)".into(),
+                selected: true,
+                action: RecoveryAction::Submit,
+                entry_tokens: None,
+                draft: Some("@all $blow_it_up Review a synthetic bridge plan".into()),
+            },
+        );
+        for row in error.recovery.as_mut().unwrap().options.iter_mut().skip(1) {
+            row.selected = false;
+        }
+        app.session.error_payload = Some(error);
+        let mut terminal = Terminal::new(TestBackend::new(width, 24)).unwrap();
+        terminal
+            .draw(|f| squad_tui::ui::render(&mut app, f, Duration::ZERO))
+            .unwrap();
+        let text = terminal
+            .backend()
+            .buffer()
+            .content
+            .iter()
+            .map(|c| c.symbol())
+            .collect::<String>();
+        assert!(
+            text.contains("selected configuration exceeds the remaining funds"),
+            "{text}"
+        );
+        assert!(!text.contains("budget is exhausted"), "{text}");
+        assert!(text.contains("$4.37") && text.contains("$2.67"), "{text}");
+        assert!(recovery::key(
+            &mut app,
+            &KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)
+        ));
+        assert!(app.pending.is_some(), "{:?}", app.notice);
+    }
+}
+
+#[test]
+fn unavailable_context_reason_is_complete_via_page_reading_without_losing_actions() {
+    for width in [80, 160] {
+        let mut app = app();
+        let reason = "judge (fixture/small-window) has insufficient context: the checked request needs up to 332044 tokens; the model allows 256000 tokens. END OF REASON";
+        let mut options = vec![];
+        for i in 0..6 {
+            options.push(serde_json::json!({
+                "key":if i == 5 {"q".to_owned()} else {(i+1).to_string()},
+                "label":if i==2 {format!("Run without alice — unavailable: {reason}")} else {format!("Choice {}",i+1)},
+                "action":if i==5 {"cancel"} else {"edit"}, "selected":i==0
+            }));
+        }
+        app.session.error_payload = Some(
+            serde_json::from_value(serde_json::json!({
+                "code":"CONTEXT_TOO_LARGE","text":"A synthetic context refusal.","retryable":false,
+                "recovery":{"options":options,"details":{"preStart":true,"disabled":{"2":reason}}}
+            }))
+            .unwrap(),
+        );
+        let mut seen = String::new();
+        let mut terminal = Terminal::new(TestBackend::new(width, 24)).unwrap();
+        for _ in 0..10 {
+            terminal
+                .draw(|f| squad_tui::ui::render(&mut app, f, Duration::ZERO))
+                .unwrap();
+            let text = terminal
+                .backend()
+                .buffer()
+                .content
+                .iter()
+                .map(|c| c.symbol())
+                .collect::<String>();
+            assert!(text.contains("Ctrl+C exit"), "{text}");
+            seen.push_str(&text);
+            recovery::key(
+                &mut app,
+                &KeyEvent::new(KeyCode::PageDown, KeyModifiers::NONE),
+            );
+        }
+        for expected in ["fixture/small-window", "332044", "256000", "END OF REASON"] {
+            assert!(seen.contains(expected), "missing {expected}: {seen}");
+        }
+        assert!(!seen.contains("u…"));
+        let original = recovery::decision(&app).unwrap().options.clone();
+        recovery::key(&mut app, &KeyEvent::new(KeyCode::Down, KeyModifiers::NONE));
+        recovery::key(&mut app, &KeyEvent::new(KeyCode::Down, KeyModifiers::NONE));
+        assert!(recovery::decision(&app).unwrap().options[2].selected);
+        recovery::key(&mut app, &KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+        assert!(app.pending.is_none());
+        assert_eq!(
+            recovery::decision(&app).unwrap().options.len(),
+            original.len()
+        );
+        recovery::key(&mut app, &KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE));
+        assert!(recovery::decision(&app).is_none());
     }
 }

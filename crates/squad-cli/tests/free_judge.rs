@@ -53,12 +53,31 @@ impl Respond for FreeAnswers {
 }
 #[tokio::test]
 async fn shipped_free_config_reaches_a_verdict_for_every_member_pair() {
+    shipped_free_config_fixture(false).await;
+}
+
+#[tokio::test]
+async fn seven_member_free_fixture_retains_all_twenty_one_pair_verdicts() {
+    shipped_free_config_fixture(true).await;
+}
+
+async fn shipped_free_config_fixture(extended: bool) {
     let root = tempfile::tempdir().unwrap();
     let server = MockServer::start().await;
+    let shipped = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.env.example.free");
+    let env_file = if extended {
+        let path = root.path().join("seven-member.env");
+        let mut contents = std::fs::read_to_string(&shipped).unwrap();
+        for i in 0..4 {
+            contents.push_str(&format!("\nSQUAD_MODEL_EXTRA{i}=fixture/extra{i}\n"));
+        }
+        std::fs::write(&path, contents).unwrap();
+        path
+    } else {
+        shipped
+    };
     let options = config::LoadOptions {
-        env_file: Some(
-            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.env.example.free"),
-        ),
+        env_file: Some(env_file),
         data_dir: Some(root.path().into()),
         working_dir: root.path().into(),
         config_dir: None,
@@ -76,6 +95,7 @@ async fn shipped_free_config_reaches_a_verdict_for_every_member_pair() {
         ]),
     )
     .unwrap();
+    assert_eq!(cfg.agents.len(), if extended { 7 } else { 3 });
     exercise(cfg, server, true).await;
 }
 
@@ -206,7 +226,11 @@ async fn exercise(mut cfg: config::SquadConfig, server: MockServer, all_pairs: b
             count += 1;
         }
     }
-    let expected = if all_pairs { 21 } else { 1 };
+    let expected = if all_pairs {
+        u32::try_from(cfg.agents.len() * cfg.agents.len().saturating_sub(1) / 2).unwrap()
+    } else {
+        1
+    };
     assert_eq!(count, expected);
     assert_eq!(
         db.query_row(
@@ -266,10 +290,26 @@ async fn wizard_two_member_roster_reaches_verdict_with_unticked_judge() {
                 },
                 true,
             );
+            assert!(
+                debate_judge(&picker).is_none(),
+                "Unproven free candidates cannot be automatic judges"
+            );
+            // These controlled synthetic candidates satisfy the proof precondition.
+            // Keep every roster-size and ticked/unticked/offline judge case.
+            picker.proven = picker
+                .results
+                .iter()
+                .map(|result| result.model.clone())
+                .collect();
             picker.checked = (0..13).map(|i| i < count).collect();
             let (judge, _) = debate_judge(&picker).unwrap();
+            // Keep the credential distinct from fixture model IDs: provider
+            // ingress must redact every exact reflected credential, including IDs.
             let mut env = BTreeMap::from([
-                ("OPENROUTER_API_KEY".into(), "fixture".into()),
+                (
+                    "OPENROUTER_API_KEY".into(),
+                    "offline-test-authorization-credential".into(),
+                ),
                 (
                     "OPENROUTER_BASE_URL".into(),
                     format!("{}/api/v1/", server.uri()),

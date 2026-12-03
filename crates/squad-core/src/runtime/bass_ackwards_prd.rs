@@ -136,7 +136,7 @@ pub fn save_file(router: &mut crate::router::Router, contest: ContestId) -> Resu
             };
             s.terminal_reason = Some(Text::new(reason).expect("reason"));
             let version = s.state_version;
-            s.state_version += 1;
+            s.state_version = s.state_version.saturating_add(1);
             crate::router::bass_ackwards_prd::save(tx, g, id, &s, Some(version))?;
             Ok(g.accepted(id))
         },

@@ -58,7 +58,7 @@ impl Respond for Answers {
         } else {
             let changes=data["choices"].as_object().unwrap().keys().map(|key|{
  let e=data["ledger"]["entries"].as_array().unwrap().iter().find(|e|e["entryId"].as_str()==Some(key)).unwrap();
- serde_json::json!({"entryId":key,"before":e["passage"],"after":"The service retains records for thirty days."})}).collect::<Vec<_>>();
+ serde_json::json!({"entryId":key,"before":e["passage"],"after":rewrite_sentence(key, data["choices"][key].as_str().unwrap())})}).collect::<Vec<_>>();
             let mut rewritten = spec.to_owned();
             for c in &changes {
                 rewritten = rewritten.replacen(
@@ -99,5 +99,42 @@ fn extract(text: &str) -> serde_json::Value {
 impl Default for Answers {
     fn default() -> Self {
         Self
+    }
+}
+
+fn rewrite_sentence(entry: &str, reading: &str) -> String {
+    match (entry, reading) {
+        ("retention", "Retain for thirty days") => "The service retains records for thirty days.",
+        ("retention", "Retain forever") => "The service retains records forever.",
+        ("backups", "Delete daily") => "The operator deletes backups daily.",
+        ("backups", "Delete on request") => "The operator deletes backups on request.",
+        ("retries", "Retry automatically") => "The client retries requests automatically.",
+        ("retries", "Retry only on request") => "The client retries requests only on request.",
+        _ => reading,
+    }
+    .into()
+}
+
+#[cfg(test)]
+mod review_tests {
+    use super::*;
+    #[test]
+    fn rewrites_preserve_each_selected_meaning() {
+        assert_eq!(
+            rewrite_sentence("retention", "Retain for thirty days"),
+            "The service retains records for thirty days."
+        );
+        assert_eq!(
+            rewrite_sentence("backups", "Delete daily"),
+            "The operator deletes backups daily."
+        );
+        assert_eq!(
+            rewrite_sentence("retries", "Retry only on request"),
+            "The client retries requests only on request."
+        );
+        assert_eq!(
+            rewrite_sentence("retention", "Keep records until explicitly removed"),
+            "Keep records until explicitly removed"
+        );
     }
 }

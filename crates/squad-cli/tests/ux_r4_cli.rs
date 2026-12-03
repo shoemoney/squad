@@ -219,6 +219,7 @@ fn cwd_dotenv_failure_explains_override() {
 fn json_records_publish_schema_version() {
     let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
     let mut output = squad_cli::output::Output {
+        quiet: false,
         json: true,
         stdout: &mut stdout,
         stderr: &mut stderr,
@@ -334,7 +335,7 @@ async fn json_failure_has_an_error_record() {
     room.progress.set(squad_cli::room_api::Progress::Failed);
     let (code, output, _) =
         support::send(&room, &support::args("@all hello", true, false), None).await;
-    assert_eq!(code, 1);
+    assert_eq!(code, 5);
     assert!(
         output
             .lines()
@@ -357,6 +358,7 @@ async fn json_never_calls_confirmation_callback() {
     let mut stdout = Vec::new();
     let mut stderr = Vec::new();
     let mut output = squad_cli::output::Output {
+        quiet: false,
         json: true,
         stdout: &mut stdout,
         stderr: &mut stderr,
@@ -438,8 +440,9 @@ fn missing_store_is_listed_with_id_path_and_recovery() {
     let out = invoke(tmp.path(), &["sessions", "--json"], "offline-fixture-key");
     assert!(out.status.success(), "{}", text(&out));
     let value: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
-    assert_eq!(value[0]["id"], session.id);
-    assert_eq!(value[0]["damaged"], true);
+    assert_eq!(value["schemaVersion"], 1);
+    assert_eq!(value["sessions"][0]["id"], session.id);
+    assert_eq!(value["sessions"][0]["damaged"], true);
     let diagnostic = String::from_utf8_lossy(&out.stderr);
     assert!(diagnostic.contains(&session.id));
     assert!(diagnostic.contains(session.data_dir.join("squad.db").to_str().unwrap()));

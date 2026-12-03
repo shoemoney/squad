@@ -1,0 +1,426 @@
+{
+  "schema": 7,
+  "source_width": 1320,
+  "source_height": 900,
+  "published_body_height": 360,
+  "fps": 10,
+  "raw_frame_count": 306,
+  "output_frame_count": 129,
+  "anchors": {
+    "guided": {
+      "raw_frame": 0,
+      "tape_line": 32,
+      "match_error": 0.283008658008658,
+      "key_moment": true,
+      "output_frame": 0,
+      "source_anchor": "guided"
+    },
+    "expert": {
+      "raw_frame": 42,
+      "tape_line": 37,
+      "match_error": 0.18434343434343434,
+      "key_moment": true,
+      "output_frame": 28,
+      "source_anchor": "expert",
+      "spotlight_box": [
+        66,
+        208,
+        1188,
+        72
+      ],
+      "render_cell_px": 23.361479999999997,
+      "spotlight_panels": [
+        {
+          "box": [
+            78,
+            220,
+            1164,
+            48
+          ],
+          "render_cell_px": 23.361479999999997
+        }
+      ]
+    },
+    "attack-result": {
+      "raw_frame": 134,
+      "tape_line": 49,
+      "match_error": 0.30447330447330445,
+      "key_moment": true,
+      "output_frame": 70,
+      "source_anchor": "attack-result",
+      "spotlight_box": [
+        66,
+        183,
+        1188,
+        122
+      ],
+      "render_cell_px": 20.706766363636362,
+      "spotlight_panels": [
+        {
+          "box": [
+            78,
+            195,
+            1164,
+            46
+          ],
+          "render_cell_px": 20.706766363636362
+        },
+        {
+          "box": [
+            78,
+            251,
+            1164,
+            42
+          ],
+          "render_cell_px": 20.706766363636362
+        }
+      ]
+    },
+    "guided-menu": {
+      "raw_frame": 225,
+      "tape_line": 58,
+      "match_error": 0.2653318903318903,
+      "key_moment": true,
+      "output_frame": 108,
+      "source_anchor": "guided-menu",
+      "spotlight_box": [
+        66,
+        177,
+        1188,
+        133
+      ],
+      "render_cell_px": 24.6242627027027,
+      "spotlight_panels": [
+        {
+          "box": [
+            78,
+            189,
+            1164,
+            50
+          ],
+          "render_cell_px": 24.6242627027027
+        },
+        {
+          "box": [
+            78,
+            249,
+            1164,
+            49
+          ],
+          "render_cell_px": 24.6242627027027
+        }
+      ]
+    },
+    "wait-start": {
+      "raw_frame": 124,
+      "tape_line": 40,
+      "match_error": 0.6539502164502164,
+      "key_moment": false,
+      "output_frame": 0,
+      "omitted": true
+    },
+    "wait-end": {
+      "raw_frame": 132,
+      "tape_line": 47,
+      "match_error": 0.3051948051948052,
+      "key_moment": false,
+      "output_frame": 0,
+      "omitted": true
+    },
+    "guided-restored": {
+      "raw_frame": 221,
+      "tape_line": 56,
+      "match_error": 0.2694805194805195,
+      "key_moment": false,
+      "output_frame": 0,
+      "omitted": true
+    }
+  },
+  "cuts": [
+    {
+      "start_frame": 20,
+      "end_frame": 42,
+      "removed_seconds": 2.2,
+      "kind": "editorial",
+      "reason": "Reading budget: navigation or excess source hold omitted",
+      "output_frame": 20
+    },
+    {
+      "start_frame": 84,
+      "end_frame": 134,
+      "removed_seconds": 5.0,
+      "kind": "wait",
+      "reason": "Reading budget: navigation or excess source hold omitted",
+      "output_frame": 62
+    },
+    {
+      "start_frame": 172,
+      "end_frame": 225,
+      "removed_seconds": 5.3,
+      "kind": "editorial",
+      "reason": "Reading budget: navigation or excess source hold omitted",
+      "output_frame": 100
+    }
+  ],
+  "zooms": [
+    {
+      "moment": "expert",
+      "start": 2.0,
+      "end": 6.2,
+      "stable_start": 2.4,
+      "stable_end": 5.8,
+      "stable_seconds": 3.4,
+      "hold_end": false,
+      "ease_seconds": 0.4,
+      "exit_ease_seconds": 0.4,
+      "opaque": true,
+      "word_count": 10,
+      "word_limit": 35,
+      "reading_rate": 3,
+      "line_count": 1,
+      "panel_layout": [
+        {
+          "box": [
+            30,
+            235,
+            634,
+            32
+          ],
+          "source_anchor": "expert",
+          "source_frame": 42,
+          "ocr_text": ">[b] [n] [p] [9g] [f] [r] [a] [w] [v] [gq]",
+          "words": 10,
+          "scale_width": 780,
+          "dynamic": true,
+          "scale": 1.4923076923076923,
+          "top": 12,
+          "height": 48,
+          "render_cell_px": 23.361479999999997
+        }
+      ],
+      "primary_panel": 0,
+      "render_cell_px": 23.361479999999997,
+      "kind": "spotlight",
+      "card_width": 1188,
+      "card_height": 72,
+      "card_box": [
+        66,
+        144,
+        1188,
+        72
+      ]
+    },
+    {
+      "moment": "attack-result",
+      "start": 6.2,
+      "end": 10.0,
+      "stable_start": 6.6000000000000005,
+      "stable_end": 9.6,
+      "stable_seconds": 3.0,
+      "hold_end": false,
+      "ease_seconds": 0.4,
+      "exit_ease_seconds": 0.4,
+      "opaque": true,
+      "word_count": 9,
+      "word_limit": 35,
+      "reading_rate": 3,
+      "line_count": 2,
+      "panel_layout": [
+        {
+          "box": [
+            120,
+            294,
+            270,
+            35
+          ],
+          "source_anchor": "guided",
+          "source_frame": 0,
+          "ocr_text": "[b] <\u2014 Blow it up",
+          "words": 4,
+          "scale_width": 880,
+          "dynamic": false,
+          "scale": 1.3227272727272728,
+          "top": 12,
+          "height": 46,
+          "render_cell_px": 20.706766363636362
+        },
+        {
+          "box": [
+            60,
+            390,
+            880,
+            32
+          ],
+          "source_anchor": "attack-result",
+          "source_frame": 134,
+          "ocr_text": "Stale worker can commit twice.",
+          "words": 5,
+          "scale_width": 880,
+          "dynamic": true,
+          "scale": 1.3227272727272728,
+          "top": 68,
+          "height": 42,
+          "render_cell_px": 20.706766363636362
+        }
+      ],
+      "primary_panel": 0,
+      "render_cell_px": 20.706766363636362,
+      "kind": "spotlight",
+      "card_width": 1188,
+      "card_height": 122,
+      "card_box": [
+        66,
+        119,
+        1188,
+        122
+      ]
+    },
+    {
+      "moment": "guided-menu",
+      "start": 10.0,
+      "end": 12.9,
+      "stable_start": 10.4,
+      "stable_end": 12.9,
+      "stable_seconds": 2.5,
+      "hold_end": true,
+      "ease_seconds": 0.4,
+      "exit_ease_seconds": 0,
+      "opaque": true,
+      "word_count": 5,
+      "word_limit": 35,
+      "reading_rate": 3,
+      "line_count": 2,
+      "panel_layout": [
+        {
+          "box": [
+            30,
+            173,
+            740,
+            32
+          ],
+          "source_anchor": "guided-menu",
+          "source_frame": 225,
+          "ocr_text": "Now what?",
+          "words": 2,
+          "scale_width": 740,
+          "dynamic": true,
+          "scale": 1.572972972972973,
+          "top": 12,
+          "height": 50,
+          "render_cell_px": 24.6242627027027
+        },
+        {
+          "box": [
+            225,
+            329,
+            240,
+            31
+          ],
+          "source_anchor": "guided-menu",
+          "source_frame": 225,
+          "ocr_text": "Patch the holes",
+          "words": 3,
+          "scale_width": 740,
+          "dynamic": true,
+          "scale": 1.572972972972973,
+          "top": 72,
+          "height": 49,
+          "render_cell_px": 24.6242627027027
+        }
+      ],
+      "primary_panel": 0,
+      "render_cell_px": 24.6242627027027,
+      "kind": "spotlight",
+      "card_width": 1188,
+      "card_height": 133,
+      "card_box": [
+        66,
+        113,
+        1188,
+        133
+      ]
+    }
+  ],
+  "badges": [
+    {
+      "start": 0.0,
+      "end": 2.0,
+      "text": "Guided"
+    },
+    {
+      "start": 2.0,
+      "end": 6.2,
+      "text": "Ctrl+G \u00b7 Expert"
+    },
+    {
+      "start": 6.2,
+      "end": 10.0,
+      "text": "b \u00b7 Blow it up"
+    },
+    {
+      "start": 10.0,
+      "end": 12.9,
+      "text": "Ctrl+G \u00b7 Guided"
+    }
+  ],
+  "shots": [
+    {
+      "moment": "guided",
+      "source_anchor": "guided",
+      "raw_start": 0,
+      "raw_end": 20,
+      "output_start": 0,
+      "output_end": 20,
+      "kind": "room",
+      "words": 0,
+      "stable_seconds": 2,
+      "context_y": 170
+    },
+    {
+      "moment": "expert",
+      "source_anchor": "expert",
+      "raw_start": 42,
+      "raw_end": 84,
+      "output_start": 20,
+      "output_end": 62,
+      "kind": "spotlight",
+      "words": 10,
+      "stable_seconds": 3.4,
+      "context_y": 0
+    },
+    {
+      "moment": "attack-result",
+      "source_anchor": "attack-result",
+      "raw_start": 134,
+      "raw_end": 172,
+      "output_start": 62,
+      "output_end": 100,
+      "kind": "spotlight",
+      "words": 9,
+      "stable_seconds": 3.0,
+      "context_y": 0
+    },
+    {
+      "moment": "guided-menu",
+      "source_anchor": "guided-menu",
+      "raw_start": 225,
+      "raw_end": 254,
+      "output_start": 100,
+      "output_end": 129,
+      "kind": "spotlight",
+      "words": 5,
+      "stable_seconds": 2.5,
+      "context_y": 0
+    }
+  ],
+  "payoff": {
+    "name": "expert",
+    "description": "expert",
+    "begins": 2.4
+  },
+  "round_5_duration": 11.7,
+  "round_6_duration": 11.4,
+  "duration_limit": 12.9,
+  "source_capture_sha256": "eb4a1cacaab836d114ab6cfdbbed851a5f0559ea52d18b2f4979f0c362edc3a2",
+  "camera": "Opaque whole-raster cards over 30% live context. Excerpts retain real-time 10 fps; comparisons cite separate source anchors. All internal omitted intervals labelled CUT. No freeze frames or speed changes. Short cards follow the word budget without empty padding."
+}

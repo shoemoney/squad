@@ -147,18 +147,37 @@ struct Scripted {
     calls: std::sync::Arc<std::sync::atomic::AtomicUsize>,
     fail_member: bool,
     judge_delay: Duration,
+    db_path: std::path::PathBuf,
 }
 impl Respond for Scripted {
     fn respond(&self, r: &HttpRequest) -> ResponseTemplate {
         let body: serde_json::Value = serde_json::from_slice(&r.body).unwrap();
-        if body["model"] == "fixture/judge"
-            && body["messages"][0]["content"]
-                .as_str()
-                .unwrap()
-                .contains("summoned judge")
+        if body["messages"][0]["content"]
+            .as_str()
+            .unwrap()
+            .contains("summoned judge")
         {
-            let n = self.calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-            if n < self.invalid {
+            // Keep the original judge's repair count visible, while applying
+            // exhaustion to the logical judging step on every replacement.
+            let primary = body["model"] == "fixture/judge";
+            let n = if primary {
+                self.calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst)
+            } else {
+                self.calls.load(std::sync::atomic::Ordering::SeqCst)
+            };
+            let first_round_before_replay = if self.invalid == 3 {
+                let db = rusqlite::Connection::open(&self.db_path).unwrap();
+                db.query_row(
+                    "SELECT EXISTS(SELECT 1 FROM contests WHERE kind='tournament' AND json_extract(state_json,'$.round')=1 AND json_extract(state_json,'$.replay')=0)",
+                    [], |row| row.get::<_, bool>(0),
+                ).unwrap()
+            } else {
+                false
+            };
+            if self.invalid == usize::MAX
+                || first_round_before_replay
+                || (self.invalid != 3 && primary && n < self.invalid)
+            {
                 return streaming("{\"ranking\":[]}", "stop").set_delay(self.judge_delay);
             }
             Answers.respond(r).set_delay(self.judge_delay)
@@ -184,6 +203,7 @@ impl Fixture {
                 calls: calls.clone(),
                 fail_member,
                 judge_delay,
+                db_path: self.config.data_dir.join("squad.db"),
             })
             .with_priority(1)
             .mount(&self.fake.server)
@@ -452,6 +472,13 @@ async fn tournament_confirm_cancel_and_busy_entrant_queue_are_durable() {
         .await;
     assert!(matches!(r, RequestResult::Accepted { .. }));
     assert!(f.terminal("STOPPED"));
+    let retained = room.cancelled_admission_inputs().await.unwrap();
+    assert_eq!(
+        retained.get(&plan.contest_id).unwrap().text.as_str(),
+        COMMAND
+    );
+    assert!(room.events_after(None, 500).await.unwrap().iter().all(|event| !matches!(&event.content, EnvelopePayload::UserMessage(message) if message.contest_id == Some(plan.contest_id))));
+
     let result = room.submit(request(&f.config, COMMAND)).await;
     let RequestResult::PendingConfirmation {
         preflight: PendingPreflight::Contest(plan),
@@ -773,9 +800,7 @@ async fn judge_http_failure_carries_sanitized_provider_status_and_message() {
     let f = Fixture::new().await;
     Mock::given(method("POST"))
         .and(path("/api/v1/chat/completions"))
-        .and(wiremock::matchers::body_partial_json(
-            serde_json::json!({"model":"fixture/judge"}),
-        ))
+        .and(wiremock::matchers::body_string_contains("summoned judge"))
         .respond_with(
             ResponseTemplate::new(500)
                 .insert_header("x-private", "header-secret")
@@ -987,7 +1012,13 @@ async fn peer_invalid_and_failed_ballots_are_recorded_and_quorum_survives() {
         .unwrap();
     let saved =
         squad_core::export::result::render(&exported, ContestKind::Tournament, &Default::default());
-    let summary = saved.split("## Full result").next().unwrap();
+    let summary = saved
+        .split("## Full result")
+        .next()
+        .unwrap()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
     assert!(
         summary.contains("member0 did not vote in round 1"),
         "{saved}"
@@ -1569,4 +1600,35 @@ async fn real_router_keeps_the_first_answer_when_reminder_admission_is_refused()
 #[tokio::test]
 async fn real_router_keeps_the_first_answer_when_reminder_provider_fails() {
     check_real_router_reminder(ReminderCase::ProviderFailure).await;
+}
+
+#[tokio::test]
+async fn cancelled_initial_debate_keeps_private_editor_input_without_publishing_it() {
+    let mut fixture = Fixture::new().await;
+    fixture.config.budget.debate_confirm_usd = 0.;
+    let room = fixture.open(OpenMode::Interactive).await;
+    let command = "@member0 @member1 $debate Choose a durable queue";
+    let receipt = room.submit(request(&fixture.config, command)).await;
+    let RequestResult::PendingConfirmation {
+        preflight: PendingPreflight::Debate(plan),
+        ..
+    } = receipt
+    else {
+        panic!("{receipt:?}");
+    };
+    let cancelled = room
+        .submit(Request::DebateCancel {
+            request_id: EventId::new(),
+            debate_id: plan.debate_id,
+            plan_id: plan.plan_id,
+        })
+        .await;
+    assert!(
+        matches!(cancelled, RequestResult::Accepted { .. }),
+        "{cancelled:?}"
+    );
+    let inputs = room.cancelled_admission_inputs().await.unwrap();
+    assert_eq!(inputs.get(&plan.debate_id).unwrap().text.as_str(), command);
+    assert!(room.events_after(None, 500).await.unwrap().iter().all(|event| !matches!(&event.content, EnvelopePayload::UserMessage(message) if message.debate_id == Some(plan.debate_id))));
+    room.shutdown().await.unwrap();
 }

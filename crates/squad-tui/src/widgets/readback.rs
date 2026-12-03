@@ -11,7 +11,7 @@ pub fn lines(s: &ReadbackState) -> Vec<String> {
     };
     let mut rows = vec!["READBACK".into(), format!("ROUND {} · {phase}", s.round)];
     if let Some(reason) = &s.terminal_reason {
-        rows.push(reason.to_string());
+        rows.push(squad_protocol::human::humanize(reason.as_str()));
     }
     rows
 }

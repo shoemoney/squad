@@ -42,6 +42,8 @@ pub enum Action {
     KillLine,
     LineEnd,
     MenuChoice,
+    Setup,
+    ResultDetails,
 }
 pub struct Binding {
     pub context: Option<HelpContext>,
@@ -65,6 +67,86 @@ macro_rules! b {
 }
 use KeyModifiers as M;
 pub const BINDINGS: &[Binding] = &[
+    Binding {
+        context: Some(HelpContext::GuidedMenus),
+        key: "$",
+        code: KeyCode::Char('$'),
+        modifiers: M::NONE,
+        action: Action::Setup,
+        description: "Switch to the mode prompt",
+    },
+    Binding {
+        context: Some(HelpContext::GuidedMenus),
+        key: "@",
+        code: KeyCode::Char('@'),
+        modifiers: M::NONE,
+        action: Action::Setup,
+        description: "Switch to the member prompt",
+    },
+    Binding {
+        context: Some(HelpContext::WizardKey),
+        key: "Alt+o",
+        code: KeyCode::Char('o'),
+        modifiers: M::ALT,
+        action: Action::Setup,
+        description: "Open key page",
+    },
+    Binding {
+        context: Some(HelpContext::ModelPicker),
+        key: "e",
+        code: KeyCode::Char('e'),
+        modifiers: M::NONE,
+        action: Action::Setup,
+        description: "Toggle expert model details",
+    },
+    Binding {
+        context: Some(HelpContext::ModelPicker),
+        key: "f",
+        code: KeyCode::Char('f'),
+        modifiers: M::NONE,
+        action: Action::Setup,
+        description: "Select working free models",
+    },
+    Binding {
+        context: Some(HelpContext::ModelPicker),
+        key: "u",
+        code: KeyCode::Char('u'),
+        modifiers: M::NONE,
+        action: Action::Setup,
+        description: "Use ready models",
+    },
+    Binding {
+        context: Some(HelpContext::ModelPicker),
+        key: "s",
+        code: KeyCode::Char('s'),
+        modifiers: M::NONE,
+        action: Action::Setup,
+        description: "Include shaky models",
+    },
+    Binding {
+        context: Some(HelpContext::ModelPicker),
+        key: "j",
+        code: KeyCode::Char('j'),
+        modifiers: M::NONE,
+        action: Action::Setup,
+        description: "Next model",
+    },
+    Binding {
+        context: Some(HelpContext::ModelPicker),
+        key: "k",
+        code: KeyCode::Char('k'),
+        modifiers: M::NONE,
+        action: Action::Setup,
+        description: "Previous model",
+    },
+    Binding {
+        context: Some(HelpContext::GuidedMenus),
+        key: "0",
+        code: KeyCode::Char('0'),
+        modifiers: M::NONE,
+        action: Action::Setup,
+        description: "Back",
+    },
     b!(
         "Ctrl+G",
         KeyCode::Char('g'),
@@ -100,7 +182,7 @@ pub const BINDINGS: &[Binding] = &[
         KeyCode::Esc,
         M::NONE,
         Escape,
-        "Close / stop / dismiss outcome"
+        "Back one step; press twice to stop a contest"
     ),
     b!("F6", KeyCode::F(6), M::NONE, Focus, "Focus"),
     b!("F8", KeyCode::F(8), M::NONE, Participants, "Models"),
@@ -113,7 +195,13 @@ pub const BINDINGS: &[Binding] = &[
     b!("End", KeyCode::End, M::NONE, End, "Return live"),
     b!("Ctrl+F", KeyCode::Char('f'), M::CONTROL, Search, "Search"),
     b!("Ctrl+Y", KeyCode::Char('y'), M::CONTROL, Copy, "Copy"),
-    b!("Ctrl+C", KeyCode::Char('c'), M::CONTROL, Quit, "Exit"),
+    b!(
+        "Ctrl+C",
+        KeyCode::Char('c'),
+        M::CONTROL,
+        Quit,
+        "Cancel running work; otherwise quit"
+    ),
     b!("Up", KeyCode::Up, M::NONE, Up, "Previous"),
     b!("Down", KeyCode::Down, M::NONE, Down, "Next"),
     b!("Enter", KeyCode::Enter, M::NONE, Enter, "Open / submit"),
@@ -428,6 +516,46 @@ pub const BINDINGS: &[Binding] = &[
         action: Action::MenuChoice,
         description: "Write or revise the PRD in a result menu",
     },
+    Binding {
+        context: Some(HelpContext::ResultReader),
+        key: "d",
+        code: KeyCode::Char('d'),
+        modifiers: M::NONE,
+        action: Action::ResultDetails,
+        description: "Toggle technical run details / return to result",
+    },
+    Binding {
+        context: Some(HelpContext::ResultReader),
+        key: "Home",
+        code: KeyCode::Home,
+        modifiers: M::NONE,
+        action: Action::Up,
+        description: "Start of document",
+    },
+    Binding {
+        context: Some(HelpContext::ResultReader),
+        key: "g",
+        code: KeyCode::Char('g'),
+        modifiers: M::NONE,
+        action: Action::Up,
+        description: "Start of document",
+    },
+    Binding {
+        context: Some(HelpContext::ResultReader),
+        key: "End",
+        code: KeyCode::End,
+        modifiers: M::NONE,
+        action: Action::End,
+        description: "End of document",
+    },
+    Binding {
+        context: Some(HelpContext::ResultReader),
+        key: "G",
+        code: KeyCode::Char('G'),
+        modifiers: M::SHIFT,
+        action: Action::End,
+        description: "End of document",
+    },
 ];
 pub fn key(action: Action) -> &'static str {
     hint(action).0
@@ -486,6 +614,42 @@ const fn code(action: Action) -> KeyCode {
     }
     panic!("missing binding")
 }
+/// Setup and guided menu shortcuts are registered here alongside room keys.
+/// These identities also drive setup footers and handlers.
+const fn named_code(name: &str) -> KeyCode {
+    let mut i = 0;
+    while i < BINDINGS.len() {
+        let a = BINDINGS[i].key.as_bytes();
+        let b = name.as_bytes();
+        if a.len() == b.len() {
+            let mut j = 0;
+            while j < a.len() && a[j] == b[j] {
+                j += 1;
+            }
+            if j == a.len() {
+                return BINDINGS[i].code;
+            }
+        }
+        i += 1;
+    }
+    panic!("missing named key")
+}
+pub const HELP_QUESTION: KeyCode = named_code("?");
+pub const HELP_FUNCTION: KeyCode = code(Action::Help);
+pub const QUIT_LETTER: KeyCode = TRANSCRIPT_QUIT;
+pub const COMMAND_PREFIX: KeyCode = named_code("$");
+pub const MEMBER_PREFIX: KeyCode = named_code("@");
+pub const FILTER_PREFIX: KeyCode = code(Action::Filter);
+pub const OPEN_KEY_PAGE: KeyCode = named_code("Alt+o");
+pub const EXPERT: KeyCode = named_code("e");
+pub const FREE_MODELS: KeyCode = named_code("f");
+pub const APPROVE_PAID: KeyCode = named_code("a");
+pub const USE_READY: KeyCode = named_code("u");
+pub const INCLUDE_SHAKY: KeyCode = named_code("s");
+pub const PREVIOUS_ROW: KeyCode = named_code("k");
+pub const NEXT_ROW: KeyCode = named_code("j");
+pub const BACK_NUMBER: KeyCode = named_code("0");
+pub const BACKSPACE: KeyCode = named_code("Backspace");
 pub const ENTER: KeyCode = code(Action::Enter);
 pub const UP: KeyCode = code(Action::Up);
 pub const DOWN: KeyCode = code(Action::Down);
@@ -496,6 +660,7 @@ pub const ESCAPE: KeyCode = code(Action::Escape);
 pub const COMPLETE: KeyCode = code(Action::Complete);
 pub const SELECT: KeyCode = code(Action::Select);
 pub const RETRY: KeyCode = code(Action::Retry);
+pub const SETUP_RETRY: KeyCode = named_code("r");
 pub const REGENERATE: KeyCode = code(Action::Regenerate);
 pub const STOP: KeyCode = code(Action::Stop);
 pub const CONFIRM: KeyCode = code(Action::Confirm);
@@ -593,3 +758,21 @@ pub fn key_alias_matches(key: &str, query: &str) -> bool {
 pub fn close_hint(toggle: &str) -> String {
     format!("Esc / q / {toggle} close")
 }
+
+/// Guided menus use the same key labels as their dispatcher.
+pub fn guided_prompt_hint(text_entry: bool) -> String {
+    let help = if text_entry {
+        key(Action::Help).to_owned()
+    } else {
+        format!("{}/{}", key(Action::Help), parse("?").unwrap().key)
+    };
+    format!(
+        "{} / {}: normal prompt · {} commands · {help} help · {}: expert/guided",
+        parse("$").unwrap().key,
+        parse("@").unwrap().key,
+        key(Action::Palette),
+        key(Action::Guidance)
+    )
+}
+
+pub const RESULT_DETAILS: KeyCode = code(Action::ResultDetails);

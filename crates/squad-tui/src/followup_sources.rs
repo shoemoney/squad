@@ -13,6 +13,7 @@ pub struct ChainReferences {
     pub final_entries: Vec<EventId>,
     pub findings: Vec<EventId>,
 }
+
 fn belongs(e: &EnvelopePayload, id: ContestId) -> bool {
     match e {
         EnvelopePayload::UserMessage(m) => {
@@ -170,14 +171,106 @@ impl App {
         }
         result.question = chain.question.clone();
     }
+    /// Match durable failed work to the canonical retained material and historical
+    /// physical model. A reused nick with a new model remains eligible.
+    pub fn rebind_patch_retry(&self, source: &mut SavedFollowup) -> Result<(), String> {
+        let events = &self.session.snapshot.events;
+        let mut states = BTreeMap::new();
+        let mut sources = BTreeMap::new();
+        let mut models = BTreeMap::<WorkId, std::collections::BTreeSet<&str>>::new();
+        for event in events {
+            match &event.content {
+                EnvelopePayload::WorkState(work) => {
+                    states.insert(work.work_id, work);
+                }
+                EnvelopePayload::UserMessage(message) => {
+                    if let Some(previous) = saved_followup_source(message.input.text.as_str()) {
+                        sources.insert(event.base.id, previous);
+                    }
+                }
+                EnvelopePayload::UsageRecord(usage) => {
+                    models
+                        .entry(usage.work_id)
+                        .or_default()
+                        .insert(usage.model.as_str());
+                }
+                _ => {}
+            }
+        }
+        let mut failed = std::collections::BTreeSet::new();
+        for work in states
+            .values()
+            .filter(|work| work.status == WorkStatus::Failed)
+        {
+            if sources
+                .get(&work.trigger_event_id)
+                .is_some_and(|previous| source.same_patch_material(previous))
+            {
+                failed.extend(models.get(&work.work_id).into_iter().flatten().copied());
+            }
+        }
+        if failed.is_empty() {
+            return Ok(());
+        }
+        let available = |nick: &&MemberNick| {
+            self.session.snapshot.models.iter().any(|model| {
+                model.nick == Actor::Member((*nick).clone())
+                    && !failed.contains(model.resolved_slug.as_str())
+            })
+        };
+        if source.leader.as_ref().filter(available).is_none() {
+            let next = self.session.snapshot.context.roster.iter().find(available)
+                .ok_or("Every current Patch author has failed for this saved material. Choose different models, keep the saved result, or leave.")?;
+            source.leader = Some(next.clone());
+            source.participants = vec![next.clone()];
+        }
+        Ok(())
+    }
     pub fn followup_preview(
         &self,
         result: &ResultPlan,
         action: Action,
     ) -> Result<(SavedFollowup, FollowupContent), String> {
-        let mut source = source(result, action, &self.session.snapshot.context)?;
+        let mut source =
+            source(result, action, &self.session.snapshot.context).or_else(|error| {
+                if !prd_action(result, action) {
+                    return Err(error);
+                }
+                prd_setup_source(&self.session.snapshot.events, result.id, false)
+                    .or_else(|| {
+                        (result.kind == ContestKind::BassAckwardsPrd)
+                            .then(|| self.now_what.prd_recovery.source.clone())
+                            .flatten()
+                    })
+                    .or_else(|| prd_setup_source(&self.session.snapshot.events, result.id, true))
+                    .ok_or(error)
+            })?;
+        if source.mode == FollowupMode::Prd
+            && let Some(retained) = &self.now_what.prd_recovery.source
+            && (source.question == retained.question
+                && source.plan == retained.plan
+                && source.findings == retained.findings
+                || self.now_what.prd_recovery.rebind_participants
+                    && result.kind == ContestKind::BassAckwardsPrd)
+        {
+            source = retained.clone();
+        }
+        if source.mode == FollowupMode::Prd
+            && (self.now_what.prd_recovery.rebind_participants
+                || source
+                    .participants
+                    .iter()
+                    .any(|nick| !self.session.snapshot.context.roster.contains(nick)))
+        {
+            source.participants = self.session.snapshot.context.roster.clone();
+            source.leader = source.participants.first().cloned();
+            source.prd_free_roster = false;
+        }
+        if source.mode == FollowupMode::Patch {
+            self.rebind_patch_retry(&mut source)?;
+        }
         self.apply_followup_overrides(action, &mut source);
-        let content = resolve_saved_followup(&source, |id| {
+        let mut content = resolve_saved_followup(&source, |id| {
             self.session
                 .snapshot
                 .events
@@ -185,34 +278,170 @@ impl App {
                 .find(|e| e.base.id == id)
                 .map(|e| e.content.clone())
         })?;
-        let bytes = content.material(source.mode, source.summary).len() as u64;
-        if let Some(model) = self
-            .session
-            .snapshot
-            .models
-            .iter()
-            .filter(|m| matches!(&m.nick,Actor::Member(n) if source.participants.contains(n)))
-            .filter(|m| m.context_length > 0)
-            .min_by_key(|m| m.context_length)
-            && bytes > model.context_length
-        {
-            return Err(format!(
-                "Plan estimate {bytes} tokens (conservative) exceeds {}'s {}-token context. Use a summary, run without that model or choose models.",
-                model.nick, model.context_length
-            ));
-        }
+        project_native_prd_goal(&source, &self.session.snapshot.events, &mut content);
         Ok((source, content))
     }
+}
+/// Match the engine's bare-native goal while retaining canonical source IDs.
+pub(crate) fn project_native_prd_goal(
+    source: &SavedFollowup,
+    events: &[CommittedEnvelope],
+    content: &mut FollowupContent,
+) {
+    if source.mode == FollowupMode::Prd
+        && source.plan.is_none()
+        && source.findings.is_empty()
+        && source.final_entries.is_empty()
+        && let Some(goal) = native_prd_goal(events, source.question)
+    {
+        content.question = goal.to_owned();
+    }
+}
+fn native_prd_goal(events: &[CommittedEnvelope], question: EventId) -> Option<&str> {
+    native_prd_settings(events, question)?
+        .get("endResult")?
+        .as_str()
+}
+pub(crate) fn native_prd_settings(
+    events: &[CommittedEnvelope],
+    question: EventId,
+) -> Option<&serde_json::Value> {
+    let event = events.iter().find(|event| event.base.id == question)?;
+    let setup = match &event.content {
+        EnvelopePayload::BassAckwardsPrdSetup(setup) => setup,
+        EnvelopePayload::UserMessage(message)
+            if !message
+                .input
+                .text
+                .as_str()
+                .starts_with(SAVED_FOLLOWUP_PREFIX) =>
+        {
+            let contest = message.contest_id?;
+            events
+                .iter()
+                .filter_map(|event| match &event.content {
+                    EnvelopePayload::BassAckwardsPrdSetup(setup) if setup.contest_id == contest => {
+                        Some((event.commit.seq, setup))
+                    }
+                    _ => None,
+                })
+                .min_by_key(|(seq, _)| *seq)?
+                .1
+        }
+        _ => return None,
+    };
+    Some(&setup.settings)
+}
+pub(crate) fn rematch_roster_changed(result: &ResultPlan, context: &parser::ParseContext) -> bool {
+    if let Some(repeat) = &result.repeat {
+        repeat
+            .participants
+            .iter()
+            .any(|nick| !context.roster.contains(nick))
+    } else {
+        result
+            .members
+            .iter()
+            .any(|old| !context.roster.iter().any(|nick| nick.as_str() == old))
+    }
+}
+pub(crate) fn prd_setup_source(
+    events: &[CommittedEnvelope],
+    id: ContestId,
+    legacy: bool,
+) -> Option<SavedFollowup> {
+    events.iter().rev().find_map(|event| {
+        let EnvelopePayload::BassAckwardsPrdSetup(setup) = &event.content else {
+            return None;
+        };
+        if setup.contest_id != id {
+            return None;
+        }
+        let saved = setup.settings.get("savedFollowup").and_then(|value| {
+            value
+                .as_str()
+                .and_then(|raw| serde_json::from_str::<SavedFollowup>(raw).ok())
+                .or_else(|| serde_json::from_value::<SavedFollowup>(value.clone()).ok())
+        });
+        if let Some(mut source) = saved {
+            source.mode = FollowupMode::Prd;
+            return Some(source);
+        }
+        legacy.then(|| SavedFollowup {
+            mode: FollowupMode::Prd,
+            question: event.base.id,
+            plan: None,
+            final_entries: vec![],
+            findings: vec![],
+            participants: setup.participants.clone(),
+            leader: setup.participants.first().cloned(),
+            summary: false,
+            prd_staged: false,
+            prd_free_roster: false,
+        })
+    })
+}
+
+pub(crate) fn prd_action(result: &ResultPlan, action: Action) -> bool {
+    action == Action::Prd
+        || action == Action::Rematch
+            && (result.kind == ContestKind::BassAckwardsPrd
+                || result
+                    .repeat
+                    .as_ref()
+                    .is_some_and(|source| source.mode == FollowupMode::Prd))
 }
 pub fn source(
     result: &ResultPlan,
     action: Action,
     context: &parser::ParseContext,
 ) -> Result<SavedFollowup, String> {
-    if action == Action::Rematch
+    let failed = !matches!(
+        result.status,
+        crate::session::LifecycleStatus::Complete
+            | crate::session::LifecycleStatus::CompleteWithOpenItems
+            | crate::session::LifecycleStatus::Unjudged
+    );
+    if (action == Action::Rematch || action == Action::Prd && failed)
         && let Some(repeat) = &result.repeat
+        && (action == Action::Rematch
+            || repeat.mode == FollowupMode::Prd
+            || result.kind == ContestKind::BassAckwardsPrd
+                && repeat.mode == FollowupMode::RepeatOriginal)
     {
-        return Ok(repeat.clone());
+        let mut repeat = repeat.clone();
+        if result.kind == ContestKind::BassAckwardsPrd
+            && repeat.mode == FollowupMode::RepeatOriginal
+        {
+            repeat.mode = FollowupMode::Prd;
+            if let Some(refs) = result
+                .chain
+                .as_ref()
+                .and_then(|chain| chain.references.as_ref())
+            {
+                repeat.plan = repeat.plan.or(refs.plan);
+                if repeat.findings.is_empty() {
+                    repeat.findings = refs.findings.clone();
+                }
+            }
+        }
+        // Only the executor roster changes. The admitted material stays exact.
+        if repeat
+            .participants
+            .iter()
+            .any(|n| !context.roster.contains(n))
+        {
+            repeat.participants = context.roster.clone();
+            repeat.prd_free_roster = false;
+        }
+        if repeat
+            .leader
+            .as_ref()
+            .is_none_or(|n| !repeat.participants.contains(n))
+        {
+            repeat.leader = repeat.participants.first().cloned();
+        }
+        return Ok(repeat);
     }
     let refs = result
         .chain
@@ -232,6 +461,7 @@ pub fn source(
         Action::Rematch => match result.kind {
             ContestKind::Tournament => FollowupMode::TournamentRematch,
             ContestKind::Debate => FollowupMode::DebateRematch,
+            ContestKind::BassAckwardsPrd => FollowupMode::Prd,
             _ => FollowupMode::RepeatOriginal,
         },
         _ => return Err("Choose a saved-result action".into()),
@@ -247,8 +477,8 @@ pub fn source(
             "No champion is available. Use @member at the prompt, write the PRD, or leave.".into(),
         );
     }
-    let plan = if action == Action::Rematch || action == Action::Prd {
-        if action == Action::Prd {
+    let plan = if action == Action::Rematch || mode == FollowupMode::Prd {
+        if mode == FollowupMode::Prd {
             refs.plan
         } else {
             None
@@ -282,11 +512,16 @@ pub fn source(
     let participants = if matches!(action, Action::Ask | Action::Patch) {
         vec![leader.clone().ok_or("Choose a room member, or leave.")?]
     } else if action == Action::Rematch {
-        result
+        let previous: Vec<MemberNick> = result
             .members
             .iter()
             .filter_map(|n| n.parse().ok())
-            .collect()
+            .collect();
+        if previous.is_empty() || previous.iter().any(|n| !context.roster.contains(n)) {
+            context.roster.clone()
+        } else {
+            previous
+        }
     } else {
         context.roster.clone()
     };
@@ -303,7 +538,7 @@ pub fn source(
         } else {
             vec![]
         },
-        findings: if matches!(action, Action::Prd | Action::Patch | Action::Ask) {
+        findings: if mode == FollowupMode::Prd || matches!(action, Action::Patch | Action::Ask) {
             refs.findings.clone()
         } else {
             vec![]
@@ -311,5 +546,345 @@ pub fn source(
         participants,
         leader,
         summary: false,
+        prd_staged: false,
+        prd_free_roster: false,
     })
+}
+
+#[cfg(test)]
+mod prd_repeat_tests {
+    use super::*;
+    fn committed(content: EnvelopePayload) -> CommittedEnvelope {
+        let now = std::time::SystemTime::now().into();
+        CommittedEnvelope {
+            base: EnvelopeBase {
+                version: 1,
+                id: EventId::new(),
+                room_id: MainRoom::Main,
+                correlation_id: EventId::new(),
+                causation_id: None,
+                sender: Actor::Me,
+                recipients: vec![Recipient::Me],
+                created_at: now,
+            },
+            commit: CommitFields {
+                seq: Cursor::new(1).unwrap(),
+                accepted_at: now,
+                commit_index: 0,
+                commit_size: 1,
+            },
+            content,
+        }
+    }
+    fn refused_prd() -> ResultPlan {
+        let question = EventId::new();
+        let plan = EventId::new();
+        let finding = EventId::new();
+        ResultPlan {
+            chain: Some(crate::plan_chain::PlanChain {
+                references: Some(ChainReferences {
+                    question,
+                    plan: Some(plan),
+                    final_entries: vec![],
+                    findings: vec![finding],
+                }),
+                id: EventId::new(),
+                question: "Original question".into(),
+                files: vec![],
+                plan: "Canonical plan".into(),
+                plan_label: "plan".into(),
+                findings: vec![],
+            }),
+            repeat: None,
+            id: ContestId::new(),
+            kind: ContestKind::BassAckwardsPrd,
+            question: "Original question".into(),
+            rematch_prompt: "Raw setup must not become a rematch".into(),
+            rematch_command: None,
+            plan: Some("Canonical plan".into()),
+            action: None,
+            champion: None,
+            members: vec!["a".into(), "b".into(), "c".into()],
+            saved: None,
+            root: None,
+            findings: Some("Canonical finding".into()),
+            status: crate::session::LifecycleStatus::Failed,
+            error: None,
+            can_save: false,
+        }
+    }
+    #[test]
+    fn refused_prd_rematch_retains_typed_canonical_plan_and_findings() {
+        let result = refused_prd();
+        let context = parser::ParseContext {
+            roster: ["a", "b", "c"].map(|n| n.parse().unwrap()).into(),
+            ..Default::default()
+        };
+        let source = source(&result, Action::Rematch, &context).unwrap();
+        let refs = result.chain.as_ref().unwrap().references.as_ref().unwrap();
+        assert_eq!(source.mode, FollowupMode::Prd);
+        assert_eq!(source.question, refs.question);
+        assert_eq!(source.plan, refs.plan);
+        assert_eq!(source.findings, refs.findings);
+    }
+    #[test]
+    fn write_prd_retry_preserves_the_explicit_summary_after_serde_resume() {
+        let mut result = refused_prd();
+        let context = parser::ParseContext {
+            roster: ["a", "b", "c"].map(|n| n.parse().unwrap()).into(),
+            ..Default::default()
+        };
+        let mut typed = source(&result, Action::Prd, &context).unwrap();
+        typed.summary = true;
+        typed.prd_staged = true;
+        typed.prd_free_roster = true;
+        result.repeat = Some(typed.clone());
+        let resumed: ResultPlan =
+            serde_json::from_str(&serde_json::to_string(&result).unwrap()).unwrap();
+        assert_eq!(source(&resumed, Action::Prd, &context).unwrap(), typed);
+        let mut legacy = resumed;
+        legacy.repeat.as_mut().unwrap().mode = FollowupMode::RepeatOriginal;
+        assert_eq!(source(&legacy, Action::Prd, &context).unwrap(), typed);
+    }
+    #[test]
+    fn native_setup_retains_typed_prd_without_an_admitted_user_message() {
+        let result = refused_prd();
+        let context = parser::ParseContext {
+            roster: ["a", "b", "c"].map(|n| n.parse().unwrap()).into(),
+            ..Default::default()
+        };
+        let mut source = source(&result, Action::Prd, &context).unwrap();
+        source.summary = true;
+        source.prd_staged = true;
+        let now = std::time::SystemTime::now().into();
+        let event = CommittedEnvelope {
+            base: EnvelopeBase {
+                version: 1,
+                id: EventId::new(),
+                room_id: MainRoom::Main,
+                correlation_id: EventId::new(),
+                causation_id: None,
+                sender: Actor::System,
+                recipients: vec![Recipient::Me],
+                created_at: now,
+            },
+            commit: CommitFields {
+                seq: Cursor::new(1).unwrap(),
+                accepted_at: now,
+                commit_index: 0,
+                commit_size: 1,
+            },
+            content: EnvelopePayload::BassAckwardsPrdSetup(ContestSetup {
+                contest_id: result.id,
+                kind: ContestKind::BassAckwardsPrd,
+                script_version: Text::new("fixture").unwrap(),
+                participants: source.participants.clone(),
+                source_event_ids: vec![],
+                settings: serde_json::json!({"endResult":"Raw setup projection","savedFollowup":source}),
+            }),
+        };
+        let events: Vec<CommittedEnvelope> =
+            serde_json::from_str(&serde_json::to_string(&vec![event]).unwrap()).unwrap();
+        assert_eq!(prd_setup_source(&events, result.id, false).unwrap(), source);
+    }
+    #[test]
+    fn refused_prd_keeps_write_and_retry_rows_with_typed_prd_quotes_and_starts() {
+        for action in [Action::Prd, Action::Rematch] {
+            let mut app = App::new(
+                crate::fx::TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap(),
+            );
+            app.session.snapshot.context.roster =
+                ["a", "b", "c"].map(|nick| nick.parse().unwrap()).into();
+            let mut result = refused_prd();
+            let question = committed(EnvelopePayload::UserMessage(UserMessage {
+                input: UserMessageInput {
+                    message_id: MessageId::new(),
+                    text: Text::new("Original question").unwrap(),
+                    quote: None,
+                    reply_to: None,
+                    tournament_entry_tokens: None,
+                },
+                body: "Original question".into(),
+                resolved_quotes: vec![],
+                debate_id: None,
+                case_id: None,
+                contest_id: Some(result.id),
+            }));
+            let plan = committed(EnvelopePayload::ContestReport(ContestReport {
+                contest_id: result.id,
+                step_id: StepId::new(),
+                artifact_event_ids: vec![],
+                skipped_work_ids: vec![],
+                data: serde_json::json!({"body":"Canonical plan"}),
+            }));
+            let findings = committed(EnvelopePayload::ContestReport(ContestReport {
+                contest_id: result.id,
+                step_id: StepId::new(),
+                artifact_event_ids: vec![],
+                skipped_work_ids: vec![],
+                data: serde_json::json!({"findings":[{"finding":"Canonical finding"}]}),
+            }));
+            result.chain.as_mut().unwrap().references = Some(ChainReferences {
+                question: question.base.id,
+                plan: Some(plan.base.id),
+                final_entries: vec![],
+                findings: vec![findings.base.id],
+            });
+            let mut typed = source(&result, Action::Prd, &app.session.snapshot.context).unwrap();
+            typed.summary = true;
+            typed.prd_staged = true;
+            typed.prd_free_roster = true;
+            result.repeat = Some(typed.clone());
+            app.session
+                .snapshot
+                .events
+                .extend([question, plan, findings]);
+            app.now_what.result = Some(result);
+            app.rebuild_now_what();
+            let menu = app.now_what.menu.as_ref().unwrap();
+            let write = menu
+                .options
+                .iter()
+                .find(|option| option.action == Action::Prd)
+                .unwrap();
+            assert_eq!(write.action, Action::Prd);
+            assert_eq!(write.key, 'w');
+            assert!(write.label.starts_with("Write PRD"));
+            assert!(!write.label.contains("Rematch"));
+            let retry = menu
+                .options
+                .iter()
+                .find(|option| option.key == 'r')
+                .unwrap();
+            assert_eq!(retry.action, Action::Rematch);
+            assert!(retry.label.starts_with("Write PRD"));
+            assert!(!retry.label.contains("Rematch"));
+            app.choose_now_what(action);
+            let Some(Request::FollowupQuote { source: quoted, .. }) = app.pending.take() else {
+                panic!("{action:?} must quote its typed PRD source");
+            };
+            assert_eq!(quoted.mode, FollowupMode::Prd);
+            assert_eq!(quoted, typed);
+            app.acknowledge(RequestResult::Internal(InternalResult::FollowupQuote {
+                estimate: DebateEstimate {
+                    estimated_usd: 0.,
+                    reserved_usd: 0.,
+                    remaining_usd: 10.,
+                    model_calls: 9,
+                },
+            }));
+            app.choose_now_what(action);
+            let Some(Request::FollowupStart {
+                source: started, ..
+            }) = app.pending.take()
+            else {
+                panic!("{action:?} must start the same typed PRD source");
+            };
+            assert_eq!(started.mode, FollowupMode::Prd);
+            assert_eq!(started, typed);
+            assert!(started.summary && started.prd_staged && started.prd_free_roster);
+        }
+    }
+    #[test]
+    fn native_prd_original_word_count_uses_goal_instead_of_control_placeholder() {
+        const GOAL: &str = "Deliver a usable offline marketplace with clear acceptance tests";
+        for direct_setup in [false, true] {
+            let mut app = App::new(
+                crate::fx::TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap(),
+            );
+            app.session.snapshot.context.roster =
+                ["a", "b", "c"].map(|nick| nick.parse().unwrap()).into();
+            let mut result = refused_prd();
+            let control = committed(EnvelopePayload::UserMessage(UserMessage {
+                input: UserMessageInput {
+                    message_id: MessageId::new(),
+                    text: Text::new("@all $bass_ackwards_prd placeholder").unwrap(),
+                    quote: None,
+                    reply_to: None,
+                    tournament_entry_tokens: None,
+                },
+                body: "control placeholder".into(),
+                resolved_quotes: vec![],
+                debate_id: None,
+                case_id: None,
+                contest_id: Some(result.id),
+            }));
+            let setup = committed(EnvelopePayload::BassAckwardsPrdSetup(ContestSetup {
+                contest_id: result.id,
+                kind: ContestKind::BassAckwardsPrd,
+                script_version: Text::new("fixture").unwrap(),
+                participants: app.session.snapshot.context.roster.clone(),
+                source_event_ids: vec![],
+                settings: serde_json::json!({"endResult":GOAL}),
+            }));
+            let source: SavedFollowup = serde_json::from_value(serde_json::json!({
+                "mode":"prd","question":if direct_setup { setup.base.id } else { control.base.id },
+                "plan":null,"finalEntries":[],"findings":[],"participants":["a","b","c"],"leader":"a",
+                "summary":true,"prdStaged":true
+            })).unwrap();
+            result.repeat = Some(source.clone());
+            app.session.snapshot.events.extend([control, setup]);
+            let (preview_source, content) = app.followup_preview(&result, Action::Prd).unwrap();
+            assert_eq!(
+                preview_source, source,
+                "disclosure must not rewrite canonical source identities"
+            );
+            assert_eq!(content.question, GOAL);
+            assert_eq!(content.question.split_whitespace().count(), 9);
+            assert!(content.plan.is_empty() && content.findings.is_empty());
+            app.now_what.result = Some(result);
+            app.choose_now_what(Action::Prd);
+            assert!(
+                app.now_what
+                    .menu
+                    .as_ref()
+                    .unwrap()
+                    .title
+                    .join("\n")
+                    .contains("original source 9 words")
+            );
+        }
+    }
+    #[test]
+    fn native_prd_edit_keeps_starting_point_and_inline_review_setting() {
+        let mut app =
+            App::new(crate::fx::TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+        app.session.snapshot.context.roster =
+            ["a", "b", "c"].map(|nick| nick.parse().unwrap()).into();
+        let setup = committed(EnvelopePayload::BassAckwardsPrdSetup(ContestSetup {
+            contest_id: ContestId::new(),
+            kind: ContestKind::BassAckwardsPrd,
+            script_version: Text::new("fixture").unwrap(),
+            participants: app.session.snapshot.context.roster.clone(),
+            source_event_ids: vec![],
+            settings: serde_json::json!({"endResult":"Exact native goal","today":"Exact native starting point","variableUpdates":[{"name":"PRD_HUMAN_REVIEW","value":1}]}),
+        }));
+        let source: SavedFollowup = serde_json::from_value(serde_json::json!({"mode":"prd","question":setup.base.id,"plan":null,"finalEntries":[],"findings":[],"participants":["a","b","c"],"leader":"a"})).unwrap();
+        app.session.snapshot.events.push(setup);
+        app.now_what.prd_recovery.source = Some(source);
+        assert!(app.edit_prd_recovery());
+        let parsed = parse(
+            app.input.text(),
+            &Default::default(),
+            &app.session.snapshot.context,
+        )
+        .unwrap();
+        let ParsedInput::BassAckwardsPrd {
+            end_result,
+            today,
+            input,
+            ..
+        } = parsed
+        else {
+            panic!("editable native PRD");
+        };
+        assert_eq!(end_result, "Exact native goal");
+        assert_eq!(today.as_deref(), Some("Exact native starting point"));
+        assert!(
+            input
+                .variable_updates
+                .iter()
+                .any(|update| update.name == VariableName::PrdHumanReview && update.value == 1)
+        );
+    }
 }

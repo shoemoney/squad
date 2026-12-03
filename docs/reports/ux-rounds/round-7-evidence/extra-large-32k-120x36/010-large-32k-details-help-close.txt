@@ -1,0 +1,36 @@
+ SQUAD / Design a synthetic bounded offline queue
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0          │  A synthetic component validates input, queues bounded work, and records a measurable outcome.
+ready                │  A synthetic component validates input, queues bounded work, and records a measurable outcome.
+member1 · 1          │  A synthetic component validates input, queues bounded work, and records a measurable outcome.
+ready                │  A synthetic component validates input, queues bounded work, and records a measurable outcome.
+member2 · 2          │  A synthetic component validates input, queues bounded work, and records a measurable outcome.
+ready                │  A synthetic component validates input, queues bounded work, and records a measurable outcome.
+perplexity · 3       │  A synthetic component validates input, queues bounded work, and records a measurable outcome.
+ready                │  A synthetic component validates input, queues bounded work, and records a measurable outcome.
+                     │  A synthetic component validates input, queues bounded work, and records a measurable outcome.
+                     │  A synthetic component validates input, queues bounded work, and records a measurable outcome.
+                     │  A synthetic component validates input, queues bounded work, and records a measurable outcome.
+                     │  A synthetic component validates input, queues bounded work, and records a measurable outcome.
+                     │  A synthetic component validates input, queues bounded work, and records a measurable outcome.
+                     │  A synthetic component validates input, queues bounded work, and records a measurable outcome.
+                     │  A synthetic component validates input, queues bounded work, and records a measurable outcome.
+                     │  A synthetic component validates input, queues bounded work, and records a measurable outcome.
+                     │  A synthetic component validates input, queues bounded work, and records a measurable outcome.
+                     │  A synthetic component validates input, queues bounded work, and records a measurable outcome.
+                     │  A synthetic component validates input, queues bounded work, and records a measurable outcome.
+                     │  A synthetic component validates input, queues bounded work, and records a measurable outcome.
+                     │  A synthetic component validates input, queues bounded work, and records a measurable outcome.
+                     │  A synthetic component validates input, queues b
+                     │  Final placements
+                     │  1. @member1
+                     │  2. @perplexity
+                     │  3. @member2
+                     │  4. @member0
+                     │  @member0: # Synthetic 32 KiB saved result
+                     │  A synthetic component validates input, queues bounded work, and records a measurable outcome.
+                     │  A synthetic component validates input, queues bounded work, and records a measurable outcome.
+tournament · Complete · Champion: @member1 · Synthetic 32 KiB saved result A synthetic component validates input,…
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+End: back to live · /save · /export tournament · F7 details · Esc back · Ctrl+C quit

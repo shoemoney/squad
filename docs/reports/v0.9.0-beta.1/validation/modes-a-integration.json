@@ -1,0 +1,11 @@
+{
+  "source": "e73dfa40",
+  "merge": "b18db428",
+  "readiness": "Report/documentation head observed unchanged from18:49:47UTC through19:10:02UTC (over20min); worker fullgate remains pending. Owner quiet-report fallback used.",
+  "rust_passed": 26,
+  "python_passed": 13,
+  "failed": 0,
+  "mock_provider_cargo_check_exit": 0,
+  "handoffs": "Shared defects tracked; not claimed fixed by mode-local changes.",
+  "checkpoint_ci": "46944325374 still checks5c72e83c independently"
+}

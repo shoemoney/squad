@@ -232,7 +232,8 @@ async fn local_day_rollover_shared_totals_and_raised_limit_use_the_configured_me
             30_000_000,
         )
         .unwrap(),
-    );
+    )
+    .unwrap();
     let id = f.send("@member1 raised").await[0];
     let grant = f.claim(id, ExecutorKey::Member(nick("member1"))).await;
     let result = f

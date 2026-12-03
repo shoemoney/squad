@@ -1,0 +1,11 @@
+{
+  "source": "db5326ad",
+  "exit_code": 0,
+  "format": "pass",
+  "clippy": "pass",
+  "harness_summaries": 396,
+  "raw_passed": 2948,
+  "raw_failed": 0,
+  "raw_ignored": 16,
+  "note": "Raw Cargo summaries may include supervised child summaries. The initial offline_fixture chaos filter matched zero tests; chaos.log.gz records the actual passing pty target."
+}

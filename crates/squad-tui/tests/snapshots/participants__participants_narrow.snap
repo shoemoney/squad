@@ -2,24 +2,24 @@
 source: crates/squad-tui/tests/participants.rs
 expression: "screen(24, 24, 0)"
 ---
-persona_0_with_a_very_lo
+persona_0_with_a_very_l…
 replying
 7 wins, 2 losses
 24.5 tok/s · q2
-persona_1_with_a_very_lo
+persona_1_with_a_very_l…
 replying
 7 wins, 2 losses
 24.5 tok/s · q2
-persona_2_with_a_very_lo
+persona_2_with_a_very_l…
 replying
 7 wins, 2 losses
 out of contest
 24.5 tok/s · q2
-persona_3_with_a_very_lo
+persona_3_with_a_very_l…
 replying
 7 wins, 2 losses
 24.5 tok/s · q2
-persona_4_with_a_very_lo
+persona_4_with_a_very_l…
 replying
 7 wins, 2 losses
 24.5 tok/s · q2

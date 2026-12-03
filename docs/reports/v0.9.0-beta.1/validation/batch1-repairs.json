@@ -1,0 +1,11 @@
+{
+  "source": "31f4ea1e347f37656b3c0102b1a223e981df971d",
+  "targeted_upstream_repairs_from": "82200c1d (whole branch follow-up not yet merged)",
+  "distinct_passes": 82,
+  "saved_artifacts": 21,
+  "terminal_states_and_ux_layout": 40,
+  "core_rank_and_nancy": 18,
+  "nancy_views": 3,
+  "failed_after_repair": 0,
+  "notes": "Allfour failingassertions retained; codefixonly. Bothviewdiffsreadbeforeupdate. Fullgateexit101preserved, freshfullgateandbatchCIpending."
+}

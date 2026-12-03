@@ -403,20 +403,21 @@ async fn reuse_freezes_only_latest_question_without_replacement_answers_and_expo
 #[derive(Clone)]
 struct Broken {
     stage: &'static str,
-    remaining: std::sync::Arc<std::sync::atomic::AtomicUsize>,
+    remaining: Option<std::sync::Arc<std::sync::atomic::AtomicUsize>>,
 }
 impl Respond for Broken {
     fn respond(&self, r: &HttpRequest) -> ResponseTemplate {
         let b: serde_json::Value = serde_json::from_slice(&r.body).unwrap();
         if b["messages"].to_string().contains(self.stage)
-            && self
-                .remaining
-                .try_update(
-                    std::sync::atomic::Ordering::SeqCst,
-                    std::sync::atomic::Ordering::SeqCst,
-                    |n| n.checked_sub(1),
-                )
-                .is_ok()
+            && self.remaining.as_ref().is_none_or(|remaining| {
+                remaining
+                    .try_update(
+                        std::sync::atomic::Ordering::SeqCst,
+                        std::sync::atomic::Ordering::SeqCst,
+                        |n| n.checked_sub(1),
+                    )
+                    .is_ok()
+            })
         {
             return streaming("{invalid JSON", "stop");
         }
@@ -425,13 +426,17 @@ impl Respond for Broken {
 }
 #[tokio::test]
 async fn judge_repair_succeeds_and_exhaustion_fails_without_ballot_calls() {
-    for failures in [1, 3] {
+    for repair_succeeds in [true, false] {
         let f = Fixture::new().await;
         Mock::given(method("POST"))
             .and(path("/api/v1/chat/completions"))
             .respond_with(Broken {
                 stage: "extract atomic claims",
-                remaining: std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(failures)),
+                // Exhaustion applies to the extraction stage for every judge,
+                // including replacements. Three global failures only exhaust
+                // the first work and let the next model return valid claims.
+                remaining: repair_succeeds
+                    .then(|| std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(1))),
             })
             .with_priority(1)
             .mount(&f.fake.server)
@@ -439,8 +444,22 @@ async fn judge_repair_succeeds_and_exhaustion_fails_without_ballot_calls() {
         let room = f.open(OpenMode::Interactive).await;
         room.submit(request(&f.config, "@all $survey Which checks help?"))
             .await;
-        if failures == 1 {
-            f.wait(|| f.count("survey.report") == 1).await;
+        if repair_succeeds {
+            // The report is accepted before the orchestrator commits the
+            // terminal barrier, which releases the remaining reservation.
+            // Observe that committed lifecycle state before asserting accounting.
+            f.wait(|| {
+                f.count("survey.report") == 1
+                    && f.db()
+                        .query_row(
+                            "SELECT COUNT(*) FROM contests WHERE kind='survey' AND active=0 AND json_extract(state_json,'$.state')='COMPLETE'",
+                            [],
+                            |row| row.get::<_, i64>(0),
+                        )
+                        .unwrap()
+                        == 1
+            })
+            .await;
             assert_eq!(f.fake.captured_bodies().await.len(), 21);
             assert_eq!(
                 f.db()
@@ -451,9 +470,82 @@ async fn judge_repair_succeeds_and_exhaustion_fails_without_ballot_calls() {
             );
         } else {
             f.wait(||f.db().query_row("SELECT COUNT(*) FROM contests WHERE active=0 AND json_extract(state_json,'$.state')='FAILED'",[],|r|r.get::<_,i64>(0)).unwrap()==1).await;
-            assert_eq!(f.fake.captured_bodies().await.len(), 9);
+            let bodies = f.fake.captured_bodies().await;
+            let extraction_calls = bodies
+                .iter()
+                .filter(|body| {
+                    body["messages"]
+                        .to_string()
+                        .contains("extract atomic claims")
+                })
+                .count();
+            let limit = i64::from(constants::attempt_limit(&WorkKind::SurveyExtract));
+            assert!(extraction_calls >= limit as usize);
+            assert!(extraction_calls <= (f.config.agents.len() + 1) * limit as usize);
+            assert_eq!(bodies.len(), f.config.agents.len() + extraction_calls);
+            assert!(
+                bodies.iter().all(|body| {
+                    let messages = body["messages"].to_string();
+                    !messages.contains("independent claim vote")
+                        && !messages.contains("reconsider selected claims")
+                        && !messages.contains("write the human's claim map")
+                }),
+                "exhausted extraction must not dispatch ballots or a report"
+            );
             assert_eq!(f.count("survey.vote"), 0);
+            assert_eq!(f.count("survey.revote"), 0);
+            assert_eq!(f.count("survey.report"), 0);
+            let db = f.db();
+            let extraction_work: Vec<(String, i64, i64)> = db.prepare("SELECT w.status,w.attempt,COUNT(a.attempt) FROM work w LEFT JOIN attempts a USING(work_id) WHERE w.kind='survey.extract' GROUP BY w.work_id").unwrap()
+                .query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?))).unwrap().collect::<Result<_, _>>().unwrap();
+            assert!(
+                extraction_work.len() > 1,
+                "the stage failure must cover replacement judges too"
+            );
+            assert!(
+                extraction_work
+                    .iter()
+                    .all(|(status, attempt, calls)| status == "failed"
+                        && (1..=limit).contains(attempt)
+                        && (1..=limit).contains(calls)),
+                "per-work retry bound: {extraction_work:?}"
+            );
+            assert_eq!(db.query_row("SELECT COUNT(*) FROM work WHERE kind IN ('survey.vote','survey.revote','survey.report')", [], |row| row.get::<_, i64>(0)).unwrap(), 0);
         }
+        let db = f.db();
+        let raw: String = db
+            .query_row(
+                "SELECT plan_json FROM contests WHERE kind='survey'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        let plan: ContestPreflight = serde_json::from_str(&raw).unwrap();
+        let (spent, held): (i64, i64) = db
+            .query_row(
+                "SELECT SUM(spent_micros),SUM(reserved_micros) FROM spend_daily",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .unwrap();
+        assert!(spent > 0, "fixture must retain paid accounting");
+        assert_eq!(held, 0);
+        assert!(spent as f64 / 1e6 <= plan.estimate.reserved_usd);
+        assert!(spent as f64 / 1e6 <= f.config.budget.daily_max_usd);
+        let prices: Vec<String> = db
+            .prepare("SELECT pricing_json FROM models")
+            .unwrap()
+            .query_map([], |row| row.get(0))
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap();
+        assert!(
+            !prices.is_empty()
+                && prices
+                    .iter()
+                    .all(|price| !pricing_is_free(&serde_json::from_str(price).unwrap())),
+            "exhaustion must stay in the paid price class"
+        );
         f.assert_ledger();
         room.shutdown().await.unwrap();
     }

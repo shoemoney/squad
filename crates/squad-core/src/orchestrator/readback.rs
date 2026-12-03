@@ -19,7 +19,8 @@ pub fn prepare(parsed: &ParsedInput) -> std::result::Result<(), crate::prompts::
     }
 }
 pub fn call_bounds(m: u32, r: u32) -> (u32, u32) {
-    (r * (m + 2), r * (2 * m + 6))
+    let (m, r) = (u128::from(m), u128::from(r));
+    super::bounded_calls(r * (m + 2), r * (2 * m + 6))
 }
 pub fn convergence(rounds: &[squad_store::readback::Round]) -> Vec<ReadbackConvergence> {
     rounds
@@ -34,7 +35,7 @@ pub fn convergence(rounds: &[squad_store::readback::Round]) -> Vec<ReadbackConve
                 accepted_interpretations: r.interpretations.len() as u32,
                 ledger_entries: entries,
                 resolved,
-                open: entries - resolved,
+                open: entries.saturating_sub(resolved),
                 cut: r.cut,
             }
         })
@@ -69,7 +70,7 @@ pub fn blind(text: &str, tokens: &[String]) -> (String, Vec<std::ops::Range<usiz
             .collect::<Vec<_>>()
             .join("|")
     );
-    let regex = regex::Regex::new(&pattern).expect("escaped tokens");
+    let regex = crate::orchestrator::blind::identity_pattern(&pattern);
     let mut out = String::new();
     let mut spans = vec![];
     let mut end = 0;
@@ -108,7 +109,7 @@ pub fn original_passage(quote: &str, spec: &str, tokens: &[String]) -> Option<St
     let span = super::verbatim::verbatim(quote, &blinded)?;
     let start = spans.get(span.start)?.start;
     let end = spans.get(span.end - 1)?.end;
-    Some(spec[start..end].to_owned())
+    Some(spec.get(start..end)?.to_owned())
 }
 pub fn verify_ledger(
     ledger: &ReadbackLedger,
@@ -142,7 +143,7 @@ pub fn verify_rewrite(
     use validation::ensure;
     rewrite.validate()?;
     ensure(
-        rewrite.spec.len() <= first_bytes * 2
+        rewrite.spec.len() <= first_bytes.saturating_mul(2)
             && rewrite.spec.split_whitespace().count() <= word_limit,
         "rewrite size bound exceeded",
     )?;
@@ -197,7 +198,11 @@ pub fn verify_rewrite(
     )?;
     for e in &ledger.entries {
         if !choices.contains_key(&e.entry_id) {
-            let span = super::verbatim::verbatim(&e.passage, old).expect("validated ledger");
+            let span = super::verbatim::verbatim(&e.passage, old).ok_or_else(|| {
+                validation::ValidationError {
+                    message: "unresolved ledger passage is not verbatim".into(),
+                }
+            })?;
             ensure(
                 rewrite.spec.contains(&old[span]),
                 "unresolved passage changed",
@@ -245,8 +250,8 @@ pub fn validate_output(
             spec,
             &serde_json::from_value(data["ledger"].clone()).map_err(|_| err())?,
             &serde_json::from_value(data["choices"].clone()).map_err(|_| err())?,
-            data["firstBytes"].as_u64().ok_or_else(err)? as usize,
-            data["wordLimit"].as_u64().ok_or_else(err)? as usize,
+            validation::usize_field(data, "firstBytes", None)?,
+            validation::usize_field(data, "wordLimit", None)?,
         ),
         _ => Err(err()),
     }

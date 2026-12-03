@@ -14,7 +14,15 @@ pub fn inputs(
             ("mode_step".into(), serde_json::json!(name)),
             (
                 "mode_data_json".into(),
-                crate::orchestrator::trace::provider_projection(&work.kind, data),
+                crate::orchestrator::trace::provider_projection(&work.kind, data).map_err(
+                    |_| {
+                        super::PromptError::new(
+                            "trace",
+                            None,
+                            "invalid saved Trace provider projection",
+                        )
+                    },
+                )?,
             ),
             (
                 "mode_schema_json".into(),

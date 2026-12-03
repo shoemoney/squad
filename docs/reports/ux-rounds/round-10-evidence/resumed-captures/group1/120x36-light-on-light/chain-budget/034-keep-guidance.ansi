@@ -1,0 +1,36 @@
+[38;2;89;89;89m[48;2;255;255;255m SQUAD / Design a bounded request queue with · Resumed: 5 messages · FREE: Super, Ultra, Nano
+[38;2;0;0;0mFree models: no charge
+[1m[38;2;157;70;28msuper · FREE        [0m[38;2;0;0;0m[48;2;255;255;255m [1m[38;2;138;86;0m>[p]lan  [b]reak  [c]hat  ·  Type $ to choose a mode
+[0;3m[38;2;0;0;0m[48;2;255;255;255mready               [0m[38;2;0;0;0m[48;2;255;255;255m [38;2;157;70;28m [38;2;0;0;0m  [1mServes:[0m[38;2;0;0;0m[48;2;255;255;255m Done item 1
+[1m[38;2;105;77;175multra · FREE        [0m[38;2;0;0;0m[48;2;255;255;255m [38;2;157;70;28m [38;2;0;0;0m  [1;3mPhase 1 of milestone 1 — Build[0m[38;2;0;0;0m[48;2;255;255;255m
+[3mready               [0m[38;2;0;0;0m[48;2;255;255;255m [38;2;157;70;28m [38;2;0;0;0m  • [ ] Task 1 — Deploy the public status page (owner: Developer; needs: Host available; after:
+[1m[38;2;0;117;91mnano · FREE         [0m[38;2;0;0;0m[48;2;255;255;255m [38;2;157;70;28m [38;2;0;0;0m    ; done: Done item 1; risk: Host outage)
+[3mready               [0m[38;2;0;0;0m[48;2;255;255;255m [38;2;157;70;28m [38;2;0;0;0m  [1;3mMilestone 2 — Alerts[0m[38;2;0;0;0m[48;2;255;255;255m
+                     [38;2;157;70;28m [38;2;0;0;0m  [1mGoal:[0m[38;2;0;0;0m[48;2;255;255;255m Notify operators
+                     [38;2;157;70;28m [38;2;0;0;0m  [1mServes:[0m[38;2;0;0;0m[48;2;255;255;255m Done item 2
+                     [38;2;157;70;28m [38;2;0;0;0m  [1;3mPhase 1 of milestone 2 — Notify[0m[38;2;0;0;0m[48;2;255;255;255m
+                     [38;2;157;70;28m [38;2;0;0;0m  • [ ] Task 2 — Deliver outage alerts (owner: Operator; needs: Page available; after: Task 1;
+                     [38;2;157;70;28m [38;2;0;0;0m    done: Done item 2; risk: Delivery failure)
+                     [38;2;157;70;28m [38;2;0;0;0m  [1mRisks addressed[0m[38;2;0;0;0m[48;2;255;255;255m
+                     [38;2;157;70;28m [38;2;0;0;0m  • [1mUnauthenticated arbitrary requests:[0m[38;2;0;0;0m[48;2;255;255;255m Review before release. fixed: requests now require
+                     [38;2;157;70;28m [38;2;0;0;0m    authorization.
+                     [38;2;157;70;28m [38;2;0;0;0m  • [1mUnauthenticated requests expose records:[0m[38;2;0;0;0m[48;2;255;255;255m Review before release. The full revision now
+                     [38;2;157;70;28m [38;2;0;0;0m    requires an explicit release check.
+                     [38;2;157;70;28m [38;2;0;0;0m  [1mRisks still open[0m[38;2;0;0;0m[48;2;255;255;255m
+                     [38;2;157;70;28m [38;2;0;0;0m  • [1mCapacity can still fail under bursts:[0m[38;2;0;0;0m[48;2;255;255;255m Review before release. Raised after revision; not yet
+                     [38;2;157;70;28m [38;2;0;0;0m    handled.
+                     [38;2;157;70;28m [38;2;0;0;0m  [1mAppendix[0m[38;2;0;0;0m[48;2;255;255;255m
+                     [38;2;157;70;28m [38;2;0;0;0m  [1;3mChecks[0m[38;2;0;0;0m[48;2;255;255;255m
+                     [38;2;157;70;28m [38;2;0;0;0m  • Every line maps to DoD: true
+                     [38;2;157;70;28m [38;2;0;0;0m  • Every DoD item served: false
+                     [38;2;157;70;28m [38;2;0;0;0m  • No missing dependency: true
+                     [38;2;157;70;28m [38;2;0;0;0m  • No dependency cycle: true
+                     [38;2;157;70;28m [38;2;0;0;0m  • Uncovered DoD: Done item 3
+                     [38;2;157;70;28m [38;2;0;0;0m  PRD saved to status-page-01a23a6…-52d408b9282d-prd.md
+                     [38;2;157;70;28m [38;2;0;0;0m  /save · /export bass_ackwards_prd · F7 details
+                     [38;2;157;70;28m [38;2;0;0;0m
+[1m[38;2;138;86;0mbass_ackwards_prd · Complete · Saved spec available[0m[38;2;0;0;0m[48;2;255;255;255m
+[38;2;138;86;0m/save · /export bass_ackwards_prd · F7 details · Esc dismiss[38;2;0;0;0m
+[38;2;89;89;89m─ Input · To squad [38;2;118;118;118m─────────────────────────────────────────────────────────────────────────────────────────────────────
+[38;2;0;0;0m> [38;2;89;89;89m@all your question…[38;2;0;0;0m
+[38;2;89;89;89m

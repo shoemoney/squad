@@ -1,0 +1,11 @@
+   Compiling squad-cli v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/feat-v0.9.0-ux-a-keys-f4c3f77e9025ec1f/crates/squad-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.63s
+     Running tests/pty.rs (/data/cache/targets/ux-a/debug/deps/pty-208c4ead6811f7b5)
+
+running 3 tests
+test keyboard_contract_setup_root_routes_and_terminal_restoration ... ok
+test keyboard_contract_interrupt_retains_completed_sibling_output ... ok
+test guided_pty::keyboard_contract_root_exits_restore_terminal ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 33 filtered out; finished in 6.11s
+

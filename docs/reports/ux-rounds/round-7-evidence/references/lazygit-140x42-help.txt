@@ -1,0 +1,42 @@
+╭─[1]─Status──────────────────────────────────╮╭─[0]─Unstaged changes──────────────────────────────────────────────────────────────────────╮
+│repo-lazygit-140x42 → main                   ││diff --git a/src/main.rs b/src/main.rs                                                     ▐
+╰─────────────────────────────────────────────╯│index 7527576..6e52888 100644                                                              ▐
+╭─[2]─Files - Worktrees - Submodules──────────╮│--- a/src/main.rs                                                                          ▐
+│▼ /                                          ││+++ b/src/main.rs                                                                          ▐
+│  ?? notes.txt          ╭─Keybindings───────────────────────────────────────────────────────(Type to filter)─────╮                        ▐
+│  ▼ src                 │              ─── Local                                                                 ▐                        ▐
+│    M  lib.rs           │     <ctrl+o> Copy path to clipboard                                                    ▐                        ▐
+│     M main.rs          │      <space> Stage                                                                     ▐                        ▐
+│                        │     <ctrl+b> Filter files by status                                                    ▐                        ▐
+│                        │            y Copy to clipboard...                                                      ▐                        │
+│                        │            c Commit                                                                    ▐                        │
+│                        │            w Commit changes without pre-commit hook                                    ▐                        │
+│                        │            A Amend last commit                                                         ▐                        │
+╰────────────────────────│            C Commit changes using git editor                                           │                        │
+╭─[3]─Local branches - Re│     <ctrl+f> Find base commit for fixup                                                │────────────────────────╯
+│  * main                │            e Edit                                                                      │────────────────────────╮
+│0s  feature/greeting    │            o Open file                                                                 │                        ▐
+│                        │            i Ignore or exclude file...                                                 │                        ▐
+│                        │            r Refresh files                                                             │                        ▐
+│                        │            s Stash                                                                     │                        ▐
+│                        │            S View stash options...                                                     │                        ▐
+│                        │            a Stage all                                                                 │                        ▐
+│                        │      <enter> Focus file diff / Collapse directory                                      │                        ▐
+│                        │            d Discard...                                                                │                        ▐
+│                        │            g View upstream reset options...                                            │                        │
+╰────────────────────────│            D Reset...                                                                  │                        │
+╭─[4]─Commits - Reflog───│            ` Toggle file tree view                                                     │                        │
+│e238b1d2 AD ○ docs: add │     <ctrl+t> Open external diff tool (git difftool)                                    │                        │
+│85ad0c0d AD ○ feat: add │            M View merge conflict options...                                            │                        │
+│7667360d AD ○ feat: init╰────────────────────────────────────────────────────────────────────────────────1 of 66─╯────────────────────────╯
+│                                             │╭─Command log───────────────────────────────────────────────────────────────────────────────╮
+│                                             ││You can hide/focus this panel by pressing '@'                                              │
+│                                             ││                                                                                           │
+│                                             ││Random tip: To force push, press 'P' and then if the push is rejected you will be asked if │
+│                                             ││you want to force push                                                                     │
+│                                             ││                                                                                           │
+╰──────────────────────────────────────1 of 3─╯│                                                                                           │
+╭─[5]─Stash───────────────────────────────────╮│                                                                                           │
+│                                             ││                                                                                           │
+╰──────────────────────────────────────0 of 0─╯╰───────────────────────────────────────────────────────────────────────────────────────────╯
+Execute: <enter> | Close/Cancel: <esc>                                                                            Donate Ask Question 0.66.3

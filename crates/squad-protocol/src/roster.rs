@@ -4,12 +4,13 @@ pub struct Candidate {
     pub model: &'static str,
     pub note: Option<&'static str>,
 }
+// The default judge completed the free contest chain on v0.8.0 (2026-12-03),
+// but has not passed the strict all-four catalog proof. Recommendations and
+// discovery order do not grant proof flags. See the dated recheck report.
+pub const DEFAULT_FREE_JUDGE: &str = "baidu/ernie-5.5-flash-preview:free";
+
+// The three entrants retain their 2026-12-02 evidence and fallback order.
 pub const FREE_MODELS: &[Candidate] = &[
-    Candidate {
-        nick: "ernie",
-        model: "baidu/ernie-5.5-flash-preview:free",
-        note: Some("general chat and reasoning"),
-    },
     Candidate {
         nick: "super",
         model: "nvidia/nemotron-3.5-super-vl:free",
@@ -21,24 +22,14 @@ pub const FREE_MODELS: &[Candidate] = &[
         note: Some("large open model"),
     },
     Candidate {
-        nick: "lightning",
-        model: "nvidia/nemotron-3.5-lightning:free",
-        note: Some("open model for chat"),
+        nick: "nano",
+        model: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        note: Some("small open model"),
     },
     Candidate {
-        nick: "gemma",
-        model: "google/gemma-4-31b-it:free",
-        note: Some("Google open chat model"),
-    },
-    Candidate {
-        nick: "particle",
-        model: "particle-ai/particle-1:free",
-        note: Some("quick, lightly tested"),
-    },
-    Candidate {
-        nick: "flint",
-        model: "recursive/flint-v1.0:free",
-        note: Some("built for coding"),
+        nick: "ernie",
+        model: DEFAULT_FREE_JUDGE,
+        note: Some("chain-tested judge; full proof incomplete"),
     },
 ];
 

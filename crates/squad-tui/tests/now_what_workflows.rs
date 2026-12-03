@@ -99,9 +99,11 @@ async fn settle(app: &mut App, room: &RoomHandle) {
             let reply_seen=app.now_what.pending_reply.is_none_or(|(_,trigger)|app.session.snapshot.events.iter().any(|e|matches!(&e.content,EnvelopePayload::WorkState(w) if w.trigger_event_id==trigger)));
             let terminal_seen=app.session.latest_lifecycle().is_none_or(|l|l.status.is_terminal());
             if terminal_seen && !app.session.active_contest() && !busy && reply_seen && app.replies_in_progress()==0 && app.session.snapshot.participants.iter().all(|p|p.queue_depth==0){return;}
-            tokio::time::sleep(Duration::from_millis(10)).await;
+            // Large-plan fixtures copy the authoritative room on each observation.
+            // Leave CPU for concurrent engines instead of cloning it at 100 Hz.
+            tokio::time::sleep(Duration::from_millis(100)).await;
         }
-    }).await.unwrap();
+    }).await.unwrap_or_else(|error| panic!("{error}; lifecycle={:?}; pending human={:?}; pick={:?}", app.session.latest_lifecycle(), app.session.snapshot.context.pending_human, app.session.snapshot.context.pending_pick));
 }
 async fn save(app: &mut App, room: &RoomHandle, root: &std::path::Path) {
     let (id, mut job) = app.prepare_now_what().unwrap_or_else(|| {
@@ -1236,6 +1238,7 @@ async fn rate_limited_champion_fails_over_and_guided_chain_saves_prd() {
         .unwrap();
     let room = open_with_limit(root.path(), &server, 4, 0.).await;
     let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+    app.session_id = Some("00000000-0000-4000-8000-000000000009".into());
     app.configure_guidance(&root.path().join("data"), Some(false));
     send(&mut app, &room, "@all $tournament Design a bounded queue").await;
     settle(&mut app, &room).await;
@@ -1244,11 +1247,32 @@ async fn rate_limited_champion_fails_over_and_guided_chain_saves_prd() {
         select(&mut app, &room, letter).await;
         settle(&mut app, &room).await;
         save(&mut app, &room, root.path()).await;
+        if letter == 'p' {
+            assert!(
+                app.session
+                    .contest_call_details()
+                    .contains("patching instead")
+            );
+            app.handle(
+                Event::Key(KeyEvent::new(KeyCode::F(7), KeyModifiers::NONE)),
+                Duration::ZERO,
+            );
+            assert!(app.transient.as_ref().unwrap().contains("patching instead"));
+            app.handle(
+                Event::Key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE)),
+                Duration::ZERO,
+            );
+        }
     }
     assert!(app.session.snapshot.events.iter().any(|e| matches!(&e.content, EnvelopePayload::SystemNotice(n) if n.code.as_str()=="MODEL_FAILOVER" && n.text.as_str().contains("patching instead"))));
     let result = app.now_what.result.as_ref().unwrap();
     assert_eq!(result.kind, ContestKind::BassAckwardsPrd);
     assert!(result.saved.as_ref().unwrap().path.is_file());
+    let saved = std::fs::read_to_string(&result.saved.as_ref().unwrap().path).unwrap();
+    assert!(
+        saved.contains("00000000-0000-4000-8000-000000000009"),
+        "the saved PRD should name the known session in its Run details"
+    );
     room.shutdown().await.unwrap();
 }
 
@@ -1430,6 +1454,78 @@ async fn unavailable_free_tournament_judge_is_replaced_in_the_same_round_slot() 
     assert_eq!(
         app.now_what.result.as_ref().unwrap().status,
         squad_tui::session::LifecycleStatus::Complete
+    );
+    room.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn failed_nancy_retry_recovers_the_committed_admission_without_pending_ui_state() {
+    let root = tempfile::tempdir().unwrap();
+    let server = offline::OfflineServer::start("nancy-all-format", 0, 0)
+        .await
+        .unwrap();
+    let room = open(root.path(), &server).await;
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+    send(
+        &mut app,
+        &room,
+        "@all $tournament Synthetic original question",
+    )
+    .await;
+    settle(&mut app, &room).await;
+    save(&mut app, &room, root.path()).await;
+    let admitted = squad_tui::followup_sources::source(
+        app.now_what.result.as_ref().unwrap(),
+        Action::Nancy,
+        &app.session.snapshot.context,
+    )
+    .unwrap();
+    let material = resolve_saved_followup(&admitted, |id| {
+        app.session
+            .snapshot
+            .events
+            .iter()
+            .find(|e| e.base.id == id)
+            .map(|e| e.content.clone())
+    })
+    .unwrap()
+    .material(admitted.mode, admitted.summary);
+    let response = room
+        .submit(Request::FollowupStart {
+            request_id: EventId::new(),
+            source: admitted.clone(),
+        })
+        .await;
+    assert!(
+        matches!(response, RequestResult::Accepted { .. }),
+        "{response:?}"
+    );
+    settle(&mut app, &room).await;
+    // A completely new UI has no pending request or inherited chain intent.
+    let mut resumed = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+    refresh(&mut resumed, &room).await;
+    assert!(resumed.now_what.pending_request.is_none());
+    let _job = resumed
+        .prepare_now_what()
+        .expect("failed Nancy schedules a partial save");
+    let result = resumed.now_what.result.as_ref().unwrap();
+    assert_eq!(result.status, squad_tui::session::LifecycleStatus::Failed);
+    assert_eq!(result.repeat, Some(admitted.clone()));
+    let (retry, content) = resumed.followup_preview(result, Action::Rematch).unwrap();
+    assert_eq!(content.material(retry.mode, retry.summary), material);
+    assert_eq!(retry.plan, admitted.plan);
+    let quote = room
+        .submit(Request::FollowupQuote {
+            request_id: EventId::new(),
+            source: retry,
+        })
+        .await;
+    assert!(
+        matches!(
+            quote,
+            RequestResult::Internal(InternalResult::FollowupQuote { .. })
+        ),
+        "{quote:?}"
     );
     room.shutdown().await.unwrap();
 }

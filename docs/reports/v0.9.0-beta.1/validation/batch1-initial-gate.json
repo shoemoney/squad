@@ -1,0 +1,34 @@
+{
+  "source": "50c5508df8adc4f2e3cbcc28762cbf4c84b7937c",
+  "command": [
+    "env",
+    "-u",
+    "NO_COLOR",
+    "-u",
+    "COLORTERM",
+    "-u",
+    "SQUAD_THEME",
+    "-u",
+    "COLORFGBG",
+    "bash",
+    "-c",
+    "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast"
+  ],
+  "started_utc": "2026-12-02T19:26:28.776368+00:00",
+  "driver_pid": 759608,
+  "child_pid": 759611,
+  "exit_code": 101,
+  "finished_utc": "2026-12-02T19:47:19.867751+00:00",
+  "format": "pass",
+  "clippy": "pass",
+  "harness_summaries": 399,
+  "raw_passed": 3053,
+  "raw_failed": 4,
+  "raw_ignored": 16,
+  "failed_tests": [
+    "golden_rank",
+    "failed_rank_report_explains_insufficient_comparisons",
+    "terminal_rank_keeps_report_without_comparison_phase",
+    "transcript_findings_omit_descriptions_that_only_repeat_their_title"
+  ]
+}

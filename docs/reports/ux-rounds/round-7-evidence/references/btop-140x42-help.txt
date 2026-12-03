@@ -1,0 +1,42 @@
+╭─┐¹cpu┌──┐menu┌┐preset *┌───────────────────██████╗─████████╗─██████╗0██████╗────────────────────────────────────────────────┐- 2000ms +┌─╮
+│                                            ██╔══██╗╚══██╔══╝██╔═══██╗██╔══██╗───██╗────██╗─────────────────────────────────────┐3.7 GHz┌╮│
+│                                            ██████╔╝   ██║CPU██║■■■██║██████╔╝■██████╗██████╗■■■■■■■■■■■■■■■■■■■■■■■■■■■   1% ⣀⣀⣀⣀⣀  40°C││
+│                                            ██╔══██╗   ██║C0 ██║⢀⣠⡀██║██╔═══╝│C╚═██╔═╝╚═██╔═╝42°C│C16 ⣀⣀⢀⢀⣀  1%  42°C│C24 ⣀⣀⣀⡀⣀  0%  42°C││
+│                                            ██████╔╝   ██║C1 ╚██████╔╝██║40°C│C9 ╚═╝⣀⡀⣀ ╚═╝  40°C│C17 ⣀⣀⢀⡄⡀  4%  40°C│C25 ⣀⣀⣀⣀⣀  0%  40°C││
+│                                            ╚═════╝    ╚═╝C2  ╚═════╝2╚═╝42°C│C10 ⣀⣀⣀⣀v1.4.6 42°C│C18 ⣀⣀⣀⡀⣀  2%  42°C│C26 ⣀⣀⣀⢀⣀  0%  42°C││
+│                             ╭─┐help┌─────────────────────────────────────────────────────────────────────╮  1%  40°C│C27 ⣀⣀⣀⣀⣀  0%  40°C││
+├─────────────────total─▲▼─gpu│        Key:        Description:                                            │  0%  42°C│C28 ⣀⣀⣀⣀⣀  0%  42°C││
+│                             │       Mouse 1      Clicks buttons and selects in process list.             │  1%  40°C│C29 ⣀⣀⣀⣀⣀  0%  40°C││
+│                             │    Mouse scroll    Scrolls any scrollable list/text under cursor.          │  0%  42°C│C30 ⣀⣀⣀⡀⣀  0%  42°C││
+│                             │       Esc, m       Toggles main menu.                                      │  1%  40°C│C31 ⣀⣀⣀⣀⣀  0%  40°C││
+│                             │          p         Cycle view presets forwards.                            │      Load avg: 2.37 3.11 2.76││
+│                             │      shift + p     Cycle view presets backwards.                           │⣀⣀⣀ 350M/8.0G ⣀⣀⢀⣀⣀ 32°C 6.93W││
+│ up 01:08:20                 │          1         Toggle CPU box.                                         │──────────────────────────────╯│
+╰─────────────────────────────│          2         Toggle MEM box.                                         │───────────────────────────────╯
+╭─┐²mem┌──────────────────────│          3         Toggle NET box.                                         │┌┐reverse┌┐tree┌┐← cpu lazy →┌─╮
+│ Total:             28.5 GiB │          4         Toggle PROC box.                                        │: User:       MemB       Cpu% ↑│
+├─Used:──────────────9.57─GiB─│          5         Toggle GPU box.                                         │0 shoemoney    20M ⣀⣀⣀⣀⣀  0.0 █│
+│                     ⢠⣤⣤ 34% │          d         Toggle disks view in MEM box.                           │7 shoemoney   730M ⣀⣀⣀⣀⣀  0.3  │
+├─Available:─────────18.9─GiB─│        F2, o       Shows options.                                          │8 shoemoney   461M ⣀⣀⣀⢀⣀  0.0  │
+│                     ⢰⣶⣶ 66% │      F1, ?, h      Shows this window.                                      │9 shoemoney   414M ⣀⣀⣀⣀⣀  0.0  │
+├─Cached:────────────16.2─GiB─│      ctrl + z      Sleep program and put in background.                    │3 shoemoney   339M ⣀⣀⣀⣀⣀  0.0  │
+│                     ⢰⣶⣶ 57% │      ctrl + r      Reloads config file from disk.                          │4 shoemoney   196M ⣀⣀⣀⣀⣀  0.0  │
+├─Free:──────────────1.64─GiB─│     q, ctrl + c    Quits program.                                          │3 shoemoney    26M ⣀⣀⣀⣀⣀  0.0  │
+│                     ⢀⣀⣀  6% │        +, -        Add/Subtract 100ms to/from update timer.                │1 shoemoney   279M ⣀⣀⣀⣀⣀  0.0  │
+├─────────────────────────────│      Up, Down      Select in process list.                                 │7 shoemoney    37M ⣀⣀⣀⣀⣀  0.0  │
+│                             │        Enter       Show detailed information for selected process.         │6 shoemoney   301M ⣀⣀⣀⣀⣀  0.0  │
+│                             │      Spacebar      Expand/collapse the selected process in tree view.      │9 shoemoney   100M ⣀⣀⣀⣀⣀  0.0  │
+╰─────────────────────────────│          u         Expand/collapse the selected process' children.         │9 shoemoney    47M ⣀⣀⣀⣀⣀  0.0  │
+╭─┐³net┌┐192.168.1.27┌────────│   Pg Up, Pg Down   Jump 1 page in process list.                            │5 shoemoney   280M ⣀⣀⣀⣀⣀  0.0  │
+│10K                          │      Home, End     Jump to first or last page in process list.             │4 shoemoney   295M ⣀⣀⣀⣀⣀  0.0  │
+│                             │     Left, Right    Select previous/next sorting column.                    │6 shoemoney   351M ⣀⣀⣀⣀⣀  0.0  │
+│                             │        b, n        Select previous/next network device.                    │1 shoemoney   140M ⣀⣀⣀⣀⣀  0.0  │
+│                             │          i         Toggle disks io mode with big graphs.                   │7 shoemoney   285M ⣀⣀⣀⣀⣀  0.0  │
+│                             │          z         Toggle totals reset for current network device          │2 root        214M ⣀⣀⣀⢀⣀  0.0  │
+│                             │          a         Toggle auto scaling for the network graphs.             │1 shoemoney   137M ⣀⣀⣀⣀⣀  0.0  │
+│                             │          y         Toggle synced scaling mode for network graphs.          │1 root          0B ⣀⣀⣀⣀⣀  0.0  │
+│                             │        f, /        To enter a process filter. Start with ! for regex.      │2 shoemoney   235M ⣀⣀⣀⣀⣀  0.0  │
+│                             │          F         Pause process list.                                     │1 shoemoney   225M ⣀⣀⣀⣀⣀  0.0  │
+│                             │       delete       Clear any entered filter.                               │2 root         58M ⣀⣀⣀⣀⣀  0.0  │
+│10K                          │          c         Toggle per-core cpu usage of processes.                 │1 root          0B ⣀⣀⣀⣀⣀  0.0 ↓│
+╰─────────────────────────────╰─┘↑ page 1/2 ↓└─────────────────────────────────────────────────────────────╯s└┘Nice└────────────────┘0/907└╯

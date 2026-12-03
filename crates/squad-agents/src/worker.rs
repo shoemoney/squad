@@ -44,7 +44,8 @@ async fn presence(
                     nick: nick.clone(),
                     status: status.clone(),
                     work_id,
-                    queue_depth: depth as u32,
+                    queue_depth: u32::try_from(depth.min(constants::AGENT_QUEUE_DEPTH))
+                        .unwrap_or(u32::MAX),
                     error_code: (status == PresenceStatus::Error)
                         .then_some(ErrorCode::PROVIDER_ERROR),
                     observed_at: chrono::Utc::now(),
@@ -103,7 +104,7 @@ impl PresenceObserver {
     fn reached_provider(&self, id: WorkId, attempt: u32) -> bool {
         self.accounted
             .lock()
-            .expect("accounted lock")
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
             .range((id, attempt)..)
             .next()
             .is_some_and(|(work, _)| *work == id)
@@ -112,12 +113,15 @@ impl PresenceObserver {
 impl ExecutorSubmit for PresenceObserver {
     fn submit(&self, request: ExecutorRequest) -> SubmitFuture<'_> {
         if let ExecutorRequest::Presence(presence) = &request {
-            *self.status.lock().expect("presence lock") = presence.status.clone();
+            *self
+                .status
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner) = presence.status.clone();
         }
         if let ExecutorRequest::Account { record, .. } = &request {
             self.accounted
                 .lock()
-                .expect("accounted lock")
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
                 .insert((record.work_id, record.attempt));
         }
         self.inner.submit(request)
@@ -210,38 +214,52 @@ pub async fn run(
                 .saturating_sub(1)
                 .min(constants::AGENT_QUEUE_DEPTH);
             presence(&context, PresenceStatus::Thinking, Some(id), active_depth).await?;
-            let cancel = context.cancel.child_token();
-            let future = executor.execute(&context, grant.clone(), cancel.clone());
-            tokio::pin!(future);
-            let mut renewal =
-                tokio::time::interval(Duration::from_millis(constants::WORK_LEASE_RENEWAL_MS));
-            renewal.tick().await;
-            let mut cancellation_check = tokio::time::interval(Duration::from_millis(100));
-            let mut stopping = false;
-            let result = loop {
-                tokio::select! {
-                    biased;
-                    _ = context.cancel.cancelled(), if !stopping => { stopping = true; cancel.cancel(); },
-                    result = &mut future => break result,
-                    _ = cancellation_check.tick() => {
-                        match context.work.get(id).await {
-                            Ok(Some(current)) if current.status == WorkStatus::Running => {},
-                            _ => cancel.cancel(),
+            // Thinking acknowledgement may race a committed Stop. Do not poll
+            // an executor whose durable grant has already been cancelled/replaced.
+            let result = match context.work.get(id).await {
+                Ok(Some(current))
+                    if current.status == WorkStatus::Running
+                        && current.attempt == grant.work.attempt =>
+                {
+                    let cancel = context.cancel.child_token();
+                    let future = executor.execute(&context, grant.clone(), cancel.clone());
+                    tokio::pin!(future);
+                    let mut renewal = tokio::time::interval(Duration::from_millis(
+                        constants::WORK_LEASE_RENEWAL_MS,
+                    ));
+                    renewal.tick().await;
+                    let mut cancellation_check = tokio::time::interval(Duration::from_millis(100));
+                    let mut stopping = false;
+                    loop {
+                        tokio::select! {
+                            biased;
+                            _ = context.cancel.cancelled(), if !stopping => { stopping = true; cancel.cancel(); },
+                            _ = cancellation_check.tick() => {
+                                match context.work.get(id).await {
+                                    // The executor can start its next attempt while
+                                    // retaining this worker and lease.
+                                    Ok(Some(current)) if current.status == WorkStatus::Running => {},
+                                    _ => cancel.cancel(),
+                                }
+                            },
+                            result = &mut future => break result,
+                            _ = heartbeat.tick() => {
+                                match context.work.get(id).await {
+                                    Ok(Some(current)) if matches!(current.status, WorkStatus::Running) => {},
+                                    _ => cancel.cancel(),
+                                }
+                                let observed_status = status.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone();
+                                if presence(&context, observed_status, Some(id), active_depth).await.is_err() { cancel.cancel(); }
+                            },
+                            _ = renewal.tick() => {
+                                if !matches!(context.submit.submit(ExecutorRequest::RenewLease { work_id: id, fence: grant.fence }).await,
+                                    RequestResult::Internal(InternalResult::LeaseRenewed { work_id, fence, .. }) if work_id == id && fence == grant.fence) { cancel.cancel(); }
+                            }
                         }
-                    },
-                    _ = heartbeat.tick() => {
-                        match context.work.get(id).await {
-                            Ok(Some(current)) if matches!(current.status, WorkStatus::Running) => {},
-                            _ => cancel.cancel(),
-                        }
-                        let observed_status = status.lock().expect("presence lock").clone();
-                        if presence(&context, observed_status, Some(id), active_depth).await.is_err() { cancel.cancel(); }
-                    },
-                    _ = renewal.tick() => {
-                        if !matches!(context.submit.submit(ExecutorRequest::RenewLease { work_id: id, fence: grant.fence }).await,
-                            RequestResult::Internal(InternalResult::LeaseRenewed { work_id, fence, .. }) if work_id == id && fence == grant.fence) { cancel.cancel(); }
                     }
                 }
+                Ok(_) => Err(ReaderError::StaleWork),
+                Err(error) => Err(error),
             };
             completed.insert((id, attempt));
             // An executor returning without a terminal result or a queued retry

@@ -401,7 +401,7 @@ fn export_succeeds_without_credentials_or_models_so_it_can_never_call_the_provid
 
 #[cfg(unix)]
 #[test]
-fn new_export_is_private_and_existing_mode_is_preserved() {
+fn new_export_and_overwritten_export_are_private() {
     use std::os::unix::fs::PermissionsExt;
     let temp = tempfile::tempdir().unwrap();
     let _db = database(temp.path(), vec![reply(1, "Answer")]);
@@ -420,13 +420,13 @@ fn new_export_is_private_and_existing_mode_is_preserved() {
     squad_cli::export::run(temp.path(), &options, &mut Vec::new()).unwrap();
     assert_eq!(
         std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
-        0o644
+        0o600
     );
     std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o400)).unwrap();
-    let _ = squad_cli::export::run(temp.path(), &options, &mut Vec::new());
+    let result = squad_cli::export::run(temp.path(), &options, &mut Vec::new());
     assert_eq!(
         std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
-        0o400
+        if result.is_ok() { 0o600 } else { 0o400 }
     );
 }
 

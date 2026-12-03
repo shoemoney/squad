@@ -49,6 +49,7 @@ async fn open(config: SquadConfig, mode: OpenMode) -> (RoomHandle, FakeOpenRoute
 }
 fn send(no_wait: bool) -> squad_cli::args::Send {
     squad_cli::args::Send {
+        file: None,
         tournament_entry_tokens: None,
         message: "@a Explain the fixture".into(),
         quote: vec![],
@@ -71,6 +72,7 @@ async fn send_history_live_and_offline_export() {
             &room,
             &send(false),
             &mut Output {
+                quiet: false,
                 json: true,
                 stdout: &mut stdout,
                 stderr: &mut stderr,
@@ -120,6 +122,7 @@ async fn no_wait_does_not_dispatch_and_interactive_restart_resumes() {
             &room,
             &send(true),
             &mut Output {
+                quiet: false,
                 json: true,
                 stdout: &mut stdout,
                 stderr: &mut stderr
@@ -208,6 +211,7 @@ async fn commit_only_adapter_persists_without_waking_and_exports_offline() {
         &room,
         &send(true),
         &mut Output {
+            quiet: false,
             json: true,
             stdout: &mut stdout,
             stderr: &mut stderr,
@@ -378,6 +382,7 @@ async fn readback_answer_after_restart_waits_for_rewrite_and_fresh_round() {
                 &room,
                 &args,
                 &mut Output {
+                    quiet: false,
                     json: true,
                     stdout: &mut stdout,
                     stderr: &mut stderr,
@@ -391,13 +396,14 @@ async fn readback_answer_after_restart_waits_for_rewrite_and_fresh_round() {
         .unwrap();
         assert_eq!(
             exit,
-            0,
+            if i == 0 { 1 } else { 0 },
             "step {i}: {} {}",
             String::from_utf8_lossy(&stderr),
             String::from_utf8_lossy(&stdout)
         );
         let store = squad_store::Store::open(config.data_dir.join("squad.db")).unwrap();
         if i == 0 {
+            assert!(String::from_utf8_lossy(&stdout).contains("contest.awaiting_human"));
             assert!(
                 store
                     .call(|db| squad_store::contest_steps::pending_human(db))

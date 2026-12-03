@@ -1,0 +1,24 @@
+ SQUAD / New room
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Status details                                                               ┃
+┃ What can I do here?                                                          ┃
+┃ Status details                                                               ┃
+┃ Session: 01a237eb-8050-77d0-a920-e8e361c1d059                                ┃
+┃ Previous theme restored · /theme opens the picker.                           ┃
+┃                                                                              ┃
+┃ Esc: close · Ctrl+C: cancel / quit                                           ┃
+┃ Read the current session, saved material and call status. Up/Down and        ┃
+┃ PgUp/PgDn scroll the details. Esc closes the details and returns to the      ┃
+┃ room; help closes back to the same status and scroll position. No work       ┃
+┃ starts here.                                                                 ┃
+┃ Local keys                                                                   ┃
+┃ Up: Scroll up                                                                ┃
+┃ Down: Scroll down                                                            ┃
+┃ PgUp: Previous page                                                          ┃
+┃ PgDn: Next page                                                              ┃
+┃ Esc: Close details                                                           ┃
+┃ F1: Help                                                                     ┃
+┃ Topics: Status details · / search · Tab index                                ┃
+┃ 1-18 of 26 · PgDn more                                                       ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
+HELP · Ctrl+F search · F6 focus · ? help · Ctrl+C quit · Ctrl+P commands

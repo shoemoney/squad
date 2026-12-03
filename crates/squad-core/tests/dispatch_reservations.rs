@@ -512,7 +512,8 @@ async fn bounded_search(max: i64) -> Fixture {
             max,
         )
         .unwrap(),
-    );
+    )
+    .unwrap();
     f
 }
 

@@ -1,0 +1,419 @@
+{"t_ns": 42390083, "kind": "segment", "segment": "segment-001.cast"}
+{"t_ns": 1218071916, "kind": "input", "key": "Enter"}
+{"t_ns": 1608896750, "kind": "capture", "frame": "001-build-menu-origin", "state": {"action": null, "help": null, "id": "wizard.modes", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 1608972250, "kind": "input", "key": "?"}
+{"t_ns": 1861178166, "kind": "capture", "frame": "002-build-menu-help-question", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "wizard.modes", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "help"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 1861282375, "kind": "input", "key": "Escape"}
+{"t_ns": 2032972791, "kind": "input", "key": "F1"}
+{"t_ns": 2298211333, "kind": "capture", "frame": "003-build-menu-help-F1", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "wizard.modes", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "help"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 2298303750, "kind": "input", "key": "Escape"}
+{"t_ns": 2470624041, "kind": "input", "key": "Enter"}
+{"t_ns": 2846732250, "kind": "capture", "frame": "004-tournament-input-origin", "state": {"action": null, "help": null, "id": "wizard.input", "mode": "$tournament", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 2846823541, "kind": "input", "key": "?"}
+{"t_ns": 3098099625, "kind": "capture", "frame": "005-tournament-input-help-question", "state": {"action": null, "help": null, "id": "wizard.input", "mode": "$tournament", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 3098195458, "kind": "input", "key": "BSpace"}
+{"t_ns": 3265292958, "kind": "input", "key": "F1"}
+{"t_ns": 3538246000, "kind": "capture", "frame": "006-tournament-input-help-F1", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "wizard.input", "mode": "$tournament", "quit": false, "schema": 1, "selected": 0, "surface": "help"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 3538337416, "kind": "input", "key": "Escape"}
+{"t_ns": 3706820041, "kind": "paste", "text": "Synthetic offline material"}
+{"t_ns": 3834037666, "kind": "input", "key": "Enter"}
+{"t_ns": 4225200250, "kind": "capture", "frame": "007-tournament-participants-origin", "state": {"action": null, "help": null, "id": "wizard.participants", "mode": "$tournament", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 4225299208, "kind": "input", "key": "?"}
+{"t_ns": 4477827041, "kind": "capture", "frame": "008-tournament-participants-help-question", "state": {"action": null, "help": null, "id": "wizard.participants", "mode": "$tournament", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 4477926833, "kind": "input", "key": "BSpace"}
+{"t_ns": 4652855666, "kind": "input", "key": "F1"}
+{"t_ns": 4921636291, "kind": "capture", "frame": "009-tournament-participants-help-F1", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "wizard.participants", "mode": "$tournament", "quit": false, "schema": 1, "selected": 0, "surface": "help"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 4921730875, "kind": "input", "key": "Escape"}
+{"t_ns": 5096576791, "kind": "input", "key": "Escape"}
+{"t_ns": 5258563166, "kind": "input", "key": "C-u"}
+{"t_ns": 5434975958, "kind": "input", "key": "Escape"}
+{"t_ns": 5716738083, "kind": "input", "key": "Down"}
+{"t_ns": 5892577375, "kind": "input", "key": "Enter"}
+{"t_ns": 6281566291, "kind": "capture", "frame": "010-forge-input-origin", "state": {"action": null, "help": null, "id": "wizard.input", "mode": "$forge", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 6281687208, "kind": "input", "key": "?"}
+{"t_ns": 6531342791, "kind": "capture", "frame": "011-forge-input-help-question", "state": {"action": null, "help": null, "id": "wizard.input", "mode": "$forge", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 6531433375, "kind": "input", "key": "BSpace"}
+{"t_ns": 6704386958, "kind": "input", "key": "F1"}
+{"t_ns": 6983834208, "kind": "capture", "frame": "012-forge-input-help-F1", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "wizard.input", "mode": "$forge", "quit": false, "schema": 1, "selected": 0, "surface": "help"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 6983937250, "kind": "input", "key": "Escape"}
+{"t_ns": 7157323416, "kind": "paste", "text": "Synthetic offline material"}
+{"t_ns": 7288145166, "kind": "input", "key": "Enter"}
+{"t_ns": 7645396458, "kind": "capture", "frame": "013-forge-participants-origin", "state": {"action": null, "help": null, "id": "wizard.participants", "mode": "$forge", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 7645509625, "kind": "input", "key": "?"}
+{"t_ns": 7895566000, "kind": "capture", "frame": "014-forge-participants-help-question", "state": {"action": null, "help": null, "id": "wizard.participants", "mode": "$forge", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 7895660291, "kind": "input", "key": "BSpace"}
+{"t_ns": 8067087541, "kind": "input", "key": "F1"}
+{"t_ns": 8334277416, "kind": "capture", "frame": "015-forge-participants-help-F1", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "wizard.participants", "mode": "$forge", "quit": false, "schema": 1, "selected": 0, "surface": "help"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 8334391750, "kind": "input", "key": "Escape"}
+{"t_ns": 8501309708, "kind": "input", "key": "Escape"}
+{"t_ns": 8661837000, "kind": "input", "key": "C-u"}
+{"t_ns": 8823205875, "kind": "input", "key": "Escape"}
+{"t_ns": 9090453208, "kind": "input", "key": "Down"}
+{"t_ns": 9260924875, "kind": "input", "key": "Enter"}
+{"t_ns": 9649239541, "kind": "capture", "frame": "016-debate-input-origin", "state": {"action": null, "help": null, "id": "wizard.input", "mode": "$debate", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 9649337500, "kind": "input", "key": "?"}
+{"t_ns": 9900953541, "kind": "capture", "frame": "017-debate-input-help-question", "state": {"action": null, "help": null, "id": "wizard.input", "mode": "$debate", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 9901072125, "kind": "input", "key": "BSpace"}
+{"t_ns": 10082222541, "kind": "input", "key": "F1"}
+{"t_ns": 10384404458, "kind": "capture", "frame": "018-debate-input-help-F1", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "wizard.input", "mode": "$debate", "quit": false, "schema": 1, "selected": 0, "surface": "help"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 10384530708, "kind": "input", "key": "Escape"}
+{"t_ns": 10560579625, "kind": "paste", "text": "Synthetic offline material"}
+{"t_ns": 10692171791, "kind": "input", "key": "Enter"}
+{"t_ns": 11510426166, "kind": "capture", "frame": "019-debate-participants-origin", "state": {"action": null, "help": null, "id": "wizard.participants", "mode": "$debate", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 11510979291, "kind": "input", "key": "?"}
+{"t_ns": 11792925166, "kind": "capture", "frame": "020-debate-participants-help-question", "state": {"action": null, "help": null, "id": "wizard.participants", "mode": "$debate", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 11793147958, "kind": "input", "key": "BSpace"}
+{"t_ns": 11973728791, "kind": "input", "key": "F1"}
+{"t_ns": 12241955666, "kind": "capture", "frame": "021-debate-participants-help-F1", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "wizard.participants", "mode": "$debate", "quit": false, "schema": 1, "selected": 0, "surface": "help"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 12242067541, "kind": "input", "key": "Escape"}
+{"t_ns": 12417316750, "kind": "input", "key": "Escape"}
+{"t_ns": 12579018500, "kind": "input", "key": "C-u"}
+{"t_ns": 12749253458, "kind": "input", "key": "Escape"}
+{"t_ns": 13021700416, "kind": "input", "key": "Down"}
+{"t_ns": 13196541083, "kind": "input", "key": "Enter"}
+{"t_ns": 13599134416, "kind": "capture", "frame": "022-decide-input-origin", "state": {"action": null, "help": null, "id": "wizard.input", "mode": "$decide", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 13599465291, "kind": "input", "key": "?"}
+{"t_ns": 13857422791, "kind": "capture", "frame": "023-decide-input-help-question", "state": {"action": null, "help": null, "id": "wizard.input", "mode": "$decide", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 13857598625, "kind": "input", "key": "BSpace"}
+{"t_ns": 14033995250, "kind": "input", "key": "F1"}
+{"t_ns": 14439026000, "kind": "capture", "frame": "024-decide-input-help-F1", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "wizard.input", "mode": "$decide", "quit": false, "schema": 1, "selected": 0, "surface": "help"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 14439164375, "kind": "input", "key": "Escape"}
+{"t_ns": 14612237500, "kind": "paste", "text": "Synthetic offline material"}
+{"t_ns": 14745013041, "kind": "input", "key": "Enter"}
+{"t_ns": 15179199291, "kind": "capture", "frame": "025-decide-participants-origin", "state": {"action": null, "help": null, "id": "wizard.participants", "mode": "$decide", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 15179329958, "kind": "input", "key": "?"}
+{"t_ns": 15434640625, "kind": "capture", "frame": "026-decide-participants-help-question", "state": {"action": null, "help": null, "id": "wizard.participants", "mode": "$decide", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 15434769083, "kind": "input", "key": "BSpace"}
+{"t_ns": 15609019666, "kind": "input", "key": "F1"}
+{"t_ns": 15898786791, "kind": "capture", "frame": "027-decide-participants-help-F1", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "wizard.participants", "mode": "$decide", "quit": false, "schema": 1, "selected": 0, "surface": "help"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 15898924083, "kind": "input", "key": "Escape"}
+{"t_ns": 16075205250, "kind": "input", "key": "Escape"}
+{"t_ns": 16236903625, "kind": "input", "key": "C-u"}
+{"t_ns": 16405180625, "kind": "input", "key": "Escape"}
+{"t_ns": 16686767750, "kind": "input", "key": "Down"}
+{"t_ns": 16860614250, "kind": "input", "key": "Enter"}
+{"t_ns": 17259289541, "kind": "capture", "frame": "028-forecast-input-origin", "state": {"action": null, "help": null, "id": "wizard.input", "mode": "$forecast", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 17259414666, "kind": "input", "key": "?"}
+{"t_ns": 17514131916, "kind": "capture", "frame": "029-forecast-input-help-question", "state": {"action": null, "help": null, "id": "wizard.input", "mode": "$forecast", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 17514279958, "kind": "input", "key": "BSpace"}
+{"t_ns": 17688295375, "kind": "input", "key": "F1"}
+{"t_ns": 17974336333, "kind": "capture", "frame": "030-forecast-input-help-F1", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "wizard.input", "mode": "$forecast", "quit": false, "schema": 1, "selected": 0, "surface": "help"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 17974482166, "kind": "input", "key": "Escape"}
+{"t_ns": 18150064333, "kind": "paste", "text": "Synthetic offline material"}
+{"t_ns": 18281954250, "kind": "input", "key": "Enter"}
+{"t_ns": 18677797416, "kind": "capture", "frame": "031-forecast-participants-origin", "state": {"action": null, "help": null, "id": "wizard.participants", "mode": "$forecast", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 18677913625, "kind": "input", "key": "?"}
+{"t_ns": 18933215083, "kind": "capture", "frame": "032-forecast-participants-help-question", "state": {"action": null, "help": null, "id": "wizard.participants", "mode": "$forecast", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 18933356500, "kind": "input", "key": "BSpace"}
+{"t_ns": 19106896625, "kind": "input", "key": "F1"}
+{"t_ns": 19381987041, "kind": "capture", "frame": "033-forecast-participants-help-F1", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "wizard.participants", "mode": "$forecast", "quit": false, "schema": 1, "selected": 0, "surface": "help"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 19382125333, "kind": "input", "key": "Escape"}
+{"t_ns": 19554260208, "kind": "input", "key": "Escape"}
+{"t_ns": 19716540416, "kind": "input", "key": "C-u"}
+{"t_ns": 19893429291, "kind": "input", "key": "Escape"}
+{"t_ns": 20175051000, "kind": "input", "key": "Down"}
+{"t_ns": 20351558916, "kind": "input", "key": "Enter"}
+{"t_ns": 20749343666, "kind": "capture", "frame": "034-bass_ackwards_prd-input-origin", "state": {"action": null, "help": null, "id": "wizard.input", "mode": "$bass_ackwards_prd", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 20749467125, "kind": "input", "key": "?"}
+{"t_ns": 21008034458, "kind": "capture", "frame": "035-bass_ackwards_prd-input-help-question", "state": {"action": null, "help": null, "id": "wizard.input", "mode": "$bass_ackwards_prd", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 21008189208, "kind": "input", "key": "BSpace"}
+{"t_ns": 21184337875, "kind": "input", "key": "F1"}
+{"t_ns": 21468319833, "kind": "capture", "frame": "036-bass_ackwards_prd-input-help-F1", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "wizard.input", "mode": "$bass_ackwards_prd", "quit": false, "schema": 1, "selected": 0, "surface": "help"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 21468502083, "kind": "input", "key": "Escape"}
+{"t_ns": 21645606291, "kind": "paste", "text": "Synthetic offline material"}
+{"t_ns": 21778776791, "kind": "input", "key": "Enter"}
+{"t_ns": 22173510375, "kind": "capture", "frame": "037-bass_ackwards_prd-participants-origin", "state": {"action": null, "help": null, "id": "wizard.participants", "mode": "$bass_ackwards_prd", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 22173633208, "kind": "input", "key": "?"}
+{"t_ns": 22427462125, "kind": "capture", "frame": "038-bass_ackwards_prd-participants-help-question", "state": {"action": null, "help": null, "id": "wizard.participants", "mode": "$bass_ackwards_prd", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 22427609250, "kind": "input", "key": "BSpace"}
+{"t_ns": 22601817333, "kind": "input", "key": "F1"}
+{"t_ns": 22877797333, "kind": "capture", "frame": "039-bass_ackwards_prd-participants-help-F1", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "wizard.participants", "mode": "$bass_ackwards_prd", "quit": false, "schema": 1, "selected": 0, "surface": "help"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 22877938791, "kind": "input", "key": "Escape"}
+{"t_ns": 23052848500, "kind": "input", "key": "Escape"}
+{"t_ns": 23214192791, "kind": "input", "key": "C-u"}
+{"t_ns": 23390348625, "kind": "input", "key": "Escape"}
+{"t_ns": 23672881208, "kind": "input", "key": "Down"}
+{"t_ns": 23849515208, "kind": "input", "key": "Enter"}
+{"t_ns": 24245531333, "kind": "capture", "frame": "040-negotiate-input-origin", "state": {"action": null, "help": null, "id": "wizard.input", "mode": "$negotiate", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 24245651708, "kind": "input", "key": "?"}
+{"t_ns": 24501735625, "kind": "capture", "frame": "041-negotiate-input-help-question", "state": {"action": null, "help": null, "id": "wizard.input", "mode": "$negotiate", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 24501860875, "kind": "input", "key": "BSpace"}
+{"t_ns": 24676299541, "kind": "input", "key": "F1"}
+{"t_ns": 24958214583, "kind": "capture", "frame": "042-negotiate-input-help-F1", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "wizard.input", "mode": "$negotiate", "quit": false, "schema": 1, "selected": 0, "surface": "help"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 24958362125, "kind": "input", "key": "Escape"}
+{"t_ns": 25133670708, "kind": "paste", "text": "Synthetic offline material"}
+{"t_ns": 25265222125, "kind": "input", "key": "Enter"}
+{"t_ns": 25655250500, "kind": "capture", "frame": "043-negotiate-participants-origin", "state": {"action": null, "help": null, "id": "wizard.participants", "mode": "$negotiate", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 25655375000, "kind": "input", "key": "?"}
+{"t_ns": 25904902625, "kind": "capture", "frame": "044-negotiate-participants-help-question", "state": {"action": null, "help": null, "id": "wizard.participants", "mode": "$negotiate", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 25905283333, "kind": "input", "key": "BSpace"}
+{"t_ns": 26069967958, "kind": "input", "key": "F1"}
+{"t_ns": 26334744625, "kind": "capture", "frame": "045-negotiate-participants-help-F1", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "wizard.participants", "mode": "$negotiate", "quit": false, "schema": 1, "selected": 0, "surface": "help"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 26334874625, "kind": "input", "key": "Escape"}
+{"t_ns": 26505074083, "kind": "input", "key": "Escape"}
+{"t_ns": 26666926666, "kind": "input", "key": "C-u"}
+{"t_ns": 26843246916, "kind": "input", "key": "Escape"}
+{"t_ns": 27122513708, "kind": "input", "key": "Down"}
+{"t_ns": 27284770916, "kind": "input", "key": "Enter"}
+{"t_ns": 27665953833, "kind": "capture", "frame": "046-rank-input-origin", "state": {"action": null, "help": null, "id": "wizard.input", "mode": "$rank", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 27666081666, "kind": "input", "key": "?"}
+{"t_ns": 27915384125, "kind": "capture", "frame": "047-rank-input-help-question", "state": {"action": null, "help": null, "id": "wizard.input", "mode": "$rank", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 27915520375, "kind": "input", "key": "BSpace"}
+{"t_ns": 28084322583, "kind": "input", "key": "F1"}
+{"t_ns": 28350595583, "kind": "capture", "frame": "048-rank-input-help-F1", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "wizard.input", "mode": "$rank", "quit": false, "schema": 1, "selected": 0, "surface": "help"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 28350736750, "kind": "input", "key": "Escape"}
+{"t_ns": 28525770208, "kind": "paste", "text": "Synthetic offline material"}
+{"t_ns": 28659134041, "kind": "input", "key": "Enter"}
+{"t_ns": 29043946583, "kind": "capture", "frame": "049-rank-participants-origin", "state": {"action": null, "help": null, "id": "wizard.participants", "mode": "$rank", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 29044086000, "kind": "input", "key": "?"}
+{"t_ns": 29293943625, "kind": "capture", "frame": "050-rank-participants-help-question", "state": {"action": null, "help": null, "id": "wizard.participants", "mode": "$rank", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 29294091208, "kind": "input", "key": "BSpace"}
+{"t_ns": 29463868541, "kind": "input", "key": "F1"}
+{"t_ns": 29719345458, "kind": "capture", "frame": "051-rank-participants-help-F1", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "wizard.participants", "mode": "$rank", "quit": false, "schema": 1, "selected": 0, "surface": "help"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 29719488833, "kind": "input", "key": "Escape"}
+{"t_ns": 29889789250, "kind": "input", "key": "Escape"}
+{"t_ns": 30051918916, "kind": "input", "key": "C-u"}
+{"t_ns": 30228099875, "kind": "input", "key": "Escape"}
+{"t_ns": 30511056791, "kind": "input", "key": "Down"}
+{"t_ns": 30673097041, "kind": "input", "key": "Enter"}
+{"t_ns": 31069681916, "kind": "capture", "frame": "052-survey-input-origin", "state": {"action": null, "help": null, "id": "wizard.input", "mode": "$survey", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 31069834875, "kind": "input", "key": "?"}
+{"t_ns": 31316319708, "kind": "capture", "frame": "053-survey-input-help-question", "state": {"action": null, "help": null, "id": "wizard.input", "mode": "$survey", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 31316450041, "kind": "input", "key": "BSpace"}
+{"t_ns": 31485535333, "kind": "input", "key": "F1"}
+{"t_ns": 31755456041, "kind": "capture", "frame": "054-survey-input-help-F1", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "wizard.input", "mode": "$survey", "quit": false, "schema": 1, "selected": 0, "surface": "help"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 31755597541, "kind": "input", "key": "Escape"}
+{"t_ns": 31921510541, "kind": "paste", "text": "Synthetic offline material"}
+{"t_ns": 32054125250, "kind": "input", "key": "Enter"}
+{"t_ns": 32437250833, "kind": "capture", "frame": "055-survey-participants-origin", "state": {"action": null, "help": null, "id": "wizard.participants", "mode": "$survey", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 32437398750, "kind": "input", "key": "?"}
+{"t_ns": 32689661416, "kind": "capture", "frame": "056-survey-participants-help-question", "state": {"action": null, "help": null, "id": "wizard.participants", "mode": "$survey", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 32689801416, "kind": "input", "key": "BSpace"}
+{"t_ns": 32863788083, "kind": "input", "key": "F1"}
+{"t_ns": 33145799958, "kind": "capture", "frame": "057-survey-participants-help-F1", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "wizard.participants", "mode": "$survey", "quit": false, "schema": 1, "selected": 0, "surface": "help"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 33145941208, "kind": "input", "key": "Escape"}
+{"t_ns": 33323171541, "kind": "input", "key": "Escape"}
+{"t_ns": 33485347875, "kind": "input", "key": "C-u"}
+{"t_ns": 33661379125, "kind": "input", "key": "Escape"}
+{"t_ns": 33932527250, "kind": "input", "key": "Down"}
+{"t_ns": 34108290500, "kind": "input", "key": "Enter"}
+{"t_ns": 34512064208, "kind": "capture", "frame": "058-census-input-origin", "state": {"action": null, "help": null, "id": "wizard.input", "mode": "$census", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 34512209541, "kind": "input", "key": "?"}
+{"t_ns": 34766653375, "kind": "capture", "frame": "059-census-input-help-question", "state": {"action": null, "help": null, "id": "wizard.input", "mode": "$census", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 34766793916, "kind": "input", "key": "BSpace"}
+{"t_ns": 34941276750, "kind": "input", "key": "F1"}
+{"t_ns": 35220270833, "kind": "capture", "frame": "060-census-input-help-F1", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "wizard.input", "mode": "$census", "quit": false, "schema": 1, "selected": 0, "surface": "help"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 35220444208, "kind": "input", "key": "Escape"}
+{"t_ns": 35395126125, "kind": "paste", "text": "Synthetic offline material"}
+{"t_ns": 35529590625, "kind": "input", "key": "Enter"}
+{"t_ns": 35925505916, "kind": "capture", "frame": "061-census-participants-origin", "state": {"action": null, "help": null, "id": "wizard.participants", "mode": "$census", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 35925672166, "kind": "input", "key": "?"}
+{"t_ns": 36179018333, "kind": "capture", "frame": "062-census-participants-help-question", "state": {"action": null, "help": null, "id": "wizard.participants", "mode": "$census", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 36179186250, "kind": "input", "key": "BSpace"}
+{"t_ns": 36353746333, "kind": "input", "key": "F1"}
+{"t_ns": 36627734166, "kind": "capture", "frame": "063-census-participants-help-F1", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "wizard.participants", "mode": "$census", "quit": false, "schema": 1, "selected": 0, "surface": "help"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 36627918125, "kind": "input", "key": "Escape"}
+{"t_ns": 36803561166, "kind": "input", "key": "Escape"}
+{"t_ns": 36966457375, "kind": "input", "key": "C-u"}
+{"t_ns": 37142745208, "kind": "input", "key": "Escape"}
+{"t_ns": 37420180833, "kind": "input", "key": "Down"}
+{"t_ns": 37596915000, "kind": "input", "key": "Escape"}
+{"t_ns": 37875263916, "kind": "input", "key": "Down"}
+{"t_ns": 38049284458, "kind": "input", "key": "Enter"}
+{"t_ns": 38447836541, "kind": "capture", "frame": "064-break-menu-origin", "state": {"action": null, "help": null, "id": "wizard.modes", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 38448001291, "kind": "input", "key": "?"}
+{"t_ns": 38702618916, "kind": "capture", "frame": "065-break-menu-help-question", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "wizard.modes", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "help"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 38702773875, "kind": "input", "key": "Escape"}
+{"t_ns": 38876618416, "kind": "input", "key": "F1"}
+{"t_ns": 39155484791, "kind": "capture", "frame": "066-break-menu-help-F1", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "wizard.modes", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "help"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 39155663833, "kind": "input", "key": "Escape"}
+{"t_ns": 39325316791, "kind": "input", "key": "Enter"}
+{"t_ns": 39696146666, "kind": "capture", "frame": "067-blow_it_up-input-origin", "state": {"action": null, "help": null, "id": "wizard.input", "mode": "$blow_it_up", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 39696307375, "kind": "input", "key": "?"}
+{"t_ns": 39950724333, "kind": "capture", "frame": "068-blow_it_up-input-help-question", "state": {"action": null, "help": null, "id": "wizard.input", "mode": "$blow_it_up", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 39950872708, "kind": "input", "key": "BSpace"}
+{"t_ns": 40125560625, "kind": "input", "key": "F1"}
+{"t_ns": 40402298250, "kind": "capture", "frame": "069-blow_it_up-input-help-F1", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "wizard.input", "mode": "$blow_it_up", "quit": false, "schema": 1, "selected": 0, "surface": "help"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 40402469583, "kind": "input", "key": "Escape"}
+{"t_ns": 40577356125, "kind": "paste", "text": "Synthetic offline material"}
+{"t_ns": 40708858666, "kind": "input", "key": "Enter"}
+{"t_ns": 41116318708, "kind": "capture", "frame": "070-blow_it_up-participants-origin", "state": {"action": null, "help": null, "id": "wizard.participants", "mode": "$blow_it_up", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 41116475000, "kind": "input", "key": "?"}
+{"t_ns": 41371591916, "kind": "capture", "frame": "071-blow_it_up-participants-help-question", "state": {"action": null, "help": null, "id": "wizard.participants", "mode": "$blow_it_up", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 41371736250, "kind": "input", "key": "BSpace"}
+{"t_ns": 41545963416, "kind": "input", "key": "F1"}
+{"t_ns": 41820335750, "kind": "capture", "frame": "072-blow_it_up-participants-help-F1", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "wizard.participants", "mode": "$blow_it_up", "quit": false, "schema": 1, "selected": 0, "surface": "help"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 41820485666, "kind": "input", "key": "Escape"}
+{"t_ns": 41995895333, "kind": "input", "key": "Escape"}
+{"t_ns": 42157806000, "kind": "input", "key": "C-u"}
+{"t_ns": 42334912083, "kind": "input", "key": "Escape"}
+{"t_ns": 42614134666, "kind": "input", "key": "Down"}
+{"t_ns": 42789184083, "kind": "input", "key": "Enter"}
+{"t_ns": 43189020875, "kind": "capture", "frame": "073-negative_nancy-input-origin", "state": {"action": null, "help": null, "id": "wizard.input", "mode": "$negative_nancy", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 43189176291, "kind": "input", "key": "?"}
+{"t_ns": 43444051000, "kind": "capture", "frame": "074-negative_nancy-input-help-question", "state": {"action": null, "help": null, "id": "wizard.input", "mode": "$negative_nancy", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 43444210416, "kind": "input", "key": "BSpace"}
+{"t_ns": 43618757666, "kind": "input", "key": "F1"}
+{"t_ns": 43904133000, "kind": "capture", "frame": "075-negative_nancy-input-help-F1", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "wizard.input", "mode": "$negative_nancy", "quit": false, "schema": 1, "selected": 0, "surface": "help"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 43904320958, "kind": "input", "key": "Escape"}
+{"t_ns": 44080029958, "kind": "paste", "text": "Synthetic offline material"}
+{"t_ns": 44209264791, "kind": "input", "key": "Enter"}
+{"t_ns": 44606175291, "kind": "capture", "frame": "076-negative_nancy-participants-origin", "state": {"action": null, "help": null, "id": "wizard.participants", "mode": "$negative_nancy", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 44606353500, "kind": "input", "key": "?"}
+{"t_ns": 44862491250, "kind": "capture", "frame": "077-negative_nancy-participants-help-question", "state": {"action": null, "help": null, "id": "wizard.participants", "mode": "$negative_nancy", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 44862663083, "kind": "input", "key": "BSpace"}
+{"t_ns": 45037405125, "kind": "input", "key": "F1"}
+{"t_ns": 45312558750, "kind": "capture", "frame": "078-negative_nancy-participants-help-F1", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "wizard.participants", "mode": "$negative_nancy", "quit": false, "schema": 1, "selected": 0, "surface": "help"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 45312746958, "kind": "input", "key": "Escape"}
+{"t_ns": 45487987416, "kind": "input", "key": "Escape"}
+{"t_ns": 45650332958, "kind": "input", "key": "C-u"}
+{"t_ns": 45826827791, "kind": "input", "key": "Escape"}
+{"t_ns": 46109386125, "kind": "input", "key": "Down"}
+{"t_ns": 46278265416, "kind": "input", "key": "Enter"}
+{"t_ns": 46675650958, "kind": "capture", "frame": "079-grill-input-origin", "state": {"action": null, "help": null, "id": "wizard.input", "mode": "$grill", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 46675832916, "kind": "input", "key": "?"}
+{"t_ns": 46931550166, "kind": "capture", "frame": "080-grill-input-help-question", "state": {"action": null, "help": null, "id": "wizard.input", "mode": "$grill", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 46931745083, "kind": "input", "key": "BSpace"}
+{"t_ns": 47106031458, "kind": "input", "key": "F1"}
+{"t_ns": 47386753916, "kind": "capture", "frame": "081-grill-input-help-F1", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "wizard.input", "mode": "$grill", "quit": false, "schema": 1, "selected": 0, "surface": "help"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 47386940833, "kind": "input", "key": "Escape"}
+{"t_ns": 47563397541, "kind": "paste", "text": "Synthetic offline material"}
+{"t_ns": 47695678041, "kind": "input", "key": "Enter"}
+{"t_ns": 48081116625, "kind": "capture", "frame": "082-grill-participants-origin", "state": {"action": null, "help": null, "id": "wizard.participants", "mode": "$grill", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 48081280875, "kind": "input", "key": "?"}
+{"t_ns": 48338685625, "kind": "capture", "frame": "083-grill-participants-help-question", "state": {"action": null, "help": null, "id": "wizard.participants", "mode": "$grill", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 48338849125, "kind": "input", "key": "BSpace"}
+{"t_ns": 48512552375, "kind": "input", "key": "F1"}
+{"t_ns": 48785592708, "kind": "capture", "frame": "084-grill-participants-help-F1", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "wizard.participants", "mode": "$grill", "quit": false, "schema": 1, "selected": 0, "surface": "help"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 48785777166, "kind": "input", "key": "Escape"}
+{"t_ns": 48961504958, "kind": "input", "key": "Escape"}
+{"t_ns": 49123336041, "kind": "input", "key": "C-u"}
+{"t_ns": 49297382791, "kind": "input", "key": "Escape"}
+{"t_ns": 49579439083, "kind": "input", "key": "Down"}
+{"t_ns": 49754759250, "kind": "input", "key": "Enter"}
+{"t_ns": 50152931625, "kind": "capture", "frame": "085-debug-input-origin", "state": {"action": null, "help": null, "id": "wizard.input", "mode": "$debug", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 50153093791, "kind": "input", "key": "?"}
+{"t_ns": 50404027541, "kind": "capture", "frame": "086-debug-input-help-question", "state": {"action": null, "help": null, "id": "wizard.input", "mode": "$debug", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 50404191375, "kind": "input", "key": "BSpace"}
+{"t_ns": 50579125250, "kind": "input", "key": "F1"}
+{"t_ns": 50859445125, "kind": "capture", "frame": "087-debug-input-help-F1", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "wizard.input", "mode": "$debug", "quit": false, "schema": 1, "selected": 0, "surface": "help"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 50859632958, "kind": "input", "key": "Escape"}
+{"t_ns": 51035268916, "kind": "paste", "text": "Synthetic offline material"}
+{"t_ns": 51167937875, "kind": "input", "key": "Enter"}
+{"t_ns": 51562296208, "kind": "capture", "frame": "088-debug-participants-origin", "state": {"action": null, "help": null, "id": "wizard.participants", "mode": "$debug", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 51562462666, "kind": "input", "key": "?"}
+{"t_ns": 51817470166, "kind": "capture", "frame": "089-debug-participants-help-question", "state": {"action": null, "help": null, "id": "wizard.participants", "mode": "$debug", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 51817653875, "kind": "input", "key": "BSpace"}
+{"t_ns": 51993655625, "kind": "input", "key": "F1"}
+{"t_ns": 52267800125, "kind": "capture", "frame": "090-debug-participants-help-F1", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "wizard.participants", "mode": "$debug", "quit": false, "schema": 1, "selected": 0, "surface": "help"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 52267997833, "kind": "input", "key": "Escape"}
+{"t_ns": 52444561083, "kind": "input", "key": "Escape"}
+{"t_ns": 52605929833, "kind": "input", "key": "C-u"}
+{"t_ns": 52780485250, "kind": "input", "key": "Escape"}
+{"t_ns": 53062921458, "kind": "input", "key": "Down"}
+{"t_ns": 53237353625, "kind": "input", "key": "Enter"}
+{"t_ns": 53630765916, "kind": "capture", "frame": "091-trace-input-origin", "state": {"action": null, "help": null, "id": "wizard.input", "mode": "$trace", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 53630926625, "kind": "input", "key": "?"}
+{"t_ns": 53883912166, "kind": "capture", "frame": "092-trace-input-help-question", "state": {"action": null, "help": null, "id": "wizard.input", "mode": "$trace", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 53884086708, "kind": "input", "key": "BSpace"}
+{"t_ns": 54059866041, "kind": "input", "key": "F1"}
+{"t_ns": 54338495666, "kind": "capture", "frame": "093-trace-input-help-F1", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "wizard.input", "mode": "$trace", "quit": false, "schema": 1, "selected": 0, "surface": "help"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 54338705333, "kind": "input", "key": "Escape"}
+{"t_ns": 54514471583, "kind": "paste", "text": "Synthetic offline material"}
+{"t_ns": 54646579791, "kind": "input", "key": "Enter"}
+{"t_ns": 55044507500, "kind": "capture", "frame": "094-trace-participants-origin", "state": {"action": null, "help": null, "id": "wizard.participants", "mode": "$trace", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 55044676500, "kind": "input", "key": "?"}
+{"t_ns": 55300056125, "kind": "capture", "frame": "095-trace-participants-help-question", "state": {"action": null, "help": null, "id": "wizard.participants", "mode": "$trace", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 55300224333, "kind": "input", "key": "BSpace"}
+{"t_ns": 55472157625, "kind": "input", "key": "F1"}
+{"t_ns": 55751710958, "kind": "capture", "frame": "096-trace-participants-help-F1", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "wizard.participants", "mode": "$trace", "quit": false, "schema": 1, "selected": 0, "surface": "help"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 55751906041, "kind": "input", "key": "Escape"}
+{"t_ns": 55923628666, "kind": "input", "key": "Escape"}
+{"t_ns": 56085692708, "kind": "input", "key": "C-u"}
+{"t_ns": 56259698208, "kind": "input", "key": "Escape"}
+{"t_ns": 56534137250, "kind": "input", "key": "Down"}
+{"t_ns": 56708244583, "kind": "input", "key": "Enter"}
+{"t_ns": 57104701833, "kind": "capture", "frame": "097-probe-input-origin", "state": {"action": null, "help": null, "id": "wizard.input", "mode": "$probe", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 57104895708, "kind": "input", "key": "?"}
+{"t_ns": 57359014791, "kind": "capture", "frame": "098-probe-input-help-question", "state": {"action": null, "help": null, "id": "wizard.input", "mode": "$probe", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 57359187833, "kind": "input", "key": "BSpace"}
+{"t_ns": 57535079333, "kind": "input", "key": "F1"}
+{"t_ns": 57811836208, "kind": "capture", "frame": "099-probe-input-help-F1", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "wizard.input", "mode": "$probe", "quit": false, "schema": 1, "selected": 0, "surface": "help"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 57812025833, "kind": "input", "key": "Escape"}
+{"t_ns": 57988778666, "kind": "paste", "text": "Synthetic offline material"}
+{"t_ns": 58120632041, "kind": "input", "key": "Enter"}
+{"t_ns": 58512190125, "kind": "capture", "frame": "100-probe-participants-origin", "state": {"action": null, "help": null, "id": "wizard.participants", "mode": "$probe", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 58512383166, "kind": "input", "key": "?"}
+{"t_ns": 58767604000, "kind": "capture", "frame": "101-probe-participants-help-question", "state": {"action": null, "help": null, "id": "wizard.participants", "mode": "$probe", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 58767781958, "kind": "input", "key": "BSpace"}
+{"t_ns": 58942917333, "kind": "input", "key": "F1"}
+{"t_ns": 59214663875, "kind": "capture", "frame": "102-probe-participants-help-F1", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "wizard.participants", "mode": "$probe", "quit": false, "schema": 1, "selected": 0, "surface": "help"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 59214857375, "kind": "input", "key": "Escape"}
+{"t_ns": 59388732250, "kind": "input", "key": "Escape"}
+{"t_ns": 59550003958, "kind": "input", "key": "C-u"}
+{"t_ns": 59725312208, "kind": "input", "key": "Escape"}
+{"t_ns": 60007647291, "kind": "input", "key": "Down"}
+{"t_ns": 60184083583, "kind": "input", "key": "Enter"}
+{"t_ns": 60582558750, "kind": "capture", "frame": "103-crosscheck-input-origin", "state": {"action": null, "help": null, "id": "wizard.input", "mode": "$crosscheck", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 60582757041, "kind": "input", "key": "?"}
+{"t_ns": 60840895500, "kind": "capture", "frame": "104-crosscheck-input-help-question", "state": {"action": null, "help": null, "id": "wizard.input", "mode": "$crosscheck", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 60841114250, "kind": "input", "key": "BSpace"}
+{"t_ns": 61016981166, "kind": "input", "key": "F1"}
+{"t_ns": 61305391625, "kind": "capture", "frame": "105-crosscheck-input-help-F1", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "wizard.input", "mode": "$crosscheck", "quit": false, "schema": 1, "selected": 0, "surface": "help"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 61305620666, "kind": "input", "key": "Escape"}
+{"t_ns": 61482314125, "kind": "paste", "text": "Synthetic offline material"}
+{"t_ns": 61615134250, "kind": "input", "key": "Enter"}
+{"t_ns": 62021038208, "kind": "capture", "frame": "106-crosscheck-participants-origin", "state": {"action": null, "help": null, "id": "wizard.participants", "mode": "$crosscheck", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 62021245416, "kind": "input", "key": "?"}
+{"t_ns": 62282372666, "kind": "capture", "frame": "107-crosscheck-participants-help-question", "state": {"action": null, "help": null, "id": "wizard.participants", "mode": "$crosscheck", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 62282551750, "kind": "input", "key": "BSpace"}
+{"t_ns": 62458119791, "kind": "input", "key": "F1"}
+{"t_ns": 62740506500, "kind": "capture", "frame": "108-crosscheck-participants-help-F1", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "wizard.participants", "mode": "$crosscheck", "quit": false, "schema": 1, "selected": 0, "surface": "help"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 62740717791, "kind": "input", "key": "Escape"}
+{"t_ns": 62918162666, "kind": "input", "key": "Escape"}
+{"t_ns": 63080979291, "kind": "input", "key": "C-u"}
+{"t_ns": 63253300750, "kind": "input", "key": "Escape"}
+{"t_ns": 63536149791, "kind": "input", "key": "Down"}
+{"t_ns": 63713696458, "kind": "input", "key": "Enter"}
+{"t_ns": 64111319625, "kind": "capture", "frame": "109-readback-input-origin", "state": {"action": null, "help": null, "id": "wizard.input", "mode": "$readback", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 64111509958, "kind": "input", "key": "?"}
+{"t_ns": 64367397375, "kind": "capture", "frame": "110-readback-input-help-question", "state": {"action": null, "help": null, "id": "wizard.input", "mode": "$readback", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 64367589833, "kind": "input", "key": "BSpace"}
+{"t_ns": 64543739416, "kind": "input", "key": "F1"}
+{"t_ns": 64827601375, "kind": "capture", "frame": "111-readback-input-help-F1", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "wizard.input", "mode": "$readback", "quit": false, "schema": 1, "selected": 0, "surface": "help"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 64827835458, "kind": "input", "key": "Escape"}
+{"t_ns": 65005776416, "kind": "paste", "text": "Synthetic offline material"}
+{"t_ns": 65136019208, "kind": "input", "key": "Enter"}
+{"t_ns": 65540675875, "kind": "capture", "frame": "112-readback-participants-origin", "state": {"action": null, "help": null, "id": "wizard.participants", "mode": "$readback", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 65540886583, "kind": "input", "key": "?"}
+{"t_ns": 65802007375, "kind": "capture", "frame": "113-readback-participants-help-question", "state": {"action": null, "help": null, "id": "wizard.participants", "mode": "$readback", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 65802198208, "kind": "input", "key": "BSpace"}
+{"t_ns": 65978923500, "kind": "input", "key": "F1"}
+{"t_ns": 66256589375, "kind": "capture", "frame": "114-readback-participants-help-F1", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "wizard.participants", "mode": "$readback", "quit": false, "schema": 1, "selected": 0, "surface": "help"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 66256800125, "kind": "input", "key": "Escape"}
+{"t_ns": 66431470333, "kind": "input", "key": "Escape"}
+{"t_ns": 66594740083, "kind": "input", "key": "C-u"}
+{"t_ns": 66766845875, "kind": "input", "key": "Escape"}
+{"t_ns": 67046281583, "kind": "input", "key": "Down"}
+{"t_ns": 67222035208, "kind": "input", "key": "Enter"}
+{"t_ns": 67621999041, "kind": "capture", "frame": "115-tune-input-origin", "state": {"action": null, "help": null, "id": "wizard.input", "mode": "$tune", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 67622189541, "kind": "input", "key": "?"}
+{"t_ns": 67880415375, "kind": "capture", "frame": "116-tune-input-help-question", "state": {"action": null, "help": null, "id": "wizard.input", "mode": "$tune", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 67880629750, "kind": "input", "key": "BSpace"}
+{"t_ns": 68054966416, "kind": "input", "key": "F1"}
+{"t_ns": 68338333666, "kind": "capture", "frame": "117-tune-input-help-F1", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "wizard.input", "mode": "$tune", "quit": false, "schema": 1, "selected": 0, "surface": "help"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 68338558000, "kind": "input", "key": "Escape"}
+{"t_ns": 68515943333, "kind": "paste", "text": "Synthetic offline material"}
+{"t_ns": 68648477625, "kind": "input", "key": "Enter"}
+{"t_ns": 69051018666, "kind": "capture", "frame": "118-tune-participants-origin", "state": {"action": null, "help": null, "id": "wizard.participants", "mode": "$tune", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 69051234708, "kind": "input", "key": "?"}
+{"t_ns": 69310255500, "kind": "capture", "frame": "119-tune-participants-help-question", "state": {"action": null, "help": null, "id": "wizard.participants", "mode": "$tune", "quit": false, "schema": 1, "selected": 0, "surface": "wizard"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 69310448291, "kind": "input", "key": "BSpace"}
+{"t_ns": 69485557500, "kind": "input", "key": "F1"}
+{"t_ns": 69763762958, "kind": "capture", "frame": "120-tune-participants-help-F1", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "wizard.participants", "mode": "$tune", "quit": false, "schema": 1, "selected": 0, "surface": "help"}, "geometry": "120x36", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 69763976708, "kind": "input", "key": "Escape"}
+{"t_ns": 69941101208, "kind": "input", "key": "Escape"}
+{"t_ns": 70103422791, "kind": "input", "key": "C-u"}
+{"t_ns": 70279370541, "kind": "input", "key": "Escape"}
+{"t_ns": 70563141000, "kind": "input", "key": "Down"}
+{"t_ns": 70738460833, "kind": "input", "key": "Escape"}

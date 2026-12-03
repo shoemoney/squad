@@ -15,6 +15,21 @@ pub enum FollowupMode {
     DebateRematch,
     RepeatOriginal,
 }
+impl FollowupMode {
+    /// An editable fresh brief when saved references cannot be used again.
+    pub fn editor_prefix(self) -> &'static str {
+        match self {
+            Self::BlowItUp => "@all $blow_it_up ",
+            Self::NegativeNancy => "@all $negative_nancy ",
+            Self::Grill => "@all $grill ",
+            Self::Forge => "@all $forge ",
+            Self::Prd => "@all $bass_ackwards_prd ",
+            Self::TournamentRematch => "@all $tournament ",
+            Self::DebateRematch => "@all $debate ",
+            Self::Patch | Self::Ask | Self::RepeatOriginal => "@all ",
+        }
+    }
+}
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct SavedFollowup {
@@ -31,6 +46,27 @@ pub struct SavedFollowup {
     pub leader: Option<MemberNick>,
     #[serde(default)]
     pub summary: bool,
+    /// Explicit smaller, separately generated PRD stages after a refusal.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub prd_staged: bool,
+    /// Use proven free room models, including the PRD judge; never changes the room.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub prd_free_roster: bool,
+}
+impl SavedFollowup {
+    /// Executor changes do not reset exhausted authors for identical retained material.
+    pub fn same_patch_material(&self, other: &Self) -> bool {
+        self.mode == FollowupMode::Patch
+            && other.mode == FollowupMode::Patch
+            && self.question == other.question
+            && self.plan == other.plan
+            && self.final_entries == other.final_entries
+            && self.findings == other.findings
+            && self.summary == other.summary
+    }
+}
+fn is_false(value: &bool) -> bool {
+    !*value
 }
 #[derive(Clone, Debug)]
 pub struct FollowupContent {
@@ -40,6 +76,59 @@ pub struct FollowupContent {
     pub findings: Vec<String>,
 }
 impl FollowupContent {
+    /// Explicit partial-coverage input, bounded across the question, plan and ledger.
+    /// Whole stored artifacts remain available; no model-generated summary is needed.
+    pub fn context_summary(&self, mode: FollowupMode, byte_budget: usize) -> String {
+        fn clip(text: &str, limit: usize) -> String {
+            let mut end = text.len().min(limit);
+            while !text.is_char_boundary(end) {
+                end -= 1;
+            }
+            text[..end].to_owned()
+        }
+        fn excerpt(text: &str, limit: usize) -> String {
+            let summary = extractive_summary(text);
+            // The enclosing context summary already discloses partial coverage.
+            // Spend the small per-section allowance on material, not a second header.
+            let body = summary
+                .split_once('\n')
+                .map_or(summary.as_str(), |(_, body)| body);
+            clip(body, limit)
+        }
+        let budget = byte_budget.saturating_sub(1024.min(byte_budget / 2));
+        let plan = excerpt(&self.plan, budget / 3);
+        let question = clip(&self.question, budget / 8);
+        let mut remaining = if byte_budget >= 1024 { budget / 2 } else { 0 };
+        let findings = self.findings.iter().filter_map(|text| {
+            // Keep each retained ledger row valid JSON for deterministic exports.
+            let compact = serde_json::from_str::<serde_json::Value>(text).ok().map(|v| {
+                serde_json::json!({
+                    "id": v["id"], "status": v["status"],
+                    "detail": {"title": clip(v["detail"]["title"].as_str().unwrap_or("Saved risk"), 64)},
+                    "handling": clip(v["handling"].as_str().unwrap_or("Verify the complete saved evidence"), 96)
+                }).to_string()
+            }).unwrap_or_else(|| excerpt(text, 192));
+            let cost = compact.len() + 40;
+            if cost > remaining { return None; }
+            remaining -= cost;
+            Some(compact)
+        }).collect();
+        let bounded = Self {
+            question,
+            plan,
+            findings,
+            final_entries: vec![],
+        };
+        let material = bounded.material(mode, false);
+        let heading = if byte_budget < 1024 {
+            "[Context-sized extractive summary: partial coverage; originals remain stored.]\n"
+        } else {
+            "[Context-sized extractive summary: partial coverage of question, plan and finding ledger. Complete originals remain stored. Verify omitted evidence before implementation.]\n"
+        };
+        let heading = clip(heading, byte_budget);
+        let body = clip(&material, byte_budget.saturating_sub(heading.len()));
+        format!("{heading}{body}")
+    }
     pub fn material(&self, mode: FollowupMode, summary: bool) -> String {
         let plan = if summary {
             extractive_summary(&self.plan)
@@ -185,13 +274,16 @@ pub fn stored_script_setup(payload: &EnvelopePayload) -> Option<&ContestSetup> {
         | EnvelopePayload::RankSetup(s)
         | EnvelopePayload::ReadbackSetup(s)
         | EnvelopePayload::NegotiateSetup(s)
-        | EnvelopePayload::BassAckwardsPrdSetup(s) => Some(s),
+        | EnvelopePayload::BassAckwardsPrdSetup(s)
+        | EnvelopePayload::NegativeNancySetup(s)
+        | EnvelopePayload::BlowItUpSetup(s) => Some(s),
         _ => None,
     }
 }
 fn script_question(setup: &ContestSetup) -> Option<String> {
     let fields: &[(&str, &str)] = match setup.kind {
         ContestKind::Forge => &[("brief", ""), ("constraints", "Constraints")],
+        ContestKind::NegativeNancy | ContestKind::BlowItUp => &[("target", ""), ("scope", "Scope")],
         ContestKind::Forecast => &[("question", ""), ("background", "Background")],
         ContestKind::Decide => &[("decision", ""), ("options", "Options")],
         ContestKind::Rank => &[("criterion", ""), ("items", "Items")],
@@ -199,6 +291,7 @@ fn script_question(setup: &ContestSetup) -> Option<String> {
         ContestKind::Negotiate => &[("ourSide", ""), ("counterpart", "Counterpart")],
         _ => return None,
     };
+    // Every admitted match arm above is a nonempty static field list.
     let mut question = setup.settings.get(fields[0].0)?.as_str()?.to_owned();
     if question.trim().is_empty() {
         return None;
@@ -443,7 +536,29 @@ pub fn room_title(name: Option<&str>, prompt: Option<&str>) -> String {
     let prompt = prompt.filter(|s| !matches!(s.trim(), "(no prompt)" | "(prompt unavailable)"));
     let name = name.filter(|s| !s.trim().is_empty());
     let text = name.or(prompt).unwrap_or("");
-    let words = text
+    // Fence delimiters and optional language tags belong to submitted material,
+    // not a derived room title. Explicit user room names remain untouched.
+    let display = if name.is_some() {
+        text.to_owned()
+    } else {
+        text.lines()
+            .filter_map(|line| {
+                let line = line.trim();
+                for marker in ["```", "~~~"] {
+                    if let Some(after) = line.strip_prefix(marker) {
+                        if let Some(content) = after.strip_suffix(marker) {
+                            return Some(content.trim());
+                        }
+                        // An opening delimiter may carry an optional info string.
+                        return None;
+                    }
+                }
+                Some(line)
+            })
+            .collect::<Vec<_>>()
+            .join(" ")
+    };
+    let words = display
         .split_whitespace()
         .filter(|s| name.is_some() || !s.starts_with(['@', '$']));
     let title = words
@@ -612,7 +727,16 @@ pub fn readable_material(text: &str) -> String {
                             | "recommendation"
                     ) {
                         if let Some(s) = v.as_str() {
-                            out.push(s.to_owned());
+                            let repeated = matches!(key.as_str(), "body" | "text" | "evidence")
+                                && o.get("title")
+                                    .and_then(|v| v.as_str())
+                                    .is_some_and(|title| {
+                                        crate::human::distinct_finding_description(title, s)
+                                            .is_none()
+                                    });
+                            if !repeated {
+                                out.push(s.to_owned());
+                            }
                         }
                     } else if matches!(
                         key.as_str(),
@@ -638,9 +762,9 @@ pub fn readable_material(text: &str) -> String {
         if rows.is_empty() {
             "Saved structured report; full record available in the evidence export.".into()
         } else {
-            rows.join("\n")
+            crate::human::deduplicate_finding_descriptions(&rows.join("\n"))
         }
     } else {
-        text.to_owned()
+        crate::human::deduplicate_finding_descriptions(text)
     }
 }

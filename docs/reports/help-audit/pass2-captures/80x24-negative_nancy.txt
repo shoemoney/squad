@@ -1,0 +1,24 @@
+                                                                                
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Negative Nancy                                                               ┃
+┃ What can I do here?                                                          ┃
+┃ Negative Nancy: every model lists the reasons it will fail, the plan is      ┃
+┃ revised, then they try again. --rounds 1..5 changes each half (default 3);   ┃
+┃ --author nick picks the rewriter. Blow It Up attacks once then challenges    ┃
+┃ the attacks. Choose it for repeated objections with a revision midway; Blow  ┃
+┃ It Up also challenges attacks. Review the revised plan and remaining reasons ┃
+┃ it could fail.                                                               ┃
+┃ Local keys                                                                   ┃
+┃ F1: Help                                                                     ┃
+┃ Esc: Close / stop / dismiss outcome                                          ┃
+┃ PgUp: Page up                                                                ┃
+┃ PgDn: Page down                                                              ┃
+┃ @all $why_it_fails --rounds 3 All requests are accepted without              ┃
+┃ authentication.: Start the same mode using its plain alias                   ┃
+┃ @all $negative_nancy --rounds 3 All requests are accepted without            ┃
+┃ authentication.: Start (use your configured roster)                          ┃
+┃ /stop: Stop active work                                                      ┃
+┃ Topics: Negative Nancy · / search · Tab index                                ┃
+┃ 1-18 of 52 · PgDn more                                                       ┃
+┗ Enter insert example · Backspace back · PgUp/PgDn · Tab index · / search ━━━━┛
+                                                                                

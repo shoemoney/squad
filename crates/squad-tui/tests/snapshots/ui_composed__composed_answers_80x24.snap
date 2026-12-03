@@ -4,25 +4,25 @@ expression: output
 ---
  SQUAD / How should we build a reliable · Resumed: 10 messages
 $0.42 ▰▒▱▱▱▱▱▱ $2.00 · pending $0.16 · remaining $1.42
-claude · claude- │grok · complete
-ready            │  Twelve models talking at once? Excellent way to discover
-fable · claude-f │  your supposedly asynchronous UI is a slideshow. Set a
-ready            │  frame budget, bound the queues, and inject a slow judge.
-openai · gpt-sol │  If typing stutters, the benchmark fails. Pretty pixels do
-ready            │  not get an exemption.
-gemini · 4-neon
-ready            │muse · complete
-grok · grok-late │  Ship a rehearsal before asking for credentials. Let
-ready            │  someone watch an idea grow, survive a challenge, and
-muse · muse-wond │  become a better plan. The first minute should show the
-ready            │  whole journey: question, disagreement, evidence, and a
-perplexity · son │  verdict that keeps the best part of both answers.
-ready
-                 │perplexity · complete
-                 │  Check time-sensitive claims against primary sources. Keep
-                 │  source URLs beside the answer so the reader can inspect
-                 │  the evidence and its date.
+Members · claude · fable · openai · gemini · grok · muse · perplexity
+   makes recovery boring, even when its models are surprising.
+
+ grok · complete
+   Twelve models talking at once? Excellent way to discover your supposedly
+   asynchronous UI is a slideshow. Set a frame budget, bound the queues, and
+   inject a slow judge. If typing stutters, the benchmark fails. Pretty pixels
+   do not get an exemption.
+
+ muse · complete
+   Ship a rehearsal before asking for credentials. Let someone watch an idea
+   grow, survive a challenge, and become a better plan. The first minute
+   should show the whole journey: question, disagreement, evidence, and a
+   verdict that keeps the best part of both answers.
+
+ perplexity · complete
+   Check time-sensitive claims against primary sources. Keep source URLs
+   beside the answer so the reader can inspect the evidence and its date.
 
 ─ Input · To squad ─────────────────────────────────────────────────────────────
-> @all your question…  ·  F1 help
+> @all your question…
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

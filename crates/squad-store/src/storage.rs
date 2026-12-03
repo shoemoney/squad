@@ -9,7 +9,9 @@ pub fn used_bytes(db: &Connection) -> Result<u64> {
     let pages: i64 = db.query_row("PRAGMA page_count", [], |r| r.get(0))?;
     let free: i64 = db.query_row("PRAGMA freelist_count", [], |r| r.get(0))?;
     let size: i64 = db.query_row("PRAGMA page_size", [], |r| r.get(0))?;
-    Ok((pages - free).max(0) as u64 * size.max(0) as u64)
+    Ok(u64::try_from(pages.saturating_sub(free))
+        .unwrap_or(0)
+        .saturating_mul(u64::try_from(size).unwrap_or(0)))
 }
 
 /// Refuse new generation work when the ceiling is reached.

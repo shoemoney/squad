@@ -55,7 +55,7 @@ pub fn apply(
         if let Ok(mut state) = serde_json::from_str::<ContestSelectionState>(&raw) {
             if target.is_none() {
                 state.state = ContestSelectionStatus::Stopped;
-                state.state_version += 1;
+                state.state_version = state.state_version.saturating_add(1);
                 let seq = group.push(
                     tx,
                     super::envelope(
@@ -65,7 +65,7 @@ pub fn apply(
                         EnvelopePayload::ContestState(ContestState::Selection(state.clone())),
                     ),
                 )?;
-                tx.execute("UPDATE contests SET state_json=?,state_version=?,active=0,updated_seq=?,pending_request_json=json_set(COALESCE(pending_request_json,'{}'),'$.terminalReason','pick_cancelled') WHERE contest_id=?",params![serde_json::to_string(&state)?,state.state_version as i64,seq.get(),contest])?;
+                tx.execute("UPDATE contests SET state_json=?,state_version=?,active=0,updated_seq=?,pending_request_json=json_set(COALESCE(pending_request_json,'{}'),'$.terminalReason','pick_cancelled') WHERE contest_id=?",params![serde_json::to_string(&state)?,i64::try_from(state.state_version).map_err(|_| squad_store::StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Stored state version overflow"))?,seq.get(),contest])?;
                 stopped_contest = Some(state.contest_id);
             }
         } else if let Ok(mut state) = serde_json::from_str::<GrillState>(&raw) {
@@ -84,7 +84,7 @@ pub fn apply(
                     super::grill::resolve(tx, group, id, state.contest_id, plan.plan_id, true, 0)?;
                 } else {
                     state.state = GrillStatus::Stopped;
-                    state.state_version += 1;
+                    state.state_version = state.state_version.saturating_add(1);
                     state.terminal_reason = Some("stopped".into());
                     super::grill::save(tx, group, id, &state)?;
                 }
@@ -103,7 +103,7 @@ pub fn apply(
                 .is_none_or(|n| setup.participants.contains(n))
             {
                 let version = state.state_version;
-                state.state_version += 1;
+                state.state_version = state.state_version.saturating_add(1);
                 state.status = CrosscheckStatus::Stopped;
                 state.terminal_reason = Some(Text::new("stopped").expect("literal"));
                 super::crosscheck::save(tx, group, &state, Some(version))?;
@@ -116,7 +116,7 @@ pub fn apply(
                 .is_none_or(|n| setup.participants.contains(n))
             {
                 let version = state.state_version;
-                state.state_version += 1;
+                state.state_version = state.state_version.saturating_add(1);
                 state.status = CensusStatus::Stopped;
                 state.terminal_reason = Some(Text::new("stopped").expect("reason"));
                 super::census::save(tx, group, id, &state, Some(version))?;
@@ -129,7 +129,7 @@ pub fn apply(
                 .is_none_or(|n| setup.participants.contains(n))
             {
                 let version = state.state_version;
-                state.state_version += 1;
+                state.state_version = state.state_version.saturating_add(1);
                 state.state = SurveyStatus::Stopped;
                 state.terminal_reason = Some(Text::new("Stopped").expect("literal"));
                 super::survey::save(tx, group, id, &state, version)?;
@@ -142,7 +142,7 @@ pub fn apply(
                 .is_none_or(|n| setup.participants.contains(n))
             {
                 state.state = ProbeStatus::Stopped;
-                state.state_version += 1;
+                state.state_version = state.state_version.saturating_add(1);
                 state.terminal_reason = Some(Text::new("Stopped").expect("literal"));
                 super::probe::save(tx, group, id, &state)?;
                 stopped_contest = Some(state.contest_id);
@@ -151,7 +151,7 @@ pub fn apply(
             && target.as_ref().is_none_or(|n| state.debaters.contains(n))
         {
             let version = state.state_version;
-            state.state_version += 1;
+            state.state_version = state.state_version.saturating_add(1);
             state.state = DebateStatus::Stopped;
             state.terminal_reason = Some("stopped".into());
             super::debates::save(tx, group, id, &state, Some(version))?;
@@ -179,7 +179,7 @@ pub fn apply(
     Ok(())
 }
 
-pub fn tournament(
+pub fn contest(
     tx: &Transaction<'_>,
     group: &mut CommitGroup,
     id: EventId,
@@ -187,20 +187,44 @@ pub fn tournament(
 ) -> Result<()> {
     let raw: String = tx
         .query_row(
-            "SELECT state_json FROM contests WHERE contest_id=? AND kind='tournament' AND active=1",
+            "SELECT state_json FROM contests WHERE contest_id=? AND active=1",
             [contest_id.to_string()],
             |row| row.get(0),
         )
         .optional()?
         .ok_or(StoreError::Domain(
             ErrorCode::NOTHING_TO_STOP,
-            "Tournament is no longer active",
+            "Contest is no longer active",
         ))?;
-    let mut state: TournamentState = serde_json::from_str(&raw)?;
-    if state.state.is_terminal() || state.state == TournamentStatus::Preflight {
-        return Err(super::tournaments::invalid());
+    let kind: String = tx.query_row(
+        "SELECT kind FROM contests WHERE contest_id=?",
+        [contest_id.to_string()],
+        |row| row.get(0),
+    )?;
+    let kind: ContestKind = serde_json::from_value(serde_json::Value::String(kind))?;
+    match kind {
+        ContestKind::Tournament => {
+            let mut state: TournamentState = serde_json::from_str(&raw)?;
+            if state.state.is_terminal() || state.state == TournamentStatus::Preflight {
+                return Err(super::tournaments::invalid());
+            }
+            stop_tournament(tx, group, id, &mut state)?;
+        }
+        ContestKind::Grill => {
+            let mut state: GrillState = serde_json::from_str(&raw)?;
+            if state.state == GrillStatus::Preflight {
+                return Err(StoreError::Domain(
+                    ErrorCode::INVALID_STATE_TRANSITION,
+                    "Invalid grill move",
+                ));
+            }
+            state.state = GrillStatus::Stopped;
+            state.state_version = state.state_version.saturating_add(1);
+            state.terminal_reason = Some("stopped".into());
+            super::grill::save(tx, group, id, &state)?;
+        }
+        _ => super::new_mode_stop(kind, tx, group, id, contest_id)?,
     }
-    stop_tournament(tx, group, id, &mut state)?;
     let mut query = tx.prepare(
         "SELECT work_id FROM work WHERE contest_id=? AND status IN ('queued','running') ORDER BY trigger_event_seq,work_id",
     )?;
@@ -217,7 +241,7 @@ fn stop_tournament(
     state: &mut TournamentState,
 ) -> Result<()> {
     let old = state.state_version;
-    state.state_version += 1;
+    state.state_version = state.state_version.saturating_add(1);
     state.state = TournamentStatus::Stopped;
     state.terminal_reason = Some("stopped".into());
     super::tournaments::save(tx, group, id, state, Some(old))

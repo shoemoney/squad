@@ -103,7 +103,7 @@ where
         event.record(&mut fields);
         let metadata = event.metadata();
         let mut row = json!({
-            "timestamp_ms": SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis(),
+            "timestamp_ms": u64::try_from(SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis()).unwrap_or(u64::MAX),
             "level": metadata.level().as_str(), "target": metadata.target(),
             "name": metadata.name(), "fields": fields.0, "spans": spans,
         });
@@ -160,11 +160,18 @@ fn layer(data_dir: &Path, secrets: Vec<String>) -> Result<JsonFileLayer, String>
     #[cfg(unix)]
     {
         use std::os::unix::fs::OpenOptionsExt;
-        options.mode(0o600);
+        // Refuse planted symlinks and avoid blocking on a FIFO before checking
+        // the opened descriptor. Never chmod or append to an unrelated target.
+        options
+            .mode(0o600)
+            .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
     }
     let file = options
         .open(logs.join("squad.jsonl"))
         .map_err(|_| "Cannot open log file.".to_owned())?;
+    if !file.metadata().is_ok_and(|meta| meta.is_file()) {
+        return Err("Log file must be a regular file.".to_owned());
+    }
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
@@ -218,6 +225,43 @@ pub fn init_with_bus(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(unix)]
+    #[test]
+    fn log_sink_refuses_symlinks_and_non_regular_files() {
+        use std::os::unix::fs::{PermissionsExt, symlink};
+        let temp = tempfile::tempdir().unwrap();
+        let logs = temp.path().join("logs");
+        std::fs::create_dir(&logs).unwrap();
+        let victim = temp.path().join("victim");
+        std::fs::write(&victim, "keep this content").unwrap();
+        std::fs::set_permissions(&victim, std::fs::Permissions::from_mode(0o644)).unwrap();
+        let sink = logs.join("squad.jsonl");
+        symlink(&victim, &sink).unwrap();
+        assert!(layer(temp.path(), Vec::new()).is_err());
+        assert_eq!(
+            std::fs::read_to_string(&victim).unwrap(),
+            "keep this content"
+        );
+        assert_eq!(
+            std::fs::metadata(&victim).unwrap().permissions().mode() & 0o777,
+            0o644
+        );
+        std::fs::remove_file(&sink).unwrap();
+        std::fs::create_dir(&sink).unwrap();
+        assert!(layer(temp.path(), Vec::new()).is_err());
+        std::fs::remove_dir(&sink).unwrap();
+        std::fs::write(&sink, "retained history\n").unwrap();
+        let subscriber =
+            tracing_subscriber::registry().with(layer(temp.path(), Vec::new()).unwrap());
+        tracing::subscriber::with_default(subscriber, || tracing::info!("new event"));
+        let contents = std::fs::read_to_string(&sink).unwrap();
+        assert!(contents.starts_with("retained history\n"));
+        assert!(contents.contains("new event"));
+        assert_eq!(
+            std::fs::metadata(&sink).unwrap().permissions().mode() & 0o777,
+            0o600
+        );
+    }
     #[test]
     fn logs_messages_and_identities_without_secrets() {
         let temp = tempfile::tempdir().unwrap();

@@ -86,11 +86,27 @@ impl TerminalCaps {
         let preference = env("SQUAD_THEME").unwrap_or_default().to_ascii_lowercase();
         let mono = preference == "mono";
         let no_color = env("NO_COLOR").is_some_and(|v| !v.is_empty());
-        let available_color = if no_color || term == "dumb" {
+        let forced = ["CLICOLOR_FORCE", "FORCE_COLOR"]
+            .iter()
+            .any(|key| env(key).is_some_and(|v| !v.is_empty() && v != "0"));
+        let forced_tier = env("FORCE_COLOR")
+            .filter(|v| !v.is_empty() && v != "0")
+            .map(|v| match v.as_str() {
+                "3" => ColorTier::TrueColor,
+                "2" => ColorTier::Indexed256,
+                _ => ColorTier::Ansi16,
+            });
+        let available_color = if no_color
+            || env("FORCE_COLOR").as_deref() == Some("0")
+            || (term == "dumb" && !forced)
+            || env("CLICOLOR").as_deref() == Some("0") && !forced
+        {
             ColorTier::NoColor
+        } else if let Some(tier) = forced_tier {
+            tier
         } else if colorterm == "truecolor" || colorterm == "24bit" || term.ends_with("-direct") {
             ColorTier::TrueColor
-        } else if term.is_empty() || low_colour_term(&term) {
+        } else if term.is_empty() || term == "dumb" || low_colour_term(&term) {
             ColorTier::Ansi16
         } else {
             ColorTier::Indexed256
@@ -122,7 +138,11 @@ impl TerminalCaps {
             ssh,
             tmux: env("TMUX").is_some(),
             size,
-            level: FxLevel::resolve(env("SQUAD_FX").as_deref(), ssh, synchronized_output)?,
+            level: if crate::accessibility::Presentation::resolve(&env, true).reduced_motion {
+                FxLevel::Off
+            } else {
+                FxLevel::resolve(env("SQUAD_FX").as_deref(), ssh, synchronized_output)?
+            },
             debug: env("SQUAD_FX_DEBUG").as_deref() == Some("1"),
         })
     }
@@ -140,19 +160,23 @@ impl TerminalCaps {
         let saved = std::fs::read_to_string(crate::theme::data::config_dir().join("theme"))
             .ok()
             .map(|s| s.trim().to_owned());
-        Self::resolve(
+        let mut caps = Self::resolve(
             |key| {
                 if key == "SQUAD_THEME" {
                     flag.clone()
-                        .or_else(|| std::env::var(key).ok())
+                        .or_else(|| std::env::var_os(key).map(|v| v.to_string_lossy().into_owned()))
                         .or_else(|| saved.clone())
                 } else {
-                    std::env::var(key).ok()
+                    std::env::var_os(key).map(|v| v.to_string_lossy().into_owned())
                 }
             },
             synchronized_output,
             Size::new(width, height),
-        )
+        )?;
+        if crate::accessibility::Presentation::detect().reduced_motion {
+            caps.level = FxLevel::Off;
+        }
+        Ok(caps)
     }
     /// Whether asking the terminal for its background could change anything.
     pub fn wants_background_query(&self) -> bool {

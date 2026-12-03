@@ -5,10 +5,10 @@ expression: text
  SQUAD / New room
 Free · paid requests disabled · request limits apply
 ╭ Start here ──────────────────────────────────────────────────────────────────╮
-│ tournament · quote at start                                                  │
+│ Tournament · quote at start                                                  │
 │ Enter the question or goal, paste a plan, or file:<path>.                    │
 │ Type below · Ctrl+J newline · > Enter next · Esc back · Ctrl+C exits         │
-│ $ / @ / Ctrl+P / F1: normal prompt · Ctrl+G: expert/guided                   │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided     │
 │                                                                              │
 │                                                                              │
 │                                                                              │
@@ -24,5 +24,4 @@ Free · paid requests disabled · request limits apply
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
 ─ Input · To squad ─────────────────────────────────────────────────────────────
-> @all your question…  ·  F1 help
-INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
+> @all your question…

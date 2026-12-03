@@ -52,8 +52,13 @@ pub struct App {
 
     pub guided: crate::guided::Guidance,
     pub recovery_scroll: u16,
+    pub recovery_menu_view: Option<(String, crate::widgets::menu::Menu<usize>)>,
+    pub recovery_dispatching: bool,
     pub recovery_entry_tokens: Option<u32>,
+    pub recovery_min_context: Option<u64>,
+    pub recovery_review: bool,
     pub picker_requested: bool,
+    pub prd_free_scan_requested: bool,
     pub(crate) terminal_replies: crate::terminal::BackgroundReplies,
     /// True while a palette entry replays a key: nothing it triggers may send
     /// paid work, whatever the key does elsewhere.
@@ -61,6 +66,7 @@ pub struct App {
     pub(crate) palette_edit_tail: Option<String>,
     pub viewport_size: ratatui::layout::Size,
     pub palette: Option<crate::palette::Palette>,
+    pub(crate) palette_return_help: Option<crate::widgets::help::HelpState>,
     pub session_picker: Option<crate::session_picker::SessionPicker>,
     pub session_navigation: Option<std::sync::Arc<dyn crate::session_picker::SessionNavigation>>,
     pub switch_session: Option<String>,
@@ -88,6 +94,9 @@ pub struct App {
     pub action_menu: bool,
     pub participant_details: bool,
     pub quit: bool,
+    pub quit_confirmation: bool,
+    quit_return_help: Option<crate::widgets::help::HelpState>,
+    interrupt_pending: bool,
     pub dirty: bool,
     pub redraw: bool,
     pub input_area: ratatui::layout::Rect,
@@ -129,11 +138,38 @@ pub struct App {
     pub max_feed_batch: usize,
     pub(crate) submitted_draft: Option<String>,
     submitted_recipients: Vec<String>,
+    pub(crate) preflight_cancel_pending: bool,
+    preflight_restore_pending: bool,
     /// Status-line label shown from submit until the first visible response.
     pub working: Option<String>,
 }
 impl App {
     fn add_recovery_help(&self, help: &mut crate::widgets::help::HelpState) {
+        if let Some(recovery) = crate::recovery::decision(self) {
+            let keys = recovery
+                .options
+                .iter()
+                .map(|o| format!("[{}] {}", o.key, o.label))
+                .collect::<Vec<_>>()
+                .join("\n");
+            help.notice = Some(format!(
+                "{}\nTab expands or folds More actions. Offered keys work directly:\n{keys}",
+                help.notice.take().unwrap_or_default()
+            ));
+        }
+        if let Some(menu) = &self.now_what.menu {
+            let keys = menu
+                .options
+                .iter()
+                .enumerate()
+                .map(|(i, option)| format!("{} [{}] {}", i + 1, option.key, option.label))
+                .collect::<Vec<_>>()
+                .join("\n");
+            help.notice = Some(format!(
+                "{}\nTab expands or folds More actions. All offered keys work directly:\n{keys}",
+                help.notice.take().unwrap_or_default()
+            ));
+        }
         if let Some(dead_end) = crate::help::dead_end(self)
             && matches!(
                 dead_end,
@@ -182,6 +218,14 @@ impl App {
                 .is_some_and(|(day, count)| *day == spend.day && spend.unknown_calls <= *count)
     }
     pub fn help_context(&self) -> crate::help::HelpContext {
+        if self.viewport_size.width < crate::layout::MIN_WIDTH
+            || self.viewport_size.height < crate::layout::MIN_HEIGHT
+        {
+            return crate::help::HelpContext::TooSmall;
+        }
+        if self.readiness_admission.pending.is_some() {
+            return crate::help::HelpContext::ReadinessGate;
+        }
         if self
             .transient
             .as_ref()
@@ -226,6 +270,9 @@ impl App {
         if self.session.pick.is_some() {
             return H::Pick;
         }
+        if crate::help::patch_running(self) && crate::recovery::decision(self).is_none() {
+            return H::PatchRunning;
+        }
         if !self.focus_input {
             if let Some(id) = self.msg_focus
                 && let Some(event) = self
@@ -266,6 +313,34 @@ impl App {
                 }
             }
             return H::Transcript;
+        }
+        if self
+            .session
+            .snapshot
+            .context
+            .active_contest
+            .as_ref()
+            .is_some_and(|state| {
+                crate::widgets::contest_status::outcome(state)
+                    == crate::widgets::contest_status::RunOutcome::Running
+            })
+            && !crate::help::accounting_uncertain(self)
+            && self.session.error_payload.is_none()
+            && !self
+                .preview
+                .as_ref()
+                .err()
+                .is_some_and(|error| self.notice.as_deref() == Some(error.message.as_str()))
+            && crate::recovery::decision(self).is_none()
+        {
+            return crate::help::contest_context(
+                self.session
+                    .snapshot
+                    .context
+                    .active_contest
+                    .as_ref()
+                    .unwrap(),
+            );
         }
         if self.session.last_error.is_some()
             || self
@@ -308,6 +383,7 @@ impl App {
             palette_edit_tail: None,
             viewport_size: caps.size,
             palette: None,
+            palette_return_help: None,
             session_picker: None,
             session_navigation: None,
             switch_session: None,
@@ -333,6 +409,9 @@ impl App {
             action_menu: false,
             participant_details: false,
             quit: false,
+            quit_confirmation: false,
+            quit_return_help: None,
+            interrupt_pending: false,
             dirty: true,
             redraw: false,
             input_area: Default::default(),
@@ -364,6 +443,7 @@ impl App {
             now_what: Default::default(),
             readiness_admission: Default::default(),
             picker_requested: false,
+            prd_free_scan_requested: false,
             input_events: InputEvents::default(),
             preview: validation::validate("", &Default::default(), &Default::default()),
             theme,
@@ -371,10 +451,16 @@ impl App {
             feed_items: 0,
             max_feed_batch: 0,
             submitted_draft: None,
+            preflight_cancel_pending: false,
+            preflight_restore_pending: false,
             submitted_recipients: vec![],
             working: None,
             recovery_scroll: 0,
+            recovery_menu_view: None,
+            recovery_dispatching: false,
             recovery_entry_tokens: None,
+            recovery_min_context: None,
+            recovery_review: false,
         };
         if theme_notice.is_some() {
             app.notice = theme_notice;
@@ -454,10 +540,7 @@ impl App {
                 .unwrap_or_else(|| self.help_context());
             let mut help = crate::widgets::help::HelpState::from_app(self, context);
             if !query.is_empty() && crate::help::topic(context).id != query {
-                help.filter = query;
-                help.index_open = true;
-                help.filtering = true;
-                help.selected = 0;
+                help.paste(&query);
             }
             self.add_recovery_help(&mut help);
             self.help = Some(help);
@@ -581,16 +664,21 @@ impl App {
         }
     }
     pub fn acknowledge(&mut self, result: RequestResult) {
-        let budget_recovery = matches!(&result, RequestResult::Rejected { error, .. } if error.recovery.as_ref().is_some_and(|r|r.details["budget"]==true));
+        let budget_recovery = matches!(&result, RequestResult::Rejected { error, .. } if error.recovery.as_ref().is_some_and(|r|r.details["budget"]==true || r.details["savedFollowup"]==true));
         let followup_error = if let RequestResult::Rejected { error, .. } = &result {
             Some(error.text.to_string())
         } else {
             None
         };
         self.session.note_result(&result);
+        if matches!(&result, RequestResult::Rejected { .. }) {
+            self.observe_prd_refusal();
+        }
         self.awaiting_ack = false;
         self.pending_updates.clear();
         let accepted = matches!(result, RequestResult::Accepted { .. });
+        let cancelled_preflight = std::mem::take(&mut self.preflight_cancel_pending);
+        let cancelled_admission = std::mem::take(&mut self.preflight_restore_pending) && accepted;
         if accepted && self.working.is_some() && !self.submitted_recipients.is_empty() {
             self.working = Some("Waiting for the first response…".into());
         } else {
@@ -598,10 +686,18 @@ impl App {
         }
         match result {
             RequestResult::Rejected { error, .. } => {
+                if matches!(&self.now_what.pending_request,
+                    Some(Request::FollowupStart { source, .. }) if source.mode == FollowupMode::Prd)
+                {
+                    self.recovery_review = false;
+                }
                 if std::mem::take(&mut self.now_what.quote_pending)
                     && let Some(action) = self.now_what.confirmation
                 {
                     if budget_recovery {
+                        self.now_what
+                            .unavailable_actions
+                            .insert(action, error.text.to_string());
                         self.now_what.blocked_action = Some(action);
                         self.now_what.confirmation = None;
                         self.now_what.menu = None;
@@ -637,17 +733,50 @@ impl App {
                 }
             }
             RequestResult::Accepted { .. } => {
-                self.quotes.clear();
+                self.recovery_min_context = None;
+                self.recovery_review = false;
+                if cancelled_admission {
+                    let draft = self.submitted_draft.take();
+                    self.restore_cancelled_admission(draft.as_deref());
+                } else {
+                    self.quotes.clear();
+                }
                 if !self.submitted_recipients.is_empty() {
                     self.last_recipients = std::mem::take(&mut self.submitted_recipients);
                 }
-                self.notice = None;
+                if !cancelled_admission {
+                    self.notice = None;
+                }
             }
-            RequestResult::PendingConfirmation { preflight, .. } => {
+            RequestResult::PendingConfirmation {
+                request_id,
+                preflight,
+                ..
+            } => {
+                if let Some(Request::FollowupStart {
+                    request_id: pending_id,
+                    source,
+                }) = self.now_what.pending_request.as_ref()
+                    && source.mode == FollowupMode::Prd
+                {
+                    // A checked PRD recovery still requires this visible review.
+                    // Its Enter default must approve only the matching PRD plan.
+                    self.recovery_review = *pending_id == request_id
+                        && matches!(&preflight, PendingPreflight::Contest(plan)
+                            if plan.kind == ContestKind::BassAckwardsPrd);
+                }
                 self.session.snapshot.preflights = vec![preflight];
                 self.notice = Some(bindings::admission_hint());
                 // The direct request and its draft remain pending until admission.
                 self.dirty = true;
+                if std::mem::take(&mut self.interrupt_pending) {
+                    self.preflight_cancel_pending = true;
+                    self.preflight_restore_pending = !matches!(self.session.snapshot.preflights.first(), Some(PendingPreflight::Debate(plan)) if plan.judge_only);
+                    self.queue(actions::preflight(
+                        &self.session.snapshot.preflights[0],
+                        false,
+                    ));
+                }
                 return;
             }
             RequestResult::Internal(InternalResult::FollowupQuote { estimate }) => {
@@ -658,19 +787,30 @@ impl App {
                         .iter_mut()
                         .find(|line| line.starts_with("Calculating likely"))
                 {
-                    *line = format!(
-                        "Likely ${:.2}; at most ${:.2}. Remaining today: ${:.2}.{}",
-                        estimate.estimated_usd,
-                        (estimate.reserved_usd * 100.0).ceil() / 100.0,
-                        estimate.remaining_usd,
-                        if estimate.reserved_usd > estimate.remaining_usd {
-                            " This exceeds the remaining daily limit; choose a smaller version at admission."
-                        } else {
-                            ""
-                        }
-                    );
-                    menu.options[0].label = "Continue to admission".into();
-                    menu.options[0].compact_label = Some("Continue to admission".into());
+                    *line = if estimate.reserved_usd == 0.0 {
+                        format!(
+                            "Free with free models. Remaining today: ${:.2}.",
+                            estimate.remaining_usd
+                        )
+                    } else {
+                        format!(
+                            "Likely ${:.2}; at most ${:.2}. Remaining today: ${:.2}.{}",
+                            estimate.estimated_usd,
+                            (estimate.reserved_usd * 100.0).ceil() / 100.0,
+                            estimate.remaining_usd,
+                            if estimate.reserved_usd > estimate.remaining_usd {
+                                " This exceeds the remaining daily limit; choose a smaller version at admission."
+                            } else {
+                                ""
+                            }
+                        )
+                    };
+                    menu.options[0].label = if estimate.reserved_usd == 0.0 {
+                        "Continue to admission · free".into()
+                    } else {
+                        "Continue to admission · Enter starts paid work".into()
+                    };
+                    menu.options[0].compact_label = Some(menu.options[0].label.clone());
                     menu.options[0].price = Some(if estimate.reserved_usd == 0.0 {
                         "free".into()
                     } else {
@@ -680,7 +820,7 @@ impl App {
                         )
                     });
                     menu.unavailable.remove(&0);
-                    menu.hint = "Enter: continue to admission · q/Esc: back to the result · Ctrl+C: exit Squad".into();
+                    menu.hint = "Enter continue · q/Esc Back · F1 help · Ctrl+C exit".into();
                 }
             }
             RequestResult::Internal(InternalResult::Text { text }) => {
@@ -719,6 +859,30 @@ impl App {
         }
         self.export_inflight = false;
         self.submitted_draft = None;
+        self.refresh_preview();
+        self.dirty = true;
+        if std::mem::take(&mut self.interrupt_pending) {
+            if cancelled_preflight {
+                self.request_quit();
+            } else {
+                self.queue(actions::stop());
+            }
+        }
+    }
+    /// Admission did not start work. Return to the editor, retaining attachments.
+    pub(crate) fn restore_cancelled_admission(&mut self, draft: Option<&str>) {
+        if self.input.text().is_empty() {
+            if let Some((door, mode, material, recipients)) = self.guided.admission_origin.take() {
+                self.input.restore_submission(&recipients);
+                self.guided.screen =
+                    Some(crate::guided::Screen::Participants(door, mode, material));
+            } else if let Some(draft) = draft {
+                self.input.restore_submission(draft);
+            }
+        }
+        self.focus_input = true;
+        self.working = None;
+        self.notice = Some("Cost preview cancelled. Your request is kept · Enter reviews it again · Esc keeps editing · Ctrl+C opens quit.".into());
         self.refresh_preview();
         self.dirty = true;
     }
@@ -965,9 +1129,10 @@ impl App {
             .map(|id| format!("\n\nSession: {id}"))
             .unwrap_or_default();
         self.transient = Some(format!(
-            "Saved material\n{}\n\n{}{session}\n\nEsc: return to room · Ctrl+C: exit",
+            "Saved material\n{}\n\n{}{session}\n\n{}\n\nEsc: return to room · Ctrl+C: cancel / quit",
             display.message,
-            display.rows.join("\n")
+            display.rows.join("\n"),
+            self.session.model_recovery_details()
         ));
         self.status_scroll = 0;
         self.dirty = true;
@@ -1153,7 +1318,7 @@ impl App {
     pub fn take_copy(&mut self) -> Option<crate::clipboard::CopyRequest> {
         self.pending_copy.take()
     }
-    fn contest_running(&self) -> bool {
+    pub(crate) fn contest_running(&self) -> bool {
         self.session.active_contest()
             || self
                 .session
@@ -1161,7 +1326,7 @@ impl App {
                 .values()
                 .any(|c| c.state.as_ref().is_some_and(crate::session::contest_active))
     }
-    fn reply_running(&self) -> bool {
+    pub(crate) fn reply_running(&self) -> bool {
         self.session.execution_in_flight()
     }
     pub fn escape_action(&self, now: Duration) -> EscapeAction {
@@ -1225,8 +1390,8 @@ impl App {
             }
             Transient => self.transient = None,
             Plan => {
-                self.submitted_draft = None;
-                self.submitted_recipients.clear();
+                self.preflight_cancel_pending = true;
+                self.preflight_restore_pending = !matches!(self.session.snapshot.preflights.first(), Some(PendingPreflight::Debate(plan)) if plan.judge_only);
                 self.queue(actions::preflight(
                     &self.session.snapshot.preflights[0],
                     false,
@@ -1266,7 +1431,7 @@ impl App {
                 self.stop_was_contest = self.contest_running();
                 if self.stop_was_contest {
                     self.notice =
-                        Some("▶ [Enter: keep running] · Esc again within 2 s: stop contest · Ctrl+C: exit".into());
+                        Some("▶ [Enter: keep running] · Esc again within 2 s: stop contest · Ctrl+C: cancel work".into());
                 }
             }
             Outcome => {
@@ -1285,6 +1450,7 @@ impl App {
         self.dirty = true;
     }
     pub fn expire(&mut self, now: Duration) {
+        crate::recovery::ensure_decision(self);
         let storage_error = self
             .storage_errors
             .as_ref()
@@ -1429,8 +1595,17 @@ impl App {
                 )
         }
     }
+    pub fn scrollable_details(&self) -> bool {
+        self.transient.as_deref().is_some_and(|text| {
+            text.starts_with("Status details\n")
+                || text.starts_with("Saved material\n")
+                || text.starts_with("Full error\n")
+        })
+    }
     pub fn read_only_surface(&self) -> bool {
         self.session_picker.is_some()
+            || self.readiness_admission.pending.is_some()
+            || crate::recovery::decision(self).is_some()
             || self.debug_open
             || self.participant_details
             || self.transient.is_some()
@@ -1444,11 +1619,31 @@ impl App {
             && self.export_path.is_none()
             && self.help.is_none()
             && !self.read_only_surface()
+            && self.palette.is_none()
+            && self.theme_picker.is_none()
+            && self.now_what.menu.is_none()
+            && !self.now_what.reading
+            && !self.quit_confirmation
+            && !matches!(
+                self.guided.screen,
+                Some(
+                    crate::guided::Screen::Start
+                        | crate::guided::Screen::Modes(_)
+                        | crate::guided::Screen::Offer
+                )
+            )
     }
     pub fn text_entry_focused(&self) -> bool {
-        self.search_open
+        if let Some(help) = &self.help {
+            return help.filtering;
+        }
+        if self.quit_confirmation || self.theme_picker.is_some() {
+            return false;
+        }
+        self.palette.is_some()
+            || self.search_open
             || self.export_path.is_some()
-            || (self.focus_input && !self.participant_details && !self.debug_open)
+            || self.composer_active()
     }
     /// Paste goes to the top-most focused text field and nowhere else: the help
     /// filter, the export path, the search query, then the composer. Single-line
@@ -1481,6 +1676,14 @@ impl App {
             && self.viewport_size.height >= crate::layout::MIN_HEIGHT
     }
     pub fn handle(&mut self, event: Event, now: Duration) {
+        #[cfg(feature = "review-state")]
+        let origin = crate::review_state::surface(self);
+        self.handle_review_inner(event, now);
+        #[cfg(feature = "review-state")]
+        crate::review_state::observe(self, Some(origin));
+    }
+    fn handle_review_inner(&mut self, event: Event, now: Duration) {
+        crate::recovery::ensure_decision(self);
         let events = self.terminal_replies.push(event);
         let mut caps = self.fx.caps().clone();
         caps.apply_background(self.terminal_replies.background);
@@ -1492,11 +1695,126 @@ impl App {
             self.handle_filtered(event, now);
         }
     }
-    fn handle_filtered(&mut self, event: Event, now: Duration) {
-        if self.readiness_event(&event) {
+    /// Interrupt work before considering application exit. Stored results are durable;
+    /// only a local draft or an unfinished export needs discard confirmation.
+    pub fn interrupt(&mut self) {
+        if self.now_what.quote_pending && !self.contest_running() && !self.reply_running() {
+            // A read-only price request is not provider work to stop.
+            self.request_quit();
             return;
         }
-        if self.theme_picker.is_some() {
+        if !self.session.snapshot.preflights.is_empty() && !self.awaiting_ack {
+            self.preflight_cancel_pending = true;
+            self.preflight_restore_pending = !matches!(self.session.snapshot.preflights.first(), Some(PendingPreflight::Debate(plan)) if plan.judge_only);
+            self.queue(actions::preflight(
+                &self.session.snapshot.preflights[0],
+                false,
+            ));
+        } else if self.contest_running() || self.reply_running() || self.awaiting_ack {
+            // Let the settled cancellation and its recovery menu own the room.
+            if self.theme_picker.is_some() {
+                self.theme_event(Event::Key(crossterm::event::KeyEvent::new(
+                    bindings::ESCAPE,
+                    KeyModifiers::NONE,
+                )));
+            }
+            self.help = None;
+            self.palette = None;
+            self.palette_return_help = None;
+            self.session_picker = None;
+            self.debug_open = false;
+            self.participant_details = false;
+            self.transient = None;
+            self.action_menu = false;
+            self.stop_confirmation = None;
+            if self.awaiting_ack {
+                self.interrupt_pending = true;
+            } else {
+                self.queue(actions::stop());
+            }
+            self.notice = Some(
+                "Cancelling work… Keep this room open for the result and recovery choices.".into(),
+            );
+            self.dirty = true;
+        } else {
+            self.request_quit();
+        }
+    }
+    pub fn request_quit(&mut self) {
+        if !self.input.text().is_empty()
+            || self.export_path.is_some()
+            || matches!(&self.guided.screen, Some(crate::guided::Screen::Participants(_, _, material)) if !material.is_empty())
+        {
+            self.quit_confirmation = true;
+            self.notice = None;
+            self.dirty = true;
+        } else {
+            self.quit = true;
+        }
+    }
+    fn handle_filtered(&mut self, event: Event, now: Duration) {
+        if self.quit_confirmation
+            && self.help.is_none()
+            && !matches!(&event, Event::Key(_) | Event::Resize(..))
+        {
+            return;
+        }
+        if let Event::Key(key) = &event
+            && key.kind != KeyEventKind::Release
+        {
+            if self.quit_confirmation {
+                if let Some(help) = &mut self.help
+                    && help.opened_from() == crate::help::HelpContext::QuitConfirm
+                {
+                    if help.key(key) {
+                        self.help = self.quit_return_help.take();
+                    }
+                    self.dirty = true;
+                    return;
+                }
+                if key.kind == KeyEventKind::Press && bindings::matches(key, Action::Help) {
+                    self.quit_return_help = self.help.take();
+                    self.help = Some(crate::widgets::help::HelpState::from_app(
+                        self,
+                        crate::help::HelpContext::QuitConfirm,
+                    ));
+                    self.dirty = true;
+                    return;
+                }
+                if key.kind == KeyEventKind::Press {
+                    if bindings::matches(key, Action::Confirm) {
+                        self.quit = true;
+                    }
+                    self.quit_confirmation = false;
+                    self.notice = None;
+                    self.dirty = true;
+                }
+                return;
+            }
+            if bindings::matches(key, Action::Quit) {
+                if key.kind == KeyEventKind::Press {
+                    self.interrupt();
+                }
+                // A held key cannot fall through to a modal's legacy quit path.
+                return;
+            }
+        }
+        if self.help.is_none()
+            && let Event::Key(key) = &event
+            && key.kind == KeyEventKind::Press
+            && bindings::matches(key, Action::Help)
+            && (key.code == bindings::HELP_FUNCTION || !self.text_entry_focused())
+        {
+            let mut help = crate::widgets::help::HelpState::from_app(self, self.help_context());
+            self.add_recovery_help(&mut help);
+            self.help = Some(help);
+            self.dirty = true;
+            return;
+        }
+        if self.help.is_none() && self.palette.is_none() && self.readiness_event(&event) {
+            return;
+        }
+        if self.theme_picker.is_some() && self.help.is_none() && self.palette.is_none() {
             self.theme_event(event);
             return;
         }
@@ -1517,20 +1835,6 @@ impl App {
             && bindings::matches(key, Action::Guidance)
         {
             self.toggle_guidance();
-            return;
-        }
-        if matches!(&event, Event::Key(key) if key.kind == KeyEventKind::Press && key.code == KeyCode::F(1))
-            && self.help.is_none()
-            && self.palette.is_none()
-            && (self.guided.screen.is_some() || self.now_what.menu.is_some())
-        {
-            let mut help = crate::widgets::help::HelpState::from_app(self, self.help_context());
-            self.add_recovery_help(&mut help);
-            self.guided.screen = None;
-            self.now_what.menu = None;
-            self.now_what.confirmation = None;
-            self.help = Some(help);
-            self.dirty = true;
             return;
         }
         // Menu escape handling changes the help context. Capture discovery first
@@ -1556,11 +1860,22 @@ impl App {
                 self.palette = None;
             }
         }
-        if self.session_picker.is_some() && self.help.is_none() {
+        if self.session_picker.is_some() && self.help.is_none() && self.palette.is_none() {
             self.session_picker_event(event);
             return;
         }
-        if self.palette.is_some() {
+        if self.palette.is_some() && self.help.is_none() {
+            if let Event::Key(key) = &event
+                && key.kind == KeyEventKind::Press
+                && key.code == KeyCode::F(1)
+            {
+                self.help = Some(crate::widgets::help::HelpState::from_app(
+                    self,
+                    self.help_context(),
+                ));
+                self.dirty = true;
+                return;
+            }
             self.palette_event(event, now);
             return;
         }
@@ -1569,8 +1884,14 @@ impl App {
             && bindings::matches(key, Action::Palette)
             && self.palette_fits()
         {
-            self.palette =
-                Some(menu_palette.unwrap_or_else(|| crate::palette::Palette::from_app(self)));
+            if self.palette.is_some() {
+                self.help = None;
+                self.dirty = true;
+                return;
+            }
+            let palette = menu_palette.unwrap_or_else(|| crate::palette::Palette::from_app(self));
+            self.palette_return_help = self.help.take();
+            self.palette = Some(palette);
             self.dirty = true;
             return;
         }
@@ -1668,6 +1989,7 @@ impl App {
                 self.dirty = true;
                 return;
             }
+            crate::widgets::help::HelpState::sync_prompt(self);
             if let Some(help) = &self.help
                 && !help.filtering
                 && !help.index_open
@@ -1720,26 +2042,22 @@ impl App {
                 self.escape(now);
                 return;
             }
-            if bindings::matches(key, Action::Detail)
-                && self.transient.as_deref().is_some_and(|s| {
-                    s.starts_with("Status details\n") || s.starts_with("Saved material\n")
-                })
-            {
+            if bindings::matches(key, Action::Detail) && self.scrollable_details() {
                 self.transient = None;
                 self.dirty = true;
                 return;
             }
-            if self.transient.as_deref().is_some_and(|s| {
-                s.starts_with("Status details\n") || s.starts_with("Saved material\n")
-            }) && matches!(
-                key.code,
-                KeyCode::Up
-                    | KeyCode::Down
-                    | KeyCode::PageUp
-                    | KeyCode::PageDown
-                    | KeyCode::Home
-                    | KeyCode::End
-            ) {
+            if self.scrollable_details()
+                && matches!(
+                    key.code,
+                    KeyCode::Up
+                        | KeyCode::Down
+                        | KeyCode::PageUp
+                        | KeyCode::PageDown
+                        | KeyCode::Home
+                        | KeyCode::End
+                )
+            {
                 self.status_scroll = match key.code {
                     KeyCode::Home => 0,
                     KeyCode::End => u16::MAX,
@@ -1992,7 +2310,7 @@ impl App {
                                 .map(|id| format!("Session: {id}\n"))
                                 .unwrap_or_default();
                             self.transient = Some(format!(
-                                "Status details\n{identity}{}\n{}\nEsc: close · Ctrl+C: exit",
+                                "Status details\n{identity}{}\n{}\nEsc: close · Ctrl+C: cancel / quit",
                                 self.status_notices.join("\n\n"),
                                 self.session.contest_call_details()
                             ));
@@ -2002,7 +2320,7 @@ impl App {
                         if !crate::widgets::contest_status::any_details(&self.session) {
                             if let Some(id) = &self.session_id {
                                 self.transient = Some(format!(
-                                    "{}\nSession: {id}\nEsc: return to room · Ctrl+C: exit",
+                                    "{}\nSession: {id}\nEsc: return to room · Ctrl+C: cancel / quit",
                                     self.room_title()
                                 ));
                                 self.dirty = true;
@@ -2058,7 +2376,7 @@ impl App {
                         return;
                     }
                     bindings::TRANSCRIPT_QUIT if !self.focus_input => {
-                        self.quit = true;
+                        self.request_quit();
                         return;
                     }
                     crate::help::bindings::REGENERATE
@@ -2075,13 +2393,17 @@ impl App {
                         && !self.session.snapshot.preflights.is_empty()
                         && !self.awaiting_ack =>
                     {
-                        if !bindings::matches(key, Action::Confirm) {
-                            self.submitted_draft = None;
-                            self.submitted_recipients.clear();
+                        let confirm = bindings::matches(key, Action::Confirm)
+                            || (key.code == KeyCode::Enter && self.recovery_review);
+                        self.recovery_min_context = None;
+                        self.recovery_review = false;
+                        if !confirm {
+                            self.preflight_cancel_pending = true;
+                            self.preflight_restore_pending = !matches!(self.session.snapshot.preflights.first(), Some(PendingPreflight::Debate(plan)) if plan.judge_only);
                         }
                         self.queue(actions::preflight(
                             &self.session.snapshot.preflights[0],
-                            bindings::matches(key, Action::Confirm),
+                            confirm,
                         ));
                         return;
                     }
@@ -2139,7 +2461,10 @@ impl App {
             && let Some(action) = self.input_events.translate(event)
         {
             if action == EditorAction::Submit {
-                if self.input.text().trim().is_empty() && self.open_followup_details() {
+                if self.input.text().trim().is_empty()
+                    && crate::pause::continuation(&self.session.snapshot.context).is_none()
+                    && (self.session.execution_in_flight() || self.open_followup_details())
+                {
                     return;
                 }
                 self.submit();

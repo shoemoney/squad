@@ -7,10 +7,22 @@ Cannot parse the plan-chain manifest. Choose a fresh chain, inspect the folder,
 or leave.                                                                       
                                                                                 
 > 1. [f] Start a fresh chain from this result · free                            
-    Preserve the bad file and enable follow-ups again.                          
   2. [o] Open the file's folder path · free                                     
-    Show the folder path to inspect the saved file.                             
   3. [q] Leave · free                                                           
-    Return to the room without changing the file.                               
                                                                                 
-↑/↓ j/k · number/letter · Enter choose · Esc leave
+    Preserve the bad file and enable follow-ups again.                          
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+↓ Enter · q/Esc room · Ctrl+C quit · F1 help

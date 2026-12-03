@@ -9,7 +9,7 @@ pub fn state(db: &Connection, id: ContestId) -> Result<TournamentState> {
         [id.to_string()],
         |r| r.get(0),
     )?;
-    Ok(serde_json::from_str(&raw)?)
+    crate::error::decode_state(&raw, TournamentState::validate)
 }
 pub fn setup(db: &Connection, id: ContestId) -> Result<TournamentSetup> {
     let raw: String = db.query_row("SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key='tournament.setup'", [id.to_string()], |r|r.get(0))?;
@@ -115,7 +115,10 @@ pub fn decode(
     }
     ranks.sort_by_key(|r| r.forfeited);
     for (i, r) in ranks.iter_mut().enumerate() {
-        r.rank = i as u32 + 1;
+        r.rank = u32::try_from(i)
+            .ok()
+            .and_then(|i| i.checked_add(1))
+            .ok_or_else(|| crate::error::invalid("Stored tournament ranking count overflow"))?;
     }
     Ok(TournamentRanking {
         peer: None,

@@ -12,8 +12,37 @@ use squad_protocol::{
     EventId, RecoveryAction, RecoveryDecision, Request, SavedFollowup, constants,
 };
 
+/// Keep computed options intact. Ordinary work failures use their reply actions;
+/// only unscoped notices need this safe choice surface.
+pub fn ensure_decision(app: &mut App) {
+    if let Some(error) = &mut app.session.error_payload
+        && error.work_id.is_none()
+        && (error.contest_id.is_none()
+            || error
+                .recovery
+                .as_ref()
+                .is_some_and(|r| r.details["preStart"] == true))
+        && error
+            .recovery
+            .as_ref()
+            .is_none_or(|recovery| recovery.options.is_empty())
+    {
+        error.recovery = Some(crate::help::recovery::fallback_decision());
+    }
+}
+
 pub fn decision(app: &App) -> Option<&RecoveryDecision> {
     let error = app.session.error_payload.as_ref()?;
+    // The destination editor already owns this failure and offers retry, a new
+    // filename and Cancel. A fallback notice must not intercept those keys.
+    if app.export_path.is_some()
+        && error
+            .recovery
+            .as_ref()
+            .is_some_and(|r| r.details["displayOnly"] == true)
+    {
+        return None;
+    }
     if error.work_id.is_some()
         || (error.contest_id.is_some()
             && error
@@ -27,6 +56,7 @@ pub fn decision(app: &App) -> Option<&RecoveryDecision> {
 }
 
 pub fn key(app: &mut App, key: &KeyEvent) -> bool {
+    ensure_decision(app);
     let Some(recovery) = decision(app) else {
         return false;
     };
@@ -71,15 +101,27 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
         return false;
     }
     if key.modifiers.contains(KeyModifiers::CONTROL) && key.code == KeyCode::Char('c') {
-        app.quit = true;
+        app.interrupt();
         return true;
     }
-    let guided = app.guided_menus_enabled() && app.guided.admission_origin.is_some();
-    if guided && !matches!(key.code, KeyCode::PageUp | KeyCode::PageDown) {
-        let mut menu = recovery_menu(recovery);
+    if key.code == crate::help::bindings::QUIT_LETTER && key.modifiers.is_empty() {
+        return crate::recovery::key(
+            app,
+            &KeyEvent::new(crate::help::bindings::ESCAPE, KeyModifiers::NONE),
+        );
+    }
+    let shared_menu = (app.guided_menus_enabled() && app.guided.admission_origin.is_some())
+        || recovery.options.len() > 4;
+    if shared_menu
+        && !app.recovery_dispatching
+        && !matches!(key.code, KeyCode::PageUp | KeyCode::PageDown)
+    {
+        let signature = presentation_signature(app, recovery);
+        let mut menu = presentation_menu(app, recovery);
         match menu.key(*key) {
             crate::widgets::menu::Choice::Pending => {
                 let selected = menu.selected;
+                app.recovery_menu_view = Some((signature, menu));
                 if let Some(recovery) = app
                     .session
                     .error_payload
@@ -95,6 +137,17 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
             }
             crate::widgets::menu::Choice::Selected(index) => {
                 let option = recovery.options[index].clone();
+                if let Some(recovery) = app
+                    .session
+                    .error_payload
+                    .as_mut()
+                    .and_then(|e| e.recovery.as_mut())
+                {
+                    for (i, row) in recovery.options.iter_mut().enumerate() {
+                        row.selected = i == index;
+                    }
+                }
+                app.recovery_menu_view = None;
                 return apply_option(app, option);
             }
             crate::widgets::menu::Choice::Prompt => return false,
@@ -149,6 +202,59 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
         }
         .cloned();
         if let Some(option) = option {
+            let index = recovery
+                .options
+                .iter()
+                .position(|o| o.key == option.key)
+                .unwrap();
+            if recovery.details["disabled"]
+                .get(index.to_string())
+                .is_some()
+            {
+                return true;
+            }
+            let prd_refusal = recovery.details["prdProgression"].is_object()
+                || app.now_what.blocked_action == Some(crate::now_what::Action::Prd)
+                || app.now_what.confirmation == Some(crate::now_what::Action::Prd);
+            let prd_free_scan = recovery.details["prdFreeScan"] == true;
+            if option.action == RecoveryAction::Models && !prd_refusal {
+                app.recovery_min_context = recovery.details["contextFailures"]
+                    .as_array()
+                    .and_then(|failures| {
+                        failures
+                            .iter()
+                            .filter_map(|failure| failure["requiredUpperBound"].as_u64())
+                            .max()
+                    })
+                    .or_else(|| {
+                        app.session
+                            .error_payload
+                            .as_ref()
+                            .filter(|error| {
+                                matches!(
+                                    error.code,
+                                    squad_protocol::ErrorCode::CONTEXT_TOO_LARGE
+                                        | squad_protocol::ErrorCode::MODEL_PARAMETER_UNSUPPORTED
+                                )
+                            })
+                            .and_then(|_| {
+                                app.session
+                                    .snapshot
+                                    .models
+                                    .iter()
+                                    .map(|model| model.context_length)
+                                    .max()
+                            })
+                            .map(|context| context.saturating_add(1))
+                    });
+                app.recovery_review = true;
+            }
+            if option.action == RecoveryAction::Models && prd_refusal {
+                // Full-source bounds are irrelevant after the PRD draft has
+                // selected summary and smaller stages; quote the new recipe.
+                app.recovery_min_context = None;
+            }
+            app.record_prd_recovery_choice(&option);
             app.session.dismiss_error();
             app.notice = None;
             app.recovery_scroll = 0;
@@ -164,16 +270,60 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
                     }
                 }
                 RecoveryAction::Models => {
+                    if let Some(source) = option
+                        .draft
+                        .as_deref()
+                        .and_then(|draft| serde_json::from_str::<SavedFollowup>(draft).ok())
+                        .filter(|source| source.mode == squad_protocol::FollowupMode::Prd)
+                    {
+                        app.remember_prd_source(&source);
+                    }
+                    if let Err(error) = app.prepare_prd_model_change() {
+                        app.notice = Some(error);
+                        app.dirty = true;
+                        return true;
+                    }
                     app.recovery_entry_tokens = Some(
                         option
                             .entry_tokens
                             .unwrap_or(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS),
                     );
+                    app.prd_free_scan_requested = prd_free_scan;
                     app.picker_requested = true;
                     app.quit = true;
                 }
                 RecoveryAction::Edit | RecoveryAction::Cancel => {
-                    if !app.return_to_guided_admission(option.action == RecoveryAction::Edit) {
+                    if option.action == RecoveryAction::Edit
+                        && let Some(draft) = option.draft.as_deref()
+                    {
+                        app.input.save_for_replacement();
+                        app.input.restore_submission(draft);
+                        app.quotes.clear();
+                        app.submitted_draft = None;
+                        app.now_what.menu = None;
+                        app.now_what.blocked_action = None;
+                        app.now_what.confirmation = None;
+                        app.now_what.lineage = None;
+                        app.now_what.pending_request = None;
+                        app.now_what.pending_reply = None;
+                        app.now_what.overrides = None;
+                        app.guided.screen = None;
+                        app.focus_input = true;
+                        app.notice = Some("Edit a fresh brief below. The saved result is kept; Enter reviews the edited request.".into());
+                        app.refresh_preview();
+                        app.dirty = true;
+                        return true;
+                    }
+                    if option.action == RecoveryAction::Cancel
+                        && app.now_what.blocked_action.is_some()
+                        && app.now_what.result.is_some()
+                    {
+                        app.choose_now_what(crate::now_what::Action::Back);
+                    } else if !app.return_to_guided_admission(option.action == RecoveryAction::Edit)
+                        && !(option.action == RecoveryAction::Edit
+                            && prd_refusal
+                            && app.edit_prd_recovery())
+                    {
                         app.focus_input = true;
                     }
                 }
@@ -185,10 +335,18 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
                             {
                                 app.now_what.lineage = Some((prior, action));
                             }
-                            app.pending = Some(Request::FollowupStart {
+                            app.remember_prd_source(&source);
+                            let request = Request::FollowupStart {
                                 request_id: EventId::new(),
                                 source,
-                            });
+                            };
+                            app.now_what.pending_request = Some(request.clone());
+                            if let Err(error) = app.persist_plan_chains() {
+                                app.notice = Some(error);
+                                app.dirty = true;
+                                return true;
+                            }
+                            app.pending = Some(request);
                             app.now_what.menu = None;
                             app.now_what.unavailable_actions.clear();
                             app.dirty = true;
@@ -216,15 +374,57 @@ fn apply_option(app: &mut App, option: squad_protocol::RecoveryOption) -> bool {
     // Reuse the same recovery actions; only selection/painting is shared with menus.
     let origin = app.guided.admission_origin.take();
     let event_key = KeyEvent::new(
-        KeyCode::Char(option.key.chars().next().unwrap_or('q')),
+        match option.key.to_ascii_lowercase().as_str() {
+            "esc" | "escape" => KeyCode::Esc,
+            "enter" => KeyCode::Enter,
+            _ => KeyCode::Char(option.key.chars().next().unwrap_or('q')),
+        },
         KeyModifiers::NONE,
     );
+    app.recovery_dispatching = true;
     let handled = key(app, &event_key);
+    app.recovery_dispatching = false;
+    // Selecting the computed, priced shorter plan is the guided confirmation.
+    // Preserve it through submission rather than opening an Enter-to-cancel prompt.
+    if origin.is_some()
+        && option.action == RecoveryAction::Submit
+        && option.entry_tokens.is_some()
+        && let Some(Request::UserMessage { preconfirmed, .. }) = &mut app.pending
+    {
+        *preconfirmed = true;
+    }
     app.guided.admission_origin = origin;
     if matches!(option.action, RecoveryAction::Cancel | RecoveryAction::Edit) {
         app.return_to_guided_admission(option.action == RecoveryAction::Edit);
     }
     handled
+}
+fn presentation_signature(app: &App, recovery: &RecoveryDecision) -> String {
+    format!(
+        "{}:{:?}:{}",
+        app.session
+            .error_payload
+            .as_ref()
+            .map(|e| e.text.as_str())
+            .unwrap_or_default(),
+        recovery
+            .options
+            .iter()
+            .map(|o| (&o.key, &o.label, &o.action))
+            .collect::<Vec<_>>(),
+        recovery.details
+    )
+}
+fn presentation_menu(app: &App, recovery: &RecoveryDecision) -> crate::widgets::menu::Menu<usize> {
+    let signature = presentation_signature(app, recovery);
+    if let Some((prior, menu)) = &app.recovery_menu_view
+        && prior == &signature
+    {
+        return menu.clone();
+    }
+    let mut menu = recovery_menu(recovery);
+    menu.folded_primary = Some(menu.selected);
+    menu
 }
 fn recovery_menu(recovery: &RecoveryDecision) -> crate::widgets::menu::Menu<usize> {
     use crate::widgets::menu::{Menu, OptionRow};
@@ -232,26 +432,50 @@ fn recovery_menu(recovery: &RecoveryDecision) -> crate::widgets::menu::Menu<usiz
         .options
         .iter()
         .enumerate()
-        .map(|(i, o)| OptionRow {
-            key: o.key.chars().next().unwrap_or('q'),
-            label: o.label.clone(),
-            compact_label: None,
-            description: String::new(),
-            price: None,
-            action: i,
+        .map(|(i, o)| {
+            let price = o
+                .label
+                .rsplit_once("; forecast ")
+                .map(|(_, price)| price.trim_end_matches(')').to_owned());
+            let label = if price.is_some() {
+                o.label
+                    .split_once(" (")
+                    .map_or(o.label.as_str(), |(label, _)| label)
+                    .to_owned()
+            } else {
+                o.label
+                    .split_once(" — unavailable:")
+                    .map_or(o.label.as_str(), |(label, _)| label)
+                    .to_owned()
+            };
+            OptionRow {
+                key: o.key.chars().next().unwrap_or('q'),
+                label,
+                compact_label: None,
+                description: format!("Currently selected: {}", o.label),
+                price,
+                action: i,
+            }
         })
         .collect();
     let exit = recovery
         .options
         .iter()
         .position(|o| o.action == RecoveryAction::Cancel)
-        .unwrap_or(recovery.options.len() - 1);
+        .unwrap_or_else(|| recovery.options.len().saturating_sub(1));
     let mut menu = Menu::new(vec![], options, exit);
     menu.selected = recovery
         .options
         .iter()
         .position(|o| o.selected)
         .unwrap_or(0);
+    if let Some(disabled) = recovery.details["disabled"].as_object() {
+        for (index, reason) in disabled {
+            if let (Ok(index), Some(reason)) = (index.parse(), reason.as_str()) {
+                menu.unavailable.insert(index, reason.to_owned());
+            }
+        }
+    }
     menu.groups = vec![(0, "Ways forward".into())];
     menu.hint = String::new();
     menu
@@ -271,41 +495,91 @@ pub fn render(app: &App, frame: &mut Frame<'_>) {
         area.width.saturating_sub(2),
         area.height.saturating_sub(2),
     );
-    let options = recovery
-        .options
-        .iter()
-        .map(|o| {
-            Line::from(format!(
-                "{} {}. {}",
-                if o.selected { ">" } else { " " },
-                o.key,
-                o.label
-            ))
-        })
-        .collect::<Vec<_>>();
-    let options = Paragraph::new(options).wrap(Wrap { trim: false });
-    let guided = app.guided_menus_enabled() && app.guided.admission_origin.is_some();
-    let rows = if guided {
-        recovery.options.len() as u16 + 3
+    let menu = presentation_menu(app, recovery);
+    let shared_menu = (app.guided_menus_enabled() && app.guided.admission_origin.is_some())
+        || recovery.options.len() > 4;
+    let options = Paragraph::new(
+        recovery
+            .options
+            .iter()
+            .map(|o| {
+                Line::from(format!(
+                    "{} {}. {}",
+                    if o.selected { ">" } else { " " },
+                    o.key,
+                    o.label
+                ))
+            })
+            .collect::<Vec<_>>(),
+    )
+    .wrap(Wrap { trim: false });
+    let rows = if shared_menu {
+        menu.content_height(inner.width)
     } else {
         options.line_count(inner.width) as u16
-    };
+    }
+    .min(inner.height.saturating_sub(5));
     let text_rows = inner.height.saturating_sub(rows + 3);
-    Paragraph::new("Request cannot start as configured")
-        .style(app.theme.accent())
-        .render(Rect { height: 1, ..inner }, frame.buffer_mut());
-    let text = app.session.error_payload.as_ref().unwrap().text.as_str();
+    let error = app.session.error_payload.as_ref().unwrap();
+    let display_only = recovery.details["displayOnly"] == true;
+    Paragraph::new(if display_only {
+        "This request needs attention"
+    } else {
+        "Request cannot start as configured"
+    })
+    .style(app.theme.accent())
+    .render(Rect { height: 1, ..inner }, frame.buffer_mut());
+    let cause = error.text.as_str();
+    let repair = crate::help::recovery::repair(error.code);
+    let text = if !cause.contains(repair) {
+        std::borrow::Cow::Owned(format!("{repair}\n\n{cause}"))
+    } else {
+        std::borrow::Cow::Borrowed(cause)
+    };
+    // Full unavailable reasons belong to the scrollable explanation, rather
+    // than being shortened into an action row at narrow terminal widths.
+    let unavailable = recovery.details["disabled"]
+        .as_object()
+        .map(|disabled| {
+            recovery
+                .options
+                .iter()
+                .enumerate()
+                .filter_map(|(index, option)| {
+                    let reason = disabled.get(&index.to_string())?.as_str()?;
+                    let label = option
+                        .label
+                        .split_once(" — unavailable:")
+                        .map_or(option.label.as_str(), |(label, _)| label);
+                    Some(format!("[{}] {label} — unavailable: {reason}", option.key))
+                })
+                .collect::<Vec<_>>()
+                .join("\n\n")
+        })
+        .unwrap_or_default();
+    let text = if unavailable.is_empty() {
+        text
+    } else {
+        std::borrow::Cow::Owned(format!("{text}\n\n{unavailable}"))
+    };
+    let text = if recovery.details["prdLoopGuard"].is_object() {
+        std::borrow::Cow::Owned(format!(
+            "This PRD configuration was already refused. The selected option changes the approach.\n\n{text}"
+        ))
+    } else {
+        text
+    };
     let details = Rect {
         y: inner.y + 2,
         height: text_rows,
         ..inner
     };
-    let lines = Paragraph::new(text)
+    let lines = Paragraph::new(text.as_ref())
         .wrap(Wrap { trim: false })
         .line_count(inner.width);
     let scroll =
         usize::from(app.recovery_scroll).min(lines.saturating_sub(usize::from(text_rows))) as u16;
-    Paragraph::new(text)
+    Paragraph::new(text.as_ref())
         .wrap(Wrap { trim: false })
         .scroll((scroll, 0))
         .render(details, frame.buffer_mut());
@@ -314,18 +588,73 @@ pub fn render(app: &App, frame: &mut Frame<'_>) {
         height: rows,
         ..inner
     };
-    if guided {
-        recovery_menu(recovery).render(options_area, frame.buffer_mut(), &app.theme, false);
+    if shared_menu {
+        menu.render(options_area, frame.buffer_mut(), &app.theme, false);
     } else {
         options.render(options_area, frame.buffer_mut());
     }
-    Paragraph::new("↑/↓ select · Enter choose · PgUp/PgDn details · Esc cancel · Ctrl+C exit")
-        .render(
-            Rect {
-                y: inner.bottom() - 1,
-                height: 1,
-                ..inner
-            },
-            frame.buffer_mut(),
+    Paragraph::new(if recovery.options.len() > 4 {
+        "↑/↓ Enter · Tab more · PgUp/PgDn read · F1 help · Esc cancel · Ctrl+C exit"
+    } else {
+        "↑/↓ move · Enter choose · PgUp/PgDn read · F1 help · Esc cancel · Ctrl+C exit"
+    })
+    .render(
+        Rect {
+            y: inner.bottom() - 1,
+            height: 1,
+            ..inner
+        },
+        frame.buffer_mut(),
+    );
+}
+
+#[cfg(test)]
+mod presentation_tests {
+    use super::*;
+    #[test]
+    fn refusal_actions_expand_without_changing_the_recovery_inventory() {
+        let mut app =
+            App::new(crate::fx::TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+        let options = (0..6)
+            .map(|i| {
+                serde_json::json!({
+                    "key":if i == 5 { "q".into() } else { char::from(b'a' + i).to_string() },
+                    "label":format!("Choice {i}"),"selected":i == 0,
+                    "action":if i == 5 { "cancel" } else { "edit" }
+                })
+            })
+            .collect::<Vec<_>>();
+        app.session.error_payload = Some(
+            serde_json::from_value(serde_json::json!({
+                "code":"CONTEXT_TOO_LARGE","text":"fixture refusal","retryable":false,
+                "recovery":{"options":options,"details":{"preStart":true}}
+            }))
+            .unwrap(),
         );
+        let original = decision(&app).unwrap().options.clone();
+        for _ in 0..4 {
+            assert!(key(
+                &mut app,
+                &KeyEvent::new(KeyCode::Down, KeyModifiers::NONE)
+            ));
+        }
+        assert_eq!(app.recovery_menu_view.as_ref().unwrap().1.selected, 6);
+        assert!(key(
+            &mut app,
+            &KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)
+        ));
+        assert!(app.recovery_menu_view.as_ref().unwrap().1.full_list);
+        assert_eq!(decision(&app).unwrap().options.len(), original.len());
+        for (before, after) in original.iter().zip(&decision(&app).unwrap().options) {
+            assert_eq!(
+                (&before.key, &before.label, &before.action),
+                (&after.key, &after.label, &after.action)
+            );
+        }
+        assert!(key(
+            &mut app,
+            &KeyEvent::new(KeyCode::Char('q'), KeyModifiers::NONE)
+        ));
+        assert!(app.session.error_payload.is_none());
+    }
 }

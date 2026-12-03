@@ -1,0 +1,115 @@
+Original workspace gate failures, before the four TUI integration repairs.
+
+error: the loop variable `m` is used to index `doc.milestones`
+   --> crates/squad-core/tests/bass_ackwards_prd_tallies.rs:158:14
+    |
+158 |     for m in 0..2 {
+    |              ^^^^
+    |
+note: for this index operation
+   --> crates/squad-core/tests/bass_ackwards_prd_tallies.rs:176:13
+    |
+176 |             doc.milestones[m].phases.push(phase);
+    |             ^^^^^^^^^^^^^^^^^
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#needless_range_loop
+    = note: `-D clippy::needless-range-loop` implied by `-D clippy::all`
+    = help: to override `-D clippy::all` add `#[allow(clippy::needless_range_loop)]`
+help: consider using an iterator and `.enumerate()`
+    |
+158 -     for m in 0..2 {
+158 +     for (m, <item>) in doc.milestones.iter_mut().enumerate().take(2) {
+    |
+
+error: could not compile `squad-core` (test "bass_ackwards_prd_tallies") due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
+
+
+---- mcp::backend::modes::tests::paths_confine_symlinks_traversal_allow_roots_and_reject_environment stdout ----
+
+thread 'mcp::backend::modes::tests::paths_confine_symlinks_traversal_allow_roots_and_reject_environment' (3542460) panicked at crates/squad-cli/src/mcp/backend/modes.rs:843:57:
+called `Result::unwrap()` on an `Err` value: BackendError { recovery: Some(RecoveryDecision { options: [RecoveryOption { entry_tokens: None, key: "1", label: "Edit the draft and retry", selected: true, action: Edit, draft: None }, RecoveryOption { entry_tokens: None, key: "Esc", label: "Cancel; keep the draft", selected: false, action: Cancel, draft: None }], details: Null }), code: INVALID_REFERENCE, message: "Path is outside the working directory and --allow-path roots (0 authorized matches)." }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+---- modes_stdio_nancy_progress_report_chain_and_refusals stdout ----
+
+thread 'modes_stdio_nancy_progress_report_chain_and_refusals' (3544520) panicked at crates/squad-cli/tests/mcp.rs:1402:5:
+assertion failed: path.starts_with(root)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+---- modes_tasks_extension_completes_and_cancels stdout ----
+
+thread 'modes_tasks_extension_completes_and_cancels' (3544521) panicked at crates/squad-cli/tests/mcp.rs:1402:5:
+assertion failed: path.starts_with(root)
+
+
+---- modes_http_nancy_progress_and_chain stdout ----
+
+thread 'modes_http_nancy_progress_and_chain' (3544515) panicked at crates/squad-cli/tests/mcp.rs:1402:5:
+assertion failed: path.starts_with(root)
+
+
+---- resolution::tests::refused_connection_is_proven_unsent_and_releases_hold stdout ----
+
+thread 'resolution::tests::refused_connection_is_proven_unsent_and_releases_hold' (3569302) panicked at crates/squad-core/src/resolution_tests.rs:437:5:
+assertion `left == right` failed
+  left: Err(Deadline)
+ right: Err(RequestNotSent)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+---- provider_help_requires_retryable_work stdout ----
+
+thread 'provider_help_requires_retryable_work' (3586505) panicked at crates/squad-tui/tests/failed_work.rs:818:9:
+assertion `left == right` failed: Check model configuration with squad doctor. For a failed ordinary reply, focus it before retrying; a contest must be started again after it ends.
+  left: false
+ right: true
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+---- help_coverage_commands_and_palette_leave_the_menu_without_losing_result stdout ----
+
+thread 'help_coverage_commands_and_palette_leave_the_menu_without_losing_result' (3587532) panicked at crates/squad-tui/tests/now_what.rs:99:13:
+assertion `left == right` failed
+  left: ResultMenu
+ right: GuidedMenus
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+---- palette_draws_only_its_own_rectangle_and_snapshot stdout ----
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Snapshot Summary ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Snapshot file: crates/squad-tui/tests/snapshots/palette__palette_80x24.snap
+Snapshot: palette_80x24
+Source: crates/squad-tui/tests/palette.rs:813
+────────────────────────────────────────────────────────────────────────────────
+Expression: screen
+────────────────────────────────────────────────────────────────────────────────
+-old snapshot
++new results
+────────────┬───────────────────────────────────────────────────────────────────
+   16    16 │ XX┃   Page up                                                     runs PgUp  ┃XX
+   17    17 │ XX┃   Page down                                                   runs PgDn  ┃XX
+   18    18 │ XX┃ Toggle expert / guided menus                                             ┃XX
+   19    19 │ XX┃ Up / Down move · PgUp / PgDn page                                        ┃XX
+   20       │-XX┃ Enter run / insert · Esc close · 1 of 157                                ┃XX
+         20 │+XX┃ Enter run / insert · Esc close · 1 of 164                                ┃XX
+   21    21 │ XX┃                                                                          ┃XX
+   22    22 │ XX┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛XX
+   23    23 │ XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+   24    24 │ XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+────────────┴───────────────────────────────────────────────────────────────────
+To update snapshots run `cargo insta review` or set `INSTA_UPDATE=always`
+Stopped on the first failure. Run `cargo insta test` to run all snapshots.
+
+thread 'palette_draws_only_its_own_rectangle_and_snapshot' (3587954) panicked at /Users/shoemoney/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/insta-1.49.0/src/runtime.rs:734:13:
+snapshot assertion for 'palette_80x24' failed in line 813
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+---- f1_plan_confirmation_explains_authorization_before_reference stdout ----
+
+thread 'f1_plan_confirmation_explains_authorization_before_reference' (3588572) panicked at crates/squad-tui/tests/ux_r4_help.rs:277:5:
+assertion failed: text.contains("estimated cost") && text.contains("q) to cancel")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+

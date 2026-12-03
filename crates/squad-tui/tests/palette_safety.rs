@@ -824,3 +824,39 @@ fn user_theme_background_infers_light_group_and_basic_terminal_mapping() {
         ratatui::style::Color::White
     );
 }
+
+#[test]
+fn help_index_back_and_close_keep_drafts_and_never_approve_pending_work() {
+    use squad_tui::{help::HelpContext, widgets::help::HelpState};
+    for &context in HelpContext::ALL {
+        for kitty in [false, true] {
+            let mut app = base(kitty, DRAFT);
+            pending_plan(&mut app);
+            app.help = Some(HelpState::new(context));
+            for code in [
+                KeyCode::Tab,
+                KeyCode::Down,
+                KeyCode::Enter,
+                KeyCode::Backspace,
+                KeyCode::Esc,
+            ] {
+                press(&mut app, code, KeyModifiers::NONE);
+                assert!(
+                    app.pending.is_none(),
+                    "{context:?}: {code:?} queued a request"
+                );
+                assert_eq!(
+                    app.input.text(),
+                    DRAFT,
+                    "{context:?}: {code:?} changed draft"
+                );
+                assert_eq!(
+                    app.session.snapshot.preflights.len(),
+                    1,
+                    "help consumed approval"
+                );
+            }
+            assert!(app.help.is_none());
+        }
+    }
+}

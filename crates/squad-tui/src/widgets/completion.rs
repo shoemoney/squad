@@ -10,6 +10,7 @@ use squad_protocol::parser::{
     lexer::{TokenKind, tokenize},
 };
 use std::ops::Range;
+use unicode_width::UnicodeWidthStr;
 #[derive(Debug, Clone, Default)]
 pub struct CompletionState {
     pub items: Vec<String>,
@@ -254,6 +255,19 @@ impl CompletionState {
     }
 }
 pub fn render(view: &CompletionState, area: Rect, buf: &mut Buffer) {
+    render_themed(
+        view,
+        area,
+        buf,
+        &crate::theme::Theme::new(crate::fx::ColorTier::NoColor),
+    );
+}
+pub fn render_themed(
+    view: &CompletionState,
+    area: Rect,
+    buf: &mut Buffer,
+    theme: &crate::theme::Theme,
+) {
     Clear.render(area, buf);
     let grouped = view
         .items
@@ -282,12 +296,19 @@ pub fn render(view: &CompletionState, area: Rect, buf: &mut Buffer) {
             break;
         }
         let style = if row == view.selected {
-            Style::default().add_modifier(Modifier::REVERSED)
+            theme.selected()
         } else {
-            Style::default()
+            theme.body()
         };
-        buf.set_stringn(area.x, y, item, usize::from(area.width), style);
-        let offset = item.chars().count() as u16 + 2;
+        let shown = super::menu::compact_text(item, area.width as usize);
+        buf.set_stringn(
+            area.x,
+            y,
+            format!("{shown:<width$}", width = area.width as usize),
+            usize::from(area.width),
+            style,
+        );
+        let offset = item.width().saturating_add(2).min(usize::from(u16::MAX)) as u16;
         if offset < area.width
             && let Some(description) = view.descriptions.get(row)
         {
@@ -301,9 +322,9 @@ pub fn render(view: &CompletionState, area: Rect, buf: &mut Buffer) {
             buf.set_stringn(
                 area.x + offset,
                 y,
-                description,
+                super::menu::compact_text(description, usize::from(area.width - offset)),
                 usize::from(area.width - offset),
-                style.add_modifier(Modifier::DIM),
+                style.add_modifier(Modifier::ITALIC),
             );
         }
         y += 1;

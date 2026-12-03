@@ -6,8 +6,9 @@ fn concurrent_wal_open_and_close_completes() {
     const CHILD: &str = "SQUAD_WAL_LIFECYCLE_CHILD";
     if std::env::var_os(CHILD).is_some() {
         // 3.51.0/1 invert the global VFS and inode mutexes in findReusableFd
-        // and unixIsSharingShmNode. Keep the fixed bundled engine selected.
-        assert!(rusqlite::version_number() >= 3_051_002);
+        // and unixIsSharingShmNode. SQLite <3.54 also leaks uninitialized page
+        // cache memory for crafted DB/WAL pairs (RUSTSEC-2026-0459).
+        assert!(rusqlite::version_number() >= 3_054_000);
         let dir = tempfile::tempdir().unwrap();
         let path = Arc::new(dir.path().join("lifecycle.db"));
         let db = squad_store::open(path.as_ref()).unwrap();

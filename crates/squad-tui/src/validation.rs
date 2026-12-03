@@ -15,6 +15,12 @@ pub fn validate(
     meta: &SubmissionMeta,
     context: &ParseContext,
 ) -> Result<ValidatedInput, ParseError> {
+    let default = raw
+        .trim()
+        .is_empty()
+        .then(|| crate::pause::continuation(context))
+        .flatten();
+    let raw = default.as_ref().map_or(raw, |next| next.command.as_str());
     let parsed = squad_protocol::parse(raw, meta, context)?;
     let recipients = match &parsed {
         ParsedInput::Message { recipients, .. } => recipients.clone(),

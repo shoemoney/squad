@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/Users/shoemoney/.t3/worktrees/Squad/docs-ux-round-8-41a2749bc8dac948/scripts/review-kit/v2/mac_capture.py", line 23, in <module>
+    permission(); print("Native screen capture permission granted")
+    ~~~~~~~~~~^^
+  File "/Users/shoemoney/.t3/worktrees/Squad/docs-ux-round-8-41a2749bc8dac948/scripts/review-kit/v2/mac_capture.py", line 10, in permission
+    raise PermissionError("Grant Screen Recording to the terminal/runner in System Settings > Privacy & Security > Screen & System Audio Recording, then restart that runner. No PNG was substituted.")
+PermissionError: Grant Screen Recording to the terminal/runner in System Settings > Privacy & Security > Screen & System Audio Recording, then restart that runner. No PNG was substituted.

@@ -12,9 +12,10 @@ Buffer {
         "                                        ",
         "Selected .env: .env · in this session's ",
         "folder                                  ",
-        "Run squad doctor to check configuration.",
+        "> Run squad doctor to check configurati…",
     ],
     styles: [
         x: 0, y: 0, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
+        x: 0, y: 7, fg: Reset, bg: Reset, underline: Reset, modifier: REVERSED,
     ]
 }

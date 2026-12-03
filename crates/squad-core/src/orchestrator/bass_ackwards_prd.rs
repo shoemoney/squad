@@ -1,3 +1,4 @@
+#![cfg_attr(not(test), deny(clippy::expect_used, clippy::indexing_slicing))]
 //! Backward planning: deterministic freeze, lens deal and dependency arithmetic.
 use squad_protocol::bass_ackwards_prd::identity;
 use squad_protocol::bass_ackwards_prd::*;
@@ -7,16 +8,17 @@ pub fn prepare(_parsed: &ParsedInput) -> Result<(), crate::prompts::PromptError>
     Ok(())
 }
 pub fn calls(m: u32, human: bool) -> (u32, u32) {
-    (
-        4 * m + 4 + u32::from(human),
-        8 * m + 12 + 3 * u32::from(human),
-    )
+    let (m, h) = (u128::from(m), u128::from(human));
+    super::bounded_calls(4 * m + 4 + h, 8 * m + 12 + 3 * h)
 }
+#[allow(clippy::indexing_slicing)] // These are read-only serde_json::Value properties; missing/wrong shapes return null.
 pub fn freeze(
     grouping: &BassAckwardsPrdGrouping,
     items: &serde_json::Value,
-) -> BassAckwardsPrdDone {
-    let items = items.as_array().expect("validated proposals");
+) -> squad_store::Result<BassAckwardsPrdDone> {
+    let items = items
+        .as_array()
+        .ok_or_else(squad_store::bass_ackwards_prd::invalid)?;
     let mut qualified = vec![];
     let mut single_source = vec![];
     for (i, g) in grouping.groups.iter().enumerate() {
@@ -73,7 +75,7 @@ pub fn freeze(
             }
         }
     }
-    BassAckwardsPrdDone {
+    Ok(BassAckwardsPrdDone {
         items: qualified
             .into_iter()
             .enumerate()
@@ -88,59 +90,73 @@ pub fn freeze(
             )
             .collect(),
         single_source,
-    }
+    })
 }
-pub fn lens(rotation: &[MemberNick], nick: &MemberNick) -> &'static str {
-    ["GAPS", "ATTACK", "READBACK"][rotation
+pub fn lens(rotation: &[MemberNick], nick: &MemberNick) -> squad_store::Result<&'static str> {
+    let index = rotation
         .iter()
         .position(|n| n == nick)
-        .expect("participant")
-        % 3]
+        .ok_or_else(squad_store::bass_ackwards_prd::invalid)?;
+    Ok(match index % 3 {
+        0 => "GAPS",
+        1 => "ATTACK",
+        _ => "READBACK",
+    })
 }
-pub fn readback(rotation: &[MemberNick], nick: &MemberNick, milestones: usize) -> usize {
-    rotation
+pub fn readback(
+    rotation: &[MemberNick],
+    nick: &MemberNick,
+    milestones: usize,
+) -> squad_store::Result<usize> {
+    let index = rotation
         .iter()
         .position(|n| n == nick)
-        .expect("participant")
-        / 3
-        % milestones
+        .ok_or_else(squad_store::bass_ackwards_prd::invalid)?;
+    (index / 3)
+        .checked_rem(milestones)
+        .ok_or_else(squad_store::bass_ackwards_prd::invalid)
 }
-pub fn mint_keys(d: &mut BassAckwardsPrdDocument) {
+pub fn mint_keys(d: &mut BassAckwardsPrdDocument) -> squad_store::Result<()> {
     let mut counter = d
         .order()
         .iter()
         .filter_map(|k| k.strip_prefix('K').and_then(|k| k.parse::<u64>().ok()))
         .max()
         .unwrap_or(0);
-    mint_keys_after(d, &mut counter);
+    mint_keys_after(d, &mut counter)
 }
 /// The counter is persisted with every version, including after removals. Keys
 /// are stable identities, independent of positional M/P/L display numbers.
-pub fn mint_keys_after(d: &mut BassAckwardsPrdDocument, counter: &mut u64) {
+pub fn mint_keys_after(
+    d: &mut BassAckwardsPrdDocument,
+    counter: &mut u64,
+) -> squad_store::Result<()> {
     let mut used = d.order().into_iter().collect::<BTreeSet<_>>();
     let mut next_key = || loop {
-        *counter += 1;
+        *counter = counter
+            .checked_add(1)
+            .ok_or_else(squad_store::bass_ackwards_prd::invalid)?;
         let key = format!("K{counter}");
         if used.insert(key.clone()) {
-            break key;
+            break Ok::<_, squad_store::StoreError>(key);
         }
     };
     let mut refs = BTreeMap::new();
     for m in &mut d.milestones {
         if m.key.is_none() {
-            let k = next_key();
+            let k = next_key()?;
             refs.insert(m.local_id.clone(), k.clone());
             m.key = Some(k);
         }
         for p in &mut m.phases {
             if p.key.is_none() {
-                let k = next_key();
+                let k = next_key()?;
                 refs.insert(p.local_id.clone(), k.clone());
                 p.key = Some(k);
             }
             for l in &mut p.line_items {
                 if l.key.is_none() {
-                    let k = next_key();
+                    let k = next_key()?;
                     refs.insert(l.local_id.clone(), k.clone());
                     l.key = Some(k);
                 }
@@ -158,6 +174,7 @@ pub fn mint_keys_after(d: &mut BassAckwardsPrdDocument, counter: &mut u64) {
             }
         }
     }
+    Ok(())
 }
 pub fn checks(d: &BassAckwardsPrdDocument, done: &BassAckwardsPrdDone) -> BassAckwardsPrdChecks {
     let lines = d.lines();
@@ -188,7 +205,9 @@ pub fn checks(d: &BassAckwardsPrdDocument, done: &BassAckwardsPrdDone) -> BassAc
             let mut best = vec![];
             for candidate in &ids {
                 if l.depends_on.contains(candidate) {
-                    let p = &paths[candidate];
+                    let Some(p) = paths.get(candidate) else {
+                        continue;
+                    };
                     if p.len() > best.len()
                         || (p.len() == best.len() && path_order(p, &ids) < path_order(&best, &ids))
                     {
@@ -208,7 +227,9 @@ pub fn checks(d: &BassAckwardsPrdDocument, done: &BassAckwardsPrdDone) -> BassAc
             while levels.len() < p.len() {
                 levels.push(vec![]);
             }
-            levels[p.len() - 1].push(id.clone());
+            if let Some(level) = levels.get_mut(p.len().saturating_sub(1)) {
+                level.push(id.clone());
+            }
             if p.len() > critical.len()
                 || (p.len() == critical.len() && path_order(p, &ids) < path_order(&critical, &ids))
             {
@@ -270,7 +291,7 @@ pub fn blind(value: &mut serde_json::Value, setup: &BassAckwardsPrdSetup) {
         .filter(|t| !t.trim().is_empty())
         .map(|t| {
             let pattern = format!(r"(?i)\b{}\b", regex::escape(t.trim_start_matches('~')));
-            regex::Regex::new(&pattern).expect("escaped")
+            crate::orchestrator::blind::identity_pattern(&pattern)
         })
         .collect::<Vec<_>>();
     blind_with(value, &patterns);

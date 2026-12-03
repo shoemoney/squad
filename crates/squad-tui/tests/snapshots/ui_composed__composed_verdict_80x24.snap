@@ -4,23 +4,23 @@ expression: output
 ---
  SQUAD / How should we build a reliable · Resumed: 10 messages
 $1.57 ▰▰▰▰▰▰▱▱ $2.00 · pending $0.10 · remaining $0.33
-claude · claude- │  release if either regresses. Keep the writer small, keep
-ready            │  input immediate, and let a deterministic demo prove the
-1 win, 0 losses  │  product before a real provider is connected.
-fable · claude-f
-ready            │╭────────────────────────────────────────────────────────────╮
-openai · gpt-sol ││VERDICT                                                     │
-ready            ││Winner: @claude                                             │
-0 wins, 1 loss   ││Weighted score                                              │
-gemini · 4-neon  ││claude 8.00 : 7.00 openai                                   │
-ready            ││Round tally 24 : 21 · Judge: judge                          │
-grok · grok-late ││Decision                                                    │
-ready            ││Durability wins the foundation; take bounded, input-first   │
-muse · muse-wond ││scheduling from the other proposal. Together they make a    │
-ready            ││responsive room that survives restarts.                     │
-perplexity · son ││Takeaway · What to steal from the loser                     │
-ready            ││• Bounded input-first scheduling                            │
-                 │╰────────────────────────────────────────────────────────────╯
+Members · claude · fable · openai · gemini · grok · muse · perplexity
+   time in the same rehearsal. Fail the release if either regresses. Keep the
+   writer small, keep input immediate, and let a deterministic demo prove the
+   product before a real provider is connected.
+
+ ╭─────────────────────────────────────────────────────────────────────────────╮
+ │VERDICT                                                                      │
+ │Winner: @claude                                                              │
+ │Weighted score                                                               │
+ │claude 8.00 : 7.00 openai                                                    │
+ │Round tally 24 : 21 · Judge: judge                                           │
+ │Decision                                                                     │
+ │Durability wins the foundation; take bounded, input-first scheduling from the│
+ │other proposal. Together they make a responsive room that survives restarts. │
+ │Takeaway · What to steal from the loser                                      │
+ │• Bounded input-first scheduling                                             │
+ ╰─────────────────────────────────────────────────────────────────────────────╯
 
 debate · Complete · Winner: @claude
 ─ Input · To squad ─────────────────────────────────────────────────────────────

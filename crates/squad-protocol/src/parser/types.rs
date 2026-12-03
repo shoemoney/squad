@@ -534,6 +534,8 @@ impl VariableName {
             .find(|v| v.name.as_str() == name)
             .map(|v| v.name.clone())
     }
+    // VARIABLE_INVENTORY has one entry for each of the eight VariableName
+    // variants above; process/config values cannot alter the static registry.
     pub fn spec(&self) -> &'static VariableSpec {
         VARIABLE_INVENTORY
             .iter()
@@ -576,6 +578,7 @@ pub struct SubmissionMeta {
 }
 
 impl ParsedInput {
+    #[allow(clippy::unwrap_used)] // Every remaining ParsedInput variant is conversational; the nonconversational variants are matched above.
     pub fn raw(&self) -> &str {
         match self {
             Self::Assignment { raw, .. }

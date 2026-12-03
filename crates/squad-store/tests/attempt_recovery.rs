@@ -14,7 +14,7 @@ fn round_fixture() -> (Store, WorkId, ExecutorKey) {
         tx.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active) VALUES (?,'debate',1,1,?,1)",rusqlite::params![contest.to_string(),serde_json::to_string(&state).unwrap()])?;
         tx.execute("INSERT INTO cases VALUES (?1,?2,1,?3,'test/judge','{}',1,NULL,'{}')",rusqlite::params![case.to_string(),format!("judge:{case}"),contest.to_string()])?;
         let context=ContextId(format!("judge:{case}"));
-        let boundary=squad_store::history::project(&tx,&squad_store::history::attributed(&source,context.clone(),"case.material",HistoryRole::User,None,"round material".into()))?.unwrap();
+        let boundary=squad_store::history::project(&tx,&squad_store::history::attributed(&source,context.clone(),"case.material",HistoryRole::User,None,"round material".into()).unwrap())?.unwrap();
         let work=Work {work_id:id,message_id:MessageId::new(),in_reply_to_message_id:None,kind:WorkKind::JudgeRound,target:Target::Judge,context_id:context,trigger_event_id:source.base.id,history_through:boundary,attempt:1,debate_id:Some(contest),round:Some(1),replay:None,case_id:Some(case),prompt_ref:Some(PromptRef {template_id:Text::new("judge.round.md").unwrap(),pack_version:Text::new("fixture").unwrap(),template_hash:Text::new("fixture-hash").unwrap()}),max_output_tokens:Some(512),contest_id:Some(contest),step_id:None};
         squad_store::work::insert(&tx,&work,&ExecutorBinding {model:Text::new("test/judge").unwrap(),effort:ReasoningEffort::Low},None)?;
         tx.commit()?;Ok(())

@@ -188,10 +188,14 @@ pub fn projection(
             let brief = brief.ok_or(ReaderError::NotRunnable)?;
             data["table"] = json!(table.table);
             data["publicScenario"] = json!(brief.public_scenario);
+            let brief_index = usize::try_from(table.table)
+                .ok()
+                .and_then(|n| n.checked_sub(1))
+                .ok_or(ReaderError::NotRunnable)?;
             data["hiddenBrief"] = json!(
                 brief
                     .counterpart_briefs
-                    .get(table.table as usize - 1)
+                    .get(brief_index)
                     .ok_or(ReaderError::NotRunnable)?
             );
             data["transcript"] = json!(transcript(table, setup, false));
@@ -323,6 +327,55 @@ mod tests {
         )
         .unwrap()
         .to_string()
+    }
+
+    #[test]
+    fn counterpart_projection_rejects_corrupt_saved_table_numbers() {
+        let (setup, mut tables) = fixture();
+        let target = Target::Member(tables[0].counterpart.clone());
+        let brief = negotiate::NegotiateBrief {
+            strategy_sheet: "s".into(),
+            public_scenario: "p".into(),
+            counterpart_briefs: vec![negotiate::NegotiateCounterpartBrief {
+                persona: "x".into(),
+                priorities: vec![],
+                reservations: vec![],
+                hidden_constraint: "h".into(),
+                walk_away_rule: "w".into(),
+            }],
+            assumptions_to_confirm: vec![],
+        };
+        assert!(
+            projection(
+                &setup,
+                NegotiateStatus::Rehearsing,
+                1,
+                &target,
+                &WorkKind::NegotiateCounter,
+                &BTreeMap::new(),
+                Some(&brief),
+                &BTreeMap::new(),
+                &tables
+            )
+            .is_ok()
+        );
+        for table in [0, u32::MAX] {
+            tables[0].table = table;
+            assert_eq!(
+                projection(
+                    &setup,
+                    NegotiateStatus::Rehearsing,
+                    1,
+                    &target,
+                    &WorkKind::NegotiateCounter,
+                    &BTreeMap::new(),
+                    Some(&brief),
+                    &BTreeMap::new(),
+                    &tables
+                ),
+                Err(ReaderError::NotRunnable)
+            );
+        }
     }
 
     #[test]

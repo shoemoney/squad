@@ -173,7 +173,7 @@ EOF
 check_linux_libc() {
   local out ver major minor
   out=$( (ldd --version 2>&1 || true) | head -n 1)
-  if printf '%s' "$out" | grep -qi musl || ls /lib/ld-musl-* >/dev/null 2>&1; then
+  if grep -qi musl <<< "$out" || ls /lib/ld-musl-* >/dev/null 2>&1; then
     cat >&2 <<EOF
 This looks like a musl system (for example Alpine). The Squad release is built
 for glibc and will not run here, so it was not installed.

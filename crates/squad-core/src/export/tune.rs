@@ -2,6 +2,17 @@
 use squad_protocol::tune::*;
 use squad_protocol::*;
 use std::fmt::Write;
+fn case_label(label: &str) -> String {
+    for (prefix, name) in [("H", "Held-out case"), ("T", "Training case")] {
+        if let Some(number) = label
+            .strip_prefix(prefix)
+            .and_then(|number| number.parse::<u32>().ok())
+        {
+            return format!("{name} {}", number.max(1));
+        }
+    }
+    squad_protocol::human::humanize(label)
+}
 pub fn unified_diff(original: &str, winner: &str) -> String {
     if original == winner {
         return String::new();
@@ -28,11 +39,37 @@ pub fn unified_diff(original: &str, winner: &str) -> String {
 }
 pub fn report(run: &squad_store::tune::TuneRun) -> String {
     let Some(report) = &run.report else {
-        return "Tune is in progress. Committed work is retained below.\n".into();
+        let mut out = String::from(
+            "# TUNE\n\nNo final prompt has been selected.\nResume Tune to evaluate the retained candidates.\n",
+        );
+        for (index, candidate) in run.candidates.iter().enumerate() {
+            let author = candidate
+                .author
+                .as_ref()
+                .map_or_else(|| "original prompt".into(), |nick| format!("@{nick}"));
+            let _ = write!(
+                out,
+                "\n## Candidate {} · {} · {author}\n\n{}\n",
+                index + 1,
+                if candidate.generation == 0 {
+                    "original prompt".into()
+                } else {
+                    format!("generation {}", candidate.generation)
+                },
+                candidate.prompt
+            );
+            if candidate.incomplete {
+                out.push_str("\nEvaluation was incomplete; no verified score is available.\n");
+            }
+        }
+        return out;
     };
     let mut out = format!(
-        "# TUNE\n\n{}\n\nReason: `{}`\n\n## Winning prompt\n\n{}\n\n## Diff\n\n```diff\n{}```\n",
-        report.result_line, report.reason, report.prompt, report.diff
+        "# TUNE\n\n{}\n\nReason: {}\n\n## Winning prompt\n\n{}\n\n## Diff\n\n```diff\n{}\n```\n",
+        report.result_line,
+        squad_protocol::human::humanize(&report.reason),
+        report.prompt,
+        report.diff.trim_end_matches('\n')
     );
     let mut lineage = vec![];
     let mut id = Some(report.winner.as_str());
@@ -47,8 +84,12 @@ pub fn report(run: &squad_store::tune::TuneRun) -> String {
     for c in lineage.into_iter().rev() {
         let _ = writeln!(
             out,
-            "\nGeneration {} · {}",
-            c.generation,
+            "\n{} · {}",
+            if c.generation == 0 {
+                "Original prompt".into()
+            } else {
+                format!("Generation {}", c.generation)
+            },
             c.author
                 .as_ref()
                 .map_or("original".into(), ToString::to_string)
@@ -59,7 +100,12 @@ pub fn report(run: &squad_store::tune::TuneRun) -> String {
                 "- {} — {} ({})",
                 change.what,
                 change.why,
-                change.targets.join(", ")
+                change
+                    .targets
+                    .iter()
+                    .map(|label| case_label(label))
+                    .collect::<Vec<_>>()
+                    .join(", ")
             );
         }
     }
@@ -79,12 +125,14 @@ pub fn report(run: &squad_store::tune::TuneRun) -> String {
         for case in &record.sheet.cases {
             let find = |candidate: &str| {
                 case.outputs.iter().find(|o| {
-                    record.maps[&case.case_label]
-                        .get(&o.label)
+                    record
+                        .maps
+                        .get(&case.case_label)
+                        .and_then(|map| map.get(&o.label))
                         .is_some_and(|id| id == candidate)
                 })
             };
-            let original = find(&run.candidates[0].id);
+            let original = run.candidates.first().and_then(|c| find(&c.id));
             let winner = find(&report.winner);
             if let (Some(a), Some(b)) = (original, winner) {
                 for score in &a.scores {
@@ -92,7 +140,10 @@ pub fn report(run: &squad_store::tune::TuneRun) -> String {
                         let _ = writeln!(
                             out,
                             "| {} | {} | {} | {} |",
-                            case.case_label, score.criterion, score.score, other.score
+                            case_label(&case.case_label),
+                            score.criterion,
+                            score.score,
+                            other.score
                         );
                     }
                 }
@@ -210,7 +261,7 @@ pub fn render(
             .filter(|e| matches!(&e.content,EnvelopePayload::ContestArtifact(a)if a.contest_id==id))
             .collect();
         return Ok(format!(
-            "# TUNE {id}\n\nIn progress or stopped; committed artifacts:\n\n```json\n{}\n```\n",
+            "# TUNE {id}\n\nIn progress or stopped; no final prompt is available.\n\n## Reusable suite and full archive\n\n```json\n{}\n```\n",
             serde_json::to_string_pretty(&events)
                 .map_err(|_| super::ExportError::InvalidSnapshot)?
         ));
@@ -224,4 +275,32 @@ pub fn render(
     );
     out.push_str("\n```\n");
     Ok(out)
+}
+
+/// Explain an existing terminal code; this formatter does not assign terminal state.
+pub fn failure_result_line(terminal_code: &str) -> String {
+    let explanation = squad_protocol::human::humanize(terminal_code);
+    format!(
+        "Tune failed: {}. The train champion was not verified; committed work remains exportable.",
+        explanation.trim_end_matches('.')
+    )
+}
+
+#[cfg(test)]
+mod human_result_tests {
+    use super::*;
+
+    #[test]
+    fn failure_explains_the_stop_without_claiming_verified_scores() {
+        for reason in ["judge_failed", "holdout_unavailable", "insufficient_cases"] {
+            let line = failure_result_line(reason);
+            assert!(!line.contains(reason));
+            assert!(!line.contains(".."));
+            assert!(line.contains("The train champion was not verified"));
+            assert!(line.contains("committed work remains exportable"));
+        }
+        assert!(
+            failure_result_line("judge_failed").contains("The judge could not finish this step.")
+        );
+    }
 }

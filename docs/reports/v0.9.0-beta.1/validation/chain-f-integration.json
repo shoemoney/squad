@@ -1,0 +1,35 @@
+{
+  "code_head": "dc2505f03e2e4531675eb6961257101654095b63",
+  "incoming": "e5c9192c00ce71485b9321185ba7c162cb97dd0a",
+  "merge": "e3a9932d",
+  "readiness": "Worker published failed full-gate receipt plus125 passing repair checks; final merged-union gate remains parent-owned.",
+  "checks": {
+    "core_workflow_targets": 9,
+    "core_passed": 128,
+    "failover_audit_passed": 3,
+    "cli_library_passed": 74,
+    "scenario_inventory_passed": 1,
+    "affected_tui_passed": 91,
+    "pty_harness_passed_after_targeted_repair": 50,
+    "fixture_example_passed": 3,
+    "distinct_test_instances": 350,
+    "failed_remaining": 0,
+    "strict_cli_tui_all_target_clippy": 0,
+    "format": 0,
+    "help_audit": 0
+  },
+  "repairs": [
+    "Shorter-plan recovery test now requires the explicit four-entrant roster, selected description and visible forecast.",
+    "Recovery rows reserve price cells and show full selected descriptions instead of cutting away paid estimates.",
+    "Paid fixture now shares free chaos preferred-plan selection and reply-failure rules; existing fixture unit domains extended to both scenarios."
+  ],
+  "preserved": "Actual failed-and-replaced reply/judge/Nancy/PRD work, exhausted attack, priced small contexts, nonzero accounting, complete non-partial PRD, summary disclosure, Enter-only input, exit and terminal restoration assertions remain. No deadline or property domain relaxed.",
+  "scope": "Full PTY harness initially49 passed/1failed. Corrected paid test then passed; unchanged free chaos rechecked. Additional affected menus/text/layout targets all passed. Initial failure logs retained.",
+  "worker_gate": {
+    "head": "ab7c4297",
+    "passed": 3096,
+    "failed": 15,
+    "ignored": 16,
+    "caveat": "Worker repaired later source while remaining targets ran; not a final-head immutable gate."
+  }
+}

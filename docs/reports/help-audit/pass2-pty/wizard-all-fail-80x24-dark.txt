@@ -1,0 +1,24 @@
+┏ Model check needs attention ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ 0 models answered; 8 did not.                                                ┃
+┃                                                                              ┃
+┃ not found: OpenRouter has no model by this name any more.                    ┃
+┃   the judge (separate model), member0, member1, member2, member3 and 3 more  ┃
+┃                                                                              ┃
+┃ > Enter/r  Retry the check                                                   ┃
+┃   m        Choose different models                                           ┃
+┃   q/Esc    Quit                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃ Enter/r Retry check · m Choose different models · q/Esc Quit · ? Help        ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

@@ -1,0 +1,32 @@
+{"t_ns": 36320959, "kind": "segment", "segment": "segment-001.cast"}
+{"t_ns": 1044266584, "kind": "input", "key": "F1"}
+{"t_ns": 1287677500, "kind": "capture", "frame": "001-help", "state": {"action": null, "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "scroll": 0, "selected": 0, "topic": "guided-menus"}, "id": "wizard.start", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "help"}, "geometry": "80x24", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 1294872042, "kind": "input", "key": "Escape"}
+{"t_ns": 1456062750, "kind": "input", "key": "F1"}
+{"t_ns": 1651010542, "kind": "input", "key": "BSpace"}
+{"t_ns": 1819535584, "kind": "input", "key": "Escape"}
+{"t_ns": 1991172959, "kind": "input", "key": "F1"}
+{"t_ns": 2167497667, "kind": "input", "key": "PPage"}
+{"t_ns": 2339292542, "kind": "input", "key": "Escape"}
+{"t_ns": 2508173375, "kind": "input", "key": "F1"}
+{"t_ns": 2685900625, "kind": "input", "key": "/"}
+{"t_ns": 2865223125, "kind": "input", "key": "Escape"}
+{"t_ns": 3052765875, "kind": "input", "key": "F1"}
+{"t_ns": 3232577584, "kind": "input", "key": "NPage"}
+{"t_ns": 3400074917, "kind": "input", "key": "Escape"}
+{"t_ns": 3568786834, "kind": "input", "key": "F1"}
+{"t_ns": 3761538542, "kind": "input", "key": "Tab"}
+{"t_ns": 3930131375, "kind": "input", "key": "Escape"}
+{"t_ns": 4097411084, "kind": "input", "key": "F1"}
+{"t_ns": 4288732625, "kind": "input", "key": "g"}
+{"t_ns": 4465642334, "kind": "input", "key": "Escape"}
+{"t_ns": 4651275500, "kind": "input", "key": "Escape"}
+{"t_ns": 4819261750, "kind": "input", "key": "Escape"}
+{"t_ns": 4995815625, "kind": "paste", "text": "/theme"}
+{"t_ns": 5140853500, "kind": "input", "key": "Enter"}
+{"t_ns": 5353214667, "kind": "capture", "frame": "002-theme-picker", "state": {"action": null, "help": null, "id": "room.ready", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "composer"}, "geometry": "80x24", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 5353302167, "kind": "input", "key": "Down"}
+{"t_ns": 5563582334, "kind": "capture", "frame": "003-theme-preview", "state": {"action": null, "help": null, "id": "room.ready", "mode": null, "quit": false, "schema": 1, "selected": 0, "surface": "composer"}, "geometry": "80x24", "backend": "labelled ANSI rasteriser"}
+{"t_ns": 5563666709, "kind": "input", "key": "Escape"}
+{"t_ns": 5725423917, "kind": "input", "key": "C-c"}
+{"t_ns": 5934728584, "kind": "capture", "frame": "004-exit", "state": {"action": null, "help": null, "id": "room.ready", "mode": null, "quit": true, "schema": 1, "selected": 0, "surface": "composer"}, "geometry": "80x24", "backend": "labelled ANSI rasteriser"}

@@ -2,9 +2,9 @@ use crate::{fx::ColorTier, theme::Theme};
 use ratatui::{
     buffer::Buffer,
     layout::Rect,
-    style::{Modifier, Style},
+    style::Style,
     text::{Line, Span},
-    widgets::{Clear, Paragraph, Widget},
+    widgets::{Clear, Paragraph, Widget, Wrap},
 };
 /// Where the command palette sits: centred, as wide as 100 columns.
 pub fn modal_rect(area: Rect) -> Rect {
@@ -33,7 +33,7 @@ pub fn render_themed(
     let inner = block.inner(rect);
     block.render(rect, buffer);
     let matches = state.matches();
-    let rows = usize::from(inner.height.saturating_sub(5)).max(1);
+    let rows = usize::from(inner.height.saturating_sub(7)).max(1);
     let top = state.selected.saturating_sub(rows - 1);
     let mut lines = vec![Line::from(vec![
         Span::styled("Filter: ", theme.quiet_chrome()),
@@ -51,7 +51,7 @@ pub fn render_themed(
             e.key
         );
         let available = usize::from(inner.width).saturating_sub(suffix.len() + 4);
-        let title: String = e.title.chars().take(available).collect();
+        let title = super::menu::compact_text(&e.title, available);
         let row = format!(
             "{} {:width$} {suffix}",
             if position == state.selected { ">" } else { " " },
@@ -63,7 +63,7 @@ pub fn render_themed(
             style = theme.quiet_chrome();
         }
         if position == state.selected {
-            style = style.add_modifier(Modifier::REVERSED);
+            style = theme.selected();
         }
         lines.push(Line::from(Span::styled(row, style)));
     }
@@ -80,12 +80,18 @@ pub fn render_themed(
         })
         .or_else(|| state.selected_entry().map(|e| e.description.as_str()))
         .unwrap_or("No matches · try an action or key · Ctrl+U clears");
-    lines.push(Line::raw(
-        description
-            .chars()
-            .take(usize::from(inner.width))
-            .collect::<String>(),
-    ));
+    if matches.is_empty() {
+        lines.push(Line::styled(
+            format!(
+                "{:<width$}",
+                "> [Enter] Clear search",
+                width = inner.width as usize
+            ),
+            theme.selected(),
+        ));
+    }
+    let detail_y = inner.y + lines.len() as u16;
+    lines.extend((0..3).map(|_| Line::raw("")));
     use crate::help::bindings::{Action, key};
     lines.push(Line::styled(
         format!(
@@ -112,4 +118,7 @@ pub fn render_themed(
         theme.quiet_chrome(),
     ));
     Paragraph::new(lines).render(inner, buffer);
+    Paragraph::new(description)
+        .wrap(Wrap { trim: true })
+        .render(Rect::new(inner.x, detail_y, inner.width, 3), buffer);
 }

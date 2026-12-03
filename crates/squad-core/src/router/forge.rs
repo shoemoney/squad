@@ -68,10 +68,7 @@ fn save(
             })?
             .collect::<rusqlite::Result<Vec<_>>>()?;
         for (key, day, amount) in rows {
-            tx.execute(
-                "UPDATE spend_daily SET reserved_micros=reserved_micros-? WHERE day=?",
-                params![amount, day],
-            )?;
+            squad_store::accounting::release_daily(tx, &day, amount)?;
             tx.execute("DELETE FROM reservations WHERE reservation_id=?", [key])?;
         }
     }
@@ -282,7 +279,7 @@ pub fn prepare(
             reserved_usd: priced.reserved_usd(),
             remaining_usd: a
                 .daily_max
-                .saturating_sub(daily.spent_micros + daily.reserved_micros)
+                .saturating_sub(daily.spent_micros.saturating_add(daily.reserved_micros))
                 as f64
                 / 1e6,
             model_calls: 2 * participants.len() as u32 + 3,
@@ -302,11 +299,11 @@ pub fn prepare(
     tx.execute("UPDATE contests SET plan_id=?,plan_json=?,expires_at=?,pending_request_json=? WHERE contest_id=?",params![plan.plan_id.to_string(),serde_json::to_string(&plan)?,plan.expires_at.to_rfc3339(),json!({"max":a.daily_max,"preconfirmed":a.preconfirmed}).to_string(),c.to_string()])?;
     if priced.reserved_micros
         > a.daily_max
-            .saturating_sub(daily.spent_micros + daily.reserved_micros)
+            .saturating_sub(daily.spent_micros.saturating_add(daily.reserved_micros))
     {
         let mut s = state;
         s.state = ForgeStatus::Failed;
-        s.state_version += 1;
+        s.state_version = s.state_version.saturating_add(1);
         s.terminal_reason = Some("daily_max_reached".parse().expect("literal"));
         save(tx, g, id, &s, Some(1))?;
         let mut e = super::daily_cap_error(tx, &day, priced.reserved_micros, a.daily_max);
@@ -360,7 +357,7 @@ pub fn resolve(
     }
     let expired = g.accepted_at >= plan.expires_at;
     let old = s.state_version;
-    s.state_version += 1;
+    s.state_version = s.state_version.saturating_add(1);
     if cancel || expired {
         s.state = ForgeStatus::Stopped;
         s.terminal_reason = Some(
@@ -430,7 +427,7 @@ pub fn stop(tx: &Transaction<'_>, g: &mut CommitGroup, id: EventId, c: ContestId
     }
     let v = s.state_version;
     s.state = ForgeStatus::Stopped;
-    s.state_version += 1;
+    s.state_version = s.state_version.saturating_add(1);
     s.terminal_reason = Some("stopped".parse().expect("literal"));
     save(tx, g, id, &s, Some(v))
 }
@@ -492,7 +489,7 @@ fn finish(
     s.state = ForgeStatus::Failed;
     s.terminal_reason = Some(reason.parse().map_err(|_| invalid())?);
     let old = s.state_version;
-    s.state_version += 1;
+    s.state_version = s.state_version.saturating_add(1);
     save(tx, g, id, s, Some(old))
 }
 /// Advance at most one durable move. No accepted work is allocated twice.
@@ -527,7 +524,7 @@ pub(crate) fn advance(
             if tx.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE target=? AND kind='reply' AND status IN ('queued','running') AND held_by_contest_id IS NULL)",[n.as_str()],|r|r.get::<_,bool>(0))?{return Ok(());}
         }
         s.state = ForgeStatus::Drafting;
-        s.state_version += 1;
+        s.state_version = s.state_version.saturating_add(1);
         return save(tx, g, id, &s, Some(old));
     }
     if s.state == ForgeStatus::Reporting {
@@ -535,7 +532,7 @@ pub(crate) fn advance(
         s.state = ForgeStatus::Complete;
         let r: ForgeReport = serde_json::from_value(storage::get(tx, s.contest_id, "report")?)?;
         s.terminal_reason = Some(r.reason.parse().map_err(|_| invalid())?);
-        s.state_version += 1;
+        s.state_version = s.state_version.saturating_add(1);
         return save(tx, g, id, &s, Some(old));
     }
     if s.step_id.is_none() {
@@ -637,7 +634,7 @@ pub(crate) fn advance(
                 return finish(tx, g, id, &mut s, "insufficient_ballots");
             }
             let ties = serde_json::from_value(storage::get(tx, s.contest_id, "ties")?)?;
-            let t = policy::tally(&drafts(tx, s.contest_id)?, &b, &ties);
+            let t = policy::tally(&drafts(tx, s.contest_id)?, &b, &ties)?;
             let v = serde_json::to_value(&t)?;
             storage::put(tx, s.contest_id, "tally", &v)?;
             own_artifact(tx, g, id, &s, "forge.tally", v)?;
@@ -669,7 +666,7 @@ pub(crate) fn advance(
             matches!(e.content, EnvelopePayload::ContestArtifact(_)).then_some(e.base.id)
         })
         .collect();
-    s.state_version += 1;
+    s.state_version = s.state_version.saturating_add(1);
     save(tx, g, id, &s, Some(old))
 }
 fn data(db: &Connection, s: &ForgeState, setup: &ForgeSetup, target: &Target) -> Result<Value> {
@@ -686,8 +683,11 @@ fn data(db: &Connection, s: &ForgeState, setup: &ForgeSetup, target: &Target) ->
             storage::put(db, c, &format!("ballot:{n}"), &json!(map))?;
             v["drafts"] = json!(
                 map.iter()
-                    .map(|(l, n)| (l.clone(), policy::blind(&ds[n].body, setup)))
-                    .collect::<BTreeMap<_, _>>()
+                    .map(|(l, n)| Ok((
+                        l.clone(),
+                        policy::blind(&ds.get(n).ok_or_else(invalid)?.body, setup)
+                    )))
+                    .collect::<Result<BTreeMap<_, _>>>()?
             );
             v["labels"] = json!(map.keys().collect::<Vec<_>>());
         }
@@ -698,8 +698,11 @@ fn data(db: &Connection, s: &ForgeState, setup: &ForgeSetup, target: &Target) ->
             let tally: ForgeTally = serde_json::from_value(storage::get(db, c, "tally")?)?;
             v["drafts"] = json!(
                 map.iter()
-                    .map(|(l, n)| (l.clone(), policy::blind(&ds[n].body, setup)))
-                    .collect::<BTreeMap<_, _>>()
+                    .map(|(l, n)| Ok((
+                        l.clone(),
+                        policy::blind(&ds.get(n).ok_or_else(invalid)?.body, setup)
+                    )))
+                    .collect::<Result<BTreeMap<_, _>>>()?
             );
             v["labels"] = json!(map.keys().collect::<Vec<_>>());
             v["maxWords"] = json!(tally.max_words);
@@ -708,7 +711,7 @@ fn data(db: &Connection, s: &ForgeState, setup: &ForgeSetup, target: &Target) ->
                 for mut note in b.notes {
                     note.label = map
                         .iter()
-                        .find(|(_, n)| **n == bm[&note.label])
+                        .find(|(_, n)| Some(*n) == bm.get(&note.label))
                         .ok_or_else(invalid)?
                         .0
                         .clone();
@@ -791,7 +794,10 @@ fn allocate(
                 CellId::new().to_string(),
                 tally.best_original.clone(),
                 false,
-                ds[&tally.best_original].body.clone(),
+                ds.get(&tally.best_original)
+                    .ok_or_else(invalid)?
+                    .body
+                    .clone(),
             )];
             for (n, v) in storage::artifacts(tx, s.contest_id, "forge.fuse")? {
                 let fusion: ForgeFusion = serde_json::from_value(v)?;
@@ -835,7 +841,12 @@ fn allocate(
         if judge {
             binding.effort = constants::NEW_MODE_JUDGE_REASONING_EFFORT;
         }
-        let source = &setup.prompts[name];
+        let source = setup.prompts.get(name).ok_or_else(|| {
+            squad_store::StoreError::Domain(
+                ErrorCode::INVALID_REFERENCE,
+                "Saved run references missing model, prompt, or score data; start a new run",
+            )
+        })?;
         let prompt = PromptRef {
             pack_version: setup.pack_version.parse().map_err(|_| invalid())?,
             template_id: name.parse().expect("literal"),
@@ -998,7 +1009,7 @@ fn allocate(
     }
     let mut next = s.clone();
     next.step_id = Some(step_id);
-    next.state_version += 1;
+    next.state_version = next.state_version.saturating_add(1);
     save(tx, g, id, &next, Some(s.state_version))
 }
 fn report(tx: &Transaction<'_>, g: &mut CommitGroup, id: EventId, s: &ForgeState) -> Result<()> {
@@ -1021,7 +1032,7 @@ fn report(tx: &Transaction<'_>, g: &mut CommitGroup, id: EventId, s: &ForgeState
     }
     let (winner, fusion) = if let Some(v) = &verdict {
         let candidates = storage::get(tx, c, "candidates")?;
-        let identity = &candidates["identities"][&v.ranking[0]];
+        let identity = &candidates["identities"][v.ranking.first().ok_or_else(invalid)?];
         (
             serde_json::from_value(identity["author"].clone())?,
             identity["fusion"].as_bool().ok_or_else(invalid)?,
@@ -1037,14 +1048,18 @@ fn report(tx: &Transaction<'_>, g: &mut CommitGroup, id: EventId, s: &ForgeState
         "original_won"
     };
     let (body, provenance, handled_flaws) = if fusion {
-        let f = &fusions[&winner];
+        let f = fusions.get(&winner).ok_or_else(invalid)?;
         (
             f.body.clone(),
             f.provenance.clone(),
             f.handled_flaws.clone(),
         )
     } else {
-        (ds[&winner].body.clone(), vec![], vec![])
+        (
+            ds.get(&winner).ok_or_else(invalid)?.body.clone(),
+            vec![],
+            vec![],
+        )
     };
     let sources: BTreeMap<String, MemberNick> =
         serde_json::from_value(storage::get(tx, c, "fusionLabels")?)?;
@@ -1055,7 +1070,7 @@ fn report(tx: &Transaction<'_>, g: &mut CommitGroup, id: EventId, s: &ForgeState
         for mut note in b.notes {
             note.label = sources
                 .iter()
-                .find(|(_, author)| **author == map[&note.label])
+                .find(|(_, author)| Some(*author) == map.get(&note.label))
                 .ok_or_else(invalid)?
                 .0
                 .clone();

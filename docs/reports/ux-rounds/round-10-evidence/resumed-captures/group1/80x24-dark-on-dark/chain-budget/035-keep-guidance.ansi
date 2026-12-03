@@ -1,0 +1,24 @@
+[38;2;145;149;157m[48;2;0;0;0m SQUAD / Design a bounded request queue with · Resumed: 5 messages · FREE: Super
+[38;2;255;255;255mFree models: no charge
+[38;2;145;149;157mMembers · super · ultra · nano[38;2;255;255;255m
+[1m[38;2;255;210;63m>[p]lan  [b]reak  [c]hat  ·  Type $ to choose a mode
+[0m[38;2;224;130;90m[48;2;0;0;0m [38;2;255;255;255m  • [1mUnauthenticated requests expose records:[0m[38;2;255;255;255m[48;2;0;0;0m Review before release. The full
+[38;2;224;130;90m [38;2;255;255;255m    revision now requires an explicit release check.
+[38;2;224;130;90m [38;2;255;255;255m  [1mRisks still open[0m[38;2;255;255;255m[48;2;0;0;0m
+[38;2;224;130;90m [38;2;255;255;255m  • [1mCapacity can still fail under bursts:[0m[38;2;255;255;255m[48;2;0;0;0m Review before release. Raised after
+[38;2;224;130;90m [38;2;255;255;255m    revision; not yet handled.
+[38;2;224;130;90m [38;2;255;255;255m  [1mAppendix[0m[38;2;255;255;255m[48;2;0;0;0m
+[38;2;224;130;90m [38;2;255;255;255m  [1;3mChecks[0m[38;2;255;255;255m[48;2;0;0;0m
+[38;2;224;130;90m [38;2;255;255;255m  • Every line maps to DoD: true
+[38;2;224;130;90m [38;2;255;255;255m  • Every DoD item served: false
+[38;2;224;130;90m [38;2;255;255;255m  • No missing dependency: true
+[38;2;224;130;90m [38;2;255;255;255m  • No dependency cycle: true
+[38;2;224;130;90m [38;2;255;255;255m  • Uncovered DoD: Done item 3
+[38;2;224;130;90m [38;2;255;255;255m  PRD saved to status-page-01a23a6…-07d4249588aa-prd.md
+[38;2;224;130;90m [38;2;255;255;255m  /save · /export bass_ackwards_prd · F7 details
+[38;2;224;130;90m [38;2;255;255;255m
+[1m[38;2;255;210;63mbass_ackwards_prd · Complete · Saved spec available[0m[38;2;255;255;255m[48;2;0;0;0m
+[38;2;255;210;63m/save · /export bass_ackwards_prd · F7 details · Esc dismiss[38;2;255;255;255m
+[38;2;145;149;157m─ Input · To squad ─────────────────────────────────────────────────────────────
+[38;2;255;255;255m> [38;2;145;149;157m@all your question…[38;2;255;255;255m
+[38;2;145;149;157m

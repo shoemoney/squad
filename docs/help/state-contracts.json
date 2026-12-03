@@ -1,0 +1,4166 @@
+[
+  {
+    "key": "detail/DebuggingHypothesisStatus/Eliminated",
+    "state": "detail/DebuggingHypothesisStatus/Eliminated",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "detail/DebuggingHypothesisStatus/Live",
+    "state": "detail/DebuggingHypothesisStatus/Live",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "detail/FinishReason/ContentFilter",
+    "state": "detail/FinishReason/ContentFilter",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "detail/FinishReason/Length",
+    "state": "detail/FinishReason/Length",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "detail/FinishReason/Stop",
+    "state": "detail/FinishReason/Stop",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "detail/ForfeitReason/Error",
+    "state": "detail/ForfeitReason/Error",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "detail/ForfeitReason/Timeout",
+    "state": "detail/ForfeitReason/Timeout",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "detail/GrillPassReason/Error",
+    "state": "detail/GrillPassReason/Error",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "detail/GrillPassReason/Pass",
+    "state": "detail/GrillPassReason/Pass",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "detail/GrillPassReason/Timeout",
+    "state": "detail/GrillPassReason/Timeout",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "detail/PreflightStatus/Cancelled",
+    "state": "detail/PreflightStatus/Cancelled",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "detail/PreflightStatus/Confirmed",
+    "state": "detail/PreflightStatus/Confirmed",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "detail/PreflightStatus/Expired",
+    "state": "detail/PreflightStatus/Expired",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "detail/PreflightStatus/Rejected",
+    "state": "detail/PreflightStatus/Rejected",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "detail/PresenceStatus/Error",
+    "state": "detail/PresenceStatus/Error",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "detail/PresenceStatus/Idle",
+    "state": "detail/PresenceStatus/Idle",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "detail/PresenceStatus/Offline",
+    "state": "detail/PresenceStatus/Offline",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "detail/PresenceStatus/Streaming",
+    "state": "detail/PresenceStatus/Streaming",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "detail/PresenceStatus/Thinking",
+    "state": "detail/PresenceStatus/Thinking",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "detail/ReasonStatus/FixedByRevision",
+    "state": "detail/ReasonStatus/FixedByRevision",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "detail/ReasonStatus/NewAfterRevision",
+    "state": "detail/ReasonStatus/NewAfterRevision",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "detail/ReasonStatus/Survived",
+    "state": "detail/ReasonStatus/Survived",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "detail/RebuttalStatus/Survived",
+    "state": "detail/RebuttalStatus/Survived",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "detail/RebuttalStatus/UnruledKept",
+    "state": "detail/RebuttalStatus/UnruledKept",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "detail/RebuttalStatus/Weakened",
+    "state": "detail/RebuttalStatus/Weakened",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "detail/TraceClaimStatus/Disputed",
+    "state": "detail/TraceClaimStatus/Disputed",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "detail/TraceClaimStatus/Supported",
+    "state": "detail/TraceClaimStatus/Supported",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "detail/TraceClaimStatus/Unsupported",
+    "state": "detail/TraceClaimStatus/Unsupported",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "detail/TraceClaimStatus/Unverified",
+    "state": "detail/TraceClaimStatus/Unverified",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "detail/VectorStatus/Contested",
+    "state": "detail/VectorStatus/Contested",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "detail/VectorStatus/Killed",
+    "state": "detail/VectorStatus/Killed",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "detail/VectorStatus/Standing",
+    "state": "detail/VectorStatus/Standing",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "detail/VectorStatus/Unchallenged",
+    "state": "detail/VectorStatus/Unchallenged",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "detail/WorkStatus/Cancelled",
+    "state": "detail/WorkStatus/Cancelled",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "detail/WorkStatus/Completed",
+    "state": "detail/WorkStatus/Completed",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "detail/WorkStatus/Failed",
+    "state": "detail/WorkStatus/Failed",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "detail/WorkStatus/Queued",
+    "state": "detail/WorkStatus/Queued",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "detail/WorkStatus/Running",
+    "state": "detail/WorkStatus/Running",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "mcp/backend/01f79811b38d46bc",
+    "state": "mcp/backend/130",
+    "cause": "MCP self-confirmation is disabled. Restart with --allow-self-confirm only after operator authorization. A human can also confirm tournament previews in the TUI.",
+    "sites": 1
+  },
+  {
+    "key": "mcp/backend/0b4206a83855da32",
+    "state": "mcp/backend/247",
+    "cause": "Could not read questions.",
+    "sites": 1
+  },
+  {
+    "key": "mcp/backend/1752ddecb48e317d",
+    "state": "mcp/backend/709",
+    "cause": "Unexpected tournament receipt.",
+    "sites": 1
+  },
+  {
+    "key": "mcp/backend/1e5420adc3302e22",
+    "state": "mcp/backend/566",
+    "cause": "jury must be judge or peers",
+    "sites": 1
+  },
+  {
+    "key": "mcp/backend/2146db04c7b4fdf9",
+    "state": "mcp/backend/606",
+    "cause": "Selected {} participants; at least {} {} required. Edit the participant list and retry, or cancel.",
+    "sites": 1
+  },
+  {
+    "key": "mcp/backend/28f2c08fac0009e1",
+    "state": "mcp/backend/655",
+    "cause": "Invalid tournament request.",
+    "sites": 1
+  },
+  {
+    "key": "mcp/backend/2c7bd78cf27be4bf",
+    "state": "mcp/backend/516",
+    "cause": "Could not shut down the room.",
+    "sites": 1
+  },
+  {
+    "key": "mcp/backend/3424ef9ebd5682a4",
+    "state": "mcp/backend/598",
+    "cause": "Participant nicknames must be distinct.",
+    "sites": 1
+  },
+  {
+    "key": "mcp/backend/38c54b7b5e5b5c19",
+    "state": "mcp/backend/649",
+    "cause": "Invalid tournament brief.",
+    "sites": 1
+  },
+  {
+    "key": "mcp/backend/4c74a998a0876d60",
+    "state": "mcp/backend/285",
+    "cause": "Invalid ordinary question.",
+    "sites": 2
+  },
+  {
+    "key": "mcp/backend/5515c75aeaffacbb",
+    "state": "mcp/backend/901",
+    "cause": "Could not read question.",
+    "sites": 1
+  },
+  {
+    "key": "mcp/backend/5d27065d12680dad",
+    "state": "mcp/backend/150",
+    "cause": "The MCP room has shut down.",
+    "sites": 1
+  },
+  {
+    "key": "mcp/backend/5fae651c844f30b5",
+    "state": "mcp/backend/551",
+    "cause": "Could not create run ID.",
+    "sites": 2
+  },
+  {
+    "key": "mcp/backend/6acfc57fe68bcee2",
+    "state": "mcp/backend/592",
+    "cause": "Invalid participant nickname.",
+    "sites": 1
+  },
+  {
+    "key": "mcp/backend/820b919267287553",
+    "state": "mcp/backend/511",
+    "cause": "MCP shutdown timed out",
+    "sites": 1
+  },
+  {
+    "key": "mcp/backend/895e4015f11e0fa0",
+    "state": "mcp/backend/556",
+    "cause": "run_id must be a Squad run ID.",
+    "sites": 1
+  },
+  {
+    "key": "mcp/backend/918ef43e62a1e546",
+    "state": "mcp/backend/756",
+    "cause": "Could not read tournament activity.",
+    "sites": 1
+  },
+  {
+    "key": "mcp/backend/a63d6c652091e632",
+    "state": "mcp/backend/722",
+    "cause": "Tournament cost estimate is unavailable.",
+    "sites": 1
+  },
+  {
+    "key": "mcp/backend/aa02a243a39886f4",
+    "state": "mcp/backend/489",
+    "cause": "Could not export the tournament.",
+    "sites": 1
+  },
+  {
+    "key": "mcp/backend/aacd96afd4bbb0ca",
+    "state": "mcp/backend/697",
+    "cause": "Could not read tournament history.",
+    "sites": 1
+  },
+  {
+    "key": "mcp/backend/ad9a16649382ae0c",
+    "state": "mcp/backend/533",
+    "cause": "request_id must be a UUID.",
+    "sites": 2
+  },
+  {
+    "key": "mcp/backend/c643a10080ca79f3",
+    "state": "mcp/backend/451",
+    "cause": "The question is still in progress.",
+    "sites": 1
+  },
+  {
+    "key": "mcp/backend/d52e559059a868bb",
+    "state": "mcp/backend/179",
+    "cause": "{ALIAS_PIN_REQUIRED}: {} unpriced selector(s) in {}. Alias identity requires generation probes whose price cannot be bounded before resolution. Run squad catalog and pin these variables to explicit model IDs, then restart. 0 provider calls started.",
+    "sites": 1
+  },
+  {
+    "key": "mcp/backend/e29c842b54cd394b",
+    "state": "mcp/backend/276",
+    "cause": "An ordinary question is required.",
+    "sites": 1
+  },
+  {
+    "key": "mcp/backend/e7bb9747cd756cff",
+    "state": "mcp/backend/462",
+    "cause": "The tournament is still in progress.",
+    "sites": 1
+  },
+  {
+    "key": "mcp/backend/ee022848806e7e2b",
+    "state": "mcp/backend/580",
+    "cause": "A brief is required.",
+    "sites": 1
+  },
+  {
+    "key": "mcp/backend/f07f321a4d46a25a",
+    "state": "mcp/backend/222",
+    "cause": "Could not read the room roster.",
+    "sites": 1
+  },
+  {
+    "key": "mcp/backend/fbea316d8c3d33cb",
+    "state": "mcp/backend/274",
+    "cause": "Invalid ordinary question or participant.",
+    "sites": 1
+  },
+  {
+    "key": "mcp/http/1bd2597bce322e7d",
+    "state": "mcp/http/441",
+    "cause": "Cannot create private HTTP token file",
+    "sites": 1
+  },
+  {
+    "key": "mcp/http/2e549c5c51c308b4",
+    "state": "mcp/http/119",
+    "cause": "could not read MCP HTTP listener address: {}",
+    "sites": 1
+  },
+  {
+    "key": "mcp/http/347f5da0c02c7ff3",
+    "state": "mcp/http/218",
+    "cause": "Non-loopback HTTP requires an HTTPS --public-url and --allow-remote; use loopback, configure a TLS proxy, or stop the server",
+    "sites": 1
+  },
+  {
+    "key": "mcp/http/3a57fc88e7342e87",
+    "state": "mcp/http/391",
+    "cause": "MCP bearer token file must contain one valid bearer token of at least 32 bytes",
+    "sites": 1
+  },
+  {
+    "key": "mcp/http/553b1cb3f05f3586",
+    "state": "mcp/http/126",
+    "cause": "could not set the MCP HTTP listener port",
+    "sites": 1
+  },
+  {
+    "key": "mcp/http/55e0f0ef73010833",
+    "state": "mcp/http/425",
+    "cause": "Cannot create token directory",
+    "sites": 1
+  },
+  {
+    "key": "mcp/http/650996c05558bcd2",
+    "state": "mcp/http/212",
+    "cause": "MCP public URL must be an HTTPS /mcp URL (HTTP is allowed for loopback bearer mode)",
+    "sites": 1
+  },
+  {
+    "key": "mcp/http/70c8864dd02953b7",
+    "state": "mcp/http/385",
+    "cause": "could not read MCP bearer token file",
+    "sites": 1
+  },
+  {
+    "key": "mcp/http/8870c0c12ca317e2",
+    "state": "mcp/http/221",
+    "cause": "MCP HTTP must listen on loopback; --allow-remote explicitly permits other interfaces behind an HTTPS reverse proxy",
+    "sites": 1
+  },
+  {
+    "key": "mcp/http/8c9aee06bb710889",
+    "state": "mcp/http/224",
+    "cause": "loopback MCP public URL port must match the listener",
+    "sites": 1
+  },
+  {
+    "key": "mcp/http/8f2611a1ef657f84",
+    "state": "mcp/http/430",
+    "cause": "Cannot obtain secure randomness for HTTP token",
+    "sites": 1
+  },
+  {
+    "key": "mcp/http/953da5b543dc619e",
+    "state": "mcp/http/164",
+    "cause": "invalid MCP resource metadata URL",
+    "sites": 1
+  },
+  {
+    "key": "mcp/http/9a43a117c52b4945",
+    "state": "mcp/http/147",
+    "cause": "MCP HTTP server failed: {}",
+    "sites": 1
+  },
+  {
+    "key": "mcp/http/a04f3cfa6a9654db",
+    "state": "mcp/http/378",
+    "cause": "could not inspect MCP bearer token file",
+    "sites": 1
+  },
+  {
+    "key": "mcp/http/b76350a14ee07f1d",
+    "state": "mcp/http/259",
+    "cause": "missing MCP public URL hostname",
+    "sites": 1
+  },
+  {
+    "key": "mcp/http/c98d80b39d443139",
+    "state": "mcp/http/375",
+    "cause": "could not open MCP bearer token file",
+    "sites": 1
+  },
+  {
+    "key": "mcp/http/d7fa3c327ce9fd37",
+    "state": "mcp/http/444",
+    "cause": "Cannot save HTTP token",
+    "sites": 1
+  },
+  {
+    "key": "mcp/http/e66b4f59f156091b",
+    "state": "mcp/http/116",
+    "cause": "could not bind MCP HTTP listener: {}",
+    "sites": 1
+  },
+  {
+    "key": "mcp/http/f6516ab2320f9ab8",
+    "state": "mcp/http/380",
+    "cause": "MCP bearer token file must be a private regular file (chmod 600)",
+    "sites": 1
+  },
+  {
+    "key": "mcp/mod/37073e67b3f0a968",
+    "state": "mcp/mod/533",
+    "cause": "MCP protocol startup failed",
+    "sites": 1
+  },
+  {
+    "key": "mcp/mod/820b919267287553",
+    "state": "mcp/mod/547",
+    "cause": "MCP shutdown timed out",
+    "sites": 1
+  },
+  {
+    "key": "mcp/mod/9d92a3227acf27b0",
+    "state": "mcp/mod/188/json",
+    "cause": "Contest worker stopped unexpectedly",
+    "sites": 1
+  },
+  {
+    "key": "mcp/mod/ab509deeed742901",
+    "state": "mcp/mod/496",
+    "cause": "OAuth requires an audience",
+    "sites": 1
+  },
+  {
+    "key": "mcp/mod/ca34bc95abc7b376",
+    "state": "mcp/mod/538",
+    "cause": "MCP service task failed",
+    "sites": 1
+  },
+  {
+    "key": "mcp/mod/ddbe25410ca3c4ee",
+    "state": "mcp/mod/495",
+    "cause": "HTTP requires bearer or OAuth authentication",
+    "sites": 1
+  },
+  {
+    "key": "mcp/mod/ec319df9903cfea3",
+    "state": "mcp/mod/487",
+    "cause": "Invalid MCP listener URL",
+    "sites": 1
+  },
+  {
+    "key": "mcp/mod/f1c7401df391f948",
+    "state": "mcp/mod/499",
+    "cause": "OAuth requires the allowed owner subject",
+    "sites": 1
+  },
+  {
+    "key": "mcp/mod/f7f3343e0d98b5d9",
+    "state": "mcp/mod/502",
+    "cause": "HTTP token generation requires valid configuration; pass --token-file or run squad setup",
+    "sites": 1
+  },
+  {
+    "key": "mcp/mod/f8b0bd5f68a7e803",
+    "state": "mcp/mod/48/json",
+    "cause": "Model ping check failed. Run squad doctor or squad setup in a terminal.",
+    "sites": 1
+  },
+  {
+    "key": "mcp/modes/064ad12bfd6b0605",
+    "state": "mcp/modes/42",
+    "cause": "Could not export report. The report path is not valid UTF-8.",
+    "sites": 1
+  },
+  {
+    "key": "mcp/modes/1616f31f132d65a7",
+    "state": "mcp/modes/374",
+    "cause": "Invalid member nickname.",
+    "sites": 1
+  },
+  {
+    "key": "mcp/modes/1f6f7ec37567c097",
+    "state": "mcp/modes/147",
+    "cause": "Binary content is not review material.",
+    "sites": 1
+  },
+  {
+    "key": "mcp/modes/21c8cf234ccac943",
+    "state": "mcp/modes/61",
+    "cause": "Path is not safe review material. Set --allow-path DIR to an explicit project root, or supply subject text.",
+    "sites": 1
+  },
+  {
+    "key": "mcp/modes/2d14735f09c48890",
+    "state": "mcp/modes/714",
+    "cause": "Configuration unavailable.",
+    "sites": 2
+  },
+  {
+    "key": "mcp/modes/4709dd808a3a9b39",
+    "state": "mcp/modes/703",
+    "cause": "Report directory resolves outside working directory.",
+    "sites": 1
+  },
+  {
+    "key": "mcp/modes/4d3964f5185af35a",
+    "state": "mcp/modes/128",
+    "cause": "Expected a regular UTF-8 file of at most 1048576 bytes.",
+    "sites": 1
+  },
+  {
+    "key": "mcp/modes/4fd7bab0537a0dbf",
+    "state": "mcp/modes/700",
+    "cause": "Cannot resolve report directory.",
+    "sites": 1
+  },
+  {
+    "key": "mcp/modes/5ae37a6fe617dd55",
+    "state": "mcp/modes/723",
+    "cause": "Cannot save report; check directory permissions.",
+    "sites": 1
+  },
+  {
+    "key": "mcp/modes/682200d6068f758d",
+    "state": "mcp/modes/749",
+    "cause": "Cannot encode redacted result.",
+    "sites": 1
+  },
+  {
+    "key": "mcp/modes/6850c9f970c6f3fb",
+    "state": "mcp/modes/694",
+    "cause": "Cannot create squad-mcp-reports; check directory permissions and retry.",
+    "sites": 1
+  },
+  {
+    "key": "mcp/modes/75a962564329c4a6",
+    "state": "mcp/modes/160",
+    "cause": "Supply exactly 1 nonempty subject or path, at most 1048576 bytes.",
+    "sites": 1
+  },
+  {
+    "key": "mcp/modes/776f33873e388fcb",
+    "state": "mcp/modes/660",
+    "cause": "Could not export report.",
+    "sites": 1
+  },
+  {
+    "key": "mcp/modes/7861fdc9cdb26b3f",
+    "state": "mcp/modes/883",
+    "cause": "Could not export report. Saved Forge report has invalid skipped entries.",
+    "sites": 1
+  },
+  {
+    "key": "mcp/modes/799e48e1a0b144e0",
+    "state": "mcp/modes/730",
+    "cause": "Could not finish saving report.",
+    "sites": 1
+  },
+  {
+    "key": "mcp/modes/88016e5b4d76bf6c",
+    "state": "mcp/modes/122",
+    "cause": "File cannot be read.",
+    "sites": 1
+  },
+  {
+    "key": "mcp/modes/8dc4b5c0f394f0f9",
+    "state": "mcp/modes/406",
+    "cause": "{} eligible selected members; {min} distinct configured members required.",
+    "sites": 1
+  },
+  {
+    "key": "mcp/modes/a22fc065a894fce2",
+    "state": "mcp/modes/569",
+    "cause": "Cancelled; unstarted reservations released. Already started provider calls may remain billable.",
+    "sites": 1
+  },
+  {
+    "key": "mcp/modes/a3b574ff85eaa9be",
+    "state": "mcp/modes/346",
+    "cause": "max_usd must be finite and at least 0 USD.",
+    "sites": 1
+  },
+  {
+    "key": "mcp/modes/aacd96afd4bbb0ca",
+    "state": "mcp/modes/552",
+    "cause": "Could not read tournament history.",
+    "sites": 1
+  },
+  {
+    "key": "mcp/modes/b35d3d936b8a07f7",
+    "state": "mcp/modes/528",
+    "cause": "Cancelled before admission; 0 calls started.",
+    "sites": 2
+  },
+  {
+    "key": "mcp/modes/bb3accf58105098f",
+    "state": "mcp/modes/499",
+    "cause": "Expected a preview before dispatch (0 USD authorized).",
+    "sites": 1
+  },
+  {
+    "key": "mcp/modes/c17e9d64f869e292",
+    "state": "mcp/modes/333",
+    "cause": "Working directory is unavailable.",
+    "sites": 1
+  },
+  {
+    "key": "mcp/modes/c639328ec66bcb3b",
+    "state": "mcp/modes/153",
+    "cause": "Expected 1 to 1048576 bytes of review material.",
+    "sites": 1
+  },
+  {
+    "key": "mcp/modes/cb51b53d9d69a395",
+    "state": "mcp/modes/389",
+    "cause": "max_usd is absent (0 USD authorized); {} selected members have paid, unknown or unavailable pricing.",
+    "sites": 1
+  },
+  {
+    "key": "mcp/modes/d393dca69ef03524",
+    "state": "mcp/modes/355",
+    "cause": "Nancy accepts 1 to 5 rounds; Grill accepts 1 to 10 (default 3); other modes determine their own steps.",
+    "sites": 1
+  },
+  {
+    "key": "mcp/modes/d743f86618acb04d",
+    "state": "mcp/modes/459",
+    "cause": "Material exceeds the room input limit.",
+    "sites": 1
+  },
+  {
+    "key": "mcp/modes/de174649ff4a3aa8",
+    "state": "mcp/modes/138",
+    "cause": "File must contain UTF-8 text.",
+    "sites": 1
+  },
+  {
+    "key": "mcp/modes/ea98368d108b670c",
+    "state": "mcp/modes/426",
+    "cause": "max_usd is absent (0 USD authorized), but this mode's judge/fallback judge is paid or has unknown pricing.",
+    "sites": 1
+  },
+  {
+    "key": "mcp/modes/f581d53b82696611",
+    "state": "mcp/modes/918",
+    "cause": "Could not export report. Saved contest warnings must be an array.",
+    "sites": 1
+  },
+  {
+    "key": "mcp/modes/f86c77aef74855cb",
+    "state": "mcp/modes/533",
+    "cause": "Bounded cost {bound:.6} USD exceeds authorized max_usd {:.6} USD, or call was cancelled. 0 provider calls started.",
+    "sites": 1
+  },
+  {
+    "key": "mcp/oauth/045115fa008fa331",
+    "state": "mcp/oauth/227",
+    "cause": "could not fetch MCP OIDC provider metadata",
+    "sites": 1
+  },
+  {
+    "key": "mcp/oauth/54ecf3afaaf488a4",
+    "state": "mcp/oauth/233",
+    "cause": "invalid MCP OAuth provider metadata",
+    "sites": 1
+  },
+  {
+    "key": "mcp/oauth/6180f6586a045b94",
+    "state": "mcp/oauth/241",
+    "cause": "could not fetch MCP OAuth signing keys",
+    "sites": 1
+  },
+  {
+    "key": "mcp/oauth/6770957429b8eb1e",
+    "state": "mcp/oauth/247",
+    "cause": "MCP OAuth provider has no supported RS256 or ES256 signing keys",
+    "sites": 1
+  },
+  {
+    "key": "mcp/oauth/84b1f5afddbf8646",
+    "state": "mcp/oauth/69",
+    "cause": "could not create MCP OAuth discovery client",
+    "sites": 1
+  },
+  {
+    "key": "mcp/oauth/91415d9ad863282f",
+    "state": "mcp/oauth/244",
+    "cause": "invalid MCP OAuth signing key document",
+    "sites": 1
+  },
+  {
+    "key": "mcp/oauth/937b3b04a23a90b3",
+    "state": "mcp/oauth/63",
+    "cause": "MCP OAuth audience and owner subject are required",
+    "sites": 1
+  },
+  {
+    "key": "mcp/oauth/aa9389c9e213cad9",
+    "state": "mcp/oauth/60",
+    "cause": "MCP OAuth issuer must be an HTTPS URL",
+    "sites": 1
+  },
+  {
+    "key": "mcp/oauth/c8bcaa2cc21f4300",
+    "state": "mcp/oauth/83",
+    "cause": "MCP OAuth discovery must advertise an HTTPS JWKS URL",
+    "sites": 1
+  },
+  {
+    "key": "mcp/oauth/e387c8591c0b4750",
+    "state": "mcp/oauth/78",
+    "cause": "MCP OAuth discovery issuer did not match configured issuer",
+    "sites": 1
+  },
+  {
+    "key": "mcp/oauth/ea6313da69d99d96",
+    "state": "mcp/oauth/213",
+    "cause": "could not fetch MCP OAuth provider metadata",
+    "sites": 1
+  },
+  {
+    "key": "mcp/tasks/3706d4bf21097b5b",
+    "state": "mcp/tasks/93",
+    "cause": "Session task limit reached",
+    "sites": 1
+  },
+  {
+    "key": "mcp/tasks/a29015f9bacfc2b1",
+    "state": "mcp/tasks/76",
+    "cause": "Session already has 16 running tasks",
+    "sites": 1
+  },
+  {
+    "key": "mcp/tasks/ee01637eb1cf159f",
+    "state": "mcp/tasks/121",
+    "cause": "Unknown or expired task",
+    "sites": 1
+  },
+  {
+    "key": "menu-action/Ask",
+    "state": "menu-action/Ask",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "menu-action/Back",
+    "state": "menu-action/Back",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "menu-action/BlowUp",
+    "state": "menu-action/BlowUp",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "menu-action/ChainFolder",
+    "state": "menu-action/ChainFolder",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "menu-action/CheckKey",
+    "state": "menu-action/CheckKey",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "menu-action/ErrorDetails",
+    "state": "menu-action/ErrorDetails",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "menu-action/Forge",
+    "state": "menu-action/Forge",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "menu-action/FreshChain",
+    "state": "menu-action/FreshChain",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "menu-action/Grill",
+    "state": "menu-action/Grill",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "menu-action/Leave",
+    "state": "menu-action/Leave",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "menu-action/Models",
+    "state": "menu-action/Models",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "menu-action/Nancy",
+    "state": "menu-action/Nancy",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "menu-action/Patch",
+    "state": "menu-action/Patch",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "menu-action/Prd",
+    "state": "menu-action/Prd",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "menu-action/Read",
+    "state": "menu-action/Read",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "menu-action/Rematch",
+    "state": "menu-action/Rematch",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "menu-action/Save",
+    "state": "menu-action/Save",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "menu-action/UseSummary",
+    "state": "menu-action/UseSummary",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "menu-action/WithoutSmallest",
+    "state": "menu-action/WithoutSmallest",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/BassAckwardsPrd/Applying",
+    "state": "phase/BassAckwardsPrd/Applying",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/BassAckwardsPrd/AwaitingHuman",
+    "state": "phase/BassAckwardsPrd/AwaitingHuman",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/BassAckwardsPrd/BuildingTrees",
+    "state": "phase/BassAckwardsPrd/BuildingTrees",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/BassAckwardsPrd/Checking",
+    "state": "phase/BassAckwardsPrd/Checking",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/BassAckwardsPrd/Complete",
+    "state": "phase/BassAckwardsPrd/Complete",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/BassAckwardsPrd/DefiningDone",
+    "state": "phase/BassAckwardsPrd/DefiningDone",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/BassAckwardsPrd/Failed",
+    "state": "phase/BassAckwardsPrd/Failed",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/BassAckwardsPrd/Finalizing",
+    "state": "phase/BassAckwardsPrd/Finalizing",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/BassAckwardsPrd/FreezingDone",
+    "state": "phase/BassAckwardsPrd/FreezingDone",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/BassAckwardsPrd/Merging",
+    "state": "phase/BassAckwardsPrd/Merging",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/BassAckwardsPrd/MustHaves",
+    "state": "phase/BassAckwardsPrd/MustHaves",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/BassAckwardsPrd/Preflight",
+    "state": "phase/BassAckwardsPrd/Preflight",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/BassAckwardsPrd/Reviewing",
+    "state": "phase/BassAckwardsPrd/Reviewing",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/BassAckwardsPrd/Revising",
+    "state": "phase/BassAckwardsPrd/Revising",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/BassAckwardsPrd/Saving",
+    "state": "phase/BassAckwardsPrd/Saving",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/BassAckwardsPrd/Stopped",
+    "state": "phase/BassAckwardsPrd/Stopped",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/BassAckwardsPrd/WaitingForParticipants",
+    "state": "phase/BassAckwardsPrd/WaitingForParticipants",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/BlowItUp/Attacking",
+    "state": "phase/BlowItUp/Attacking",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/BlowItUp/Challenging",
+    "state": "phase/BlowItUp/Challenging",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/BlowItUp/Complete",
+    "state": "phase/BlowItUp/Complete",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/BlowItUp/Failed",
+    "state": "phase/BlowItUp/Failed",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/BlowItUp/Preflight",
+    "state": "phase/BlowItUp/Preflight",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/BlowItUp/Reporting",
+    "state": "phase/BlowItUp/Reporting",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/BlowItUp/Ruling",
+    "state": "phase/BlowItUp/Ruling",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/BlowItUp/Stopped",
+    "state": "phase/BlowItUp/Stopped",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/BlowItUp/WaitingForParticipants",
+    "state": "phase/BlowItUp/WaitingForParticipants",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Census/Complete",
+    "state": "phase/Census/Complete",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Census/Failed",
+    "state": "phase/Census/Failed",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Census/Finalizing",
+    "state": "phase/Census/Finalizing",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Census/Hunting",
+    "state": "phase/Census/Hunting",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Census/Merging",
+    "state": "phase/Census/Merging",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Census/Preflight",
+    "state": "phase/Census/Preflight",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Census/Rating",
+    "state": "phase/Census/Rating",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Census/Reporting",
+    "state": "phase/Census/Reporting",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Census/Stopped",
+    "state": "phase/Census/Stopped",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Census/WaitingForParticipants",
+    "state": "phase/Census/WaitingForParticipants",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Census/WaitingForPlan",
+    "state": "phase/Census/WaitingForPlan",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Crosscheck/Auditing",
+    "state": "phase/Crosscheck/Auditing",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Crosscheck/BuildingGrid",
+    "state": "phase/Crosscheck/BuildingGrid",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Crosscheck/Complete",
+    "state": "phase/Crosscheck/Complete",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Crosscheck/Extracting",
+    "state": "phase/Crosscheck/Extracting",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Crosscheck/Failed",
+    "state": "phase/Crosscheck/Failed",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Crosscheck/Inventorying",
+    "state": "phase/Crosscheck/Inventorying",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Crosscheck/Preflight",
+    "state": "phase/Crosscheck/Preflight",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Crosscheck/Reporting",
+    "state": "phase/Crosscheck/Reporting",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Crosscheck/Reviewing",
+    "state": "phase/Crosscheck/Reviewing",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Crosscheck/Ruling",
+    "state": "phase/Crosscheck/Ruling",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Crosscheck/Stopped",
+    "state": "phase/Crosscheck/Stopped",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Crosscheck/WaitingForParticipants",
+    "state": "phase/Crosscheck/WaitingForParticipants",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Debate/AwaitingConfirmation",
+    "state": "phase/Debate/AwaitingConfirmation",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Debate/Cancelled",
+    "state": "phase/Debate/Cancelled",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Debate/CompleteUnjudged",
+    "state": "phase/Debate/CompleteUnjudged",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Debate/Completed",
+    "state": "phase/Debate/Completed",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Debate/Expired",
+    "state": "phase/Debate/Expired",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Debate/Failed",
+    "state": "phase/Debate/Failed",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Debate/Judging",
+    "state": "phase/Debate/Judging",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Debate/Preparing",
+    "state": "phase/Debate/Preparing",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Debate/Rejected",
+    "state": "phase/Debate/Rejected",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Debate/RoundCommitting",
+    "state": "phase/Debate/RoundCommitting",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Debate/RoundRunning",
+    "state": "phase/Debate/RoundRunning",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Debate/Stopped",
+    "state": "phase/Debate/Stopped",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Debate/Stopping",
+    "state": "phase/Debate/Stopping",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Debate/WaitingForDebaters",
+    "state": "phase/Debate/WaitingForDebaters",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Debugging/AwaitingHuman",
+    "state": "phase/Debugging/AwaitingHuman",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Debugging/Complete",
+    "state": "phase/Debugging/Complete",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Debugging/Eliminating",
+    "state": "phase/Debugging/Eliminating",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Debugging/Failed",
+    "state": "phase/Debugging/Failed",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Debugging/Hypothesizing",
+    "state": "phase/Debugging/Hypothesizing",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Debugging/Merging",
+    "state": "phase/Debugging/Merging",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Debugging/Preflight",
+    "state": "phase/Debugging/Preflight",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Debugging/ProposingTests",
+    "state": "phase/Debugging/ProposingTests",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Debugging/Reporting",
+    "state": "phase/Debugging/Reporting",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Debugging/Selecting",
+    "state": "phase/Debugging/Selecting",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Debugging/Stopped",
+    "state": "phase/Debugging/Stopped",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Debugging/WaitingForParticipants",
+    "state": "phase/Debugging/WaitingForParticipants",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Decide/Complete",
+    "state": "phase/Decide/Complete",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Decide/Computing",
+    "state": "phase/Decide/Computing",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Decide/Explaining",
+    "state": "phase/Decide/Explaining",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Decide/Failed",
+    "state": "phase/Decide/Failed",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Decide/Freezing",
+    "state": "phase/Decide/Freezing",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Decide/Preflight",
+    "state": "phase/Decide/Preflight",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Decide/ProposingCriteria",
+    "state": "phase/Decide/ProposingCriteria",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Decide/ProposingOptions",
+    "state": "phase/Decide/ProposingOptions",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Decide/Reporting",
+    "state": "phase/Decide/Reporting",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Decide/Scoring",
+    "state": "phase/Decide/Scoring",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Decide/Shortlisting",
+    "state": "phase/Decide/Shortlisting",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Decide/Stopped",
+    "state": "phase/Decide/Stopped",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Decide/WaitingForParticipants",
+    "state": "phase/Decide/WaitingForParticipants",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Forecast/Aggregating",
+    "state": "phase/Forecast/Aggregating",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Forecast/Complete",
+    "state": "phase/Forecast/Complete",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Forecast/Explaining",
+    "state": "phase/Forecast/Explaining",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Forecast/Failed",
+    "state": "phase/Forecast/Failed",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Forecast/Forecasting",
+    "state": "phase/Forecast/Forecasting",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Forecast/Framing",
+    "state": "phase/Forecast/Framing",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Forecast/Preflight",
+    "state": "phase/Forecast/Preflight",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Forecast/Reporting",
+    "state": "phase/Forecast/Reporting",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Forecast/Revising",
+    "state": "phase/Forecast/Revising",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Forecast/Stopped",
+    "state": "phase/Forecast/Stopped",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Forecast/WaitingForParticipants",
+    "state": "phase/Forecast/WaitingForParticipants",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Forge/Complete",
+    "state": "phase/Forge/Complete",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Forge/Drafting",
+    "state": "phase/Forge/Drafting",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Forge/Failed",
+    "state": "phase/Forge/Failed",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Forge/Fusing",
+    "state": "phase/Forge/Fusing",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Forge/Judging",
+    "state": "phase/Forge/Judging",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Forge/Preflight",
+    "state": "phase/Forge/Preflight",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Forge/Ranking",
+    "state": "phase/Forge/Ranking",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Forge/Reporting",
+    "state": "phase/Forge/Reporting",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Forge/Stopped",
+    "state": "phase/Forge/Stopped",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Forge/WaitingForParticipants",
+    "state": "phase/Forge/WaitingForParticipants",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Grill/Answering",
+    "state": "phase/Grill/Answering",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Grill/Complete",
+    "state": "phase/Grill/Complete",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Grill/Failed",
+    "state": "phase/Grill/Failed",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Grill/Preflight",
+    "state": "phase/Grill/Preflight",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Grill/Questioning",
+    "state": "phase/Grill/Questioning",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Grill/Rebuilding",
+    "state": "phase/Grill/Rebuilding",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Grill/Stopped",
+    "state": "phase/Grill/Stopped",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Grill/WaitingForParticipants",
+    "state": "phase/Grill/WaitingForParticipants",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/NegativeNancy/Attacking",
+    "state": "phase/NegativeNancy/Attacking",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/NegativeNancy/Complete",
+    "state": "phase/NegativeNancy/Complete",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/NegativeNancy/Failed",
+    "state": "phase/NegativeNancy/Failed",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/NegativeNancy/Preflight",
+    "state": "phase/NegativeNancy/Preflight",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/NegativeNancy/Revising",
+    "state": "phase/NegativeNancy/Revising",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/NegativeNancy/Stopped",
+    "state": "phase/NegativeNancy/Stopped",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/NegativeNancy/WaitingForParticipants",
+    "state": "phase/NegativeNancy/WaitingForParticipants",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Negotiate/Briefing",
+    "state": "phase/Negotiate/Briefing",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Negotiate/Complete",
+    "state": "phase/Negotiate/Complete",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Negotiate/Failed",
+    "state": "phase/Negotiate/Failed",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Negotiate/Mapping",
+    "state": "phase/Negotiate/Mapping",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Negotiate/Packaging",
+    "state": "phase/Negotiate/Packaging",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Negotiate/Preflight",
+    "state": "phase/Negotiate/Preflight",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Negotiate/Rehearsing",
+    "state": "phase/Negotiate/Rehearsing",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Negotiate/Reporting",
+    "state": "phase/Negotiate/Reporting",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Negotiate/Stopped",
+    "state": "phase/Negotiate/Stopped",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Negotiate/WaitingForParticipants",
+    "state": "phase/Negotiate/WaitingForParticipants",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Negotiate/WritingPlaybook",
+    "state": "phase/Negotiate/WritingPlaybook",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Probe/Complete",
+    "state": "phase/Probe/Complete",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Probe/Failed",
+    "state": "phase/Probe/Failed",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Probe/Predicting",
+    "state": "phase/Probe/Predicting",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Probe/Preflight",
+    "state": "phase/Probe/Preflight",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Probe/Proposing",
+    "state": "phase/Probe/Proposing",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Probe/Reporting",
+    "state": "phase/Probe/Reporting",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Probe/Stopped",
+    "state": "phase/Probe/Stopped",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Probe/WaitingForParticipants",
+    "state": "phase/Probe/WaitingForParticipants",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Rank/Aggregating",
+    "state": "phase/Rank/Aggregating",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Rank/Comparing",
+    "state": "phase/Rank/Comparing",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Rank/Complete",
+    "state": "phase/Rank/Complete",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Rank/Explaining",
+    "state": "phase/Rank/Explaining",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Rank/Failed",
+    "state": "phase/Rank/Failed",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Rank/Preflight",
+    "state": "phase/Rank/Preflight",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Rank/Reporting",
+    "state": "phase/Rank/Reporting",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Rank/Stopped",
+    "state": "phase/Rank/Stopped",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Rank/WaitingForParticipants",
+    "state": "phase/Rank/WaitingForParticipants",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Readback/AwaitingHuman",
+    "state": "phase/Readback/AwaitingHuman",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Readback/Complete",
+    "state": "phase/Readback/Complete",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Readback/Diffing",
+    "state": "phase/Readback/Diffing",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Readback/Failed",
+    "state": "phase/Readback/Failed",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Readback/Interpreting",
+    "state": "phase/Readback/Interpreting",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Readback/Preflight",
+    "state": "phase/Readback/Preflight",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Readback/Reporting",
+    "state": "phase/Readback/Reporting",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Readback/Rewriting",
+    "state": "phase/Readback/Rewriting",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Readback/Stopped",
+    "state": "phase/Readback/Stopped",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Readback/WaitingForParticipants",
+    "state": "phase/Readback/WaitingForParticipants",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Survey/Collecting",
+    "state": "phase/Survey/Collecting",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Survey/Complete",
+    "state": "phase/Survey/Complete",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Survey/Extracting",
+    "state": "phase/Survey/Extracting",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Survey/Failed",
+    "state": "phase/Survey/Failed",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Survey/Preflight",
+    "state": "phase/Survey/Preflight",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Survey/Reporting",
+    "state": "phase/Survey/Reporting",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Survey/Revoting",
+    "state": "phase/Survey/Revoting",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Survey/Selecting",
+    "state": "phase/Survey/Selecting",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Survey/Stopped",
+    "state": "phase/Survey/Stopped",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Survey/Voting",
+    "state": "phase/Survey/Voting",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Survey/WaitingForParticipants",
+    "state": "phase/Survey/WaitingForParticipants",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Tournament/Answering",
+    "state": "phase/Tournament/Answering",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Tournament/Complete",
+    "state": "phase/Tournament/Complete",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Tournament/Eliminating",
+    "state": "phase/Tournament/Eliminating",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Tournament/Failed",
+    "state": "phase/Tournament/Failed",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Tournament/Judging",
+    "state": "phase/Tournament/Judging",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Tournament/Preflight",
+    "state": "phase/Tournament/Preflight",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Tournament/Stopped",
+    "state": "phase/Tournament/Stopped",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Tournament/WaitingForEntrants",
+    "state": "phase/Tournament/WaitingForEntrants",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Trace/Assembling",
+    "state": "phase/Trace/Assembling",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Trace/Complete",
+    "state": "phase/Trace/Complete",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Trace/Extracting",
+    "state": "phase/Trace/Extracting",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Trace/Failed",
+    "state": "phase/Trace/Failed",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Trace/Merging",
+    "state": "phase/Trace/Merging",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Trace/Preflight",
+    "state": "phase/Trace/Preflight",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Trace/Reporting",
+    "state": "phase/Trace/Reporting",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Trace/Stopped",
+    "state": "phase/Trace/Stopped",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Trace/Verifying",
+    "state": "phase/Trace/Verifying",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Trace/WaitingForParticipants",
+    "state": "phase/Trace/WaitingForParticipants",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Tune/BuildingCases",
+    "state": "phase/Tune/BuildingCases",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Tune/Complete",
+    "state": "phase/Tune/Complete",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Tune/Executing",
+    "state": "phase/Tune/Executing",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Tune/Failed",
+    "state": "phase/Tune/Failed",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Tune/Freezing",
+    "state": "phase/Tune/Freezing",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Tune/HoldoutExecuting",
+    "state": "phase/Tune/HoldoutExecuting",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Tune/HoldoutScoring",
+    "state": "phase/Tune/HoldoutScoring",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Tune/Mutating",
+    "state": "phase/Tune/Mutating",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Tune/Preflight",
+    "state": "phase/Tune/Preflight",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Tune/Reporting",
+    "state": "phase/Tune/Reporting",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Tune/Scoring",
+    "state": "phase/Tune/Scoring",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Tune/Stopped",
+    "state": "phase/Tune/Stopped",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "phase/Tune/WaitingForParticipants",
+    "state": "phase/Tune/WaitingForParticipants",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "ping-failure/BadResponse",
+    "state": "ping-failure/BadResponse",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "ping-failure/Busy",
+    "state": "ping-failure/Busy",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "ping-failure/CheckBlocked",
+    "state": "ping-failure/CheckBlocked",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "ping-failure/Connection",
+    "state": "ping-failure/Connection",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "ping-failure/NeedsCredits",
+    "state": "ping-failure/NeedsCredits",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "ping-failure/NoAccess",
+    "state": "ping-failure/NoAccess",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "ping-failure/NotChecked",
+    "state": "ping-failure/NotChecked",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "ping-failure/NotFound",
+    "state": "ping-failure/NotFound",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "ping-failure/Other",
+    "state": "ping-failure/Other",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "ping-failure/Overloaded",
+    "state": "ping-failure/Overloaded",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "ping-failure/Rejected",
+    "state": "ping-failure/Rejected",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "ping-failure/TimedOut",
+    "state": "ping-failure/TimedOut",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "ping-failure/Unavailable",
+    "state": "ping-failure/Unavailable",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "readiness/NotReady",
+    "state": "readiness/NotReady",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "readiness/Ready",
+    "state": "readiness/Ready",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "readiness/Shaky",
+    "state": "readiness/Shaky",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "readiness/Unknown",
+    "state": "readiness/Unknown",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "recovery/Accounting",
+    "state": "recovery/Accounting",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "recovery/CancelledReply",
+    "state": "recovery/CancelledReply",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "recovery/CapRefusal",
+    "state": "recovery/CapRefusal",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "recovery/ContestFailure",
+    "state": "recovery/ContestFailure",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "recovery/ContextRefusal",
+    "state": "recovery/ContextRefusal",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "recovery/Credentials",
+    "state": "recovery/Credentials",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "recovery/EmptyRoom",
+    "state": "recovery/EmptyRoom",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "recovery/Error",
+    "state": "recovery/Error",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "recovery/Failed",
+    "state": "recovery/Failed",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "recovery/InvalidOutput",
+    "state": "recovery/InvalidOutput",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "recovery/MemberCount",
+    "state": "recovery/MemberCount",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "recovery/MissingKey",
+    "state": "recovery/MissingKey",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "recovery/ModelPicker",
+    "state": "recovery/ModelPicker",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "recovery/ModelSelection",
+    "state": "recovery/ModelSelection",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "recovery/NoJudge",
+    "state": "recovery/NoJudge",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "recovery/OfflineMember",
+    "state": "recovery/OfflineMember",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "recovery/PingFailure",
+    "state": "recovery/PingFailure",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "recovery/Provider",
+    "state": "recovery/Provider",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "recovery/RateLimit",
+    "state": "recovery/RateLimit",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "recovery/Recipient",
+    "state": "recovery/Recipient",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "recovery/ScanConsent",
+    "state": "recovery/ScanConsent",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "recovery/Stopped",
+    "state": "recovery/Stopped",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "recovery/UnknownCommand",
+    "state": "recovery/UnknownCommand",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "recovery/Validation",
+    "state": "recovery/Validation",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "recovery/WizardKey",
+    "state": "recovery/WizardKey",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/AGENT_QUEUE_FULL",
+    "state": "refusal/AGENT_QUEUE_FULL",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/CASE_NOT_FOUND",
+    "state": "refusal/CASE_NOT_FOUND",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/CASE_REFERENCE_AMBIGUOUS",
+    "state": "refusal/CASE_REFERENCE_AMBIGUOUS",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/CENSUS_PARTICIPANTS_REQUIRED",
+    "state": "refusal/CENSUS_PARTICIPANTS_REQUIRED",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/CENSUS_SOURCE_MISSING",
+    "state": "refusal/CENSUS_SOURCE_MISSING",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/COMMAND_NOT_IMPLEMENTED",
+    "state": "refusal/COMMAND_NOT_IMPLEMENTED",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/CONFIG_INVALID",
+    "state": "refusal/CONFIG_INVALID",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/CONTEST_BUSY",
+    "state": "refusal/CONTEST_BUSY",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/CONTEST_NOT_ENOUGH_ANSWERS",
+    "state": "refusal/CONTEST_NOT_ENOUGH_ANSWERS",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/CONTEST_NOT_FOUND",
+    "state": "refusal/CONTEST_NOT_FOUND",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/CONTEST_PICK_INVALID",
+    "state": "refusal/CONTEST_PICK_INVALID",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/CONTEST_PLAN_EXPIRED",
+    "state": "refusal/CONTEST_PLAN_EXPIRED",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/CONTEST_PLAN_STALE",
+    "state": "refusal/CONTEST_PLAN_STALE",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/CONTEXT_TOO_LARGE",
+    "state": "refusal/CONTEXT_TOO_LARGE",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/COST_UNKNOWN",
+    "state": "refusal/COST_UNKNOWN",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/CREDENTIALS_MISSING",
+    "state": "refusal/CREDENTIALS_MISSING",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/CROSSCHECK_ACCEPTANCE_STALE",
+    "state": "refusal/CROSSCHECK_ACCEPTANCE_STALE",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/CROSSCHECK_ASSIGNMENT_INVALID",
+    "state": "refusal/CROSSCHECK_ASSIGNMENT_INVALID",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/CROSSCHECK_PARTICIPANTS_REQUIRED",
+    "state": "refusal/CROSSCHECK_PARTICIPANTS_REQUIRED",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/CROSSCHECK_SOURCE_MISSING",
+    "state": "refusal/CROSSCHECK_SOURCE_MISSING",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/CURSOR_EXPIRED",
+    "state": "refusal/CURSOR_EXPIRED",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/CURSOR_INVALID",
+    "state": "refusal/CURSOR_INVALID",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/DAILY_MAX_REACHED",
+    "state": "refusal/DAILY_MAX_REACHED",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/DATA_DIR_NOT_WRITABLE",
+    "state": "refusal/DATA_DIR_NOT_WRITABLE",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/DEBATE_BUSY",
+    "state": "refusal/DEBATE_BUSY",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/DEBATE_NOT_FOUND",
+    "state": "refusal/DEBATE_NOT_FOUND",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/DEBATE_PLAN_EXPIRED",
+    "state": "refusal/DEBATE_PLAN_EXPIRED",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/DEBATE_PLAN_STALE",
+    "state": "refusal/DEBATE_PLAN_STALE",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/DEBATE_SOURCE_MISSING",
+    "state": "refusal/DEBATE_SOURCE_MISSING",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/DEBATE_TOPIC_MISMATCH",
+    "state": "refusal/DEBATE_TOPIC_MISMATCH",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/GRILL_PARTICIPANTS_REQUIRED",
+    "state": "refusal/GRILL_PARTICIPANTS_REQUIRED",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/GRILL_SOURCE_MISSING",
+    "state": "refusal/GRILL_SOURCE_MISSING",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/IDEMPOTENCY_CONFLICT",
+    "state": "refusal/IDEMPOTENCY_CONFLICT",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/INTERNAL_ERROR",
+    "state": "refusal/INTERNAL_ERROR",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/INVALID_COMMAND",
+    "state": "refusal/INVALID_COMMAND",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/INVALID_ENVELOPE",
+    "state": "refusal/INVALID_ENVELOPE",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/INVALID_REFERENCE",
+    "state": "refusal/INVALID_REFERENCE",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/INVALID_STATE_TRANSITION",
+    "state": "refusal/INVALID_STATE_TRANSITION",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/JUDGE_INVALID_MODE_OUTPUT",
+    "state": "refusal/JUDGE_INVALID_MODE_OUTPUT",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/JUDGE_INVALID_RANKING",
+    "state": "refusal/JUDGE_INVALID_RANKING",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/JUDGE_INVALID_VERDICT",
+    "state": "refusal/JUDGE_INVALID_VERDICT",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/JUDGE_QUOTE_REQUIRED",
+    "state": "refusal/JUDGE_QUOTE_REQUIRED",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/MESSAGE_TOO_LARGE",
+    "state": "refusal/MESSAGE_TOO_LARGE",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/MODEL_CATALOG_UNAVAILABLE",
+    "state": "refusal/MODEL_CATALOG_UNAVAILABLE",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/MODEL_PARAMETER_UNSUPPORTED",
+    "state": "refusal/MODEL_PARAMETER_UNSUPPORTED",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/MODEL_UNAVAILABLE",
+    "state": "refusal/MODEL_UNAVAILABLE",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/MODE_INVALID_OUTPUT",
+    "state": "refusal/MODE_INVALID_OUTPUT",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/NOTHING_TO_STOP",
+    "state": "refusal/NOTHING_TO_STOP",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/NOT_READY",
+    "state": "refusal/NOT_READY",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/PROBE_INPUT_REQUIRED",
+    "state": "refusal/PROBE_INPUT_REQUIRED",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/PROBE_PARTICIPANTS_REQUIRED",
+    "state": "refusal/PROBE_PARTICIPANTS_REQUIRED",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/PRODUCER_FORBIDDEN",
+    "state": "refusal/PRODUCER_FORBIDDEN",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/PROVIDER_ERROR",
+    "state": "refusal/PROVIDER_ERROR",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/PROVIDER_NETWORK_ERROR",
+    "state": "refusal/PROVIDER_NETWORK_ERROR",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/PROVIDER_TIMEOUT",
+    "state": "refusal/PROVIDER_TIMEOUT",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/RATE_LIMITED",
+    "state": "refusal/RATE_LIMITED",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/RECIPIENT_REQUIRED",
+    "state": "refusal/RECIPIENT_REQUIRED",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/REGEN_NOT_ALLOWED",
+    "state": "refusal/REGEN_NOT_ALLOWED",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/ROOM_CLEARED",
+    "state": "refusal/ROOM_CLEARED",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/ROOM_NOT_FOUND",
+    "state": "refusal/ROOM_NOT_FOUND",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/SESSION_NOT_FOUND",
+    "state": "refusal/SESSION_NOT_FOUND",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/STALE_WORK_ATTEMPT",
+    "state": "refusal/STALE_WORK_ATTEMPT",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/STORAGE_LIMIT",
+    "state": "refusal/STORAGE_LIMIT",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/SURVEY_PARTICIPANTS_REQUIRED",
+    "state": "refusal/SURVEY_PARTICIPANTS_REQUIRED",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/SURVEY_SOURCE_MISSING",
+    "state": "refusal/SURVEY_SOURCE_MISSING",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/TOURNAMENT_ENTRANTS_REQUIRED",
+    "state": "refusal/TOURNAMENT_ENTRANTS_REQUIRED",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/UNAVAILABLE",
+    "state": "refusal/UNAVAILABLE",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/UNKNOWN_RECIPIENT",
+    "state": "refusal/UNKNOWN_RECIPIENT",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/UNSUPPORTED_VERSION",
+    "state": "refusal/UNSUPPORTED_VERSION",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "refusal/WORK_CANCELLED",
+    "state": "refusal/WORK_CANCELLED",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "selection/AwaitingPick",
+    "state": "selection/AwaitingPick",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "selection/CollectingAnswers",
+    "state": "selection/CollectingAnswers",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "selection/Failed",
+    "state": "selection/Failed",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "selection/Stopped",
+    "state": "selection/Stopped",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "setup/wizard/102718789218e5e3",
+    "state": "setup/wizard/1100/Cannot draw model picker.",
+    "cause": "Cannot draw model picker.",
+    "sites": 1
+  },
+  {
+    "key": "setup/wizard/24f6aa99a4fe4e0d",
+    "state": "setup/wizard/48/Key rejected; create or paste ",
+    "cause": "Key rejected; create or paste another key.",
+    "sites": 1
+  },
+  {
+    "key": "setup/wizard/28a9fe5738a65fdc",
+    "state": "setup/wizard/173/Cannot create private configur",
+    "cause": "Cannot create private configuration.",
+    "sites": 1
+  },
+  {
+    "key": "setup/wizard/28b9a07a0bd854d2",
+    "state": "setup/wizard/177/Cannot replace configuration.",
+    "cause": "Cannot replace configuration.",
+    "sites": 1
+  },
+  {
+    "key": "setup/wizard/2ca9522a04820dd3",
+    "state": "setup/wizard/1021/Cannot read price-check input.",
+    "cause": "Cannot read price-check input.",
+    "sites": 1
+  },
+  {
+    "key": "setup/wizard/2d2741b634dd8fe9",
+    "state": "setup/wizard/756/Cannot draw setup.",
+    "cause": "Cannot draw setup.",
+    "sites": 5
+  },
+  {
+    "key": "setup/wizard/2f8a22d85bc1667c",
+    "state": "setup/wizard/861/No free models available; retr",
+    "cause": "No free models available; retry catalog update.",
+    "sites": 1
+  },
+  {
+    "key": "setup/wizard/31f561458352388a",
+    "state": "setup/wizard/40/HTTP client unavailable.",
+    "cause": "HTTP client unavailable.",
+    "sites": 1
+  },
+  {
+    "key": "setup/wizard/3ac1dd63fe7606bb",
+    "state": "setup/wizard/176/Cannot save configuration.",
+    "cause": "Cannot save configuration.",
+    "sites": 1
+  },
+  {
+    "key": "setup/wizard/411efa22fb31dde1",
+    "state": "setup/wizard/42/Invalid provider URL.",
+    "cause": "Invalid provider URL.",
+    "sites": 3
+  },
+  {
+    "key": "setup/wizard/45adf09cfab35da7",
+    "state": "setup/wizard/246/Cannot draw setup choices.",
+    "cause": "Cannot draw setup choices.",
+    "sites": 1
+  },
+  {
+    "key": "setup/wizard/4bcff3e260eafabd",
+    "state": "setup/wizard/759/Cannot read setup input.",
+    "cause": "Cannot read setup input.",
+    "sites": 4
+  },
+  {
+    "key": "setup/wizard/507cc8ba9f623ca3",
+    "state": "setup/wizard/161/Cannot create configuration di",
+    "cause": "Cannot create configuration directory.",
+    "sites": 1
+  },
+  {
+    "key": "setup/wizard/62057428df999333",
+    "state": "setup/wizard/48/Provider error; try again.",
+    "cause": "Provider error; try again.",
+    "sites": 1
+  },
+  {
+    "key": "setup/wizard/6270414030b1e531",
+    "state": "setup/wizard/24/Paste a key without whitespace",
+    "cause": "Paste a key without whitespace.",
+    "sites": 1
+  },
+  {
+    "key": "setup/wizard/6555307454610583",
+    "state": "setup/wizard/1688/Existing settings need repair.",
+    "cause": "Existing settings need repair. Run squad setup --env-file with a new writable file path.",
+    "sites": 1
+  },
+  {
+    "key": "setup/wizard/668c1c0fa82f4509",
+    "state": "setup/wizard/249/Cannot read setup choices.",
+    "cause": "Cannot read setup choices.",
+    "sites": 1
+  },
+  {
+    "key": "setup/wizard/66f732d739a6098e",
+    "state": "setup/wizard/1103/Cannot read picker input.",
+    "cause": "Cannot read picker input.",
+    "sites": 1
+  },
+  {
+    "key": "setup/wizard/798e2d29ceb3a2da",
+    "state": "setup/wizard/1659/Cannot read existing settings;",
+    "cause": "Cannot read existing settings; choose a new --env-file for setup.",
+    "sites": 1
+  },
+  {
+    "key": "setup/wizard/7d490bafb69a4ffa",
+    "state": "setup/wizard/830/Cannot draw catalog update.",
+    "cause": "Cannot draw catalog update.",
+    "sites": 1
+  },
+  {
+    "key": "setup/wizard/89c24d0123c0d7a7",
+    "state": "setup/wizard/948/Cannot read scan input.",
+    "cause": "Cannot read scan input.",
+    "sites": 1
+  },
+  {
+    "key": "setup/wizard/92876a36efaa30b8",
+    "state": "setup/wizard/46/Could not reach OpenRouter; ch",
+    "cause": "Could not reach OpenRouter; check connectivity and retry.",
+    "sites": 1
+  },
+  {
+    "key": "setup/wizard/98ba1d4847aa226e",
+    "state": "setup/wizard/128/Cannot read configuration file",
+    "cause": "Cannot read configuration file.",
+    "sites": 1
+  },
+  {
+    "key": "setup/wizard/9d2e55957307db16",
+    "state": "setup/wizard/871/Invalid candidate nick.",
+    "cause": "Invalid candidate nick.",
+    "sites": 1
+  },
+  {
+    "key": "setup/wizard/9eb92872586628a1",
+    "state": "setup/wizard/159/Invalid configuration path.",
+    "cause": "Invalid configuration path.",
+    "sites": 1
+  },
+  {
+    "key": "setup/wizard/a3728929538d5b2f",
+    "state": "setup/wizard/34/Invalid key format.",
+    "cause": "Invalid key format.",
+    "sites": 1
+  },
+  {
+    "key": "setup/wizard/bdc9f43a66eb0ec1",
+    "state": "setup/wizard/433/Cannot start setup terminal.",
+    "cause": "Cannot start setup terminal.",
+    "sites": 1
+  },
+  {
+    "key": "setup/wizard/d1c75e76e4c830b9",
+    "state": "setup/wizard/48/Rate limited; wait and try aga",
+    "cause": "Rate limited; wait and try again.",
+    "sites": 1
+  },
+  {
+    "key": "setup/wizard/d1f583c202b3d906",
+    "state": "setup/wizard/437/Cannot start setup screen.",
+    "cause": "Cannot start setup screen.",
+    "sites": 1
+  },
+  {
+    "key": "setup/wizard/e66af207b24a6737",
+    "state": "setup/wizard/1686/Cannot prepare existing settin",
+    "cause": "Cannot prepare existing settings privately.",
+    "sites": 1
+  },
+  {
+    "key": "setup/wizard/f3297d1cfbd1d68f",
+    "state": "setup/wizard/123/Setup destination must be a re",
+    "cause": "Setup destination must be a regular configuration file; choose --env-file with a writable file path.",
+    "sites": 1
+  },
+  {
+    "key": "setup/wizard/f621f36efdab5397",
+    "state": "setup/wizard/937/Cannot draw setup scan.",
+    "cause": "Cannot draw setup scan.",
+    "sites": 1
+  },
+  {
+    "key": "setup/wizard/f772a9173fdd4558",
+    "state": "setup/wizard/62/Invalid key response; retry.",
+    "cause": "Invalid key response; retry.",
+    "sites": 2
+  },
+  {
+    "key": "setup/wizard/ff6b4ac4daedbdab",
+    "state": "setup/wizard/841/Cannot read catalog input.",
+    "cause": "Cannot read catalog input.",
+    "sites": 1
+  },
+  {
+    "key": "surface/Actions",
+    "state": "surface/Actions",
+    "cause": "",
+    "sites": 2
+  },
+  {
+    "key": "surface/AdmissionWaiting",
+    "state": "surface/AdmissionWaiting",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/BassAckwardsPrd",
+    "state": "surface/BassAckwardsPrd",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/BlowItUp",
+    "state": "surface/BlowItUp",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/Case",
+    "state": "surface/Case",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/CatalogWait",
+    "state": "surface/CatalogWait",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/Census",
+    "state": "surface/Census",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/CensusReport",
+    "state": "surface/CensusReport",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/Commands",
+    "state": "surface/Commands",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/Composer",
+    "state": "surface/Composer",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/Confirm",
+    "state": "surface/Confirm",
+    "cause": "",
+    "sites": 2
+  },
+  {
+    "key": "surface/CreditsLink",
+    "state": "surface/CreditsLink",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/Crosscheck",
+    "state": "surface/Crosscheck",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/CrosscheckReport",
+    "state": "surface/CrosscheckReport",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/Debate",
+    "state": "surface/Debate",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/Debug",
+    "state": "surface/Debug",
+    "cause": "",
+    "sites": 2
+  },
+  {
+    "key": "surface/Debugging",
+    "state": "surface/Debugging",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/Decide",
+    "state": "surface/Decide",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/Detail",
+    "state": "surface/Detail",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/Error",
+    "state": "surface/Error",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/ExportPath",
+    "state": "surface/ExportPath",
+    "cause": "",
+    "sites": 2
+  },
+  {
+    "key": "surface/FollowupConfirm",
+    "state": "surface/FollowupConfirm",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/Forecast",
+    "state": "surface/Forecast",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/Forge",
+    "state": "surface/Forge",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/Grid",
+    "state": "surface/Grid",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/Grill",
+    "state": "surface/Grill",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/GuidedBreak",
+    "state": "surface/GuidedBreak",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/GuidedBuild",
+    "state": "surface/GuidedBuild",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/GuidedMaterial",
+    "state": "surface/GuidedMaterial",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/GuidedMenus",
+    "state": "surface/GuidedMenus",
+    "cause": "",
+    "sites": 2
+  },
+  {
+    "key": "surface/GuidedOffer",
+    "state": "surface/GuidedOffer",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/GuidedParticipants",
+    "state": "surface/GuidedParticipants",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/GuidedStart",
+    "state": "surface/GuidedStart",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/HumanStep",
+    "state": "surface/HumanStep",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/KeyCheck",
+    "state": "surface/KeyCheck",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/MissingKey",
+    "state": "surface/MissingKey",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/ModelCheck",
+    "state": "surface/ModelCheck",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/ModelPicker",
+    "state": "surface/ModelPicker",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/ModelScan",
+    "state": "surface/ModelScan",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/NegativeNancy",
+    "state": "surface/NegativeNancy",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/Negotiate",
+    "state": "surface/Negotiate",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/Palette",
+    "state": "surface/Palette",
+    "cause": "",
+    "sites": 2
+  },
+  {
+    "key": "surface/Participants",
+    "state": "surface/Participants",
+    "cause": "",
+    "sites": 2
+  },
+  {
+    "key": "surface/PatchRunning",
+    "state": "surface/PatchRunning",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/Pick",
+    "state": "surface/Pick",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/Probe",
+    "state": "surface/Probe",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/ProbeReport",
+    "state": "surface/ProbeReport",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/QuitConfirm",
+    "state": "surface/QuitConfirm",
+    "cause": "",
+    "sites": 2
+  },
+  {
+    "key": "surface/Rank",
+    "state": "surface/Rank",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/Readback",
+    "state": "surface/Readback",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/ReadinessGate",
+    "state": "surface/ReadinessGate",
+    "cause": "",
+    "sites": 2
+  },
+  {
+    "key": "surface/Reports",
+    "state": "surface/Reports",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/ResultMenu",
+    "state": "surface/ResultMenu",
+    "cause": "",
+    "sites": 2
+  },
+  {
+    "key": "surface/ResultReader",
+    "state": "surface/ResultReader",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/Retry",
+    "state": "surface/Retry",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/RoomLocked",
+    "state": "surface/RoomLocked",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/ScanConsent",
+    "state": "surface/ScanConsent",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/Search",
+    "state": "surface/Search",
+    "cause": "",
+    "sites": 2
+  },
+  {
+    "key": "surface/Sessions",
+    "state": "surface/Sessions",
+    "cause": "",
+    "sites": 2
+  },
+  {
+    "key": "surface/Settings",
+    "state": "surface/Settings",
+    "cause": "",
+    "sites": 2
+  },
+  {
+    "key": "surface/Startup",
+    "state": "surface/Startup",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/StatusDetails",
+    "state": "surface/StatusDetails",
+    "cause": "",
+    "sites": 2
+  },
+  {
+    "key": "surface/Survey",
+    "state": "surface/Survey",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/SurveyReport",
+    "state": "surface/SurveyReport",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/ThemePicker",
+    "state": "surface/ThemePicker",
+    "cause": "",
+    "sites": 2
+  },
+  {
+    "key": "surface/TooSmall",
+    "state": "surface/TooSmall",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/Tournament",
+    "state": "surface/Tournament",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/Trace",
+    "state": "surface/Trace",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/TraceClaim",
+    "state": "surface/TraceClaim",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/Transcript",
+    "state": "surface/Transcript",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/Tune",
+    "state": "surface/Tune",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/Typeahead",
+    "state": "surface/Typeahead",
+    "cause": "",
+    "sites": 2
+  },
+  {
+    "key": "surface/Verdict",
+    "state": "surface/Verdict",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/WizardKey",
+    "state": "surface/WizardKey",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal-call/bass_ackwards_prd/daily_max_reached",
+    "state": "terminal-call/bass_ackwards_prd/460/daily_max_reached",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal-call/bass_ackwards_prd/insufficient_done",
+    "state": "terminal-call/bass_ackwards_prd/1104/insufficient_done",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal-call/bass_ackwards_prd/insufficient_trees",
+    "state": "terminal-call/bass_ackwards_prd/1157/insufficient_trees",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal-call/bass_ackwards_prd/judge_failed",
+    "state": "terminal-call/bass_ackwards_prd/1094/judge_failed",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal-call/bass_ackwards_prd/no_shared_done",
+    "state": "terminal-call/bass_ackwards_prd/1150/no_shared_done",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal-call/bass_ackwards_prd/stopped",
+    "state": "terminal-call/bass_ackwards_prd/1397/stopped",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal-call/debugging/insufficient_hypotheses",
+    "state": "terminal-call/debugging/849/insufficient_hypotheses",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal-call/debugging/judge_failed",
+    "state": "terminal-call/debugging/775/judge_failed",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal-call/debugging/stopped",
+    "state": "terminal-call/debugging/510/stopped",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal-call/forecast/complete",
+    "state": "terminal-call/forecast/571/complete",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal-call/forecast/insufficient_forecasts",
+    "state": "terminal-call/forecast/675/insufficient_forecasts",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal-call/forecast/judge_failed",
+    "state": "terminal-call/forecast/633/judge_failed",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal-call/forecast/not_forecastable",
+    "state": "terminal-call/forecast/654/not_forecastable",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal-call/forecast/stopped",
+    "state": "terminal-call/forecast/1064/stopped",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal-call/forge/insufficient_ballots",
+    "state": "terminal-call/forge/634/insufficient_ballots",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal-call/forge/insufficient_drafts",
+    "state": "terminal-call/forge/627/insufficient_drafts",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal-call/forge/judge_failed",
+    "state": "terminal-call/forge/653/judge_failed",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal-call/negotiate/insufficient_maps",
+    "state": "terminal-call/negotiate/655/insufficient_maps",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal-call/negotiate/judge_failed",
+    "state": "terminal-call/negotiate/733/judge_failed",
+    "cause": "",
+    "sites": 2
+  },
+  {
+    "key": "terminal-call/rank/daily_max_reached",
+    "state": "terminal-call/rank/569/daily_max_reached",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal-call/rank/insufficient_comparisons",
+    "state": "terminal-call/rank/599/insufficient_comparisons",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal-call/rank/judge_failed",
+    "state": "terminal-call/rank/668/judge_failed",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal-call/rank/ranked",
+    "state": "terminal-call/rank/622/ranked",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal-call/rank/stopped",
+    "state": "terminal-call/rank/454/stopped",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal-call/readback/converged",
+    "state": "terminal-call/readback/799/converged",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal-call/readback/insufficient_readings",
+    "state": "terminal-call/readback/771/insufficient_readings",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal-call/readback/judge_attempts_exhausted",
+    "state": "terminal-call/readback/711/judge_attempts_exhausted",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal-call/readback/no_readings_chosen",
+    "state": "terminal-call/readback/670/no_readings_chosen",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal-call/readback/rounds_complete",
+    "state": "terminal-call/readback/823/rounds_complete",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal-call/readback/stopped",
+    "state": "terminal-call/readback/530/stopped",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal-call/trace/complete",
+    "state": "terminal-call/trace/630/complete",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal-call/trace/empty_claims",
+    "state": "terminal-call/trace/812/empty_claims",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal-call/trace/insufficient_extractions",
+    "state": "terminal-call/trace/771/insufficient_extractions",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal-call/trace/judge_failed",
+    "state": "terminal-call/trace/700/judge_failed",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal-call/trace/stopped",
+    "state": "terminal-call/trace/505/stopped",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal-call/tune/daily_max_reached",
+    "state": "terminal-call/tune/735/daily_max_reached",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal-call/tune/holdout_unavailable",
+    "state": "terminal-call/tune/1496/holdout_unavailable",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal-call/tune/insufficient_cases",
+    "state": "terminal-call/tune/1496/insufficient_cases",
+    "cause": "",
+    "sites": 3
+  },
+  {
+    "key": "terminal-call/tune/judge_failed",
+    "state": "terminal-call/tune/954/judge_failed",
+    "cause": "",
+    "sites": 2
+  },
+  {
+    "key": "terminal/bass_ackwards_prd/cancelled",
+    "state": "terminal/bass_ackwards_prd/512/cancelled",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/bass_ackwards_prd/dynamic reason (inspect assignment)",
+    "state": "terminal/bass_ackwards_prd/381/dynamic reason (inspect assignment)",
+    "cause": "",
+    "sites": 2
+  },
+  {
+    "key": "terminal/bass_ackwards_prd/expired",
+    "state": "terminal/bass_ackwards_prd/512/expired",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/blow_it_up/insufficient_attacks",
+    "state": "terminal/blow_it_up/927/insufficient_attacks",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/blow_it_up/preflight_expired",
+    "state": "terminal/blow_it_up/373/preflight_expired",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/blow_it_up/reported",
+    "state": "terminal/blow_it_up/1071/reported",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/blow_it_up/reported_unruled",
+    "state": "terminal/blow_it_up/1071/reported_unruled",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/blow_it_up/stopped",
+    "state": "terminal/blow_it_up/711/stopped",
+    "cause": "",
+    "sites": 2
+  },
+  {
+    "key": "terminal/census/cancelled",
+    "state": "terminal/census/466/cancelled",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/census/daily_max_reached",
+    "state": "terminal/census/405/daily_max_reached",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/census/dynamic reason (inspect assignment)",
+    "state": "terminal/census/712/dynamic reason (inspect assignment)",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/census/expired",
+    "state": "terminal/census/466/expired",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/census/failed",
+    "state": "terminal/census/1432/failed",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/census/judge_attempts_exhausted",
+    "state": "terminal/census/752/judge_attempts_exhausted",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/census/no_hunts",
+    "state": "terminal/census/803/no_hunts",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/census/no_ratings",
+    "state": "terminal/census/972/no_ratings",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/census/stopped",
+    "state": "terminal/census/1432/stopped",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/contests/dynamic reason (inspect assignment)",
+    "state": "terminal/contests/383/dynamic reason (inspect assignment)",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/debugging/cancelled",
+    "state": "terminal/debugging/393/cancelled",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/debugging/daily_max_reached",
+    "state": "terminal/debugging/352/daily_max_reached",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/debugging/dynamic reason (inspect assignment)",
+    "state": "terminal/debugging/599/dynamic reason (inspect assignment)",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/debugging/expired",
+    "state": "terminal/debugging/393/expired",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/decide/cancelled",
+    "state": "terminal/decide/384/cancelled",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/decide/complete",
+    "state": "terminal/decide/908/complete",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/decide/daily_max_reached",
+    "state": "terminal/decide/328/daily_max_reached",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/decide/dynamic reason (inspect assignment)",
+    "state": "terminal/decide/986/dynamic reason (inspect assignment)",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/decide/expired",
+    "state": "terminal/decide/384/expired",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/decide/judge_failed",
+    "state": "terminal/decide/976/judge_failed",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/decide/no_shared_rubric",
+    "state": "terminal/decide/1057/no_shared_rubric",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/decide/stopped",
+    "state": "terminal/decide/445/stopped",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/forecast/cancelled",
+    "state": "terminal/forecast/339/cancelled",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/forecast/daily_max_reached",
+    "state": "terminal/forecast/282/daily_max_reached",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/forecast/dynamic reason (inspect assignment)",
+    "state": "terminal/forecast/448/dynamic reason (inspect assignment)",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/forecast/expired",
+    "state": "terminal/forecast/339/expired",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/forge/cancelled",
+    "state": "terminal/forge/363/cancelled",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/forge/daily_max_reached",
+    "state": "terminal/forge/307/daily_max_reached",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/forge/dynamic reason (inspect assignment)",
+    "state": "terminal/forge/534/dynamic reason (inspect assignment)",
+    "cause": "",
+    "sites": 2
+  },
+  {
+    "key": "terminal/forge/expired",
+    "state": "terminal/forge/363/expired",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/forge/stopped",
+    "state": "terminal/forge/431/stopped",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/negative_nancy/dynamic reason (inspect assignment)",
+    "state": "terminal/negative_nancy/693/dynamic reason (inspect assignment)",
+    "cause": "",
+    "sites": 4
+  },
+  {
+    "key": "terminal/negotiate/cancelled",
+    "state": "terminal/negotiate/367/cancelled",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/negotiate/daily_max_reached",
+    "state": "terminal/negotiate/311/daily_max_reached",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/negotiate/dynamic reason (inspect assignment)",
+    "state": "terminal/negotiate/516/dynamic reason (inspect assignment)",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/negotiate/expired",
+    "state": "terminal/negotiate/367/expired",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/negotiate/rehearsed",
+    "state": "terminal/negotiate/559/rehearsed",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/negotiate/stopped",
+    "state": "terminal/negotiate/438/stopped",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/probe/dynamic reason (inspect assignment)",
+    "state": "terminal/probe/880/dynamic reason (inspect assignment)",
+    "cause": "",
+    "sites": 2
+  },
+  {
+    "key": "terminal/rank/cancelled",
+    "state": "terminal/rank/306/cancelled",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/rank/daily_max_reached",
+    "state": "terminal/rank/265/daily_max_reached",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/rank/dynamic reason (inspect assignment)",
+    "state": "terminal/rank/541/dynamic reason (inspect assignment)",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/rank/expired",
+    "state": "terminal/rank/306/expired",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/readback/cancelled",
+    "state": "terminal/readback/372/cancelled",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/readback/daily_max_reached",
+    "state": "terminal/readback/331/daily_max_reached",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/readback/dynamic reason (inspect assignment)",
+    "state": "terminal/readback/626/dynamic reason (inspect assignment)",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/readback/expired",
+    "state": "terminal/readback/372/expired",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/stop/dynamic reason (inspect assignment)",
+    "state": "terminal/stop/146/dynamic reason (inspect assignment)",
+    "cause": "",
+    "sites": 2
+  },
+  {
+    "key": "terminal/stop/stopped",
+    "state": "terminal/stop/246/stopped",
+    "cause": "",
+    "sites": 6
+  },
+  {
+    "key": "terminal/survey/dynamic reason (inspect assignment)",
+    "state": "terminal/survey/725/dynamic reason (inspect assignment)",
+    "cause": "",
+    "sites": 3
+  },
+  {
+    "key": "terminal/tournament_jury/dynamic reason (inspect assignment)",
+    "state": "terminal/tournament_jury/507/dynamic reason (inspect assignment)",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/tournaments/dynamic reason (inspect assignment)",
+    "state": "terminal/tournaments/850/dynamic reason (inspect assignment)",
+    "cause": "",
+    "sites": 2
+  },
+  {
+    "key": "terminal/trace/cancelled",
+    "state": "terminal/trace/409/cancelled",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/trace/daily_max_reached",
+    "state": "terminal/trace/368/daily_max_reached",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/trace/dynamic reason (inspect assignment)",
+    "state": "terminal/trace/589/dynamic reason (inspect assignment)",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/trace/expired",
+    "state": "terminal/trace/409/expired",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/tune/dynamic reason (inspect assignment)",
+    "state": "terminal/tune/1634/dynamic reason (inspect assignment)",
+    "cause": "",
+    "sites": 2
+  },
+  {
+    "key": "terminal/tune/judge_failed",
+    "state": "terminal/tune/567/judge_failed",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/tune/plan_expired",
+    "state": "terminal/tune/461/plan_expired",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/tune/stopped",
+    "state": "terminal/tune/546/stopped",
+    "cause": "",
+    "sites": 2
+  }
+]

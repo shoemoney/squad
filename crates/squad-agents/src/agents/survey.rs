@@ -193,6 +193,11 @@ pub fn validate(
     completed: CompletedGeneration,
     word_limit: usize,
 ) -> Result<EnvelopePayload, InvalidSurveyOutput> {
+    if completed.finish_reason == FinishReason::Length {
+        return Err(InvalidSurveyOutput(
+            "The answer was cut off; return a shorter complete object".into(),
+        ));
+    }
     let value: Value = serde_json::from_str(squad_protocol::validation::strip_code_fence(raw))
         .map_err(|_| InvalidSurveyOutput("invalid JSON object".into()))?;
     fn words(v: &Value) -> usize {

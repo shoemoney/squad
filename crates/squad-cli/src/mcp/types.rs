@@ -3,6 +3,46 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+pub struct EmptyArgs {}
+
+/// Legacy run tools return different objects as a run changes phase. Direct
+/// reviews have a stable envelope; mode-specific evidence remains extensible.
+pub fn output_schema(direct: bool) -> serde_json::Map<String, serde_json::Value> {
+    let value = if direct {
+        serde_json::json!({
+            "type":"object",
+            "required":["summary","status","report_path","findings","cost"],
+            "properties":{
+                "summary":{"type":"string","minLength":1},
+                "status":{"type":"string","enum":["COMPLETE","PARTIAL","FAILED","STOPPED"]},
+                "report_path":{"type":"string","minLength":1},
+                "findings":{"type":"array","items":{"type":"object"}},
+                "cost":{"type":"object","required":["calls","costUsd","unknownCalls"],"properties":{
+                    "calls":{"type":"integer","minimum":0},
+                    "costUsd":{"type":"number","minimum":0},
+                    "unknownCalls":{"type":"integer","minimum":0}
+                }}
+            }
+        })
+    } else {
+        serde_json::json!({"type":"object","description":"Phase-dependent roster, run, result or history object. Tool errors use isError and are outside this success schema."})
+    };
+    let value = if direct {
+        // Some SDK versions validate structured tool errors too. Describe both
+        // envelopes so isError preserves a machine-readable refusal code.
+        serde_json::json!({"type":"object","anyOf":[value, {
+            "type":"object","required":["code","message"],"properties":{
+                "code":{"type":"string"},"message":{"type":"string"}
+            }
+        }]})
+    } else {
+        value
+    };
+    value.as_object().expect("output schema object").clone()
+}
+
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct StartArgs {
     /// Optional smaller entry ceiling (256–8192 tokens), repriced before confirmation.
     pub entry_tokens: Option<u32>,
