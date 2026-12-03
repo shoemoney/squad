@@ -792,13 +792,19 @@ impl Runtime {
                             squad_protocol::config::LoadOptions::from_environment(cwd, environment);
                         options.env_file = config.env_file.clone();
                         options.data_dir = Some(config.data_dir.clone());
-                        let saved = crate::wizard::run(&options, environment, Some(&config), true)
-                            .await
-                            .map_err(|message| RoomError {
-                                code: ErrorCode::CONFIG_INVALID,
-                                message,
-                                retryable: false,
-                            })?;
+                        let saved = crate::wizard::run_with_min_context(
+                            &options,
+                            environment,
+                            Some(&config),
+                            true,
+                            draft.as_ref().and_then(|draft| draft.minimum_model_context),
+                        )
+                        .await
+                        .map_err(|message| RoomError {
+                            code: ErrorCode::CONFIG_INVALID,
+                            message,
+                            retryable: false,
+                        })?;
                         if saved.is_none() && crate::wizard::quit_exit_code() != 0 {
                             return Ok((crate::wizard::quit_exit_code(), session_id));
                         }

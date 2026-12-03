@@ -55,7 +55,7 @@ pub static RoomLocked: HelpTopic = HelpTopic {
 pub static WizardKey: HelpTopic = HelpTopic {
     id: "setup-key",
     title: "OpenRouter key",
-    summary: "One OpenRouter key runs free and paid models. Creating a key is free. Paste your key privately; Enter validates. When the field is empty, o opens the key page; Esc opens Quit setup choices; Enter keeps editing. F1 opens help; ? is typed literally.",
+    summary: "One OpenRouter key runs free and paid models. Creating a key is free. Paste your key privately; Enter validates. Alt+o opens the key page; all unmodified printable characters enter text; Esc opens Quit setup choices; Enter keeps editing. F1 opens help; ? is typed literally.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Quit),
         super::super::bindings::hint(super::super::bindings::Action::Help),

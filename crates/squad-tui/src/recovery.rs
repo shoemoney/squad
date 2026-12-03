@@ -213,6 +213,38 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
             {
                 return true;
             }
+            if option.action == RecoveryAction::Models {
+                app.recovery_min_context = recovery.details["contextFailures"]
+                    .as_array()
+                    .and_then(|failures| {
+                        failures
+                            .iter()
+                            .filter_map(|failure| failure["requiredUpperBound"].as_u64())
+                            .max()
+                    })
+                    .or_else(|| {
+                        app.session
+                            .error_payload
+                            .as_ref()
+                            .filter(|error| {
+                                matches!(
+                                    error.code,
+                                    squad_protocol::ErrorCode::CONTEXT_TOO_LARGE
+                                        | squad_protocol::ErrorCode::MODEL_PARAMETER_UNSUPPORTED
+                                )
+                            })
+                            .and_then(|_| {
+                                app.session
+                                    .snapshot
+                                    .models
+                                    .iter()
+                                    .map(|model| u64::from(model.context_length))
+                                    .max()
+                            })
+                            .map(|context| context.saturating_add(1))
+                    });
+                app.recovery_review = true;
+            }
             app.session.dismiss_error();
             app.notice = None;
             app.recovery_scroll = 0;

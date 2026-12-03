@@ -37,6 +37,7 @@ pub const SCENARIOS: &[&str] = &[
     "happy",
     "chaos-chain",
     "chaos-chain-paid",
+    "chain-paid-8192",
     "nancy-all-format",
     "singleton-429",
     "patch-champion-429",
@@ -720,7 +721,7 @@ async fn serve(
         )
     } else if path.starts_with("/api/v1/models") {
         ResponseTemplate::new(if scenario == "catalog-down" { 503 } else { 200 }).set_body_json({
-            let mut catalog = if scenario.starts_with("wizard-") {
+            let mut catalog = if scenario.starts_with("wizard-") || scenario == "chain-paid-8192" {
                 setup_catalog(members)
             } else {
                 catalog_for(members)
@@ -763,6 +764,16 @@ async fn serve(
                     }
                 }
             }
+            if scenario == "chain-paid-8192" {
+                for model in catalog["data"].as_array_mut().unwrap() {
+                    if model["id"].as_str().is_some_and(|id| {
+                        id.starts_with("fixture/") || id.starts_with("perplexity/")
+                    }) {
+                        model["context_length"] = json!(8192);
+                        model["pricing"] = json!({"prompt":"0.0000001","completion":"0.0000002"});
+                    }
+                }
+            }
             if scenario == "chaos-chain-paid" {
                 for model in catalog["data"].as_array_mut().unwrap() {
                     model["context_length"] = json!(128000);
@@ -794,7 +805,7 @@ async fn serve(
         {
             provider_error(401)
         } else {
-            ResponseTemplate::new(200).set_body_json(json!({"data":{"label":"Offline fixture","is_free_tier":!matches!(scenario, "wizard-paid" | "wizard-recording-compact"),"limit_remaining":if matches!(scenario, "wizard-paid" | "wizard-recording-compact") {100.0}else{0.0}}}))
+            ResponseTemplate::new(200).set_body_json(json!({"data":{"label":"Offline fixture","is_free_tier":!matches!(scenario, "wizard-paid" | "wizard-recording-compact" | "chain-paid-8192"),"limit_remaining":if matches!(scenario, "wizard-paid" | "wizard-recording-compact" | "chain-paid-8192") {100.0}else{0.0}}}))
         }
     } else if path.starts_with("/api/v1/generation") {
         if scenario == "accounting-timeout" {

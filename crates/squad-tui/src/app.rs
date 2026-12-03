@@ -55,6 +55,8 @@ pub struct App {
     pub recovery_menu_view: Option<(String, crate::widgets::menu::Menu<usize>)>,
     pub recovery_dispatching: bool,
     pub recovery_entry_tokens: Option<u32>,
+    pub recovery_min_context: Option<u64>,
+    pub recovery_review: bool,
     pub picker_requested: bool,
     pub(crate) terminal_replies: crate::terminal::BackgroundReplies,
     /// True while a palette entry replays a key: nothing it triggers may send
@@ -319,7 +321,6 @@ impl App {
                 crate::widgets::contest_status::outcome(state)
                     == crate::widgets::contest_status::RunOutcome::Running
             })
-            && self.session.last_error.is_some()
             && !crate::help::accounting_uncertain(self)
             && crate::recovery::decision(self).is_none()
         {
@@ -446,6 +447,8 @@ impl App {
             recovery_menu_view: None,
             recovery_dispatching: false,
             recovery_entry_tokens: None,
+            recovery_min_context: None,
+            recovery_review: false,
         };
         if theme_notice.is_some() {
             app.notice = theme_notice;
@@ -708,6 +711,8 @@ impl App {
                 }
             }
             RequestResult::Accepted { .. } => {
+                self.recovery_min_context = None;
+                self.recovery_review = false;
                 self.quotes.clear();
                 if !self.submitted_recipients.is_empty() {
                     self.last_recipients = std::mem::take(&mut self.submitted_recipients);
@@ -2319,13 +2324,17 @@ impl App {
                         && !self.session.snapshot.preflights.is_empty()
                         && !self.awaiting_ack =>
                     {
-                        if !bindings::matches(key, Action::Confirm) {
+                        let confirm = bindings::matches(key, Action::Confirm)
+                            || (key.code == KeyCode::Enter && self.recovery_review);
+                        self.recovery_min_context = None;
+                        self.recovery_review = false;
+                        if !confirm {
                             self.submitted_draft = None;
                             self.submitted_recipients.clear();
                         }
                         self.queue(actions::preflight(
                             &self.session.snapshot.preflights[0],
-                            bindings::matches(key, Action::Confirm),
+                            confirm,
                         ));
                         return;
                     }

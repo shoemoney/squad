@@ -1435,7 +1435,7 @@ async fn wizard_rejected_key_retries_and_quit_leaves_no_config() {
         ],
     );
     pty.wait_for("key wizard", |s| s.contains("Creating a key is free"));
-    pty.send(b"o");
+    pty.send(b"\x1bo");
     pty.wait_for("browser fallback", |s| s.contains("Copy this link"));
     pty.send(b"bad-fixture-key\r");
     pty.wait_for("rejected key", |s| s.contains("Key rejected"));
@@ -1923,7 +1923,7 @@ async fn foreground_browser_opener_does_not_block_wizard_quit() {
         &[("DISPLAY", ":fixture"), ("PATH", &path)],
     );
     pty.wait_for("key step", |s| s.contains("Creating a key is free"));
-    pty.send(b"o");
+    pty.send(b"\x1bo");
     pty.wait_for("nonblocking opener", |s| {
         s.contains("Opening key page. Or copy:")
     });
@@ -2003,7 +2003,7 @@ fn keyboard_contract_setup_root_routes_and_terminal_restoration() {
     }
     for (name, bytes) in [
         ("escape", b"\x1b".as_slice()),
-        ("quit", b"q"),
+        ("letter-q", b"q"),
         ("interrupt", b"\x03"),
         ("question", b"?"),
         ("function-help", b"\x1bOP"),
@@ -2021,6 +2021,12 @@ fn keyboard_contract_setup_root_routes_and_terminal_restoration() {
                 pty.wait_for("setup kept", |s| s.contains("Key: paste it here"));
                 assert!(pty.child.try_wait().unwrap().is_none());
                 pty.send(b"q");
+            }
+            "letter-q" => {
+                pty.wait_for("q is literal masked text in an empty field", |s| {
+                    s.contains('•')
+                });
+                assert!(pty.child.try_wait().unwrap().is_none());
             }
             "question" => {
                 pty.wait_for("question is literal masked text", |s| s.contains('•'));
@@ -2044,6 +2050,13 @@ fn keyboard_contract_setup_root_routes_and_terminal_restoration() {
                 pty.send(b"q");
             }
             _ => (),
+        }
+        if matches!(name, "escape" | "function-help" | "letter-q") {
+            pty.wait_for("letter entry keeps setup open", |s| s.contains('•'));
+            assert!(pty.child.try_wait().unwrap().is_none());
+            pty.send(b"\x1b");
+            pty.wait_for("labelled quit choices", |s| s.contains("Continue setup"));
+            pty.send(b"q");
         }
         assert_eq!(
             pty.wait_exit().exit_code(),

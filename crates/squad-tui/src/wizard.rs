@@ -384,7 +384,13 @@ impl Picker {
             self.count()
         )];
         if self.nothing_works() {
-            lines.push("Enter retries the scan (preselected); k changes the key; f scans free models; b goes back. ↑/↓ choose. Nothing is saved.".into());
+            let action = [
+                "retry the scan",
+                "change the key",
+                "use free models ($0)",
+                "go back",
+            ][self.selected.min(3)];
+            lines.push(format!("Enter will {action} (preselected). r retries; k changes the key; f scans free models; b goes back. ↑/↓ choose. Nothing is saved."));
         } else if self.low_ready() {
             let default = [
                 "use the ready models",
@@ -392,11 +398,6 @@ impl Picker {
                 "return to the key",
             ][self.low_ready_default()];
             lines.push(format!("Too few ready models. Enter will {default} (preselected). u uses ready models when any exist; s includes shaky models; a returns to the key; e opens the expert picker. Esc or q exits."));
-        } else if self.nothing_works() {
-            lines.push(
-                "No model is usable. r rescans; Esc returns to the key; q exits. Nothing is saved."
-                    .into(),
-            );
         } else if let Some(result) = self.results.get(self.selected) {
             lines.push(format!(
                 "Highlighted member {}: {}",
@@ -797,8 +798,6 @@ impl Picker {
             footer.push(("Enter", "Save and open"));
         }
         footer.extend([
-            ("Enter", "Select recovery"),
-            ("↑/↓", "Choose"),
             ("r", "Retry scan"),
             ("Esc", "Back"),
             ("q", "Back"),
@@ -1255,7 +1254,7 @@ impl Picker {
             "[f] Use free models ($0)",
             "[b] Back",
         ];
-        for (i, label) in actions.iter().enumerate() {
+        for (i, label) in actions.iter().enumerate().take(usize::from(body.height)) {
             Paragraph::new(format!(
                 "{} {label}",
                 if i == self.selected { ">" } else { " " }
@@ -1295,7 +1294,8 @@ impl Picker {
                     Span::styled("There are no models to choose from yet.", theme.error()),
                 ]),
                 Line::raw(""),
-                Line::raw("Press r to fetch the list again. If it keeps happening, press Esc to check your key."),
+                Line::raw(self.message.clone()),
+                Line::raw("Enter retries the list. Change key, Use free models or Back keep the original material."),
             ])
             .wrap(Wrap { trim: false })
             .render(body, buffer);

@@ -144,6 +144,11 @@ impl Router {
         mut failure: ErrorPayload,
     ) -> Result<ErrorPayload> {
         let contextual = failure.code == ErrorCode::CONTEXT_TOO_LARGE;
+        let context_failures = failure
+            .recovery
+            .as_ref()
+            .map(|r| r.details["contextFailures"].clone())
+            .unwrap_or_default();
         let mut options = Vec::new();
         let mut disabled = serde_json::Map::new();
         if contextual {
@@ -308,7 +313,7 @@ impl Router {
         });
         failure.recovery = Some(RecoveryDecision {
             options,
-            details: serde_json::json!({"preStart":true,"savedFollowup":true,"disabled":disabled}),
+            details: serde_json::json!({"preStart":true,"savedFollowup":true,"disabled":disabled,"contextFailures":context_failures}),
         });
         Ok(failure)
     }
