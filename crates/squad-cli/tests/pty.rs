@@ -2102,9 +2102,12 @@ async fn help_setup_key_and_picker_restore_exact_input_and_selection() {
         // the partial credential: the fixture accepts only this synthetic value.
         pty.send(b"key\r");
         pty.wait_for("model selection", |screen| {
+            let text = screen.split_whitespace().collect::<Vec<_>>().join(" ");
             screen.contains("Choose models")
                 && screen.contains("FREE")
                 && screen.contains("need credits")
+                && text.contains("> [x] super")
+                && text.contains("super OpenRouter ID:")
         });
         let before_move = pty.contents();
         let initial = before_move.split_whitespace().collect::<Vec<_>>().join(" ");

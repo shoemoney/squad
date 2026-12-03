@@ -113,7 +113,8 @@ pub struct NowWhat {
     pub quote_pending: bool,
     pub saving: bool,
     pub reading: bool,
-    pub read_scroll: u16,
+    pub read_scroll: usize,
+    pub reader_height: usize,
     pub reader_markdown: Option<crate::markdown::MarkdownRenderer>,
     /// Original bytes and their human projection; rebuilt only when the saved file changes.
     pub reader_source: Option<(String, String)>,
@@ -1515,10 +1516,21 @@ impl App {
             self.dirty = true;
             return false;
         }
-        if matches!(key.code, KeyCode::F(_)) || !key.modifiers.is_empty() {
+        if matches!(key.code, KeyCode::F(_))
+            || !(key.modifiers.is_empty()
+                || (self.now_what.reading
+                    && key.modifiers == crossterm::event::KeyModifiers::SHIFT))
+        {
             return false;
         }
         if self.now_what.reading {
+            let height = self.now_what.reader_height.max(1);
+            let rows = self
+                .now_what
+                .reader_markdown
+                .as_ref()
+                .map_or(0, |r| r.reader_row_count());
+            let max = rows.saturating_sub(height);
             match key.code {
                 KeyCode::Esc | KeyCode::Char('v') => self.now_what.reading = false,
                 KeyCode::Enter | KeyCode::Char('q') => {
@@ -1532,14 +1544,17 @@ impl App {
                     self.now_what.read_scroll = self.now_what.read_scroll.saturating_sub(1)
                 }
                 KeyCode::PageDown => {
-                    self.now_what.read_scroll = self.now_what.read_scroll.saturating_add(16)
+                    self.now_what.read_scroll = self.now_what.read_scroll.saturating_add(height)
                 }
                 KeyCode::PageUp => {
-                    self.now_what.read_scroll = self.now_what.read_scroll.saturating_sub(16)
+                    self.now_what.read_scroll = self.now_what.read_scroll.saturating_sub(height)
                 }
+                KeyCode::Home | KeyCode::Char('g') => self.now_what.read_scroll = 0,
+                KeyCode::End | KeyCode::Char('G') => self.now_what.read_scroll = max,
                 _ if key.modifiers.is_empty() => {}
                 _ => return false,
             }
+            self.now_what.read_scroll = self.now_what.read_scroll.min(max);
             self.dirty = true;
             return true;
         }

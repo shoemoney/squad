@@ -1,5 +1,6 @@
 ---
 source: crates/squad-tui/tests/survey.rs
+assertion_line: 149
 expression: "snapshot(80, true)"
 ---
 Survey ─────────────────────────────────────────────────────────────────────────
@@ -9,10 +10,10 @@ Survey ────────────────────────�
   Source: new question
   First ballot · @alpha
   • c1: agree · confidence 4/5 · A reproducible observation supports this
-  claim.
+    claim.
   Second ballot · @alpha
   • c1: agree · confidence 4/5 · A reproducible observation supports this
-  claim.
+    claim.
   Change evidence: A contrary measurement
   Survey claim map
   DEGRADED · missing ballots or revotes; see claim participation below

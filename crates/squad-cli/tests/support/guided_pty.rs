@@ -480,7 +480,10 @@ async fn enter_only_guided_chain_saves_prd_reads_and_leaves() {
         }
     }
     pty.wait_for("PRD reader", |s| {
-        s.contains("back to room (selected)") && !s.contains("Now what?")
+        s.contains("Enter/q: room")
+            && s.contains("Home/End")
+            && s.contains("F1")
+            && !s.contains("Now what?")
     });
     capture(&pty, "enter-07-reader");
     pty.send(b"\r");
@@ -690,7 +693,10 @@ async fn run_enter_only_chaos_chain(paid_small_context: bool) {
     assert!(server.chat_log().iter().any(|(_, status)| *status == 400));
     pty.send(b"\r");
     pty.wait_for("PRD reader", |s| {
-        s.contains("back to room (selected)") && !s.contains("Now what?")
+        s.contains("Enter/q: room")
+            && s.contains("Home/End")
+            && s.contains("F1")
+            && !s.contains("Now what?")
     });
     capture(&pty, &format!("{scenario}-reader"));
     pty.send(b"\r");

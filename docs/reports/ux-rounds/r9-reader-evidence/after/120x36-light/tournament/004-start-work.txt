@@ -1,0 +1,36 @@
+ SQUAD / Write a launch plan for a
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.88 · remaining $199.11
+member0 · 0           me · complete
+ready                   Write a launch plan for a public status page with outage alerts.
+member1 · 1
+ready                 ▾ TOURNAMENT · ANSWERING
+member2 · 2           Write a launch plan for a public status page with outage alerts.
+ready                 Judge fixture/judge · round 1 · survivors member0, member1, member2, member3, perplexity
+member3 · 3           @member0
+ready                 @member1
+perplexity · 3        @member2
+ready                 @member3
+                      @perplexity
+                      ▾ ROUND 1 · 5 REMAIN
+                      @member0 · waiting
+
+                      @member1 · waiting
+
+                      @member2 · waiting
+
+                      @member3 · waiting
+
+                      @perplexity · waiting
+
+
+
+
+
+
+
+
+
+member0: this attempt 0:00 · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
