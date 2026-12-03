@@ -1,0 +1,81 @@
+{
+  "command": [
+    "env",
+    "-u",
+    "NO_COLOR",
+    "-u",
+    "COLORTERM",
+    "-u",
+    "SQUAD_THEME",
+    "-u",
+    "COLORFGBG",
+    "bash",
+    "-c",
+    "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast"
+  ],
+  "cargo_environment": {
+    "CARGO_TARGET_DIR": "/Users/shoemoney/squad-targets/e2e-tui",
+    "CARGO_BUILD_JOBS": "8",
+    "CARGO_INCREMENTAL": "0"
+  },
+  "workspace_revision": "f869e8c6f55d8ec763f86945240c235d1b1497e9",
+  "host": {
+    "system": "Darwin",
+    "machine": "arm64"
+  },
+  "started_utc": "20261203T221725Z",
+  "seconds": 1637.595,
+  "exit_code": 101,
+  "log": "/tmp/squad-tui-workspace-gate-20261203T221725Z.log",
+  "log_sha256": "955165679f47ae58656eab7b0013fcc54c460cecbbfba68891e46a0c5d4fed71",
+  "attempts": [
+    {
+      "command": [
+        "env",
+        "-u",
+        "NO_COLOR",
+        "-u",
+        "COLORTERM",
+        "-u",
+        "SQUAD_THEME",
+        "-u",
+        "COLORFGBG",
+        "bash",
+        "-c",
+        "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast"
+      ],
+      "cargo_environment": {
+        "CARGO_TARGET_DIR": "/Users/shoemoney/squad-targets/e2e-tui",
+        "CARGO_BUILD_JOBS": "8",
+        "CARGO_INCREMENTAL": "0"
+      },
+      "workspace_revision": "f869e8c6f55d8ec763f86945240c235d1b1497e9",
+      "host": {
+        "system": "Darwin",
+        "machine": "arm64"
+      },
+      "started_utc": "20261203T221725Z",
+      "seconds": 1637.595,
+      "exit_code": 101,
+      "log": "/tmp/squad-tui-workspace-gate-20261203T221725Z.log",
+      "log_sha256": "955165679f47ae58656eab7b0013fcc54c460cecbbfba68891e46a0c5d4fed71"
+    }
+  ],
+  "failed_targets": [
+    "squad-tui --test grill_runtime",
+    "squad-tui --test help_coverage",
+    "squad-tui --test m4a_audit",
+    "squad-tui --test m4a_conversation_audit",
+    "squad-tui --test m4b_debate_audit",
+    "squad-tui --test ux_r5_polish"
+  ],
+  "failed_tests": [
+    "real_runtime_preflight_actions_committed_snapshots_and_export",
+    "help_coverage_open_items_and_stale_human_refresh",
+    "representative_help_frames_answer_before_the_fold",
+    "source_references_and_shared_script_progress_reach_the_ui",
+    "d71_mode_fixtures_restore_preflight_and_cancel_in_order",
+    "core_threshold_boundaries_and_ui_confirmation_cancel_and_expiry",
+    "preflight_is_an_aligned_table_that_never_cuts_a_figure_in_half"
+  ]
+}

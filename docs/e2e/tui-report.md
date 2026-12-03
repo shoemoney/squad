@@ -79,7 +79,7 @@ SQUAD_BIN selects the exact installed artifact; no development binary is substit
 
 `cargo test -p squad-tui --test e2e_inventory` checks the generated table and conservative interactive-source lock. Negative checks for a new screen, binding, slash command and theme all reject the unregistered additions. [Runner instructions](tui-runner.md) cover fast/full/installed invocations; [slice contract](../../scripts/e2e/SLICE-CONTRACT.md) keeps mappings independently owned.
 
-The required workspace formatting, Clippy and test gate is pending. Its exact command, exit status, log hash and dedicated-target cleanup will be recorded before handback.
+The initial full gate at `f869e8c6f` passed formatting and Clippy but failed six TUI test targets. Its complete receipt is retained in [tui-workspace-gate.json](tui-workspace-gate.json). Newer upstream fixes and a fresh complete gate are pending; no green workspace result is claimed.
 
 The coordinator moved the dedicated target to the external SSD through the same `~/squad-targets/e2e-tui` path. New runs and builds paused for the requested ten minutes; the existing run used preserved `/tmp` executables.
 
