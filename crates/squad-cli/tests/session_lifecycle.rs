@@ -175,7 +175,18 @@ fn headless_rename_delete_keep_files_and_spend_without_touching_other_sessions()
 fn unknown_ambiguous_short_prefix_and_busy_room_are_refused() {
     let root = tempfile::tempdir().unwrap();
     let first = create(root.path());
-    let _second = create(root.path());
+    let second = create(root.path());
+    // UUID v7's eight-character timestamp prefix changes every 65 seconds.
+    // Build an explicit collision so this contract never depends on the clock.
+    let mut second_id = first.id.clone();
+    second_id.pop();
+    second_id.push(if first.id.ends_with('0') { '1' } else { '0' });
+    let second_dir = root.path().join("data/sessions").join(&second_id);
+    std::fs::rename(&second.data_dir, &second_dir).unwrap();
+    let db = rusqlite::Connection::open(second_dir.join("squad.db")).unwrap();
+    db.execute("UPDATE session_meta SET id=?", [&second_id])
+        .unwrap();
+    drop(db);
     for (id, reason) in [
         ("", "No session id supplied"),
         ("missing-session", "No such session"),
@@ -183,7 +194,12 @@ fn unknown_ambiguous_short_prefix_and_busy_room_are_refused() {
         (&first.id[..3], "at least 8"),
     ] {
         let out = cli(root.path(), &["sessions", "rename", id, "Oops", "--json"]);
-        assert_eq!(out.status.code(), Some(4));
+        assert_eq!(
+            out.status.code(),
+            Some(4),
+            "id={id:?}, expected={reason}, stdout={}",
+            String::from_utf8_lossy(&out.stdout)
+        );
         assert!(String::from_utf8_lossy(&out.stdout).contains(reason));
     }
     assert_eq!(
