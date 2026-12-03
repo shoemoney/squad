@@ -314,7 +314,8 @@ jobs:
           # Write and read notes from a file to avoid quoting breaking things
           python3 scripts/release-notes.py "$RELEASE_TAG" > "$RUNNER_TEMP/notes.txt"
           printf '\nInstall instructions: https://github.com/shoemoney/squad/blob/%s/README.md\n' "$RELEASE_TAG" >> "$RUNNER_TEMP/notes.txt"
-          release_flags=(--latest)
+          # Stable releases use GitHub date/version ordering; never force an old rerun latest.
+          release_flags=()
           if [[ "$IS_PRERELEASE" == true ]]; then release_flags=(--prerelease --latest=false); fi
 
           gh release create "$RELEASE_TAG" --verify-tag --target "$RELEASE_COMMIT" "${release_flags[@]}" --title "$ANNOUNCEMENT_TITLE" --notes-file "$RUNNER_TEMP/notes.txt" artifacts/*
