@@ -992,9 +992,10 @@ async fn wait(input: &mut Input, room: &RoomHandle, mut id: EventId) -> Result<(
     let mut seen = BTreeSet::new();
     loop {
         let state = RoomApi::state(room).await;
+        let related = crate::adapter::related(&state, id);
         let mut updates = Vec::new();
         for event in &state.events {
-            if !RoomHandle::relevant(&state, id, event) || !seen.insert(event.base.id) {
+            if !related.contains(&event.base.id) || !seen.insert(event.base.id) {
                 continue;
             }
             if let EnvelopePayload::SystemNotice(notice) = &event.content
@@ -1071,7 +1072,7 @@ async fn wait(input: &mut Input, room: &RoomHandle, mut id: EventId) -> Result<(
                     .events
                     .iter()
                     .rev()
-                    .filter(|e| RoomHandle::relevant(&state, id, e))
+                    .filter(|e| related.contains(&e.base.id))
                     .take(20)
                 {
                     if let EnvelopePayload::Error(refusal) = &event.content {
@@ -1083,7 +1084,7 @@ async fn wait(input: &mut Input, room: &RoomHandle, mut id: EventId) -> Result<(
                     .events
                     .iter()
                     .rev()
-                    .filter(|e| RoomHandle::relevant(&state, id, e))
+                    .filter(|e| related.contains(&e.base.id))
                     .find_map(|e| match &e.content {
                         EnvelopePayload::WorkState(w) => w.error.as_ref(),
                         EnvelopePayload::Error(e) => Some(e),

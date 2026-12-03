@@ -56,7 +56,7 @@ fn identities(event: &CommittedEnvelope) -> BTreeSet<String> {
     );
     result
 }
-fn related(state: &State, request: EventId) -> BTreeSet<EventId> {
+pub(crate) fn related(state: &State, request: EventId) -> BTreeSet<EventId> {
     let mut ids = BTreeSet::from([request.to_string()]);
     let mut events = BTreeSet::new();
     loop {
