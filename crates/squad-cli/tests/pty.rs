@@ -2720,3 +2720,41 @@ async fn c_locale_tui_draws_only_ascii_glyphs() {
         "cleanup or exit hint emitted a non-ASCII glyph"
     );
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn malformed_writer_marker_does_not_leave_an_empty_startup_session() {
+    if pty_deadline::run_test("malformed_writer_marker_does_not_leave_an_empty_startup_session") {
+        return;
+    }
+    let provider = FakeOpenRouter::start().await;
+    let root = tempfile::tempdir().unwrap();
+    let data = root.path().join("data");
+    std::fs::create_dir_all(&data).unwrap();
+    std::fs::write(data.join("writer-version.json"), b"invalid marker").unwrap();
+    let mut pty = Pty::spawn(
+        root.path(),
+        Some(&provider),
+        &[("SQUAD_PING", "off"), ("SQUAD_CATALOG", "off")],
+    );
+    assert_eq!(pty.wait_exit().exit_code(), 4);
+    assert!(
+        pty.contents()
+            .contains("Could not save data directory writer version")
+    );
+    assert!(
+        pty.cooked(),
+        "failed startup must leave cooked terminal flags intact"
+    );
+    assert!(
+        squad_cli::sessions::list(&data).unwrap().is_empty(),
+        "failed metadata write must discard the empty allocation"
+    );
+    assert_eq!(
+        std::fs::read(data.join("writer-version.json")).unwrap(),
+        b"invalid marker"
+    );
+    assert!(
+        provider.captured_bodies().await.is_empty(),
+        "no provider work is admitted on metadata failure"
+    );
+}

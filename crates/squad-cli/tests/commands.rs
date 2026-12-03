@@ -235,11 +235,21 @@ async fn bound_commands_validate_before_provider_calls() {
         .collect::<std::collections::BTreeSet<_>>();
     assert_eq!(
         entries,
-        ["logs", "sessions", "sessions.db", "sessions.lock"]
-            .into_iter()
-            .map(std::ffi::OsString::from)
-            .collect()
+        [
+            "logs",
+            "sessions",
+            "sessions.db",
+            "sessions.lock",
+            "writer-version.json",
+            "writer-version.lock",
+        ]
+        .into_iter()
+        .map(std::ffi::OsString::from)
+        .collect()
     );
+    let writer: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(data.join("writer-version.json")).unwrap()).unwrap();
+    assert_eq!(writer["version"], env!("CARGO_PKG_VERSION"));
     assert!(server.captured_bodies().await.is_empty());
     assert!(user_messages(&data).is_empty());
 }
