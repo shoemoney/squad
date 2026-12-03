@@ -91,6 +91,7 @@ struct Input {
     quitting: bool,
     returning: bool,
     models: bool,
+    fresh: bool,
 }
 impl Input {
     async fn line(
@@ -101,11 +102,15 @@ impl Input {
     ) -> Result<Answer, RoomError> {
         loop {
             let _echo = if secret { Some(Echo::hide()?) } else { None };
+            if self.fresh {
+                #[cfg(unix)]
+                rustix::termios::tcflush(io::stdin(), rustix::termios::QueueSelector::IFlush)
+                    .map_err(|_| error("Cannot discard queued approval input."))?;
+            }
             say(label)?;
             let (tx, rx) = tokio::sync::oneshot::channel();
             std::thread::spawn(move || {
-                let mut line = String::new();
-                let result = io::stdin().read_line(&mut line).map(|n| (n, line));
+                let result = read_input_line();
                 let _ = tx.send(result);
             });
             let (count, line) = rx
@@ -150,6 +155,7 @@ impl Input {
         default: &str,
         secret: bool,
     ) -> Result<Answer, RoomError> {
+        self.fresh = false;
         say("Text prompt. Enter uses the displayed default.
 Type back to return or quit to leave.
 Prefix a literal answer with a backslash to enter command words literally.")?;
@@ -174,6 +180,18 @@ Prefix a literal answer with a backslash to enter command words literally.")?;
             }
             say(&format!("{}. Back", options.len() + 1))?;
             say(&format!("{}. Quit", options.len() + 2))?;
+            self.fresh = matches!(
+                title,
+                "Approve work"
+                    | "Save key and roster"
+                    | "Model checks"
+                    | "Next step"
+                    | "Recovery"
+                    | "Free model quota exhausted"
+            );
+            if self.fresh {
+                say("Queued input is discarded. Enter a fresh answer after the prompt.")?;
+            }
             match self
                 .line("Choice:", &(default + 1).to_string(), false)
                 .await?
@@ -215,6 +233,28 @@ Prefix a literal answer with a backslash to enter command words literally.")?;
 }
 fn choices(labels: &[&str]) -> Vec<String> {
     labels.iter().map(|s| (*s).into()).collect()
+}
+
+#[cfg(unix)]
+fn read_input_line() -> io::Result<(usize, String)> {
+    let mut bytes = Vec::new();
+    loop {
+        let mut byte = [0];
+        let count = rustix::io::read(io::stdin(), &mut byte)?;
+        if count == 0 {
+            break;
+        }
+        bytes.push(byte[0]);
+        if byte[0] == b'\n' {
+            break;
+        }
+    }
+    Ok((bytes.len(), String::from_utf8_lossy(&bytes).into_owned()))
+}
+#[cfg(not(unix))]
+fn read_input_line() -> io::Result<(usize, String)> {
+    let mut line = String::new();
+    io::stdin().read_line(&mut line).map(|n| (n, line))
 }
 
 // Change only echo; canonical line editing and signal delivery remain enabled.

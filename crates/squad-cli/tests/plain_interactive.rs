@@ -793,3 +793,68 @@ async fn human_text_prompts_accept_numbers_defaults_and_literal_command_words() 
     .await
     .unwrap();
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn pasted_task_lines_cannot_approve_a_future_quote() {
+    let server = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    let base = server.base_url.clone();
+    tokio::task::spawn_blocking(move || {
+        for paste in [
+            "Why test software?\n\n",
+            "Why test software?\n\n\n\n",
+            "Why test software?\n1\n1\n",
+        ] {
+            let root = tempfile::tempdir().unwrap();
+            let mut p = Plain::start(root.path(), &base, false, "200");
+            p.until("Choice:");
+            p.send("\n");
+            p.until("Choice:");
+            p.send("survey\n");
+            p.until("Task:");
+            p.send(paste);
+            let quote = p.until("Choice:");
+            assert!(quote.contains("Cost preview"), "{quote}");
+            std::thread::sleep(Duration::from_millis(500));
+            let after = p.text();
+            assert!(
+                !after.contains("answered.")
+                    && !after.contains("Work completed.")
+                    && !after.contains("Saved file:"),
+                "{after}"
+            );
+            p.send("quit\n");
+            p.finish(0);
+        }
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn typeahead_during_progress_cannot_start_the_next_paid_step() {
+    let server = offline::OfflineServer::start("happy", 0, 100)
+        .await
+        .unwrap();
+    let base = server.base_url.clone();
+    tokio::task::spawn_blocking(move || {
+        let root = tempfile::tempdir().unwrap();
+        let mut p = Plain::start(root.path(), &base, false, "200");
+        p.until("Choice:");
+        p.send("\n");
+        p.until("Choice:");
+        p.send("\n");
+        p.until("Task:");
+        p.send("\n");
+        p.until("Choice:");
+        p.send("\n");
+        p.send(&"1\n".repeat(100));
+        p.until("Next step");
+        p.until("Choice:");
+        std::thread::sleep(Duration::from_millis(500));
+        assert_eq!(p.text().matches("Saved file:").count(), 1, "{}", p.text());
+        p.send("quit\n");
+        p.finish(0);
+    })
+    .await
+    .unwrap();
+}
