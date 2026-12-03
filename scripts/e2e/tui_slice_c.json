@@ -49,7 +49,7 @@
   "tui-help-account-credits": "slice-c:startup-credits",
   "tui-help-actions": "slice-c:actions",
   "tui-help-admission-wait": "slice-c:admission-wait",
-  "tui-help-case": "slice-c:report-tournament",
+  "tui-help-case": "slice-c:case-card",
   "tui-help-catalog-wait": "slice-c:catalog-wait",
   "tui-help-censusreport": "slice-c:report-census",
   "tui-help-commands": "slice-c:help-controls",
@@ -68,7 +68,7 @@
   "tui-help-guided-material": "reference:help/mod.rs:865 mode_input_context routes every registered mode to its named topic; material is an unknown-mode fallback",
   "tui-help-guided-menus": "reference:help/mod.rs:802 surface_context replaces the general reference with the current guided screen topic",
   "tui-help-guided-offer": "slice-c:guided-offer",
-  "tui-help-humanstep": "slice-c:report-census",
+  "tui-help-humanstep": "slice-c:human-step",
   "tui-help-key-check": "slice-c:setup-key-check",
   "tui-help-missingkey": "reference:help/mod.rs:34 reference-only topic; missing configuration enters WizardKey, no MissingKey origin exists",
   "tui-help-model-scan": "slice-c:setup-scan-free",
@@ -91,5 +91,5 @@
   "tui-help-toosmall": "slice-c:small",
   "tui-help-traceclaim": "slice-c:report-trace",
   "tui-help-typeahead": "slice-c:room-help",
-  "tui-help-verdict": "slice-c:report-tournament"
+  "tui-help-verdict": "slice-c:verdict"
 }

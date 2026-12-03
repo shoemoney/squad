@@ -4,6 +4,7 @@ Each registered case is run at both release geometries. No help-index navigation
 is used to manufacture an origin. Frames and state receipts remain with the run.
 """
 import json
+import hashlib
 import re
 import sqlite3
 import contextlib
@@ -93,7 +94,9 @@ def help_at(r, topic):
     key(r, 'Escape', lambda s: not s.get('help') and not s.get('help_open'))
     for field in ('id', 'surface', 'selected', 'input_length', 'cursor', 'menu_selected',
                   'palette_selected', 'palette_filter_length', 'theme_selected',
-                  'reader_scroll', 'checked'):
+                  'reader_scroll', 'checked', 'message_focus', 'focus_input',
+                  'action_menu', 'completion_selected', 'completion_open',
+                  'search_current', 'search_matches'):
         assert r.state().get(field) == before.get(field), f'{topic} changed {field}'
     # Stable origins must restore the actual rendered draft and selected row too.
     if topic not in ('debug-panel', 'model-scan', 'patch_running', 'humanstep', 'key-check'):
@@ -224,7 +227,7 @@ def composer(r):
     key(r, 'C-u')
     key(r, 'F6')
     key(r, 'C-r', lambda s: s.get('input_length') == len('@member0 '))
-    visible(r, '@member0')
+    visible(r, '> @member0')
     key(r, 'C-u')
     text(r, 'abc')
     key(r, 'C-j')
@@ -249,8 +252,9 @@ def composer(r):
     r.wait(lambda s: s.get('input_length') == 1)
     key(r, 'Tab')
     before = r.state()['completion_selected']
+    prior = r.tm('capture-pane', '-p', '-e', '-t', 'review')
     key(r, 'BTab', lambda s: s['completion_selected'] != before)
-    assert r.tm('capture-pane', '-p', '-e', '-t', 'review').strip()
+    r.wait(lambda s: r.tm('capture-pane', '-p', '-e', '-t', 'review') != prior)
     key(r, 'Enter')
     r.wait(lambda s: s['input_length'] > 1)
     key(r, 'C-a')
@@ -345,7 +349,7 @@ def small(r):
 
 
 @contextlib.contextmanager
-def hold(r, suffix, status=None, transform=None):
+def hold(r, suffix, status=None, transform=None, catalog_free=False):
     """Hold one class of loopback fixture requests until assertions release it."""
     release = threading.Event()
     entered = threading.Event()
@@ -370,13 +374,19 @@ def hold(r, suffix, status=None, transform=None):
             response = conn.getresponse()
             data = response.read()
             conn.close()
+            if catalog_free and self.path.endswith('/models'):
+                catalog = json.loads(data)
+                for model in catalog['data']:
+                    model['pricing'] = {'prompt': '0', 'completion': '0'}
+                data = json.dumps(catalog).encode()
             if status and self.path.endswith('/chat/completions'):
                 data = json.dumps({'error': {'code': status, 'message': 'Synthetic credits required'}}).encode()
             elif transform and self.path.endswith('/chat/completions'):
                 data = transform(body, data)
             with contextlib.suppress(BrokenPipeError, ConnectionResetError):
                 self.send_response(status if status and self.path.endswith('/chat/completions') else response.status)
-                self.send_header('Content-Type', 'application/json')
+                self.send_header('Content-Type', 'application/json' if status else
+                                 response.getheader('Content-Type', 'application/json'))
                 self.send_header('Content-Length', str(len(data)))
                 self.end_headers()
                 self.wfile.write(data)
@@ -437,9 +447,12 @@ def picker(r):
         models = [row[0] for row in db.execute('SELECT model FROM model_ping')]
     assert any(not m.endswith(':free') and m != 'openrouter/free' for m in models)
     before = r.state()['selected']
+    prior = frame(r, 'selected-model')
     key(r, 'j', lambda s: s.get('selected') == before + 1)
+    r.wait(lambda s: r.tm('capture-pane', '-p', '-t', 'review') != prior)
     frame(r, 'next-model')
     key(r, 'k', lambda s: s.get('selected') == before)
+    r.wait(lambda s: r.tm('capture-pane', '-p', '-t', 'review') == prior)
     r.tm('send-keys', '-t', 'review', 'e')
     visible(r, 'Expert model list on')
     frame(r, 'expert-details')
@@ -474,7 +487,13 @@ def actions(r):
     key(r, 'C-y')
     visible(r, 'Copy requested')
     # OSC 52 must contain the actual focused content, not just a success notice.
-    r.wait(lambda s: any('\u001b]52;c;' in ''.join(json.loads(line)[2] for line in p.read_text().splitlines()[1:]) for p in r.out.glob('segment-*.cast')), 5)
+    def output():
+        return ''.join(json.loads(line)[2] for p in r.out.glob('segment-*.cast')
+                       for line in p.read_text().split('\n')[1:-1])
+    r.wait(lambda s: '\u001b]52;c;' in output(), 5)
+    import base64
+    requests = re.findall(r'\x1b\]52;c;([A-Za-z0-9+/=]+)', output())
+    assert any(base64.b64decode(value).decode() == 'SOURCE_fixture/member0' for value in requests)
 
 
 @case('transcript-quit', 'tui-binding-transcript-q-quit')
@@ -533,11 +552,23 @@ def report_case(mode, topics, extra_ids=''):
         room(r)
         command(r, '@all $' + mode + ' ' + MATERIAL[mode])
         if mode == 'census':
-            visible(r, '/continue')
-            help_at(r, 'humanstep')
+            dbpath = next((r.state_dir / 'data').glob('sessions/*/squad.db'))
+            def waiting(s):
+                with sqlite3.connect(dbpath) as db:
+                    row = db.execute("SELECT payload FROM events WHERE kind='census.state' ORDER BY seq DESC LIMIT 1").fetchone()
+                    return row and json.loads(row[0]).get('status') == 'WAITING_FOR_PLAN'
+            r.wait(waiting, 30)
             command(r, '/continue')
         finish(r)
         leave_result(r)
+        if mode == 'tournament':
+            key(r, 'C-c', lambda s: (r.out / 'exit-code').exists())
+            r.launch(resume=True)
+            r.wait(lambda s: s.get('id') in ('wizard.start', 'room.ready', 'decision.ready'))
+            if r.state()['id'] == 'decision.ready':
+                leave_result(r)
+            elif r.state()['id'] == 'wizard.start':
+                key(r, 'c')
         if mode in ('crosscheck', 'survey', 'trace'):
             key(r, 'F6')
             shortcut, topic = {'crosscheck': ('F5', 'grid'), 'survey': ('F7', 'detail'),
@@ -552,48 +583,100 @@ def report_case(mode, topics, extra_ids=''):
 report_case('crosscheck', ['crosscheckreport'], 'tui-help-grid tui-binding-global-f5-grid')
 report_case('survey', ['surveyreport'], 'tui-help-detail')
 report_case('probe', ['probereport'])
-report_case('census', ['censusreport'], 'tui-help-humanstep')
-report_case('tournament', ['reports', 'verdict', 'case'])
+report_case('census', ['censusreport'])
+report_case('tournament', ['reports'])
+# Generic contest reports are rendered but absent from the live focus list.
+CASES[-1] = (*CASES[-1][:5], 'TUI-C-002: generic report cards are not selectable in the live transcript', CASES[-1][-1])
 report_case('trace', [], 'tui-help-traceclaim tui-binding-global-f9-trace')
 
 
-@case('patch-running', 'tui-help-patch-running', scenario='slow')
-def patch_running(r):
+@case('verdict', 'tui-help-verdict')
+def verdict(r):
     room(r)
-    command(r, '@member0 Write a synthetic plan')
-    visible(r, 'SOURCE_fixture/member0')
-    command(r, '@all $negative_nancy Find faults in a bounded queue')
+    command(r, '@member0 @member1 $debate Compare bounded queues @judge')
     finish(r)
-    key(r, 'p')
-    r.wait(lambda s: s.get('id') == 'contest.running')
-    help_at(r, 'patch_running')
+    leave_result(r)
+    seek_topic(r, 'verdict')
+
+
+@case('human-step', 'tui-help-humanstep')
+def human_step(r):
+    from tui import MATERIAL
+    room(r)
+    command(r, '@all $debug ' + MATERIAL['debug'])
+    r.wait(lambda s: s.get('pending_human'), 30)
+    text(r, 'unsent observation')
+    help_at(r, 'humanstep')
+
+
+@case('case-card', 'tui-help-case', defect='TUI-C-001: case cards cannot receive transcript focus (app.rs selectable_records excludes case events)')
+def case_card(r):
+    room(r)
+    command(r, '@all $tournament Design a synthetic bounded queue')
+    finish(r)
+    leave_result(r)
+    dbpath = next((r.state_dir / 'data').glob('sessions/*/squad.db'))
+    with sqlite3.connect(dbpath) as db:
+        assert db.execute("SELECT count(*) FROM events WHERE kind='case.opened'").fetchone()[0] > 0
+    seek_topic(r, 'case')
+
+
+@case('patch-running', 'tui-help-patch-running', defect='TUI-C-003: in-flight saved patch help routes to the composer')
+def patch_running(r):
+    with hold(r, '/chat/completions') as (entered, release):
+        release.set()
+        room(r)
+        command(r, '@all $negative_nancy Find faults in a bounded queue')
+        finish(r)
+        release.clear()
+        entered.clear()
+        key(r, 'p')
+        r.wait('decision.admission')
+        r.wait(lambda s: 'Calculating' not in r.tm('capture-pane', '-p', '-t', 'review'), 15)
+        key(r, 'Enter')
+        assert entered.wait(5), 'Patch never reached the gated offline provider'
+        help_at(r, 'patch_running')
+        release.set()
 
 
 @case('pick', 'tui-help-pick')
 def pick(r):
     room(r)
-    command(r, '$tournament Design a bounded queue')
-    visible(r, 'eligible')
+    command(r, '@all $debate Design a bounded queue')
+    r.wait(lambda s: s.get('pending_pick'), 20)
     help_at(r, 'pick')
 
 
 @case('readiness', 'tui-help-contest-readiness', scenario='ready-unusable')
 def readiness(r):
-    room(r)
-    command(r, '/ping')
-    r.wait('details.status', 30)
-    key(r, 'Escape')
-    command(r, '@all $tournament Design a synthetic bounded queue')
-    visible(r, 'Run anyway')
-    help_at(r, 'contest-readiness')
+    with hold(r, '/never-hold', catalog_free=True):
+        (r.home / 'review.settings').write_text('')
+        r.setup = True
+        launch_unobserved(r, ('--ping',))
+        r.setup = False
+        r.wait(lambda s: s.get('id') == 'wizard.start' or
+               'Model check needs attention' in r.tm('capture-pane', '-p', '-t', 'review'), 30)
+        if r.state().get('id') != 'wizard.start':
+            r.tm('send-keys', '-t', 'review', 'c')
+        r.wait('wizard.start', 35)
+        key(r, 'c')
+        command(r, '@all $tournament Design a synthetic bounded queue')
+        visible(r, 'Run anyway')
+        help_at(r, 'contest-readiness')
 
 
 @case('transcript-controls', 'tui-binding-global-pgup-pageup tui-binding-global-pgdn-pagedown tui-binding-composer-mouse-wheel-editor tui-binding-global-shift-enter-searchprevious')
 def transcript_controls(r):
     room(r)
     # Many durable lines make both paging directions observable at both sizes.
+    dbpath = next((r.state_dir / 'data').glob('sessions/*/squad.db'))
+    def finals():
+        with sqlite3.connect(dbpath) as db:
+            return db.execute("SELECT count(*) FROM events WHERE kind='message.final'").fetchone()[0]
     for i in range(12):
+        before_count = finals()
         command(r, '@member0 SCROLL-' + str(i) + ' synthetic repeated marker')
+        r.wait(lambda s: finals() > before_count)
         visible(r, 'SOURCE_fixture/member0')
         r.wait(lambda s: not s.get('awaiting_ack'))
     key(r, 'F6')
@@ -605,7 +688,7 @@ def transcript_controls(r):
     r.wait(lambda s: r.tm('capture-pane', '-p', '-t', 'review') != previous)
     # SGR wheel-up at a point inside the transcript, through the actual PTY.
     before = frame(r, 'before-wheel')
-    r.tm('send-keys', '-t', 'review', '-l', '\x1b[<64;8;8M')
+    r.tm('send-keys', '-t', 'review', '-l', f'\x1b[<64;{r.w // 2};8M')
     r.wait(lambda s: r.tm('capture-pane', '-p', '-t', 'review') != before)
     frame(r, 'wheel-scrolled')
     key(r, 'C-f', lambda s: s.get('surface') == 'search')
@@ -613,7 +696,7 @@ def transcript_controls(r):
     r.wait(lambda s: s.get('search_matches', 0) >= 2)
     key(r, 'Enter', lambda s: s.get('search_current') == 1)
     # xterm modifyOtherKeys encodes Shift+Enter (tmux S-Enter is not portable).
-    r.tm('send-keys', '-t', 'review', '-l', '\x1b[27;2;13~')
+    r.tm('send-keys', '-t', 'review', '-l', '\x1b[13;2u')
     r.wait(lambda s: s.get('search_current') == 0)
     visible(r, '1/')
     key(r, 'Escape')
@@ -635,19 +718,23 @@ def retry_reply(r):
         assert db.execute('SELECT count(*) FROM superseded').fetchone()[0] == 1
 
 
-@case('stop-reply', 'tui-binding-global-x-stop', scenario='slow')
+@case('stop-reply', 'tui-binding-global-x-stop', scenario='stream-barrier',
+      defect='TUI-C-004: arrow focus skips in-flight replies, so x cannot stop the rendered stream')
 def stop_reply(r):
     room(r)
     command(r, '@member0 Stop synthetic reply')
+    visible(r, 'FIRST_TOKEN')
     key(r, 'F6')
     key(r, 'Up')
     key(r, 'x')
-    visible(r, 'cancel')
     dbpath = next((r.state_dir / 'data').glob('sessions/*/squad.db'))
     def stopped(s):
         with sqlite3.connect(dbpath) as db:
             return any(json.loads(p).get('status') == 'cancelled' for (p,) in db.execute("SELECT payload FROM events WHERE kind='work.state'"))
-    r.wait(stopped, 10)
+    try:
+        r.wait(stopped, 3)
+    except TimeoutError:
+        raise AssertionError('x did not stop the visible running reply; Up focused the user message') from None
 
 
 @case('redraw', 'tui-binding-global-ctrl-l-redraw')
@@ -712,18 +799,26 @@ def rendered_help(r, title):
 @case('catalog-wait', 'tui-help-catalog-wait', scenario='wizard-paid', setup=True)
 def catalog_wait(r):
     with hold(r, '/models') as (entered, release):
-        launch_unobserved(r)
+        r.launch()
+        r.wait('setup.key')
+        text(r, 'fixture-key')
+        r.tm('send-keys', '-t', 'review', 'Enter')
         assert entered.wait(5), 'Catalog lookup did not reach loopback fixture'
         visible(r, 'Reading model information. No model reply')
         rendered_help(r, 'Reading model information')
         release.set()
-        r.wait('setup.key', 20)
+        r.wait('setup.consent', 20)
+
 
 
 @case('startup-credits', 'tui-help-startup tui-help-account-credits')
 def startup_credits(r):
     with hold(r, '/never-hold', status=402):
+        (r.home / 'review.settings').write_text('')
+        r.setup = True
         launch_unobserved(r, ('--ping',))
+        r.setup = False
+        visible(r, 'Model check needs attention')
         visible(r, 'credits')
         rendered_help(r, 'Startup checklist')
         r.tm('send-keys', '-t', 'review', 'a')
@@ -740,7 +835,8 @@ def low_ready(r, choice):
             first.append(request['model'])
         content = response.get('choices', [{}])[0].get('message', {}).get('content', '')
         if content.startswith('{') and request['model'] != first[0]:
-            response['choices'][0]['message']['content'] = '```json\n' + content + '\n```'
+            response['choices'][0]['message']['content'] = ('```json\n' + content + '\n```'
+                if request['model'] == 'particle-ai/particle-1:free' else 'not JSON')
         return json.dumps(response).encode()
     with hold(r, '/never-hold', transform=mixed):
         r.launch()
@@ -748,7 +844,8 @@ def low_ready(r, choice):
         text(r, 'fixture-key')
         key(r, 'Enter', lambda s: s.get('id') == 'setup.scan')
         r.wait('setup.picker', 35)
-        visible(r, 'ready')
+        frame(r, 'low-ready-origin')
+        visible(r, 'Fewer than three ready models')
         before = r.state()['checked']
         r.tm('send-keys', '-t', 'review', choice)
         visible(r, 'Space')
@@ -803,6 +900,13 @@ def admission_wait(r):
 
 
 def register(execute, binary, output, sizes):
+    (output / 'slice-c-manifest.json').write_text(json.dumps({
+        'module_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+        'mapping_sha256': hashlib.sha256(Path(__file__).with_suffix('.json').read_bytes()).hexdigest(),
+        'sizes': sizes,
+        'cases': [{'name': name, 'feature_ids': ids, 'defect': defect}
+                  for name, ids, _, _, _, defect, _ in CASES],
+    }, indent=2) + '\n')
     def owned_case(name, size, scenario, fn, extra, setup):
         from harness import Run
         r = Run(binary, output / (name + '-' + str(size[0]) + 'x' + str(size[1])),
@@ -811,14 +915,30 @@ def register(execute, binary, output, sizes):
             fn(r)
             # Exit a synthetic unsaved draft through the UI so restoration can
             # check the real terminal state even in confirmation/setup cases.
-            r.tm('send-keys', '-t', 'review', 'C-c')
-            r.wait(lambda s: (r.out / 'exit-code').exists()
-                   or s.get('id') in ('quit.confirmation', 'setup.quit'), 10)
-            if not (r.out / 'exit-code').exists():
-                r.tm('send-keys', '-t', 'review', 'q' if setup else 'y')
-                r.wait(lambda s: (r.out / 'exit-code').exists(), 10)
+            for attempt in range(4):
+                if (r.out / 'exit-code').exists():
+                    break
+                if not r.state():
+                    r.tm('send-keys', '-t', 'review', 'C-c')
+                    r.wait(lambda s: (r.out / 'exit-code').exists(), 10)
+                    break
+                if r.setup:
+                    r.tm('send-keys', '-t', 'review', 'C-c')
+                    r.wait(lambda s: (r.out / 'exit-code').exists()
+                           or s.get('id') == 'setup.quit', 10)
+                else:
+                    key(r, 'C-c')
+                    if r.state().get('quit'):
+                        r.wait(lambda s: (r.out / 'exit-code').exists(), 10)
+                    else:
+                        r.wait(lambda s: not s.get('awaiting_ack'), 10)
+                if not (r.out / 'exit-code').exists() and r.state().get('id') in ('quit.confirmation', 'setup.quit'):
+                    r.tm('send-keys', '-t', 'review', 'q' if setup else 'y')
+                    r.wait(lambda s: (r.out / 'exit-code').exists(), 10)
+            assert (r.out / 'exit-code').exists(), 'Owned app did not exit through its quit controls'
             r.restore()
         except Exception:
+            frame(r, 'failure')
             import traceback
             (r.out / 'traceback.txt').write_text(traceback.format_exc())
             raise
@@ -826,6 +946,19 @@ def register(execute, binary, output, sizes):
             r.close()
     for size in sizes:
         for name, ids, scenario, setup, extra, defect, fn in CASES:
+            def checked(r, f=fn, d=defect):
+                try:
+                    f(r)
+                except AssertionError as error:
+                    expected = {
+                        'TUI-C-001': 'No selectable case origin',
+                        'TUI-C-002': 'No selectable reports origin',
+                        'TUI-C-003': 'Expected patch_running at its origin;',
+                        'TUI-C-004': 'x did not stop the visible running reply;',
+                    }
+                    if d and not str(error).startswith(expected[d.split(':', 1)[0]]):
+                        raise RuntimeError('Journey setup failed before the named defect: ' + str(error)) from error
+                    raise
             execute('slice-c-' + name + '-' + str(size), ids,
-                    lambda n=name, z=size, s=scenario, f=fn, e=extra, u=setup:
+                    lambda n=name, z=size, s=scenario, f=checked, e=extra, u=setup:
                     owned_case('slice-c-' + n, z, s, f, e, u), defect)
