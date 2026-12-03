@@ -14,7 +14,7 @@ import unittest
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import inventory
-from acceptance import final_green, validate_report
+from acceptance import aggregate_green, final_green, validate_report
 from artifact import Artifact, IdentityError, digest
 from collect import pinned_identity
 from observations import bus_log, completed_message, deferred_ack, doctor_check, json_error, quiet_send
@@ -150,6 +150,15 @@ class InstalledRunner(unittest.TestCase):
             rows=copy.deepcopy(report['features'])
             next(r for r in rows if r['id'] not in inventory.NOT_APPLICABLE)['status']=status
             self.assertFalse(final_green(rows,required,inventory.NOT_APPLICABLE),status)
+
+    def test_owner_nonzero_exit_cannot_hide_behind_all_pass_rows(self):
+        required,identity,report=self.seeded_report()
+        report.update(owners={'tui':dict(status='PASS',exit=0)},cliExitCode=0,acceptanceErrors={})
+        self.assertTrue(aggregate_green(report,report['features'],required,inventory.NOT_APPLICABLE))
+        report['owners']['tui']['exit']=1
+        self.assertFalse(aggregate_green(report,report['features'],required,inventory.NOT_APPLICABLE))
+        report['owners']['tui'].update(exit=0,status='FAIL')
+        self.assertFalse(aggregate_green(report,report['features'],required,inventory.NOT_APPLICABLE))
 
     def test_owner_omitting_a_registry_row_is_rejected_in_a_process(self):
         output=self.root/'dropped.json';self.env['SQUAD_E2E_TUI_RUNNER']=self.owner('partial owner','PASS','drop')

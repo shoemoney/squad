@@ -54,3 +54,11 @@ def final_green(rows, required, exclusions):
         elif row['status'] != 'PASS':
             return False
     return True
+
+
+def aggregate_green(result, rows, required, exclusions):
+    return bool(result.get('identityValid') and not result.get('acceptanceErrors') and
+                result.get('cliExitCode', 0) == 0 and
+                all(owner.get('status') == 'PASS' and owner.get('exit') == 0
+                    for owner in result.get('owners', {}).values()) and
+                final_green(rows, required, exclusions))

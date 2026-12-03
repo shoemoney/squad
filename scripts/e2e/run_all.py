@@ -11,7 +11,7 @@ import sys
 import tempfile
 
 import inventory
-from acceptance import final_green, validate_report
+from acceptance import aggregate_green, final_green, validate_report
 from artifact import Artifact, IdentityError, digest
 from suite import candidate_binary, fixture_binary
 
@@ -152,8 +152,7 @@ def main():
     results['requestedAreas'] = sorted(areas)
     results['requiredFeatureIds'] = sorted(r['id'] for r in required)
     results['needsDevBuild'] = results['counts'].get('NEEDS_DEV_BUILD', 0)
-    results['accepted'] = bool(artifact.identity['identityValid'] and not results['acceptanceErrors'] and
-                               results.get('cliExitCode', 0) == 0 and final_green(features, required, inventory.NOT_APPLICABLE))
+    results['accepted'] = aggregate_green(results, features, required, inventory.NOT_APPLICABLE)
     output.write_text(json.dumps(results, indent=2) + '\n')
     print('FEATURE ID | OWNER | RESULT')
     for row in features:
