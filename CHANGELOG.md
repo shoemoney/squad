@@ -10,6 +10,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Route reader, details, model and diagnostic help to the active view and preserve that view on close.
+
 - Match human-pause help to the shared Enter action, including accepting the Census plan.
 
 - Use one quoted follow-up cost review, require Y above the configured limit, and keep cancellation at the retained result.

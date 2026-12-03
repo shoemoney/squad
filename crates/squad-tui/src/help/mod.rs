@@ -821,6 +821,21 @@ pub fn surface_context(app: &crate::app::App, fallback: HelpContext) -> HelpCont
     if fallback == HelpContext::TooSmall {
         return fallback;
     }
+    if app.debug_open {
+        return HelpContext::Debug;
+    }
+    if app.participant_details {
+        return HelpContext::Participants;
+    }
+    if app.now_what.reading {
+        return HelpContext::ResultReader;
+    }
+    if app.transient.as_ref().is_some_and(|text| {
+        text.starts_with("Status details\n") || text.starts_with("Saved material\n")
+    }) {
+        return HelpContext::StatusDetails;
+    }
+
     if app.quit_confirmation {
         return HelpContext::QuitConfirm;
     }

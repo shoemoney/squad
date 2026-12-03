@@ -143,7 +143,10 @@ impl HelpState {
             .or_else(|| app.session.last_error.clone());
         if matches!(
             routed,
-            HelpContext::TooSmall
+            HelpContext::ResultReader
+                | HelpContext::Debug
+                | HelpContext::Participants
+                | HelpContext::TooSmall
                 | HelpContext::GuidedStart
                 | HelpContext::GuidedBuild
                 | HelpContext::GuidedBreak
