@@ -26,6 +26,28 @@ pub fn violations(markdown: &str) -> Vec<String> {
     if code.is_match(body) {
         errors.push("internal reason code in body".into());
     }
+    let mut prose = String::new();
+    let mut literal = false;
+    for event in pulldown_cmark::Parser::new(body) {
+        match event {
+            pulldown_cmark::Event::Start(pulldown_cmark::Tag::CodeBlock(_)) => literal = true,
+            pulldown_cmark::Event::End(pulldown_cmark::TagEnd::CodeBlock) => literal = false,
+            pulldown_cmark::Event::Text(text) if !literal => {
+                prose.push_str(&text);
+                prose.push(' ');
+            }
+            _ => {}
+        }
+    }
+    if Regex::new(r"\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b")
+        .unwrap()
+        .is_match(&prose)
+    {
+        errors.push("enum-style token in body prose".into());
+    }
+    if Regex::new(r"(?i)\bcase 0\b").unwrap().is_match(&prose) {
+        errors.push("zero-based case label in body".into());
+    }
     if html.is_match(markdown) {
         errors.push("raw HTML".into());
     }

@@ -544,7 +544,15 @@ fn debate(doc: &Doc, meta: &ResultMeta) -> Option<Parts> {
     if let Some(j) = judge {
         let _ = write!(summary, ", ruled by {j}");
     }
-    summary.push('.');
+    let assessed = scores
+        .lines()
+        .filter(|line| line.starts_with("| ") && line.contains("/10 |"))
+        .count();
+    let _ = write!(
+        summary,
+        "; {} assessed.",
+        plural(assessed, "contribution", "contributions")
+    );
     if !decision.is_empty() {
         let _ = write!(
             summary,
@@ -763,7 +771,12 @@ fn census(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     let mut it = report.lines();
     let head = it.next().unwrap_or("").to_owned();
     let rest: String = it.collect::<Vec<_>>().join("\n");
-    let rest = rest.replace(" still unfound.", " gaps still unfound.");
+    let rest = rest
+        .replace(" still unfound.", " gaps still unfound.")
+        .replace(
+            "Nothing found yet.",
+            "Found 0 confirmed gaps. Nothing found yet.",
+        );
     let rest = regex::Regex::new(r"Found (\d+);")
         .expect("constant count pattern")
         .replace_all(&rest, |caps: &regex::Captures<'_>| {
@@ -800,6 +813,9 @@ fn crosscheck(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         let Some(item) = line.strip_prefix("- ") else {
             continue;
         };
+        if item.starts_with("Residual risk:") {
+            continue;
+        }
         let kind = item.split_once(" · ").map_or(item, |(_, k)| k).to_owned();
         let fix = lines
             .peek()
@@ -820,7 +836,11 @@ fn crosscheck(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
             groups.push((key, 1));
         }
     }
-    let total: usize = groups.iter().map(|g| g.1).sum();
+    let total: usize = groups
+        .iter()
+        .filter(|(kind, _)| kind.starts_with("gap:"))
+        .map(|g| g.1)
+        .sum();
     let mut body = String::from("### Ruling\n\n| Finding | Count |\n|---|---:|\n");
     for (k, n) in &groups {
         let _ = writeln!(body, "| {} | {n} |", k.replace('|', "\\|"));
@@ -838,9 +858,13 @@ fn crosscheck(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     }
     let clean_audit = tail.iter().any(|l| l.contains("Clean audit: true"));
     let summary = format!(
-        "{} ruled on the grid; the audit was {}.",
+        "{} found on the coverage grid; the closure audit {}.",
         plural(total, "gap", "gaps"),
-        if clean_audit { "clean" } else { "not clean" }
+        if clean_audit {
+            "passed"
+        } else {
+            "needs review"
+        }
     );
     let appendix = sec_md(&doc.secs[ledger_at], 0);
     Some(Parts {
@@ -861,24 +885,31 @@ fn probe(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         .rev()
         .find(|s| s.title == "Limitation")
         .map(|s| clean(&s.body));
-    let root = doc
-        .secs
-        .get(tree..end)?
-        .iter()
-        .find(|s| s.title.starts_with("Node "))
-        .and_then(|s| {
-            s.body
+    let mut possibilities = std::collections::BTreeSet::new();
+    for section in doc.secs.get(tree..end)? {
+        let Some((_, tail)) = section.body.split_once("Remaining possibilities:") else {
+            continue;
+        };
+        let inline = tail.lines().next().unwrap_or("").trim();
+        let names: Vec<_> = if inline.is_empty() {
+            tail.trim_start()
                 .lines()
-                .map(str::trim)
-                .filter(|l| !l.is_empty())
-                .nth(1)
-                .map(str::to_owned)
-        });
+                .take_while(|line| line.starts_with("- "))
+                .filter_map(|line| line.strip_prefix("- "))
+                .collect()
+        } else {
+            inline.split(", ").collect()
+        };
+        possibilities.extend(
+            names
+                .into_iter()
+                .filter(|name| !name.is_empty() && !matches!(*name, "none" | "—"))
+                .map(str::to_owned),
+        );
+    }
     let summary = format!(
-        "{}{}",
-        root.map_or("The probe produced a decision tree.".into(), |r| format!(
-            "Decision tree: {r}."
-        )),
+        "{} remaining in the decision tree. Follow its checks within the diagnostic brief.{}",
+        plural(possibilities.len(), "possibility", "possibilities"),
         limitation
             .and_then(|l| l.lines().next().map(|f| format!(" {f}.")))
             .unwrap_or_default()
@@ -928,7 +959,14 @@ fn forge(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         );
     }
     Some(Parts {
-        summary: verdict,
+        summary: format!(
+            "{} selected. {verdict}",
+            plural(
+                usize::from(!artifact.trim().is_empty()),
+                "winning draft",
+                "winning drafts"
+            )
+        ),
         body: clean(&artifact),
         appendix,
     })
@@ -971,7 +1009,16 @@ fn forecast(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         .find(|l| l.starts_with("Spread of the room"))
         .unwrap_or("");
     Some(Parts {
-        summary: format!("{question} {pooled}. {spread}").trim().to_owned(),
+        summary: format!(
+            "{} pooled. {question} {pooled}. {spread}",
+            plural(
+                super::readable::table_column(&h1.body, "Member").len(),
+                "member forecast",
+                "member forecasts"
+            )
+        )
+        .trim()
+        .to_owned(),
         body: squeeze(&body),
         appendix,
     })
@@ -1025,7 +1072,22 @@ fn decide(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         appendix.push_str(&sec_md(s, 0));
     }
     Some(Parts {
-        summary: format!("Winner: {label}. {how}"),
+        summary: format!(
+            "{} ranked. Winner: {label}. {how}",
+            plural(
+                super::readable::table_column(
+                    &h1.body
+                        .lines()
+                        .take_while(|line| !line.starts_with("SCORES"))
+                        .collect::<Vec<_>>()
+                        .join("\n"),
+                    "Option"
+                )
+                .len(),
+                "option",
+                "options"
+            )
+        ),
         body,
         appendix,
     })
@@ -1289,7 +1351,16 @@ fn rank(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     Some(Parts {
         summary: format!(
             "{} ranked; the top item is {}.",
-            plural(names.len(), "item", "items"),
+            plural(
+                readable_order
+                    .lines()
+                    .filter(|line| line.split_once(". ").is_some_and(
+                        |(n, _)| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit())
+                    ))
+                    .count(),
+                "item",
+                "items"
+            ),
             top.split(" (score ").next().unwrap_or(top)
         ),
         body: squeeze(&body),
@@ -1360,7 +1431,19 @@ fn debugging(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         appendix.push_str(&sec_md(s, 0));
     }
     Some(Parts {
-        summary: format!("Result: {result}. {report}"),
+        summary: format!(
+            "{} assessed. Result: {result}. {report}",
+            plural(
+                doc.find("DIFFERENTIAL")
+                    .map_or(0, |section| super::readable::table_column(
+                        &section.body,
+                        "ID"
+                    )
+                    .len()),
+                "hypothesis",
+                "hypotheses"
+            )
+        ),
         body: squeeze(&body),
         appendix,
     })
@@ -1433,7 +1516,21 @@ fn tune(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         }
     }
     Some(Parts {
-        summary: headline,
+        summary: format!(
+            "{} scored. {headline}",
+            plural(
+                doc.find("Held-out scores")
+                    .map_or(0, |section| super::readable::table_column(
+                        &section.body,
+                        "Case"
+                    )
+                    .into_iter()
+                    .collect::<std::collections::BTreeSet<_>>()
+                    .len()),
+                "held-out case",
+                "held-out cases"
+            )
+        ),
         body: squeeze(&body),
         appendix,
     })
@@ -2002,6 +2099,16 @@ pub fn render_answers(answers: &str, meta: &ResultMeta) -> String {
         },
         meta,
     ))
+}
+
+/// The same outcome shown at the start of the saved document and on its result menu.
+pub fn outcome_summary(markdown: &str) -> Option<String> {
+    if !markdown.starts_with("# ") {
+        return None;
+    }
+    let summary = markdown.split("\n\n").nth(1)?.trim();
+    (!summary.is_empty() && !summary.starts_with('#'))
+        .then(|| summary.split_whitespace().collect::<Vec<_>>().join(" "))
 }
 
 fn summary_lines(summary: &str) -> String {

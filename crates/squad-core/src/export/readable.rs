@@ -15,6 +15,11 @@ static OPAQUE: LazyLock<Regex> = LazyLock::new(|| {
 static CODE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"\b[A-Z][A-Z0-9]+(?:_[A-Z0-9]+)+\b").expect("constant reason pattern")
 });
+static ENUM: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b").expect("constant enum label pattern")
+});
+static CASE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?i)\bcase ([0-9]+)\b").expect("constant case label pattern"));
 static HTML: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?s)<!--.*?-->|</?[A-Za-z][^>]*>").expect("constant HTML pattern")
 });
@@ -144,7 +149,8 @@ fn partition_details(markdown: &str) -> (String, String) {
         let opens_json =
             !literal && technical_level.is_some() && line.trim_start().starts_with("```json");
         let diagnostic = !literal
-            && (line.starts_with("Skipped work ")
+            && ((line.starts_with("Next:") && line.contains("/export "))
+                || line.starts_with("Skipped work ")
                 || line.starts_with("Skipped work:")
                 || line.starts_with("Saved report:")
                 || line.starts_with("PRD saved to ")
@@ -422,6 +428,21 @@ pub(super) fn document(markdown: &str) -> String {
     let body = CODE.replace_all(&body, |caps: &regex::Captures<'_>| {
         caps[0].to_lowercase().replace('_', " ")
     });
+    let body = ENUM.replace_all(&body, |caps: &regex::Captures<'_>| {
+        caps[0].replace('_', " ")
+    });
+    let body = if CASE.captures_iter(&body).any(|caps| &caps[1] == "0") {
+        CASE.replace_all(&body, |caps: &regex::Captures<'_>| {
+            caps[1]
+                .parse::<u64>()
+                .ok()
+                .and_then(|n| n.checked_add(1))
+                .map_or_else(|| caps[0].to_owned(), |n| format!("Case {n}"))
+        })
+        .into_owned()
+    } else {
+        body.into_owned()
+    };
     let body = SHORT_ID.replace_all(&body, |caps: &regex::Captures<'_>| {
         let kind = match &caps[1] {
             "H" => "Hypothesis",
@@ -485,6 +506,40 @@ pub(super) fn document(markdown: &str) -> String {
         }
     }
     output.trim_end().to_owned() + "\n"
+}
+
+/// Read a displayed column from either a narrow table or its labelled-list form.
+pub(super) fn table_column(markdown: &str, column: &str) -> Vec<String> {
+    let mut values = Vec::new();
+    let mut index = None;
+    let mut in_table = false;
+    for line in markdown.lines() {
+        if line.trim_start().starts_with('|') {
+            let cells = table_cells(line);
+            if !in_table {
+                index = cells
+                    .iter()
+                    .position(|cell| cell.eq_ignore_ascii_case(column));
+                in_table = true;
+            } else if !separator(&cells)
+                && let Some(value) = index.and_then(|i| cells.get(i))
+            {
+                values.push(value.clone());
+            }
+        } else {
+            index = None;
+            in_table = false;
+            if let Some((label, value)) = line
+                .trim_start()
+                .strip_prefix("- **")
+                .and_then(|line| line.split_once(":**"))
+                && label.eq_ignore_ascii_case(column)
+            {
+                values.push(value.trim().to_owned());
+            }
+        }
+    }
+    values
 }
 
 fn table_cells(row: &str) -> Vec<String> {

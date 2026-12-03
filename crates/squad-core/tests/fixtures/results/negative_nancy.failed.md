@@ -39,7 +39,6 @@ What the revision fixed
 @member5 could not finish after revision attack round 1 before its attempts or time ran out.
 
 1 failure reason remains. Review the findings before using the revised plan.
-Next: > /save keep result · /export negative_nancy full evidence · Ctrl+C when idle: leave
 Status: complete · 1 failure reason remains. Review the findings before using the revised plan.
 
 ## Target snapshot
@@ -244,3 +243,5 @@ Saved report: /tmp/.tmp0IxKqw/data/results/01a239d1-5126-74b4-b3d2-4180cd189809-
 ### Call failure details · member5
 
 Code: PROVIDER_ERROR; status: 503
+
+Next: > /save keep result · /export negative_nancy full evidence · Ctrl+C when idle: leave

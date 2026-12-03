@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## [0.9.0-beta.1] - Unreleased
 
+- Count each mode’s accepted output in saved and result-menu summaries, humanize coverage labels, use one-based case labels, and keep Tune diffs in valid fenced code blocks.
+
 - Guard all 19 result writers with healthy and failed-member offline runs, keep saved Run details short, and round displayed scores with explicit units.
 
 - Make saved results title-first, name Probe possibilities and checks, replace opaque references with readable labels, move provenance to plain Markdown Run details, disclose failed replies, and convert wide tables to lists.

@@ -1067,7 +1067,13 @@ impl App {
         {
             title.insert(0, reminder.clone());
         }
-        if let Some(finished) =
+        if let Some(summary) = result
+            .saved
+            .as_ref()
+            .and_then(|saved| squad_core::export::result::outcome_summary(&saved.markdown))
+        {
+            title.push(summary);
+        } else if let Some(finished) =
             self.session
                 .contests
                 .get(&result.id)
@@ -1090,28 +1096,10 @@ impl App {
                     "The revision addressed every recorded reason."
                 }
             ));
-        } else if let Some(chain) = &result.chain {
-            let remaining = chain.surviving();
-            title.push(format!(
-                "{remaining} {} · {} fixed{}",
-                if remaining == 1 {
-                    "finding remains"
-                } else {
-                    "findings remain"
-                },
-                chain.fixed(),
-                if remaining > 0 {
-                    ". Review before using the plan."
-                } else {
-                    ""
-                }
-            ));
-        } else if result.findings.is_some() {
-            title.push("Findings remain. Review before using the plan.".into());
-        } else if good && review_first_result(result) {
-            title.push("Result ready. Read the saved report.".into());
         } else if good {
-            title.push("Result ready · no unresolved findings recorded.".into());
+            title.push("Result ready. Read the report for its outcome and evidence.".into());
+        } else if result.findings.is_some() {
+            title.push("Accepted findings are available. Review the partial result.".into());
         }
         if !is_prd {
             title.push(save_line);

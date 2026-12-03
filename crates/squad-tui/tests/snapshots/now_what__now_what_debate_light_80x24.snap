@@ -3,7 +3,7 @@ source: crates/squad-tui/tests/now_what.rs
 expression: text
 ---
 🏆  Debate complete! Member0 is your winner.                                     
-0 findings remain · 0 fixed                                                     
+Result ready. Read the report for its outcome and evidence.                     
 Saved to shoe-marketplace-plan.md                                               
 Now what?                                                                       
 [Tournament] → Blow it up → Patch → Negative Nancy → PRD                        

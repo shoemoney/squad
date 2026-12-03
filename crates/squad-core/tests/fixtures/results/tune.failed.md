@@ -29,7 +29,7 @@ PROMPT improved and concise; handle uncertainty.
 
 ## Lineage
 
-Generation 0 · original
+Original prompt · original
 
 Generation 1 · member0
 - Add precision — Avoid incomplete answers (T1)
