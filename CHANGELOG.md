@@ -10,7 +10,7 @@ All notable changes to Squad will be documented in this file, following
 
 - Remove the installer’s awk dependency, diagnose prerequisites before downloading, and retain custom install directories in uninstall instructions.
 
-- Preserve provider-reported charges on catalog-free readiness and proof calls; stop explicit free proofs after unexpected or invalid charges instead of sending more calls.
+- Preserve provider-reported charges on catalog-free readiness and proof calls, including receipts with missing token counters; stop explicit free proofs after unexpected or invalid charges instead of sending more calls.
 
 - Attribute OpenRouter calls, classify provider failures and recovery, honor server cooldowns for streams and metadata lookups, and check structured-output capabilities before routing.
 - Redact credentials echoed in failed-response metadata before emitting stream events or diagnostics.

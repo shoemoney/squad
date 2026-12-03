@@ -73,6 +73,8 @@ Pinned static reviews are not runtime/readiness acceptance; workers may already 
 
 An offline regression exposed explicit proof/free-readiness code overwriting reported charges with zero. Before repair, one charged response led to four calls and a zero-cost summary. Preserve explicit receipts in both ledger and summary, infer zero only when free cost is absent, and stop the proof after nonzero or invalid billing. Successful and failed receipts retain 123 synthetic microdollars in the regression; invalid cost remains unknown. All 135 broader focused checks and four final proof-contract tests pass. The exact combined gate at `d45eed774` passes 3,870/0/17 plus formatting, strict Clippy and four scripts. This repair remains local under the remote CI hold.
 
+A further local follow-up settles valid cost-only receipts independently of missing token counters. The binary regression reproduced a summary/ledger mismatch, then passes all five receipt variants; 24 focused checks and strict affected-package Clippy pass. Missing counters remain absent. This follow-up needs the next combined exact gate; do not attribute it to the earlier D45 receipt.
+
 ## Validation history
 
 | Source | Exact local outcome | Meaning |

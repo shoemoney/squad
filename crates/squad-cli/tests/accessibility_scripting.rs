@@ -1119,7 +1119,13 @@ async fn free_catalog_proof_without_provider_cost_is_known_zero() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn free_proof_retains_reported_charges_and_stops_before_another_call() {
     use wiremock::{Mock, MockServer, ResponseTemplate, matchers::path};
-    for (status, cost) in [(200, 0.000123), (500, 0.000123), (200, -0.000123)] {
+    for (status, cost, tokens_present) in [
+        (200, 0.000123, true),
+        (500, 0.000123, true),
+        (200, -0.000123, true),
+        (200, 0.000123, false),
+        (500, 0.000123, false),
+    ] {
         let server = MockServer::start().await;
         Mock::given(path("/api/v1/models"))
             .respond_with(
@@ -1132,11 +1138,14 @@ async fn free_proof_retains_reported_charges_and_stops_before_another_call() {
             )
             .mount(&server)
             .await;
-        let body = if status == 200 {
+        let mut body = if status == 200 {
             serde_json::json!({"id":"fixture-charge", "choices":[{"message":{"role":"assistant","content":"not a contract"},"finish_reason":"stop"}], "usage":{"prompt_tokens":10,"completion_tokens":4,"total_tokens":14,"cost":cost}})
         } else {
             serde_json::json!({"id":"fixture-charge", "error":{"message":"fixture failure"},"usage":{"prompt_tokens":10,"completion_tokens":4,"total_tokens":14,"cost":cost}})
         };
+        if !tokens_present {
+            body["usage"] = serde_json::json!({"cost":cost});
+        }
         Mock::given(path("/api/v1/chat/completions"))
             .respond_with(ResponseTemplate::new(status).set_body_json(body))
             .expect(1)
@@ -1187,6 +1196,15 @@ async fn free_proof_retains_reported_charges_and_stops_before_another_call() {
             (1, if unknown == 0 { Some(123) } else { None }, unknown),
             "status {status}"
         );
+        if !tokens_present {
+            let usage: Option<String> = database
+                .query_row("SELECT usage_json FROM attempts", [], |row| row.get(0))
+                .unwrap();
+            assert!(
+                usage.is_none(),
+                "missing token counters must not become reported zeros"
+            );
+        }
         let spent: i64 = database
             .query_row("SELECT sum(spent_micros) FROM spend_daily", [], |row| {
                 row.get(0)
