@@ -15,12 +15,19 @@ fn rank_document_names_items_and_retains_comparison_audit_in_appendix() {
         },
     );
     let (main, appendix) = saved.split_once(result::APPENDIX_HEADING).unwrap();
-    assert!(main.contains("2 items ranked; the top item is Fix data loss."));
+    assert!(
+        main.replace('\n', " ")
+            .contains("2 items ranked; the top item is Fix data loss.")
+    );
     assert!(main.contains("1. Fix data loss (score 1.0; 3–0)"));
     assert!(main.contains("- Fix data loss: Prevents lost work"));
     assert!(main.contains("No usability test"));
     assert!(main.contains("Judgments returned: 1/3"));
-    assert!(main.contains("Members without usable comparisons: @b"));
+    assert!(
+        main.replace('\n', " ")
+            .contains("b did not provide a usable reply for a required step")
+            && main.replace('\n', " ").contains("did not contribute")
+    );
     assert!(!main.contains("rank.compare"));
     for id in ["I1", "I2", "P1", "C1"] {
         assert!(!main.contains(id));

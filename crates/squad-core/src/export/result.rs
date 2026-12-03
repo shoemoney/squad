@@ -909,7 +909,19 @@ fn forge(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     let verdict = paras.next()?.trim().to_owned();
     let artifact = paras.next().unwrap_or("").trim().to_owned();
     let stop = doc.index("Ballot label maps").unwrap_or(doc.secs.len());
-    let appendix = doc.span(1, stop);
+    let mut appendix = String::new();
+    for section in &doc.secs[1..stop] {
+        if section.title != "Provenance" {
+            appendix.push_str(&sec_md(section, 0));
+        }
+    }
+    if let Some(provenance) = doc.find("Provenance") {
+        let _ = write!(
+            appendix,
+            "\n### Run provenance\n\n{}",
+            clean(&provenance.body)
+        );
+    }
     Some(Parts {
         summary: verdict,
         body: clean(&artifact),
@@ -1596,6 +1608,61 @@ fn failure_summary(doc: &Doc) -> Vec<String> {
                 .or_insert_with(|| description(member, &section.body));
         }
     }
+    // A transport call can succeed while its reply fails the mode's format
+    // contract. Those members are recorded by the report as skipped, not as
+    // failed WorkState events.
+    let mut missing = |text: &str| {
+        for value in text.split(',') {
+            let value = value
+                .trim()
+                .trim_start_matches("- ")
+                .trim_start_matches('@');
+            let member = value.split([':', ' ', '·', ';']).next().unwrap_or("");
+            if member.parse::<squad_protocol::MemberNick>().is_ok() {
+                members.entry(member.to_owned()).or_insert_with(|| format!(
+                    "{member} did not provide a usable reply for a required step; that reply did not contribute to the result."
+                ));
+            }
+        }
+    };
+    for section in &doc.secs {
+        if section.title.starts_with("Skipped") {
+            for line in section.body.lines().filter(|line| !line.trim().is_empty()) {
+                missing(line);
+            }
+        }
+        for line in section.body.lines() {
+            let value = [
+                "Skipped first forecasts: ",
+                "Skipped interpretation: ",
+                "Skipped members: ",
+                "Skipped member ",
+                "Skipped: ",
+                "Missing: ",
+                "Members without usable comparisons: ",
+                "Skipped @",
+            ]
+            .iter()
+            .find_map(|prefix| line.strip_prefix(prefix))
+            .or_else(|| {
+                line.strip_prefix("Skipped at ")
+                    .and_then(|rest| rest.split_once(": ").map(|(_, members)| members))
+            });
+            if let Some(value) = value {
+                missing(value);
+            }
+            if line.starts_with("DEGRADED ·") {
+                for field in line.split(';') {
+                    if let Some((_, members)) = field.split_once(": ") {
+                        missing(members);
+                    }
+                }
+            }
+            if line.starts_with('@') && line.contains("did not supply only failure reasons:") {
+                missing(line.split(',').next().unwrap_or(line));
+            }
+        }
+    }
     members.into_values().collect()
 }
 
@@ -1810,7 +1877,11 @@ fn compose(parts: Parts, meta: &ResultMeta) -> String {
             parts.body.trim()
         ))
     );
-    let appendix = parts.appendix.trim();
+    let (appendix, provenance) = parts
+        .appendix
+        .split_once("\n### Run provenance\n\n")
+        .unwrap_or((parts.appendix.as_str(), ""));
+    let appendix = appendix.trim();
     if !appendix.is_empty() && !appendix.contains("```json") {
         let _ = write!(out, "## Supporting evidence\n\n{appendix}\n\n");
     }
@@ -1873,7 +1944,7 @@ fn compose(parts: Parts, meta: &ResultMeta) -> String {
         "- **Session:** {}",
         session.as_deref().unwrap_or("not recorded")
     );
-    out.push_str("\n");
+    out.push('\n');
     if let Some(id) = &meta.contest_id {
         let _ = writeln!(out, "- **Contest ID:** `{id}`");
     }
@@ -1885,6 +1956,9 @@ fn compose(parts: Parts, meta: &ResultMeta) -> String {
         out,
         "- **Complete transcript and evidence:** in the original room, run `/export {target}`.\n"
     );
+    if !provenance.trim().is_empty() {
+        let _ = write!(out, "### Source attribution\n\n{}\n", provenance.trim());
+    }
     out.push('\n');
     out
 }

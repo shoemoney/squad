@@ -344,3 +344,36 @@ fn tournament_discloses_rate_limits_and_format_forfeits_once_even_without_work_e
         );
     }
 }
+
+#[test]
+fn skipped_format_replies_are_disclosed_once_without_internal_step_names() {
+    for kind in [
+        ContestKind::Forecast,
+        ContestKind::Forge,
+        ContestKind::Decide,
+        ContestKind::Negotiate,
+        ContestKind::BlowItUp,
+        ContestKind::NegativeNancy,
+        ContestKind::Rank,
+        ContestKind::Readback,
+        ContestKind::Debugging,
+        ContestKind::Trace,
+        ContestKind::Tune,
+        ContestKind::BassAckwardsPrd,
+    ] {
+        let source = "# Result\n\nAccepted result from the available members.\n\n## Skipped members and steps\n\n- bob: tune.execute\n- bob: tune.mutate\n";
+        let saved = result::render(source, kind, &meta(false));
+        let body = saved.split(result::APPENDIX_HEADING).next().unwrap();
+        assert!(
+            body.replace('\n', " ")
+                .contains("bob did not provide a usable reply for a required step"),
+            "{kind:?}: {saved}"
+        );
+        assert!(
+            body.replace('\n', " ").contains("did not contribute"),
+            "{saved}"
+        );
+        assert_eq!(saved.matches("bob did not provide").count(), 1);
+        assert!(!body.contains("tune.execute") && !body.contains("tune.mutate"));
+    }
+}

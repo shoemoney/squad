@@ -52,7 +52,8 @@ fn technical_heading(title: &str) -> bool {
             | "Human raw answers"
             | "Private lens draw"
             | "Win matrix and fitted strengths"
-    ) || title.starts_with("Call failure details ·")
+    ) || title.starts_with("Skipped")
+        || title.starts_with("Call failure details ·")
         || title.starts_with("Provider diagnostic ·")
         || title
             .split(" · ")
@@ -95,14 +96,25 @@ fn partition_details(markdown: &str) -> (String, String) {
     let mut technical_level = None;
     let mut json = false;
     let mut literal_fence: Option<(char, usize)> = None;
-    for line in body.lines() {
+    let lines: Vec<_> = body.lines().collect();
+    for (index, line) in lines.iter().enumerate() {
         let literal = literal_fence.is_some();
         let level = line.chars().take_while(|c| *c == '#').count();
         if !literal && (1..=6).contains(&level) && line[level..].starts_with(' ') {
             if technical_level.is_some_and(|parent| level <= parent) {
                 technical_level = None;
             }
-            if technical_level.is_none() && technical_heading(line[level..].trim()) {
+            let timed_notice = line[level..].trim() == "Notice"
+                && lines[index + 1..]
+                    .iter()
+                    .find(|line| !line.trim().is_empty())
+                    .is_some_and(|line| {
+                        line.starts_with("each model has up to")
+                            || line.starts_with("Each attempt:")
+                    });
+            if technical_level.is_none()
+                && (technical_heading(line[level..].trim()) || timed_notice)
+            {
                 technical_level = Some(level);
             }
         }
@@ -113,7 +125,10 @@ fn partition_details(markdown: &str) -> (String, String) {
                 || line.starts_with("Chao1 provenance:")
                 || line.starts_with("State:")
                 || line.contains("normal calls ·")
-                || line.starts_with("Planned calls:"));
+                || line.starts_with("Planned calls:")
+                || line.starts_with("Skipped")
+                || line.starts_with("Missing:")
+                || line.starts_with("Members without usable comparisons:"));
         let target = if technical_level.is_some() || json || opens_json || diagnostic {
             &mut details
         } else {
