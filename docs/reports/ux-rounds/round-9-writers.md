@@ -381,6 +381,8 @@ SOURCE_fixture/member5
 
 The exporter records failure facts for mode-specific writers as well as transcript writers. The save composer deduplicates them, removes repeated skipped-step notices, and retains counts and the accepted result. Rate limits and unusable replies have separate plain-language descriptions.
 
+Complete source plans and copyable code survive export/save round trips. Provider rejections retain the provider’s name and concise reason without a diagnostic dump; missing survey votes remain explicit. The large-result fixture still enforces its 32 KB threshold, complete 5,000-word plans, selected-artifact requests and privacy checks. A recorded malformed-export seed guards the Forge section boundary.
+
 ## Validation
 
 The offline live writer sweep passed for all 19 healthy and 19 failed-member runs. Final workspace gate results are recorded after the gate completes.

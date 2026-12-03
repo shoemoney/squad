@@ -49,7 +49,8 @@ static SHORT_ID: LazyLock<Regex> = LazyLock::new(|| {
 fn technical_heading(title: &str) -> bool {
     matches!(
         title,
-        "Audit reason"
+        "Saved follow-up raw evidence"
+            | "Audit reason"
             | "Reusable suite and full archive"
             | "Full contest record"
             | "Extraction and verification evidence"
@@ -352,7 +353,24 @@ fn escape_nonliteral_html(markdown: &str) -> String {
 pub(super) fn document(markdown: &str) -> String {
     let markdown = markdown.replace("## Appendix: evidence and provenance", "## Run details");
     let (body, details) = partition_details(&markdown);
-    let (body, quoted) = literal_source(&body);
+    let mut original_answers = Vec::new();
+    let mut lines = body.lines().peekable();
+    while let Some(line) = lines.next() {
+        if line == "**Answer**" {
+            let mut source = Vec::new();
+            while let Some(line) = lines.next_if(|line| line.starts_with("> ")) {
+                if let Some(quoted) = line.strip_prefix("> ") {
+                    source.push(quoted);
+                }
+            }
+            let source = source.join("\n");
+            if source.len() > 1024 && (CODE.is_match(&source) || OPAQUE.is_match(&source)) {
+                original_answers.push(format!("````markdown\n{source}\n````"));
+            }
+        }
+    }
+    let (body, mut quoted) = literal_source(&body);
+    quoted.extend(original_answers);
     let (body, literals) = mask_literals(&body);
     let body = HTML.replace_all(&body, |caps: &regex::Captures<'_>| {
         caps[0].replace('<', "&lt;").replace('>', "&gt;")

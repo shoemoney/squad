@@ -438,6 +438,9 @@ fn survey(doc: &Doc, meta: &ResultMeta) -> Option<Parts> {
             plural(meta.members.len(), "member", "members")
         )
     };
+    let status = status
+        .replace("DEGRADED · ", "Reduced participation: ")
+        .replace("COMPLETE · ", "Complete: ");
     let mut summary = format!(
         "{participation}. {}. Claim map: {} consensus · {} contested · {} · {}.",
         status.trim_end_matches('.'),
@@ -672,20 +675,22 @@ fn tournament(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     for s in doc.prefixed("Accepted ranking") {
         appendix.push_str(&sec_md(s, 0));
     }
+    let missing_summary = missing_votes
+        .split("Missing votes:")
+        .filter(|text| !text.trim().is_empty())
+        .map(|text| format!("{}.", text.split(':').next().unwrap_or(text).trim()))
+        .collect::<Vec<_>>()
+        .join(" ");
     Some(Parts {
         summary: format!(
-            "{name} won the tournament after {} ({rankings} accepted rankings, including replays).{}{} Champion's final answer: {}",
+            "{missing_summary} {name} won the tournament after {} ({rankings} accepted rankings, including replays).{}{} Champion's final answer: {}",
             plural(rounds, "elimination round", "elimination rounds"),
             if jury.is_empty() {
                 String::new()
             } else {
                 format!(" {final_vote}")
             },
-            if missing_votes.is_empty() {
-                String::new()
-            } else {
-                format!(" {missing_votes}")
-            },
+            String::new(),
             final_answer
         ),
         body,
@@ -910,7 +915,7 @@ fn forge(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     let artifact = paras.next().unwrap_or("").trim().to_owned();
     let stop = doc.index("Ballot label maps").unwrap_or(doc.secs.len());
     let mut appendix = String::new();
-    for section in &doc.secs[1..stop] {
+    for section in &doc.secs[1..stop.max(1)] {
         if section.title != "Provenance" {
             appendix.push_str(&sec_md(section, 0));
         }
@@ -1613,7 +1618,29 @@ fn failure_summary(doc: &Doc) -> Vec<String> {
     let mut members = std::collections::BTreeMap::new();
     for section in doc.prefixed("Call failure details ·") {
         let member = section.title.split(" · ").nth(1).unwrap_or("A member");
-        members.insert(member.to_owned(), description(member, &section.body));
+        let specific = doc.prefixed("Provider diagnostic ·").find_map(|diagnostic| {
+            let target = diagnostic.title.split(" · ").nth(1)?;
+            if target != member && !target.ends_with(&format!("/{member}")) {
+                return None;
+            }
+            let text = diagnostic.body.lines()
+                .filter(|line| *line != super::tournament::ANSWER_MARKER)
+                .map(|line| line.strip_prefix("> ").unwrap_or(line))
+                .collect::<Vec<_>>().join("\n");
+            let value: Value = serde_json::from_str(text.trim()).ok()?;
+            let provider = value.pointer("/error/metadata/provider_name")
+                .or_else(|| value.get("provider_name"))?.as_str()?;
+            let raw = value.pointer("/error/metadata/raw").and_then(Value::as_str)
+                .and_then(|raw| serde_json::from_str::<Value>(raw).ok());
+            let message = raw.as_ref().and_then(|v| v.pointer("/error/message"))
+                .or_else(|| value.pointer("/error/message"))
+                .or_else(|| value.get("error"))?.as_str()?;
+            Some(format!("{member}'s provider {provider} rejected the request: {}; that reply did not contribute to the result.", message.chars().take(160).collect::<String>()))
+        });
+        members.insert(
+            member.to_owned(),
+            specific.unwrap_or_else(|| description(member, &section.body)),
+        );
     }
     for section in &doc.secs {
         if (section.title.starts_with("Round ") || section.title.contains(" · round "))
@@ -1632,7 +1659,7 @@ fn failure_summary(doc: &Doc) -> Vec<String> {
     // A transport call can succeed while its reply fails the mode's format
     // contract. Those members are recorded by the report as skipped, not as
     // failed WorkState events.
-    let mut missing = |text: &str| {
+    let mut missing = |text: &str, stage: Option<&str>| {
         for value in text.split(',') {
             let value = value
                 .trim()
@@ -1640,16 +1667,16 @@ fn failure_summary(doc: &Doc) -> Vec<String> {
                 .trim_start_matches('@');
             let member = value.split([':', ' ', '·', ';']).next().unwrap_or("");
             if member.parse::<squad_protocol::MemberNick>().is_ok() {
-                members.entry(member.to_owned()).or_insert_with(|| format!(
+                members.entry(member.to_owned()).or_insert_with(|| stage.map_or_else(|| format!(
                     "{member} did not provide a usable reply for a required step; that reply did not contribute to the result."
-                ));
+                ), |stage| format!("{member} did not provide {stage}; it did not contribute to the result.")));
             }
         }
     };
     for section in &doc.secs {
         if section.title.starts_with("Skipped") {
             for line in section.body.lines().filter(|line| !line.trim().is_empty()) {
-                missing(line);
+                missing(line, None);
             }
         }
         for line in section.body.lines() {
@@ -1670,17 +1697,26 @@ fn failure_summary(doc: &Doc) -> Vec<String> {
                     .and_then(|rest| rest.split_once(": ").map(|(_, members)| members))
             });
             if let Some(value) = value {
-                missing(value);
+                missing(value, None);
             }
             if line.starts_with("DEGRADED ·") {
                 for field in line.split(';') {
-                    if let Some((_, members)) = field.split_once(": ") {
-                        missing(members);
+                    if let Some((stage, members)) = field.split_once(": ") {
+                        missing(
+                            members,
+                            if stage.contains("first votes") {
+                                Some("a first vote")
+                            } else if stage.contains("answers") {
+                                Some("a survey answer")
+                            } else {
+                                None
+                            },
+                        );
                     }
                 }
             }
             if line.starts_with('@') && line.contains("did not supply only failure reasons:") {
-                missing(line.split(',').next().unwrap_or(line));
+                missing(line.split(',').next().unwrap_or(line), None);
             }
         }
     }
@@ -1838,7 +1874,7 @@ pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
                 .lines()
                 .filter_map(|line| {
                     if line.starts_with("DEGRADED ·") {
-                        Some("Reduced participation; only accepted replies count.")
+                        Some("Reduced participation.")
                     } else if line.starts_with("Not re-voted ")
                         || line.starts_with("Members without usable comparisons:")
                         || line.starts_with("Missing:")

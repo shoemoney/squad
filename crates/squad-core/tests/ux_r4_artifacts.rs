@@ -78,7 +78,11 @@ fn tournament_distinguishes_planned_rounds_from_accepted_rankings() {
     let saved = result::render(export, ContestKind::Tournament, &meta("tournament"));
     assert!(saved.contains("1 elimination round"), "{saved}");
     assert!(
-        saved.contains("2 accepted rankings, including replays"),
+        saved
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .contains("2 accepted rankings, including replays"),
         "{saved}"
     );
     assert!(saved.contains("Planned elimination rounds"), "{saved}");
