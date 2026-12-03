@@ -1136,7 +1136,7 @@ impl App {
                 }));
             }
             if !self.input.text().is_empty() {
-                let draft = crate::widgets::menu::compact_text(
+                let draft = crate::widgets::menu::compact_prose(
                     self.input.text().lines().next().unwrap_or_default(),
                     60,
                 );

@@ -2,7 +2,6 @@
 use squad_protocol::parser::PendingHuman;
 pub fn lines(pending: &PendingHuman) -> Vec<String> {
     let mut out = vec![
-        " > [Enter] Continue with /continue · /stop cancels".into(),
         squad_protocol::human::label(&pending.kind).to_uppercase(),
         pending.prompt.clone(),
         if pending.items.is_empty() {
@@ -22,6 +21,7 @@ pub fn lines(pending: &PendingHuman) -> Vec<String> {
             .enumerate()
             .map(|(i, item)| format!("{}. {}", i + 1, item)),
     );
+    out.push("> [Enter] Continue with /continue · /stop cancels".into());
     if pending.kind == squad_protocol::ContestKind::BassAckwardsPrd {
         out.push("/answer <your note>, then /continue to save".into());
         return out;

@@ -2062,6 +2062,23 @@ fn keyboard_contract_setup_root_routes_and_terminal_restoration() {
             assert!(pty.child.try_wait().unwrap().is_none());
             pty.send(b"\x1b");
             pty.wait_for("labelled quit choices", |s| s.contains("Continue setup"));
+            if name == "function-help" {
+                pty.send(b"\x1bOP");
+                pty.wait_for("quit help above setup choices", |s| {
+                    s.contains("Help never chooses either option")
+                });
+                for input in [b"y".as_slice(), b"n", b"\r", b"a"] {
+                    pty.send(input);
+                    pty.wait_for("help retains setup choices", |s| {
+                        s.contains("Help never chooses either option")
+                    });
+                    assert!(pty.child.try_wait().unwrap().is_none());
+                }
+                pty.send(b"\x1b");
+                pty.wait_for("same setup choice after help", |s| {
+                    s.contains("> 1. [n] Continue setup")
+                });
+            }
             pty.send(b"q");
         }
         assert_eq!(

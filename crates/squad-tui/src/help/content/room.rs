@@ -82,7 +82,7 @@ pub static Confirm: HelpTopic = HelpTopic {
 pub static QuitConfirm: HelpTopic = HelpTopic {
     id: "quit-confirm",
     title: "Discard unsaved draft?",
-    summary: "Keep editing is selected. Enter, Esc or n closes this choice and retains your text. Only y discards the unsaved draft and quits Squad. F1 or ? opens help without choosing either action; close help to return to the same choice. Saved results remain on disk.",
+    summary: "Keep editing is selected. Enter, Esc or n closes this choice and retains your text. In the room, only y discards the unsaved draft and quits Squad. During setup, the labelled q option discards setup; y has no effect. F1 or ? opens help without choosing either action; close help to return to the same choice. Saved results remain on disk.",
     keys: &[
         (
             super::super::bindings::hint(super::super::bindings::Action::Enter).0,
@@ -98,7 +98,7 @@ pub static QuitConfirm: HelpTopic = HelpTopic {
         ),
         (
             super::super::bindings::hint(super::super::bindings::Action::Confirm).0,
-            "Discard and quit",
+            "Room draft: discard and quit (setup uses q)",
         ),
         (
             super::super::bindings::hint(super::super::bindings::Action::Help).0,
@@ -131,7 +131,7 @@ pub static ExportPath: HelpTopic = HelpTopic {
 pub static Pick: HelpTopic = HelpTopic {
     id: "pick",
     title: "Participant selection",
-    summary: "Choose from the eligible members by typing the @names. Other room messages remain available while selection waits.",
+    summary: "Enter uses the suggested eligible participants shown on screen. To choose others, type the required @names and press Enter. Other room messages remain available while selection waits.",
     keys: &[super::super::bindings::hint(
         super::super::bindings::Action::Help,
     )],

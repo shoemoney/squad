@@ -151,6 +151,22 @@ fn empty_enter_accepts_census_plan_and_labels_the_pause_correctly() {
         unfinished_work_ids: vec![],
         terminal_reason: None,
     }));
+    let state = a.session.snapshot.context.active_contest.clone().unwrap();
+    let id = match &state {
+        ContestState::Census(state) => state.contest_id,
+        _ => unreachable!(),
+    };
+    a.session.contests.entry(id).or_default().state = Some(state);
+    let text = draw(&mut a)
+        .content
+        .iter()
+        .map(|c| c.symbol())
+        .collect::<String>();
+    assert!(
+        text.contains("Review the plan") && text.contains("[Enter] Accept the current plan"),
+        "{text}"
+    );
+    assert!(!text.contains("Choose participants"), "{text}");
     let label = squad_tui::pause::default_row(&a.session.snapshot.context).unwrap();
     assert!(label.contains("Accept the current plan"));
     key(&mut a, KeyCode::Enter);
@@ -230,4 +246,22 @@ fn guided_blow_up_accepts_the_fenced_material_its_help_recommends() {
             a.notice
         );
     }
+}
+
+#[test]
+fn insufficient_live_participants_preselects_an_explicit_cancel() {
+    let mut a = app();
+    a.session.snapshot.context.pending_pick = Some(PendingPick {
+        contest_id: ContestId::new(),
+        mode: QuestionFirstMode::Debate,
+        eligible: vec![],
+    });
+    let row = squad_tui::pause::default_row(&a.session.snapshot.context).unwrap();
+    assert!(row.contains("[Enter] Cancel selection") && row.contains("not enough eligible"));
+    key(&mut a, KeyCode::Enter);
+    assert!(
+        matches!(a.pending, Some(Request::Stop { .. })),
+        "{:?}",
+        a.notice
+    );
 }
