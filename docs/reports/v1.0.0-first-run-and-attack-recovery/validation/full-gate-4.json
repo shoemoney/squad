@@ -1,0 +1,22 @@
+{
+  "releaseBase": "2475c59818b9b17a1479f9477197ad264800e796",
+  "command": "env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG bash -c 'cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast'",
+  "target": "/data/cache/targets/first-run-attack-recovery",
+  "jobs": 6,
+  "sharedLock": "/data/cache/targets/squad-dev3-cargo.lock",
+  "network": "offline fixtures; provider key unset",
+  "source": "fc9fde7b0c9fddd83f77f4c8494ac30a0ca53922",
+  "productionSourceEquivalentTo": "5a142ea132ef8b8f0106d3bab159529102ca98fe",
+  "followUpScope": "four test files and retained verification receipts; production unchanged",
+  "status": "failed",
+  "queuedAt": "2026-12-03T22:50:09.276007+00:00",
+  "startedAt": "2026-12-03T22:50:09.328469+00:00",
+  "exitCode": 101,
+  "finishedAt": "2026-12-03T23:14:14.894977+00:00",
+  "headAfter": "fc9fde7b0c9fddd83f77f4c8494ac30a0ca53922",
+  "uniqueFailedTests": [
+    "fresh_key_only_launch_opens_setup_and_enter_saves_demonstrated_free_roster"
+  ],
+  "reportedPassed": 4049,
+  "retainedLog": "full-gate-4.log.gz"
+}

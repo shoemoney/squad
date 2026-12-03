@@ -299,57 +299,100 @@ async fn accept_menu_request(app: &mut App, room: &RoomHandle, request: Request)
     );
     app.acknowledge(result);
 }
-async fn resolve_cost_quote(app: &mut App, room: &RoomHandle) -> Option<FollowupQuoteAuthority> {
-    if matches!(app.pending, Some(Request::FollowupQuote { .. })) {
-        let quote_request = app.pending.take().unwrap();
-        let Request::FollowupQuote { request_id, .. } = &quote_request else {
-            unreachable!()
-        };
-        let expected = *request_id;
-        let result = room.submit(quote_request).await;
-        let RequestResult::Internal(InternalResult::FollowupQuote {
-            approval: Some(authority),
-            ..
-        }) = &result
-        else {
-            panic!("expected authoritative quote: {result:?}")
-        };
-        assert_eq!(authority.quote_request_id, expected);
-        let authority = authority.clone();
-        app.acknowledge(result);
-        Some(authority)
-    } else {
-        None
+async fn checked_menu_quote(
+    app: &mut App,
+    room: &RoomHandle,
+) -> Option<(
+    DebateEstimate,
+    Option<FollowupQuoteAuthority>,
+    SavedFollowup,
+)> {
+    if !matches!(app.pending, Some(Request::FollowupQuote { .. })) {
+        return None;
     }
+    let quote_request = app.pending.take().unwrap();
+    let Request::FollowupQuote { request_id, source } = &quote_request else {
+        unreachable!()
+    };
+    let expected = *request_id;
+    let source = source.clone();
+    let before = room.page_events(None, 500).await.unwrap().len();
+    let result = room.submit(quote_request).await;
+    let RequestResult::Internal(InternalResult::FollowupQuote { estimate, approval }) = &result
+    else {
+        panic!("expected actual cost quote: {result:?}");
+    };
+    match (&source.mode, approval) {
+        (FollowupMode::Patch, None) => {
+            assert!(app.now_what.quote_pending);
+            app.handle(
+                Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+                Duration::ZERO,
+            );
+            assert!(
+                app.pending.is_none(),
+                "Patch cannot dispatch before its read-only price is acknowledged"
+            );
+        }
+        (FollowupMode::Patch, Some(_)) => {
+            panic!("ordinary Patch must not manufacture contest quote authority")
+        }
+        (_, Some(authority)) => assert_eq!(
+            authority.quote_request_id, expected,
+            "authoritative receipt must belong to this exact quote request"
+        ),
+        (_, None) => {
+            panic!("non-Patch stage is missing its authoritative quote receipt: {result:?}")
+        }
+    }
+    let estimate = estimate.clone();
+    let authority = approval.clone();
+    assert_eq!(
+        room.page_events(None, 500).await.unwrap().len(),
+        before,
+        "quote commits no events"
+    );
+    app.acknowledge(result);
+    assert!(
+        app.pending.is_none(),
+        "receiving a quote never approves provider work"
+    );
+    Some((estimate, authority, source))
+}
+async fn resolve_cost_quote(app: &mut App, room: &RoomHandle) -> Option<FollowupQuoteAuthority> {
+    checked_menu_quote(app, room)
+        .await
+        .and_then(|(_, authority, _)| authority)
 }
 async fn select(app: &mut App, room: &RoomHandle, letter: char) -> EventId {
     key(app, letter);
-    let (quote, authority) = if matches!(app.pending, Some(Request::FollowupQuote { .. })) {
-        let before = room.page_events(None, 500).await.unwrap().len();
-        let result = room.submit(app.pending.take().unwrap()).await;
-        let RequestResult::Internal(InternalResult::FollowupQuote {
-            estimate,
-            approval: Some(authority),
-        }) = &result
-        else {
-            panic!("{result:?}");
-        };
-        let estimate = estimate.clone();
-        let authority = authority.clone();
-        assert_eq!(
-            room.page_events(None, 500).await.unwrap().len(),
-            before,
-            "quote commits no events"
-        );
-        app.acknowledge(result);
-        (Some(estimate), Some(authority))
-    } else {
-        (None, None)
+    let (quote, authority, quoted_source) = match checked_menu_quote(app, room).await {
+        Some((estimate, authority, source)) => (Some(estimate), authority, Some(source)),
+        None => (None, None, None),
     };
+    if app.now_what.confirmation == Some(Action::Patch) {
+        assert!(
+            quoted_source
+                .as_ref()
+                .is_some_and(|source| source.mode == FollowupMode::Patch),
+            "Patch confirmation requires its actual numeric quote, never the sample-price fallback"
+        );
+    }
     if app.now_what.confirmation.is_some() {
-        key(app, 'y');
+        if quoted_source
+            .as_ref()
+            .is_some_and(|source| source.mode == FollowupMode::Patch)
+        {
+            app.handle(
+                Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+                Duration::ZERO,
+            );
+        } else {
+            key(app, 'y');
+        }
     }
     let request = app.pending.take().unwrap_or_else(|| panic!("menu action {letter} queues request; menu={:?}; notice={:?}; confirmation={:?}; reading={}", app.now_what.menu.as_ref().map(|menu| (&menu.title, menu.selected, &menu.unavailable)),app.notice,app.now_what.confirmation,app.now_what.reading));
+    let authoritative = authority.is_some();
     let request_id = if let Some(authority) = authority {
         let Request::FollowupApprove {
             request_id,
@@ -364,13 +407,20 @@ async fn select(app: &mut App, room: &RoomHandle, letter: char) -> EventId {
         assert_eq!(*fingerprint, authority.fingerprint);
         *request_id
     } else {
-        let Request::FollowupStart { request_id, .. } = &request else {
-            panic!("an unquoted sample cannot manufacture authority")
+        let Request::FollowupStart { request_id, source } = &request else {
+            panic!("an ordinary Patch quote or unquoted sample cannot manufacture authority")
         };
+        if let Some(quoted_source) = &quoted_source {
+            assert_eq!(quoted_source.mode, FollowupMode::Patch);
+            assert_eq!(
+                source, quoted_source,
+                "explicit Enter must start the exact saved Patch source whose price was displayed"
+            );
+        }
         *request_id
     };
     accept_menu_request(app, room, request).await;
-    if let Some(quote) = quote {
+    if let Some(quote) = quote.filter(|_| authoritative) {
         let admitted = room
             .page_events(None, 500)
             .await

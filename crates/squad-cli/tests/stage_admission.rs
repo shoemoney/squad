@@ -722,6 +722,61 @@ fn every_followup_mode_distinguishes_authoritative_quote_approval_from_sample_pr
                 value["FollowupApprove"]["source"],
                 serde_json::to_value(source).unwrap()
             );
+        } else if mode == FollowupMode::Patch {
+            let Some(Request::FollowupQuote { source, .. }) = app.pending.take() else {
+                panic!("Patch must request a real read-only numeric quote before approval")
+            };
+            assert_eq!(source.mode, FollowupMode::Patch);
+            assert!(app.now_what.quote_pending);
+            // The request is only a read-only forecast, never provider work or
+            // an authority token. Enter cannot skip its response.
+            app.handle(
+                Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+                Duration::ZERO,
+            );
+            assert!(
+                app.pending.is_none(),
+                "Patch cannot dispatch before its numeric quote arrives"
+            );
+            app.acknowledge(RequestResult::Internal(InternalResult::FollowupQuote {
+                estimate: DebateEstimate {
+                    estimated_usd: 0.34,
+                    reserved_usd: 1.25,
+                    remaining_usd: 18.84,
+                    model_calls: 4 * u32::from(constants::attempt_limit(&WorkKind::Reply)),
+                },
+                approval: None,
+            }));
+            assert!(!app.now_what.quote_pending);
+            assert!(
+                app.pending.is_none(),
+                "receiving a Patch quote cannot approve provider work"
+            );
+            assert!(
+                app.now_what
+                    .menu
+                    .as_ref()
+                    .unwrap()
+                    .title
+                    .iter()
+                    .any(|line| line.contains("Likely $0.34; at most $1.25"))
+            );
+            app.handle(
+                Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+                Duration::ZERO,
+            );
+            let Some(Request::FollowupStart {
+                source: started, ..
+            }) = app.pending.take()
+            else {
+                panic!(
+                    "an explicitly approved ordinary Patch quote must not manufacture FollowupApprove authority"
+                )
+            };
+            assert_eq!(
+                started, source,
+                "Patch must start the exact saved source whose price was displayed"
+            );
         } else {
             assert!(
                 app.pending.is_none(),

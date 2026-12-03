@@ -1382,7 +1382,7 @@ async fn every_onramp_state_keeps_warnings_and_controls_at_80_columns() {
                     "Enter Check key",
                     "Esc Quit setup options",
                     "F1 Help",
-                    "Saved only after you choose models, where only you can read it:",
+                    "Saved only when you finish setup or choose Save my key and try again later:",
                 ],
             );
         }
