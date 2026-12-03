@@ -255,8 +255,8 @@ pub(super) fn document(markdown: &str) -> String {
     while let Some(line) = lines.next() {
         if line == "**Answer**" {
             let mut source = Vec::new();
-            while lines.peek().is_some_and(|line| line.starts_with("> ")) {
-                source.push(lines.next().unwrap().strip_prefix("> ").unwrap());
+            while let Some(line) = lines.next_if(|line| line.starts_with("> ")) {
+                source.push(line.strip_prefix("> ").expect("quoted source prefix"));
             }
             let source = source.join("\n");
             if source.len() > 1024 && (CODE.is_match(&source) || OPAQUE.is_match(&source)) {
