@@ -208,9 +208,11 @@ fn retain_source(
     id: EventId,
     input: &UserMessageInput,
     setup: &BassAckwardsPrdSetup,
+    updates: &[VariableUpdate],
 ) -> Result<()> {
     let source = squad_protocol::followup::saved_followup_source(input.text.as_str());
-    let mut settings = json!({"endResult":setup.end_result,"today":setup.today});
+    let mut settings =
+        json!({"endResult":setup.end_result,"today":setup.today,"variableUpdates":updates});
     let mut references = Vec::new();
     if let Some(source) = source {
         references.extend(
@@ -385,7 +387,7 @@ pub fn prepare(
             };
             save(tx, g, id, &state, None)?;
             store::put(tx, contest, "setup", &setup)?;
-            retain_source(tx, g, id, input, &setup)?;
+            retain_source(tx, g, id, input, &setup, &conversation.variable_updates)?;
             refusal.contest_id = Some(contest);
             if let Some(recovery) = &mut refusal.recovery {
                 recovery.details["preStart"] = true.into();
@@ -438,7 +440,7 @@ pub fn prepare(
     };
     save(tx, g, id, &s, None)?;
     store::put(tx, contest, "setup", &setup)?;
-    retain_source(tx, g, id, input, &setup)?;
+    retain_source(tx, g, id, input, &setup, &conversation.variable_updates)?;
     store::put(tx, contest, "prompts", &prompts)?;
     super::variables::apply(tx, g, id, &conversation.variable_updates)?;
     let seq = g.push(

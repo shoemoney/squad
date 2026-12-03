@@ -240,6 +240,14 @@ pub(crate) fn project_native_prd_goal(
     }
 }
 fn native_prd_goal(events: &[CommittedEnvelope], question: EventId) -> Option<&str> {
+    native_prd_settings(events, question)?
+        .get("endResult")?
+        .as_str()
+}
+pub(crate) fn native_prd_settings(
+    events: &[CommittedEnvelope],
+    question: EventId,
+) -> Option<&serde_json::Value> {
     let event = events.iter().find(|event| event.base.id == question)?;
     let setup = match &event.content {
         EnvelopePayload::BassAckwardsPrdSetup(setup) => setup,
@@ -264,7 +272,7 @@ fn native_prd_goal(events: &[CommittedEnvelope], question: EventId) -> Option<&s
         }
         _ => return None,
     };
-    setup.settings.get("endResult")?.as_str()
+    Some(&setup.settings)
 }
 pub(crate) fn rematch_roster_changed(result: &ResultPlan, context: &parser::ParseContext) -> bool {
     if let Some(repeat) = &result.repeat {
@@ -778,5 +786,47 @@ mod prd_repeat_tests {
                     .contains("original source 9 words")
             );
         }
+    }
+    #[test]
+    fn native_prd_edit_keeps_starting_point_and_inline_review_setting() {
+        let mut app =
+            App::new(crate::fx::TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+        app.session.snapshot.context.roster =
+            ["a", "b", "c"].map(|nick| nick.parse().unwrap()).into();
+        let setup = committed(EnvelopePayload::BassAckwardsPrdSetup(ContestSetup {
+            contest_id: ContestId::new(),
+            kind: ContestKind::BassAckwardsPrd,
+            script_version: Text::new("fixture").unwrap(),
+            participants: app.session.snapshot.context.roster.clone(),
+            source_event_ids: vec![],
+            settings: serde_json::json!({"endResult":"Exact native goal","today":"Exact native starting point","variableUpdates":[{"name":"PRD_HUMAN_REVIEW","value":1}]}),
+        }));
+        let source: SavedFollowup = serde_json::from_value(serde_json::json!({"mode":"prd","question":setup.base.id,"plan":null,"finalEntries":[],"findings":[],"participants":["a","b","c"],"leader":"a"})).unwrap();
+        app.session.snapshot.events.push(setup);
+        app.now_what.prd_recovery.source = Some(source);
+        assert!(app.edit_prd_recovery());
+        let parsed = parse(
+            app.input.text(),
+            &Default::default(),
+            &app.session.snapshot.context,
+        )
+        .unwrap();
+        let ParsedInput::BassAckwardsPrd {
+            end_result,
+            today,
+            input,
+            ..
+        } = parsed
+        else {
+            panic!("editable native PRD");
+        };
+        assert_eq!(end_result, "Exact native goal");
+        assert_eq!(today.as_deref(), Some("Exact native starting point"));
+        assert!(
+            input
+                .variable_updates
+                .iter()
+                .any(|update| update.name == VariableName::PrdHumanReview && update.value == 1)
+        );
     }
 }

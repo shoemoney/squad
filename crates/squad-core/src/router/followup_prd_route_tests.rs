@@ -214,6 +214,13 @@ fn every_prd_route_applies_summary_and_preserves_today_and_originals() {
 
 #[test]
 fn direct_prd_entry_routes_retain_checked_recovery_on_context_and_budget_refusal() {
+    direct_prd_entry_routes_case(false);
+}
+#[test]
+fn native_prd_refusal_preserves_inline_human_review_on_checked_recovery() {
+    direct_prd_entry_routes_case(true);
+}
+fn direct_prd_entry_routes_case(human_review: bool) {
     for route in ["user_message", "fresh_message"] {
         for (context, budget) in [(128_000_i64, 200_000_000_i64), (1_000_000, 1_000_000)] {
             let root = tempfile::tempdir().unwrap();
@@ -267,7 +274,12 @@ fn direct_prd_entry_routes_retain_checked_recovery_on_context_and_budget_refusal
             let mut router = super::Router::new(store, roster.clone(), bindings, budget).unwrap();
             router.engine_config = Some(config);
             let text = format!(
-                "@all $bass_ackwards_prd {}\n--\nOne working service and a tested backup.",
+                "@all {}$bass_ackwards_prd {}\n--\nOne working service and a tested backup.",
+                if human_review {
+                    "$PRD_HUMAN_REVIEW=1 "
+                } else {
+                    ""
+                },
                 "Retain requirements and bound rollout. ".repeat(100)
             );
             let meta = parser::SubmissionMeta::default();
@@ -343,6 +355,32 @@ fn direct_prd_entry_routes_retain_checked_recovery_on_context_and_budget_refusal
                 let source: SavedFollowup =
                     serde_json::from_str(option.draft.as_deref().unwrap()).unwrap();
                 assert_eq!(source.mode, FollowupMode::Prd);
+                if human_review {
+                    let source = source.clone();
+                    let roster = router.roster.clone();
+                    let bindings = router.bindings.clone();
+                    router
+                        .store
+                        .call(move |db| {
+                            let resolved =
+                                followups::resolve(db, EventId::new(), source, &roster, &bindings)?;
+                            let ParsedInput::BassAckwardsPrd { input, .. } =
+                                resolved.parsed.unwrap()
+                            else {
+                                panic!("native PRD retry");
+                            };
+                            assert!(
+                                input
+                                    .variable_updates
+                                    .iter()
+                                    .any(|update| update.name == VariableName::PrdHumanReview
+                                        && update.value == 1),
+                                "refusal/recovery lost explicit human review: {input:?}"
+                            );
+                            Ok(())
+                        })
+                        .unwrap();
+                }
                 let quote = router
                     .process(
                         Request::FollowupQuote {
@@ -410,6 +448,15 @@ fn direct_prd_entry_routes_retain_checked_recovery_on_context_and_budget_refusal
                     !matches!(start, RequestResult::Rejected { .. }),
                     "the exact checked quote must start: {start:?}"
                 );
+                if human_review {
+                    router.store.call(|db| {
+                        let raw: String = db.query_row("SELECT body FROM bass_ackwards_prd_records WHERE record_key='setup' ORDER BY rowid DESC LIMIT 1", [], |row| row.get(0))?;
+                        let setup: squad_protocol::bass_ackwards_prd::BassAckwardsPrdSetup = serde_json::from_str(&raw)?;
+                        assert!(setup.human_review, "started PRD must retain its human checkpoint");
+                        assert_eq!(setup.today.as_deref(), Some("One working service and a tested backup."));
+                        Ok(())
+                    }).unwrap();
+                }
             }
         }
     }

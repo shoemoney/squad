@@ -99,11 +99,17 @@ fn current_saved_event(db: &Connection, event: &CommittedEnvelope) -> Result<()>
     Ok(())
 }
 
+struct PrdFields {
+    goal: String,
+    today: Option<String>,
+    updates: Vec<VariableUpdate>,
+}
+
 fn prd_fields(
     db: &Connection,
     payload: &EnvelopePayload,
     participants: &[MemberNick],
-) -> Result<Option<(String, Option<String>)>> {
+) -> Result<Option<PrdFields>> {
     match payload {
         EnvelopePayload::BassAckwardsPrdSetup(setup) => {
             let goal = setup
@@ -120,7 +126,32 @@ fn prd_fields(
                 .and_then(|value| value.as_str())
                 .filter(|text| !text.trim().is_empty())
                 .map(str::to_owned);
-            Ok(Some((goal.to_owned(), today)))
+            let updates = setup
+                .settings
+                .get("variableUpdates")
+                .cloned()
+                .map(serde_json::from_value::<Vec<VariableUpdate>>)
+                .transpose()
+                .map_err(|_| {
+                    StoreError::Domain(
+                        ErrorCode::INVALID_REFERENCE,
+                        "The original PRD settings are damaged. Choose another result or leave",
+                    )
+                })?
+                .unwrap_or_default();
+            if updates.iter().any(|update| {
+                !squad_protocol::envelopes::variable_value(&update.name, update.value)
+            }) {
+                return Err(StoreError::Domain(
+                    ErrorCode::INVALID_REFERENCE,
+                    "The original PRD settings are damaged. Choose another result or leave",
+                ));
+            }
+            Ok(Some(PrdFields {
+                goal: goal.to_owned(),
+                today,
+                updates,
+            }))
         }
         EnvelopePayload::UserMessage(message)
             if !message
@@ -163,8 +194,15 @@ fn prd_fields(
             };
             Ok(match parse(message.input.text.as_str(), &meta, &ctx).ok() {
                 Some(ParsedInput::BassAckwardsPrd {
-                    end_result, today, ..
-                }) => Some((end_result, today)),
+                    end_result,
+                    today,
+                    input,
+                    ..
+                }) => Some(PrdFields {
+                    goal: end_result,
+                    today,
+                    updates: input.variable_updates,
+                }),
                 _ => None,
             })
         }
@@ -334,7 +372,7 @@ pub fn resolve(
         && source.findings.is_empty()
         && source.final_entries.is_empty()
     {
-        prd.as_ref().map(|(goal, _)| goal.as_str())
+        prd.as_ref().map(|fields| fields.goal.as_str())
     } else {
         None
     };
@@ -656,10 +694,22 @@ pub fn resolve(
         }
         ParsedInput::Forge { brief, .. } => *brief = material,
         ParsedInput::BassAckwardsPrd {
-            end_result, today, ..
+            end_result,
+            today,
+            input: conversation,
+            ..
         } => {
             *end_result = material;
-            *today = prd.and_then(|(_, today)| today);
+            if let Some(PrdFields {
+                today: retained_today,
+                mut updates,
+                ..
+            }) = prd
+            {
+                *today = retained_today;
+                updates.append(&mut conversation.variable_updates);
+                conversation.variable_updates = updates;
+            }
         }
         ParsedInput::Message { body, .. } => *body = material,
         ParsedInput::Tournament { prompt, .. } => *prompt = content.question,

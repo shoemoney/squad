@@ -250,13 +250,59 @@ impl App {
             &self.session.snapshot.events,
             &mut content,
         );
-        let prefix = "@all $bass_ackwards_prd ";
-        let material = content.material(FollowupMode::Prd, source.summary);
-        let draft = format!("{prefix}{}", crate::now_what::literal(&material));
+        let native = (source.mode == FollowupMode::Prd
+            && source.plan.is_none()
+            && source.findings.is_empty()
+            && source.final_entries.is_empty())
+        .then(|| {
+            crate::followup_sources::native_prd_settings(
+                &self.session.snapshot.events,
+                source.question,
+            )
+        })
+        .flatten();
+        let updates = native
+            .and_then(|settings| settings.get("variableUpdates"))
+            .cloned()
+            .map(serde_json::from_value::<Vec<VariableUpdate>>)
+            .transpose();
+        let updates = match updates {
+            Ok(updates)
+                if updates.as_ref().is_none_or(|updates| {
+                    updates.iter().all(|update| {
+                        squad_protocol::envelopes::variable_value(&update.name, update.value)
+                    })
+                }) =>
+            {
+                updates.unwrap_or_default()
+            }
+            _ => {
+                self.notice = Some("The original PRD settings are damaged. Choose another recovery option or go back.".into());
+                return false;
+            }
+        };
+        let flags = updates
+            .iter()
+            .map(|update| format!("${}={} ", update.name.as_str(), update.value))
+            .collect::<String>();
+        let prefix = format!("@all {flags}$bass_ackwards_prd ");
+        let material = native
+            .and_then(|settings| settings.get("endResult"))
+            .and_then(|goal| goal.as_str())
+            .filter(|_| !source.summary)
+            .map(str::to_owned)
+            .unwrap_or_else(|| content.material(FollowupMode::Prd, source.summary));
+        let suffix = native
+            .and_then(|settings| settings.get("today"))
+            .and_then(|today| today.as_str())
+            .filter(|today| !today.trim().is_empty())
+            .map(|today| format!("\n--\n{}", crate::now_what::literal(today)))
+            .unwrap_or_default();
+        let draft = format!("{prefix}{}{suffix}", crate::now_what::literal(&material));
         let shortened = crate::widgets::input::validate_input(&draft).is_err();
         let draft = if shortened {
             format!(
-                "{prefix}{}",
+                "{prefix}{}{suffix}",
                 crate::now_what::literal(
                     &content.context_summary(FollowupMode::Prd, constants::MAX_MESSAGE_BYTES / 2)
                 )
