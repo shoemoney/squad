@@ -82,6 +82,7 @@ pub static ModelPicker: HelpTopic = HelpTopic {
     tips: &[
         "A rate limit means busy, not broken. Wait and retry.",
         "If no model answers, r tries again and Esc goes back to change the key.",
+        "For an OpenRouter ID not listed here, set SQUAD_MODEL_<NICK>=<OpenRouter model ID> in your selected settings file and restart. An explicit roster contains only the members you list.",
     ],
     see_also: &[HelpContext::WizardKey, HelpContext::Startup],
 };

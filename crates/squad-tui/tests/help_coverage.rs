@@ -1865,6 +1865,10 @@ fn representative_help_frames_answer_before_the_fold() {
         if context == HelpContext::ModelPicker {
             assert!(prose.contains("Proven passed recorded ballot"));
             assert!(prose.contains("ready passed your recent ballot check"));
+            assert!(help::topic(context).tips.iter().any(|tip| {
+                tip.contains("SQUAD_MODEL_<NICK>=<OpenRouter model ID>")
+                    && tip.contains("only the members you list")
+            }));
         }
         if context == HelpContext::FollowupConfirm {
             assert!(prose.contains("Decide whether to run this follow-up"));
