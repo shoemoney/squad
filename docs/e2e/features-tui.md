@@ -7,7 +7,7 @@
 - A test mapping names an executable assertion, not evidence that the current candidate passed it. See runner `results.json` for execution status.
 - Existing PTY help/chain coverage: `crates/squad-cli/tests/pty.rs:2336`, `:2529`, `:2592`; `crates/squad-cli/tests/support/guided_pty.rs:134`, `:330`, `:426`. These run in the workspace gate; they do not prove an arbitrary supplied binary.
 
-677 feature rows; 448 mapped to candidate journeys; 229 GAP rows.
+677 feature rows; 449 mapped to candidate journeys; 228 GAP rows.
 
 Run `scripts/e2e/run-tui.sh BINARY`; `--fast` selects smoke journeys. Full mode journeys are long (both 80x24 and 120x36). The fixture executable must be next to BINARY at `examples/mock_openrouter`. Evidence lives outside Git; every feature receives PASS, FAIL, XFAIL or NOT_RUN/GAP in JSON. Full release mode exits nonzero with GAP/NOT_RUN.
 
@@ -300,7 +300,7 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-hint-participants-down | Participants: canonical Down binding | crates/squad-tui/src/help/content/panels.rs:3 | slice-b-participants |
 | tui-hint-participants-participants | Participants: canonical Participants binding | crates/squad-tui/src/help/content/panels.rs:3 | slice-b-participants |
 | tui-hint-participants-up | Participants: canonical Up binding | crates/squad-tui/src/help/content/panels.rs:3 | slice-b-participants |
-| tui-hint-patchrunning-ctrl-c | Ctrl+C: Quit choices | crates/squad-tui/src/help/content/room.rs:309 | slice-b-patch-interrupt |
+| tui-hint-patchrunning-ctrl-c | Ctrl+C: Cancel active work | crates/squad-tui/src/help/content/room.rs:309 | slice-b-patch-interrupt |
 | tui-hint-patchrunning-enter | Enter: Keep waiting | crates/squad-tui/src/help/content/room.rs:309 | slice-b-patch |
 | tui-hint-patchrunning-esc | Esc: Press twice to stop active work | crates/squad-tui/src/help/content/room.rs:309 | slice-b-patch |
 | tui-hint-patchrunning-f1 | F1: Help | crates/squad-tui/src/help/content/room.rs:309 | slice-b-patch |
@@ -348,7 +348,7 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-hint-retry-focus | Retry: canonical Focus binding | crates/squad-tui/src/help/content/errors.rs:25 | slice-b-retry |
 | tui-hint-retry-retry | Retry: canonical Retry binding | crates/squad-tui/src/help/content/errors.rs:25 | slice-b-retry |
 | tui-hint-retry-up | Retry: canonical Up binding | crates/squad-tui/src/help/content/errors.rs:25 | slice-b-retry |
-| tui-hint-roomlocked-quit | RoomLocked: canonical Quit binding | crates/squad-tui/src/help/content/startup.rs:42 | GAP |
+| tui-hint-roomlocked-quit | RoomLocked: canonical Quit binding | crates/squad-tui/src/help/content/startup.rs:42 | not-feature:unused RoomLocked help topic (help/mod.rs registry; no producer) |
 | tui-hint-scanconsent-a | a: Approve paid checks | crates/squad-tui/src/help/content/startup.rs:106 | slice-b-scan-paid |
 | tui-hint-scanconsent-esc | Esc: Back to key | crates/squad-tui/src/help/content/startup.rs:106 | slice-b-scan-paid |
 | tui-hint-scanconsent-f | f: Scan free models | crates/squad-tui/src/help/content/startup.rs:106 | slice-b-scan-free |
@@ -389,12 +389,12 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-hint-trace-pagedown | Trace: canonical PageDown binding | crates/squad-tui/src/help/content/modes.rs:450 | slice-b-paging-trace |
 | tui-hint-trace-pageup | Trace: canonical PageUp binding | crates/squad-tui/src/help/content/modes.rs:450 | slice-b-paging-trace |
 | tui-hint-traceclaim-trace | TraceClaim: canonical Trace binding | crates/squad-tui/src/help/content/panels.rs:53 | slice-b-paging-trace |
-| tui-hint-transcript-copy | Transcript: canonical Copy binding | crates/squad-tui/src/help/content/room.rs:19 | slice-b-copy-stop |
+| tui-hint-transcript-copy | Transcript: canonical Copy binding | crates/squad-tui/src/help/content/room.rs:19 | slice-b-copy |
 | tui-hint-transcript-focus | Transcript: canonical Focus binding | crates/squad-tui/src/help/content/room.rs:19 | editor |
 | tui-hint-transcript-regenerate | Transcript: canonical Regenerate binding | crates/squad-tui/src/help/content/room.rs:19 | pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery |
 | tui-hint-transcript-retry | Transcript: canonical Retry binding | crates/squad-tui/src/help/content/room.rs:19 | slice-b-retry |
 | tui-hint-transcript-select | Transcript: canonical Select binding | crates/squad-tui/src/help/content/room.rs:19 | pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery |
-| tui-hint-transcript-stop | Transcript: canonical Stop binding | crates/squad-tui/src/help/content/room.rs:19 | slice-b-copy-stop |
+| tui-hint-transcript-stop | Transcript: canonical Stop binding | crates/squad-tui/src/help/content/room.rs:19 | slice-b-stop |
 | tui-hint-tune-escape | Tune: canonical Escape binding | crates/squad-tui/src/help/content/modes.rs:509 | pty:help_coverage_live_topics_and_origin_roundtrip |
 | tui-hint-tune-help | Tune: canonical Help binding | crates/squad-tui/src/help/content/modes.rs:509 | pty:help_coverage_live_topics_and_origin_roundtrip |
 | tui-hint-tune-pagedown | Tune: canonical PageDown binding | crates/squad-tui/src/help/content/modes.rs:509 | slice-b-paging-tune |

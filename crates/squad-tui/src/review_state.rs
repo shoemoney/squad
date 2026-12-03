@@ -81,7 +81,7 @@ pub fn snapshot(app: &App) -> Value {
         "palette_filter_length":app.palette.as_ref().map(|palette| palette.query.chars().count()),
         "theme_selected":app.theme_picker.as_ref().map(|picker| picker.menu.selected),
         "reader_scroll":app.now_what.read_scroll, "status_scroll":app.status_scroll,
-        "focus_input":app.focus_input,"awaiting_ack":app.awaiting_ack,
+        "focus_input":app.focus_input,"awaiting_ack":app.awaiting_ack,"patch_running":crate::help::patch_running(app),
         "transcript_top":app.composed.top,"message_focused":app.msg_focus.is_some(),
         "completion_open":app.completion_open,"completion_selected":app.completion.selected,
         "participant_selected":app.composed.participants.focused,

@@ -314,7 +314,7 @@ pub static PatchRunning: HelpTopic = HelpTopic {
         ("Enter", "Keep waiting"),
         ("Esc", "Press twice to stop active work"),
         ("F1", "Help"),
-        ("Ctrl+C", "Quit choices"),
+        ("Ctrl+C", "Cancel active work"),
     ],
     commands: &[("/stop", "Stop the patch")],
     tips: &[

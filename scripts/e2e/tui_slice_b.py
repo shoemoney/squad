@@ -163,10 +163,16 @@ def scan(r, choice):
 
 
 def paging(r, mode):
+    r.env['COLORFGBG'] = '15;0'
     chat(r)
     # Long synthetic material guarantees scrollable durable transcript at both sizes.
     from tui import MATERIAL
-    brief = MATERIAL[mode] + '\n' + '\n'.join(f'SLICE-B-{i:03d}: bounded queue acceptance condition.' for i in range(90))
+    context = '\n'.join(f'SLICE-B-{i:03d}: bounded queue acceptance condition.' for i in range(90))
+    if mode == 'rank':
+        criterion, items = MATERIAL[mode].split('\n--\n')
+        brief = criterion+' '+context.replace('\n', ' ')+'\n--\n'+items
+    else:
+        brief = MATERIAL[mode]+'\n'+context
     r.tm('set-buffer', '@all $'+mode+' '+brief)
     r.tm('paste-buffer', '-p', '-r', '-t', 'review')
     r.wait(lambda s: s.get('input_length', 0) > 3000)
@@ -324,20 +330,29 @@ def retry(r):
     visible(r, 'SOURCE_fixture/member0')
 
 
-def copy_stop(r):
+def stop(r):
     chat(r)
     r.command('@member0 Synthetic reply to stop')
-    visible(r, lambda t: 'SOURCE_' in t or 'Streaming' in t or 'streaming' in t)
+    visible(r, 'FIRST_TOKEN')
     r.send('F6', label='focus-running-reply')
+    r.send('Up', label='select-running-reply')
     r.send('x', label='stop-focused-reply')
-    r.wait(lambda _: any(json.loads(raw).get('status') == 'cancelled'
-                        for (raw,) in db(r).execute("SELECT payload FROM events WHERE kind='work.state'")), 15)
+    assert 'Stop — only for running replies' not in screen(r), (
+        'TUI-B001: Up/Down select only durable records; the streaming reply '
+        'is absent, so the advertised x action cannot target it')
+    def stopped(_):
+        with db(r) as conn:
+            return conn.execute("SELECT count(*) FROM work WHERE status='cancelled'").fetchone()[0] > 0
+    r.wait(stopped, 8)
     visible(r, lambda t: 'cancel' in t.lower() or 'stopped' in t.lower())
-    r.fixture.restart('happy')
-    r.send('F6', label='composer-after-stop')
+
+
+def copy(r):
+    chat(r)
     r.command('@member0 SLICE-B-COPY')
     durable(r, 'message.final')
     r.send('F6', label='focus-copy-source')
+    r.send('Up', label='select-copy-source')
     r.send('C-y', label='copy-focused-reply')
     visible(r, lambda t: 'Copy requested' in t or 'Copy not confirmed' in t)
 
@@ -346,6 +361,7 @@ def details(r):
     chat(r)
     r.command('@all $tournament Design a synthetic bounded queue')
     r.settled(); r.send('Escape', label='leave-result-menu')
+    origin = r.state()['id']
     r.send('F7', label='status-details')
     r.wait('details.status')
     help_key(r, 'status-details')
@@ -360,16 +376,28 @@ def details(r):
             visible(r, lambda t: t != old)
         else:
             assert screen(r) == old, 'Clamped details changed content'
-    r.send('Escape', label='close-status-details'); r.wait('room.ready')
+    r.send('Escape', label='close-status-details'); r.wait(origin)
     visible(r, lambda t: 'Status details' not in t and 'Saved material' not in t)
 
 
 def startup(r):
-    # Override only the harness's --no-ping default to exercise startup itself.
-    launch = r.launch
-    r.launch = lambda **kw: launch(extra_args=('--ping',), **kw)
-    r.launch()
-    visible(r, lambda t: 'Checking' in t or 'checking' in t)
+    # Startup predates the room telemetry; synchronize on its rendered markers.
+    # Attach the recorder before releasing the owned shell's input barrier.
+    import shlex
+    import sys
+    command = ['env', '-i', *[f'{k}={v}' for k, v in r.env.items()],
+               str(r.binary), '--env-file', '/dev/null', '--data-dir',
+               str(r.state_dir/'data'), '--ping']
+    wrapper = r.state_dir/'startup.sh'
+    wrapper.write_text('#!/bin/sh\nstty -g > '+shlex.quote(str(r.out/'stty-before'))+
+                       '\nread task_start\n'+shlex.join(command)+
+                       '\nkit_rc=$?\nstty -g > '+shlex.quote(str(r.out/'stty-after'))+
+                       '\nprintf "%s" "$kit_rc" > '+shlex.quote(str(r.out/'exit-code'))+'\n')
+    wrapper.chmod(0o700)
+    r.tm('respawn-pane', '-k', '-t', 'review', str(wrapper))
+    r.segments.attach('review', HERE.parent/'review-kit/record.py', sys.executable)
+    r.tm('send-keys', '-t', 'review', 'Enter')
+    visible(r, lambda t: 'Checking' in t or 'checking' in t, 15)
     r.send('F1', label='startup-help')
     visible(r, 'What can I do here?')
     r.send('Escape', label='startup-help-return')
@@ -387,7 +415,7 @@ def patch(r, interrupt=False):
     def admission(s):
         if s.get('id') == 'decision.admission':
             r.tm('send-keys', '-t', 'review', 'Enter')
-        return 'Patch' in screen(r) and s.get('id') not in ('decision.admission', 'decision.ready')
+        return s.get('patch_running', False)
     r.wait(admission, 20)
     help_key(r, 'patch_running')
     r.send('Enter', label='keep-waiting')
@@ -417,7 +445,8 @@ def register(execute, binary, output, sizes):
         'readiness-exit': ('happy', lambda r: readiness(r, True), False),
         'pick': ('happy', pick, False),
         'retry': ('server-500', retry, False),
-        'copy-stop': ('stream-barrier', copy_stop, False),
+        'copy': ('happy', copy, False),
+        'stop': ('stream-barrier', stop, False),
         'details': ('happy', details, False),
         'startup': ('ping-timeout', startup, False),
         'patch': ('happy', patch, False),
@@ -448,12 +477,23 @@ def register(execute, binary, output, sizes):
                     r.wait(lambda s: s.get('id') != 'contest.running', 15)
             r.wait(lambda _: (r.out/'exit-code').exists(), 20)
             r.restore()
+        except Exception:
+            import traceback
+            (r.out/'failure.txt').write_text(traceback.format_exc())
+            raise
         finally:
             r.close()
+    import hashlib
+    (output/'slice-b-manifest.json').write_text(json.dumps({
+        'module_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+        'mapping_sha256': hashlib.sha256(MAPPING.read_bytes()).hexdigest(),
+        'sizes': sizes,
+    }, indent=2))
     mapping = json.loads(MAPPING.read_text())
     for size in sizes:
         for case, (scenario, fn, setup) in cases.items():
             name = 'slice-b-'+case
             ids = [key for key, value in mapping.items() if value == name]
             execute(name+'-'+str(size), ids,
-                    lambda n=name, z=size, s=scenario, f=fn, u=setup: owned_case(n, z, s, f, u))
+                    lambda n=name, z=size, s=scenario, f=fn, u=setup: owned_case(n, z, s, f, u),
+                    'TUI-B001' if case == 'stop' else None)
