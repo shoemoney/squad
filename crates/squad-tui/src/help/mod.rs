@@ -742,9 +742,11 @@ pub fn task_context(app: &crate::app::App) -> Option<(HelpContext, String)> {
         format!(
             "Waiting for you: Participant selection\nChoose {count} eligible @names, names only, then Enter. /stop cancels selection."
         )
-    } else if let Some(next) = crate::pause::continuation(&app.session.snapshot.context) {
+    } else if outcome == RunOutcome::Running
+        && let Some(next) = crate::pause::continuation(&app.session.snapshot.context)
+    {
         format!(
-            "Waiting for you: {phase_label}\n{phase_answer}\nEnter {} · or type {} · /answer edits your plan · /stop cancels",
+            "Waiting for you: {phase_label}\n{phase_answer}\nEnter {} · or type {} · /continue \"replacement plan\" edits the plan · /stop cancels",
             next.label, next.command
         )
     } else if outcome == RunOutcome::Running {

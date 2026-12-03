@@ -66,5 +66,5 @@ fn census_plan_help_describes_accepting_the_plan() {
     let notice = help.notice.unwrap();
     assert!(notice.contains("Enter Accept the current plan"));
     assert!(!notice.contains("Enter waits"));
-    assert!(notice.contains("/answer") && notice.contains("/stop"));
+    assert!(notice.contains("/continue \"replacement plan\"") && notice.contains("/stop"));
 }
