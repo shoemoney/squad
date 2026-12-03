@@ -2,9 +2,16 @@ mod support;
 use squad_protocol::*;
 use support::*;
 
+fn accounting_day() -> chrono::NaiveDate {
+    chrono::NaiveDate::from_ymd_opt(2026, 12, 3).unwrap()
+}
+async fn fixture(count: usize, max: i64) -> Fixture {
+    Fixture::with_accounting_day(count, max, accounting_day()).await
+}
+
 #[tokio::test]
 async fn atomic_pending_to_actual_and_corrections_are_idempotent_after_cancel_and_clear() {
-    let f = Fixture::new(2, 20_000_000).await;
+    let f = fixture(2, 20_000_000).await;
     let id = f.send("@member0 paid call").await[0];
     f.store
         .call(move |db| {
@@ -12,7 +19,7 @@ async fn atomic_pending_to_actual_and_corrections_are_idempotent_after_cancel_an
                 db,
                 "reservation",
                 Some(id),
-                &chrono::Local::now().format("%Y-%m-%d").to_string(),
+                &accounting_day().to_string(),
                 100,
                 20_000_000,
             )
@@ -30,7 +37,7 @@ async fn atomic_pending_to_actual_and_corrections_are_idempotent_after_cancel_an
         submit.submit(send(unknown)).await,
         RequestResult::Accepted { .. }
     ));
-    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let day = accounting_day().to_string();
     let read_day = |day: String| {
         f.store
             .call(move |db| squad_store::accounting::daily(db, &day))
@@ -99,7 +106,7 @@ async fn atomic_pending_to_actual_and_corrections_are_idempotent_after_cancel_an
 
 #[tokio::test]
 async fn wrong_epoch_invalid_cost_and_missing_start_cannot_mutate_ledger() {
-    let f = Fixture::new(2, 20_000_000).await;
+    let f = fixture(2, 20_000_000).await;
     let id = f.send("@member0 paid call").await[0];
     let grant = f.claim(id, ExecutorKey::Member(nick("member0"))).await;
     let submit = f.bus.executor_submit(grant.owner.clone());
@@ -142,10 +149,10 @@ async fn wrong_epoch_invalid_cost_and_missing_start_cannot_mutate_ledger() {
 
 #[tokio::test]
 async fn local_day_rollover_shared_totals_and_raised_limit_use_the_configured_message() {
-    let mut f = Fixture::new(2, 20_000_000).await;
+    let mut f = fixture(2, 20_000_000).await;
     f.use_paid_prices();
     let id = f.send("@member0 rollover").await[0];
-    let old_day = (chrono::Local::now().date_naive() - chrono::Duration::days(1)).to_string();
+    let old_day = (accounting_day() - chrono::Duration::days(1)).to_string();
     let old = old_day.clone();
     f.store
         .call(move |db| {
@@ -231,7 +238,8 @@ async fn local_day_rollover_shared_totals_and_raised_limit_use_the_configured_me
             bindings,
             30_000_000,
         )
-        .unwrap(),
+        .unwrap()
+        .with_accounting_day(accounting_day()),
     )
     .unwrap();
     let id = f.send("@member1 raised").await[0];
@@ -251,10 +259,10 @@ async fn local_day_rollover_shared_totals_and_raised_limit_use_the_configured_me
 
 #[tokio::test]
 async fn canonical_plan_reservation_splits_per_attempt_and_unknown_calls_survive_plan_release() {
-    let f = Fixture::new(2, 20_000_000).await;
+    let f = fixture(2, 20_000_000).await;
     let (id, case) = f.round_case();
     let plan = PlanId::new();
-    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let day = accounting_day().to_string();
     let reserve_day = day.clone();
     f.store.call(move |db| {
         let tx=db.transaction()?;
@@ -319,7 +327,7 @@ async fn canonical_plan_reservation_splits_per_attempt_and_unknown_calls_survive
 
 #[tokio::test]
 async fn missing_plan_reservation_rejects_dispatch_without_leaving_running_work() {
-    let f = Fixture::new(2, 20_000_000).await;
+    let f = fixture(2, 20_000_000).await;
     let (id, case) = f.round_case();
     f.store.call(move |db|{
         db.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.planId',?,'$.attemptReservationMicros',100) WHERE work_id=?",rusqlite::params![PlanId::new().to_string(),id.to_string()])?;
@@ -348,7 +356,7 @@ async fn missing_plan_reservation_rejects_dispatch_without_leaving_running_work(
 
 #[tokio::test]
 async fn cancelled_receipt_reconciles_after_clear_without_restarting_provider_work() {
-    let f = Fixture::new(2, 20_000_000).await;
+    let f = fixture(2, 20_000_000).await;
     let id = f.send("@member0 cancelled paid call").await[0];
     f.store
         .call(move |db| {
@@ -356,7 +364,7 @@ async fn cancelled_receipt_reconciles_after_clear_without_restarting_provider_wo
                 db,
                 "late-cancel",
                 Some(id),
-                &chrono::Local::now().format("%Y-%m-%d").to_string(),
+                &accounting_day().to_string(),
                 583_480,
                 20_000_000,
             )
@@ -378,9 +386,7 @@ async fn cancelled_receipt_reconciles_after_clear_without_restarting_provider_wo
     assert!(matches!(result, RequestResult::Accepted { .. }));
     let pending = f
         .store
-        .call(|db| {
-            squad_store::accounting::daily(db, &chrono::Local::now().format("%Y-%m-%d").to_string())
-        })
+        .call(|db| squad_store::accounting::daily(db, &accounting_day().to_string()))
         .unwrap();
     assert_eq!(
         (
@@ -415,9 +421,7 @@ async fn cancelled_receipt_reconciles_after_clear_without_restarting_provider_wo
     runtime.shutdown().await.unwrap();
     let settled = f
         .store
-        .call(|db| {
-            squad_store::accounting::daily(db, &chrono::Local::now().format("%Y-%m-%d").to_string())
-        })
+        .call(|db| squad_store::accounting::daily(db, &accounting_day().to_string()))
         .unwrap();
     assert_eq!(
         (

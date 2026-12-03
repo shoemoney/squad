@@ -65,7 +65,9 @@ async fn cancellation_and_acceptance_are_serialized_and_old_attempts_rejected() 
 
 #[tokio::test]
 async fn daily_limit_refuses_queued_calls_and_dispatched_calls_finish() {
-    let f = Fixture::new(2, 45).await;
+    // This exercises one accounting day, independently of the wall clock.
+    let day = chrono::NaiveDate::from_ymd_opt(2026, 12, 3).unwrap();
+    let f = Fixture::with_accounting_day(2, 45, day).await;
     f.use_paid_prices();
     f.fake
         .completions(vec![
