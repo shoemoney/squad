@@ -260,6 +260,25 @@ def collect(run_id, output, legacy_baseline=False):
                 proof.update(compare(expected, passed))
                 proof["summaries"] = summaries
                 proof["result_counts"] = {status: len(values) for status, values in results.items()}
+                telemetry = {}
+                for filename in ("fixture-storage.json", "fixture-resources.json",
+                                 "test-build-info.json", "release-build-info.json"):
+                    path = artifact / filename
+                    if path.is_file():
+                        telemetry[filename] = json.loads(path.read_text(encoding="utf-8"))
+                if telemetry:
+                    proof["telemetry"] = telemetry
+                    save_json(output / f"resources-{label}.json", telemetry)
+                if "test-build-info.json" in telemetry:
+                    for filename in ("test-build-info.json", "release-build-info.json"):
+                        if telemetry.get(filename, {}).get("head") != run["head_sha"]:
+                            errors.append(f"Build provenance mismatch in {job['name']}: {filename}")
+                    for filename in ("fixture-storage.json", "fixture-resources.json"):
+                        if filename not in telemetry:
+                            errors.append(f"Missing fixture resource evidence in {job['name']}: {filename}")
+                    resources = telemetry.get("fixture-resources.json", {})
+                    if resources.get("oom_kill_delta") not in (None, 0):
+                        errors.append(f"OOM kill observed during {job['name']}")
                 if any(proof[key] for key in ("missing", "extra", "duplicates")):
                     errors.append(f"Executed identities mismatch in {job['name']}")
                 if any(results.get(status) for status in ("FAIL", "TIMEOUT", "ABORT", "LEAK")):

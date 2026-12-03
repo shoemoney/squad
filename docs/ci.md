@@ -1,9 +1,9 @@
 # Automatic CI on project machines
 
-Pushes to `main`, `release-*`, `integration-*`, and version tags run
-`.github/workflows/ci.yml`. The same workflow also runs for pull
-requests and manual dispatch. Checks remain visible in GitHub and keep their
-existing names. There is no inbound webhook or public listener to configure:
+Pushes to `main`, `release-*`, `integration-*`, and `integration/**` run
+`.github/workflows/ci.yml`. It also runs for pull requests and manual dispatch.
+Version tags run the Release workflow. Checks remain visible in GitHub; Rust
+partition jobs include their `1/2` or `2/2` identity. There is no inbound webhook or public listener to configure:
 the Actions runner connects outbound to GitHub.
 
 ## Routing
@@ -15,10 +15,25 @@ Repository variables select the workers for pushes and manual runs:
 | `CI_LINUX_RUNNER` | `["self-hosted","Linux","X64","squad-ci"]` |
 | `CI_MACOS_RUNNER` | `["self-hosted","macOS","ARM64","squad-ci"]` |
 
-The Rust and installer jobs keep their `ubuntu-latest` / `macos-latest` matrix
-names. Those names describe the compatibility leg; the variables select its
-actual worker. Shellcheck and Debian/Fedora installer containers use Linux.
-Deleting either variable returns that platform to GitHub-hosted runners.
+The `ubuntu-latest` / `macos-latest` names describe compatibility legs; these
+variables select their actual Rust workers. Installer, shellcheck and container
+checks use standard hosted runners, freeing the self-hosted slots for Rust.
+Deleting either variable returns that platform to hosted runners.
+
+Trusted Linux archive builds also require these additional runner labels:
+
+| Runner | Additional label | Job |
+| --- | --- | --- |
+| `squad-ci-linux-2` | `squad-ci-test-build` | Build the locked test archive, fmt, Clippy and doctests |
+| `squad-ci-linux` | `squad-ci-release-build` | Build the locked release binary used by fixture assertions |
+
+Both keep every existing label. Linux test consumers use the common pool after
+both builds finish. macOS builds natively in each partition because its runners
+have different absolute source/target paths. The label before-copy is in
+[the CI speed evidence](reports/v1.0.0-ci-speed/runner-labels-before.json).
+When replacing a runner, assign its build-role label before enabling trusted
+archive jobs. To fall back to hosted workers, remove `CI_LINUX_RUNNER`; no role
+label is required in the hosted path.
 
 **All pull-request events use hosted runners**, including same-repository PRs.
 Set the repository's fork contributor approval policy to
@@ -28,8 +43,10 @@ runs: a PR can modify its own workflow, including runner labels. Do not enable
 
 ## Linux worker
 
-One persistent runner, `squad-ci-linux`, serializes Linux jobs. It runs in a
-Docker container with four CPUs, 16 GiB RAM, no extra swap, and automatic restart.
+Two persistent Linux runners each execute one job at a time. The original
+`squad-ci-linux` runs in a Docker container with four CPUs, 16 GiB RAM, no extra
+swap, and automatic restart. `squad-ci-linux-2` supplies the second independent
+slot and builds the shared test archive.
 It starts a dedicated nested Docker daemon for the Debian/Fedora job containers.
 The runner container requires privileged mode for this daemon. It has **no host
 Docker socket, development home, credentials directory or published port**.
@@ -125,14 +142,23 @@ tests once), and separate documentation tests. Installer fixtures, shellcheck
 and full Debian/Fedora installs also run.
 `CARGO_BUILD_JOBS=4` reaches both native builds and installer subprocesses.
 `RUST_TEST_THREADS=1` keeps inner Rust harnesses serial. Nextest runs two
-`count:k/2` partitions per OS, with two processes per runner and no retries.
-The `cli-lifecycle` group serializes PTY, release and onramp tests within each
-partition; another ungrouped fixture can still overlap. Each room fixture
-already starts multiple workers. CI saves exact inventories and execution logs
-to check that partitioning neither loses nor duplicates tests. The workflow's
-`baseline` dispatch input runs the same selection unpartitioned with one process
-for measurement. See [CI speed evidence](reports/v1.0.0-ci-speed.md) for measured
-results and remaining proof.
+`count:k/2` partitions per OS without retries. macOS uses two test processes;
+Linux consumers use four on `squad-ci-linux-2`, three on the original runner,
+and two on hosted fallback workers. The `cli-lifecycle` group reserves every
+process slot for PTY, release, onramp and session-index fixtures. The latter
+already launches eight cold workers internally; its five-second product lock
+budget and concurrent-launch assertions remain unchanged.
+
+Linux compiles tests once, archives executables with nextest, and extracts them
+at the identical source/target paths on each consumer. Consumers verify source
+SHA, paths and archive/binary digests before running. A separate build produces
+the exact locked release binary; release fixtures still execute private owned
+snapshots. macOS/local release fixtures retain their normal Cargo build fallback.
+
+CI saves unpartitioned/partition inventories and actual execution logs to prove
+that partitioning neither loses nor duplicates tests. The `baseline` dispatch
+input uses the original serial/native scheduler for comparison. See
+[CI speed evidence](reports/v1.0.0-ci-speed.md) for measurements and proof status.
 Jobs on each runner execute sequentially; newer pushes cancel older non-main,
 non-tag runs of the same branch.
 
@@ -141,10 +167,26 @@ use a dummy key. No live OpenRouter key or real `.env` belongs on either worker.
 Registration tokens must never be printed, committed or passed on command lines.
 Keep runner credential files private; do not include them in support archives.
 
+## Linux fixture storage
+
+`ci-nextest-with-tmpfs.sh` gives each Linux consumer a private, executable 4 GiB
+tmpfs for `TMPDIR` during Nextest only. Cargo targets, build archives, release
+artifacts and macOS fixture storage stay on disk. The tests retain their WAL,
+locking, disk-full and process crash/reopen assertions. Disk-full fixtures use
+SQLite page limits, and no fixture claims to simulate host power loss.
+
+The helper measures the same 100 FULL-sync SQLite commits on disk and tmpfs,
+samples scratch usage and cgroup memory every 0.5 seconds, and saves those
+measurements with test evidence. EXIT/INT/TERM handling detaches the task-owned
+mount; an always cleanup step and the next consumer also clean stale mounts
+left by forced termination. Cleanup removes only empty mountpoint directories.
+
 ## Completion deadlines under load
 
-Self-hosted Rust and native setup jobs run `scripts/ci-prune-target.sh` in an
-`always()` cleanup step. Rust also checks storage before building. The guard
+Self-hosted Rust and native setup jobs run `scripts/ci-prune-target.sh` after
+normal completion, including test failures. Cancelled builds defer this check
+until the next pre-build guard, avoiding races with compiler teardown.
+Rust also checks storage before building. The guard
 retains warm artifacts until the target exceeds 200 GiB or available disk falls
 below 60 GiB, then uses `cargo clean --offline`. Downloaded crates and toolchains
 remain. Each guard logs target size and available disk; runner jobs stay serial
@@ -182,8 +224,9 @@ Hosted PR jobs and macOS keep **1**. A 15s guard becomes 150s; the largest 90s g
 becomes 900s. This accommodates scheduler and SQLite delays on dev2 without
 changing product deadlines. It cannot make OOM or unlimited overload reliable.
 
-Nextest's `ci` profile uses **two** process slots, with no retries; the inner
-Rust harness stays at **one**. It reports slow tests every 60s and terminates a
+Nextest's `ci` profile defaults to **two** process slots; Linux consumers use
+the resource budgets above. There are no retries, and the inner Rust harness
+stays at **one**. It reports slow tests every 60s and terminates a
 test after 20 periods (20 minutes). Previously only the default slow-test warning applied;
 there was no configured nextest terminating timeout causing these failures.
 The outer limit leaves room above the largest 900s guard and catches blocked

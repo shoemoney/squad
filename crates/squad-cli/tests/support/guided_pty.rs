@@ -1269,7 +1269,12 @@ async fn enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd
             "the very first admission must use the priced 8192-token roster"
         );
     }
-    let deadline = std::time::Instant::now() + Duration::from_secs(45);
+    // This bounds completion of the whole chain, including active provider
+    // replacements, so use the same CI load policy as the other PTY waits.
+    let deadline = squad_test_support::Deadline::new(
+        Duration::from_secs(45),
+        "Enter-only 8192-token chain completion",
+    );
     let mut capture_index = 0;
     let mut previous = String::new();
     let mut last_dispatched = String::new();
@@ -1288,8 +1293,9 @@ async fn enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd
             break;
         }
         assert!(
-            std::time::Instant::now() < deadline,
-            "Enter-only 8192-token chain did not finish:\n{screen}"
+            !deadline.expired(),
+            "{}; Enter-only 8192-token chain did not finish:\n{screen}",
+            deadline.error()
         );
         let forward = screen.contains("Currently selected:")
             || screen.contains("Scan models before choosing")
