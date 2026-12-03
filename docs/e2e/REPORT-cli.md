@@ -77,6 +77,10 @@ theme usage errors, runtime thread-count validation, and tournament-token argume
 normalization. Five-shell completions and trunk's manual command share the live
 Clap parser. The duplicate token-flag match and duplicate completion dependency
 introduced by overlapping changes were removed during merge reconciliation.
+The first gate exposed stale generated CLI reference assets and three help
+snapshots from trunk's three-shell interface. They were regenerated from the
+live five-shell parser; all eight CLI surface tests passed. That superseded gate
+was stopped after those failures, and the full gate restarts on the final commit.
 
 ## Final commit gate
 

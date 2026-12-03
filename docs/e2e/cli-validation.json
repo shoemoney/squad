@@ -106,5 +106,15 @@
   },
   "inventory": "PASS: 770 code-derived rows",
   "shellcheck": "PASS: 0.12.0",
-  "historicalValidation": "cli-validation-pre-trunk.json"
+  "historicalValidation": "cli-validation-pre-trunk.json",
+  "surfaceRefresh": {
+    "reason": "Overlapping completions help and shell vocabulary required generated documentation and snapshots to be regenerated.",
+    "tests": "cargo test -p squad-cli --test cli_surface",
+    "updatedSnapshots": [
+      "root",
+      "help",
+      "completions"
+    ],
+    "status": "PASS: all 8 CLI surface tests pass normally after regenerating reference assets and 3 snapshots."
+  }
 }
