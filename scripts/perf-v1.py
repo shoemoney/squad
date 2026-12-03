@@ -72,6 +72,9 @@ def streams():
         def finals():
             with sqlite3.connect(dbpath) as db:return db.execute("SELECT count(*) FROM events WHERE kind='message.final'").fetchone()[0]
         original=finals(); start=time.monotonic(); before=cpu(r); n=len(frames(r))
+        sampler=None
+        if os.environ.get('PERF_SAMPLE'):
+            sampler=sp.Popen(['sample',str(r.pid),'5','1','-file',str(r.out/'sample.txt')],stdout=sp.DEVNULL,stderr=sp.DEVNULL)
         for wave in range(20):
             r.send(text='@all Explain a bounded queue'); r.send('Enter',label='eight-streams-'+str(wave))
             end=time.monotonic()+15
@@ -79,6 +82,7 @@ def streams():
                 if time.monotonic()>end:raise TimeoutError('eight finals not durable')
                 time.sleep(.01)
         elapsed=time.monotonic()-start
+        if sampler:sampler.wait()
         assert finals()-original==160, 'fixture roster must complete exactly eight replies per wave'
         emit(metric='eight_streams',waves=20,completed=finals()-original,seconds=round(elapsed,3),cpu_percent=round(100*(cpu(r)-before)/elapsed,3),frames=len(frames(r))-n,rss_kib=int(ps(r,'rss')))
     finally:r.close()
@@ -87,6 +91,7 @@ def chain():
     r=MeasuredRun(binary,out/'chain',(120,36),scenario='chaos-chain',members=8)
     try:
         r.launch(); r.wait('wizard.start'); idle(r,'wizard.start')
+        r.send('F1',label='help'); idle(r,'help'); r.send('F1',label='close-help')
         for label in ['build','tournament']:
             r.send('Enter',label=label); idle(r,r.state()['id'])
         r.send(text='Design a synthetic bounded queue'); r.send('Enter',label='brief'); idle(r,'wizard.participants')
@@ -104,19 +109,16 @@ def chain():
             else:raise TimeoutError('chain step '+json.dumps(s))
         assert r.state().get('id')=='reader.ready',r.state()
         idle(r,'reader.ready'); emit(metric='chain_memory',rss_kib=int(ps(r,'rss')))
-        r.send('Enter',label='leave-reader'); r.send('c',label='chat')
+        r.send('Enter',label='leave-reader'); idle(r,'wizard.expert_offer'); r.send('c',label='chat')
         idle(r,'room.ready')
-        r.fixture.restart('slow'); r.send(text='@all Explain a bounded queue'); start=time.monotonic(); before=cpu(r); n=len(frames(r)); r.send('Enter',label='eight-streams')
-        time.sleep(2)
-        emit(metric='eight_streams_window',seconds=round(time.monotonic()-start,3),cpu_percent=round(100*(cpu(r)-before)/(time.monotonic()-start),3),frames=len(frames(r))-n)
     finally:r.close()
-for name in ([] if os.environ.get('PERF_SKIP_STARTUP') else ['first-process-filesystem-cold-uncontrolled','warm-1','warm-2','warm-3']):
+for name in ([] if os.environ.get('PERF_SKIP_STARTUP') or os.environ.get('PERF_ONLY_STREAMS') else ['first-process-filesystem-cold-uncontrolled','warm-1','warm-2','warm-3']):
     r=MeasuredRun(binary,out/name,(120,36),members=8)
     try:r.launch()
     finally:r.close()
-if not os.environ.get('PERF_SKIP_CHAIN'): chain()
+if not os.environ.get('PERF_SKIP_CHAIN') and not os.environ.get('PERF_ONLY_STREAMS'): chain()
 if not os.environ.get('PERF_SKIP_STREAMS'): streams()
-for size in [65536,5000000]:
+for size in ([] if os.environ.get('PERF_ONLY_STREAMS') else [65536,5000000]):
     r=MeasuredRun(binary,out/('resume-'+str(size)),(120,36),members=8)
     try:
         proof=squad_session(binary,r.state_dir/'data',r.env,r.results)

@@ -207,7 +207,7 @@ fn anchor_source_rows(source: &str, width: usize) -> (Vec<usize>, usize) {
     let mut rows = vec![0];
     let mut column = 0;
     let mut count = 0;
-    for (index, grapheme) in source.graphemes(true).enumerate() {
+    for (index, (_, grapheme)) in crate::text::grapheme_indices(source).enumerate() {
         count = index + 1;
         if grapheme == "\n" || grapheme == "\r\n" {
             rows.push(count);

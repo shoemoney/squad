@@ -168,12 +168,50 @@ fn record(state: Value, input_origin: Option<&'static str>) {
     channel.previous = state.clone();
     let record = json!({"process_id":std::process::id(),"elapsed_ns":channel.clock.elapsed().as_nanos(),
         "state":state,"input_origin":input_origin});
-    let _ = writeln!(channel.file, "{record}");
+    let _ = write_json_line(&mut channel.file, &record);
+}
+
+// Formatting a Value directly into File performs a write for each JSON token.
+// Serialize first so an observation needs one write, not hundreds of syscalls.
+fn write_json_line(writer: &mut impl Write, value: &Value) -> std::io::Result<()> {
+    let mut bytes = serde_json::to_vec(value).map_err(std::io::Error::other)?;
+    bytes.push(b'\n');
+    writer.write_all(&bytes)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn observation_is_one_write_and_preserves_the_json_line() {
+        #[derive(Default)]
+        struct Counted {
+            writes: usize,
+            bytes: Vec<u8>,
+        }
+        impl Write for Counted {
+            fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+                self.writes += 1;
+                self.bytes.extend_from_slice(bytes);
+                Ok(bytes.len())
+            }
+            fn flush(&mut self) -> std::io::Result<()> {
+                Ok(())
+            }
+        }
+        let value = json!({"state":{"id":"reader.ready","selected":3,"help":null},"elapsed_ns":123,"input_origin":null});
+        let mut output = Counted::default();
+        write_json_line(&mut output, &value).unwrap();
+        assert_eq!(
+            output.writes, 1,
+            "one observation must not issue a write per JSON token"
+        );
+        assert_eq!(output.bytes.iter().filter(|&&b| b == b'\n').count(), 1);
+        assert_eq!(
+            serde_json::from_slice::<Value>(&output.bytes).unwrap(),
+            value
+        );
+    }
     #[test]
     fn structural_payload_does_not_copy_material() {
         let caps =
@@ -214,10 +252,9 @@ pub fn frame(draws: u64, elapsed: std::time::Duration) {
         if let Some(file) = file
             && let Ok(mut file) = file.lock()
         {
-            let _ = writeln!(
-                file,
-                "{{\"draw\":{draws},\"elapsed_us\":{}}}",
-                elapsed.as_micros()
+            let _ = write_json_line(
+                &mut *file,
+                &json!({"draw":draws,"elapsed_us":elapsed.as_micros()}),
             );
         }
     }

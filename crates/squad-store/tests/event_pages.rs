@@ -271,6 +271,7 @@ fn v1_open_and_replay_measurements() {
         let path = dir.path().join("perf.db");
         let store = Store::open(&path).unwrap();
         append(&store, count);
+        store.close();
         drop(store);
         let start = Instant::now();
         let store = Store::open(&path).unwrap();
@@ -320,7 +321,8 @@ fn replay_statement_count_is_independent_of_page_size_and_preserves_envelopes() 
         for backwards in [false, true] {
             QUERIES.store(0,Ordering::Relaxed);
             let actual = if backwards {events::before(db,None,1)?} else {events::page(db,None,1)?};
-            assert!(QUERIES.load(Ordering::Relaxed)<=6,"replay must use a bounded number of statements, including a whole 1000-event commit group");
+            let queries = QUERIES.load(Ordering::Relaxed);
+            assert!(queries<=6,"replay used {queries} statements; must use a bounded number, including a whole 1000-event commit group");
             assert_eq!(actual,expected);
         }
         assert_eq!(events::at(db,1000)?,expected[999]);

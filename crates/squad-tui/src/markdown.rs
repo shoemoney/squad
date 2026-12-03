@@ -1139,7 +1139,7 @@ fn wrap_lines_with_padding(
                 (offset, crate::text::display_width(word) + punctuation)
             })
             .peekable();
-        for (offset, grapheme) in text.grapheme_indices(true) {
+        for (offset, grapheme) in crate::text::grapheme_indices(&text) {
             while words.peek().is_some_and(|(start, _)| *start < offset) {
                 words.next();
             }
