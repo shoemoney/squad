@@ -134,6 +134,10 @@ impl AttemptAccounting {
         changed
     }
     pub fn usage(&mut self, usage: &ProviderUsage) {
+        if let Some(details) = &usage.prompt_tokens_details {
+            self.record.provider_metadata.insert("prompt_tokens_details".into(),
+                serde_json::json!({"cached_tokens": details.cached_tokens, "cache_write_tokens": details.cache_write_tokens}));
+        }
         if let Some(tokens) = usage.prompt_tokens {
             self.observed.prompt_tokens = Some(tokens);
         }
@@ -181,13 +185,17 @@ impl AttemptAccounting {
         let old = self.record.usage.as_ref();
         let usage = ProviderUsage {
             prompt_tokens: data
-                .get("tokens_prompt")
+                .get("native_tokens_prompt")
+                .filter(|v| !v.is_null())
+                .or_else(|| data.get("tokens_prompt"))
                 .or_else(|| data.get("prompt_tokens"))
                 .and_then(serde_json::Value::as_u64)
                 .or(self.observed.prompt_tokens)
                 .or(old.map(|u| u.input_tokens)),
             completion_tokens: data
-                .get("tokens_completion")
+                .get("native_tokens_completion")
+                .filter(|v| !v.is_null())
+                .or_else(|| data.get("tokens_completion"))
                 .or_else(|| data.get("completion_tokens"))
                 .and_then(serde_json::Value::as_u64)
                 .or(self.observed.completion_tokens)

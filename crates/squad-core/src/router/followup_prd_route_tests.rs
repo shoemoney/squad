@@ -308,7 +308,30 @@ fn direct_prd_entry_routes_case(human_review: bool) {
             } else {
                 Request::FreshMessage { input, parsed }
             };
-            let result = router.process(request, None).unwrap().result;
+            let outcome = router.process(request, None).unwrap();
+            let result = outcome.result;
+            if let Some(plan) = outcome
+                .events
+                .iter()
+                .find_map(|event| match &event.content {
+                    EnvelopePayload::ContestPreflight(plan) => Some(plan),
+                    _ => None,
+                })
+            {
+                assert!(outcome.events.iter().any(|event| matches!(&event.content, EnvelopePayload::ContestPreflightResult(result) if result.plan_id == plan.plan_id && result.contest_id == plan.contest_id && result.status == PreflightStatus::Rejected)), "published refused PRD preflight must have its durable rejection");
+                let contest = plan.contest_id;
+                let plan_id = plan.plan_id;
+                router.store.call(move |db| {
+                    let (active, pending, expires): (bool, Option<String>, Option<String>) = db.query_row("SELECT active,pending_request_json,expires_at FROM contests WHERE contest_id=?", [contest.to_string()], |row| Ok((row.get(0)?,row.get(1)?,row.get(2)?)))?;
+                    assert!(!active);
+                    assert!(pending.is_none() && expires.is_none(), "retired PRD admission must leave no durable pending request or expiry: {pending:?}/{expires:?}");
+                    let tx = db.transaction()?;
+                    let mut group = squad_store::commit::CommitGroup::speculative(&tx)?;
+                    let error = super::bass_ackwards_prd::resolve(&tx, &mut group, EventId::new(), contest, plan_id, true).unwrap_err();
+                    assert_eq!(error.domain_code(), Some(ErrorCode::INVALID_STATE_TRANSITION));
+                    Ok(())
+                }).unwrap();
+            }
             let RequestResult::Rejected { error, .. } = result else {
                 panic!("{route}/{context}/{budget} should exercise admission refusal: {result:?}")
             };

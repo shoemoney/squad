@@ -38,13 +38,20 @@ pub fn run(
 
 pub(crate) fn write_private(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     let mut options = std::fs::OpenOptions::new();
-    options.write(true).create(true).truncate(true);
+    options.write(true).create(true).truncate(false);
     #[cfg(unix)]
     {
         use std::os::unix::fs::OpenOptionsExt;
         options.mode(0o600).custom_flags(libc::O_NOFOLLOW);
     }
     let mut file = options.open(path)?;
+    // Tighten an existing destination before private content reaches its inode.
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        file.set_permissions(std::fs::Permissions::from_mode(0o600))?;
+    }
+    file.set_len(0)?;
     file.write_all(bytes)?;
     file.flush()
 }
@@ -61,6 +68,25 @@ pub(crate) fn json_path(path: &Path) -> Result<&str, crate::room_api::RoomError>
 
 #[cfg(all(test, unix))]
 mod path_tests {
+    #[test]
+    fn private_export_tightens_existing_permissions_and_refuses_symlinks() {
+        use std::os::unix::fs::{PermissionsExt, symlink};
+        let root = tempfile::tempdir().unwrap();
+        let path = root.path().join("report.md");
+        std::fs::write(&path, "old longer content").unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).unwrap();
+        super::write_private(&path, b"private").unwrap();
+        assert_eq!(std::fs::read(&path).unwrap(), b"private");
+        assert_eq!(
+            std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+            0o600
+        );
+        let link = root.path().join("link.md");
+        symlink(&path, &link).unwrap();
+        assert!(super::write_private(&link, b"replaced").is_err());
+        assert_eq!(std::fs::read(&path).unwrap(), b"private");
+    }
+
     #[test]
     fn json_paths_return_a_clear_error_for_non_unicode_names() {
         use std::os::unix::ffi::OsStringExt;

@@ -5,6 +5,42 @@ use std::ops::Range;
 use unicode_segmentation::UnicodeSegmentation;
 use unicode_width::UnicodeWidthStr;
 
+/// ASCII extended graphemes are single bytes except CRLF. Keep the Unicode
+/// segmenter for all other input, without running its state machine per ASCII byte.
+pub(crate) fn grapheme_indices(text: &str) -> GraphemeIndices<'_> {
+    if text.is_ascii() {
+        GraphemeIndices::Ascii { text, offset: 0 }
+    } else {
+        GraphemeIndices::Unicode(text.grapheme_indices(true))
+    }
+}
+
+pub(crate) enum GraphemeIndices<'a> {
+    Ascii { text: &'a str, offset: usize },
+    Unicode(unicode_segmentation::GraphemeIndices<'a>),
+}
+
+impl<'a> Iterator for GraphemeIndices<'a> {
+    type Item = (usize, &'a str);
+    fn next(&mut self) -> Option<Self::Item> {
+        match self {
+            Self::Unicode(unicode) => unicode.next(),
+            Self::Ascii { text, offset } => {
+                if *offset == text.len() {
+                    return None;
+                }
+                let start = *offset;
+                *offset += if text[start..].starts_with("\r\n") {
+                    2
+                } else {
+                    1
+                };
+                Some((start, &text[start..*offset]))
+            }
+        }
+    }
+}
+
 /// Cells written by Ratatui for a line, without whole-string ligature folding
 /// across grapheme boundaries. Callers lay out newlines and expand tabs first.
 pub fn display_width(text: &str) -> usize {
@@ -197,5 +233,41 @@ pub(crate) fn single_line(text: &str) -> std::borrow::Cow<'_, str> {
         std::borrow::Cow::Owned(crate::markdown::sanitize(text).replace(['\n', '\t'], " "))
     } else {
         std::borrow::Cow::Borrowed(text)
+    }
+}
+
+#[cfg(test)]
+mod fast_grapheme_tests {
+    use super::*;
+    use proptest::prelude::*;
+
+    proptest! {
+        #[test]
+        fn byte_cursor_matches_unicode_segmentation(bytes in prop::collection::vec(0u8..128, 0..1024)) {
+            let text = String::from_utf8(bytes).unwrap();
+            prop_assert_eq!(grapheme_indices(&text).collect::<Vec<_>>(), text.grapheme_indices(true).collect::<Vec<_>>());
+        }
+        #[test]
+        fn unicode_fallback_preserves_every_boundary(text in any::<String>()) {
+            prop_assert_eq!(grapheme_indices(&text).collect::<Vec<_>>(), text.grapheme_indices(true).collect::<Vec<_>>());
+        }
+    }
+    #[test]
+    fn ascii_never_constructs_a_unicode_segmenter() {
+        assert!(matches!(
+            grapheme_indices("plain ASCII\r\n"),
+            GraphemeIndices::Ascii { .. }
+        ));
+        assert!(matches!(
+            grapheme_indices("世界 é"),
+            GraphemeIndices::Unicode(_)
+        ));
+    }
+    #[test]
+    fn crlf_stays_one_grapheme() {
+        assert_eq!(
+            grapheme_indices("a\r\nb").collect::<Vec<_>>(),
+            [(0, "a"), (1, "\r\n"), (3, "b")]
+        );
     }
 }

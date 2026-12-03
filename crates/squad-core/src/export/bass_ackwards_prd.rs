@@ -3,6 +3,75 @@ use squad_protocol::bass_ackwards_prd::identity;
 use squad_protocol::bass_ackwards_prd::*;
 use squad_protocol::*;
 use std::{collections::BTreeMap, fmt::Write};
+/// The disclosure is about source coverage, not a partial generated document.
+pub(super) const INPUT_COVERAGE_NOTICE: &str = "Input coverage: partial coverage from an extractive summary. Complete original plan and findings remain saved; verify omitted evidence before implementation.";
+
+pub(super) fn document_summary(milestones: usize, acceptance: usize, checks: &str) -> String {
+    format!(
+        "A PRD with {milestones} {} and {acceptance} {}.\n{checks}",
+        if milestones == 1 {
+            "milestone"
+        } else {
+            "milestones"
+        },
+        if acceptance == 1 {
+            "acceptance check"
+        } else {
+            "acceptance checks"
+        }
+    )
+}
+
+pub(super) fn has_input_coverage(markdown: &str) -> bool {
+    if !markdown.contains(INPUT_COVERAGE_NOTICE) {
+        return false;
+    }
+    let mut found = false;
+    super::readable::map_prose(markdown, |prose| {
+        found = prose
+            .lines()
+            .any(|line| line.trim() == INPUT_COVERAGE_NOTICE);
+        prose.to_owned()
+    });
+    found
+}
+
+/// Historical exports can contain the notice inside the complete record.
+/// Lift only the app's prose disclosure; preserve literal/source evidence.
+pub(super) fn top_input_coverage(markdown: &str) -> String {
+    if !markdown.contains(INPUT_COVERAGE_NOTICE) {
+        return markdown.to_owned();
+    }
+    let mut found = false;
+    let body = super::readable::map_prose(markdown, |prose| {
+        prose
+            .lines()
+            .map(|line| {
+                if line.trim() == INPUT_COVERAGE_NOTICE {
+                    found = true;
+                    ""
+                } else {
+                    line
+                }
+            })
+            .collect::<Vec<_>>()
+            .join("\n")
+    });
+    if !found {
+        return markdown.to_owned();
+    }
+    let Some((title, rest)) = body.split_once("\n\n") else {
+        return markdown.to_owned();
+    };
+    let Some((summary, rest)) = rest.split_once("\n\n") else {
+        return markdown.to_owned();
+    };
+    format!(
+        "{title}\n\n{summary}\n\n{INPUT_COVERAGE_NOTICE}\n\n{}",
+        rest.trim_start()
+    )
+}
+
 pub fn render_document(
     s: &BassAckwardsPrdSetup,
     done: &BassAckwardsPrdDone,
@@ -66,16 +135,16 @@ pub fn render_document(
     };
     // The setup goal is model input, including the follow-up ledger. It is not
     // document prose. Keep that machine record in the full contest export.
-    let mut out = format!(
-        "# {}\n\nA PRD with {} milestones and {} acceptance checks.\n{checkline}\n\n## Overview\n{}\n\n## Requirements\n",
-        d.title,
-        d.milestones.len(),
-        done.items.len(),
+    let summary = document_summary(d.milestones.len(), done.items.len(), checkline);
+    let mut out = format!("# {}\n\n{summary}\n\n", d.title);
+    if s.end_result.contains("[Context-sized extractive summary:") {
+        let _ = write!(out, "{INPUT_COVERAGE_NOTICE}\n\n");
+    }
+    let _ = write!(
+        out,
+        "## Overview\n{}\n\n## Requirements\n",
         prose(&overview)
     );
-    if s.end_result.contains("[Context-sized extractive summary:") {
-        out.push_str("\nInput coverage: partial coverage from an extractive summary. Complete original plan and findings remain saved; verify omitted evidence before implementation.\n\n");
-    }
     for item in &done.items {
         let _ = writeln!(out, "- {}", item.test);
     }

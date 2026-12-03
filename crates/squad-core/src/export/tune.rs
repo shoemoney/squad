@@ -71,15 +71,13 @@ pub fn report(run: &squad_store::tune::TuneRun) -> String {
         report.prompt,
         report.diff.trim_end_matches('\n')
     );
-    let mut lineage = vec![];
-    let mut id = Some(report.winner.as_str());
-    while let Some(current) = id {
-        let Some(c) = run.candidates.iter().find(|c| c.id == current) else {
-            break;
-        };
-        lineage.push(c);
-        id = c.parent.as_deref();
-    }
+    let lineage = match candidate_lineage(&run.candidates, &report.winner) {
+        Some(lineage) => lineage,
+        None => {
+            return "Saved Tune lineage is damaged; this report cannot be reconstructed.\n\nNext steps:\n1. Recommended: start a fresh Tune run with @all $tune <prompt>, then a -- separator line and <task>.\n2. Restore this session from a known-good backup before reopening it.\n3. Finish here and keep the current saved session; Esc closes the result viewer.\n"
+                .into();
+        }
+    };
     out.push_str("\n## Lineage\n");
     for c in lineage.into_iter().rev() {
         let _ = writeln!(
@@ -302,5 +300,56 @@ mod human_result_tests {
         assert!(
             failure_result_line("judge_failed").contains("The judge could not finish this step.")
         );
+    }
+}
+
+// Saved parent identities are untrusted; a cycle must not hang result/export rendering.
+fn candidate_lineage<'a>(
+    candidates: &'a [TuneCandidate],
+    winner: &str,
+) -> Option<Vec<&'a TuneCandidate>> {
+    let mut lineage = Vec::new();
+    let mut seen = std::collections::BTreeSet::new();
+    let mut id = Some(winner);
+    while let Some(current) = id {
+        if !seen.insert(current) {
+            return None;
+        }
+        let candidate = candidates
+            .iter()
+            .find(|candidate| candidate.id == current)?;
+        lineage.push(candidate);
+        id = candidate.parent.as_deref();
+    }
+    Some(lineage)
+}
+
+#[cfg(test)]
+mod lineage_tests {
+    use super::*;
+    #[test]
+    fn saved_tune_lineage_rejects_cycles_and_missing_parents() {
+        let mut candidates = vec![TuneCandidate {
+            id: "original".into(),
+            parent: None,
+            generation: 0,
+            author: None,
+            prompt: "original prompt".into(),
+            changes: vec![],
+            incomplete: false,
+        }];
+        assert_eq!(candidate_lineage(&candidates, "original").unwrap().len(), 1);
+        candidates[0].parent = Some("original".into());
+        assert!(candidate_lineage(&candidates, "original").is_none());
+        candidates[0].parent = Some("missing".into());
+        assert!(candidate_lineage(&candidates, "original").is_none());
+        let mut child = candidates[0].clone();
+        child.id = "child".into();
+        child.parent = Some("original".into());
+        candidates[0].parent = Some("child".into());
+        candidates.push(child);
+        assert!(candidate_lineage(&candidates, "child").is_none());
+        candidates[0].parent = None;
+        assert_eq!(candidate_lineage(&candidates, "child").unwrap().len(), 2);
     }
 }

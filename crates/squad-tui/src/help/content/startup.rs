@@ -70,7 +70,7 @@ pub static WizardKey: HelpTopic = HelpTopic {
 pub static ModelPicker: HelpTopic = HelpTopic {
     id: "models",
     title: "Choose models",
-    summary: "/models opens the model picker. Arrows or j and k move; Space toggles; f selects working free models. Enter saves 1–12 members. r retries, Esc and q go back one step. Free models are listed first and marked FREE: zero prompt and completion prices, but limited and unreliable. PAID models are charged to your OpenRouter credits and need credits to be ticked. The highlighted row shows the full model name and what to do about a failure. Paid scans need approval.",
+    summary: "/models chooses 1–12 members. Arrows or j and k move; Space ticks; f selects working free models. Enter saves; r retries; Esc or q goes back. Proven passed recorded ballot, attack, ruling and revision checks; ready passed your recent ballot check. FREE models cost nothing but can be slow or unreliable. PAID models spend your OpenRouter credits and need credits to be ticked. Paid scans need approval. The highlighted row shows the full OpenRouter ID and any failure.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Quit),
         super::super::bindings::hint(super::super::bindings::Action::Help),
@@ -82,6 +82,7 @@ pub static ModelPicker: HelpTopic = HelpTopic {
     tips: &[
         "A rate limit means busy, not broken. Wait and retry.",
         "If no model answers, r tries again and Esc goes back to change the key.",
+        "For an OpenRouter ID not listed here, set SQUAD_MODEL_<NICK>=<OpenRouter model ID> in your selected settings file and restart. An explicit roster contains only the members you list.",
     ],
     see_also: &[HelpContext::WizardKey, HelpContext::Startup],
 };

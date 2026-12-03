@@ -128,10 +128,10 @@ fn release_binary_snapshot_survives_source_replacement_and_removal() {
         .output_when_ready()
         .unwrap();
     assert!(output.status.success(), "{output:?}");
-    assert_eq!(
-        text(&output).trim(),
-        format!("squad {}", env!("CARGO_PKG_VERSION"))
-    );
+    assert!(text(&output).starts_with(&format!("squad {} (commit ", env!("CARGO_PKG_VERSION"))));
+    assert!(text(&output).contains("; built "));
+    assert!(text(&output).contains("; target "));
+    assert!(text(&output).ends_with(")\n"));
 }
 
 fn squad(root: &Path) -> Command {
@@ -150,7 +150,7 @@ fn squad(root: &Path) -> Command {
 fn big_catalog() -> serde_json::Value {
     serde_json::json!({"data": [{"id": MODEL, "name": "Fixture reasoner", "context_length": 2000000,
         "top_provider": {"max_completion_tokens": 100000},
-        "supported_parameters": ["reasoning", "response_format"],
+        "supported_parameters": ["reasoning", "response_format", "structured_outputs"],
         "pricing": {"prompt": "0.000001", "completion": "0.000002"}}]})
 }
 
@@ -190,7 +190,10 @@ async fn run_env(
     let mut command = squad(root);
     command.envs(env.iter().copied());
     command
-        .env("OPENROUTER_API_KEY", "fixture")
+        .env(
+            "OPENROUTER_API_KEY",
+            "offline-test-authorization-credential",
+        )
         .env("OPENROUTER_BASE_URL", server.base_url())
         .env("SQUAD_JUDGE_MODEL", MODEL)
         .env_remove("HTTPS_PROXY")
@@ -332,10 +335,12 @@ fn release_binary_reports_the_workspace_version_and_help_has_no_side_effects() {
         .output_when_ready()
         .unwrap();
     assert!(version.status.success());
-    assert_eq!(
-        text(&version),
-        format!("squad {}\n", env!("CARGO_PKG_VERSION"))
-    );
+    let version_text = text(&version);
+    assert!(version_text.starts_with(&format!("squad {} (commit ", env!("CARGO_PKG_VERSION"))));
+    for label in ["; built ", "; target "] {
+        assert!(version_text.contains(label), "{version_text}");
+    }
+    assert!(version_text.ends_with(")\n"));
     let mut helps: Vec<Vec<&str>> = vec![
         vec!["--help"],
         vec!["send", "--help"],
@@ -922,7 +927,10 @@ async fn room_export_works_offline_while_the_room_is_locked_and_other_commands_r
     // models and doctor never open the room, so the lock does not matter.
     for command in ["models", "doctor"] {
         let output = squad(root.path())
-            .env("OPENROUTER_API_KEY", "fixture")
+            .env(
+                "OPENROUTER_API_KEY",
+                "offline-test-authorization-credential",
+            )
             .env("SQUAD_MODEL_A", MODEL)
             .args([command, "--data-dir", "data"])
             .output_when_ready()
@@ -1142,7 +1150,10 @@ fn doctor_reports_unknown_cost_calls_and_never_rounds_them_to_zero() {
         .unwrap();
     }
     let output = squad(root.path())
-        .env("OPENROUTER_API_KEY", "fixture")
+        .env(
+            "OPENROUTER_API_KEY",
+            "offline-test-authorization-credential",
+        )
         .args(["doctor", "--data-dir", "data"])
         .output_when_ready()
         .unwrap();
@@ -1166,7 +1177,10 @@ async fn census_passes_is_a_persistent_room_variable_that_overrides_the_environm
     let root = tempfile::tempdir().unwrap();
     let doctor = |seed: &str| {
         let output = squad(root.path())
-            .env("OPENROUTER_API_KEY", "fixture")
+            .env(
+                "OPENROUTER_API_KEY",
+                "offline-test-authorization-credential",
+            )
             .env("SQUAD_CENSUS_PASSES", seed)
             .args(["doctor", "--data-dir", "data"])
             .output_when_ready()
@@ -1262,7 +1276,10 @@ async fn interrupting_a_running_contest_cleans_up_and_leaves_exportable_state() 
     };
     let mut command = squad(root.path());
     command
-        .env("OPENROUTER_API_KEY", "fixture")
+        .env(
+            "OPENROUTER_API_KEY",
+            "offline-test-authorization-credential",
+        )
         .env("OPENROUTER_BASE_URL", server.base_url())
         .env("SQUAD_JUDGE_MODEL", MODEL)
         .env_remove("HTTPS_PROXY")
