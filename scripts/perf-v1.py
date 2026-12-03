@@ -136,7 +136,9 @@ def chain():
             end=time.monotonic()+40
             while time.monotonic()<end:
                 s=r.state()
-                if s.get('id') in ('decision.admission','cost.confirmation'): r.send('Enter',label='admission-'+str(i))
+                if s.get('id') in ('decision.admission','cost.confirmation'):
+                    if i==0 and os.environ.get('PERF_ADMISSION_IDLE'): idle(r,s['id'])
+                    r.send('Enter',label='admission-'+str(i))
                 elif s.get('id') in ('decision.ready','reader.ready') and not s.get('saving'):break
                 time.sleep(.005)
             else:raise TimeoutError('chain step '+json.dumps(s))
@@ -151,7 +153,7 @@ for name in ([] if os.environ.get('PERF_SKIP_STARTUP') or os.environ.get('PERF_O
     finally:r.close()
 if not os.environ.get('PERF_SKIP_CHAIN') and not os.environ.get('PERF_ONLY_STREAMS'): chain()
 if not os.environ.get('PERF_SKIP_STREAMS'): streams()
-for size in ([] if os.environ.get('PERF_ONLY_STREAMS') else [65536,5000000]):
+for size in ([] if os.environ.get('PERF_ONLY_STREAMS') or os.environ.get('PERF_SKIP_RESUME') else [65536,5000000]):
     r=MeasuredRun(binary,out/('resume-'+str(size)),(120,36),members=8)
     try:
         proof=squad_session(binary,r.state_dir/'data',r.env,r.results)
