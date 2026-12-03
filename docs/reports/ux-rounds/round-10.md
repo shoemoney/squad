@@ -82,3 +82,4 @@ The review is being resumed in priority order. Earlier provisional scores remain
 - [Group 5 checkpoint](round-10-evidence/group5/index.md): 126 journeys recorded durably.
 - [Group 6 checkpoint](round-10-evidence/group6/index.md): 18 journeys recorded durably.
 - [Group 7 checkpoint](round-10-evidence/group7/index.md): 6 journeys recorded durably.
+- [Group 8 checkpoint](round-10-evidence/group8/index.md): 6 journeys recorded durably.
