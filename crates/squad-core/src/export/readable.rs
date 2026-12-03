@@ -195,7 +195,10 @@ fn mask_marker_chars(input: &str, output: &mut String, literals: &mut Vec<String
 // Use the renderer's Markdown grammar for exact inline/fenced-code ranges.
 // Original marker characters are encoded too; decoding is never recursive.
 fn mask_literals(input: &str) -> (String, Vec<String>) {
-    use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd};
+    mask_literals_with_archives(input, true)
+}
+fn mask_literals_with_archives(input: &str, protect_archives: bool) -> (String, Vec<String>) {
+    use pulldown_cmark::{CodeBlockKind, Event, Options, Parser, Tag, TagEnd};
     let mut ranges = Vec::new();
     let mut block = None;
     let mut quotes = Vec::new();
@@ -209,6 +212,8 @@ fn mask_literals(input: &str) -> (String, Vec<String>) {
                     ranges.push(start..range.end);
                 }
             }
+            Event::Start(Tag::CodeBlock(CodeBlockKind::Fenced(language)))
+                if !protect_archives && language.as_ref() == "squad-archive" => {}
             Event::Start(Tag::CodeBlock(_)) => block = Some(range.start),
             Event::End(TagEnd::CodeBlock) => {
                 if let Some(start) = block.take() {
@@ -338,8 +343,21 @@ pub(super) fn saved_document(markdown: &str) -> String {
 }
 
 fn document_with_references(markdown: &str, include_identity_map: bool) -> String {
-    let markdown = markdown.replace("## Appendix: evidence and provenance", "## Run details");
-    let (body, details) = partition_details(&markdown);
+    // Only generated headings participate in provenance partitioning. Protect
+    // authored code and quotes before interpreting even reserved section names.
+    // The writer's explicit archive fence remains visible to the partitioner.
+    let (protected, source_literals) = mask_literals_with_archives(markdown, false);
+    let protected = protected
+        .split_inclusive('\n')
+        .map(|line| match line {
+            "## Appendix: evidence and provenance\n" => "## Run details\n",
+            "## Appendix: evidence and provenance" => "## Run details",
+            _ => line,
+        })
+        .collect::<String>();
+    let (body, details) = partition_details(&protected);
+    let body = restore_literals(&body, &source_literals);
+    let details = restore_literals(&details, &source_literals);
     let mut original_answers = Vec::new();
     let mut lines = body.lines().peekable();
     while let Some(line) = lines.next() {
@@ -661,6 +679,25 @@ mod tests {
         assert!(document(authored).contains(authored));
         let prose = "MAX_RETRIES and M1.P2.L3 are authored literals.";
         assert!(document(prose).contains(prose));
+    }
+
+    #[test]
+    fn authored_reserved_headings_are_preserved_before_metadata_partitioning() {
+        for source in [
+            "````markdown\n## Run details\nMAX_RETRIES M1.P2.L3\n## Appendix: evidence and provenance\n````",
+            "> ## Appendix: evidence and provenance\n> press Enter 01900000-0000-7000-8000-000000000001",
+        ] {
+            let input = format!(
+                "# Result\n\nSummary.\n\n{source}\n\n## Run details\n\n### How this was produced\n\nRecorded facts.\n"
+            );
+            for rendered in [document(&input), super::saved_document(&input)] {
+                assert!(
+                    rendered.contains(source),
+                    "authored bytes changed: {rendered}"
+                );
+                assert!(rendered.contains("### How this was produced\n\nRecorded facts."));
+            }
+        }
     }
 
     #[test]
