@@ -1,0 +1,16 @@
+{
+  "command": [
+    "/home/shoemoney/squad-targets/flakes/debug/deps/text_surfaces-2b15431797d75cdb",
+    "--test-threads",
+    "4",
+    "-Z",
+    "unstable-options",
+    "--format",
+    "json",
+    "--report-time"
+  ],
+  "exit_code": 0,
+  "duration_s": 29.51755166053772,
+  "build_revision": "01a20d81697245f4097c6817ed879ab3fb8c794c",
+  "reporter_only_runtime_bootstrap": true
+}

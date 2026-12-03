@@ -1,0 +1,8 @@
+Assigned seeded priorities to 3751 listed tests (ties use nextest ordering).
+START verification-01 threads=4 TZ=UTC stress=False slow=False midnight=False
+END verification-01 exit=100 seconds=1352.735
+Traceback (most recent call last):
+  File "/home/shoemoney/squad-targets/flakes-tools/final-matrix.py", line 17, in <module>
+    assert code==0 and meta['complete_suite'] and meta['exit_code']==0 and counts['ok']==3735 and counts['failed']==0,(name,code,counts)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ('verification-01', 100, Counter({'started': 3751, 'ok': 3734, 'ignored': 7, 'failed': 1}))

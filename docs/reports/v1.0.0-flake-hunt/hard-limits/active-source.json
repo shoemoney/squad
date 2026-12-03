@@ -1,10 +1,11 @@
 {
-  "revision": "a2c8329cbbdedfb2d0110f2e51bae1899e69b152",
+  "revision": "01a20d81697245f4097c6817ed879ab3fb8c794c",
   "enabled_tests": 3735,
   "fixture_capacity_per_process": {
     "tournament": 1,
     "tune": 2
   },
   "nextest_serial_tests": 5,
-  "tournament_response_chunk_chars": "original"
+  "tournament_response_chunk_chars": "original",
+  "menu_detail_wrapping": "shared safe chrome rows; persisted Unicode seed plus fixed wide-word example"
 }

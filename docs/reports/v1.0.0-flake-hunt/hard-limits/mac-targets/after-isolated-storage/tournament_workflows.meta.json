@@ -1,0 +1,25 @@
+{
+  "phase": "after-isolated-storage",
+  "target": "tournament_workflows",
+  "filter": null,
+  "command": [
+    "/home/shoemoney/squad-targets/flakes/debug/deps/tournament_workflows-f6793282207b3f82",
+    "--test-threads",
+    "20",
+    "-Z",
+    "unstable-options",
+    "--format",
+    "json",
+    "--report-time"
+  ],
+  "head": "01a20d81697245f4097c6817ed879ab3fb8c794c",
+  "build_revision": "01a20d81697245f4097c6817ed879ab3fb8c794c",
+  "threads": 20,
+  "stress": true,
+  "slow_sync_ms": 2,
+  "realtime_fixture_root": "/dev/shm/squad-flakes-realtime-63866e6baba8dcdc",
+  "reporter_only_runtime_bootstrap": true,
+  "started_epoch": 1796338863.56809,
+  "duration_s": 61.87197756767273,
+  "exit_code": 0
+}
