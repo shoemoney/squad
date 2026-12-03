@@ -15,6 +15,12 @@ All notable changes to Squad will be documented in this file, following
 - Add shell completions and a manual page, build metadata in version output, explicit doctor check labels and database versions, and a generated CLI reference with help snapshots.
 - Explain headless commands in plain language, expose compatibility flag aliases, accept --output consistently for exports and planning, and suggest the nearest valid choice with command-specific help for usage errors.
 
+- Avoid hashing identical adjacent terminal colors during frame finishing, preserving all palette output.
+
+- Avoid re-highlighting cold transcript history during resize, retain exact row/anchor metadata for stable widths, and keep the 512-layout limit.
+
+- Speed up durable event replay with range decoding and reuse ASCII byte boundaries during Markdown wrapping and transcript anchoring; preserve Unicode and saved-result rendering. Batch offline review telemetry into one write per record.
+
 ## [0.9.0-beta.1] - 2026-12-03
 
 - Complete the round-ten review pass: restore cancelled admission drafts, preserve prior Judge-only results, expose active-task help and participation caveats, and make tiny-screen quit choices and setup Expert state visible.
@@ -25,7 +31,7 @@ All notable changes to Squad will be documented in this file, following
 
 - Preserve complete saved prose, resolve comparison and task references from stored evidence, label PRD structure checks, and disclose incomplete excerpts and generic residuals without inventing missing content.
 
-- Show current replacement members beside logical roles, keep live recovery ahead of old toasts, and explain budget, unusable-output and complete context reasons without hiding controls.
+- Show current replacement members beside logical roles, keep live recovery ahead of old toasts and earlier replacement notices in F7, and explain budget, unusable-output and complete context reasons without hiding controls.
 
 - Close refused PRD preflights durably and clear stale admission overlays on replay; bound Patch author retries by retained material and physical binding, preserving price class and first-prompt bounds.
 

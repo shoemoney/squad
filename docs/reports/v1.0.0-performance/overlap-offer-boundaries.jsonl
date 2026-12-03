@@ -1,0 +1,2 @@
+{"stage": "overlap-offer-start", "observed_at": "2026-12-03T01:27:26.191310-06:00", "load": [3.7568359375, 5.060546875, 5.6572265625], "uptime": "1:27  up 14 hrs, 2 users, load averages: 3.76 5.06 5.66", "ci_worker": false}
+{"stage": "overlap-offer-end", "observed_at": "2026-12-03T01:28:49.694743-06:00", "load": [2.3857421875, 4.30859375, 5.31396484375], "uptime": "1:28  up 14:02, 2 users, load averages: 2.39 4.31 5.31", "ci_worker": false}

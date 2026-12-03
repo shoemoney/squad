@@ -5,8 +5,8 @@
 - Frozen beta branch `integration/v0.9.0-rc1`, pushed beta head `a8dfd63161d32c83c863bd0e2d572dc7130d5efc`.
 - Exact local gate: **3,734 passed, zero failed, 16 existing ignores**, formatting and strict workspace all-target Clippy passed. Setup, real doctor, Homebrew and ShellCheck 0.12 all exit zero. Matching beta dist plan selects one prerelease; no publication command ran.
 - Exact-head CI: https://github.com/shoemoney/squad/actions/runs/47113574690 . **All seven jobs are green.** Linux Nextest: 3,732 passed / zero failed / 16 existing skips; macOS: 3,730 / zero / 14, plus green documentation tests. Full beta SHA sent to the owner immediately. Owner tagged `v0.9.0-beta.1` on a8dfd631; Release run https://github.com/shoemoney/squad/actions/runs/47128787698 is building. Do not move the beta ref for later features.
-- Stable preparation uses separate branch `release-1.0.0` from the same verified beta source; the beta ref is unchanged. Provider-fit is being reconciled first. Dev3 validation waits for the Chain H build slot.
-- Dev3 Cargo target `/data/cache/targets/rc09`, eight build jobs, one build at a time under `/data/cache/targets/squad-dev3-cargo.lock`. Chain H currently owns/queues that slot for its final gate; do not bypass the lock.
+- Stable preparation uses separate branch `release-1.0.0` from the same verified beta source; the beta ref is unchanged. First stable batch `e020f3401` is verified and pushed: 3,769 passed / zero failed / 16 existing ignores, fmt/strict Clippy and all four script checks green. CI https://github.com/shoemoney/squad/actions/runs/47136804749 is running; perf integration follows.
+- Dev3 Cargo target `/data/cache/targets/rc09`, eight build jobs, one build at a time under `/data/cache/targets/squad-dev3-cargo.lock`. The integrator holds the slot only during each serialized validation; Chain H has finished and cleaned its own target.
 - Logs/receipts: `/data/cache/targets/rc09/integration-logs/beta-cut-*`. CI watch session `97859`; watch log `beta-cut-ci-watch.log`.
 - Detailed later-lane static findings: `/data/cache/targets/rc09/integration-logs/v1-static-review-handoffs.md`.
 
@@ -36,9 +36,9 @@ Use the verified beta commit as the base. Gate after roughly three merges and CI
 - Merged provider-fit `43abae8c3` with security-preserving conflict repairs; `d33c15c7` plus module-name repair `8e6ade670`, 127 focused tests pass, formatting green.
 - Code review `d3506f40f` merged as `973c6628f`, retaining both appended test sets and replacement structured-output capability. Initial focused core gate 102 passed / one failed: stricter replay validation rejected the old speculative saved-source fixture. Fixture now seeds actual complete commits without weakening any pricing/history/material assertions; focused rerun passed all 196 tests.
 - CLI surface `932cbe244` merging third: safe JSON argument diagnostics omit arbitrary values, retaining known suggestions and command-specific help. All 52 focused CLI/help/doctor/config/release tests pass. Generated help/manual/completions preserve actual verbose semantics, with reviewed snapshot and roff whitespace repairs. Build metadata revision watches are narrowed to this checkout; cache probe follows.
-- `perf/v1.0.0`
+- Performance `0f0111c80` merging: direct envelope range decoding retains all complete-group/start/missing-prefix-tail guards; keep both corruption and query-count tests. Test tracing uses patched rusqlite 0.41.
 - `test/v1.0.0-newcomer`
-- The rest of `docs/v0.9.0-demo-walkthrough`
+- The rest of `docs/v0.9.0-demo-walkthrough` is content-reconciled against `f93ebb61a`, with every script/asset present and current enhancements retained. Corrected the remaining tournament prose to d then End; see `docs/reports/v1.0.0-demo-reconciliation.md`.
 - `docs/v1.0.0-updatedocs` only when its last commit says the docs pass is final (owner estimates two to three hours from 12:03 UTC).
 - `fix/v0.9.0-r10b-flow`
 - `fix/v0.9.0-r10b-plain`

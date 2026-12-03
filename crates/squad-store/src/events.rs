@@ -10,19 +10,17 @@ pub fn by_id(db: &Connection, id: EventId) -> Result<Option<CommittedEnvelope>> 
         .optional()?;
     seq.map(|seq| at(db, seq)).transpose()
 }
-pub fn at(db: &Connection, seq: i64) -> Result<CommittedEnvelope> {
-    let value = db.query_row("SELECT json_object('version',version,'id',id,'roomId',room_id,'correlationId',correlation_id,'sender',sender,'recipients',json(recipients),'createdAt',created_at,'seq',CAST(seq AS TEXT),'acceptedAt',accepted_at,'commitIndex',commit_index,'commitSize',commit_size,'kind',kind,'payload',json(payload)) FROM events WHERE seq=?", [seq], |row| row.get::<_, String>(0))?;
-    let mut value: serde_json::Value = decode(value)?;
-    let (cause, start): (Option<String>, i64) = db.query_row(
-        "SELECT causation_id,commit_start_seq FROM events WHERE seq=?",
-        [seq],
-        |r| Ok((r.get(0)?, r.get(1)?)),
-    )?;
-    if let Some(cause) = cause {
-        value["causationId"] = cause.into();
-    }
-    let event: CommittedEnvelope = serde_json::from_value(value)?;
-    if seq.checked_sub(i64::from(event.commit.commit_index)) != Some(start) {
+const EVENT_JSON: &str = "json_object('version',version,'id',id,'roomId',room_id,'correlationId',correlation_id,'causationId',causation_id,'sender',sender,'recipients',json(recipients),'createdAt',created_at,'seq',CAST(seq AS TEXT),'acceptedAt',accepted_at,'commitIndex',commit_index,'commitSize',commit_size,'kind',kind,'payload',json(payload))";
+
+fn decode_event(value: String, start: i64) -> Result<CommittedEnvelope> {
+    let event: CommittedEnvelope = decode(value)?;
+    if event
+        .commit
+        .seq
+        .get()
+        .checked_sub(i64::from(event.commit.commit_index))
+        != Some(start)
+    {
         return Err(invalid_group());
     }
     commit_end(
@@ -32,6 +30,16 @@ pub fn at(db: &Connection, seq: i64) -> Result<CommittedEnvelope> {
     )?;
     Ok(event)
 }
+
+pub fn at(db: &Connection, seq: i64) -> Result<CommittedEnvelope> {
+    let (value, start) = db.query_row(
+        &format!("SELECT {EVENT_JSON},commit_start_seq FROM events WHERE seq=?"),
+        [seq],
+        |row| Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?)),
+    )?;
+    decode_event(value, start)
+}
+
 pub fn page(
     db: &Connection,
     after: Option<Cursor>,
@@ -99,17 +107,22 @@ pub fn page(
 // Validate the complete selected range before returning any events. A locally
 // valid row cannot establish that its siblings survived or agree on the group.
 fn complete_range(db: &Connection, start: i64, end: i64) -> Result<Vec<CommittedEnvelope>> {
-    let mut query = db.prepare("SELECT seq FROM events WHERE seq BETWEEN ? AND ? ORDER BY seq")?;
+    let mut query = db.prepare(&format!(
+        "SELECT {EVENT_JSON},commit_start_seq FROM events WHERE seq BETWEEN ? AND ? ORDER BY seq"
+    ))?;
     let mut events = Vec::new();
     let mut expected = start;
     let mut index = 0;
     let mut size = 0;
-    for row in query.query_map(params![start, end], |r| r.get::<_, i64>(0))? {
-        let seq = row?;
+    for row in query.query_map(params![start, end], |r| {
+        Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?))
+    })? {
+        let (value, group_start) = row?;
+        let event = decode_event(value, group_start)?;
+        let seq = event.commit.seq.get();
         if seq != expected {
             return Err(invalid_group());
         }
-        let event = at(db, seq)?;
         if index == 0 {
             size = event.commit.commit_size;
         }

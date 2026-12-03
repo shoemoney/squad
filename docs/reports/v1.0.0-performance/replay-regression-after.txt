@@ -1,0 +1,29 @@
+warning: `package.homepage` is redundant with `package.repository`
+  --> crates/squad-cli/Cargo.toml:10:12
+   |
+ 7 | repository.workspace = true
+   | ----------
+...
+10 | homepage = "https://github.com/shoemoney/squad"
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `squad-cli` (manifest) generated 1 warning
+   Compiling squad-store v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/perf-v1.0.0-8a507140b0fcfa77/crates/squad-store)
+    Finished `release` profile [optimized] target(s) in 24.41s
+     Running tests/event_pages.rs (/Users/shoemoney/squad-targets/perf/release/build/squad-store/9ffbe434746649a8/out/event_pages-9ffbe434746649a8)
+
+running 7 tests
+test v1_open_and_replay_measurements ... ignored, manual release measurement; run with --release --ignored --nocapture
+test late_round_scores_and_state_events_replay_without_recomputing_the_tally ... ok
+test malformed_future_and_cleared_cursors_require_explicit_reset ... ok
+test durable_catchup_after_broadcast_lag_never_invents_ephemeral_history ... ok
+test groups_are_complete_in_both_directions_and_at_high_water ... ok
+test generic_controls_artifacts_reports_and_budget_replay_without_private_maps ... ok
+replay backwards=false events=1000 statements=3
+replay backwards=true events=1000 statements=4
+test replay_statement_count_is_independent_of_page_size_and_preserves_envelopes ... ok
+
+test result: ok. 6 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 1.64s
+
