@@ -186,6 +186,12 @@ def offline(binary, out, size, scenario='chaos-chain-paid'):
             if action == 'Nancy':
                 r.send('F7', label='member-failover-details')
                 r.wait('details.status')
+                for page in range(8):
+                    if 'patching instead' in r.tm('capture-pane', '-p', '-t', 'review'):
+                        break
+                    r.send('NPage', label='member-failover-page-' + str(page))
+                else:
+                    raise RuntimeError('Automatic Patch replacement is not readable in details')
                 r.shot('member-failover-details-hold')
                 r.send('Escape', label='close-failover-details')
             if action == 'BlowUp':
