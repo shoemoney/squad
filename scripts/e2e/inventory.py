@@ -67,7 +67,8 @@ def derive():
                 if variant_match:
                     token = variant_match[0]
         row['source'] = location(path, token)
-        if identity == 'cli.command.squad.setup':
+        if identity in ('cli.command.squad', 'cli.command.squad.setup') or identity in (
+                'cli.arg.squad.theme', 'cli.arg.squad.expert', 'cli.arg.squad.guided'):
             row['area'] = 'tui'
         if identity == 'cli.arg.squad.mcp_http':
             row['area'] = 'mcp-data'
@@ -101,8 +102,11 @@ def derive():
     envs.pop('SQUAD_<NICK>', None)
     for name, (path, token) in sorted(envs.items()):
         area = 'tui' if '/squad-tui/' in path else 'cli'
-        if name in ('SSH_CONNECTION', 'DISPLAY', 'WAYLAND_DISPLAY'):
+        if name in ('SSH_CONNECTION', 'DISPLAY', 'WAYLAND_DISPLAY', 'SQUAD_BANNERS',
+                    'SQUAD_FX', 'SQUAD_FX_DEBUG', 'SQUAD_TIPS'):
             area = 'tui'
+        if name == 'SQUAD_PLAIN':
+            area = 'cli'
         if '/mcp/' in path:
             area = 'mcp-data'
         rows.append(dict(id='env.' + name, feature=name, area=area, source=location(path, token)))
@@ -184,6 +188,7 @@ def derive():
         'cli.output.jsonl': ('Versioned JSON lines', 'crates/squad-cli/src/output.rs', 'pub struct Output'),
         'cli.output.markdown': ('Markdown export', 'crates/squad-cli/src/export.rs', 'pub fn'),
         'cli.output.text': ('Human text', 'crates/squad-cli/src/output.rs', 'pub struct Output'),
+        'cli.non-tty': ('Refuse fullscreen startup without a TTY, before configuration or storage', 'crates/squad-cli/src/main.rs', 'Full-screen UI unavailable'),
         'cli.resume': ('Resume newest, UUID or unique prefix', 'crates/squad-cli/src/sessions.rs', 'pub fn select'),
         'cli.precedence': ('Flag > process > selected config > default', 'crates/squad-protocol/src/config.rs', 'pub fn data_dir'),
         'cli.failover': ('Judge fallback after provider failure', 'crates/squad-core/src/router/blow_it_up.rs', ''),
@@ -212,7 +217,7 @@ def derive():
     text = (ROOT / path).read_text().split('#[cfg(test)]')[0]
     labels = set(re.findall(r'"([A-Z][A-Za-z /-]+): (?:PASS|FAIL|\{)', text))
     labels.update(['Configuration', 'Credential presence', 'Data directory', 'Diagnostics', 'Model resolution', 'Logging', 'Terminal capabilities', 'Online checks', 'OpenRouter reachability', 'OpenRouter key validity', 'Store integrity', 'Daily accounting', 'Model identity', 'Storage', 'CENSUS_PASSES', 'Prompt pack'])
-    labels -= {'Fix', 'Most important next step'}
+    labels -= {'Fix', 'Most important next step', 'Data directory is not writable'}
     for label in sorted(labels):
         rows.append(dict(id='cli.doctor.' + re.sub('[^a-z0-9]+', '-', label.lower()), feature='Doctor: ' + label, area='cli', source=location(path, label)))
     unique = {r['id']: r for r in rows}

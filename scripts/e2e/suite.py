@@ -48,9 +48,9 @@ class Room:
                         ALL_PROXY='http://127.0.0.1:9', NO_PROXY='127.0.0.1,localhost')
         self.commands = []
 
-    def invoke(self, *args, code=0, env=None, stdin=None, json_output=False, timeout=120, default_data=True):
+    def invoke(self, *args, code=0, env=None, stdin=None, json_output=False, timeout=120, default_data=True, default_env=True):
         defaults = []
-        if '--env-file' not in args:
+        if default_env and '--env-file' not in args:
             defaults += ['--env-file', '/dev/null']
         if default_data and '--data-dir' not in args:
             defaults += ['--data-dir', str(self.data)]
@@ -124,6 +124,9 @@ def fixture(path, scenario):
 
 @case('discovery')
 def discovery(room):
+    for args in ((), ('setup',)):
+        out = room.invoke(*args, code=2)
+        assert not out.stdout and 'Full-screen UI unavailable' in out.stderr
     out = room.invoke('--help')
     assert 'Usage:' in out.stdout and 'Exit codes:' in out.stdout and not out.stderr
     out = room.invoke('--version')
@@ -210,6 +213,10 @@ def doctor(room):
     out = room.invoke('doctor', '--env', '--setup-status')
     assert 'SQUAD_DOCTOR_STATUS=ready' in out.stdout and not out.stderr
     assert 'Credential presence: present' in out.stdout
+    assert 'Prompt pack: PASS' in out.stdout
+    if os.name == 'posix':
+        assert 'Data directory mode: 0700' in out.stdout
+        assert room.data.stat().st_mode & 0o777 == 0o700
     assert 'SQUAD_DAILY_MAX_USD' in out.stdout and 'SQUAD_ROUNDS' in out.stdout
     out = room.invoke('doctor', '--online', env={'SQUAD_CATALOG': 'on'})
     assert 'PASS' in out.stdout and not out.stderr
@@ -217,8 +224,18 @@ def doctor(room):
     assert records[0]['command'] == 'doctor'
     out = room.invoke('doctor', '--setup-status', code=1, env={'OPENROUTER_API_KEY': None})
     assert 'SQUAD_DOCTOR_STATUS=missing_api_key' in out.stdout and not out.stderr
+    assert 'Credential presence: missing' in out.stdout
     out = room.invoke('doctor', code=1, env={'SQUAD_ROUNDS': 'invalid'})
     assert 'Configuration: FAIL' in out.stdout and 'SQUAD_ROUNDS' in out.stdout
+    bad_data = room.root / 'data-is-file'
+    bad_data.write_text('owned fixture')
+    out = room.invoke('--data-dir', bad_data, 'doctor', code=1)
+    assert 'Data directory: FAIL' in out.stdout
+    room.invoke('send', '@member0 seed doctor state', '--json', json_output=True)
+    room.invoke('send', '/set CENSUS_PASSES 3', '--json', json_output=True)
+    out = room.invoke('-r', 'doctor', '--env')
+    assert 'Store integrity:' in out.stdout and 'no store yet' not in out.stdout
+    assert 'CENSUS_PASSES: effective 3; source persisted room value' in out.stdout
     log = room.data / 'logs/squad.jsonl'
     assert log.is_file() and log.stat().st_size > 0
     assert 'fixture-key' not in log.read_text()
@@ -251,6 +268,21 @@ def configuration(room):
     assert out.stderr and not out.stdout
     out = room.invoke('--json', 'send', '@member0 hello', code=3, env={'OPENROUTER_API_KEY': None}, json_output=True)
     assert out[-1]['type'] == 'error'
+    # These files are entirely synthetic and live inside the isolated HOME.
+    os_config = room.home / ('Library/Application Support/squad' if sys.platform == 'darwin' else '.config/squad')
+    os_config.mkdir(parents=True, exist_ok=True)
+    (os_config / '.env').write_text('SQUAD_ROUNDS=5\n')
+    local_config = room.home / '.env'
+    local_config.write_text('SQUAD_ROUNDS=4\n')
+    out = room.invoke('doctor', '--env', default_env=False, env={'SQUAD_ROUNDS': None})
+    assert f'Configuration: PASS - {local_config}' in out.stdout and 'rounds: 4;' in out.stdout
+    local_config.write_text('SQUAD_ROUNDS=0\n')
+    out = room.invoke('doctor', code=1, default_env=False, env={'SQUAD_ROUNDS': None})
+    assert f'Working-directory environment file: {local_config}' in out.stdout
+    local_config.unlink()
+    out = room.invoke('doctor', '--env', default_env=False, env={'SQUAD_ROUNDS': None})
+    assert f'Configuration: PASS - {os_config / ".env"}' in out.stdout and 'rounds: 5;' in out.stdout
+
 
 
 @case('models_catalog')
@@ -658,7 +690,7 @@ def main():
     coverage = json.loads((inventory.HERE / 'coverage.json').read_text())
     features = []
     for row in inventory.derive():
-        test = coverage.get(row['id'])
+        test = coverage.get(row['id']) if row['area'] == 'cli' else None
         status = 'DELEGATED' if row['area'] != 'cli' else 'GAP'
         if test:
             status = results.get(test, {}).get('status', 'NOT_RUN')

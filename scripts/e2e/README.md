@@ -73,3 +73,9 @@ outputs in `cli-process-evidence.json.gz` and writes a compact `cli-results.json
 with channel sizes/hashes, test results and current inventory ownership. Earlier
 runs remain in the archive; focused reruns replace only their named test in the
 summary. GAPs still produce a failing collector exit status.
+
+UI-only preference flags (`--theme`, `--expert`, `--guided`) and the effects,
+banner and tips settings belong to the TUI owner. CLI cases exercise their
+syntax and validation; visual behavior is linked to the sibling evidence.
+The fullscreen startup itself is also TUI-owned; its refusal without a TTY and
+the plain-mode handoff are separately proven by the CLI process suite.
