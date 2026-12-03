@@ -27,7 +27,8 @@
       "hard-limits/mac-targets/after-exclusive-original/tournament_workflows",
       "hard-limits/mac-targets/after-normal-sync/tournament_workflows",
       "hard-limits/mac-targets/before/tournament_workflows",
-      "hard-limits/mac-targets/before-normal-sync/tournament_workflows"
+      "hard-limits/mac-targets/before-normal-sync/tournament_workflows",
+      "hard-limits/mac-targets/after-normal-sync-repeat/tournament_workflows"
     ],
     "passed_runs": [
       "hard-limits/mac-targets/after-capacity-and-chunks/tournament_workflows",
@@ -44,7 +45,8 @@
       "hard-limits/mac-targets/after-exclusive-original/tournament_workflows",
       "hard-limits/mac-targets/after-normal-sync/tournament_workflows",
       "hard-limits/mac-targets/before/tournament_workflows",
-      "hard-limits/mac-targets/before-normal-sync/tournament_workflows"
+      "hard-limits/mac-targets/before-normal-sync/tournament_workflows",
+      "hard-limits/mac-targets/after-normal-sync-repeat/tournament_workflows"
     ],
     "passed_runs": [
       "hard-limits/mac-targets/peer-alone-slow/tournament_workflows"
@@ -59,7 +61,8 @@
       "hard-limits/mac-targets/after-exclusive-chunks/tournament_workflows",
       "hard-limits/mac-targets/after-normal-sync/tournament_workflows",
       "hard-limits/mac-targets/before/tournament_workflows",
-      "hard-limits/mac-targets/before-normal-sync/tournament_workflows"
+      "hard-limits/mac-targets/before-normal-sync/tournament_workflows",
+      "hard-limits/mac-targets/after-normal-sync-repeat/tournament_workflows"
     ],
     "passed_runs": [
       "hard-limits/mac-targets/after-exclusive-original/tournament_workflows"
