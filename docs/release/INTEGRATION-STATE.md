@@ -3,9 +3,9 @@
 ## Current candidate and build slot
 
 - Branch: `integration/v0.9.0-rc1`; pushed checkpoint `50f98d5ee`; local merges `4e4bd211f` (release) and `8d28a3703` (security).
-- The exact gate on `50f98d5ee` passed 3,724/0/16 with all four script checks. Its CI 47103405422 was cancelled as superseded by the two required beta inputs. Focused security checks pass 185/0; release actionlint, ShellCheck 0.12, ten demo Python contracts and release-note extraction/refusals pass. The new exact beta gate is next. Do not start a second build.
+- The exact gate on `50f98d5ee` passed 3,724/0/16 with all four script checks. Its CI 47103405422 was cancelled as superseded by the two required beta inputs. Focused security checks pass 185/0; release actionlint, ShellCheck 0.12, ten demo Python contracts and release-note extraction/refusals pass. The first beta sweep was interrupted after six observed fixture collisions: its short synthetic key `fixture` also occurred in model IDs. Only the nine credential values in three CLI test files are changed; every assertion/matrix remains. All three affected targets pass 46/0, including release-binary checks; the exact gate now restarts. No complete aggregate is claimed for that interrupted attempt. Do not start a second build.
 - Host dev3; `CARGO_TARGET_DIR=/data/cache/targets/rc09`, eight build jobs. Serialize Cargo through `/data/cache/targets/squad-dev3-cargo.lock`.
-- Gate logs/receipts: `/data/cache/targets/rc09/integration-logs/demo-final-*`; new focused log `beta-security-focused.log`.
+- Gate logs/receipts: `/data/cache/targets/rc09/integration-logs/demo-final-*`; new focused logs `beta-security-focused.log` and `beta-fixture-repair-focused.log`.
 - Previous `b3b4f5105`: exact gate 3,724 passed, zero failed, 16 existing ignores; fmt, strict Clippy, setup, doctor, Homebrew and ShellCheck all passed. CI 47097580579 was cancelled as superseded by the required demo delta.
 
 ## Integrated
