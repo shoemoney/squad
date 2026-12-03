@@ -1602,16 +1602,15 @@ impl App {
                 || bindings::matches(key, Action::Cancel)
                 || key.code == KeyCode::Enter
         } else {
-            !key.modifiers
-                .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT)
-                && matches!(
-                    key.code,
-                    bindings::ENTER
-                        | bindings::SELECT
-                        | bindings::RETRY
-                        | bindings::REGENERATE
-                        | bindings::STOP
-                )
+            (self.action_menu
+                && (bindings::matches(key, Action::Select) || bindings::matches(key, Action::Copy)))
+                || (!key
+                    .modifiers
+                    .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT)
+                    && matches!(
+                        key.code,
+                        bindings::ENTER | bindings::RETRY | bindings::REGENERATE | bindings::STOP
+                    ))
         }
     }
     pub fn scrollable_details(&self) -> bool {
