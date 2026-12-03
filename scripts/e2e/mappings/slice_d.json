@@ -79,7 +79,10 @@
     "tui-palette-stream-stop": "slice-d:palette-stream-stop",
     "tui-palette-stream-enter-stop": "slice-d:palette-stream-enter-stop",
     "tui-palette-case-enter-help": "slice-c:case-card",
-    "tui-palette-report-enter-help": "slice-c:report-tournament"
+    "tui-palette-report-enter-help": "slice-c:report-tournament",
+    "tui-overlay-reader-palette-help": "slice-d:overlay-help-reader-palette",
+    "tui-overlay-debug-palette-help": "slice-d:overlay-help-debug-palette",
+    "tui-overlay-debug-quit-help": "slice-d:overlay-help-debug-quit"
   },
   "defects": {
     "TUI-D-001": {

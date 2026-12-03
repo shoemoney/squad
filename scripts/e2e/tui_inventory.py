@@ -51,6 +51,9 @@ def inventory():
             ('palette-stream-stop','Palette x stops a focused in-flight member reply'),
             ('palette-stream-enter-stop','Palette Enter opens Actions; Enter Stop cancels a focused in-flight member reply')]:
             add(identifier,description,path,text.index('fn activate_message_action'))
+    path='crates/squad-tui/src/help/mod.rs'; text=source(path)
+    for panel in ('reader-palette','debug-palette','debug-quit'):
+        add('overlay-'+panel+'-help',panel+': help belongs to the upper overlay and closes to the preserved underlying state',path,text.index('pub fn surface_context'))
     path='crates/squad-core/src/runtime/judge.rs'; text=source(path)
     add('mode-judge-quoted-question','Quote a source and ask @judge; recover a failed case to a real ruling',path,text.index('CaseInput::Standalone'))
     add('mode-judge-followup','Quote a ruling and ask @judge; the follow-up preserves the sealed case identity',path,text.index('CaseInput::Followup'))

@@ -333,6 +333,57 @@ def composer_mouse(r):
         assert db.execute('PRAGMA integrity_check').fetchone()==('ok',)
 
 
+def overlay_help_priority(r, panel):
+    r.launch();r.wait('wizard.start');result=r.contest()
+    assert (result.get('outcome') or '').startswith('Complete'),result
+    saved={p.name:p.read_bytes() for p in r.results.glob('*.md')}
+    assert saved
+    def visible(marker):r.wait(lambda s:marker in r.tm('capture-pane','-p','-t','review'),8)
+    def help_is(topic, marker):
+        r.send('F1',label=panel+'-help')
+        r.wait(lambda s:bool(s.get('help')))
+        assert r.state()['help']['topic']==topic, panel+' help is shadowed: '+str(r.state()['help'])
+        visible(marker);r.shot(panel+'-visible-help')
+    if panel=='reader-palette':
+        r.send('v',label='priority-reader');r.wait('reader.ready')
+        r.send('End',label='priority-reader-end');visible('End of document')
+        before=r.tm('capture-pane','-p','-t','review');scroll=r.state()['reader_scroll']
+        r.send('C-p',label='palette-over-reader');r.wait('palette')
+        help_is('palette','Command palette')
+        r.send('Escape',label='priority-help-back');r.wait(lambda s:not s.get('help') and s.get('id')=='palette')
+        r.send('Escape',label='priority-palette-back');r.wait('reader.ready')
+        r.wait(lambda s:r.tm('capture-pane','-p','-t','review')==before)
+        assert r.state()['reader_scroll']==scroll
+    else:
+        r.send('q',label='priority-leave-result')
+        r.wait(lambda s:s.get('id') in ('wizard.start','room.ready'))
+        if r.state()['id']=='wizard.start':r.send('c',label='priority-debug-composer')
+        draft='Preserve the overlay draft'
+        r.send(text=draft,label='priority-retained-draft')
+        r.send('F12',label='priority-debug');visible('draws')
+        origin=r.state().copy()
+        if panel=='debug-palette':
+            r.send('C-p',label='palette-over-debug');r.wait('palette')
+            help_is('palette','Command palette')
+            r.send('Escape',label='priority-help-back');r.wait(lambda s:not s.get('help') and s.get('id')=='palette')
+            r.send('Escape',label='priority-palette-back');visible('draws')
+        else:
+            r.send('C-c',label='quit-over-debug');r.wait('quit.confirmation')
+            help_is('quit-confirm','Discard unsaved draft?')
+            r.send('Escape',label='priority-help-back');r.wait(lambda s:not s.get('help') and s.get('id')=='quit.confirmation')
+            r.send('Escape',label='priority-keep-draft');visible('draws')
+        assert r.state()['input_length']==origin['input_length']==len(draft)
+        assert r.state()['cursor']==origin['cursor']
+        r.send('q',label='priority-close-debug');visible(draft)
+        r.send('C-u',label='priority-clear-private-draft')
+    assert all((r.results/name).read_bytes()==body for name,body in saved.items())
+    for database in (r.state_dir/'data/sessions').glob('*/squad.db'):
+        with sqlite3.connect(database) as db:
+            assert db.execute('PRAGMA integrity_check').fetchone()==('ok',)
+            assert db.execute("SELECT count(*) FROM contests WHERE kind='tournament'").fetchone()[0]>=1
+            assert db.execute("SELECT count(*) FROM work WHERE status IN ('queued','running')").fetchone()==(0,)
+
+
 def overlay_quits(r):
     for index,(action,marker,topic) in enumerate((('F8','member0','participants'),('/set','ROUNDS','settings'),('/sessions','Sessions','sessions'),('/help commands','Commands','commands'))):
         r.launch(resume=bool(index));r.wait('wizard.start');r.send('c',label='overlay-quit-composer')
@@ -763,6 +814,8 @@ def register(add):
     add('stop-confirmation',stop_confirmation,scenario='stream-barrier')
     add('composer-mouse',composer_mouse,fast=True)
     add('overlay-quits',overlay_quits,fast=True)
+    for panel in ('reader-palette','debug-palette','debug-quit'):
+        add('overlay-help-'+panel,lambda r,p=panel:overlay_help_priority(r,p))
     add('session-controls',session_controls)
     add('offline-member',offline_member_recovery)
     add('case-provider-recovery',lambda r:case_recovery(r,'provider'))
