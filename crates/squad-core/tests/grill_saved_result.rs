@@ -46,3 +46,52 @@ fn zero_question_grill_still_saves_its_final_plan() {
     assert!(main.contains("Plan retained after everyone passed."));
     assert!(main.contains("0 attributed questions"));
 }
+
+#[test]
+fn unusable_grill_questions_are_reported_even_without_failed_work_events() {
+    use squad_core::export::{ExportSnapshot, render};
+    use squad_protocol::*;
+    for (reason, words) in [
+        (GrillPassReason::Error, "returned an unusable reply"),
+        (
+            GrillPassReason::Timeout,
+            "did not reply before the time limit",
+        ),
+    ] {
+        let contest = ContestId::new();
+        let payload = serde_json::to_value(GrillPass {
+            contest_id: contest,
+            round: 1,
+            turn: 1,
+            griller: "bob".parse().unwrap(),
+            reason,
+        })
+        .unwrap();
+        let event: CommittedEnvelope = serde_json::from_value(serde_json::json!({"version":1,"id":EventId::new(),"roomId":"main","correlationId":EventId::new(),"sender":"system","recipients":["me"],"createdAt":"2026-12-02T00:00:00Z","seq":"1","acceptedAt":"2026-12-02T00:00:00Z","commitIndex":0,"commitSize":1,"kind":"grill.pass","payload":payload})).unwrap();
+        let source = render(
+            &ExportSnapshot {
+                events: vec![event],
+                ..Default::default()
+            },
+            ExportScope::Grill,
+            Some(contest),
+        )
+        .unwrap();
+        let saved = result::render(
+            &source,
+            ContestKind::Grill,
+            &ResultMeta {
+                label: "Grill".into(),
+                scope: "grill".into(),
+                partial: true,
+                ..Default::default()
+            },
+        );
+        let summary = saved.split("\n\n").nth(1).unwrap().replace('\n', " ");
+        assert!(
+            summary.contains(&format!("bob {words}")) && summary.contains("did not contribute"),
+            "{saved}"
+        );
+        assert_eq!(saved.matches(words).count(), 1);
+    }
+}

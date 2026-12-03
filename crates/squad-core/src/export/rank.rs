@@ -22,7 +22,7 @@ pub fn report_text(report: &RankReport, full: bool) -> String {
     let s = &report.setup;
     let _ = writeln!(
         out,
-        "Design: Q = {}, v = {}, {} planned judgments.\n",
+        "Plan: {} comparisons with {} votes per comparison; {} planned judgments.\n",
         s.pairs.len(),
         s.votes_per_pair,
         s.pairs.len().saturating_mul(s.votes_per_pair)

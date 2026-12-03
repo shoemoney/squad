@@ -1,13 +1,13 @@
 # forge
 
 member5 could not complete a reply; that reply did not contribute to the
-result. Fusion by @member1 beat the best draft.
+result. Fusion by @member0 beat the best draft.
 
 ## Complete record
 
 # FORGE
 
-Fusion by @member1 beat the best draft.
+Fusion by @member0 beat the best draft.
 
 Fused deliverable with the best opening.
 
@@ -15,11 +15,11 @@ Fused deliverable with the best opening.
 
 | Author   | Mean points | First places | Flaw voters |
 | -------- | ----------: | -----------: | ----------: |
-| @member1 | 0.75        | 2            | 0           |
-| @member4 | 0.67        | 1            | 0           |
-| @member3 | 0.58        | 1            | 0           |
-| @member0 | 0.42        | 1            | 0           |
-| @member2 | 0.08        | 0            | 0           |
+| @member1 | 0.92        | 3            | 0           |
+| @member0 | 0.75        | 2            | 0           |
+| @member2 | 0.42        | 0            | 0           |
+| @member3 | 0.25        | 0            | 0           |
+| @member4 | 0.17        | 0            | 0           |
 
 ## Provenance
 
@@ -29,10 +29,10 @@ Fused deliverable with the best opening.
 
 ## Steals and fatal flaws
 
-- Draft by @member4: Clear opening
 - Draft by @member1: Clear opening
-- Draft by @member3: Clear opening
 - Draft by @member2: Clear opening
+- Draft by @member3: Clear opening
+- Draft by @member4: Clear opening
 - Draft by @member0: Clear opening
 
 ## Handled flaws
@@ -43,10 +43,6 @@ Fused deliverable with the best opening.
 - Candidate 1: Coherent and direct
 - Candidate 2: Coherent and direct
 - Candidate 3: Coherent and direct
-
-## Skipped
-
-member5: step 1
 
 ## Brief
 
@@ -61,39 +57,43 @@ Write a concise announcement -- Keep it direct
 ## Run details
 
 > Squad /export · complete transcript and evidence. For the shareable result, run /save.
+### Skipped
+
+member5: step 1
+
 ### Ballot label maps
 
 ```json
 {
   "member0": {
-    "D1": "member4",
-    "D2": "member1",
+    "D1": "member1",
+    "D2": "member2",
     "D3": "member3",
-    "D4": "member2"
+    "D4": "member4"
   },
   "member1": {
-    "D1": "member3",
-    "D2": "member0",
-    "D3": "member4",
+    "D1": "member0",
+    "D2": "member4",
+    "D3": "member3",
     "D4": "member2"
   },
   "member2": {
-    "D1": "member1",
-    "D2": "member4",
+    "D1": "member0",
+    "D2": "member1",
     "D3": "member3",
-    "D4": "member0"
+    "D4": "member4"
   },
   "member3": {
     "D1": "member1",
-    "D2": "member4",
+    "D2": "member0",
     "D3": "member2",
-    "D4": "member0"
+    "D4": "member4"
   },
   "member4": {
-    "D1": "member0",
-    "D2": "member3",
-    "D3": "member1",
-    "D4": "member2"
+    "D1": "member1",
+    "D2": "member2",
+    "D3": "member0",
+    "D4": "member3"
   }
 }
 ```
@@ -144,10 +144,10 @@ State: complete (fusion_won)
 ```json
 {
   "labels": {
-    "D1": "member4",
-    "D2": "member1",
+    "D1": "member1",
+    "D2": "member2",
     "D3": "member3",
-    "D4": "member2"
+    "D4": "member4"
   },
   "scope": "ballot:member0"
 }
@@ -158,9 +158,9 @@ State: complete (fusion_won)
 ```json
 {
   "labels": {
-    "D1": "member3",
-    "D2": "member0",
-    "D3": "member4",
+    "D1": "member0",
+    "D2": "member4",
+    "D3": "member3",
     "D4": "member2"
   },
   "scope": "ballot:member1"
@@ -172,10 +172,10 @@ State: complete (fusion_won)
 ```json
 {
   "labels": {
-    "D1": "member1",
-    "D2": "member4",
+    "D1": "member0",
+    "D2": "member1",
     "D3": "member3",
-    "D4": "member0"
+    "D4": "member4"
   },
   "scope": "ballot:member2"
 }
@@ -187,9 +187,9 @@ State: complete (fusion_won)
 {
   "labels": {
     "D1": "member1",
-    "D2": "member4",
+    "D2": "member0",
     "D3": "member2",
-    "D4": "member0"
+    "D4": "member4"
   },
   "scope": "ballot:member3"
 }
@@ -200,10 +200,10 @@ State: complete (fusion_won)
 ```json
 {
   "labels": {
-    "D1": "member0",
-    "D2": "member3",
-    "D3": "member1",
-    "D4": "member2"
+    "D1": "member1",
+    "D2": "member2",
+    "D3": "member0",
+    "D4": "member3"
   },
   "scope": "ballot:member4"
 }
@@ -391,44 +391,44 @@ State: complete (fusion_won)
   "bestOriginal": "member1",
   "fusers": [
     "member1",
-    "member4"
+    "member0"
   ],
   "maxWords": 11,
   "scores": [
     {
       "author": "member1",
-      "firstPlaces": 2,
+      "firstPlaces": 3,
       "flawVoters": 0,
-      "score": 0.75,
-      "tieKey": "5e87eb97-8b55-4af6-8802-f4c9dac52b5d"
-    },
-    {
-      "author": "member4",
-      "firstPlaces": 1,
-      "flawVoters": 0,
-      "score": 0.6666666666666666,
-      "tieKey": "c3e1edad-ddd8-4fcd-b290-202ea62b3413"
-    },
-    {
-      "author": "member3",
-      "firstPlaces": 1,
-      "flawVoters": 0,
-      "score": 0.5833333333333334,
-      "tieKey": "2c539a27-3ee3-41da-8d14-51699ebb5b38"
+      "score": 0.9166666666666666,
+      "tieKey": "4a59055b-d42e-4907-857d-04c9110c7cd1"
     },
     {
       "author": "member0",
-      "firstPlaces": 1,
+      "firstPlaces": 2,
       "flawVoters": 0,
-      "score": 0.4166666666666667,
-      "tieKey": "a6c8d305-c6ee-423d-acae-0427e22b4daa"
+      "score": 0.75,
+      "tieKey": "7257ee30-ab08-4395-af7e-b1a7dda2dfa2"
     },
     {
       "author": "member2",
       "firstPlaces": 0,
       "flawVoters": 0,
-      "score": 0.08333333333333333,
-      "tieKey": "d2bce8a7-d7f7-48fc-835e-410750477d16"
+      "score": 0.4166666666666667,
+      "tieKey": "4caa7668-d4df-47b0-a0c1-576aa8eda21b"
+    },
+    {
+      "author": "member3",
+      "firstPlaces": 0,
+      "flawVoters": 0,
+      "score": 0.25,
+      "tieKey": "b0dab8c7-ed33-4f29-8756-151855777da5"
+    },
+    {
+      "author": "member4",
+      "firstPlaces": 0,
+      "flawVoters": 0,
+      "score": 0.16666666666666666,
+      "tieKey": "6922956b-e624-4a9c-95c6-450cb7074caf"
     }
   ]
 }
@@ -440,10 +440,10 @@ State: complete (fusion_won)
 {
   "labels": {
     "D1": "member1",
-    "D2": "member2",
-    "D3": "member0",
-    "D4": "member3",
-    "D5": "member4"
+    "D2": "member3",
+    "D3": "member4",
+    "D4": "member2",
+    "D5": "member0"
   },
   "scope": "fusionLabels"
 }
@@ -466,7 +466,7 @@ State: complete (fusion_won)
 }
 ```
 
-### forge.fuse · member4
+### forge.fuse · member0
 
 ```json
 {
@@ -489,7 +489,7 @@ State: complete (fusion_won)
 {
   "labels": {
     "C1": "member1",
-    "C2": "member4",
+    "C2": "member0",
     "C3": "member1"
   },
   "scope": "candidates"
@@ -501,17 +501,17 @@ State: complete (fusion_won)
 ```json
 {
   "ranking": [
-    "C1",
     "C2",
+    "C1",
     "C3"
   ],
   "reasons": [
     {
-      "label": "C1",
+      "label": "C2",
       "reason": "Coherent and direct"
     },
     {
-      "label": "C2",
+      "label": "C1",
       "reason": "Coherent and direct"
     },
     {

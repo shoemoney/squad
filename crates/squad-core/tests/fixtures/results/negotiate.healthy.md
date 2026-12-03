@@ -12,15 +12,15 @@ Rehearsal with modelled counterparts. Hypothetical counterpart, not a fact.
 
 Our side: Reliable delivery -- Supplier needs cash
 
-Known counterpart information: 
+Known counterpart information:
 
 ## Role draw
 
 | Table | Negotiator | Counterpart | Outcome    | Rounds |
 | ----- | ---------- | ----------- | ---------- | ------ |
 | 1     | @member1   | @member4    | unfinished | 3      |
-| 2     | @member2   | @member3    | unfinished | 3      |
-| 3     | @member5   | @member0    | unfinished | 3      |
+| 2     | @member5   | @member3    | unfinished | 3      |
+| 3     | @member0   | @member2    | unfinished | 3      |
 
 ## Outcome counts
 
@@ -178,14 +178,14 @@ Public supplier delivery negotiation
 
 ## Packages
 
-- member1:
+- member0:
   - gets:
     - Delivery reliability
   - gives:
     - Payment timing
   - opener: Ask for schedule
   - walk away: Prefer fallback
-- member2:
+- member1:
   - gets:
     - Delivery reliability
   - gives:
@@ -260,7 +260,7 @@ Round 3 · counterpart · @member4
 ## TABLE 2 — unfinished
 
 
-Round 1 · negotiator · @member2
+Round 1 · negotiator · @member5
 
 
 ## Exchange
@@ -278,7 +278,7 @@ Round 1 · counterpart · @member3
 - response: counter
 - violated interest: —
 
-Round 2 · negotiator · @member2
+Round 2 · negotiator · @member5
 
 
 ## Exchange
@@ -296,7 +296,7 @@ Round 2 · counterpart · @member3
 - response: counter
 - violated interest: —
 
-Round 3 · negotiator · @member2
+Round 3 · negotiator · @member5
 
 
 ## Exchange
@@ -317,7 +317,7 @@ Round 3 · counterpart · @member3
 ## TABLE 3 — unfinished
 
 
-Round 1 · negotiator · @member5
+Round 1 · negotiator · @member0
 
 
 ## Exchange
@@ -325,7 +325,7 @@ Round 1 · negotiator · @member5
 - message: table 3 only round 1
 - offer: 100 on delivery
 
-Round 1 · counterpart · @member0
+Round 1 · counterpart · @member2
 
 
 ## Exchange
@@ -335,7 +335,7 @@ Round 1 · counterpart · @member0
 - response: counter
 - violated interest: —
 
-Round 2 · negotiator · @member5
+Round 2 · negotiator · @member0
 
 
 ## Exchange
@@ -343,7 +343,7 @@ Round 2 · negotiator · @member5
 - message: table 3 only round 2
 - offer: 100 on delivery
 
-Round 2 · counterpart · @member0
+Round 2 · counterpart · @member2
 
 
 ## Exchange
@@ -353,7 +353,7 @@ Round 2 · counterpart · @member0
 - response: counter
 - violated interest: —
 
-Round 3 · negotiator · @member5
+Round 3 · negotiator · @member0
 
 
 ## Exchange
@@ -361,7 +361,7 @@ Round 3 · negotiator · @member5
 - message: table 3 only round 3
 - offer: 100 on delivery
 
-Round 3 · counterpart · @member0
+Round 3 · counterpart · @member2
 
 
 ## Exchange
@@ -395,7 +395,7 @@ Prefer fallback
 
 - Item 1:
   - objection: Too low
-  - response: Trade timing
+  - response: trade timing
 
 ## ZOPA map — modelled limits
 
@@ -462,7 +462,7 @@ State: complete · rehearsed
 }
 ```
 
-### negotiate.map · member2 · round 0
+### negotiate.map · member1 · round 0
 
 ```json
 {
@@ -490,7 +490,7 @@ State: complete · rehearsed
 }
 ```
 
-### negotiate.map · member1 · round 0
+### negotiate.map · member2 · round 0
 
 ```json
 {
@@ -658,7 +658,7 @@ State: complete · rehearsed
 }
 ```
 
-### negotiate.package · member1 · round 0
+### negotiate.package · member0 · round 0
 
 ```json
 {
@@ -673,7 +673,7 @@ State: complete · rehearsed
 }
 ```
 
-### negotiate.package · member2 · round 0
+### negotiate.package · member1 · round 0
 
 ```json
 {
@@ -703,11 +703,11 @@ State: complete · rehearsed
 }
 ```
 
-### negotiate.move · member2 · round 1
+### negotiate.move · member0 · round 1
 
 ```json
 {
-  "message": "TABLE_2_ONLY round 1",
+  "message": "TABLE_3_ONLY round 1",
   "offer": "100 on delivery"
 }
 ```
@@ -725,7 +725,7 @@ State: complete · rehearsed
 
 ```json
 {
-  "message": "TABLE_3_ONLY round 1",
+  "message": "TABLE_2_ONLY round 1",
   "offer": "100 on delivery"
 }
 ```
@@ -749,7 +749,7 @@ State: complete · rehearsed
 
 ```json
 {
-  "actor": "member2",
+  "actor": "member5",
   "body": {
     "message": "TABLE_2_ONLY round 1",
     "offer": "100 on delivery"
@@ -764,7 +764,7 @@ State: complete · rehearsed
 
 ```json
 {
-  "actor": "member5",
+  "actor": "member0",
   "body": {
     "message": "TABLE_3_ONLY round 1",
     "offer": "100 on delivery"
@@ -775,7 +775,7 @@ State: complete · rehearsed
 }
 ```
 
-### negotiate.counter · member0 · round 1
+### negotiate.counter · member2 · round 1
 
 ```json
 {
@@ -846,7 +846,7 @@ State: complete · rehearsed
 
 ```json
 {
-  "actor": "member0",
+  "actor": "member2",
   "body": {
     "counterOffer": "110 on delivery",
     "message": "Discuss delivery",
@@ -859,6 +859,15 @@ State: complete · rehearsed
 }
 ```
 
+### negotiate.move · member0 · round 2
+
+```json
+{
+  "message": "TABLE_3_ONLY round 2",
+  "offer": "100 on delivery"
+}
+```
+
 ### negotiate.move · member1 · round 2
 
 ```json
@@ -868,20 +877,11 @@ State: complete · rehearsed
 }
 ```
 
-### negotiate.move · member2 · round 2
-
-```json
-{
-  "message": "TABLE_2_ONLY round 2",
-  "offer": "100 on delivery"
-}
-```
-
 ### negotiate.move · member5 · round 2
 
 ```json
 {
-  "message": "TABLE_3_ONLY round 2",
+  "message": "TABLE_2_ONLY round 2",
   "offer": "100 on delivery"
 }
 ```
@@ -905,7 +905,7 @@ State: complete · rehearsed
 
 ```json
 {
-  "actor": "member2",
+  "actor": "member5",
   "body": {
     "message": "TABLE_2_ONLY round 2",
     "offer": "100 on delivery"
@@ -920,7 +920,7 @@ State: complete · rehearsed
 
 ```json
 {
-  "actor": "member5",
+  "actor": "member0",
   "body": {
     "message": "TABLE_3_ONLY round 2",
     "offer": "100 on delivery"
@@ -931,7 +931,7 @@ State: complete · rehearsed
 }
 ```
 
-### negotiate.counter · member0 · round 2
+### negotiate.counter · member2 · round 2
 
 ```json
 {
@@ -1002,7 +1002,7 @@ State: complete · rehearsed
 
 ```json
 {
-  "actor": "member0",
+  "actor": "member2",
   "body": {
     "counterOffer": "110 on delivery",
     "message": "Discuss delivery",
@@ -1015,6 +1015,15 @@ State: complete · rehearsed
 }
 ```
 
+### negotiate.move · member0 · round 3
+
+```json
+{
+  "message": "TABLE_3_ONLY round 3",
+  "offer": "100 on delivery"
+}
+```
+
 ### negotiate.move · member1 · round 3
 
 ```json
@@ -1024,20 +1033,11 @@ State: complete · rehearsed
 }
 ```
 
-### negotiate.move · member2 · round 3
-
-```json
-{
-  "message": "TABLE_2_ONLY round 3",
-  "offer": "100 on delivery"
-}
-```
-
 ### negotiate.move · member5 · round 3
 
 ```json
 {
-  "message": "TABLE_3_ONLY round 3",
+  "message": "TABLE_2_ONLY round 3",
   "offer": "100 on delivery"
 }
 ```
@@ -1061,7 +1061,7 @@ State: complete · rehearsed
 
 ```json
 {
-  "actor": "member2",
+  "actor": "member5",
   "body": {
     "message": "TABLE_2_ONLY round 3",
     "offer": "100 on delivery"
@@ -1076,7 +1076,7 @@ State: complete · rehearsed
 
 ```json
 {
-  "actor": "member5",
+  "actor": "member0",
   "body": {
     "message": "TABLE_3_ONLY round 3",
     "offer": "100 on delivery"
@@ -1087,7 +1087,7 @@ State: complete · rehearsed
 }
 ```
 
-### negotiate.counter · member0 · round 3
+### negotiate.counter · member2 · round 3
 
 ```json
 {
@@ -1158,7 +1158,7 @@ State: complete · rehearsed
 
 ```json
 {
-  "actor": "member0",
+  "actor": "member2",
   "body": {
     "counterOffer": "110 on delivery",
     "message": "Discuss delivery",
@@ -1225,3 +1225,18 @@ State: complete · rehearsed
   ]
 }
 ```
+
+### Original markers
+
+- `HIDDEN_CONSTRAINT_0`
+- `HIDDEN_CONSTRAINT_1`
+- `HIDDEN_CONSTRAINT_2`
+- `PRIVATE_BATNA_42`
+- `PRIVATE_LIMIT_17`
+- `SECRET_BRIEF_0`
+- `SECRET_BRIEF_1`
+- `SECRET_BRIEF_2`
+- `STRATEGY_ONLY`
+- `TABLE_1_ONLY`
+- `TABLE_2_ONLY`
+- `TABLE_3_ONLY`

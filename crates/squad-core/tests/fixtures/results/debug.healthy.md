@@ -13,7 +13,7 @@ Result: isolated
 
 DNS resolution fails
 
-Limits: 
+Limits:
 
 ## DIFFERENTIAL
 
@@ -22,7 +22,7 @@ Limits:
 - **Cause:** DNS failure
 - **Status:** live
 - **Consistent results:** 1
-- **Failed prediction:** 
+- **Failed prediction:**
 
 - **ID:** Hypothesis 2
 - **Cause:** Server unavailable
@@ -113,7 +113,7 @@ Table 2 · @member5
   Supporting: —
   Contradicting: —
 
-Table 3 · @member4
+Table 3 · @member3
 - one: DNS failure · high
   Supporting: —
   Contradicting: —
@@ -121,7 +121,7 @@ Table 3 · @member4
   Supporting: —
   Contradicting: —
 
-Table 4 · @member3
+Table 4 · @member4
 - one: DNS failure · high
   Supporting: —
   Contradicting: —

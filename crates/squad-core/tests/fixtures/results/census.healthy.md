@@ -28,53 +28,23 @@ Pass 1 · plan 1 · hunting
 
 Pass 1 · plan 1 · hunting
 
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
 ## Hunt · @member0 · pass 1 · hidden assumptions
 
 one: No backup process — Data may be lost
 
-## Hunt · @member1 · pass 1 · dependencies and sequencing
+## Hunt · @member1 · pass 1 · the day after success
 
 one: No backup process — Data may be lost
 
-## Hunt · @member2 · pass 1 · failure modes
+## Hunt · @member2 · pass 1 · external and legal factors
 
 one: No backup process — Data may be lost
 
-## Hunt · @member3 · pass 1 · external and legal factors
+## Hunt · @member3 · pass 1 · failure modes
 
 one: No backup process — Data may be lost
 
-## Hunt · @member4 · pass 1 · the day after success
+## Hunt · @member4 · pass 1 · dependencies and sequencing
 
 one: No backup process — Data may be lost
 
@@ -86,11 +56,6 @@ Pass 1 · plan 1 · merging
 
 Pass 1 · plan 1 · merging
 
-## Notice
-
-each model has up to 5 min
-Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
 ## Anonymous ledger · pass 1
 
 Reference 1: No backup process — Data may be lost
@@ -98,36 +63,6 @@ Reference 1: No backup process — Data may be lost
 Pass 1 · plan 1 · rating
 
 Pass 1 · plan 1 · rating
-
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
 
 ## Rating · @member0 · pass 1
 
@@ -156,11 +91,6 @@ Reference 1: real — Evidence
 Pass 1 · plan 1 · finalizing
 
 Pass 1 · plan 1 · finalizing
-
-## Notice
-
-each model has up to 5 min
-Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
 
 ## Anonymous ledger · pass 1
 
@@ -194,53 +124,23 @@ Pass 2 · plan 1 · hunting
 
 Pass 2 · plan 1 · hunting
 
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
 ## Hunt · @member0 · pass 2 · external and legal factors
 
 one: No backup process — Data may be lost
 
-## Hunt · @member1 · pass 2 · hidden assumptions
+## Hunt · @member1 · pass 2 · stakeholders
 
 one: No backup process — Data may be lost
 
-## Hunt · @member2 · pass 2 · dependencies and sequencing
+## Hunt · @member2 · pass 2 · the day after success
 
 one: No backup process — Data may be lost
 
-## Hunt · @member3 · pass 2 · the day after success
+## Hunt · @member3 · pass 2 · dependencies and sequencing
 
 one: No backup process — Data may be lost
 
-## Hunt · @member4 · pass 2 · stakeholders
+## Hunt · @member4 · pass 2 · hidden assumptions
 
 one: No backup process — Data may be lost
 
@@ -252,11 +152,6 @@ Pass 2 · plan 1 · merging
 
 Pass 2 · plan 1 · merging
 
-## Notice
-
-each model has up to 5 min
-Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
 ## Anonymous ledger · pass 2
 
 Reference 2: No backup process — Data may be lost
@@ -264,36 +159,6 @@ Reference 2: No backup process — Data may be lost
 Pass 2 · plan 1 · rating
 
 Pass 2 · plan 1 · rating
-
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
 
 ## Rating · @member0 · pass 2
 
@@ -322,11 +187,6 @@ Reference 2: real — Evidence
 Pass 2 · plan 1 · finalizing
 
 Pass 2 · plan 1 · finalizing
-
-## Notice
-
-each model has up to 5 min
-Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
 
 ## Anonymous ledger · pass 2
 
@@ -358,8 +218,148 @@ Pass 2 · plan 1 · complete · Pass limit reached
 ## Run details
 
 > Squad /export · complete transcript and evidence. For the shareable result, run /save.
-Census 01a2396c-cdf8-734f-b920-4e18122e04d6 · 6 members · 2 passes · 28 normal calls · 60 reserved attempts
-Chao1 provenance: f1=0, f2=0, branch=zero_doubletons, unrounded U=0; found=1, estimate lower bound=0, estimate upper bound=0; input gaps: 49f3cbd6-df88-48b2-8e01-a0159db59f62
-Chao1 provenance: f1=0, f2=0, branch=zero_doubletons, unrounded U=0; found=1, estimate lower bound=0, estimate upper bound=0; input gaps: ee7361a3-ffc0-4804-bee0-55e2083cbd7e
-- Reference 1: `49f3cbd6-df88-48b2-8e01-a0159db59f62`
-- Reference 2: `ee7361a3-ffc0-4804-bee0-55e2083cbd7e`
+Census 01a239d0-e3e1-7209-b428-87e4f48ed563 · 6 members · 2 passes · 28 normal calls · 60 reserved attempts
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 5 min
+Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 5 min
+Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+Chao1 provenance: f1=0, f2=0, branch=zero_doubletons, unrounded U=0; found=1, estimate lower bound=0, estimate upper bound=0; input gaps: 7aea2d6d-1192-42e3-81c4-b0c71a5f6b7d
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 5 min
+Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 5 min
+Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+Chao1 provenance: f1=0, f2=0, branch=zero_doubletons, unrounded U=0; found=1, estimate lower bound=0, estimate upper bound=0; input gaps: d17d20a7-efae-4c2c-b9a0-439446df9784
+- Reference 1: `7aea2d6d-1192-42e3-81c4-b0c71a5f6b7d`
+- Reference 2: `d17d20a7-efae-4c2c-b9a0-439446df9784`

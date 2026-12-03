@@ -29,7 +29,7 @@ The pool is not extremised. This spread is not a confidence interval.
 | member5 | 70%   | 55%   | revised  |
 
 ## Cruxes
-- Readiness (higher: F4; lower: F6)
+- Readiness (higher: F4; lower: F3)
 
 ## Update if you see
 - Public beta — up, by 2027-06-30
@@ -42,77 +42,12 @@ Models share training data and blind spots.
 ## Weak evidence
 - No verified reference class
 
-## forecast.frame — judge — 2026-12-03 01:02:46.Reference 1 UTC
-
-
-## forecast.estimate — member0 — 2026-12-03 01:02:46.Reference 2 UTC
-
-
-## forecast.estimate — member1 — 2026-12-03 01:02:46.Reference 3 UTC
-
-
-## forecast.estimate — member2 — 2026-12-03 01:02:46.Reference 4 UTC
-
-
-## forecast.estimate — member3 — 2026-12-03 01:02:46.Reference 5 UTC
-
-
-## forecast.estimate — member4 — 2026-12-03 01:02:47.Reference 6 UTC
-
-
-## forecast.estimate — member5 — 2026-12-03 01:02:47.Reference 7 UTC
-
-
-## forecast.aggregate — system — 2026-12-03 01:02:47.Reference 8 UTC
-
-
-## forecast.bundle — system — 2026-12-03 01:02:47.Reference 8 UTC
-
-
-## forecast.bundle — system — 2026-12-03 01:02:47.Reference 8 UTC
-
-
-## forecast.bundle — system — 2026-12-03 01:02:47.Reference 8 UTC
-
-
-## forecast.bundle — system — 2026-12-03 01:02:47.Reference 8 UTC
-
-
-## forecast.bundle — system — 2026-12-03 01:02:47.Reference 8 UTC
-
-
-## forecast.bundle — system — 2026-12-03 01:02:47.Reference 8 UTC
-
-
-## forecast.revise — member1 — 2026-12-03 01:02:47.Reference 9 UTC
-
-
-## forecast.revise — member2 — 2026-12-03 01:02:47.Reference 10 UTC
-
-
-## forecast.revise — member3 — 2026-12-03 01:02:47.Reference 11 UTC
-
-
-## forecast.revise — member4 — 2026-12-03 01:02:47.Reference 12 UTC
-
-
-## forecast.revise — member0 — 2026-12-03 01:02:47.Reference 13 UTC
-
-
-## forecast.revise — member5 — 2026-12-03 01:02:47.Reference 14 UTC
-
-
-## forecast.aggregate — system — 2026-12-03 01:02:47.Reference 15 UTC
-
-
-## forecast.cruxes — judge — 2026-12-03 01:02:47.Reference 16 UTC
-
-
-Outcome: complete (complete)
 
 ## Run details
 
 > Squad /export · complete transcript and evidence. For the shareable result, run /save.
+### forecast.frame — judge — 2026-12-03 02:52:02.632057151 UTC
+
 ```json
 {
   "forecastable": true,
@@ -124,6 +59,9 @@ Outcome: complete (complete)
   "voidRule": "Void if project ceases"
 }
 ```
+
+### forecast.estimate — member0 — 2026-12-03 02:52:02.901166395 UTC
+
 ```json
 {
   "baseRate": {
@@ -148,6 +86,9 @@ Outcome: complete (complete)
   "rationale": "Evidence is mixed"
 }
 ```
+
+### forecast.estimate — member1 — 2026-12-03 02:52:02.928398454 UTC
+
 ```json
 {
   "baseRate": {
@@ -172,6 +113,9 @@ Outcome: complete (complete)
   "rationale": "Evidence is mixed"
 }
 ```
+
+### forecast.estimate — member2 — 2026-12-03 02:52:02.941365173 UTC
+
 ```json
 {
   "baseRate": {
@@ -196,6 +140,9 @@ Outcome: complete (complete)
   "rationale": "Evidence is mixed"
 }
 ```
+
+### forecast.estimate — member3 — 2026-12-03 02:52:02.954816970 UTC
+
 ```json
 {
   "baseRate": {
@@ -220,6 +167,9 @@ Outcome: complete (complete)
   "rationale": "Evidence is mixed"
 }
 ```
+
+### forecast.estimate — member4 — 2026-12-03 02:52:02.968793003 UTC
+
 ```json
 {
   "baseRate": {
@@ -244,6 +194,9 @@ Outcome: complete (complete)
   "rationale": "Evidence is mixed"
 }
 ```
+
+### forecast.estimate — member5 — 2026-12-03 02:52:02.984278188 UTC
+
 ```json
 {
   "baseRate": {
@@ -268,6 +221,9 @@ Outcome: complete (complete)
   "rationale": "Evidence is mixed"
 }
 ```
+
+### forecast.aggregate — system — 2026-12-03 02:52:02.993595585 UTC
+
 ```json
 {
   "high": 0.6476397279285204,
@@ -303,6 +259,9 @@ Outcome: complete (complete)
   ]
 }
 ```
+
+### forecast.bundle — system — 2026-12-03 02:52:02.993595585 UTC
+
 ```json
 {
   "entries": [
@@ -405,6 +364,9 @@ Outcome: complete (complete)
   "recipient": "member0"
 }
 ```
+
+### forecast.bundle — system — 2026-12-03 02:52:02.993595585 UTC
+
 ```json
 {
   "entries": [
@@ -461,25 +423,6 @@ Outcome: complete (complete)
           "text": "Working prototype"
         }
       ],
-      "label": "F3",
-      "rationale": "Evidence is mixed",
-      "referenceClass": "Comparable launches: [number withheld], [number withheld], [number withheld], [number withheld], [number withheld]; [redacted] wrote this"
-    },
-    {
-      "factors": [
-        {
-          "direction": "up",
-          "text": "Team staffed"
-        },
-        {
-          "direction": "down",
-          "text": "No external validation"
-        },
-        {
-          "direction": "up",
-          "text": "Working prototype"
-        }
-      ],
       "label": "F4",
       "rationale": "Evidence is mixed",
       "referenceClass": "Comparable launches: [number withheld], [number withheld], [number withheld], [number withheld], [number withheld]; [redacted] wrote this"
@@ -502,11 +445,33 @@ Outcome: complete (complete)
       "label": "F5",
       "rationale": "Evidence is mixed",
       "referenceClass": "Comparable launches: [number withheld], [number withheld], [number withheld], [number withheld], [number withheld]; [redacted] wrote this"
+    },
+    {
+      "factors": [
+        {
+          "direction": "up",
+          "text": "Team staffed"
+        },
+        {
+          "direction": "down",
+          "text": "No external validation"
+        },
+        {
+          "direction": "up",
+          "text": "Working prototype"
+        }
+      ],
+      "label": "F6",
+      "rationale": "Evidence is mixed",
+      "referenceClass": "Comparable launches: [number withheld], [number withheld], [number withheld], [number withheld], [number withheld]; [redacted] wrote this"
     }
   ],
   "recipient": "member1"
 }
 ```
+
+### forecast.bundle — system — 2026-12-03 02:52:02.993595585 UTC
+
 ```json
 {
   "entries": [
@@ -525,7 +490,7 @@ Outcome: complete (complete)
           "text": "Working prototype"
         }
       ],
-      "label": "F2",
+      "label": "F1",
       "rationale": "Evidence is mixed",
       "referenceClass": "Comparable launches: [number withheld], [number withheld], [number withheld], [number withheld], [number withheld]; [redacted] wrote this"
     },
@@ -609,28 +574,12 @@ Outcome: complete (complete)
   "recipient": "member2"
 }
 ```
+
+### forecast.bundle — system — 2026-12-03 02:52:02.993595585 UTC
+
 ```json
 {
   "entries": [
-    {
-      "factors": [
-        {
-          "direction": "up",
-          "text": "Team staffed"
-        },
-        {
-          "direction": "down",
-          "text": "No external validation"
-        },
-        {
-          "direction": "up",
-          "text": "Working prototype"
-        }
-      ],
-      "label": "F1",
-      "rationale": "Evidence is mixed",
-      "referenceClass": "Comparable launches: [number withheld], [number withheld], [number withheld], [number withheld], [number withheld]; [redacted] wrote this"
-    },
     {
       "factors": [
         {
@@ -647,89 +596,6 @@ Outcome: complete (complete)
         }
       ],
       "label": "F2",
-      "rationale": "Evidence is mixed",
-      "referenceClass": "Comparable launches: [number withheld], [number withheld], [number withheld], [number withheld], [number withheld]; [redacted] wrote this"
-    },
-    {
-      "factors": [
-        {
-          "direction": "up",
-          "text": "Team staffed"
-        },
-        {
-          "direction": "down",
-          "text": "No external validation"
-        },
-        {
-          "direction": "up",
-          "text": "Working prototype"
-        }
-      ],
-      "label": "F4",
-      "rationale": "Evidence is mixed",
-      "referenceClass": "Comparable launches: [number withheld], [number withheld], [number withheld], [number withheld], [number withheld]; [redacted] wrote this"
-    },
-    {
-      "factors": [
-        {
-          "direction": "up",
-          "text": "Team staffed"
-        },
-        {
-          "direction": "down",
-          "text": "No external validation"
-        },
-        {
-          "direction": "up",
-          "text": "Working prototype"
-        }
-      ],
-      "label": "F5",
-      "rationale": "Evidence is mixed",
-      "referenceClass": "Comparable launches: [number withheld], [number withheld], [number withheld], [number withheld], [number withheld]; [redacted] wrote this"
-    },
-    {
-      "factors": [
-        {
-          "direction": "up",
-          "text": "Team staffed"
-        },
-        {
-          "direction": "down",
-          "text": "No external validation"
-        },
-        {
-          "direction": "up",
-          "text": "Working prototype"
-        }
-      ],
-      "label": "F6",
-      "rationale": "Evidence is mixed",
-      "referenceClass": "Comparable launches: [number withheld], [number withheld], [number withheld], [number withheld], [number withheld]; [redacted] wrote this"
-    }
-  ],
-  "recipient": "member3"
-}
-```
-```json
-{
-  "entries": [
-    {
-      "factors": [
-        {
-          "direction": "up",
-          "text": "Team staffed"
-        },
-        {
-          "direction": "down",
-          "text": "No external validation"
-        },
-        {
-          "direction": "up",
-          "text": "Working prototype"
-        }
-      ],
-      "label": "F1",
       "rationale": "Evidence is mixed",
       "referenceClass": "Comparable launches: [number withheld], [number withheld], [number withheld], [number withheld], [number withheld]; [redacted] wrote this"
     },
@@ -810,9 +676,117 @@ Outcome: complete (complete)
       "referenceClass": "Comparable launches: [number withheld], [number withheld], [number withheld], [number withheld], [number withheld]; [redacted] wrote this"
     }
   ],
+  "recipient": "member3"
+}
+```
+
+### forecast.bundle — system — 2026-12-03 02:52:02.993595585 UTC
+
+```json
+{
+  "entries": [
+    {
+      "factors": [
+        {
+          "direction": "up",
+          "text": "Team staffed"
+        },
+        {
+          "direction": "down",
+          "text": "No external validation"
+        },
+        {
+          "direction": "up",
+          "text": "Working prototype"
+        }
+      ],
+      "label": "F1",
+      "rationale": "Evidence is mixed",
+      "referenceClass": "Comparable launches: [number withheld], [number withheld], [number withheld], [number withheld], [number withheld]; [redacted] wrote this"
+    },
+    {
+      "factors": [
+        {
+          "direction": "up",
+          "text": "Team staffed"
+        },
+        {
+          "direction": "down",
+          "text": "No external validation"
+        },
+        {
+          "direction": "up",
+          "text": "Working prototype"
+        }
+      ],
+      "label": "F2",
+      "rationale": "Evidence is mixed",
+      "referenceClass": "Comparable launches: [number withheld], [number withheld], [number withheld], [number withheld], [number withheld]; [redacted] wrote this"
+    },
+    {
+      "factors": [
+        {
+          "direction": "up",
+          "text": "Team staffed"
+        },
+        {
+          "direction": "down",
+          "text": "No external validation"
+        },
+        {
+          "direction": "up",
+          "text": "Working prototype"
+        }
+      ],
+      "label": "F3",
+      "rationale": "Evidence is mixed",
+      "referenceClass": "Comparable launches: [number withheld], [number withheld], [number withheld], [number withheld], [number withheld]; [redacted] wrote this"
+    },
+    {
+      "factors": [
+        {
+          "direction": "up",
+          "text": "Team staffed"
+        },
+        {
+          "direction": "down",
+          "text": "No external validation"
+        },
+        {
+          "direction": "up",
+          "text": "Working prototype"
+        }
+      ],
+      "label": "F4",
+      "rationale": "Evidence is mixed",
+      "referenceClass": "Comparable launches: [number withheld], [number withheld], [number withheld], [number withheld], [number withheld]; [redacted] wrote this"
+    },
+    {
+      "factors": [
+        {
+          "direction": "up",
+          "text": "Team staffed"
+        },
+        {
+          "direction": "down",
+          "text": "No external validation"
+        },
+        {
+          "direction": "up",
+          "text": "Working prototype"
+        }
+      ],
+      "label": "F5",
+      "rationale": "Evidence is mixed",
+      "referenceClass": "Comparable launches: [number withheld], [number withheld], [number withheld], [number withheld], [number withheld]; [redacted] wrote this"
+    }
+  ],
   "recipient": "member4"
 }
 ```
+
+### forecast.bundle — system — 2026-12-03 02:52:02.993595585 UTC
+
 ```json
 {
   "entries": [
@@ -915,6 +889,9 @@ Outcome: complete (complete)
   "recipient": "member5"
 }
 ```
+
+### forecast.revise — member1 — 2026-12-03 02:52:03.361374362 UTC
+
 ```json
 {
   "changeReason": "Peer reasons persuaded me",
@@ -924,6 +901,21 @@ Outcome: complete (complete)
   "probabilityPct": 55
 }
 ```
+
+### forecast.revise — member2 — 2026-12-03 02:52:03.377547733 UTC
+
+```json
+{
+  "changeReason": "Peer reasons persuaded me",
+  "citedLabels": [
+    "F1"
+  ],
+  "probabilityPct": 55
+}
+```
+
+### forecast.revise — member3 — 2026-12-03 02:52:03.403946495 UTC
+
 ```json
 {
   "changeReason": "Peer reasons persuaded me",
@@ -933,6 +925,9 @@ Outcome: complete (complete)
   "probabilityPct": 55
 }
 ```
+
+### forecast.revise — member0 — 2026-12-03 02:52:03.423246178 UTC
+
 ```json
 {
   "changeReason": "Peer reasons persuaded me",
@@ -942,6 +937,9 @@ Outcome: complete (complete)
   "probabilityPct": 55
 }
 ```
+
+### forecast.revise — member4 — 2026-12-03 02:52:03.443719975 UTC
+
 ```json
 {
   "changeReason": "Peer reasons persuaded me",
@@ -951,6 +949,9 @@ Outcome: complete (complete)
   "probabilityPct": 55
 }
 ```
+
+### forecast.revise — member5 — 2026-12-03 02:52:03.464646258 UTC
+
 ```json
 {
   "changeReason": "Peer reasons persuaded me",
@@ -960,15 +961,9 @@ Outcome: complete (complete)
   "probabilityPct": 55
 }
 ```
-```json
-{
-  "changeReason": "Peer reasons persuaded me",
-  "citedLabels": [
-    "F1"
-  ],
-  "probabilityPct": 55
-}
-```
+
+### forecast.aggregate — system — 2026-12-03 02:52:03.478152887 UTC
+
 ```json
 {
   "high": 0.55,
@@ -1004,6 +999,9 @@ Outcome: complete (complete)
   ]
 }
 ```
+
+### forecast.cruxes — judge — 2026-12-03 02:52:03.596299900 UTC
+
 ```json
 {
   "cruxes": [
@@ -1012,7 +1010,7 @@ Outcome: complete (complete)
         "F4"
       ],
       "lowerLabels": [
-        "F6"
+        "F3"
       ],
       "text": "Readiness"
     }
@@ -1032,19 +1030,5 @@ Outcome: complete (complete)
   ]
 }
 ```
-- Reference 6: `006789253`
-- Reference 7: `014113654`
-- Reference 8: `016386197`
-- Reference 9: `209182703`
-- Reference 10: `217745225`
-- Reference 11: `224780687`
-- Reference 12: `231510529`
-- Reference 13: `238942573`
-- Reference 14: `246210616`
-- Reference 15: `250632164`
-- Reference 16: `295747091`
-- Reference 1: `842394182`
-- Reference 2: `976160403`
-- Reference 3: `985352584`
-- Reference 4: `992271550`
-- Reference 5: `999595193`
+
+Outcome: complete (complete)

@@ -31,32 +31,32 @@ The service retains records. The operator deletes backups. The client retries re
 
 The service retains records. The operator deletes backups. The client retries requests.
 
-### Reader 1 · @member5
+### Reader 1 · @member1
 
 Implement retention
 
 - A record is saved → Keep it (source: The service retains records.)
-### Reader 2 · @member2
+### Reader 2 · @member3
 
 Implement retention
 
 - A record is saved → Keep it (source: The service retains records.)
-### Reader 3 · @member4
+### Reader 3 · @member5
 
 Implement retention
 
 - A record is saved → Keep it (source: The service retains records.)
-### Reader 4 · @member0
+### Reader 4 · @member4
 
 Implement retention
 
 - A record is saved → Keep it (source: The service retains records.)
-### Reader 5 · @member1
+### Reader 5 · @member2
 
 Implement retention
 
 - A record is saved → Keep it (source: The service retains records.)
-### Reader 6 · @member3
+### Reader 6 · @member0
 
 Implement retention
 
@@ -67,8 +67,8 @@ Implement retention
 
 Records expire or persist
 
-- a. Retain for thirty days — @member5
-- b. Retain forever — @member2
+- a. Retain for thirty days — @member1
+- b. Retain forever — @member3
 
 Chosen meaning: OPEN
 ### 2. When?
@@ -77,8 +77,8 @@ Chosen meaning: OPEN
 
 Backup lifetime differs
 
-- a. Delete daily — @member5
-- b. Delete on request — @member2
+- a. Delete daily — @member1
+- b. Delete on request — @member3
 
 Chosen meaning: OPEN
 ### 3. Who initiates retries?
@@ -87,8 +87,8 @@ Chosen meaning: OPEN
 
 Duplicate side effects may be automatic or manually initiated
 
-- a. Retry automatically — @member5
-- b. Retry only on request — @member2
+- a. Retry automatically — @member1
+- b. Retry only on request — @member3
 
 Chosen meaning: OPEN
 

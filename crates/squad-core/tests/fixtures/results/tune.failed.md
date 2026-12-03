@@ -70,109 +70,109 @@ Dropped case Comparison 5:a: duplicate
 
 Dropped case Comparison 5:b: duplicate
 
-Skipped member @member5 at tune.cases, tune.mutate
 
 
-
-## Reusable suite and full archive
-
-The archive includes proposals, the frozen split, every candidate, execution, sheet label map, digest, lineage and skipped work.
 
 
 ## Run details
 
 > Squad /export · complete transcript and evidence. For the shareable result, run /save.
-Skipped work 01a2396c-afce-740a-9fbe-fa25a59230e6
-Skipped work 01a2396c-b0fa-7059-92cb-c0db71987a30
+Skipped member @member5 at tune.cases, tune.mutate
+Skipped work 01a239d1-3c8f-722e-a7ab-31bb81f854d4
+Skipped work 01a239d1-3e6c-7521-8c54-bf9923f125f4
+### Reusable suite and full archive
+
+The archive includes proposals, the frozen split, every candidate, execution, sheet label map, digest, lineage and skipped work.
+
 ```json
 {
   "executions": [
     {
-      "candidateId": "3dd20407-4311-4dcf-98d1-c70d4c21ac98",
-      "caseLabel": "T1",
-      "output": "IMPROVED output",
-      "truncated": false
-    },
-    {
-      "candidateId": "3dd20407-4311-4dcf-98d1-c70d4c21ac98",
-      "caseLabel": "T2",
-      "output": "IMPROVED output",
-      "truncated": false
-    },
-    {
-      "candidateId": "3dd20407-4311-4dcf-98d1-c70d4c21ac98",
-      "caseLabel": "T3",
-      "output": "IMPROVED output",
-      "truncated": false
-    },
-    {
-      "candidateId": "5b127a65-585f-4205-82bf-78fd0a1c9527",
+      "candidateId": "457b9497-091c-448c-bad4-a7e2da5cb398",
       "caseLabel": "H1",
       "output": "IMPROVED output",
       "truncated": false
     },
     {
-      "candidateId": "5b127a65-585f-4205-82bf-78fd0a1c9527",
+      "candidateId": "457b9497-091c-448c-bad4-a7e2da5cb398",
       "caseLabel": "H2",
       "output": "IMPROVED output",
       "truncated": false
     },
     {
-      "candidateId": "5b127a65-585f-4205-82bf-78fd0a1c9527",
+      "candidateId": "457b9497-091c-448c-bad4-a7e2da5cb398",
       "caseLabel": "H3",
       "output": "IMPROVED output",
       "truncated": false
     },
     {
-      "candidateId": "5b127a65-585f-4205-82bf-78fd0a1c9527",
+      "candidateId": "457b9497-091c-448c-bad4-a7e2da5cb398",
       "caseLabel": "T1",
       "output": "IMPROVED output",
       "truncated": false
     },
     {
-      "candidateId": "5b127a65-585f-4205-82bf-78fd0a1c9527",
+      "candidateId": "457b9497-091c-448c-bad4-a7e2da5cb398",
       "caseLabel": "T2",
       "output": "IMPROVED output",
       "truncated": false
     },
     {
-      "candidateId": "5b127a65-585f-4205-82bf-78fd0a1c9527",
+      "candidateId": "457b9497-091c-448c-bad4-a7e2da5cb398",
       "caseLabel": "T3",
       "output": "IMPROVED output",
       "truncated": false
     },
     {
-      "candidateId": "60e369c9-3b2a-4590-a7f8-add08541b5d9",
+      "candidateId": "7cd11701-8237-4764-b333-26421aa196dc",
+      "caseLabel": "T1",
+      "output": "IMPROVED output",
+      "truncated": false
+    },
+    {
+      "candidateId": "7cd11701-8237-4764-b333-26421aa196dc",
+      "caseLabel": "T2",
+      "output": "IMPROVED output",
+      "truncated": false
+    },
+    {
+      "candidateId": "7cd11701-8237-4764-b333-26421aa196dc",
+      "caseLabel": "T3",
+      "output": "IMPROVED output",
+      "truncated": false
+    },
+    {
+      "candidateId": "ba374005-942e-4d62-8c74-46634c2178a4",
       "caseLabel": "H1",
       "output": "BASELINE output",
       "truncated": false
     },
     {
-      "candidateId": "60e369c9-3b2a-4590-a7f8-add08541b5d9",
+      "candidateId": "ba374005-942e-4d62-8c74-46634c2178a4",
       "caseLabel": "H2",
       "output": "BASELINE output",
       "truncated": false
     },
     {
-      "candidateId": "60e369c9-3b2a-4590-a7f8-add08541b5d9",
+      "candidateId": "ba374005-942e-4d62-8c74-46634c2178a4",
       "caseLabel": "H3",
       "output": "BASELINE output",
       "truncated": false
     },
     {
-      "candidateId": "60e369c9-3b2a-4590-a7f8-add08541b5d9",
+      "candidateId": "ba374005-942e-4d62-8c74-46634c2178a4",
       "caseLabel": "T1",
       "output": "BASELINE output",
       "truncated": false
     },
     {
-      "candidateId": "60e369c9-3b2a-4590-a7f8-add08541b5d9",
+      "candidateId": "ba374005-942e-4d62-8c74-46634c2178a4",
       "caseLabel": "T2",
       "output": "BASELINE output",
       "truncated": false
     },
     {
-      "candidateId": "60e369c9-3b2a-4590-a7f8-add08541b5d9",
+      "candidateId": "ba374005-942e-4d62-8c74-46634c2178a4",
       "caseLabel": "T3",
       "output": "BASELINE output",
       "truncated": false
@@ -184,13 +184,13 @@ Skipped work 01a2396c-b0fa-7059-92cb-c0db71987a30
         "author": null,
         "changes": [],
         "generation": 0,
-        "id": "60e369c9-3b2a-4590-a7f8-add08541b5d9",
+        "id": "ba374005-942e-4d62-8c74-46634c2178a4",
         "incomplete": false,
         "parent": null,
         "prompt": "PROMPT answer clearly"
       },
       {
-        "author": "member2",
+        "author": "member3",
         "changes": [
           {
             "targets": [
@@ -201,9 +201,9 @@ Skipped work 01a2396c-b0fa-7059-92cb-c0db71987a30
           }
         ],
         "generation": 1,
-        "id": "3dd20407-4311-4dcf-98d1-c70d4c21ac98",
+        "id": "7cd11701-8237-4764-b333-26421aa196dc",
         "incomplete": false,
-        "parent": "60e369c9-3b2a-4590-a7f8-add08541b5d9",
+        "parent": "ba374005-942e-4d62-8c74-46634c2178a4",
         "prompt": "PROMPT improved and concise; handle uncertainty."
       },
       {
@@ -218,16 +218,16 @@ Skipped work 01a2396c-b0fa-7059-92cb-c0db71987a30
           }
         ],
         "generation": 1,
-        "id": "5b127a65-585f-4205-82bf-78fd0a1c9527",
+        "id": "457b9497-091c-448c-bad4-a7e2da5cb398",
         "incomplete": false,
-        "parent": "60e369c9-3b2a-4590-a7f8-add08541b5d9",
+        "parent": "ba374005-942e-4d62-8c74-46634c2178a4",
         "prompt": "PROMPT improved and concise; handle uncertainty."
       }
     ],
-    "champion": "5b127a65-585f-4205-82bf-78fd0a1c9527",
+    "champion": "457b9497-091c-448c-bad4-a7e2da5cb398",
     "champions": [
-      "60e369c9-3b2a-4590-a7f8-add08541b5d9",
-      "5b127a65-585f-4205-82bf-78fd0a1c9527"
+      "ba374005-942e-4d62-8c74-46634c2178a4",
+      "457b9497-091c-448c-bad4-a7e2da5cb398"
     ],
     "digests": [
       {
@@ -249,7 +249,7 @@ Skipped work 01a2396c-b0fa-7059-92cb-c0db71987a30
           },
           {
             "caseLabel": "T2",
-            "kind": "typical",
+            "kind": "edge",
             "note": "Partially addresses requested behavior",
             "scores": [
               {
@@ -298,7 +298,7 @@ Skipped work 01a2396c-b0fa-7059-92cb-c0db71987a30
           },
           {
             "caseLabel": "T2",
-            "kind": "typical",
+            "kind": "edge",
             "note": "Partially addresses requested behavior",
             "scores": [
               {
@@ -330,48 +330,48 @@ Skipped work 01a2396c-b0fa-7059-92cb-c0db71987a30
       }
     ],
     "finalists": [
-      "60e369c9-3b2a-4590-a7f8-add08541b5d9",
-      "5b127a65-585f-4205-82bf-78fd0a1c9527"
+      "ba374005-942e-4d62-8c74-46634c2178a4",
+      "457b9497-091c-448c-bad4-a7e2da5cb398"
     ],
     "generation": 1,
     "generations": [
       {
-        "best": "5b127a65-585f-4205-82bf-78fd0a1c9527",
-        "champion": "5b127a65-585f-4205-82bf-78fd0a1c9527",
+        "best": "457b9497-091c-448c-bad4-a7e2da5cb398",
+        "champion": "457b9497-091c-448c-bad4-a7e2da5cb398",
         "generation": 1,
         "promoted": true,
         "scores": {
-          "3dd20407-4311-4dcf-98d1-c70d4c21ac98": 1.0,
-          "5b127a65-585f-4205-82bf-78fd0a1c9527": 1.0,
-          "60e369c9-3b2a-4590-a7f8-add08541b5d9": 0.5
+          "457b9497-091c-448c-bad4-a7e2da5cb398": 1.0,
+          "7cd11701-8237-4764-b333-26421aa196dc": 1.0,
+          "ba374005-942e-4d62-8c74-46634c2178a4": 0.5
         }
       }
     ],
     "holdout": {
       "dropped": [],
       "finalists": [
-        "60e369c9-3b2a-4590-a7f8-add08541b5d9",
-        "5b127a65-585f-4205-82bf-78fd0a1c9527"
+        "ba374005-942e-4d62-8c74-46634c2178a4",
+        "457b9497-091c-448c-bad4-a7e2da5cb398"
       ],
       "scores": {
-        "5b127a65-585f-4205-82bf-78fd0a1c9527": 1.0,
-        "60e369c9-3b2a-4590-a7f8-add08541b5d9": 0.5
+        "457b9497-091c-448c-bad4-a7e2da5cb398": 1.0,
+        "ba374005-942e-4d62-8c74-46634c2178a4": 0.5
       },
-      "winner": "5b127a65-585f-4205-82bf-78fd0a1c9527"
+      "winner": "457b9497-091c-448c-bad4-a7e2da5cb398"
     },
     "jobs": [],
     "maps": {
       "H1": {
-        "A": "60e369c9-3b2a-4590-a7f8-add08541b5d9",
-        "B": "5b127a65-585f-4205-82bf-78fd0a1c9527"
+        "A": "457b9497-091c-448c-bad4-a7e2da5cb398",
+        "B": "ba374005-942e-4d62-8c74-46634c2178a4"
       },
       "H2": {
-        "A": "5b127a65-585f-4205-82bf-78fd0a1c9527",
-        "B": "60e369c9-3b2a-4590-a7f8-add08541b5d9"
+        "A": "ba374005-942e-4d62-8c74-46634c2178a4",
+        "B": "457b9497-091c-448c-bad4-a7e2da5cb398"
       },
       "H3": {
-        "A": "60e369c9-3b2a-4590-a7f8-add08541b5d9",
-        "B": "5b127a65-585f-4205-82bf-78fd0a1c9527"
+        "A": "457b9497-091c-448c-bad4-a7e2da5cb398",
+        "B": "ba374005-942e-4d62-8c74-46634c2178a4"
       }
     },
     "proposals": {
@@ -578,7 +578,7 @@ Skipped work 01a2396c-b0fa-7059-92cb-c0db71987a30
       "prompt": "PROMPT improved and concise; handle uncertainty.",
       "reason": "tuned",
       "resultLine": "Tuned: 0.50 to 1.00 on held-out cases.",
-      "winner": "5b127a65-585f-4205-82bf-78fd0a1c9527"
+      "winner": "457b9497-091c-448c-bad4-a7e2da5cb398"
     },
     "setup": {
       "executor": {
@@ -597,14 +597,14 @@ Skipped work 01a2396c-b0fa-7059-92cb-c0db71987a30
       ],
       "prompt": "PROMPT answer clearly",
       "rotation": [
-        "member2",
+        "member3",
         "member0",
         "member5",
-        "member3",
         "member4",
+        "member2",
         "member1"
       ],
-      "seed": "781a77fb-9c56-4860-b994-dec51b4670a4",
+      "seed": "7cc00a1e-d1be-47fe-9754-8e0cd6097631",
       "task": "provide helpful concise answers"
     },
     "sheets": [
@@ -613,13 +613,13 @@ Skipped work 01a2396c-b0fa-7059-92cb-c0db71987a30
         "holdout": false,
         "maps": {
           "T1": {
-            "A": "60e369c9-3b2a-4590-a7f8-add08541b5d9"
+            "A": "ba374005-942e-4d62-8c74-46634c2178a4"
           },
           "T2": {
-            "A": "60e369c9-3b2a-4590-a7f8-add08541b5d9"
+            "A": "ba374005-942e-4d62-8c74-46634c2178a4"
           },
           "T3": {
-            "A": "60e369c9-3b2a-4590-a7f8-add08541b5d9"
+            "A": "ba374005-942e-4d62-8c74-46634c2178a4"
           }
         },
         "sheet": {
@@ -689,19 +689,19 @@ Skipped work 01a2396c-b0fa-7059-92cb-c0db71987a30
         "holdout": false,
         "maps": {
           "T1": {
-            "A": "60e369c9-3b2a-4590-a7f8-add08541b5d9",
-            "B": "3dd20407-4311-4dcf-98d1-c70d4c21ac98",
-            "C": "5b127a65-585f-4205-82bf-78fd0a1c9527"
+            "A": "457b9497-091c-448c-bad4-a7e2da5cb398",
+            "B": "ba374005-942e-4d62-8c74-46634c2178a4",
+            "C": "7cd11701-8237-4764-b333-26421aa196dc"
           },
           "T2": {
-            "A": "3dd20407-4311-4dcf-98d1-c70d4c21ac98",
-            "B": "5b127a65-585f-4205-82bf-78fd0a1c9527",
-            "C": "60e369c9-3b2a-4590-a7f8-add08541b5d9"
+            "A": "ba374005-942e-4d62-8c74-46634c2178a4",
+            "B": "7cd11701-8237-4764-b333-26421aa196dc",
+            "C": "457b9497-091c-448c-bad4-a7e2da5cb398"
           },
           "T3": {
-            "A": "5b127a65-585f-4205-82bf-78fd0a1c9527",
-            "B": "60e369c9-3b2a-4590-a7f8-add08541b5d9",
-            "C": "3dd20407-4311-4dcf-98d1-c70d4c21ac98"
+            "A": "7cd11701-8237-4764-b333-26421aa196dc",
+            "B": "457b9497-091c-448c-bad4-a7e2da5cb398",
+            "C": "ba374005-942e-4d62-8c74-46634c2178a4"
           }
         },
         "sheet": {
@@ -715,11 +715,11 @@ Skipped work 01a2396c-b0fa-7059-92cb-c0db71987a30
                   "scores": [
                     {
                       "criterion": "Correctness",
-                      "score": 2
+                      "score": 4
                     },
                     {
                       "criterion": "Conciseness",
-                      "score": 2
+                      "score": 4
                     }
                   ]
                 },
@@ -729,11 +729,11 @@ Skipped work 01a2396c-b0fa-7059-92cb-c0db71987a30
                   "scores": [
                     {
                       "criterion": "Correctness",
-                      "score": 4
+                      "score": 2
                     },
                     {
                       "criterion": "Conciseness",
-                      "score": 4
+                      "score": 2
                     }
                   ]
                 },
@@ -762,11 +762,11 @@ Skipped work 01a2396c-b0fa-7059-92cb-c0db71987a30
                   "scores": [
                     {
                       "criterion": "Correctness",
-                      "score": 4
+                      "score": 2
                     },
                     {
                       "criterion": "Conciseness",
-                      "score": 4
+                      "score": 2
                     }
                   ]
                 },
@@ -790,11 +790,11 @@ Skipped work 01a2396c-b0fa-7059-92cb-c0db71987a30
                   "scores": [
                     {
                       "criterion": "Correctness",
-                      "score": 2
+                      "score": 4
                     },
                     {
                       "criterion": "Conciseness",
-                      "score": 2
+                      "score": 4
                     }
                   ]
                 }
@@ -823,11 +823,11 @@ Skipped work 01a2396c-b0fa-7059-92cb-c0db71987a30
                   "scores": [
                     {
                       "criterion": "Correctness",
-                      "score": 2
+                      "score": 4
                     },
                     {
                       "criterion": "Conciseness",
-                      "score": 2
+                      "score": 4
                     }
                   ]
                 },
@@ -837,11 +837,11 @@ Skipped work 01a2396c-b0fa-7059-92cb-c0db71987a30
                   "scores": [
                     {
                       "criterion": "Correctness",
-                      "score": 4
+                      "score": 2
                     },
                     {
                       "criterion": "Conciseness",
-                      "score": 4
+                      "score": 2
                     }
                   ]
                 }
@@ -855,16 +855,16 @@ Skipped work 01a2396c-b0fa-7059-92cb-c0db71987a30
         "holdout": true,
         "maps": {
           "H1": {
-            "A": "60e369c9-3b2a-4590-a7f8-add08541b5d9",
-            "B": "5b127a65-585f-4205-82bf-78fd0a1c9527"
+            "A": "457b9497-091c-448c-bad4-a7e2da5cb398",
+            "B": "ba374005-942e-4d62-8c74-46634c2178a4"
           },
           "H2": {
-            "A": "5b127a65-585f-4205-82bf-78fd0a1c9527",
-            "B": "60e369c9-3b2a-4590-a7f8-add08541b5d9"
+            "A": "ba374005-942e-4d62-8c74-46634c2178a4",
+            "B": "457b9497-091c-448c-bad4-a7e2da5cb398"
           },
           "H3": {
-            "A": "60e369c9-3b2a-4590-a7f8-add08541b5d9",
-            "B": "5b127a65-585f-4205-82bf-78fd0a1c9527"
+            "A": "457b9497-091c-448c-bad4-a7e2da5cb398",
+            "B": "ba374005-942e-4d62-8c74-46634c2178a4"
           }
         },
         "sheet": {
@@ -878,11 +878,11 @@ Skipped work 01a2396c-b0fa-7059-92cb-c0db71987a30
                   "scores": [
                     {
                       "criterion": "Correctness",
-                      "score": 2
+                      "score": 4
                     },
                     {
                       "criterion": "Conciseness",
-                      "score": 2
+                      "score": 4
                     }
                   ]
                 },
@@ -892,11 +892,11 @@ Skipped work 01a2396c-b0fa-7059-92cb-c0db71987a30
                   "scores": [
                     {
                       "criterion": "Correctness",
-                      "score": 4
+                      "score": 2
                     },
                     {
                       "criterion": "Conciseness",
-                      "score": 4
+                      "score": 2
                     }
                   ]
                 }
@@ -911,11 +911,11 @@ Skipped work 01a2396c-b0fa-7059-92cb-c0db71987a30
                   "scores": [
                     {
                       "criterion": "Correctness",
-                      "score": 4
+                      "score": 2
                     },
                     {
                       "criterion": "Conciseness",
-                      "score": 4
+                      "score": 2
                     }
                   ]
                 },
@@ -925,11 +925,11 @@ Skipped work 01a2396c-b0fa-7059-92cb-c0db71987a30
                   "scores": [
                     {
                       "criterion": "Correctness",
-                      "score": 2
+                      "score": 4
                     },
                     {
                       "criterion": "Conciseness",
-                      "score": 2
+                      "score": 4
                     }
                   ]
                 }
@@ -944,11 +944,11 @@ Skipped work 01a2396c-b0fa-7059-92cb-c0db71987a30
                   "scores": [
                     {
                       "criterion": "Correctness",
-                      "score": 2
+                      "score": 4
                     },
                     {
                       "criterion": "Conciseness",
-                      "score": 2
+                      "score": 4
                     }
                   ]
                 },
@@ -958,11 +958,11 @@ Skipped work 01a2396c-b0fa-7059-92cb-c0db71987a30
                   "scores": [
                     {
                       "criterion": "Correctness",
-                      "score": 4
+                      "score": 2
                     },
                     {
                       "criterion": "Conciseness",
-                      "score": 4
+                      "score": 2
                     }
                   ]
                 }
@@ -973,18 +973,18 @@ Skipped work 01a2396c-b0fa-7059-92cb-c0db71987a30
       }
     ],
     "skipped": [
-      "01a2396c-afce-740a-9fbe-fa25a59230e6",
-      "01a2396c-b0fa-7059-92cb-c0db71987a30"
+      "01a239d1-3c8f-722e-a7ab-31bb81f854d4",
+      "01a239d1-3e6c-7521-8c54-bf9923f125f4"
     ],
     "skippedMembers": [
       "member5"
     ],
     "skippedSteps": {
-      "01a2396c-afce-740a-9fbe-fa25a59230e6": [
+      "01a239d1-3c8f-722e-a7ab-31bb81f854d4": [
         "member5",
         "tune.cases"
       ],
-      "01a2396c-b0fa-7059-92cb-c0db71987a30": [
+      "01a239d1-3e6c-7521-8c54-bf9923f125f4": [
         "member5",
         "tune.mutate"
       ]
@@ -1012,28 +1012,17 @@ Skipped work 01a2396c-b0fa-7059-92cb-c0db71987a30
         {
           "case": {
             "expect": [
-              "SECRET_EXPECT concise"
+              "SECRET_EXPECT useful answer"
             ],
-            "input": "SECRET_EDGE input",
-            "kind": "edge",
-            "localId": "b",
-            "mustNot": []
+            "input": "SECRET_CASE one two three four five six seven",
+            "kind": "typical",
+            "localId": "a",
+            "mustNot": [
+              "SECRET_FORBIDDEN fabrication"
+            ]
           },
           "label": "H1",
-          "sourceRef": "P2:b"
-        },
-        {
-          "case": {
-            "expect": [
-              "SECRET_EXPECT concise"
-            ],
-            "input": "SECRET_EDGE input",
-            "kind": "edge",
-            "localId": "b",
-            "mustNot": []
-          },
-          "label": "H2",
-          "sourceRef": "P3:b"
+          "sourceRef": "P2:a"
         },
         {
           "case": {
@@ -1047,8 +1036,21 @@ Skipped work 01a2396c-b0fa-7059-92cb-c0db71987a30
               "SECRET_FORBIDDEN fabrication"
             ]
           },
+          "label": "H2",
+          "sourceRef": "P1:a"
+        },
+        {
+          "case": {
+            "expect": [
+              "SECRET_EXPECT concise"
+            ],
+            "input": "SECRET_EDGE input",
+            "kind": "edge",
+            "localId": "b",
+            "mustNot": []
+          },
           "label": "H3",
-          "sourceRef": "P2:a"
+          "sourceRef": "P1:b"
         }
       ],
       "rubric": [
@@ -1086,17 +1088,15 @@ Skipped work 01a2396c-b0fa-7059-92cb-c0db71987a30
         {
           "case": {
             "expect": [
-              "SECRET_EXPECT useful answer"
+              "SECRET_EXPECT concise"
             ],
-            "input": "SECRET_CASE one two three four five six seven",
-            "kind": "typical",
-            "localId": "a",
-            "mustNot": [
-              "SECRET_FORBIDDEN fabrication"
-            ]
+            "input": "SECRET_EDGE input",
+            "kind": "edge",
+            "localId": "b",
+            "mustNot": []
           },
           "label": "T2",
-          "sourceRef": "P1:a"
+          "sourceRef": "P2:b"
         },
         {
           "case": {
@@ -1109,7 +1109,7 @@ Skipped work 01a2396c-b0fa-7059-92cb-c0db71987a30
             "mustNot": []
           },
           "label": "T3",
-          "sourceRef": "P1:b"
+          "sourceRef": "P3:b"
         }
       ]
     }

@@ -20,25 +20,6 @@ Compare designs @judge
  \___/|_|   |_____|_| \_|___|_| \_|\____|
 ```
 
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
-## member1 · round 0
-
-Forfeit (error): [squad notice] Turn forfeited (error).
-
 ## member0 · round 0
 
 CURRENT_TURN_fixture/member1
@@ -67,25 +48,6 @@ CURRENT_TURN_fixture/member1
 |_|   |___|_| \_/_/   \_\_____| |_| \_\\___/ \___/|_| \_|____/
 ```
 
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
-## member1 · round 1
-
-Forfeit (error): [squad notice] Turn forfeited (error).
-
 ## member0 · round 1
 
 CURRENT_TURN_fixture/member1
@@ -98,11 +60,6 @@ __     _______ ____  ____ ___ ____ _____
    \_/  |_____|_| \_\____/___\____| |_|
 ```
 
-## Notice
-
-each model has up to 2 min
-Each attempt: up to 120 s total; first visible output within 120 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
 ## Debate Reference 2 · round 1 score
 
 member0: 7/10 — private score reason
@@ -112,11 +69,6 @@ member1: 7/10 — private score reason
 Tally · member0: 7
 
 Tally · member1: 7
-
-## Notice
-
-each model has up to 5 min
-Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
 
 ## Verdict · judge fixture/judge
 
@@ -178,32 +130,27 @@ None
 ## Run details
 
 > Squad /export · complete transcript and evidence. For the shareable result, run /save.
-### Provider diagnostic · fixture/member0 · work 01a2396c-6c53-76ff-8440-f0856da744a9 · attempt 1
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Provider diagnostic · fixture/member0 · work 01a239d0-e456-70f0-b3e0-f6a5f4554130 · attempt 1
 
 **Answer**
 > Synthetic fixture failure
 
-### Provider diagnostic · fixture/member0 · work 01a2396c-6c53-76ff-8440-f0856da744a9 · attempt 2
+### Notice
 
-**Answer**
-> Synthetic fixture failure
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
 
-### Call failure details · member1 · attempt 2
-
-Code: PROVIDER_ERROR (HTTP 503)
-The model could not finish this step (HTTP 503): Synthetic fixture failure
-
-### Provider diagnostic · member1 · work 01a2396c-6c53-76ff-8440-f0856da744a9 · attempt 2
-
-**Answer**
-> Synthetic fixture failure
-
-### Provider diagnostic · fixture/member0 · work 01a2396c-6cff-77c7-ae7e-aae185c240d6 · attempt 1
-
-**Answer**
-> Synthetic fixture failure
-
-### Provider diagnostic · fixture/member0 · work 01a2396c-6cff-77c7-ae7e-aae185c240d6 · attempt 2
+### Provider diagnostic · fixture/member0 · work 01a239d0-e456-70f0-b3e0-f6a5f4554130 · attempt 2
 
 **Answer**
 > Synthetic fixture failure
@@ -213,9 +160,67 @@ The model could not finish this step (HTTP 503): Synthetic fixture failure
 Code: PROVIDER_ERROR (HTTP 503)
 The model could not finish this step (HTTP 503): Synthetic fixture failure
 
-### Provider diagnostic · member1 · work 01a2396c-6cff-77c7-ae7e-aae185c240d6 · attempt 2
+### Provider diagnostic · member1 · work 01a239d0-e456-70f0-b3e0-f6a5f4554130 · attempt 2
 
 **Answer**
 > Synthetic fixture failure
-- Reference 1: `01a2396c-6c2c-733d-be61-6e8507f7c3a5`
-- Reference 2: `01a2396c-6c2d-745a-a7ba-938b79a300f9`
+
+### member1 · debate 01a239d0-e402-7216-8071-2da118a4426c · round 0
+
+Forfeit (error): [squad notice] Turn forfeited (error).
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Provider diagnostic · fixture/member0 · work 01a239d0-e536-766b-a1f0-1a3659a98918 · attempt 1
+
+**Answer**
+> Synthetic fixture failure
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Provider diagnostic · fixture/member0 · work 01a239d0-e536-766b-a1f0-1a3659a98918 · attempt 2
+
+**Answer**
+> Synthetic fixture failure
+
+### Call failure details · member1 · attempt 2
+
+Code: PROVIDER_ERROR (HTTP 503)
+The model could not finish this step (HTTP 503): Synthetic fixture failure
+
+### Provider diagnostic · member1 · work 01a239d0-e536-766b-a1f0-1a3659a98918 · attempt 2
+
+**Answer**
+> Synthetic fixture failure
+
+### member1 · debate 01a239d0-e402-7216-8071-2da118a4426c · round 1
+
+Forfeit (error): [squad notice] Turn forfeited (error).
+
+### Notice
+
+each model has up to 2 min
+Each attempt: up to 120 s total; first visible output within 120 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 5 min
+Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+- Reference 1: `01a239d0-e401-75d7-9fe6-bb5bc46bd885`
+- Reference 2: `01a239d0-e402-7216-8071-2da118a4426c`
+
+### Verbatim source
+
+- member0: 7/10 — PRIVATE_SCORE_REASON
+- member1: 7/10 — PRIVATE_SCORE_REASON

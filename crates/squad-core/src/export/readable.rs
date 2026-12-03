@@ -1,7 +1,11 @@
 //! Final presentation rules shared by saved results and full evidence exports.
 //! This boundary never reads runtime state or changes the underlying evidence.
 use regex::Regex;
-use std::{collections::BTreeMap, fmt::Write, sync::LazyLock};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fmt::Write,
+    sync::LazyLock,
+};
 use unicode_width::UnicodeWidthStr;
 
 static OPAQUE: LazyLock<Regex> = LazyLock::new(|| {
@@ -45,7 +49,9 @@ static SHORT_ID: LazyLock<Regex> = LazyLock::new(|| {
 fn technical_heading(title: &str) -> bool {
     matches!(
         title,
-        "Full contest record"
+        "Audit reason"
+            | "Reusable suite and full archive"
+            | "Full contest record"
             | "Extraction and verification evidence"
             | "Ballot label maps"
             | "Raw answers"
@@ -53,6 +59,8 @@ fn technical_heading(title: &str) -> bool {
             | "Private lens draw"
             | "Win matrix and fitted strengths"
     ) || title.starts_with("Skipped")
+        || title.contains("SKIPPED (error)")
+        || title.contains("SKIPPED (timeout)")
         || title.starts_with("Call failure details ·")
         || title.starts_with("Provider diagnostic ·")
         || title
@@ -94,6 +102,7 @@ fn partition_details(markdown: &str) -> (String, String) {
     let mut prose = String::new();
     let mut details = retained.to_owned();
     let mut technical_level = None;
+    let mut technical_leaf = false;
     let mut json = false;
     let mut literal_fence: Option<(char, usize)> = None;
     let lines: Vec<_> = body.lines().collect();
@@ -101,8 +110,9 @@ fn partition_details(markdown: &str) -> (String, String) {
         let literal = literal_fence.is_some();
         let level = line.chars().take_while(|c| *c == '#').count();
         if !literal && (1..=6).contains(&level) && line[level..].starts_with(' ') {
-            if technical_level.is_some_and(|parent| level <= parent) {
+            if technical_leaf || technical_level.is_some_and(|parent| level <= parent) {
                 technical_level = None;
+                technical_leaf = false;
             }
             let timed_notice = line[level..].trim() == "Notice"
                 && lines[index + 1..]
@@ -112,16 +122,31 @@ fn partition_details(markdown: &str) -> (String, String) {
                         line.starts_with("each model has up to")
                             || line.starts_with("Each attempt:")
                     });
+            let forfeit = (line[level..].trim().starts_with("Round ")
+                || line.contains(" · round "))
+                && lines[index + 1..]
+                    .iter()
+                    .find(|line| !line.trim().is_empty())
+                    .is_some_and(|line| line.starts_with("Forfeit"));
             if technical_level.is_none()
-                && (technical_heading(line[level..].trim()) || timed_notice)
+                && (technical_heading(line[level..].trim()) || timed_notice || forfeit)
             {
                 technical_level = Some(level);
+                technical_leaf = timed_notice
+                    || forfeit
+                    || !matches!(
+                        line[level..].trim(),
+                        "Full contest record" | "Extraction and verification evidence"
+                    );
             }
         }
-        let opens_json = !literal && line.trim_start().starts_with("```json");
+        let opens_json =
+            !literal && technical_level.is_some() && line.trim_start().starts_with("```json");
         let diagnostic = !literal
             && (line.starts_with("Skipped work ")
                 || line.starts_with("Skipped work:")
+                || line.starts_with("Saved report:")
+                || line.starts_with("PRD saved to ")
                 || line.starts_with("Chao1 provenance:")
                 || line.starts_with("State:")
                 || line.contains("normal calls ·")
@@ -151,7 +176,12 @@ fn partition_details(markdown: &str) -> (String, String) {
         let trimmed = line.trim_start();
         let marker = trimmed.chars().next().unwrap_or(' ');
         let count = trimmed.chars().take_while(|ch| *ch == marker).count();
-        if !json && !opens_json && matches!(marker, '`' | '~') && count >= 3 {
+        if !json
+            && !opens_json
+            && matches!(marker, '`' | '~')
+            && count >= 3
+            && !trimmed[count..].contains(marker)
+        {
             match literal_fence {
                 Some((ch, n)) if ch == marker && count >= n => literal_fence = None,
                 None => literal_fence = Some((marker, count)),
@@ -167,6 +197,49 @@ fn partition_details(markdown: &str) -> (String, String) {
     (prose, details)
 }
 
+/// Preserve source text before making its display labels readable. Literal code
+/// containing identities/constants belongs in the appendix, where it remains
+/// copyable rather than becoming a program with renamed identifiers.
+fn literal_source(body: &str) -> (String, Vec<String>) {
+    let lines: Vec<_> = body.lines().collect();
+    let mut display = String::new();
+    let mut quoted = BTreeSet::new();
+    let mut index = 0;
+    while index < lines.len() {
+        let line = lines[index];
+        let trimmed = line.trim_start();
+        let marker = trimmed.chars().next().unwrap_or(' ');
+        let count = trimmed.chars().take_while(|ch| *ch == marker).count();
+        if matches!(marker, '`' | '~') && count >= 3 && !trimmed[count..].contains(marker) {
+            let end = lines[index + 1..]
+                .iter()
+                .position(|line| {
+                    line.trim_start()
+                        .chars()
+                        .take_while(|ch| *ch == marker)
+                        .count()
+                        >= count
+                })
+                .map_or(lines.len(), |offset| index + offset + 2);
+            let source = lines[index..end].join("\n");
+            if CODE.is_match(&source) || OPAQUE.is_match(&source) || SHORT_ID.is_match(&source) {
+                quoted.insert(source);
+                display.push_str("Source code is retained in Run details.\n\n");
+            } else {
+                let _ = writeln!(display, "{source}");
+            }
+            index = end;
+        } else {
+            if CODE.is_match(line) {
+                quoted.insert(line.to_owned());
+            }
+            let _ = writeln!(display, "{line}");
+            index += 1;
+        }
+    }
+    (display, quoted.into_iter().collect())
+}
+
 /// Format prose without turning an internal identity into a shorter internal identity.
 /// Unknown references get stable generated labels; known titles are resolved by
 /// the typed mode projection before reaching this boundary.
@@ -176,7 +249,31 @@ pub(super) fn document(markdown: &str) -> String {
         caps[0].replace('<', "&lt;").replace('>', "&gt;")
     });
     let (body, details) = partition_details(&markdown);
+    let (body, quoted) = literal_source(&body);
     let mut references = BTreeMap::<String, String>::new();
+    // Older PRDs used compact milestone/phase/task addresses. Expand them before
+    // the generic comparison label rule sees the phase's P prefix.
+    let body = Regex::new(r"(?m)^(#{2,6}) Phase M(\d+)\.(?:P|Comparison )(\d+)")
+        .expect("constant legacy phase pattern")
+        .replace_all(&body, "$1 Phase $3 of milestone $2");
+    let body = Regex::new(r"\bM(\d+)\.(?:P|Comparison )(\d+)(?:\.L(\d+))?\b")
+        .expect("constant legacy task pattern")
+        .replace_all(&body, |caps: &regex::Captures<'_>| {
+            caps.get(3).map_or_else(
+                || format!("phase {} of milestone {}", &caps[2], &caps[1]),
+                |task| {
+                    format!(
+                        "Task {} in phase {} of milestone {}",
+                        task.as_str(),
+                        &caps[2],
+                        &caps[1]
+                    )
+                },
+            )
+        });
+    let body = Regex::new(r"(?m)^(#{2,6}) M(\d+) —")
+        .expect("constant legacy milestone pattern")
+        .replace_all(&body, "$1 Milestone $2 —");
     let body = OPAQUE.replace_all(&body, |caps: &regex::Captures<'_>| {
         let number = references.len() + 1;
         references
@@ -215,12 +312,47 @@ pub(super) fn document(markdown: &str) -> String {
         format!("{kind} {}", &caps[2])
     });
     let mut output = narrow_tables(&body);
-    if !details.is_empty() || !references.is_empty() {
+    if !details.is_empty() || !references.is_empty() || !quoted.is_empty() {
         output.push_str("\n## Run details\n\n");
         output.push_str(narrow_tables(&details).trim());
         output.push('\n');
         for (id, label) in references {
             let _ = writeln!(output, "- {label}: `{id}`");
+        }
+        let plain: Vec<_> = quoted
+            .iter()
+            .filter(|source| {
+                !source.trim_start().starts_with("```") && !source.trim_start().starts_with("~~~")
+            })
+            .collect();
+        let blocks: Vec<_> = quoted
+            .iter()
+            .filter(|source| {
+                source.trim_start().starts_with("```") || source.trim_start().starts_with("~~~")
+            })
+            .collect();
+        if !blocks.is_empty() || (!plain.is_empty() && plain.len() <= 8) {
+            output.push_str("\n### Verbatim source\n\n");
+            for source in blocks {
+                let _ = writeln!(output, "{source}\n");
+            }
+            if plain.len() <= 8 {
+                for source in &plain {
+                    let _ = writeln!(output, "- {source}");
+                }
+            }
+        }
+        if plain.len() > 8 {
+            // The body retains the surrounding text. Keep each original marker
+            // once instead of repeating every simulated turn in provenance.
+            let markers: BTreeSet<_> = plain
+                .iter()
+                .flat_map(|source| CODE.find_iter(source).map(|token| token.as_str()))
+                .collect();
+            output.push_str("\n### Original markers\n\n");
+            for marker in markers {
+                let _ = writeln!(output, "- `{marker}`");
+            }
         }
     }
     output.trim_end().to_owned() + "\n"
@@ -338,6 +470,42 @@ mod tests {
     }
 
     #[test]
+    fn diagnostic_notices_do_not_hide_following_flat_event_headings() {
+        let rendered = document(
+            "# Result\n\n## Notice\n\neach model has up to 3 min\nEach attempt: up to 180 s total.\n\n### Ruling\n\nAdd a concrete control.\n\n## Full contest record\n\n### forecast.frame\n\n```json\n{\"question\":\"Will it launch?\"}\n```\n",
+        );
+        let (body, details) = rendered.split_once("\n## Run details\n").unwrap();
+        assert!(body.contains("### Ruling") && body.contains("Add a concrete control."));
+        assert!(!body.contains("Each attempt:") && details.contains("Each attempt:"));
+        assert!(details.contains("forecast.frame") && details.contains("```json"));
+    }
+
+    #[test]
+    fn literal_markers_and_code_are_retained_without_rewriting_the_source() {
+        let code = "```rust\nconst MAX_RETRIES: u32 = 3;\n// AUDIT_SOURCE\n```";
+        let rendered = document(&format!(
+            "# Result\n\nAUDIT_CANONICAL_QUESTION answered by AUDIT_VERDICT.\n\n{code}\n"
+        ));
+        let (body, details) = rendered.split_once("\n## Run details\n").unwrap();
+        assert!(!CODE.is_match(body));
+        assert!(details.contains("AUDIT_CANONICAL_QUESTION answered by AUDIT_VERDICT."));
+        assert!(details.contains(code));
+    }
+
+    #[test]
+    fn private_cache_locators_stay_intact_for_redaction_in_run_details() {
+        let path = "/private/room/sessions/01900000-0000-7000-8000-000000000001/result.md";
+        let rendered = document(&format!(
+            "# Nancy\n\nA revised plan.\n\nSaved report: {path}\n"
+        ));
+        let (body, details) = rendered.split_once("\n## Run details\n").unwrap();
+        assert!(!body.contains("/private/room"));
+        assert!(details.contains(path));
+        let shared = rendered.replace(path, "session report (private locator omitted)");
+        assert!(!shared.contains("/private/room") && !shared.contains("/sessions/"));
+    }
+
+    #[test]
     fn tables_preserve_escaped_pipes_inline_code_and_wide_characters() {
         let table = "| Choice | Why |\n|---|---|\n| 東京 | A \\| B and `x|y` |\n";
         let rendered = narrow_tables(table);
@@ -354,5 +522,19 @@ mod tests {
             rendered.contains("- **Choice:**") && rendered.contains("- **Why:** A \\| B and `x|y`")
         );
         assert!(!rendered.lines().any(|line| line.starts_with('|')));
+    }
+}
+
+#[cfg(test)]
+mod inline_fence_regression {
+    #[test]
+    fn inline_code_does_not_hide_following_technical_headings() {
+        let rendered = super::document(
+            "# Result\n\nSummary.\n\n```An inline target.```\n\n## blow_it_up.tally · system\n\n```json\n{\"vectorId\": \"abcdef123456\"}\n```\n",
+        );
+        let (body, details) = rendered.split_once("\n## Run details\n").unwrap();
+        assert!(!body.contains("vectorId"));
+        assert!(details.contains("vectorId"));
+        assert!(!details.contains("Verbatim source"));
     }
 }

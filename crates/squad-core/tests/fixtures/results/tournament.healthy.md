@@ -1,8 +1,8 @@
 # tournament
 
-member3 won the tournament after 5 elimination rounds (5 accepted
+member2 won the tournament after 5 elimination rounds (5 accepted
 rankings, including replays). Champion's final answer:
-SOURCE_fixture/member3
+SOURCE_fixture/member2
 
 ## Complete record
 
@@ -51,41 +51,6 @@ Entrants: member0, member1, member2, member3, member4, member5 · judge fixture/
 
 ## Tournament answering · round 1 · replay 0
 
-## Notice
-
-each model has up to 10 min
-Each attempt: up to 600 s total; first visible output within 600 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model cooldown can add up to 180 s per attempt.
-
-## Notice
-
-each model has up to 10 min
-Each attempt: up to 600 s total; first visible output within 600 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model cooldown can add up to 180 s per attempt.
-
-## Notice
-
-each model has up to 10 min
-Each attempt: up to 600 s total; first visible output within 600 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model cooldown can add up to 180 s per attempt.
-
-## Notice
-
-each model has up to 10 min
-Each attempt: up to 600 s total; first visible output within 600 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model cooldown can add up to 180 s per attempt.
-
-## Notice
-
-each model has up to 10 min
-Each attempt: up to 600 s total; first visible output within 600 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model cooldown can add up to 180 s per attempt.
-
-## Notice
-
-each model has up to 10 min
-Each attempt: up to 600 s total; first visible output within 600 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model cooldown can add up to 180 s per attempt.
-
-## Round 1 · replay 0 · member3 · attempt 1
-
-**Answer**
-> SOURCE_fixture/member3
-
 ## Round 1 · replay 0 · member4 · attempt 1
 
 **Answer**
@@ -111,30 +76,30 @@ Each attempt: up to 600 s total; first visible output within 600 s. Before any r
 **Answer**
 > SOURCE_fixture/member2
 
+## Round 1 · replay 0 · member3 · attempt 1
+
+**Answer**
+> SOURCE_fixture/member3
+
 ## Tournament judging · round 1 · replay 0
-
-## Notice
-
-each model has up to 2 min
-Each attempt: up to 120 s total; first visible output within 120 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
 
 ## Accepted ranking · round 1 · replay 0
 
 1. member1 · 8/10 · Strong proposal; add measurable validation.
 
-2. member3 · 8/10 · Strong proposal; add measurable validation.
+2. member2 · 8/10 · Strong proposal; add measurable validation.
 
-3. member2 · 8/10 · Strong proposal; add measurable validation.
+3. member0 · 8/10 · Strong proposal; add measurable validation.
 
-4. member0 · 8/10 · Strong proposal; add measurable validation.
+4. member3 · 8/10 · Strong proposal; add measurable validation.
 
-5. member5 · 8/10 · Strong proposal; add measurable validation.
+5. member4 · 8/10 · Strong proposal; add measurable validation.
 
-6. member4 · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
+6. member5 · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
 
 ## Tournament eliminating · round 1 · replay 0
 
-Eliminated: member4 · placement 6
+Eliminated: member5 · placement 6
 
 ```text
  ____   ___  _   _ _   _ ____    ____        ____    ____  _____ __  __    _    ___ _   _
@@ -155,31 +120,6 @@ Eliminated: member4 · placement 6
 ```
 
 ## Tournament answering · round 2 · replay 0
-
-## Notice
-
-each model has up to 10 min
-Each attempt: up to 600 s total; first visible output within 600 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model cooldown can add up to 180 s per attempt.
-
-## Notice
-
-each model has up to 10 min
-Each attempt: up to 600 s total; first visible output within 600 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model cooldown can add up to 180 s per attempt.
-
-## Notice
-
-each model has up to 10 min
-Each attempt: up to 600 s total; first visible output within 600 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model cooldown can add up to 180 s per attempt.
-
-## Notice
-
-each model has up to 10 min
-Each attempt: up to 600 s total; first visible output within 600 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model cooldown can add up to 180 s per attempt.
-
-## Notice
-
-each model has up to 10 min
-Each attempt: up to 600 s total; first visible output within 600 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model cooldown can add up to 180 s per attempt.
 
 ## Round 2 · replay 0 · member0 · attempt 1
 
@@ -201,33 +141,28 @@ Each attempt: up to 600 s total; first visible output within 600 s. Before any r
 **Answer**
 > SOURCE_fixture/member3
 
-## Round 2 · replay 0 · member5 · attempt 1
+## Round 2 · replay 0 · member4 · attempt 1
 
 **Answer**
-> SOURCE_fixture/member5
+> SOURCE_fixture/member4
 
 ## Tournament judging · round 2 · replay 0
 
-## Notice
-
-each model has up to 2 min
-Each attempt: up to 120 s total; first visible output within 120 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
 ## Accepted ranking · round 2 · replay 0
 
-1. member2 · 8/10 · Strong proposal; add measurable validation.
+1. member3 · 8/10 · Strong proposal; add measurable validation.
 
-2. member0 · 8/10 · Strong proposal; add measurable validation.
+2. member2 · 8/10 · Strong proposal; add measurable validation.
 
-3. member3 · 8/10 · Strong proposal; add measurable validation.
+3. member0 · 8/10 · Strong proposal; add measurable validation.
 
-4. member1 · 8/10 · Strong proposal; add measurable validation.
+4. member4 · 8/10 · Strong proposal; add measurable validation.
 
-5. member5 · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
+5. member1 · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
 
 ## Tournament eliminating · round 2 · replay 0
 
-Eliminated: member5 · placement 5
+Eliminated: member1 · placement 5
 
 ```text
  ____   ___  _   _ _   _ ____    _____       _  _     ____  _____ __  __    _    ___ _   _
@@ -248,36 +183,11 @@ Eliminated: member5 · placement 5
 ```
 
 ## Tournament answering · round 3 · replay 0
-
-## Notice
-
-each model has up to 10 min
-Each attempt: up to 600 s total; first visible output within 600 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model cooldown can add up to 180 s per attempt.
-
-## Notice
-
-each model has up to 10 min
-Each attempt: up to 600 s total; first visible output within 600 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model cooldown can add up to 180 s per attempt.
-
-## Notice
-
-each model has up to 10 min
-Each attempt: up to 600 s total; first visible output within 600 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model cooldown can add up to 180 s per attempt.
-
-## Notice
-
-each model has up to 10 min
-Each attempt: up to 600 s total; first visible output within 600 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model cooldown can add up to 180 s per attempt.
 
 ## Round 3 · replay 0 · member0 · attempt 1
 
 **Answer**
 > SOURCE_fixture/member0
-
-## Round 3 · replay 0 · member1 · attempt 1
-
-**Answer**
-> SOURCE_fixture/member1
 
 ## Round 3 · replay 0 · member2 · attempt 1
 
@@ -289,26 +199,26 @@ Each attempt: up to 600 s total; first visible output within 600 s. Before any r
 **Answer**
 > SOURCE_fixture/member3
 
+## Round 3 · replay 0 · member4 · attempt 1
+
+**Answer**
+> SOURCE_fixture/member4
+
 ## Tournament judging · round 3 · replay 0
-
-## Notice
-
-each model has up to 2 min
-Each attempt: up to 120 s total; first visible output within 120 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
 
 ## Accepted ranking · round 3 · replay 0
 
-1. member3 · 8/10 · Strong proposal; add measurable validation.
+1. member4 · 8/10 · Strong proposal; add measurable validation.
 
-2. member0 · 8/10 · Strong proposal; add measurable validation.
+2. member3 · 8/10 · Strong proposal; add measurable validation.
 
 3. member2 · 8/10 · Strong proposal; add measurable validation.
 
-4. member1 · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
+4. member0 · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
 
 ## Tournament eliminating · round 3 · replay 0
 
-Eliminated: member1 · placement 4
+Eliminated: member0 · placement 4
 
 ```text
  ____   ___  _   _ _   _ ____    _  _         _____   ____  _____ __  __    _    ___ _   _
@@ -329,26 +239,6 @@ Eliminated: member1 · placement 4
 ```
 
 ## Tournament answering · round 4 · replay 0
-
-## Notice
-
-each model has up to 10 min
-Each attempt: up to 600 s total; first visible output within 600 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model cooldown can add up to 180 s per attempt.
-
-## Notice
-
-each model has up to 10 min
-Each attempt: up to 600 s total; first visible output within 600 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model cooldown can add up to 180 s per attempt.
-
-## Notice
-
-each model has up to 10 min
-Each attempt: up to 600 s total; first visible output within 600 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model cooldown can add up to 180 s per attempt.
-
-## Round 4 · replay 0 · member0 · attempt 1
-
-**Answer**
-> SOURCE_fixture/member0
 
 ## Round 4 · replay 0 · member2 · attempt 1
 
@@ -360,24 +250,24 @@ Each attempt: up to 600 s total; first visible output within 600 s. Before any r
 **Answer**
 > SOURCE_fixture/member3
 
+## Round 4 · replay 0 · member4 · attempt 1
+
+**Answer**
+> SOURCE_fixture/member4
+
 ## Tournament judging · round 4 · replay 0
-
-## Notice
-
-each model has up to 2 min
-Each attempt: up to 120 s total; first visible output within 120 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
 
 ## Accepted ranking · round 4 · replay 0
 
-1. member3 · 8/10 · Strong proposal; add measurable validation.
+1. member4 · 8/10 · Strong proposal; add measurable validation.
 
 2. member2 · 8/10 · Strong proposal; add measurable validation.
 
-3. member0 · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
+3. member3 · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
 
 ## Tournament eliminating · round 4 · replay 0
 
-Eliminated: member0 · placement 3
+Eliminated: member3 · placement 3
 
 ```text
  _____ ___ _   _    _    _
@@ -398,43 +288,28 @@ Eliminated: member0 · placement 3
 ```
 
 ## Tournament answering · round 5 · replay 0
-
-## Notice
-
-each model has up to 10 min
-Each attempt: up to 600 s total; first visible output within 600 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model cooldown can add up to 180 s per attempt.
-
-## Notice
-
-each model has up to 10 min
-Each attempt: up to 600 s total; first visible output within 600 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model cooldown can add up to 180 s per attempt.
 
 ## Round 5 · replay 0 · member2 · attempt 1
 
 **Answer**
 > SOURCE_fixture/member2
 
-## Round 5 · replay 0 · member3 · attempt 1
+## Round 5 · replay 0 · member4 · attempt 1
 
 **Answer**
-> SOURCE_fixture/member3
+> SOURCE_fixture/member4
 
 ## Tournament judging · round 5 · replay 0
 
-## Notice
-
-each model has up to 2 min
-Each attempt: up to 120 s total; first visible output within 120 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
 ## Accepted ranking · round 5 · replay 0
 
-1. member3 · 8/10 · Strong proposal; add measurable validation.
+1. member2 · 8/10 · Strong proposal; add measurable validation.
 
-2. member2 · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
+2. member4 · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
 
 ## Tournament eliminating · round 5 · replay 0
 
-Eliminated: member2 · placement 2
+Eliminated: member4 · placement 2
 
 ```text
   ____ _   _    _    __  __ ____ ___ ___  _   _
@@ -444,19 +319,19 @@ Eliminated: member2 · placement 2
  \____|_| |_/_/   \_\_|  |_|_|  |___\___/|_| \_|
 ```
 
-## Champion: member3 · trophies 1
+## Champion: member2 · trophies 1
 
-1. member3
+1. member2
 
-2. member2
+2. member4
 
-3. member0
+3. member3
 
-4. member1
+4. member0
 
-5. member5
+5. member1
 
-6. member4
+6. member5
 
 ## Tournament complete · round 5 · replay 0
 
@@ -465,5 +340,129 @@ Eliminated: member2 · placement 2
 
 > Squad /export · complete transcript and evidence. For the shareable result, run /save.
 Planned calls: 25 · estimated $1.0235 · reserved $1.5352 including retries and one replay per round
-- Reference 1: `01a2396d-0466-7331-926d-e26c56e32921`
-- Reference 2: `01a2396d-0467-7507-88a8-e6a15255e851`
+### Notice
+
+each model has up to 10 min
+Each attempt: up to 600 s total; first visible output within 600 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model cooldown can add up to 180 s per attempt.
+
+### Notice
+
+each model has up to 10 min
+Each attempt: up to 600 s total; first visible output within 600 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model cooldown can add up to 180 s per attempt.
+
+### Notice
+
+each model has up to 10 min
+Each attempt: up to 600 s total; first visible output within 600 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model cooldown can add up to 180 s per attempt.
+
+### Notice
+
+each model has up to 10 min
+Each attempt: up to 600 s total; first visible output within 600 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model cooldown can add up to 180 s per attempt.
+
+### Notice
+
+each model has up to 10 min
+Each attempt: up to 600 s total; first visible output within 600 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model cooldown can add up to 180 s per attempt.
+
+### Notice
+
+each model has up to 10 min
+Each attempt: up to 600 s total; first visible output within 600 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model cooldown can add up to 180 s per attempt.
+
+### Notice
+
+each model has up to 2 min
+Each attempt: up to 120 s total; first visible output within 120 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 10 min
+Each attempt: up to 600 s total; first visible output within 600 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model cooldown can add up to 180 s per attempt.
+
+### Notice
+
+each model has up to 10 min
+Each attempt: up to 600 s total; first visible output within 600 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model cooldown can add up to 180 s per attempt.
+
+### Notice
+
+each model has up to 10 min
+Each attempt: up to 600 s total; first visible output within 600 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model cooldown can add up to 180 s per attempt.
+
+### Notice
+
+each model has up to 10 min
+Each attempt: up to 600 s total; first visible output within 600 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model cooldown can add up to 180 s per attempt.
+
+### Notice
+
+each model has up to 10 min
+Each attempt: up to 600 s total; first visible output within 600 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model cooldown can add up to 180 s per attempt.
+
+### Notice
+
+each model has up to 2 min
+Each attempt: up to 120 s total; first visible output within 120 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 10 min
+Each attempt: up to 600 s total; first visible output within 600 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model cooldown can add up to 180 s per attempt.
+
+### Notice
+
+each model has up to 10 min
+Each attempt: up to 600 s total; first visible output within 600 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model cooldown can add up to 180 s per attempt.
+
+### Notice
+
+each model has up to 10 min
+Each attempt: up to 600 s total; first visible output within 600 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model cooldown can add up to 180 s per attempt.
+
+### Notice
+
+each model has up to 10 min
+Each attempt: up to 600 s total; first visible output within 600 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model cooldown can add up to 180 s per attempt.
+
+### Notice
+
+each model has up to 2 min
+Each attempt: up to 120 s total; first visible output within 120 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 10 min
+Each attempt: up to 600 s total; first visible output within 600 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model cooldown can add up to 180 s per attempt.
+
+### Notice
+
+each model has up to 10 min
+Each attempt: up to 600 s total; first visible output within 600 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model cooldown can add up to 180 s per attempt.
+
+### Notice
+
+each model has up to 10 min
+Each attempt: up to 600 s total; first visible output within 600 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model cooldown can add up to 180 s per attempt.
+
+### Notice
+
+each model has up to 2 min
+Each attempt: up to 120 s total; first visible output within 120 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 10 min
+Each attempt: up to 600 s total; first visible output within 600 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model cooldown can add up to 180 s per attempt.
+
+### Notice
+
+each model has up to 10 min
+Each attempt: up to 600 s total; first visible output within 600 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model cooldown can add up to 180 s per attempt.
+
+### Notice
+
+each model has up to 2 min
+Each attempt: up to 120 s total; first visible output within 120 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+- Reference 1: `01a239d0-f8a3-75f2-a3b4-64002baf94da`
+- Reference 2: `01a239d0-f8a4-73ec-8dfb-5be783e1e601`

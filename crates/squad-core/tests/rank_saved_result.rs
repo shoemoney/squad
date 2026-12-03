@@ -35,3 +35,19 @@ fn rank_document_names_items_and_retains_comparison_audit_in_appendix() {
     }
     assert!(main.contains("winner=A; More impact"));
 }
+
+#[test]
+fn insufficient_comparisons_summary_explains_the_outcome_instead_of_repeating_the_criterion() {
+    let saved = result::render(
+        "# RANK\n\nCriterion: impact\n\nResult: Too few usable comparisons to produce an order.\n\nNo fitted order: insufficient accepted comparisons.\n",
+        ContestKind::Rank,
+        &ResultMeta {
+            label: "Rank".into(),
+            scope: "rank".into(),
+            ..Default::default()
+        },
+    );
+    let summary = saved.split("\n\n").nth(1).unwrap().replace('\n', " ");
+    assert!(summary.contains("Too few usable comparisons to produce an order."));
+    assert!(!summary.contains("Criterion:"));
+}

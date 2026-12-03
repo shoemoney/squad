@@ -771,7 +771,7 @@ fn census(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         .into_owned();
     let found = rest
         .lines()
-        .find(|l| l.starts_with("Found "))
+        .find(|line| !line.trim().is_empty())
         .unwrap_or("")
         .to_owned();
     let body = format!("**{head}**\n\n{}", clean(&rest));
@@ -1455,7 +1455,7 @@ fn prd(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     let checks = h1
         .body
         .lines()
-        .find(|l| !l.trim().is_empty() && !l.starts_with("**"))
+        .find(|line| line.starts_with("Checks "))
         .unwrap_or("")
         .to_owned();
     let appendix = doc.span(stop + 1, end);
@@ -1523,10 +1523,23 @@ fn partial(doc: &Doc, meta: &ResultMeta) -> Parts {
     }
 }
 
+fn recorded_outcome(doc: &Doc) -> Option<String> {
+    doc.secs
+        .iter()
+        .flat_map(|section| section.body.lines())
+        .chain(doc.preamble.lines())
+        .find_map(|line| {
+            line.strip_prefix("Result: ")
+                .or_else(|| line.strip_prefix("Outcome: "))
+        })
+        .map(str::to_owned)
+}
+
 /// An export whose layout this renderer does not know: kept whole, cleaned of JSON.
 fn unrecognised(doc: &Doc, meta: &ResultMeta) -> Parts {
     let mut whole = partial(doc, meta);
-    whole.summary = first_prose(&doc.preamble)
+    whole.summary = recorded_outcome(doc)
+        .or_else(|| first_prose(&doc.preamble))
         .or_else(|| doc.secs.iter().find_map(|s| first_prose(&s.body)))
         .unwrap_or_else(|| "The full export is reproduced below.".into());
     whole
@@ -1583,6 +1596,8 @@ fn failure_summary(doc: &Doc) -> Vec<String> {
                 .any(|text| lower.contains(text))
         {
             "was rate limited"
+        } else if lower.contains("timeout") || lower.contains("timed out") {
+            "did not reply before the time limit"
         } else if ["format", "parse", "invalid", "malformed", "unusable"]
             .iter()
             .any(|word| lower.contains(word))
@@ -1600,9 +1615,15 @@ fn failure_summary(doc: &Doc) -> Vec<String> {
         let member = section.title.split(" · ").nth(1).unwrap_or("A member");
         members.insert(member.to_owned(), description(member, &section.body));
     }
-    for section in doc.prefixed("Round ") {
-        if section.body.trim_start().starts_with("Forfeit:") {
-            let member = section.title.split(" · ").nth(2).unwrap_or("An entrant");
+    for section in &doc.secs {
+        if (section.title.starts_with("Round ") || section.title.contains(" · round "))
+            && section.body.trim_start().starts_with("Forfeit")
+        {
+            let member = if section.title.starts_with("Round ") {
+                section.title.split(" · ").nth(2).unwrap_or("An entrant")
+            } else {
+                section.title.split(" · ").next().unwrap_or("A member")
+            };
             members
                 .entry(member.to_owned())
                 .or_insert_with(|| description(member, &section.body));
@@ -1671,11 +1692,18 @@ const RECORD_HEADING: &str = "\n\n## Complete record\n\n";
 /// Title-first full evidence file. The plain Markdown record boundary lets the
 /// result writer consume the original typed sections without parsing its summary.
 pub(super) fn render_export(body: &str, kind: Option<ContestKind>) -> String {
-    let doc = parse(body);
-    let meta = ResultMeta::default();
-    let mut summary = kind.and_then(|kind| parts(kind, &doc, &meta))
-        .map_or_else(|| "Accepted replies and the available outcome are recorded below. Review the evidence before acting on this run.".into(), |parts| parts.summary);
+    let mut doc = parse(body);
     let failures = failure_summary(&doc);
+    doc.secs.retain(|section| {
+        !section.title.starts_with("Call failure details ·")
+            && !section.title.starts_with("Provider diagnostic ·")
+            && !section.title.starts_with("Skipped")
+    });
+    let meta = ResultMeta::default();
+    let mut summary = kind.and_then(|kind| parts(kind, &doc, &meta)).filter(|parts| !parts.summary.trim().is_empty())
+        .map_or_else(|| recorded_outcome(&doc).unwrap_or_else(|| if kind.is_some() {
+            "No final outcome is available in this record. Accepted material and the current status are retained below.".into()
+        } else { "Accepted replies and the available outcome are recorded below. Review the evidence before acting on this run.".into() }), |parts| parts.summary);
     if !failures.is_empty() {
         summary = format!("{} {summary}", failures.join(" "));
     }
@@ -1698,6 +1726,71 @@ pub(super) fn render_export(body: &str, kind: Option<ContestKind>) -> String {
     super::readable::document(&document)
 }
 
+fn partial_public_artifacts(doc: &Doc, details: usize, kind: ContestKind) -> Vec<Sec> {
+    let mut kept = Vec::new();
+    let mut private_group = None;
+    for section in &doc.secs[details + 1..] {
+        if private_group.is_some_and(|level| section.level <= level) {
+            private_group = None;
+        }
+        if section.title == "Full contest record" {
+            private_group = Some(section.level);
+        }
+        if private_group.is_some() {
+            continue;
+        }
+        let Some((mode, stage)) = section
+            .title
+            .split_whitespace()
+            .next()
+            .and_then(|name| name.split_once('.'))
+        else {
+            continue;
+        };
+        if mode != kind.as_str()
+            || !matches!(
+                stage,
+                "frame"
+                    | "draft"
+                    | "estimate"
+                    | "revise"
+                    | "options"
+                    | "criteria"
+                    | "interpretation"
+                    | "extraction"
+                    | "verdict"
+                    | "hypotheses"
+                    | "tests"
+                    | "result"
+                    | "round"
+                    | "plan"
+                    | "playbook"
+                    | "revision"
+                    | "attack"
+                    | "challenge"
+                    | "final"
+                    | "tally"
+            )
+        {
+            continue;
+        }
+        let author = section
+            .title
+            .split(" · ")
+            .nth(1)
+            .or_else(|| section.title.split(" — ").nth(1));
+        kept.push(Sec {
+            level: 2,
+            title: author.map_or_else(
+                || humanize(stage),
+                |author| format!("{} · {author}", humanize(stage)),
+            ),
+            body: section.body.clone(),
+        });
+    }
+    kept
+}
+
 /// Render the shareable artifact. An export whose shape is not recognised is kept
 /// whole, cleaned of JSON, rather than dropped.
 pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
@@ -1708,6 +1801,29 @@ pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
     let mut doc = parse(strip_saved_line(strip_note(&named)));
     doc.secs
         .retain(|s| s.title != "Saved follow-up raw evidence");
+    let verbatim = doc
+        .index("Run details")
+        .map(|details| {
+            doc.secs[details + 1..]
+                .iter()
+                .filter(|section| {
+                    matches!(
+                        section.title.as_str(),
+                        "Verbatim source" | "Original markers"
+                    )
+                })
+                .map(|section| format!("### {}\n\n{}", section.title, section.body))
+                .collect::<Vec<_>>()
+                .join("\n")
+        })
+        .unwrap_or_default();
+    let partial_evidence = if meta.partial {
+        doc.index("Run details")
+            .map(|details| partial_public_artifacts(&doc, details, kind))
+            .unwrap_or_default()
+    } else {
+        Vec::new()
+    };
     let failures = failure_summary(&doc);
     if !failures.is_empty() {
         doc.secs
@@ -1739,6 +1855,7 @@ pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
     }
     if let Some(details) = doc.index("Run details") {
         doc.secs.truncate(details);
+        doc.secs.extend(partial_evidence);
     }
     doc.secs.retain(|s| {
         !s.title.starts_with("Call failure details ·")
@@ -1793,7 +1910,23 @@ pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
         }
         // Open the PRD with the same short outcome summary as every other mode.
         if let Some((title, rest)) = prd.split_once("\n\n") {
+            let rest = if rest.starts_with("A PRD with ") {
+                rest.split_once("\n\n")
+                    .map_or(rest, |(_, remaining)| remaining)
+            } else {
+                rest
+            };
             prd = format!("{title}\n\n{}\n\n{rest}", summary_lines(&parts.summary));
+        }
+        // Validation findings are part of the deliverable, including single-source
+        // checks and uncovered acceptance items. Keep them before run metadata.
+        let validation = parts
+            .appendix
+            .trim()
+            .strip_prefix("### Appendix from the PRD\n\n")
+            .unwrap_or(parts.appendix.trim());
+        if !validation.is_empty() && !validation.contains("```json") {
+            let _ = write!(prd, "\n## Validation checks\n\n{validation}\n\n");
         }
         // Preserve the provenance appendix generated by the shared composer.
         let wrapped = compose(parts, meta);
@@ -1804,6 +1937,11 @@ pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
         prd
     } else {
         compose(parts, meta)
+    };
+    let rendered = if verbatim.trim().is_empty() {
+        rendered
+    } else {
+        format!("{rendered}\n{verbatim}")
     };
     super::readable::document(&squad_protocol::human::deduplicate_finding_descriptions(
         &rendered,
@@ -1974,6 +2112,48 @@ pub const APPENDIX_HEADING: &str = "## Run details";
 #[cfg(test)]
 mod regression_tests {
     use super::*;
+    #[test]
+    fn export_to_save_retains_verbatim_code_and_accepted_partial_frames() {
+        let code = "```rust\nconst MAX_RETRIES: u32 = 3;\n```";
+        let full = render_export(
+            &format!("# FORGE\n\nThe best draft stands.\n\n{code}\n\n## Borda\n\nOne ballot.\n"),
+            Some(ContestKind::Forge),
+        );
+        let saved = render(
+            &full,
+            ContestKind::Forge,
+            &ResultMeta {
+                label: "Forge".into(),
+                scope: "forge".into(),
+                ..Default::default()
+            },
+        );
+        let (body, details) = saved.split_once(APPENDIX_HEADING).unwrap();
+        assert!(
+            !body.contains("MAX_RETRIES") && details.contains(code),
+            "{saved}"
+        );
+        let partial = render_export(
+            "# FORECAST\n\nPartial run; accepted evidence retained.\n\nOutcome: cancelled\n\n## forecast.frame · judge\n\n```json\n{\"question\":\"Will it launch?\",\"resolutionCriteria\":\"Public production release\"}\n```\n",
+            Some(ContestKind::Forecast),
+        );
+        let saved = render(
+            &partial,
+            ContestKind::Forecast,
+            &ResultMeta {
+                label: "Forecast".into(),
+                scope: "forecast".into(),
+                partial: true,
+                ..Default::default()
+            },
+        );
+        let body = saved.split(APPENDIX_HEADING).next().unwrap();
+        assert!(
+            body.contains("Public production release") && !body.contains("```json"),
+            "{saved}"
+        );
+    }
+
     #[test]
     fn empty_or_reversed_section_spans_are_empty() {
         let doc = parse("## A\n\na\n## B\n\nb\n");

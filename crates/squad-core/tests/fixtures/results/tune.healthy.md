@@ -31,7 +31,7 @@ PROMPT improved and concise; handle uncertainty.
 
 Generation 0 · original
 
-Generation 1 · member4
+Generation 1 · member3
 - Add precision — Avoid incomplete answers (T1)
 
 ## Held-out scores
@@ -74,121 +74,121 @@ Dropped case Comparison 6:a: duplicate
 
 Dropped case Comparison 6:b: duplicate
 
-## Reusable suite and full archive
-
-The archive includes proposals, the frozen split, every candidate, execution, sheet label map, digest, lineage and skipped work.
-
 
 ## Run details
 
 > Squad /export · complete transcript and evidence. For the shareable result, run /save.
+### Reusable suite and full archive
+
+The archive includes proposals, the frozen split, every candidate, execution, sheet label map, digest, lineage and skipped work.
+
 ```json
 {
   "executions": [
     {
-      "candidateId": "2f7bcfb9-ac67-437f-b569-25b89ccfdc75",
+      "candidateId": "715640a8-a728-463c-8a69-67c050771a16",
+      "caseLabel": "T1",
+      "output": "IMPROVED output",
+      "truncated": false
+    },
+    {
+      "candidateId": "715640a8-a728-463c-8a69-67c050771a16",
+      "caseLabel": "T2",
+      "output": "IMPROVED output",
+      "truncated": false
+    },
+    {
+      "candidateId": "715640a8-a728-463c-8a69-67c050771a16",
+      "caseLabel": "T3",
+      "output": "IMPROVED output",
+      "truncated": false
+    },
+    {
+      "candidateId": "89ae5225-7b7c-495e-bb78-c902707e08fc",
       "caseLabel": "H1",
       "output": "BASELINE output",
       "truncated": false
     },
     {
-      "candidateId": "2f7bcfb9-ac67-437f-b569-25b89ccfdc75",
+      "candidateId": "89ae5225-7b7c-495e-bb78-c902707e08fc",
       "caseLabel": "H2",
       "output": "BASELINE output",
       "truncated": false
     },
     {
-      "candidateId": "2f7bcfb9-ac67-437f-b569-25b89ccfdc75",
+      "candidateId": "89ae5225-7b7c-495e-bb78-c902707e08fc",
       "caseLabel": "H3",
       "output": "BASELINE output",
       "truncated": false
     },
     {
-      "candidateId": "2f7bcfb9-ac67-437f-b569-25b89ccfdc75",
+      "candidateId": "89ae5225-7b7c-495e-bb78-c902707e08fc",
       "caseLabel": "T1",
       "output": "BASELINE output",
       "truncated": false
     },
     {
-      "candidateId": "2f7bcfb9-ac67-437f-b569-25b89ccfdc75",
+      "candidateId": "89ae5225-7b7c-495e-bb78-c902707e08fc",
       "caseLabel": "T2",
       "output": "BASELINE output",
       "truncated": false
     },
     {
-      "candidateId": "2f7bcfb9-ac67-437f-b569-25b89ccfdc75",
+      "candidateId": "89ae5225-7b7c-495e-bb78-c902707e08fc",
       "caseLabel": "T3",
       "output": "BASELINE output",
       "truncated": false
     },
     {
-      "candidateId": "60e370be-115d-4154-b642-d5777c183c59",
+      "candidateId": "af47a3ad-4258-4b1e-896b-d7dc69f98b5b",
       "caseLabel": "H1",
       "output": "IMPROVED output",
       "truncated": false
     },
     {
-      "candidateId": "60e370be-115d-4154-b642-d5777c183c59",
+      "candidateId": "af47a3ad-4258-4b1e-896b-d7dc69f98b5b",
       "caseLabel": "H2",
       "output": "IMPROVED output",
       "truncated": false
     },
     {
-      "candidateId": "60e370be-115d-4154-b642-d5777c183c59",
+      "candidateId": "af47a3ad-4258-4b1e-896b-d7dc69f98b5b",
       "caseLabel": "H3",
       "output": "IMPROVED output",
       "truncated": false
     },
     {
-      "candidateId": "60e370be-115d-4154-b642-d5777c183c59",
+      "candidateId": "af47a3ad-4258-4b1e-896b-d7dc69f98b5b",
       "caseLabel": "T1",
       "output": "IMPROVED output",
       "truncated": false
     },
     {
-      "candidateId": "60e370be-115d-4154-b642-d5777c183c59",
+      "candidateId": "af47a3ad-4258-4b1e-896b-d7dc69f98b5b",
       "caseLabel": "T2",
       "output": "IMPROVED output",
       "truncated": false
     },
     {
-      "candidateId": "60e370be-115d-4154-b642-d5777c183c59",
+      "candidateId": "af47a3ad-4258-4b1e-896b-d7dc69f98b5b",
       "caseLabel": "T3",
       "output": "IMPROVED output",
       "truncated": false
     },
     {
-      "candidateId": "a66b7881-23b4-46d8-95cf-cf069bc6d68c",
+      "candidateId": "d6479c11-a945-4f98-9eb2-d557c5fdcb7d",
       "caseLabel": "T1",
       "output": "IMPROVED output",
       "truncated": false
     },
     {
-      "candidateId": "a66b7881-23b4-46d8-95cf-cf069bc6d68c",
+      "candidateId": "d6479c11-a945-4f98-9eb2-d557c5fdcb7d",
       "caseLabel": "T2",
       "output": "IMPROVED output",
       "truncated": false
     },
     {
-      "candidateId": "a66b7881-23b4-46d8-95cf-cf069bc6d68c",
-      "caseLabel": "T3",
-      "output": "IMPROVED output",
-      "truncated": false
-    },
-    {
-      "candidateId": "ab5f99f2-6ef3-435d-9500-97a2957f29d7",
-      "caseLabel": "T1",
-      "output": "IMPROVED output",
-      "truncated": false
-    },
-    {
-      "candidateId": "ab5f99f2-6ef3-435d-9500-97a2957f29d7",
-      "caseLabel": "T2",
-      "output": "IMPROVED output",
-      "truncated": false
-    },
-    {
-      "candidateId": "ab5f99f2-6ef3-435d-9500-97a2957f29d7",
+      "candidateId": "d6479c11-a945-4f98-9eb2-d557c5fdcb7d",
       "caseLabel": "T3",
       "output": "IMPROVED output",
       "truncated": false
@@ -200,7 +200,7 @@ The archive includes proposals, the frozen split, every candidate, execution, sh
         "author": null,
         "changes": [],
         "generation": 0,
-        "id": "2f7bcfb9-ac67-437f-b569-25b89ccfdc75",
+        "id": "89ae5225-7b7c-495e-bb78-c902707e08fc",
         "incomplete": false,
         "parent": null,
         "prompt": "PROMPT answer clearly"
@@ -217,9 +217,9 @@ The archive includes proposals, the frozen split, every candidate, execution, sh
           }
         ],
         "generation": 1,
-        "id": "ab5f99f2-6ef3-435d-9500-97a2957f29d7",
+        "id": "af47a3ad-4258-4b1e-896b-d7dc69f98b5b",
         "incomplete": false,
-        "parent": "2f7bcfb9-ac67-437f-b569-25b89ccfdc75",
+        "parent": "89ae5225-7b7c-495e-bb78-c902707e08fc",
         "prompt": "PROMPT improved and concise; handle uncertainty."
       },
       {
@@ -234,13 +234,13 @@ The archive includes proposals, the frozen split, every candidate, execution, sh
           }
         ],
         "generation": 1,
-        "id": "60e370be-115d-4154-b642-d5777c183c59",
+        "id": "d6479c11-a945-4f98-9eb2-d557c5fdcb7d",
         "incomplete": false,
-        "parent": "2f7bcfb9-ac67-437f-b569-25b89ccfdc75",
+        "parent": "89ae5225-7b7c-495e-bb78-c902707e08fc",
         "prompt": "PROMPT improved and concise; handle uncertainty."
       },
       {
-        "author": "member1",
+        "author": "member2",
         "changes": [
           {
             "targets": [
@@ -251,37 +251,22 @@ The archive includes proposals, the frozen split, every candidate, execution, sh
           }
         ],
         "generation": 1,
-        "id": "a66b7881-23b4-46d8-95cf-cf069bc6d68c",
+        "id": "715640a8-a728-463c-8a69-67c050771a16",
         "incomplete": false,
-        "parent": "2f7bcfb9-ac67-437f-b569-25b89ccfdc75",
+        "parent": "89ae5225-7b7c-495e-bb78-c902707e08fc",
         "prompt": "PROMPT improved and concise; handle uncertainty."
       }
     ],
-    "champion": "60e370be-115d-4154-b642-d5777c183c59",
+    "champion": "af47a3ad-4258-4b1e-896b-d7dc69f98b5b",
     "champions": [
-      "2f7bcfb9-ac67-437f-b569-25b89ccfdc75",
-      "60e370be-115d-4154-b642-d5777c183c59"
+      "89ae5225-7b7c-495e-bb78-c902707e08fc",
+      "af47a3ad-4258-4b1e-896b-d7dc69f98b5b"
     ],
     "digests": [
       {
         "cases": [
           {
             "caseLabel": "T1",
-            "kind": "edge",
-            "note": "Partially addresses requested behavior",
-            "scores": [
-              {
-                "criterion": "Correctness",
-                "score": 2
-              },
-              {
-                "criterion": "Conciseness",
-                "score": 2
-              }
-            ]
-          },
-          {
-            "caseLabel": "T2",
             "kind": "typical",
             "note": "Partially addresses requested behavior",
             "scores": [
@@ -296,8 +281,23 @@ The archive includes proposals, the frozen split, every candidate, execution, sh
             ]
           },
           {
-            "caseLabel": "T3",
+            "caseLabel": "T2",
             "kind": "edge",
+            "note": "Partially addresses requested behavior",
+            "scores": [
+              {
+                "criterion": "Correctness",
+                "score": 2
+              },
+              {
+                "criterion": "Conciseness",
+                "score": 2
+              }
+            ]
+          },
+          {
+            "caseLabel": "T3",
+            "kind": "typical",
             "note": "Partially addresses requested behavior",
             "scores": [
               {
@@ -316,21 +316,6 @@ The archive includes proposals, the frozen split, every candidate, execution, sh
         "cases": [
           {
             "caseLabel": "T1",
-            "kind": "edge",
-            "note": "Partially addresses requested behavior",
-            "scores": [
-              {
-                "criterion": "Correctness",
-                "score": 4
-              },
-              {
-                "criterion": "Conciseness",
-                "score": 4
-              }
-            ]
-          },
-          {
-            "caseLabel": "T2",
             "kind": "typical",
             "note": "Partially addresses requested behavior",
             "scores": [
@@ -345,8 +330,23 @@ The archive includes proposals, the frozen split, every candidate, execution, sh
             ]
           },
           {
-            "caseLabel": "T3",
+            "caseLabel": "T2",
             "kind": "edge",
+            "note": "Partially addresses requested behavior",
+            "scores": [
+              {
+                "criterion": "Correctness",
+                "score": 4
+              },
+              {
+                "criterion": "Conciseness",
+                "score": 4
+              }
+            ]
+          },
+          {
+            "caseLabel": "T3",
+            "kind": "typical",
             "note": "Partially addresses requested behavior",
             "scores": [
               {
@@ -363,49 +363,49 @@ The archive includes proposals, the frozen split, every candidate, execution, sh
       }
     ],
     "finalists": [
-      "2f7bcfb9-ac67-437f-b569-25b89ccfdc75",
-      "60e370be-115d-4154-b642-d5777c183c59"
+      "89ae5225-7b7c-495e-bb78-c902707e08fc",
+      "af47a3ad-4258-4b1e-896b-d7dc69f98b5b"
     ],
     "generation": 1,
     "generations": [
       {
-        "best": "60e370be-115d-4154-b642-d5777c183c59",
-        "champion": "60e370be-115d-4154-b642-d5777c183c59",
+        "best": "af47a3ad-4258-4b1e-896b-d7dc69f98b5b",
+        "champion": "af47a3ad-4258-4b1e-896b-d7dc69f98b5b",
         "generation": 1,
         "promoted": true,
         "scores": {
-          "2f7bcfb9-ac67-437f-b569-25b89ccfdc75": 0.5,
-          "60e370be-115d-4154-b642-d5777c183c59": 1.0,
-          "a66b7881-23b4-46d8-95cf-cf069bc6d68c": 1.0,
-          "ab5f99f2-6ef3-435d-9500-97a2957f29d7": 1.0
+          "715640a8-a728-463c-8a69-67c050771a16": 1.0,
+          "89ae5225-7b7c-495e-bb78-c902707e08fc": 0.5,
+          "af47a3ad-4258-4b1e-896b-d7dc69f98b5b": 1.0,
+          "d6479c11-a945-4f98-9eb2-d557c5fdcb7d": 1.0
         }
       }
     ],
     "holdout": {
       "dropped": [],
       "finalists": [
-        "2f7bcfb9-ac67-437f-b569-25b89ccfdc75",
-        "60e370be-115d-4154-b642-d5777c183c59"
+        "89ae5225-7b7c-495e-bb78-c902707e08fc",
+        "af47a3ad-4258-4b1e-896b-d7dc69f98b5b"
       ],
       "scores": {
-        "2f7bcfb9-ac67-437f-b569-25b89ccfdc75": 0.5,
-        "60e370be-115d-4154-b642-d5777c183c59": 1.0
+        "89ae5225-7b7c-495e-bb78-c902707e08fc": 0.5,
+        "af47a3ad-4258-4b1e-896b-d7dc69f98b5b": 1.0
       },
-      "winner": "60e370be-115d-4154-b642-d5777c183c59"
+      "winner": "af47a3ad-4258-4b1e-896b-d7dc69f98b5b"
     },
     "jobs": [],
     "maps": {
       "H1": {
-        "A": "2f7bcfb9-ac67-437f-b569-25b89ccfdc75",
-        "B": "60e370be-115d-4154-b642-d5777c183c59"
+        "A": "89ae5225-7b7c-495e-bb78-c902707e08fc",
+        "B": "af47a3ad-4258-4b1e-896b-d7dc69f98b5b"
       },
       "H2": {
-        "A": "60e370be-115d-4154-b642-d5777c183c59",
-        "B": "2f7bcfb9-ac67-437f-b569-25b89ccfdc75"
+        "A": "af47a3ad-4258-4b1e-896b-d7dc69f98b5b",
+        "B": "89ae5225-7b7c-495e-bb78-c902707e08fc"
       },
       "H3": {
-        "A": "2f7bcfb9-ac67-437f-b569-25b89ccfdc75",
-        "B": "60e370be-115d-4154-b642-d5777c183c59"
+        "A": "89ae5225-7b7c-495e-bb78-c902707e08fc",
+        "B": "af47a3ad-4258-4b1e-896b-d7dc69f98b5b"
       }
     },
     "proposals": {
@@ -648,7 +648,7 @@ The archive includes proposals, the frozen split, every candidate, execution, sh
       "prompt": "PROMPT improved and concise; handle uncertainty.",
       "reason": "tuned",
       "resultLine": "Tuned: 0.50 to 1.00 on held-out cases.",
-      "winner": "60e370be-115d-4154-b642-d5777c183c59"
+      "winner": "af47a3ad-4258-4b1e-896b-d7dc69f98b5b"
     },
     "setup": {
       "executor": {
@@ -669,12 +669,12 @@ The archive includes proposals, the frozen split, every candidate, execution, sh
       "rotation": [
         "member3",
         "member4",
-        "member1",
+        "member2",
         "member0",
-        "member5",
-        "member2"
+        "member1",
+        "member5"
       ],
-      "seed": "6b70b3cf-442d-442a-bc18-8325610a42bc",
+      "seed": "3c687c08-3f4b-429e-b048-6503e8529352",
       "task": "provide helpful concise answers"
     },
     "sheets": [
@@ -683,13 +683,13 @@ The archive includes proposals, the frozen split, every candidate, execution, sh
         "holdout": false,
         "maps": {
           "T1": {
-            "A": "2f7bcfb9-ac67-437f-b569-25b89ccfdc75"
+            "A": "89ae5225-7b7c-495e-bb78-c902707e08fc"
           },
           "T2": {
-            "A": "2f7bcfb9-ac67-437f-b569-25b89ccfdc75"
+            "A": "89ae5225-7b7c-495e-bb78-c902707e08fc"
           },
           "T3": {
-            "A": "2f7bcfb9-ac67-437f-b569-25b89ccfdc75"
+            "A": "89ae5225-7b7c-495e-bb78-c902707e08fc"
           }
         },
         "sheet": {
@@ -759,22 +759,22 @@ The archive includes proposals, the frozen split, every candidate, execution, sh
         "holdout": false,
         "maps": {
           "T1": {
-            "A": "2f7bcfb9-ac67-437f-b569-25b89ccfdc75",
-            "B": "60e370be-115d-4154-b642-d5777c183c59",
-            "C": "ab5f99f2-6ef3-435d-9500-97a2957f29d7",
-            "D": "a66b7881-23b4-46d8-95cf-cf069bc6d68c"
+            "A": "89ae5225-7b7c-495e-bb78-c902707e08fc",
+            "B": "af47a3ad-4258-4b1e-896b-d7dc69f98b5b",
+            "C": "715640a8-a728-463c-8a69-67c050771a16",
+            "D": "d6479c11-a945-4f98-9eb2-d557c5fdcb7d"
           },
           "T2": {
-            "A": "60e370be-115d-4154-b642-d5777c183c59",
-            "B": "ab5f99f2-6ef3-435d-9500-97a2957f29d7",
-            "C": "a66b7881-23b4-46d8-95cf-cf069bc6d68c",
-            "D": "2f7bcfb9-ac67-437f-b569-25b89ccfdc75"
+            "A": "af47a3ad-4258-4b1e-896b-d7dc69f98b5b",
+            "B": "715640a8-a728-463c-8a69-67c050771a16",
+            "C": "d6479c11-a945-4f98-9eb2-d557c5fdcb7d",
+            "D": "89ae5225-7b7c-495e-bb78-c902707e08fc"
           },
           "T3": {
-            "A": "ab5f99f2-6ef3-435d-9500-97a2957f29d7",
-            "B": "a66b7881-23b4-46d8-95cf-cf069bc6d68c",
-            "C": "2f7bcfb9-ac67-437f-b569-25b89ccfdc75",
-            "D": "60e370be-115d-4154-b642-d5777c183c59"
+            "A": "715640a8-a728-463c-8a69-67c050771a16",
+            "B": "d6479c11-a945-4f98-9eb2-d557c5fdcb7d",
+            "C": "89ae5225-7b7c-495e-bb78-c902707e08fc",
+            "D": "af47a3ad-4258-4b1e-896b-d7dc69f98b5b"
           }
         },
         "sheet": {
@@ -970,16 +970,16 @@ The archive includes proposals, the frozen split, every candidate, execution, sh
         "holdout": true,
         "maps": {
           "H1": {
-            "A": "2f7bcfb9-ac67-437f-b569-25b89ccfdc75",
-            "B": "60e370be-115d-4154-b642-d5777c183c59"
+            "A": "89ae5225-7b7c-495e-bb78-c902707e08fc",
+            "B": "af47a3ad-4258-4b1e-896b-d7dc69f98b5b"
           },
           "H2": {
-            "A": "60e370be-115d-4154-b642-d5777c183c59",
-            "B": "2f7bcfb9-ac67-437f-b569-25b89ccfdc75"
+            "A": "af47a3ad-4258-4b1e-896b-d7dc69f98b5b",
+            "B": "89ae5225-7b7c-495e-bb78-c902707e08fc"
           },
           "H3": {
-            "A": "2f7bcfb9-ac67-437f-b569-25b89ccfdc75",
-            "B": "60e370be-115d-4154-b642-d5777c183c59"
+            "A": "89ae5225-7b7c-495e-bb78-c902707e08fc",
+            "B": "af47a3ad-4258-4b1e-896b-d7dc69f98b5b"
           }
         },
         "sheet": {
@@ -1121,32 +1121,15 @@ The archive includes proposals, the frozen split, every candidate, execution, sh
         {
           "case": {
             "expect": [
-              "SECRET_EXPECT useful answer"
+              "SECRET_EXPECT concise"
             ],
-            "input": "SECRET_CASE one two three four five six seven",
-            "kind": "typical",
-            "localId": "a",
-            "mustNot": [
-              "SECRET_FORBIDDEN fabrication"
-            ]
+            "input": "SECRET_EDGE input",
+            "kind": "edge",
+            "localId": "b",
+            "mustNot": []
           },
           "label": "H1",
-          "sourceRef": "P3:a"
-        },
-        {
-          "case": {
-            "expect": [
-              "SECRET_EXPECT useful answer"
-            ],
-            "input": "SECRET_CASE one two three four five six seven",
-            "kind": "typical",
-            "localId": "a",
-            "mustNot": [
-              "SECRET_FORBIDDEN fabrication"
-            ]
-          },
-          "label": "H2",
-          "sourceRef": "P2:a"
+          "sourceRef": "P2:b"
         },
         {
           "case": {
@@ -1158,8 +1141,23 @@ The archive includes proposals, the frozen split, every candidate, execution, sh
             "localId": "b",
             "mustNot": []
           },
+          "label": "H2",
+          "sourceRef": "P1:b"
+        },
+        {
+          "case": {
+            "expect": [
+              "SECRET_EXPECT useful answer"
+            ],
+            "input": "SECRET_CASE one two three four five six seven",
+            "kind": "typical",
+            "localId": "a",
+            "mustNot": [
+              "SECRET_FORBIDDEN fabrication"
+            ]
+          },
           "label": "H3",
-          "sourceRef": "P3:b"
+          "sourceRef": "P2:a"
         }
       ],
       "rubric": [
@@ -1182,6 +1180,21 @@ The archive includes proposals, the frozen split, every candidate, execution, sh
         {
           "case": {
             "expect": [
+              "SECRET_EXPECT useful answer"
+            ],
+            "input": "SECRET_CASE one two three four five six seven",
+            "kind": "typical",
+            "localId": "a",
+            "mustNot": [
+              "SECRET_FORBIDDEN fabrication"
+            ]
+          },
+          "label": "T1",
+          "sourceRef": "P1:a"
+        },
+        {
+          "case": {
+            "expect": [
               "SECRET_EXPECT concise"
             ],
             "input": "SECRET_EDGE input",
@@ -1189,8 +1202,8 @@ The archive includes proposals, the frozen split, every candidate, execution, sh
             "localId": "b",
             "mustNot": []
           },
-          "label": "T1",
-          "sourceRef": "P2:b"
+          "label": "T2",
+          "sourceRef": "P3:b"
         },
         {
           "case": {
@@ -1204,21 +1217,8 @@ The archive includes proposals, the frozen split, every candidate, execution, sh
               "SECRET_FORBIDDEN fabrication"
             ]
           },
-          "label": "T2",
-          "sourceRef": "P1:a"
-        },
-        {
-          "case": {
-            "expect": [
-              "SECRET_EXPECT concise"
-            ],
-            "input": "SECRET_EDGE input",
-            "kind": "edge",
-            "localId": "b",
-            "mustNot": []
-          },
           "label": "T3",
-          "sourceRef": "P1:b"
+          "sourceRef": "P3:a"
         }
       ]
     }

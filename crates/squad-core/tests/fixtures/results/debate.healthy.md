@@ -19,16 +19,6 @@ Compare designs @judge
  \___/|_|   |_____|_| \_|___|_| \_|\____|
 ```
 
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
 ## member0 · round 0
 
 CURRENT_TURN_fixture/member0
@@ -61,16 +51,6 @@ CURRENT_TURN_fixture/member1
 |_|   |___|_| \_/_/   \_\_____| |_| \_\\___/ \___/|_| \_|____/
 ```
 
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
 ## member0 · round 1
 
 CURRENT_TURN_fixture/member0
@@ -87,11 +67,6 @@ __     _______ ____  ____ ___ ____ _____
    \_/  |_____|_| \_\____/___\____| |_|
 ```
 
-## Notice
-
-each model has up to 2 min
-Each attempt: up to 120 s total; first visible output within 120 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
 ## Debate Reference 2 · round 1 score
 
 member0: 7/10 — private score reason
@@ -101,11 +76,6 @@ member1: 7/10 — private score reason
 Tally · member0: 7
 
 Tally · member1: 7
-
-## Notice
-
-each model has up to 5 min
-Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
 
 ## Verdict · judge fixture/judge
 
@@ -167,5 +137,39 @@ None
 ## Run details
 
 > Squad /export · complete transcript and evidence. For the shareable result, run /save.
-- Reference 1: `01a2396c-d88a-70e3-b481-2457e2c51d3b`
-- Reference 2: `01a2396c-d88b-7441-85d9-163146cc9954`
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 2 min
+Each attempt: up to 120 s total; first visible output within 120 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 5 min
+Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+- Reference 1: `01a239d0-e3e8-7495-915e-23d82c08e562`
+- Reference 2: `01a239d0-e3e8-7495-915e-23df9c014e96`
+
+### Verbatim source
+
+- member0: 7/10 — PRIVATE_SCORE_REASON
+- member1: 7/10 — PRIVATE_SCORE_REASON

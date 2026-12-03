@@ -25,9 +25,7 @@ Blind finders: 5
 
 Killed appendix · 0 vectors
 
-Skipped @member5 · attack: forfeited; no usable answer after the allowed attempts.
 
-Skipped @member5 · challenge: forfeited; no usable answer after the allowed attempts.
 
 Status: complete
 
@@ -35,22 +33,24 @@ Status: complete
 
 ```All requests are accepted without authentication.``` -- access abuse
 
-Scope: 
+Scope:
 
 
 ## Run details
 
 > Squad /export · complete transcript and evidence. For the shareable result, run /save.
+Skipped @member5 · attack: forfeited; no usable answer after the allowed attempts.
+Skipped @member5 · challenge: forfeited; no usable answer after the allowed attempts.
 ### Private lens draw
 
-- @member0: incentives, cost and fraud
-- @member1: operator error and operations failure
-- @member2: outside attacker
-- @member3: legal, compliance and reputation
-- @member4: dependency and supply-chain failure
-- @member5: malicious insider or abusive user
+- @member0: legal, compliance and reputation
+- @member1: dependency and supply-chain failure
+- @member2: malicious insider or abusive user
+- @member3: incentives, cost and fraud
+- @member4: outside attacker
+- @member5: operator error and operations failure
 
-### blow_it_up.attack · member0
+### blow_it_up.attack · member1
 
 ```json
 {
@@ -80,7 +80,7 @@ Scope:
 ```
 
 
-### blow_it_up.attack · member1
+### blow_it_up.attack · member0
 
 ```json
 {
@@ -207,63 +207,63 @@ Scope:
   "provenance": [
     {
       "addition": false,
-      "attacker": "member0",
-      "localId": "a",
-      "vectorId": "f746654d-fb2d-4bd9-ac3f-b69dfaec4ce3"
-    },
-    {
-      "addition": false,
-      "attacker": "member0",
-      "localId": "b",
-      "vectorId": "7303f4b7-b344-4c4c-9b4b-b49b89b9370f"
-    },
-    {
-      "addition": false,
       "attacker": "member1",
       "localId": "a",
-      "vectorId": "2fbc1e46-f62a-4644-939c-babadfa1c398"
+      "vectorId": "7940d0ac-88b3-4e79-9125-59a713a7f453"
     },
     {
       "addition": false,
       "attacker": "member1",
       "localId": "b",
-      "vectorId": "6999c36e-20a8-492d-a7d2-94662689bbb4"
+      "vectorId": "8c57007b-6960-438b-8ef3-111d349450a4"
+    },
+    {
+      "addition": false,
+      "attacker": "member0",
+      "localId": "a",
+      "vectorId": "3a6fbd24-69f6-43c5-9a7a-eced06ca6694"
+    },
+    {
+      "addition": false,
+      "attacker": "member0",
+      "localId": "b",
+      "vectorId": "f68887c9-9f6d-4e75-8380-2d1db0c08659"
     },
     {
       "addition": false,
       "attacker": "member2",
       "localId": "a",
-      "vectorId": "1a474251-1b2b-40ad-bb96-3d90f8d9d258"
+      "vectorId": "f46ec213-a3e1-4f20-be9e-f070bae3b4c4"
     },
     {
       "addition": false,
       "attacker": "member2",
       "localId": "b",
-      "vectorId": "fe6b5c9c-999f-4619-8669-5c3516eb165c"
+      "vectorId": "59a5bbd9-52cc-4912-9ef7-b003d5e78e18"
     },
     {
       "addition": false,
       "attacker": "member3",
       "localId": "a",
-      "vectorId": "758452dd-c5b2-41d7-be3f-af6f1efceb08"
+      "vectorId": "cd64225b-f334-48ce-91f0-f129048f1ee1"
     },
     {
       "addition": false,
       "attacker": "member3",
       "localId": "b",
-      "vectorId": "73b66d0d-8f02-4472-9f3c-62740c2d869e"
+      "vectorId": "3bbd2fad-4fc5-49a0-a07a-d306a4693809"
     },
     {
       "addition": false,
       "attacker": "member4",
       "localId": "a",
-      "vectorId": "b77c9ba0-3e58-4bcf-8cb0-f1abe0819719"
+      "vectorId": "0aae8760-89de-4363-990c-523b6638981d"
     },
     {
       "addition": false,
       "attacker": "member4",
       "localId": "b",
-      "vectorId": "bd1bb1fa-b207-4bb1-b6fd-3eea6a45cd7d"
+      "vectorId": "e81984a9-d4b1-4932-9905-e5cf9d9dea9c"
     }
   ],
   "vectors": [
@@ -275,7 +275,7 @@ Scope:
       "severity": "high",
       "targetQuote": "All requests are accepted without authentication.",
       "title": "Unbounded access",
-      "vectorId": "bd1bb1fa-b207-4bb1-b6fd-3eea6a45cd7d"
+      "vectorId": "0aae8760-89de-4363-990c-523b6638981d"
     },
     {
       "addition": false,
@@ -285,7 +285,7 @@ Scope:
       "severity": "high",
       "targetQuote": "All requests are accepted without authentication.",
       "title": "Unbounded access",
-      "vectorId": "f746654d-fb2d-4bd9-ac3f-b69dfaec4ce3"
+      "vectorId": "7940d0ac-88b3-4e79-9125-59a713a7f453"
     },
     {
       "addition": false,
@@ -295,7 +295,7 @@ Scope:
       "severity": "high",
       "targetQuote": "All requests are accepted without authentication.",
       "title": "Unbounded access",
-      "vectorId": "758452dd-c5b2-41d7-be3f-af6f1efceb08"
+      "vectorId": "3a6fbd24-69f6-43c5-9a7a-eced06ca6694"
     },
     {
       "addition": false,
@@ -305,7 +305,7 @@ Scope:
       "severity": "high",
       "targetQuote": "All requests are accepted without authentication.",
       "title": "Unbounded access",
-      "vectorId": "73b66d0d-8f02-4472-9f3c-62740c2d869e"
+      "vectorId": "cd64225b-f334-48ce-91f0-f129048f1ee1"
     },
     {
       "addition": false,
@@ -315,7 +315,7 @@ Scope:
       "severity": "high",
       "targetQuote": "All requests are accepted without authentication.",
       "title": "Unbounded access",
-      "vectorId": "1a474251-1b2b-40ad-bb96-3d90f8d9d258"
+      "vectorId": "3bbd2fad-4fc5-49a0-a07a-d306a4693809"
     },
     {
       "addition": false,
@@ -325,7 +325,7 @@ Scope:
       "severity": "high",
       "targetQuote": "All requests are accepted without authentication.",
       "title": "Unbounded access",
-      "vectorId": "2fbc1e46-f62a-4644-939c-babadfa1c398"
+      "vectorId": "59a5bbd9-52cc-4912-9ef7-b003d5e78e18"
     },
     {
       "addition": false,
@@ -335,7 +335,7 @@ Scope:
       "severity": "high",
       "targetQuote": "All requests are accepted without authentication.",
       "title": "Unbounded access",
-      "vectorId": "7303f4b7-b344-4c4c-9b4b-b49b89b9370f"
+      "vectorId": "f46ec213-a3e1-4f20-be9e-f070bae3b4c4"
     },
     {
       "addition": false,
@@ -345,7 +345,7 @@ Scope:
       "severity": "high",
       "targetQuote": "All requests are accepted without authentication.",
       "title": "Unbounded access",
-      "vectorId": "b77c9ba0-3e58-4bcf-8cb0-f1abe0819719"
+      "vectorId": "8c57007b-6960-438b-8ef3-111d349450a4"
     },
     {
       "addition": false,
@@ -355,7 +355,7 @@ Scope:
       "severity": "high",
       "targetQuote": "All requests are accepted without authentication.",
       "title": "Unbounded access",
-      "vectorId": "6999c36e-20a8-492d-a7d2-94662689bbb4"
+      "vectorId": "e81984a9-d4b1-4932-9905-e5cf9d9dea9c"
     },
     {
       "addition": false,
@@ -365,7 +365,7 @@ Scope:
       "severity": "high",
       "targetQuote": "All requests are accepted without authentication.",
       "title": "Unbounded access",
-      "vectorId": "fe6b5c9c-999f-4619-8669-5c3516eb165c"
+      "vectorId": "f68887c9-9f6d-4e75-8380-2d1db0c08659"
     }
   ]
 }
@@ -382,56 +382,56 @@ Scope:
       "defeatingQuote": null,
       "duplicateOf": null,
       "reason": "Authentication is explicitly absent.",
-      "vectorId": "bd1bb1fa-b207-4bb1-b6fd-3eea6a45cd7d",
+      "vectorId": "0aae8760-89de-4363-990c-523b6638981d",
       "verdict": "holds"
     },
     {
       "defeatingQuote": null,
       "duplicateOf": null,
       "reason": "Authentication is explicitly absent.",
-      "vectorId": "758452dd-c5b2-41d7-be3f-af6f1efceb08",
+      "vectorId": "7940d0ac-88b3-4e79-9125-59a713a7f453",
       "verdict": "holds"
     },
     {
       "defeatingQuote": null,
       "duplicateOf": null,
       "reason": "Authentication is explicitly absent.",
-      "vectorId": "73b66d0d-8f02-4472-9f3c-62740c2d869e",
+      "vectorId": "cd64225b-f334-48ce-91f0-f129048f1ee1",
       "verdict": "holds"
     },
     {
       "defeatingQuote": null,
       "duplicateOf": null,
       "reason": "Authentication is explicitly absent.",
-      "vectorId": "1a474251-1b2b-40ad-bb96-3d90f8d9d258",
+      "vectorId": "3bbd2fad-4fc5-49a0-a07a-d306a4693809",
       "verdict": "holds"
     },
     {
       "defeatingQuote": null,
       "duplicateOf": null,
       "reason": "Authentication is explicitly absent.",
-      "vectorId": "2fbc1e46-f62a-4644-939c-babadfa1c398",
+      "vectorId": "59a5bbd9-52cc-4912-9ef7-b003d5e78e18",
       "verdict": "holds"
     },
     {
       "defeatingQuote": null,
       "duplicateOf": null,
       "reason": "Authentication is explicitly absent.",
-      "vectorId": "b77c9ba0-3e58-4bcf-8cb0-f1abe0819719",
+      "vectorId": "f46ec213-a3e1-4f20-be9e-f070bae3b4c4",
       "verdict": "holds"
     },
     {
       "defeatingQuote": null,
       "duplicateOf": null,
       "reason": "Authentication is explicitly absent.",
-      "vectorId": "6999c36e-20a8-492d-a7d2-94662689bbb4",
+      "vectorId": "8c57007b-6960-438b-8ef3-111d349450a4",
       "verdict": "holds"
     },
     {
       "defeatingQuote": null,
       "duplicateOf": null,
       "reason": "Authentication is explicitly absent.",
-      "vectorId": "fe6b5c9c-999f-4619-8669-5c3516eb165c",
+      "vectorId": "e81984a9-d4b1-4932-9905-e5cf9d9dea9c",
       "verdict": "holds"
     }
   ]
@@ -449,56 +449,56 @@ Scope:
       "defeatingQuote": null,
       "duplicateOf": null,
       "reason": "Authentication is explicitly absent.",
-      "vectorId": "bd1bb1fa-b207-4bb1-b6fd-3eea6a45cd7d",
+      "vectorId": "0aae8760-89de-4363-990c-523b6638981d",
       "verdict": "holds"
     },
     {
       "defeatingQuote": null,
       "duplicateOf": null,
       "reason": "Authentication is explicitly absent.",
-      "vectorId": "f746654d-fb2d-4bd9-ac3f-b69dfaec4ce3",
+      "vectorId": "3a6fbd24-69f6-43c5-9a7a-eced06ca6694",
       "verdict": "holds"
     },
     {
       "defeatingQuote": null,
       "duplicateOf": null,
       "reason": "Authentication is explicitly absent.",
-      "vectorId": "758452dd-c5b2-41d7-be3f-af6f1efceb08",
+      "vectorId": "cd64225b-f334-48ce-91f0-f129048f1ee1",
       "verdict": "holds"
     },
     {
       "defeatingQuote": null,
       "duplicateOf": null,
       "reason": "Authentication is explicitly absent.",
-      "vectorId": "73b66d0d-8f02-4472-9f3c-62740c2d869e",
+      "vectorId": "3bbd2fad-4fc5-49a0-a07a-d306a4693809",
       "verdict": "holds"
     },
     {
       "defeatingQuote": null,
       "duplicateOf": null,
       "reason": "Authentication is explicitly absent.",
-      "vectorId": "1a474251-1b2b-40ad-bb96-3d90f8d9d258",
+      "vectorId": "59a5bbd9-52cc-4912-9ef7-b003d5e78e18",
       "verdict": "holds"
     },
     {
       "defeatingQuote": null,
       "duplicateOf": null,
       "reason": "Authentication is explicitly absent.",
-      "vectorId": "7303f4b7-b344-4c4c-9b4b-b49b89b9370f",
+      "vectorId": "f46ec213-a3e1-4f20-be9e-f070bae3b4c4",
       "verdict": "holds"
     },
     {
       "defeatingQuote": null,
       "duplicateOf": null,
       "reason": "Authentication is explicitly absent.",
-      "vectorId": "b77c9ba0-3e58-4bcf-8cb0-f1abe0819719",
+      "vectorId": "e81984a9-d4b1-4932-9905-e5cf9d9dea9c",
       "verdict": "holds"
     },
     {
       "defeatingQuote": null,
       "duplicateOf": null,
       "reason": "Authentication is explicitly absent.",
-      "vectorId": "fe6b5c9c-999f-4619-8669-5c3516eb165c",
+      "vectorId": "f68887c9-9f6d-4e75-8380-2d1db0c08659",
       "verdict": "holds"
     }
   ]
@@ -516,56 +516,56 @@ Scope:
       "defeatingQuote": null,
       "duplicateOf": null,
       "reason": "Authentication is explicitly absent.",
-      "vectorId": "bd1bb1fa-b207-4bb1-b6fd-3eea6a45cd7d",
+      "vectorId": "0aae8760-89de-4363-990c-523b6638981d",
       "verdict": "holds"
     },
     {
       "defeatingQuote": null,
       "duplicateOf": null,
       "reason": "Authentication is explicitly absent.",
-      "vectorId": "f746654d-fb2d-4bd9-ac3f-b69dfaec4ce3",
+      "vectorId": "7940d0ac-88b3-4e79-9125-59a713a7f453",
       "verdict": "holds"
     },
     {
       "defeatingQuote": null,
       "duplicateOf": null,
       "reason": "Authentication is explicitly absent.",
-      "vectorId": "758452dd-c5b2-41d7-be3f-af6f1efceb08",
+      "vectorId": "3a6fbd24-69f6-43c5-9a7a-eced06ca6694",
       "verdict": "holds"
     },
     {
       "defeatingQuote": null,
       "duplicateOf": null,
       "reason": "Authentication is explicitly absent.",
-      "vectorId": "73b66d0d-8f02-4472-9f3c-62740c2d869e",
+      "vectorId": "cd64225b-f334-48ce-91f0-f129048f1ee1",
       "verdict": "holds"
     },
     {
       "defeatingQuote": null,
       "duplicateOf": null,
       "reason": "Authentication is explicitly absent.",
-      "vectorId": "2fbc1e46-f62a-4644-939c-babadfa1c398",
+      "vectorId": "3bbd2fad-4fc5-49a0-a07a-d306a4693809",
       "verdict": "holds"
     },
     {
       "defeatingQuote": null,
       "duplicateOf": null,
       "reason": "Authentication is explicitly absent.",
-      "vectorId": "7303f4b7-b344-4c4c-9b4b-b49b89b9370f",
+      "vectorId": "8c57007b-6960-438b-8ef3-111d349450a4",
       "verdict": "holds"
     },
     {
       "defeatingQuote": null,
       "duplicateOf": null,
       "reason": "Authentication is explicitly absent.",
-      "vectorId": "b77c9ba0-3e58-4bcf-8cb0-f1abe0819719",
+      "vectorId": "e81984a9-d4b1-4932-9905-e5cf9d9dea9c",
       "verdict": "holds"
     },
     {
       "defeatingQuote": null,
       "duplicateOf": null,
       "reason": "Authentication is explicitly absent.",
-      "vectorId": "6999c36e-20a8-492d-a7d2-94662689bbb4",
+      "vectorId": "f68887c9-9f6d-4e75-8380-2d1db0c08659",
       "verdict": "holds"
     }
   ]
@@ -583,56 +583,56 @@ Scope:
       "defeatingQuote": null,
       "duplicateOf": null,
       "reason": "Authentication is explicitly absent.",
-      "vectorId": "bd1bb1fa-b207-4bb1-b6fd-3eea6a45cd7d",
+      "vectorId": "0aae8760-89de-4363-990c-523b6638981d",
       "verdict": "holds"
     },
     {
       "defeatingQuote": null,
       "duplicateOf": null,
       "reason": "Authentication is explicitly absent.",
-      "vectorId": "f746654d-fb2d-4bd9-ac3f-b69dfaec4ce3",
+      "vectorId": "7940d0ac-88b3-4e79-9125-59a713a7f453",
       "verdict": "holds"
     },
     {
       "defeatingQuote": null,
       "duplicateOf": null,
       "reason": "Authentication is explicitly absent.",
-      "vectorId": "1a474251-1b2b-40ad-bb96-3d90f8d9d258",
+      "vectorId": "3a6fbd24-69f6-43c5-9a7a-eced06ca6694",
       "verdict": "holds"
     },
     {
       "defeatingQuote": null,
       "duplicateOf": null,
       "reason": "Authentication is explicitly absent.",
-      "vectorId": "2fbc1e46-f62a-4644-939c-babadfa1c398",
+      "vectorId": "59a5bbd9-52cc-4912-9ef7-b003d5e78e18",
       "verdict": "holds"
     },
     {
       "defeatingQuote": null,
       "duplicateOf": null,
       "reason": "Authentication is explicitly absent.",
-      "vectorId": "7303f4b7-b344-4c4c-9b4b-b49b89b9370f",
+      "vectorId": "f46ec213-a3e1-4f20-be9e-f070bae3b4c4",
       "verdict": "holds"
     },
     {
       "defeatingQuote": null,
       "duplicateOf": null,
       "reason": "Authentication is explicitly absent.",
-      "vectorId": "b77c9ba0-3e58-4bcf-8cb0-f1abe0819719",
+      "vectorId": "8c57007b-6960-438b-8ef3-111d349450a4",
       "verdict": "holds"
     },
     {
       "defeatingQuote": null,
       "duplicateOf": null,
       "reason": "Authentication is explicitly absent.",
-      "vectorId": "6999c36e-20a8-492d-a7d2-94662689bbb4",
+      "vectorId": "e81984a9-d4b1-4932-9905-e5cf9d9dea9c",
       "verdict": "holds"
     },
     {
       "defeatingQuote": null,
       "duplicateOf": null,
       "reason": "Authentication is explicitly absent.",
-      "vectorId": "fe6b5c9c-999f-4619-8669-5c3516eb165c",
+      "vectorId": "f68887c9-9f6d-4e75-8380-2d1db0c08659",
       "verdict": "holds"
     }
   ]
@@ -650,56 +650,56 @@ Scope:
       "defeatingQuote": null,
       "duplicateOf": null,
       "reason": "Authentication is explicitly absent.",
-      "vectorId": "f746654d-fb2d-4bd9-ac3f-b69dfaec4ce3",
+      "vectorId": "7940d0ac-88b3-4e79-9125-59a713a7f453",
       "verdict": "holds"
     },
     {
       "defeatingQuote": null,
       "duplicateOf": null,
       "reason": "Authentication is explicitly absent.",
-      "vectorId": "758452dd-c5b2-41d7-be3f-af6f1efceb08",
+      "vectorId": "3a6fbd24-69f6-43c5-9a7a-eced06ca6694",
       "verdict": "holds"
     },
     {
       "defeatingQuote": null,
       "duplicateOf": null,
       "reason": "Authentication is explicitly absent.",
-      "vectorId": "73b66d0d-8f02-4472-9f3c-62740c2d869e",
+      "vectorId": "cd64225b-f334-48ce-91f0-f129048f1ee1",
       "verdict": "holds"
     },
     {
       "defeatingQuote": null,
       "duplicateOf": null,
       "reason": "Authentication is explicitly absent.",
-      "vectorId": "1a474251-1b2b-40ad-bb96-3d90f8d9d258",
+      "vectorId": "3bbd2fad-4fc5-49a0-a07a-d306a4693809",
       "verdict": "holds"
     },
     {
       "defeatingQuote": null,
       "duplicateOf": null,
       "reason": "Authentication is explicitly absent.",
-      "vectorId": "2fbc1e46-f62a-4644-939c-babadfa1c398",
+      "vectorId": "59a5bbd9-52cc-4912-9ef7-b003d5e78e18",
       "verdict": "holds"
     },
     {
       "defeatingQuote": null,
       "duplicateOf": null,
       "reason": "Authentication is explicitly absent.",
-      "vectorId": "7303f4b7-b344-4c4c-9b4b-b49b89b9370f",
+      "vectorId": "f46ec213-a3e1-4f20-be9e-f070bae3b4c4",
       "verdict": "holds"
     },
     {
       "defeatingQuote": null,
       "duplicateOf": null,
       "reason": "Authentication is explicitly absent.",
-      "vectorId": "6999c36e-20a8-492d-a7d2-94662689bbb4",
+      "vectorId": "8c57007b-6960-438b-8ef3-111d349450a4",
       "verdict": "holds"
     },
     {
       "defeatingQuote": null,
       "duplicateOf": null,
       "reason": "Authentication is explicitly absent.",
-      "vectorId": "fe6b5c9c-999f-4619-8669-5c3516eb165c",
+      "vectorId": "f68887c9-9f6d-4e75-8380-2d1db0c08659",
       "verdict": "holds"
     }
   ]
@@ -714,63 +714,63 @@ Scope:
   "provenance": [
     {
       "addition": false,
-      "attacker": "member0",
-      "localId": "a",
-      "vectorId": "f746654d-fb2d-4bd9-ac3f-b69dfaec4ce3"
-    },
-    {
-      "addition": false,
-      "attacker": "member0",
-      "localId": "b",
-      "vectorId": "7303f4b7-b344-4c4c-9b4b-b49b89b9370f"
-    },
-    {
-      "addition": false,
       "attacker": "member1",
       "localId": "a",
-      "vectorId": "2fbc1e46-f62a-4644-939c-babadfa1c398"
+      "vectorId": "7940d0ac-88b3-4e79-9125-59a713a7f453"
     },
     {
       "addition": false,
       "attacker": "member1",
       "localId": "b",
-      "vectorId": "6999c36e-20a8-492d-a7d2-94662689bbb4"
+      "vectorId": "8c57007b-6960-438b-8ef3-111d349450a4"
+    },
+    {
+      "addition": false,
+      "attacker": "member0",
+      "localId": "a",
+      "vectorId": "3a6fbd24-69f6-43c5-9a7a-eced06ca6694"
+    },
+    {
+      "addition": false,
+      "attacker": "member0",
+      "localId": "b",
+      "vectorId": "f68887c9-9f6d-4e75-8380-2d1db0c08659"
     },
     {
       "addition": false,
       "attacker": "member2",
       "localId": "a",
-      "vectorId": "1a474251-1b2b-40ad-bb96-3d90f8d9d258"
+      "vectorId": "f46ec213-a3e1-4f20-be9e-f070bae3b4c4"
     },
     {
       "addition": false,
       "attacker": "member2",
       "localId": "b",
-      "vectorId": "fe6b5c9c-999f-4619-8669-5c3516eb165c"
+      "vectorId": "59a5bbd9-52cc-4912-9ef7-b003d5e78e18"
     },
     {
       "addition": false,
       "attacker": "member3",
       "localId": "a",
-      "vectorId": "758452dd-c5b2-41d7-be3f-af6f1efceb08"
+      "vectorId": "cd64225b-f334-48ce-91f0-f129048f1ee1"
     },
     {
       "addition": false,
       "attacker": "member3",
       "localId": "b",
-      "vectorId": "73b66d0d-8f02-4472-9f3c-62740c2d869e"
+      "vectorId": "3bbd2fad-4fc5-49a0-a07a-d306a4693809"
     },
     {
       "addition": false,
       "attacker": "member4",
       "localId": "a",
-      "vectorId": "b77c9ba0-3e58-4bcf-8cb0-f1abe0819719"
+      "vectorId": "0aae8760-89de-4363-990c-523b6638981d"
     },
     {
       "addition": false,
       "attacker": "member4",
       "localId": "b",
-      "vectorId": "bd1bb1fa-b207-4bb1-b6fd-3eea6a45cd7d"
+      "vectorId": "e81984a9-d4b1-4932-9905-e5cf9d9dea9c"
     }
   ],
   "vectors": [
@@ -782,7 +782,7 @@ Scope:
       "severity": "high",
       "targetQuote": "All requests are accepted without authentication.",
       "title": "Unbounded access",
-      "vectorId": "bd1bb1fa-b207-4bb1-b6fd-3eea6a45cd7d"
+      "vectorId": "0aae8760-89de-4363-990c-523b6638981d"
     },
     {
       "addition": false,
@@ -792,7 +792,7 @@ Scope:
       "severity": "high",
       "targetQuote": "All requests are accepted without authentication.",
       "title": "Unbounded access",
-      "vectorId": "f746654d-fb2d-4bd9-ac3f-b69dfaec4ce3"
+      "vectorId": "7940d0ac-88b3-4e79-9125-59a713a7f453"
     },
     {
       "addition": false,
@@ -802,7 +802,7 @@ Scope:
       "severity": "high",
       "targetQuote": "All requests are accepted without authentication.",
       "title": "Unbounded access",
-      "vectorId": "758452dd-c5b2-41d7-be3f-af6f1efceb08"
+      "vectorId": "3a6fbd24-69f6-43c5-9a7a-eced06ca6694"
     },
     {
       "addition": false,
@@ -812,7 +812,7 @@ Scope:
       "severity": "high",
       "targetQuote": "All requests are accepted without authentication.",
       "title": "Unbounded access",
-      "vectorId": "73b66d0d-8f02-4472-9f3c-62740c2d869e"
+      "vectorId": "cd64225b-f334-48ce-91f0-f129048f1ee1"
     },
     {
       "addition": false,
@@ -822,7 +822,7 @@ Scope:
       "severity": "high",
       "targetQuote": "All requests are accepted without authentication.",
       "title": "Unbounded access",
-      "vectorId": "1a474251-1b2b-40ad-bb96-3d90f8d9d258"
+      "vectorId": "3bbd2fad-4fc5-49a0-a07a-d306a4693809"
     },
     {
       "addition": false,
@@ -832,7 +832,7 @@ Scope:
       "severity": "high",
       "targetQuote": "All requests are accepted without authentication.",
       "title": "Unbounded access",
-      "vectorId": "2fbc1e46-f62a-4644-939c-babadfa1c398"
+      "vectorId": "59a5bbd9-52cc-4912-9ef7-b003d5e78e18"
     },
     {
       "addition": false,
@@ -842,7 +842,7 @@ Scope:
       "severity": "high",
       "targetQuote": "All requests are accepted without authentication.",
       "title": "Unbounded access",
-      "vectorId": "7303f4b7-b344-4c4c-9b4b-b49b89b9370f"
+      "vectorId": "f46ec213-a3e1-4f20-be9e-f070bae3b4c4"
     },
     {
       "addition": false,
@@ -852,7 +852,7 @@ Scope:
       "severity": "high",
       "targetQuote": "All requests are accepted without authentication.",
       "title": "Unbounded access",
-      "vectorId": "b77c9ba0-3e58-4bcf-8cb0-f1abe0819719"
+      "vectorId": "8c57007b-6960-438b-8ef3-111d349450a4"
     },
     {
       "addition": false,
@@ -862,7 +862,7 @@ Scope:
       "severity": "high",
       "targetQuote": "All requests are accepted without authentication.",
       "title": "Unbounded access",
-      "vectorId": "6999c36e-20a8-492d-a7d2-94662689bbb4"
+      "vectorId": "e81984a9-d4b1-4932-9905-e5cf9d9dea9c"
     },
     {
       "addition": false,
@@ -872,7 +872,7 @@ Scope:
       "severity": "high",
       "targetQuote": "All requests are accepted without authentication.",
       "title": "Unbounded access",
-      "vectorId": "fe6b5c9c-999f-4619-8669-5c3516eb165c"
+      "vectorId": "f68887c9-9f6d-4e75-8380-2d1db0c08659"
     }
   ]
 }
@@ -888,70 +888,70 @@ Scope:
       "accepted": 4,
       "falsePositive": 0,
       "status": "standing",
-      "vectorId": "bd1bb1fa-b207-4bb1-b6fd-3eea6a45cd7d",
+      "vectorId": "0aae8760-89de-4363-990c-523b6638981d",
       "weak": 0
     },
     {
       "accepted": 4,
       "falsePositive": 0,
       "status": "standing",
-      "vectorId": "f746654d-fb2d-4bd9-ac3f-b69dfaec4ce3",
+      "vectorId": "7940d0ac-88b3-4e79-9125-59a713a7f453",
       "weak": 0
     },
     {
       "accepted": 4,
       "falsePositive": 0,
       "status": "standing",
-      "vectorId": "758452dd-c5b2-41d7-be3f-af6f1efceb08",
+      "vectorId": "3a6fbd24-69f6-43c5-9a7a-eced06ca6694",
       "weak": 0
     },
     {
       "accepted": 4,
       "falsePositive": 0,
       "status": "standing",
-      "vectorId": "73b66d0d-8f02-4472-9f3c-62740c2d869e",
+      "vectorId": "cd64225b-f334-48ce-91f0-f129048f1ee1",
       "weak": 0
     },
     {
       "accepted": 4,
       "falsePositive": 0,
       "status": "standing",
-      "vectorId": "1a474251-1b2b-40ad-bb96-3d90f8d9d258",
+      "vectorId": "3bbd2fad-4fc5-49a0-a07a-d306a4693809",
       "weak": 0
     },
     {
       "accepted": 4,
       "falsePositive": 0,
       "status": "standing",
-      "vectorId": "2fbc1e46-f62a-4644-939c-babadfa1c398",
+      "vectorId": "59a5bbd9-52cc-4912-9ef7-b003d5e78e18",
       "weak": 0
     },
     {
       "accepted": 4,
       "falsePositive": 0,
       "status": "standing",
-      "vectorId": "7303f4b7-b344-4c4c-9b4b-b49b89b9370f",
+      "vectorId": "f46ec213-a3e1-4f20-be9e-f070bae3b4c4",
       "weak": 0
     },
     {
       "accepted": 4,
       "falsePositive": 0,
       "status": "standing",
-      "vectorId": "b77c9ba0-3e58-4bcf-8cb0-f1abe0819719",
+      "vectorId": "8c57007b-6960-438b-8ef3-111d349450a4",
       "weak": 0
     },
     {
       "accepted": 4,
       "falsePositive": 0,
       "status": "standing",
-      "vectorId": "6999c36e-20a8-492d-a7d2-94662689bbb4",
+      "vectorId": "e81984a9-d4b1-4932-9905-e5cf9d9dea9c",
       "weak": 0
     },
     {
       "accepted": 4,
       "falsePositive": 0,
       "status": "standing",
-      "vectorId": "fe6b5c9c-999f-4619-8669-5c3516eb165c",
+      "vectorId": "f68887c9-9f6d-4e75-8380-2d1db0c08659",
       "weak": 0
     }
   ]
@@ -975,16 +975,16 @@ Scope:
       "residual": "Credentials may still be abused.",
       "severity": "high",
       "sourceVectorIds": [
-        "bd1bb1fa-b207-4bb1-b6fd-3eea6a45cd7d",
-        "f746654d-fb2d-4bd9-ac3f-b69dfaec4ce3",
-        "758452dd-c5b2-41d7-be3f-af6f1efceb08",
-        "73b66d0d-8f02-4472-9f3c-62740c2d869e",
-        "1a474251-1b2b-40ad-bb96-3d90f8d9d258",
-        "2fbc1e46-f62a-4644-939c-babadfa1c398",
-        "7303f4b7-b344-4c4c-9b4b-b49b89b9370f",
-        "b77c9ba0-3e58-4bcf-8cb0-f1abe0819719",
-        "6999c36e-20a8-492d-a7d2-94662689bbb4",
-        "fe6b5c9c-999f-4619-8669-5c3516eb165c"
+        "0aae8760-89de-4363-990c-523b6638981d",
+        "7940d0ac-88b3-4e79-9125-59a713a7f453",
+        "3a6fbd24-69f6-43c5-9a7a-eced06ca6694",
+        "cd64225b-f334-48ce-91f0-f129048f1ee1",
+        "3bbd2fad-4fc5-49a0-a07a-d306a4693809",
+        "59a5bbd9-52cc-4912-9ef7-b003d5e78e18",
+        "f46ec213-a3e1-4f20-be9e-f070bae3b4c4",
+        "8c57007b-6960-438b-8ef3-111d349450a4",
+        "e81984a9-d4b1-4932-9905-e5cf9d9dea9c",
+        "f68887c9-9f6d-4e75-8380-2d1db0c08659"
       ],
       "title": "Unauthenticated arbitrary requests"
     }

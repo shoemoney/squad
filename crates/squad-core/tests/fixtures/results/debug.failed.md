@@ -13,7 +13,7 @@ Result: isolated
 
 DNS resolution fails
 
-Limits: 
+Limits:
 
 ## DIFFERENTIAL
 
@@ -22,7 +22,7 @@ Limits:
 - **Cause:** DNS failure
 - **Status:** live
 - **Consistent results:** 1
-- **Failed prediction:** 
+- **Failed prediction:**
 
 - **ID:** Hypothesis 2
 - **Cause:** Server unavailable
@@ -87,8 +87,6 @@ Next test: Check again
 Correct the DNS configuration
 
 Addresses DNS
-Skipped: member5 · hypothesizing · round 1
-Skipped: member5 · proposing tests · round 1
 
 ## Hypothesis tables
 
@@ -100,7 +98,7 @@ Table 1 · @member1
   Supporting: —
   Contradicting: —
 
-Table 2 · @member4
+Table 2 · @member3
 - one: DNS failure · high
   Supporting: —
   Contradicting: —
@@ -108,7 +106,7 @@ Table 2 · @member4
   Supporting: —
   Contradicting: —
 
-Table 3 · @member3
+Table 3 · @member0
 - one: DNS failure · high
   Supporting: —
   Contradicting: —
@@ -124,7 +122,7 @@ Table 4 · @member2
   Supporting: —
   Contradicting: —
 
-Table 5 · @member0
+Table 5 · @member4
 - one: DNS failure · high
   Supporting: —
   Contradicting: —
@@ -138,6 +136,8 @@ Table 5 · @member0
 ## Run details
 
 > Squad /export · complete transcript and evidence. For the shareable result, run /save.
+Skipped: member5 · hypothesizing · round 1
+Skipped: member5 · proposing tests · round 1
 ### Raw answers
 - O1 resolver returned no address
 

@@ -27,36 +27,6 @@ Survey state: collecting
 
 Survey state: collecting
 
-## Notice
-
-each model has up to 5 min
-Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 180 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 5 min
-Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 180 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 5 min
-Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 180 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 5 min
-Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 180 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 5 min
-Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 180 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 5 min
-Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 180 s of silence. After a response: stop after 30 s without provider activity.
-
 ## member0
 
 SOURCE_fixture/member5
@@ -76,11 +46,6 @@ SOURCE_fixture/member3
 ## member4
 
 SOURCE_fixture/member4
-
-## Notice
-
-each model has up to 5 min
-Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 180 s of silence. After a response: stop after 30 s without provider activity.
 
 ## SURVEY Reference 2
 
@@ -112,11 +77,6 @@ Survey state: extracting
 
 Survey state: extracting
 
-## Notice
-
-each model has up to 5 min
-Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
 ### Reference 8 · Testing catches regressions.
 
 Origins: Reference 3
@@ -127,80 +87,74 @@ Survey state: voting
 
 Survey state: voting
 
-## Notice
+### First ballot · @member0
 
-each model has up to 5 min
-Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+- Reference 8: agree · confidence 4/5 · Tests detect changed behavior.
+Survey state: voting
 
-## Notice
+### First ballot · @member1
 
-each model has up to 5 min
-Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+- Reference 8: agree · confidence 4/5 · Tests detect changed behavior.
+Survey state: voting
 
-## Notice
+### First ballot · @member2
 
-each model has up to 5 min
-Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+- Reference 8: agree · confidence 4/5 · Tests detect changed behavior.
+Survey state: voting
 
-## Notice
+### First ballot · @member3
 
-each model has up to 5 min
-Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+- Reference 8: agree · confidence 4/5 · Tests detect changed behavior.
+Survey state: voting
 
-## Notice
+### First ballot · @member4
 
-each model has up to 5 min
-Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+- Reference 8: agree · confidence 4/5 · Tests detect changed behavior.
+Survey state: voting
 
-## Notice
+### Selected claims and anonymous reasons
 
-each model has up to 5 min
-Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+Reference 8 · Testing catches regressions.
 
-## Notice
+AGREE: Tests detect changed behavior.
 
-each model has up to 5 min
-Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+DISAGREE:
 
-## Notice
+UNSURE:
 
-each model has up to 5 min
-Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+Survey state: revoting
 
-## Notice
+Survey state: revoting
 
-each model has up to 5 min
-Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+### Second ballot · @member0
 
-## Notice
+- Reference 8: agree · confidence 4/5 · Tests detect changed behavior.
+  Change evidence: A controlled counterexample
+Survey state: revoting
 
-each model has up to 5 min
-Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+### Second ballot · @member1
 
-## Notice
+- Reference 8: agree · confidence 4/5 · Tests detect changed behavior.
+  Change evidence: A controlled counterexample
+Survey state: revoting
 
-each model has up to 5 min
-Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+### Second ballot · @member2
 
-## Notice
+- Reference 8: agree · confidence 4/5 · Tests detect changed behavior.
+  Change evidence: A controlled counterexample
+Survey state: revoting
 
-each model has up to 5 min
-Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+### Second ballot · @member3
 
-## Notice
+- Reference 8: agree · confidence 4/5 · Tests detect changed behavior.
+  Change evidence: A controlled counterexample
+Survey state: revoting
 
-each model has up to 5 min
-Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+### Second ballot · @member4
 
-## Notice
-
-each model has up to 5 min
-Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 5 min
-Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+- Reference 8: agree · confidence 4/5 · Tests detect changed behavior.
+  Change evidence: A controlled counterexample
+Survey state: revoting
 
 ## Survey claim map
 
@@ -246,57 +200,47 @@ DEGRADED · missing answers: member5; missing first votes: member5; missing revo
 ## Run details
 
 > Squad /export · complete transcript and evidence. For the shareable result, run /save.
-### Provider diagnostic · fixture/member0 · work 01a2396c-879c-7005-b253-c96a253eadb2 · attempt 1
+### Notice
+
+each model has up to 5 min
+Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 180 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 5 min
+Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 180 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 5 min
+Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 180 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 5 min
+Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 180 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 5 min
+Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 180 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 5 min
+Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 180 s of silence. After a response: stop after 30 s without provider activity.
+
+### Provider diagnostic · fixture/member0 · work 01a239d1-0d1a-761d-a427-37ce559cc405 · attempt 1
 
 **Answer**
 > Synthetic fixture failure
 
-### Provider diagnostic · fixture/member0 · work 01a2396c-879c-7005-b253-c96a253eadb2 · attempt 2
+### Notice
 
-**Answer**
-> Synthetic fixture failure
+each model has up to 5 min
+Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 180 s of silence. After a response: stop after 30 s without provider activity.
 
-### Call failure details · member5 · attempt 2
-
-Code: PROVIDER_ERROR (HTTP 503)
-The model could not finish this step (HTTP 503): Synthetic fixture failure
-
-### Provider diagnostic · member5 · work 01a2396c-879c-7005-b253-c96a253eadb2 · attempt 2
-
-**Answer**
-> Synthetic fixture failure
-
-### Provider diagnostic · fixture/member0 · work 01a2396c-8acc-716d-83f2-c278b3de1d55 · attempt 1
-
-**Answer**
-> Synthetic fixture failure
-
-#### First ballot · @member0
-
-- 7886f17d-f5e1-4ed0-a7cb-96fec3dce91e: agree · confidence 4/5 · Tests detect changed behavior.
-Survey state: voting
-
-#### First ballot · @member1
-
-- 7886f17d-f5e1-4ed0-a7cb-96fec3dce91e: agree · confidence 4/5 · Tests detect changed behavior.
-Survey state: voting
-
-#### First ballot · @member2
-
-- 7886f17d-f5e1-4ed0-a7cb-96fec3dce91e: agree · confidence 4/5 · Tests detect changed behavior.
-Survey state: voting
-
-#### First ballot · @member3
-
-- 7886f17d-f5e1-4ed0-a7cb-96fec3dce91e: agree · confidence 4/5 · Tests detect changed behavior.
-Survey state: voting
-
-#### First ballot · @member4
-
-- 7886f17d-f5e1-4ed0-a7cb-96fec3dce91e: agree · confidence 4/5 · Tests detect changed behavior.
-Survey state: voting
-
-### Provider diagnostic · fixture/member0 · work 01a2396c-8acc-716d-83f2-c278b3de1d55 · attempt 2
+### Provider diagnostic · fixture/member0 · work 01a239d1-0d1a-761d-a427-37ce559cc405 · attempt 2
 
 **Answer**
 > Synthetic fixture failure
@@ -306,61 +250,57 @@ Survey state: voting
 Code: PROVIDER_ERROR (HTTP 503)
 The model could not finish this step (HTTP 503): Synthetic fixture failure
 
-### Provider diagnostic · member5 · work 01a2396c-8acc-716d-83f2-c278b3de1d55 · attempt 2
+### Provider diagnostic · member5 · work 01a239d1-0d1a-761d-a427-37ce559cc405 · attempt 2
 
 **Answer**
 > Synthetic fixture failure
 
-#### Selected claims and anonymous reasons
+### Notice
 
-7886f17d-f5e1-4ed0-a7cb-96fec3dce91e · Testing catches regressions.
+each model has up to 5 min
+Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
 
-AGREE: Tests detect changed behavior.
+### Notice
 
-DISAGREE: 
+each model has up to 5 min
+Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
 
-UNSURE: 
+### Notice
 
-Survey state: revoting
+each model has up to 5 min
+Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
 
-Survey state: revoting
+### Notice
 
-### Provider diagnostic · fixture/member0 · work 01a2396c-8b58-74ad-a0f0-0e5a4eea7019 · attempt 1
+each model has up to 5 min
+Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 5 min
+Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 5 min
+Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 5 min
+Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Provider diagnostic · fixture/member0 · work 01a239d1-0edf-72ca-98a6-40cd59928b79 · attempt 1
 
 **Answer**
 > Synthetic fixture failure
 
-#### Second ballot · @member0
+### Notice
 
-- 7886f17d-f5e1-4ed0-a7cb-96fec3dce91e: agree · confidence 4/5 · Tests detect changed behavior.
-  Change evidence: A controlled counterexample
-Survey state: revoting
+each model has up to 5 min
+Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
 
-#### Second ballot · @member1
-
-- 7886f17d-f5e1-4ed0-a7cb-96fec3dce91e: agree · confidence 4/5 · Tests detect changed behavior.
-  Change evidence: A controlled counterexample
-Survey state: revoting
-
-#### Second ballot · @member2
-
-- 7886f17d-f5e1-4ed0-a7cb-96fec3dce91e: agree · confidence 4/5 · Tests detect changed behavior.
-  Change evidence: A controlled counterexample
-Survey state: revoting
-
-#### Second ballot · @member3
-
-- 7886f17d-f5e1-4ed0-a7cb-96fec3dce91e: agree · confidence 4/5 · Tests detect changed behavior.
-  Change evidence: A controlled counterexample
-Survey state: revoting
-
-#### Second ballot · @member4
-
-- 7886f17d-f5e1-4ed0-a7cb-96fec3dce91e: agree · confidence 4/5 · Tests detect changed behavior.
-  Change evidence: A controlled counterexample
-Survey state: revoting
-
-### Provider diagnostic · fixture/member0 · work 01a2396c-8b58-74ad-a0f0-0e5a4eea7019 · attempt 2
+### Provider diagnostic · fixture/member0 · work 01a239d1-0edf-72ca-98a6-40cd59928b79 · attempt 2
 
 **Answer**
 > Synthetic fixture failure
@@ -370,7 +310,62 @@ Survey state: revoting
 Code: PROVIDER_ERROR (HTTP 503)
 The model could not finish this step (HTTP 503): Synthetic fixture failure
 
-### Provider diagnostic · member5 · work 01a2396c-8b58-74ad-a0f0-0e5a4eea7019 · attempt 2
+### Provider diagnostic · member5 · work 01a239d1-0edf-72ca-98a6-40cd59928b79 · attempt 2
+
+**Answer**
+> Synthetic fixture failure
+
+### Notice
+
+each model has up to 5 min
+Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 5 min
+Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 5 min
+Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 5 min
+Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 5 min
+Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 5 min
+Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Provider diagnostic · fixture/member0 · work 01a239d1-0fa5-740f-9540-f8875fd195b1 · attempt 1
+
+**Answer**
+> Synthetic fixture failure
+
+### Notice
+
+each model has up to 5 min
+Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Provider diagnostic · fixture/member0 · work 01a239d1-0fa5-740f-9540-f8875fd195b1 · attempt 2
+
+**Answer**
+> Synthetic fixture failure
+
+### Call failure details · member5 · attempt 2
+
+Code: PROVIDER_ERROR (HTTP 503)
+The model could not finish this step (HTTP 503): Synthetic fixture failure
+
+### Provider diagnostic · member5 · work 01a239d1-0fa5-740f-9540-f8875fd195b1 · attempt 2
 
 **Answer**
 > Synthetic fixture failure
@@ -378,11 +373,16 @@ The model could not finish this step (HTTP 503): Synthetic fixture failure
 Survey state: reporting
 
 Survey state: reporting
-- Reference 1: `01a2396c-878f-77ab-ad34-b3aa764d5e59`
-- Reference 2: `01a2396c-8790-7181-a0fd-c01dfd92e33c`
-- Reference 3: `01a2396c-879c-7005-b253-c96122361064`
-- Reference 4: `01a2396c-879c-7005-b253-c96304d227d8`
-- Reference 5: `01a2396c-879c-7005-b253-c9650bc40f36`
-- Reference 6: `01a2396c-879c-7005-b253-c967bac83bc3`
-- Reference 7: `01a2396c-879c-7005-b253-c969851f38b4`
-- Reference 8: `7886f17d-f5e1-4ed0-a7cb-96fec3dce91e`
+
+### Notice
+
+each model has up to 5 min
+Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+- Reference 1: `01a239d1-0d0d-72ec-a69a-7605c9d7740b`
+- Reference 2: `01a239d1-0d0e-7551-b915-0d40c1264e0a`
+- Reference 3: `01a239d1-0d1a-761d-a427-37c5f8adfdd7`
+- Reference 4: `01a239d1-0d1a-761d-a427-37c758660478`
+- Reference 5: `01a239d1-0d1a-761d-a427-37c9aa3cd52e`
+- Reference 6: `01a239d1-0d1a-761d-a427-37cb7c46240d`
+- Reference 7: `01a239d1-0d1a-761d-a427-37cd91809476`
+- Reference 8: `b314a0b5-cb08-4335-aec2-a1a49b224c90`

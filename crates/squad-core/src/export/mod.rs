@@ -245,10 +245,16 @@ pub fn render(
             work.insert(state.work_id, state);
         }
     }
+    let has_failure = |out: &str, target: &str| {
+        out.lines().any(|line| {
+            line.starts_with("## Call failure details ·")
+                && line.split(" · ").nth(1) == Some(target)
+        })
+    };
     for state in work.into_values() {
         if state.status == WorkStatus::Failed
             && let Some(error) = &state.error
-            && !rendered.contains(&format!("Call failure details · {}", state.target))
+            && !has_failure(&rendered, &state.target.to_string())
         {
             block(
                 &mut rendered,
@@ -260,6 +266,25 @@ pub fn render(
                         .provider_status
                         .map_or_else(|| "unavailable".into(), |code| code.to_string())
                 ),
+            );
+        }
+    }
+    // A malformed Grill question becomes a pass even when its transport call
+    // succeeded. Preserve that participant failure for the result summary too.
+    for event in &public.events {
+        if let EnvelopePayload::GrillPass(pass) = &event.content
+            && (scope == ExportScope::Room || Some(pass.contest_id) == id)
+            && pass.reason != GrillPassReason::Pass
+            && !has_failure(&rendered, pass.griller.as_str())
+        {
+            block(
+                &mut rendered,
+                &format!("Call failure details · {}", pass.griller),
+                if pass.reason == GrillPassReason::Timeout {
+                    "Code: PROVIDER_TIMEOUT"
+                } else {
+                    "Code: MODE_INVALID_OUTPUT"
+                },
             );
         }
     }

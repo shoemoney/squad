@@ -30,15 +30,11 @@ Records are retained for thirty days. [Claim 1]
 Status: supported; independent sources: 1; contributing members: 2
 
 - Quote Source 1 bytes 0..37: > Records are retained for thirty days.
-- @member3: supported, ok: Exact scope retained
+- @member2: supported, ok: Exact scope retained
 
 ## Flagged claims (separate from the brief)
 
 ## Quotes not found
-
-## Skipped members
-- member5: extracting
-- member5: verifying
 
 ## Numbered source packet
 
@@ -51,6 +47,10 @@ Records are retained for thirty days.
 ## Run details
 
 > Squad /export · complete transcript and evidence. For the shareable result, run /save.
+### Skipped members
+- member5: extracting
+- member5: verifying
+
 ### Extraction and verification evidence
 
 #### Extractions
@@ -144,11 +144,11 @@ Records are retained for thirty days.
 
 ```json
 {
-  "Reader 1": "member4",
-  "Reader 2": "member0",
-  "Reader 3": "member1",
-  "Reader 4": "member3",
-  "Reader 5": "member2"
+  "Reader 1": "member0",
+  "Reader 2": "member3",
+  "Reader 3": "member4",
+  "Reader 4": "member2",
+  "Reader 5": "member1"
 }
 ```
 
@@ -259,10 +259,10 @@ Records are retained for thirty days.
 {
   "member0": [],
   "member1": [],
-  "member2": [],
-  "member3": [
+  "member2": [
     "C1"
   ],
+  "member3": [],
   "member4": [],
   "member5": [
     "C1"
@@ -281,9 +281,6 @@ Records are retained for thirty days.
     "verdicts": []
   },
   "member2": {
-    "verdicts": []
-  },
-  "member3": {
     "verdicts": [
       {
         "claimId": "C1",
@@ -294,11 +291,18 @@ Records are retained for thirty days.
       }
     ]
   },
+  "member3": {
+    "verdicts": []
+  },
   "member4": {
     "verdicts": []
   }
 }
 ```
+
+### Audit reason
+
+Result: complete
 ### Call failure details · member5
 
 Code: PROVIDER_ERROR; status: 503

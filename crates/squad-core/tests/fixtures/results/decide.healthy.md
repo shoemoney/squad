@@ -184,7 +184,7 @@ Evidence gaps
       "sources": [
         {
           "localId": "a",
-          "memberLabel": "Member5"
+          "memberLabel": "Member3"
         },
         {
           "localId": "a",
@@ -192,11 +192,7 @@ Evidence gaps
         },
         {
           "localId": "a",
-          "memberLabel": "Member1"
-        },
-        {
-          "localId": "a",
-          "memberLabel": "Member3"
+          "memberLabel": "Member2"
         },
         {
           "localId": "a",
@@ -204,7 +200,11 @@ Evidence gaps
         },
         {
           "localId": "a",
-          "memberLabel": "Member2"
+          "memberLabel": "Member5"
+        },
+        {
+          "localId": "a",
+          "memberLabel": "Member1"
         }
       ]
     },
@@ -215,7 +215,7 @@ Evidence gaps
       "sources": [
         {
           "localId": "b",
-          "memberLabel": "Member5"
+          "memberLabel": "Member3"
         },
         {
           "localId": "b",
@@ -223,11 +223,7 @@ Evidence gaps
         },
         {
           "localId": "b",
-          "memberLabel": "Member1"
-        },
-        {
-          "localId": "b",
-          "memberLabel": "Member3"
+          "memberLabel": "Member2"
         },
         {
           "localId": "b",
@@ -235,7 +231,11 @@ Evidence gaps
         },
         {
           "localId": "b",
-          "memberLabel": "Member2"
+          "memberLabel": "Member5"
+        },
+        {
+          "localId": "b",
+          "memberLabel": "Member1"
         }
       ]
     }
@@ -381,7 +381,7 @@ Evidence gaps
       "sources": [
         {
           "localId": "a",
-          "memberLabel": "Member5"
+          "memberLabel": "Member3"
         },
         {
           "localId": "a",
@@ -389,11 +389,7 @@ Evidence gaps
         },
         {
           "localId": "a",
-          "memberLabel": "Member1"
-        },
-        {
-          "localId": "a",
-          "memberLabel": "Member3"
+          "memberLabel": "Member2"
         },
         {
           "localId": "a",
@@ -401,7 +397,11 @@ Evidence gaps
         },
         {
           "localId": "a",
-          "memberLabel": "Member2"
+          "memberLabel": "Member5"
+        },
+        {
+          "localId": "a",
+          "memberLabel": "Member1"
         }
       ]
     },
@@ -412,7 +412,7 @@ Evidence gaps
       "sources": [
         {
           "localId": "b",
-          "memberLabel": "Member5"
+          "memberLabel": "Member3"
         },
         {
           "localId": "b",
@@ -420,11 +420,7 @@ Evidence gaps
         },
         {
           "localId": "b",
-          "memberLabel": "Member1"
-        },
-        {
-          "localId": "b",
-          "memberLabel": "Member3"
+          "memberLabel": "Member2"
         },
         {
           "localId": "b",
@@ -432,7 +428,11 @@ Evidence gaps
         },
         {
           "localId": "b",
-          "memberLabel": "Member2"
+          "memberLabel": "Member5"
+        },
+        {
+          "localId": "b",
+          "memberLabel": "Member1"
         }
       ]
     }
@@ -454,7 +454,7 @@ Evidence gaps
         "sources": [
           {
             "localId": "a",
-            "memberLabel": "Member5"
+            "memberLabel": "Member3"
           },
           {
             "localId": "a",
@@ -462,11 +462,7 @@ Evidence gaps
           },
           {
             "localId": "a",
-            "memberLabel": "Member1"
-          },
-          {
-            "localId": "a",
-            "memberLabel": "Member3"
+            "memberLabel": "Member2"
           },
           {
             "localId": "a",
@@ -474,7 +470,11 @@ Evidence gaps
           },
           {
             "localId": "a",
-            "memberLabel": "Member2"
+            "memberLabel": "Member5"
+          },
+          {
+            "localId": "a",
+            "memberLabel": "Member1"
           }
         ]
       },
@@ -490,7 +490,7 @@ Evidence gaps
         "sources": [
           {
             "localId": "b",
-            "memberLabel": "Member5"
+            "memberLabel": "Member3"
           },
           {
             "localId": "b",
@@ -498,11 +498,7 @@ Evidence gaps
           },
           {
             "localId": "b",
-            "memberLabel": "Member1"
-          },
-          {
-            "localId": "b",
-            "memberLabel": "Member3"
+            "memberLabel": "Member2"
           },
           {
             "localId": "b",
@@ -510,7 +506,11 @@ Evidence gaps
           },
           {
             "localId": "b",
-            "memberLabel": "Member2"
+            "memberLabel": "Member5"
+          },
+          {
+            "localId": "b",
+            "memberLabel": "Member1"
           }
         ]
       },
@@ -530,26 +530,26 @@ Evidence gaps
     {
       "criterionId": "c1",
       "evidence": "Source assumptions support this score",
-      "optionId": "o1",
-      "score": 8
+      "optionId": "o2",
+      "score": 5
     },
     {
       "criterionId": "c2",
       "evidence": "Source assumptions support this score",
-      "optionId": "o1",
-      "score": 8
+      "optionId": "o2",
+      "score": 5
     },
     {
       "criterionId": "c1",
       "evidence": "Source assumptions support this score",
-      "optionId": "o2",
-      "score": 5
+      "optionId": "o1",
+      "score": 8
     },
     {
       "criterionId": "c2",
       "evidence": "Source assumptions support this score",
-      "optionId": "o2",
-      "score": 5
+      "optionId": "o1",
+      "score": 8
     }
   ]
 }
@@ -563,26 +563,26 @@ Evidence gaps
     {
       "criterionId": "c1",
       "evidence": "Source assumptions support this score",
-      "optionId": "o2",
-      "score": 5
+      "optionId": "o1",
+      "score": 8
     },
     {
       "criterionId": "c2",
       "evidence": "Source assumptions support this score",
-      "optionId": "o2",
-      "score": 5
+      "optionId": "o1",
+      "score": 8
     },
     {
       "criterionId": "c1",
       "evidence": "Source assumptions support this score",
-      "optionId": "o1",
-      "score": 8
+      "optionId": "o2",
+      "score": 5
     },
     {
       "criterionId": "c2",
       "evidence": "Source assumptions support this score",
-      "optionId": "o1",
-      "score": 8
+      "optionId": "o2",
+      "score": 5
     }
   ]
 }
@@ -903,12 +903,12 @@ Evidence gaps
     }
   ],
   "proposers": {
-    "Member1": "member2",
-    "Member2": "member5",
-    "Member3": "member3",
+    "Member1": "member5",
+    "Member2": "member2",
+    "Member3": "member0",
     "Member4": "member1",
-    "Member5": "member0",
-    "Member6": "member4"
+    "Member5": "member4",
+    "Member6": "member3"
   },
   "rubric": {
     "dropped": [],
@@ -921,7 +921,7 @@ Evidence gaps
           "sources": [
             {
               "localId": "a",
-              "memberLabel": "Member5"
+              "memberLabel": "Member3"
             },
             {
               "localId": "a",
@@ -929,11 +929,7 @@ Evidence gaps
             },
             {
               "localId": "a",
-              "memberLabel": "Member1"
-            },
-            {
-              "localId": "a",
-              "memberLabel": "Member3"
+              "memberLabel": "Member2"
             },
             {
               "localId": "a",
@@ -941,7 +937,11 @@ Evidence gaps
             },
             {
               "localId": "a",
-              "memberLabel": "Member2"
+              "memberLabel": "Member5"
+            },
+            {
+              "localId": "a",
+              "memberLabel": "Member1"
             }
           ]
         },
@@ -957,7 +957,7 @@ Evidence gaps
           "sources": [
             {
               "localId": "b",
-              "memberLabel": "Member5"
+              "memberLabel": "Member3"
             },
             {
               "localId": "b",
@@ -965,11 +965,7 @@ Evidence gaps
             },
             {
               "localId": "b",
-              "memberLabel": "Member1"
-            },
-            {
-              "localId": "b",
-              "memberLabel": "Member3"
+              "memberLabel": "Member2"
             },
             {
               "localId": "b",
@@ -977,7 +973,11 @@ Evidence gaps
             },
             {
               "localId": "b",
-              "memberLabel": "Member2"
+              "memberLabel": "Member5"
+            },
+            {
+              "localId": "b",
+              "memberLabel": "Member1"
             }
           ]
         },
@@ -990,4 +990,4 @@ Evidence gaps
   "skipped": []
 }
 ```
-- Reference 1: `01a2396c-de7e-7447-8f75-f21795d6743a`
+- Reference 1: `01a239d0-e408-704e-9bc3-81b1ac453b7a`

@@ -39,7 +39,6 @@ What the revision fixed
 @member5 could not finish after revision attack round 1 before its attempts or time ran out.
 
 1 failure reason remains. Review the findings before using the revised plan.
-Saved report: /tmp/.tmp8gBk7K/data/results/Reference 1-nancy.md
 Next: > /save keep result · /export negative_nancy full evidence · Ctrl+C when idle: leave
 Status: complete · 1 failure reason remains. Review the findings before using the revised plan.
 
@@ -47,7 +46,7 @@ Status: complete · 1 failure reason remains. Review the findings before using t
 
 All requests are accepted without authentication.
 
-Scope: 
+Scope:
 
 ## Review setup
 
@@ -56,6 +55,7 @@ Scope:
 ## Run details
 
 > Squad /export · complete transcript and evidence. For the shareable result, run /save.
+Saved report: /tmp/.tmp0IxKqw/data/results/01a239d1-5126-74b4-b3d2-4180cd189809-nancy.md
 ### negative_nancy.attack · member0
 
 ```json
@@ -244,4 +244,3 @@ Scope:
 ### Call failure details · member5
 
 Code: PROVIDER_ERROR; status: 503
-- Reference 1: `01a2396c-be97-712e-8900-09f9d82a5992`

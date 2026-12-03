@@ -21,8 +21,8 @@ Already raised: 5
 ### high · Finding 2 · Capacity can still fail under bursts · 6 members · new after revision
 Already raised: 5
 
-- @member1, after revision round 1: The supplied plan does not bound demand or prove its release checks under load.
 - @member2, after revision round 1: The supplied plan does not bound demand or prove its release checks under load.
+- @member1, after revision round 1: The supplied plan does not bound demand or prove its release checks under load.
 - @member3, after revision round 1: The supplied plan does not bound demand or prove its release checks under load.
 - @member4, after revision round 1: The supplied plan does not bound demand or prove its release checks under load.
 - @member5, after revision round 1: The supplied plan does not bound demand or prove its release checks under load.
@@ -36,7 +36,6 @@ What the revision fixed
 - Finding 1 · addressed: The full revision now requires an explicit release check.
 
 1 failure reason remains. Review the findings before using the revised plan.
-Saved report: /tmp/.tmphtmoY4/data/results/Reference 1-nancy.md
 Next: > /save keep result · /export negative_nancy full evidence · Ctrl+C when idle: leave
 Status: complete · 1 failure reason remains. Review the findings before using the revised plan.
 
@@ -44,7 +43,7 @@ Status: complete · 1 failure reason remains. Review the findings before using t
 
 All requests are accepted without authentication.
 
-Scope: 
+Scope:
 
 ## Review setup
 
@@ -53,6 +52,7 @@ Scope:
 ## Run details
 
 > Squad /export · complete transcript and evidence. For the shareable result, run /save.
+Saved report: /tmp/.tmpExXEnP/data/results/01a239d0-ed11-747b-9dad-24a1eebaa36f-nancy.md
 ### negative_nancy.attack · member0
 
 ```json
@@ -171,7 +171,7 @@ Scope:
 ```
 
 
-### negative_nancy.attack · member1
+### negative_nancy.attack · member2
 
 ```json
 {
@@ -188,7 +188,7 @@ Scope:
 ```
 
 
-### negative_nancy.attack · member2
+### negative_nancy.attack · member1
 
 ```json
 {
@@ -271,4 +271,3 @@ Scope:
   ]
 }
 ```
-- Reference 1: `01a2396c-eeeb-7277-941e-56a967e5acc8`

@@ -24,6 +24,8 @@ fn section(out: &mut String, title: &str, value: &impl serde::Serialize) {
                             .or_else(|| value.as_str().and_then(|s| s.parse::<f64>().ok()));
                         let text = if let (true, Some(amount)) = (price_limit, amount) {
                             format!("${amount:.2}")
+                        } else if matches!(key.as_str(), "response" | "outcome") {
+                            squad_protocol::human::humanize(value.as_str().unwrap_or_default())
                         } else {
                             value
                                 .as_str()

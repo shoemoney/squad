@@ -15,36 +15,6 @@ Build a database service
 
 Build a database service
 
-## Notice
-
-each model has up to 5 min
-Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 180 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 5 min
-Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 180 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 5 min
-Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 180 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 5 min
-Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 180 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 5 min
-Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 180 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 5 min
-Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 180 s of silence. After a response: stop after 30 s without provider activity.
-
 ## member0
 
 SOURCE_fixture/member0
@@ -121,11 +91,6 @@ SOURCE_fixture/member0
 
 ## Grill round 1 · questioning
 
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
 ## Round 1 · @member1 asks @member0 · cost
 
 ## Question 1
@@ -133,11 +98,6 @@ Each attempt: up to 180 s total; first visible output within 180 s. Before any r
 How does mechanism 0 work?
 
 ## Grill round 1 · answering
-
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
 
 ## @member0 answers
 
@@ -150,11 +110,6 @@ Use a bounded queue.
 Add backpressure.
 
 ## Grill round 1 · questioning
-
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
 
 ## Round 1 · @member2 asks @member0 · failure modes
 
@@ -164,11 +119,6 @@ How does mechanism 1 work?
 
 ## Grill round 1 · answering
 
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
 ## @member0 answers
 
 ## Answer 1
@@ -180,11 +130,6 @@ Use a bounded queue.
 Add backpressure.
 
 ## Grill round 1 · questioning
-
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
 
 ## Round 1 · @member3 asks @member0 · security
 
@@ -194,11 +139,6 @@ How does mechanism 2 work?
 
 ## Grill round 1 · answering
 
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
 ## @member0 answers
 
 ## Answer 1
@@ -210,11 +150,6 @@ Use a bounded queue.
 Add backpressure.
 
 ## Grill round 1 · questioning
-
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
 
 ## Round 1 · @member4 asks @member0 · scale
 
@@ -224,11 +159,6 @@ How does mechanism 3 work?
 
 ## Grill round 1 · answering
 
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
 ## @member0 answers
 
 ## Answer 1
@@ -241,11 +171,6 @@ Add backpressure.
 
 ## Grill round 1 · questioning
 
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
 ## Round 1 · @member5 asks @member0 · edge cases
 
 ## Question 1
@@ -253,11 +178,6 @@ Each attempt: up to 180 s total; first visible output within 180 s. Before any r
 How does mechanism 4 work?
 
 ## Grill round 1 · answering
-
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
 
 ## @member0 answers
 
@@ -271,21 +191,11 @@ Add backpressure.
 
 ## Grill round 1 · rebuilding
 
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
 ## Plan v2 · round 1
 
 A complete revised plan with bounded queues and backpressure.
 
 ## Grill round 2 · questioning
-
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
 
 ## Round 2 · @member2 asks @member0 · hidden assumptions
 
@@ -295,11 +205,6 @@ How does mechanism 5 work?
 
 ## Grill round 2 · answering
 
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
 ## @member0 answers
 
 ## Answer 1
@@ -311,11 +216,6 @@ Use a bounded queue.
 Add backpressure.
 
 ## Grill round 2 · questioning
-
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
 
 ## Round 2 · @member3 asks @member0 · user experience
 
@@ -325,11 +225,6 @@ How does mechanism 6 work?
 
 ## Grill round 2 · answering
 
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
 ## @member0 answers
 
 ## Answer 1
@@ -341,11 +236,6 @@ Use a bounded queue.
 Add backpressure.
 
 ## Grill round 2 · questioning
-
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
 
 ## Round 2 · @member4 asks @member0 · operations
 
@@ -355,11 +245,6 @@ How does mechanism 7 work?
 
 ## Grill round 2 · answering
 
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
 ## @member0 answers
 
 ## Answer 1
@@ -371,11 +256,6 @@ Use a bounded queue.
 Add backpressure.
 
 ## Grill round 2 · questioning
-
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
 
 ## Round 2 · @member5 asks @member0 · cost
 
@@ -385,11 +265,6 @@ How does mechanism 8 work?
 
 ## Grill round 2 · answering
 
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
 ## @member0 answers
 
 ## Answer 1
@@ -402,11 +277,6 @@ Add backpressure.
 
 ## Grill round 2 · questioning
 
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
 ## Round 2 · @member1 asks @member0 · failure modes
 
 ## Question 1
@@ -414,11 +284,6 @@ Each attempt: up to 180 s total; first visible output within 180 s. Before any r
 How does mechanism 9 work?
 
 ## Grill round 2 · answering
-
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
 
 ## @member0 answers
 
@@ -431,11 +296,6 @@ Use a bounded queue.
 Add backpressure.
 
 ## Grill round 2 · rebuilding
-
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
 
 ## Plan v3 · round 2
 
@@ -575,22 +435,161 @@ rounds_complete
 ## Run details
 
 > Squad /export · complete transcript and evidence. For the shareable result, run /save.
-- Reference 1: `01a2396c-e957-7450-9b86-cc245998d9c4`
-- Reference 2: `01a2396c-e958-72da-9e76-b9a1415b9518`
-- Reference 3: `01a2396c-e958-72da-9e76-b9a5e1787982`
-- Reference 4: `01a2396c-e959-744f-beba-4de66f81af04`
-- Reference 5: `01a2396c-e959-744f-beba-4de883ea893a`
-- Reference 6: `01a2396c-e95a-75d1-8e5b-5de8e08742a0`
-- Reference 7: `01a2396c-e95a-75d1-8e5b-5dea36da3d22`
-- Reference 8: `01a2396c-e95b-73e8-ad84-add37bc441f4`
-- Reference 9: `01a2396c-e9d4-7737-b474-20ba1d900ea5`
-- Reference 10: `01a2396c-ea1c-71bb-9c2f-c50ab87deb48`
-- Reference 11: `01a2396c-ea68-7062-8f3b-c20d9b3edfb6`
-- Reference 12: `01a2396c-eab9-7503-a0e0-8957ca795f4d`
-- Reference 13: `01a2396c-eb10-774b-b741-17a6efa632c8`
-- Reference 14: `01a2396c-eb9b-76dc-9fdc-9dad6bc1e461`
-- Reference 15: `01a2396c-ebfa-76f6-810c-36d62103863f`
-- Reference 16: `01a2396c-ec5a-76e9-b5d8-10d3cc567271`
-- Reference 17: `01a2396c-ecc2-773b-8056-8757f11e315b`
-- Reference 18: `01a2396c-ed2d-711b-8f0d-8a966613e87e`
-- Reference 19: `01a2396c-ed9f-7038-99ba-23b058d5c1a4`
+### Notice
+
+each model has up to 5 min
+Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 180 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 5 min
+Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 180 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 5 min
+Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 180 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 5 min
+Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 180 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 5 min
+Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 180 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 5 min
+Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 180 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+- Reference 1: `01a239d0-eba0-7339-8f80-eb2264f78fc0`
+- Reference 2: `01a239d0-eba1-76e3-8209-14430fbcd634`
+- Reference 3: `01a239d0-eba2-761f-a70a-9255446c564d`
+- Reference 4: `01a239d0-eba4-76b1-b43a-093c961047fe`
+- Reference 5: `01a239d0-eba6-7539-863f-d27f9b66ffb7`
+- Reference 6: `01a239d0-eba8-76f5-87ce-0c1262c024f2`
+- Reference 7: `01a239d0-ebaa-703b-84e7-9d2df6aa0704`
+- Reference 8: `01a239d0-ebad-7231-b33f-ed0af0ad3261`
+- Reference 9: `01a239d0-ed16-70b8-890e-428d8a59510d`
+- Reference 10: `01a239d0-ede3-71e4-b717-7042948edaae`
+- Reference 11: `01a239d0-ee7f-74df-9fca-a80e66248f19`
+- Reference 12: `01a239d0-ef12-70f6-92c7-3e3ae4d18170`
+- Reference 13: `01a239d0-efcf-7727-9e3d-753238dbb458`
+- Reference 14: `01a239d0-f108-7496-8f2d-43b7fe8912bf`
+- Reference 15: `01a239d0-f1fa-7625-8856-704e7057fb23`
+- Reference 16: `01a239d0-f2fd-7085-9bff-2a231355feec`
+- Reference 17: `01a239d0-f3cd-7454-a457-c1b7322f3751`
+- Reference 18: `01a239d0-f4a4-75f7-a22f-43de2c1c7c39`
+- Reference 19: `01a239d0-f59c-7394-8467-e3bc541ad532`

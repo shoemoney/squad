@@ -1,13 +1,15 @@
 # Status page
 
 A PRD for “Status page” with 2 milestones and 3 definition-of-done
-items.
+items. Checks have findings; review the checks below.
 
 ## Complete record
 
-PRD saved to /tmp/.tmpv7Hnq8/data/exports/status-page-Reference 1-prd.md
 
 # Status page
+
+A PRD with 2 milestones and 3 acceptance checks.
+Checks have findings; review the checks below.
 
 ## Overview
 A hosted public page with alerts.
@@ -18,33 +20,31 @@ A hosted public page with alerts.
 - History persists after restart
 
 ## Definition of done
-- Done item 1 — Public page is reachable (verified by: HTTP request; support: 6)
-- Done item 2 — Outage alerts reach operators (verified by: Simulated outage; support: 6)
-- Done item 3 — History persists after restart (verified by: Restart test; support: 6)
+- Done item 1 — Public page is reachable (verified by: HTTP request; support: 6 members)
+- Done item 2 — Outage alerts reach operators (verified by: Simulated outage; support: 6 members)
+- Done item 3 — History persists after restart (verified by: Restart test; support: 6 members)
 
 ## Dependency order
-**Critical path:** M1.Comparison 1.L1 → M2.Comparison 1.L1
-**Can run in parallel:** level 1: M1.Comparison 1.L1 · level 2: M2.Comparison 1.L1
+**Critical path:** Task 1 → Task 2
+**Can run in parallel:** level 1: Task 1 · level 2: Task 2
 
 ## Milestones
 
-### M1 — Foundation
+### Milestone 1 — Foundation
 **Goal:** Serve status
 **Serves:** Done item 1
 
-#### Phase M1.Comparison 1 — Build
-- [ ] M1.Comparison 1.L1 — Deploy the public status page (owner: Developer; needs: Host available; after: ; done: Done item 1; risk: Host outage)
+#### Phase 1 of milestone 1 — Build
+- [ ] Task 1 — Deploy the public status page (owner: Developer; needs: Host available; after: ; done: Done item 1; risk: Host outage)
 
-### M2 — Alerts
+### Milestone 2 — Alerts
 **Goal:** Notify operators
 **Serves:** Done item 2
 
-#### Phase M2.Comparison 1 — Notify
-- [ ] M2.Comparison 1.L1 — Deliver outage alerts (owner: Operator; needs: Page available; after: M1.Comparison 1.L1; done: Done item 2; risk: Delivery failure)
+#### Phase 1 of milestone 2 — Notify
+- [ ] Task 2 — Deliver outage alerts (owner: Operator; needs: Page available; after: Task 1; done: Done item 2; risk: Delivery failure)
 
 ## Open questions
-
-Checks have findings; see Appendix → Checks.
 
 ## Appendix
 
@@ -59,8 +59,8 @@ Checks have findings; see Appendix → Checks.
 
 ### Provenance
 
-- Foundation: member3 — From member tree
-- Alerts: member3 — From member tree
+- Foundation: member0 — From member tree
+- Alerts: member0 — From member tree
 
 ### Changes after review
 
@@ -72,6 +72,7 @@ Checks have findings; see Appendix → Checks.
 ## Run details
 
 > Squad /export · complete transcript and evidence. For the shareable result, run /save.
+PRD saved to /tmp/.tmpNjplll/data/exports/status-page-01a239d0-e3fd-74ce-a238-7f51fde99568-prd.md
 ### Full contest record
 
 #### bass_ackwards_prd.setup
@@ -779,72 +780,6 @@ Checks have findings; see Appendix → Checks.
 
 ```json
 {
-  "build": null,
-  "comments": [
-    {
-      "comment": "Clarify verification",
-      "localId": "c",
-      "proposed": null,
-      "quote": "Deploy the public status page"
-    },
-    {
-      "comment": "Dropped",
-      "localId": "bad",
-      "proposed": null,
-      "quote": "This quote does not exist anywhere"
-    }
-  ]
-}
-```
-
-#### bass_ackwards_prd.review
-
-```json
-{
-  "build": null,
-  "comments": [
-    {
-      "comment": "Clarify verification",
-      "localId": "c",
-      "proposed": null,
-      "quote": "Deploy the public status page"
-    },
-    {
-      "comment": "Dropped",
-      "localId": "bad",
-      "proposed": null,
-      "quote": "This quote does not exist anywhere"
-    }
-  ]
-}
-```
-
-#### bass_ackwards_prd.review
-
-```json
-{
-  "build": "Build the status page and alerts.",
-  "comments": [
-    {
-      "comment": "Clarify verification",
-      "localId": "c",
-      "proposed": null,
-      "quote": "Deploy the public status page"
-    },
-    {
-      "comment": "Dropped",
-      "localId": "bad",
-      "proposed": null,
-      "quote": "This quote does not exist anywhere"
-    }
-  ]
-}
-```
-
-#### bass_ackwards_prd.review
-
-```json
-{
   "build": "Build the status page and alerts.",
   "comments": [
     {
@@ -890,6 +825,72 @@ Checks have findings; see Appendix → Checks.
 ```json
 {
   "build": null,
+  "comments": [
+    {
+      "comment": "Clarify verification",
+      "localId": "c",
+      "proposed": null,
+      "quote": "Deploy the public status page"
+    },
+    {
+      "comment": "Dropped",
+      "localId": "bad",
+      "proposed": null,
+      "quote": "This quote does not exist anywhere"
+    }
+  ]
+}
+```
+
+#### bass_ackwards_prd.review
+
+```json
+{
+  "build": null,
+  "comments": [
+    {
+      "comment": "Clarify verification",
+      "localId": "c",
+      "proposed": null,
+      "quote": "Deploy the public status page"
+    },
+    {
+      "comment": "Dropped",
+      "localId": "bad",
+      "proposed": null,
+      "quote": "This quote does not exist anywhere"
+    }
+  ]
+}
+```
+
+#### bass_ackwards_prd.review
+
+```json
+{
+  "build": null,
+  "comments": [
+    {
+      "comment": "Clarify verification",
+      "localId": "c",
+      "proposed": null,
+      "quote": "Deploy the public status page"
+    },
+    {
+      "comment": "Dropped",
+      "localId": "bad",
+      "proposed": null,
+      "quote": "This quote does not exist anywhere"
+    }
+  ]
+}
+```
+
+#### bass_ackwards_prd.review
+
+```json
+{
+  "build": "Build the status page and alerts.",
   "comments": [
     {
       "comment": "Clarify verification",
@@ -1471,10 +1472,10 @@ Checks have findings; see Appendix → Checks.
   "droppedQuotes": 6,
   "humanApplication": [],
   "humanNotes": [],
-  "markdown": "# Status page\n\n## Overview\nA hosted public page with alerts.\n\n## Requirements\n- Public page is reachable\n- Outage alerts reach operators\n- History persists after restart\n\n## Definition of done\n- D1 — Public page is reachable (verified by: HTTP request; support: 6)\n- D2 — Outage alerts reach operators (verified by: Simulated outage; support: 6)\n- D3 — History persists after restart (verified by: Restart test; support: 6)\n\n## Dependency order\n**Critical path:** M1.P1.L1 → M2.P1.L1\n**Can run in parallel:** level 1: M1.P1.L1 · level 2: M2.P1.L1\n\n## Milestones\n\n### M1 — Foundation\n**Goal:** Serve status\n**Serves:** D1\n\n#### Phase M1.P1 — Build\n- [ ] M1.P1.L1 — Deploy the public status page (owner: Developer; needs: Host available; after: ; done: D1; risk: Host outage)\n\n### M2 — Alerts\n**Goal:** Notify operators\n**Serves:** D2\n\n#### Phase M2.P1 — Notify\n- [ ] M2.P1.L1 — Deliver outage alerts (owner: Operator; needs: Page available; after: M1.P1.L1; done: D2; risk: Delivery failure)\n\n## Open questions\n\nChecks have findings; see Appendix → Checks.\n\n## Appendix\n\n### Single-source done items\n\n### Checks\n- Every line maps to DoD: true\n- Every DoD item served: false\n- No missing dependency: true\n- No dependency cycle: true\n- Uncovered DoD: D3\n\n### Provenance\n\n- Foundation: member3 — From member tree\n- Alerts: member3 — From member tree\n\n### Changes after review\n\n\n### Last must-haves\n\n",
+  "markdown": "# Status page\n\nA PRD with 2 milestones and 3 acceptance checks.\nChecks have findings; review the checks below.\n\n## Overview\nA hosted public page with alerts.\n\n## Requirements\n- Public page is reachable\n- Outage alerts reach operators\n- History persists after restart\n\n## Definition of done\n- Done item 1 — Public page is reachable (verified by: HTTP request; support: 6 members)\n- Done item 2 — Outage alerts reach operators (verified by: Simulated outage; support: 6 members)\n- Done item 3 — History persists after restart (verified by: Restart test; support: 6 members)\n\n## Dependency order\n**Critical path:** Task 1 → Task 2\n**Can run in parallel:** level 1: Task 1 · level 2: Task 2\n\n## Milestones\n\n### Milestone 1 — Foundation\n**Goal:** Serve status\n**Serves:** Done item 1\n\n#### Phase 1 of milestone 1 — Build\n- [ ] Task 1 — Deploy the public status page (owner: Developer; needs: Host available; after: ; done: Done item 1; risk: Host outage)\n\n### Milestone 2 — Alerts\n**Goal:** Notify operators\n**Serves:** Done item 2\n\n#### Phase 1 of milestone 2 — Notify\n- [ ] Task 2 — Deliver outage alerts (owner: Operator; needs: Page available; after: Task 1; done: Done item 2; risk: Delivery failure)\n\n## Open questions\n\n## Appendix\n\n### Single-source done items\n\n### Checks\n- Every line maps to DoD: true\n- Every DoD item served: false\n- No missing dependency: true\n- No dependency cycle: true\n- Uncovered DoD: Done item 3\n\n### Provenance\n\n- Foundation: member0 — From member tree\n- Alerts: member0 — From member tree\n\n### Changes after review\n\n\n### Last must-haves\n\n",
   "mustHaveLog": [
     {
-      "author": "member3",
+      "author": "member1",
       "entry": {
         "dependsOn": [],
         "localId": "a",
@@ -1506,7 +1507,7 @@ Checks have findings; see Appendix → Checks.
       }
     },
     {
-      "author": "member1",
+      "author": "member5",
       "entry": {
         "dependsOn": [],
         "localId": "a",
@@ -1522,7 +1523,7 @@ Checks have findings; see Appendix → Checks.
       }
     },
     {
-      "author": "member5",
+      "author": "member2",
       "entry": {
         "dependsOn": [],
         "localId": "a",
@@ -1554,7 +1555,7 @@ Checks have findings; see Appendix → Checks.
       }
     },
     {
-      "author": "member2",
+      "author": "member3",
       "entry": {
         "dependsOn": [],
         "localId": "a",
@@ -1570,24 +1571,24 @@ Checks have findings; see Appendix → Checks.
       }
     }
   ],
-  "path": "/tmp/.tmpv7Hnq8/data/exports/status-page-01a2396c-c0e1-7602-84c1-ee09a258c77d-prd.md",
+  "path": "/tmp/.tmpNjplll/data/exports/status-page-01a239d0-e3fd-74ce-a238-7f51fde99568-prd.md",
   "provenance": {
-    "A1": "member4",
-    "A2": "member1",
-    "A3": "member0",
+    "A1": "member1",
+    "A2": "member2",
+    "A3": "member4",
     "A4": "member5",
-    "A5": "member2",
-    "A6": "member3",
-    "T1": "member3",
-    "T2": "member2",
-    "T3": "member0",
-    "T4": "member5",
+    "A5": "member3",
+    "A6": "member0",
+    "T1": "member0",
+    "T2": "member5",
+    "T3": "member2",
+    "T4": "member1",
     "T5": "member4",
-    "T6": "member1"
+    "T6": "member3"
   },
   "reviewLog": [
     {
-      "author": "member3",
+      "author": "member0",
       "entry": {
         "build": "Build the status page and alerts.",
         "comment": "Clarify verification",
@@ -1599,7 +1600,7 @@ Checks have findings; see Appendix → Checks.
       "quoteValid": true
     },
     {
-      "author": "member3",
+      "author": "member0",
       "entry": {
         "build": "Build the status page and alerts.",
         "comment": "Dropped",
@@ -1611,11 +1612,11 @@ Checks have findings; see Appendix → Checks.
       "quoteValid": false
     },
     {
-      "author": "member4",
+      "author": "member3",
       "entry": {
         "build": null,
         "comment": "Clarify verification",
-        "lens": "ATTACK",
+        "lens": "GAPS",
         "proposed": null,
         "quote": "Deploy the public status page",
         "ref": "R2:c"
@@ -1623,11 +1624,11 @@ Checks have findings; see Appendix → Checks.
       "quoteValid": true
     },
     {
-      "author": "member4",
+      "author": "member3",
       "entry": {
         "build": null,
         "comment": "Dropped",
-        "lens": "ATTACK",
+        "lens": "GAPS",
         "proposed": null,
         "quote": "This quote does not exist anywhere",
         "ref": "R2:bad"
@@ -1637,9 +1638,9 @@ Checks have findings; see Appendix → Checks.
     {
       "author": "member5",
       "entry": {
-        "build": null,
+        "build": "Build the status page and alerts.",
         "comment": "Clarify verification",
-        "lens": "GAPS",
+        "lens": "READBACK",
         "proposed": null,
         "quote": "Deploy the public status page",
         "ref": "R3:c"
@@ -1649,9 +1650,9 @@ Checks have findings; see Appendix → Checks.
     {
       "author": "member5",
       "entry": {
-        "build": null,
+        "build": "Build the status page and alerts.",
         "comment": "Dropped",
-        "lens": "GAPS",
+        "lens": "READBACK",
         "proposed": null,
         "quote": "This quote does not exist anywhere",
         "ref": "R3:bad"
@@ -1659,11 +1660,11 @@ Checks have findings; see Appendix → Checks.
       "quoteValid": false
     },
     {
-      "author": "member1",
+      "author": "member2",
       "entry": {
         "build": null,
         "comment": "Clarify verification",
-        "lens": "GAPS",
+        "lens": "ATTACK",
         "proposed": null,
         "quote": "Deploy the public status page",
         "ref": "R4:c"
@@ -1671,11 +1672,11 @@ Checks have findings; see Appendix → Checks.
       "quoteValid": true
     },
     {
-      "author": "member1",
+      "author": "member2",
       "entry": {
         "build": null,
         "comment": "Dropped",
-        "lens": "GAPS",
+        "lens": "ATTACK",
         "proposed": null,
         "quote": "This quote does not exist anywhere",
         "ref": "R4:bad"
@@ -1683,11 +1684,11 @@ Checks have findings; see Appendix → Checks.
       "quoteValid": false
     },
     {
-      "author": "member2",
+      "author": "member4",
       "entry": {
-        "build": "Build the status page and alerts.",
+        "build": null,
         "comment": "Clarify verification",
-        "lens": "READBACK",
+        "lens": "GAPS",
         "proposed": null,
         "quote": "Deploy the public status page",
         "ref": "R5:c"
@@ -1695,11 +1696,11 @@ Checks have findings; see Appendix → Checks.
       "quoteValid": true
     },
     {
-      "author": "member2",
+      "author": "member4",
       "entry": {
-        "build": "Build the status page and alerts.",
+        "build": null,
         "comment": "Dropped",
-        "lens": "READBACK",
+        "lens": "GAPS",
         "proposed": null,
         "quote": "This quote does not exist anywhere",
         "ref": "R5:bad"
@@ -1707,7 +1708,7 @@ Checks have findings; see Appendix → Checks.
       "quoteValid": false
     },
     {
-      "author": "member0",
+      "author": "member1",
       "entry": {
         "build": null,
         "comment": "Clarify verification",
@@ -1719,7 +1720,7 @@ Checks have findings; see Appendix → Checks.
       "quoteValid": true
     },
     {
-      "author": "member0",
+      "author": "member1",
       "entry": {
         "build": null,
         "comment": "Dropped",
@@ -1740,10 +1741,9 @@ Checks have findings; see Appendix → Checks.
 
 ```json
 {
-  "bytes": 1422,
-  "filename": "status-page-01a2396c-c0e1-7602-84c1-ee09a258c77d-prd.md",
-  "path": "/tmp/.tmpv7Hnq8/data/exports/status-page-01a2396c-c0e1-7602-84c1-ee09a258c77d-prd.md",
-  "sha256": "6db081f048c780a5d76757885b4128e7940da4658f25653f328bf172a434417a"
+  "bytes": 1593,
+  "filename": "status-page-01a239d0-e3fd-74ce-a238-7f51fde99568-prd.md",
+  "path": "/tmp/.tmpNjplll/data/exports/status-page-01a239d0-e3fd-74ce-a238-7f51fde99568-prd.md",
+  "sha256": "f09bb02da1ed103d63ae6339d626b7070cbeb4c72e2d0beb9e5c38f3e03e135a"
 }
 ```
-- Reference 1: `01a2396c-c0e1-7602-84c1-ee09a258c77d`

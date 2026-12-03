@@ -76,6 +76,13 @@ fn every_mode_writes_readable_healthy_and_failed_member_results() {
                     "{name}: disclose failure once"
                 );
             }
+            if name == "crosscheck" {
+                let body = saved.split("\n## Run details\n").next().unwrap();
+                assert!(
+                    body.contains("Missing handling") && body.contains("Add a concrete control"),
+                    "{saved}"
+                );
+            }
             if name == "census" && state == "healthy" {
                 assert!(saved.contains("Found 1 gap;") && saved.contains("gaps still unfound."));
             }

@@ -1,7 +1,7 @@
 # rank
 
 member5 could not complete a reply; that reply did not contribute to the
-result. 3 items ranked; the top item is Improve search.
+result. 3 items ranked; the top item is Repair data loss.
 
 ## Complete record
 
@@ -11,28 +11,28 @@ Criterion: prioritize by user impact
 
 Result: ranked by the accepted pairwise comparisons.
 
-Design: Q = 3, v = 3, 9 planned judgments.
+Plan: 3 comparisons with 3 votes per comparison; 9 planned judgments.
 
-- @member0: 1 judgments
-- @member1: 2 judgments
-- @member2: 1 judgments
-- @member3: 2 judgments
+- @member0: 2 judgments
+- @member1: 1 judgments
+- @member2: 2 judgments
+- @member3: 1 judgments
 - @member4: 1 judgments
 - @member5: 2 judgments
 
 ## ORDER
 
-1. Item 2 — Improve search (score 0.23 points; 3 wins, 2 losses)
-   close gap (55.6% implied win chance)
-2. Item 1 — Repair data loss (score -0.00 points; 2 wins, 2 losses)
-   close gap (55.6% implied win chance)
-3. Item 3 — Refresh icons (score -0.23 points; 2 wins, 3 losses)
+1. Item 1 — Repair data loss (score 1.00 points; 4 wins, 1 losses)
+   close gap (63.3% implied win chance)
+2. Item 3 — Refresh icons (score 0.45 points; 3 wins, 2 losses)
+   clear gap (89.4% implied win chance)
+3. Item 2 — Improve search (score -1.67 points; 0 wins, 4 losses)
 
 ### Why the top items
 
-- Item 2: Supported by the pairwise comparisons
 - Item 1: Supported by the pairwise comparisons
 - Item 3: Supported by the pairwise comparisons
+- Item 2: Supported by the pairwise comparisons
 
 Caveats: Close gaps are uncertain
 
@@ -41,7 +41,7 @@ Caveats: Close gaps are uncertain
 0 total; 0 displayed, smallest combined majority margin first.
 
 
-Split pairs: Comparison 1: Item 1 vs Item 3 (1–1); Comparison 2: Item 2 vs Item 3 (2–1); Comparison 3: Item 1 vs Item 2 (1–1)
+Split pairs: Comparison 2: Item 1 vs Item 3 (2–1)
 
 
 Judgments returned: 7/9
@@ -49,12 +49,12 @@ Judgments returned: 7/9
 ## All judgments
 
 - @member0: Compared “Refresh icons” with “Improve search”; chose “Refresh icons”: Greater practical impact
+- @member0: Compared “Repair data loss” with “Improve search”; chose “Repair data loss”: Greater practical impact
 - @member1: Compared “Repair data loss” with “Refresh icons”; chose “Repair data loss”: Greater practical impact
-- @member1: Compared “Repair data loss” with “Improve search”; chose “Repair data loss”: Greater practical impact
-- @member2: Compared “Improve search” with “Refresh icons”; chose “Improve search”: Greater practical impact
+- @member2: Compared “Refresh icons” with “Improve search”; chose “Refresh icons”: Greater practical impact
+- @member2: Compared “Repair data loss” with “Improve search”; chose “Repair data loss”: Greater practical impact
 - @member3: Compared “Refresh icons” with “Repair data loss”; chose “Refresh icons”: Greater practical impact
-- @member3: Compared “Improve search” with “Repair data loss”; chose “Improve search”: Greater practical impact
-- @member4: Compared “Improve search” with “Refresh icons”; chose “Improve search”: Greater practical impact
+- @member4: Compared “Repair data loss” with “Refresh icons”; chose “Repair data loss”: Greater practical impact
 
 ## Run details
 
@@ -63,9 +63,9 @@ Judgments returned: 7/9
 
 Rows beat columns; input item order.
 
-I1: 0, 1, 1; strength 0.99999999085925717; ln strength -0.00000000914074287
-I2: 1, 0, 2; strength 1.25234618118220964; ln strength 0.22501873699982508
-I3: 1, 1, 0; strength 0.79850124202834283; ln strength -0.22501875587637879
+I1: 0, 2, 2; strength 2.71289092907822038; ln strength 0.99801482980125800
+I2: 0, 0, 0; strength 0.18745763893762729; ln strength -1.67420238476270722
+I3: 1, 2, 0; strength 1.57378531339333905; ln strength 0.45348374513552786
 
 Skipped at rank.compare: @member5
 

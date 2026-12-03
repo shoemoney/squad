@@ -35,45 +35,15 @@ Only resources explicitly supplied in the diagnostic brief
 
 ## Explainers
 
-member0, member5, member3
+member1, member0, member5
 
 ## Checkers
 
-member1, member4, member2
+member2, member4, member3
 
 ## Probe · waiting for participants
 
 ## Probe · proposing
-
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
 
 ## Explanation
 
@@ -87,65 +57,9 @@ The component can move
 
 Unverified
 
-## Check
-
-Read the light
-
-## Procedure
-
-Observe without touching
-
-## Measure
-
-Light color
-
-## red
-
-Red light
-
-## green
-
-Green light
-
-## Effort
-
-One minute
-
-## Safety
-
-Do not open the case
-
-## Check
-
-Read the light
-
-## Procedure
-
-Observe without touching
-
-## Measure
-
-Light color
-
-## red
-
-Red light
-
-## green
-
-Green light
-
-## Effort
-
-One minute
-
-## Safety
-
-Do not open the case
-
 ## Explanation
 
-A vibrating cable
+Dry bearing
 
 ## Key assumption
 
@@ -154,6 +68,62 @@ The component can move
 ## Limitation
 
 Unverified
+
+## Check
+
+Read the light
+
+## Procedure
+
+Observe without touching
+
+## Measure
+
+Light color
+
+## red
+
+Red light
+
+## green
+
+Green light
+
+## Effort
+
+One minute
+
+## Safety
+
+Do not open the case
+
+## Check
+
+Read the light
+
+## Procedure
+
+Observe without touching
+
+## Measure
+
+Light color
+
+## red
+
+Red light
+
+## green
+
+Green light
+
+## Effort
+
+One minute
+
+## Safety
+
+Do not open the case
 
 ## Check
 
@@ -198,21 +168,6 @@ Unverified
 ## Probe · predicting
 
 ## Probe · predicting
-
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 3 min
-Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
 
 ## Locked predictions
 
@@ -278,10 +233,6 @@ The light cannot diagnose the connector
 
 ## Frozen anonymous items
 
-## A vibrating cable
-
-A vibrating cable
-
 ## Loose connector
 
 Loose connector
@@ -289,6 +240,10 @@ Loose connector
 ## An unstable sensor
 
 An unstable sensor
+
+## Dry bearing
+
+Dry bearing
 
 ## Read the light
 
@@ -364,32 +319,7 @@ One minute
 
 ## Probe · reporting
 
-## Notice
-
-each model has up to 5 min
-Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
 ## Prediction matrix
-
-## Explanation A vibrating cable
-
-## Check Read the light
-
-Cannot predict
-
-The light cannot diagnose the connector
-
-## Check Read the light
-
-Cannot predict
-
-The light cannot diagnose the connector
-
-## Check Read the light
-
-Cannot predict
-
-The light cannot diagnose the connector
 
 ## Explanation Loose connector
 
@@ -431,13 +361,33 @@ Cannot predict
 
 The light cannot diagnose the connector
 
+## Explanation Dry bearing
+
+## Check Read the light
+
+Cannot predict
+
+The light cannot diagnose the connector
+
+## Check Read the light
+
+Cannot predict
+
+The light cannot diagnose the connector
+
+## Check Read the light
+
+Cannot predict
+
+The light cannot diagnose the connector
+
 ## Decision tree
 
 Start at Step 1
 
 ## Node Step 1
 
-Remaining possibilities: A vibrating cable, Loose connector, An unstable sensor
+Remaining possibilities: Loose connector, An unstable sensor, Dry bearing
 
 Reopen diagnostic brief; predictions cannot distinguish explanations
 
@@ -455,7 +405,7 @@ No distinguishing predictions
 
 No distinguishing predictions
 
-## Inseparable: A vibrating cable, Loose connector, An unstable sensor
+## Inseparable: Loose connector, An unstable sensor, Dry bearing
 
 Available checks cannot separate unknown predictions
 
@@ -471,5 +421,54 @@ These are instructions for inspection. No explanation is declared true and no ch
 ## Run details
 
 > Squad /export · complete transcript and evidence. For the shareable result, run /save.
-- Reference 1: `01a2396c-fbac-7769-aca7-d8046079320b`
-- Reference 2: `01a2396c-fbad-719a-9c40-4a6de6180e0d`
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 3 min
+Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 5 min
+Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+- Reference 1: `01a239d0-f104-756e-8d62-290479cec138`
+- Reference 2: `01a239d0-f105-75cc-9c21-6b664a2df795`

@@ -1,13 +1,13 @@
 # forge
 
-Fusion by @member0 beat the best draft.
+Fusion by @member4 beat the best draft.
 Read the result and its supporting evidence below.
 
 ## Complete record
 
 # FORGE
 
-Fusion by @member0 beat the best draft.
+Fusion by @member4 beat the best draft.
 
 Fused deliverable with the best opening.
 
@@ -15,27 +15,27 @@ Fused deliverable with the best opening.
 
 | Author   | Mean points | First places | Flaw voters |
 | -------- | ----------: | -----------: | ----------: |
-| @member0 | 0.75        | 1            | 0           |
-| @member2 | 0.55        | 1            | 0           |
-| @member1 | 0.50        | 1            | 0           |
-| @member3 | 0.50        | 1            | 0           |
-| @member4 | 0.45        | 1            | 0           |
-| @member5 | 0.25        | 1            | 0           |
+| @member4 | 0.70        | 3            | 0           |
+| @member5 | 0.70        | 2            | 0           |
+| @member3 | 0.55        | 1            | 0           |
+| @member0 | 0.40        | 0            | 0           |
+| @member2 | 0.35        | 0            | 0           |
+| @member1 | 0.30        | 0            | 0           |
 
 ## Provenance
 
 | Element | Source draft      | Author   |
 | ------- | ----------------- | -------- |
-| Opening | Draft by @member0 | @member0 |
+| Opening | Draft by @member5 | @member5 |
 
 ## Steals and fatal flaws
 
+- Draft by @member4: Clear opening
+- Draft by @member2: Clear opening
+- Draft by @member5: Clear opening
 - Draft by @member3: Clear opening
 - Draft by @member0: Clear opening
 - Draft by @member1: Clear opening
-- Draft by @member5: Clear opening
-- Draft by @member4: Clear opening
-- Draft by @member2: Clear opening
 
 ## Handled flaws
 
@@ -64,46 +64,46 @@ Write a concise announcement -- Keep it direct
 ```json
 {
   "member0": {
-    "D1": "member5",
-    "D2": "member1",
+    "D1": "member3",
+    "D2": "member5",
     "D3": "member2",
-    "D4": "member3",
-    "D5": "member4"
+    "D4": "member4",
+    "D5": "member1"
   },
   "member1": {
-    "D1": "member0",
-    "D2": "member4",
-    "D3": "member3",
-    "D4": "member2",
-    "D5": "member5"
+    "D1": "member4",
+    "D2": "member2",
+    "D3": "member5",
+    "D4": "member3",
+    "D5": "member0"
   },
   "member2": {
-    "D1": "member3",
-    "D2": "member0",
-    "D3": "member1",
-    "D4": "member5",
-    "D5": "member4"
+    "D1": "member5",
+    "D2": "member3",
+    "D3": "member0",
+    "D4": "member4",
+    "D5": "member1"
   },
   "member3": {
-    "D1": "member2",
-    "D2": "member0",
-    "D3": "member4",
-    "D4": "member1",
-    "D5": "member5"
+    "D1": "member4",
+    "D2": "member1",
+    "D3": "member0",
+    "D4": "member5",
+    "D5": "member2"
   },
   "member4": {
-    "D1": "member1",
-    "D2": "member0",
-    "D3": "member3",
-    "D4": "member2",
-    "D5": "member5"
+    "D1": "member5",
+    "D2": "member3",
+    "D3": "member1",
+    "D4": "member0",
+    "D5": "member2"
   },
   "member5": {
     "D1": "member4",
-    "D2": "member2",
-    "D3": "member0",
-    "D4": "member3",
-    "D5": "member1"
+    "D2": "member0",
+    "D3": "member2",
+    "D4": "member1",
+    "D5": "member3"
   }
 }
 ```
@@ -162,11 +162,11 @@ State: complete (fusion_won)
 ```json
 {
   "labels": {
-    "D1": "member5",
-    "D2": "member1",
+    "D1": "member3",
+    "D2": "member5",
     "D3": "member2",
-    "D4": "member3",
-    "D5": "member4"
+    "D4": "member4",
+    "D5": "member1"
   },
   "scope": "ballot:member0"
 }
@@ -177,11 +177,11 @@ State: complete (fusion_won)
 ```json
 {
   "labels": {
-    "D1": "member0",
-    "D2": "member4",
-    "D3": "member3",
-    "D4": "member2",
-    "D5": "member5"
+    "D1": "member4",
+    "D2": "member2",
+    "D3": "member5",
+    "D4": "member3",
+    "D5": "member0"
   },
   "scope": "ballot:member1"
 }
@@ -192,11 +192,11 @@ State: complete (fusion_won)
 ```json
 {
   "labels": {
-    "D1": "member3",
-    "D2": "member0",
-    "D3": "member1",
-    "D4": "member5",
-    "D5": "member4"
+    "D1": "member5",
+    "D2": "member3",
+    "D3": "member0",
+    "D4": "member4",
+    "D5": "member1"
   },
   "scope": "ballot:member2"
 }
@@ -207,11 +207,11 @@ State: complete (fusion_won)
 ```json
 {
   "labels": {
-    "D1": "member2",
-    "D2": "member0",
-    "D3": "member4",
-    "D4": "member1",
-    "D5": "member5"
+    "D1": "member4",
+    "D2": "member1",
+    "D3": "member0",
+    "D4": "member5",
+    "D5": "member2"
   },
   "scope": "ballot:member3"
 }
@@ -222,11 +222,11 @@ State: complete (fusion_won)
 ```json
 {
   "labels": {
-    "D1": "member1",
-    "D2": "member0",
-    "D3": "member3",
-    "D4": "member2",
-    "D5": "member5"
+    "D1": "member5",
+    "D2": "member3",
+    "D3": "member1",
+    "D4": "member0",
+    "D5": "member2"
   },
   "scope": "ballot:member4"
 }
@@ -238,12 +238,53 @@ State: complete (fusion_won)
 {
   "labels": {
     "D1": "member4",
-    "D2": "member2",
-    "D3": "member0",
-    "D4": "member3",
-    "D5": "member1"
+    "D2": "member0",
+    "D3": "member2",
+    "D4": "member1",
+    "D5": "member3"
   },
   "scope": "ballot:member5"
+}
+```
+
+### forge.rank · member1
+
+```json
+{
+  "notes": [
+    {
+      "fatalFlaw": null,
+      "label": "D1",
+      "steal": "Clear opening"
+    },
+    {
+      "fatalFlaw": null,
+      "label": "D2",
+      "steal": "Clear opening"
+    },
+    {
+      "fatalFlaw": null,
+      "label": "D3",
+      "steal": "Clear opening"
+    },
+    {
+      "fatalFlaw": null,
+      "label": "D4",
+      "steal": "Clear opening"
+    },
+    {
+      "fatalFlaw": null,
+      "label": "D5",
+      "steal": "Clear opening"
+    }
+  ],
+  "ranking": [
+    "D1",
+    "D2",
+    "D3",
+    "D4",
+    "D5"
+  ]
 }
 ```
 
@@ -411,47 +452,6 @@ State: complete (fusion_won)
 }
 ```
 
-### forge.rank · member1
-
-```json
-{
-  "notes": [
-    {
-      "fatalFlaw": null,
-      "label": "D1",
-      "steal": "Clear opening"
-    },
-    {
-      "fatalFlaw": null,
-      "label": "D2",
-      "steal": "Clear opening"
-    },
-    {
-      "fatalFlaw": null,
-      "label": "D3",
-      "steal": "Clear opening"
-    },
-    {
-      "fatalFlaw": null,
-      "label": "D4",
-      "steal": "Clear opening"
-    },
-    {
-      "fatalFlaw": null,
-      "label": "D5",
-      "steal": "Clear opening"
-    }
-  ],
-  "ranking": [
-    "D1",
-    "D2",
-    "D3",
-    "D4",
-    "D5"
-  ]
-}
-```
-
 ### forge.rank · member5
 
 ```json
@@ -497,54 +497,54 @@ State: complete (fusion_won)
 
 ```json
 {
-  "bestOriginal": "member0",
+  "bestOriginal": "member4",
   "fusers": [
-    "member0",
-    "member2"
+    "member4",
+    "member5"
   ],
   "maxWords": 11,
   "scores": [
     {
-      "author": "member0",
-      "firstPlaces": 1,
+      "author": "member4",
+      "firstPlaces": 3,
       "flawVoters": 0,
-      "score": 0.75,
-      "tieKey": "79ace847-ea7f-4ec6-a664-47af606720cd"
+      "score": 0.7,
+      "tieKey": "727a2931-bb95-4fcf-879e-bb6f9d67757b"
     },
     {
-      "author": "member2",
-      "firstPlaces": 1,
+      "author": "member5",
+      "firstPlaces": 2,
       "flawVoters": 0,
-      "score": 0.55,
-      "tieKey": "49970ce1-7b35-4255-b5f6-f97c83895614"
-    },
-    {
-      "author": "member1",
-      "firstPlaces": 1,
-      "flawVoters": 0,
-      "score": 0.5,
-      "tieKey": "2691e51e-664a-476c-b0d5-42e6cace4627"
+      "score": 0.7,
+      "tieKey": "46776d11-d726-46aa-acad-da8537f1458e"
     },
     {
       "author": "member3",
       "firstPlaces": 1,
       "flawVoters": 0,
-      "score": 0.5,
-      "tieKey": "92861620-f24e-41ff-bcfb-8d9b151cdbde"
+      "score": 0.55,
+      "tieKey": "69bace70-5c61-4fb5-9211-3c2f74cdb5ac"
     },
     {
-      "author": "member4",
-      "firstPlaces": 1,
+      "author": "member0",
+      "firstPlaces": 0,
       "flawVoters": 0,
-      "score": 0.45,
-      "tieKey": "2ef08215-4725-416b-9a13-47f0a9a3272f"
+      "score": 0.4,
+      "tieKey": "aa1052b3-1f5a-41b0-91bb-e7dceedbf3c7"
     },
     {
-      "author": "member5",
-      "firstPlaces": 1,
+      "author": "member2",
+      "firstPlaces": 0,
       "flawVoters": 0,
-      "score": 0.25,
-      "tieKey": "a56b8961-e47a-4c4c-b5d4-575308721ee2"
+      "score": 0.35,
+      "tieKey": "fdef1338-9268-4d34-bd21-173448e3a10d"
+    },
+    {
+      "author": "member1",
+      "firstPlaces": 0,
+      "flawVoters": 0,
+      "score": 0.3,
+      "tieKey": "7b67304c-320a-46a2-9bcb-367877904780"
     }
   ]
 }
@@ -555,18 +555,18 @@ State: complete (fusion_won)
 ```json
 {
   "labels": {
-    "D1": "member0",
-    "D2": "member1",
-    "D3": "member5",
-    "D4": "member3",
+    "D1": "member5",
+    "D2": "member3",
+    "D3": "member2",
+    "D4": "member1",
     "D5": "member4",
-    "D6": "member2"
+    "D6": "member0"
   },
   "scope": "fusionLabels"
 }
 ```
 
-### forge.fuse · member0
+### forge.fuse · member4
 
 ```json
 {
@@ -583,7 +583,7 @@ State: complete (fusion_won)
 }
 ```
 
-### forge.fuse · member2
+### forge.fuse · member5
 
 ```json
 {
@@ -605,9 +605,9 @@ State: complete (fusion_won)
 ```json
 {
   "labels": {
-    "C1": "member0",
-    "C2": "member0",
-    "C3": "member2"
+    "C1": "member4",
+    "C2": "member4",
+    "C3": "member5"
   },
   "scope": "candidates"
 }

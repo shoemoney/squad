@@ -26,36 +26,6 @@ Survey state: collecting
 
 Survey state: collecting
 
-## Notice
-
-each model has up to 5 min
-Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 180 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 5 min
-Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 180 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 5 min
-Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 180 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 5 min
-Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 180 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 5 min
-Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 180 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 5 min
-Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 180 s of silence. After a response: stop after 30 s without provider activity.
-
 ## member0
 
 SOURCE_fixture/member0
@@ -114,11 +84,6 @@ Survey state: extracting
 
 Survey state: extracting
 
-## Notice
-
-each model has up to 5 min
-Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
 ### Reference 9 · Testing catches regressions.
 
 Origins: Reference 3
@@ -128,36 +93,6 @@ Survey state: extracting
 Survey state: voting
 
 Survey state: voting
-
-## Notice
-
-each model has up to 5 min
-Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 5 min
-Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 5 min
-Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 5 min
-Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 5 min
-Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 5 min
-Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
 
 ### First ballot · @member0
 
@@ -195,48 +130,12 @@ Reference 9 · Testing catches regressions.
 
 AGREE: Tests detect changed behavior.
 
-DISAGREE: 
+DISAGREE:
 
-UNSURE: 
-
-Survey state: revoting
+UNSURE:
 
 Survey state: revoting
 
-## Notice
-
-each model has up to 5 min
-Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 5 min
-Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 5 min
-Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 5 min
-Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 5 min
-Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
-## Notice
-
-each model has up to 5 min
-Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
-
-### Second ballot · @member0
-
-- Reference 9: agree · confidence 4/5 · Tests detect changed behavior.
-  Change evidence: A controlled counterexample
 Survey state: revoting
 
 ### Second ballot · @member1
@@ -257,6 +156,12 @@ Survey state: revoting
   Change evidence: A controlled counterexample
 Survey state: revoting
 
+### Second ballot · @member0
+
+- Reference 9: agree · confidence 4/5 · Tests detect changed behavior.
+  Change evidence: A controlled counterexample
+Survey state: revoting
+
 ### Second ballot · @member4
 
 - Reference 9: agree · confidence 4/5 · Tests detect changed behavior.
@@ -272,11 +177,6 @@ Survey state: revoting
 Survey state: reporting
 
 Survey state: reporting
-
-## Notice
-
-each model has up to 5 min
-Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
 
 ## Survey claim map
 
@@ -321,12 +221,111 @@ COMPLETE · all required survey participation accepted
 ## Run details
 
 > Squad /export · complete transcript and evidence. For the shareable result, run /save.
-- Reference 1: `01a2396d-0138-74bc-971f-32933d7748cd`
-- Reference 2: `01a2396d-0138-74bc-971f-32b68b261f1e`
-- Reference 3: `01a2396d-0142-74c4-bcda-9fbd7a303f39`
-- Reference 4: `01a2396d-0142-74c4-bcda-9fbf6c439dd3`
-- Reference 5: `01a2396d-0142-74c4-bcda-9fc1fb854c71`
-- Reference 6: `01a2396d-0142-74c4-bcda-9fc3ffd38e84`
-- Reference 7: `01a2396d-0142-74c4-bcda-9fc53ce594d7`
-- Reference 8: `01a2396d-0142-74c4-bcda-9fc74f5e36d9`
-- Reference 9: `4bd0823d-d111-48db-9a27-77cc8f39106b`
+### Notice
+
+each model has up to 5 min
+Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 180 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 5 min
+Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 180 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 5 min
+Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 180 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 5 min
+Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 180 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 5 min
+Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 180 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 5 min
+Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 180 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 5 min
+Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 5 min
+Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 5 min
+Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 5 min
+Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 5 min
+Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 5 min
+Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 5 min
+Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 5 min
+Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 5 min
+Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 5 min
+Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 5 min
+Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 5 min
+Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 5 min
+Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+
+### Notice
+
+each model has up to 5 min
+Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.
+- Reference 1: `01a239d0-f87e-7353-a0d9-08387758ec6c`
+- Reference 2: `01a239d0-f87f-707a-8403-b60d87867f7c`
+- Reference 3: `01a239d0-f8a1-7335-a0cd-539913b1cebe`
+- Reference 4: `01a239d0-f8a1-7335-a0cd-539bb02529d2`
+- Reference 5: `01a239d0-f8a1-7335-a0cd-539d107ff6fe`
+- Reference 6: `01a239d0-f8a1-7335-a0cd-539f29f6b6e8`
+- Reference 7: `01a239d0-f8a2-77fd-833a-974fbf545c8b`
+- Reference 8: `01a239d0-f8a2-77fd-833a-975196b05246`
+- Reference 9: `06cebea2-92b0-4ab3-9012-207e8cee3455`

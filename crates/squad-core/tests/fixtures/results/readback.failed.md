@@ -87,12 +87,12 @@ Duplicate side effects may be automatic or manually initiated
 - b. Retry only on request — @member2
 
 Chosen meaning: OPEN
-Skipped interpretation: @member5
 
 
 ## Run details
 
 > Squad /export · complete transcript and evidence. For the shareable result, run /save.
+Skipped interpretation: @member5
 ### Human raw answers
 
 ### Call failure details · member5

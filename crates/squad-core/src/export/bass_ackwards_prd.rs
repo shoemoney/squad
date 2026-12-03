@@ -10,32 +10,55 @@ pub fn render_document(
     c: &BassAckwardsPrdChecks,
 ) -> String {
     let mut numbers = BTreeMap::new();
-    for (mi, m) in d.milestones.iter().enumerate() {
-        for (pi, p) in m.phases.iter().enumerate() {
-            for (li, l) in p.line_items.iter().enumerate() {
-                numbers.insert(
-                    identity(&l.key, &l.local_id).to_owned(),
-                    format!("M{}.P{}.L{}", mi + 1, pi + 1, li + 1),
-                );
+    for milestone in &d.milestones {
+        for phase in &milestone.phases {
+            for item in &phase.line_items {
+                let label = format!("Task {}", numbers.len() + 1);
+                numbers.insert(identity(&item.key, &item.local_id).to_owned(), label);
             }
         }
     }
+    let done_labels: BTreeMap<_, _> = done
+        .items
+        .iter()
+        .enumerate()
+        .map(|(i, item)| (item.id.as_str(), format!("Done item {}", i + 1)))
+        .collect();
+    let done_refs = |ids: &[String]| {
+        ids.iter()
+            .map(|id| {
+                done_labels
+                    .get(id.as_str())
+                    .map(String::as_str)
+                    .unwrap_or("Unrecorded acceptance check")
+            })
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
     let refs = |ids: &[String]| {
         ids.iter()
-            .map(|id| numbers.get(id).cloned().unwrap_or_else(|| id.clone()))
+            .map(|id| {
+                numbers
+                    .get(id)
+                    .cloned()
+                    .unwrap_or_else(|| "Unrecorded task".into())
+            })
             .collect::<Vec<_>>()
             .join(" → ")
     };
     let checkline = if c.mapped && c.covered && c.dependencies && c.acyclic {
         "Checks passed: 4/4."
     } else {
-        "Checks have findings; see Appendix → Checks."
+        "Checks have findings; review the checks below."
     };
     // The setup goal is model input, including the follow-up ledger. It is not
     // document prose. Keep that machine record in the full contest export.
     let mut out = format!(
-        "# {}\n\n## Overview\n{}\n\n## Requirements\n",
-        d.title, d.overview
+        "# {}\n\nA PRD with {} milestones and {} acceptance checks.\n{checkline}\n\n## Overview\n{}\n\n## Requirements\n",
+        d.title,
+        d.milestones.len(),
+        done.items.len(),
+        d.overview
     );
     if s.end_result.contains("[Context-sized extractive summary:") {
         out.push_str("\nInput coverage: partial coverage from an extractive summary. Complete original plan and findings remain saved; verify omitted evidence before implementation.\n\n");
@@ -47,8 +70,8 @@ pub fn render_document(
     for item in &done.items {
         let _ = writeln!(
             out,
-            "- {} — {} (verified by: {}; support: {}){}",
-            item.id,
+            "- {} — {} (verified by: {}; support: {} members){}",
+            done_labels[item.id.as_str()],
             item.test,
             item.verified_by,
             item.support,
@@ -75,21 +98,34 @@ pub fn render_document(
             .phases
             .iter()
             .flat_map(|p| &p.line_items)
-            .flat_map(|l| l.serves.clone())
+            .flat_map(|l| {
+                l.serves.iter().map(|id| {
+                    done_labels
+                        .get(id.as_str())
+                        .cloned()
+                        .unwrap_or_else(|| "Unrecorded acceptance check".into())
+                })
+            })
             .collect::<std::collections::BTreeSet<_>>()
             .into_iter()
             .collect::<Vec<_>>()
             .join(", ");
         let _ = write!(
             out,
-            "\n### M{} — {}\n**Goal:** {}\n**Serves:** {}\n",
+            "\n### Milestone {} — {}\n**Goal:** {}\n**Serves:** {}\n",
             mi + 1,
             m.title,
             m.goal,
             serves
         );
         for (pi, p) in m.phases.iter().enumerate() {
-            let _ = write!(out, "\n#### Phase M{}.P{} — {}\n", mi + 1, pi + 1, p.title);
+            let _ = write!(
+                out,
+                "\n#### Phase {} of milestone {} — {}\n",
+                pi + 1,
+                mi + 1,
+                p.title
+            );
             for l in &p.line_items {
                 let _ = writeln!(
                     out,
@@ -99,7 +135,7 @@ pub fn render_document(
                     l.owner_role,
                     l.precondition,
                     refs(&l.depends_on),
-                    l.serves.join(", "),
+                    done_refs(&l.serves),
                     l.risk
                 );
             }
@@ -110,7 +146,6 @@ pub fn render_document(
         let _ = writeln!(out, "- {q}");
     }
     out.push_str(&readable_risks(&s.end_result));
-    let _ = writeln!(out, "\n{checkline}");
     out.push_str("\n## Appendix\n\n### Single-source done items\n");
     for g in &done.single_source {
         let _ = writeln!(out, "- {}", g.text);
@@ -122,7 +157,7 @@ pub fn render_document(
         c.covered,
         c.dependencies,
         c.acyclic,
-        c.uncovered.join(", ")
+        done_refs(&c.uncovered)
     );
     out
 }

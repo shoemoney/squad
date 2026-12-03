@@ -2,7 +2,7 @@
 
 The body now contains the outcome, reasoning, rejected choices, supporting evidence and next actions. Saved results open with a short outcome summary; technical provenance is one final plain Markdown **Run details** section. Complete exports retain their audit records under the same heading.
 
-Each capture uses its own fixture run; synthetic tie-break winners can differ. The baseline was captured at `0ca28531` using the local offline provider. The fixtures and guard cover every mode with healthy participation and with one member returning HTTP 503. Debate loses member1; the other modes lose member5. No external provider was called. Nancy’s before excerpt is the shared composer’s pre-change footer; the other before excerpts are captured saved files.
+The baseline was captured at `0ca28531` using the local offline provider. The fixtures and guard cover every mode with healthy participation and with one member returning HTTP 503. Debate loses member1; the other modes lose member5. No external provider was called. Nancy’s before excerpt is the shared composer’s pre-change footer; the other before excerpts are captured saved files.
 
 The guard runs both against newly generated offline output and against 38 recorded exports in [the core fixture directory](../../../crates/squad-core/tests/fixtures/results/README.md). It checks title/summary, opaque identities, reason codes, HTML, table display width and the final details boundary. Saved details have a 32-line limit in the recorded-fixture test.
 
@@ -71,9 +71,9 @@ After:
 ```markdown
 # Tournament: Propose a service
 
-member3 won the tournament after 5 elimination rounds (5 accepted
+member2 won the tournament after 5 elimination rounds (5 accepted
 rankings, including replays). Champion's final answer:
-SOURCE_fixture/member3
+SOURCE_fixture/member2
 
 ```
 
@@ -147,7 +147,7 @@ Reopen diagnostic brief; predictions cannot distinguish explanations
 After:
 
 ```markdown
-Remaining possibilities: A vibrating cable, Loose connector, An unstable sensor
+Remaining possibilities: Loose connector, An unstable sensor, Dry bearing
 
 Reopen diagnostic brief; predictions cannot distinguish explanations
 
@@ -168,7 +168,7 @@ After:
 ```markdown
 | Author   | Mean points | First places | Flaw voters |
 | -------- | ----------: | -----------: | ----------: |
-| @member0 | 0.75        | 1            | 0           |
+| @member4 | 0.70        | 3            | 0           |
 ```
 
 ### Forecast
@@ -269,8 +269,8 @@ Before:
 After:
 
 ```markdown
-1. Repair data loss (score 0.42 points; 4 wins, 2 losses)
-   close gap (60.2% implied win chance)
+1. Repair data loss (score 0.00 points; 3 wins, 3 losses)
+   close gap (50.0% implied win chance)
 ```
 
 ### Readback
@@ -365,7 +365,7 @@ Before:
 After:
 
 ```markdown
-- Done item 1 — Public page is reachable (verified by: HTTP request; support: 6)
+- Done item 1 — Public page is reachable (verified by: HTTP request; support: 6 members)
 ```
 
 ## Degraded participation
@@ -374,9 +374,9 @@ Every failed-member fixture opens with the member’s name, a plain description 
 
 ```markdown
 member5 could not complete a reply; that reply did not contribute to the
-result. member2 won the tournament after 5 elimination rounds (5
+result. member0 won the tournament after 5 elimination rounds (5
 accepted rankings, including replays). Champion's final answer:
-SOURCE_fixture/member2
+SOURCE_fixture/member5
 ```
 
 The exporter records failure facts for mode-specific writers as well as transcript writers. The save composer deduplicates them, removes repeated skipped-step notices, and retains counts and the accepted result. Rate limits and unusable replies have separate plain-language descriptions.

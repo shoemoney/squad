@@ -53,7 +53,6 @@ Dissents
 Evidence gaps
 - Validate cost estimates
 
-Skipped members: member5: decide.options, member5: decide.criteria, member5: decide.score
 
 ## Committed proposals and tally inputs
 
@@ -61,6 +60,7 @@ Skipped members: member5: decide.options, member5: decide.criteria, member5: dec
 ## Run details
 
 > Squad /export · complete transcript and evidence. For the shareable result, run /save.
+Skipped members: member5: decide.options, member5: decide.criteria, member5: decide.score
 #### decide.options · member0
 
 ```json
@@ -172,11 +172,7 @@ Skipped members: member5: decide.options, member5: decide.criteria, member5: dec
         },
         {
           "localId": "a",
-          "memberLabel": "Member4"
-        },
-        {
-          "localId": "a",
-          "memberLabel": "Member5"
+          "memberLabel": "Member3"
         },
         {
           "localId": "a",
@@ -185,6 +181,10 @@ Skipped members: member5: decide.options, member5: decide.criteria, member5: dec
         {
           "localId": "a",
           "memberLabel": "Member6"
+        },
+        {
+          "localId": "a",
+          "memberLabel": "Member5"
         }
       ]
     },
@@ -199,11 +199,7 @@ Skipped members: member5: decide.options, member5: decide.criteria, member5: dec
         },
         {
           "localId": "b",
-          "memberLabel": "Member4"
-        },
-        {
-          "localId": "b",
-          "memberLabel": "Member5"
+          "memberLabel": "Member3"
         },
         {
           "localId": "b",
@@ -212,6 +208,10 @@ Skipped members: member5: decide.options, member5: decide.criteria, member5: dec
         {
           "localId": "b",
           "memberLabel": "Member6"
+        },
+        {
+          "localId": "b",
+          "memberLabel": "Member5"
         }
       ]
     }
@@ -340,11 +340,7 @@ Skipped members: member5: decide.options, member5: decide.criteria, member5: dec
         },
         {
           "localId": "a",
-          "memberLabel": "Member4"
-        },
-        {
-          "localId": "a",
-          "memberLabel": "Member5"
+          "memberLabel": "Member3"
         },
         {
           "localId": "a",
@@ -353,6 +349,10 @@ Skipped members: member5: decide.options, member5: decide.criteria, member5: dec
         {
           "localId": "a",
           "memberLabel": "Member6"
+        },
+        {
+          "localId": "a",
+          "memberLabel": "Member5"
         }
       ]
     },
@@ -367,11 +367,7 @@ Skipped members: member5: decide.options, member5: decide.criteria, member5: dec
         },
         {
           "localId": "b",
-          "memberLabel": "Member4"
-        },
-        {
-          "localId": "b",
-          "memberLabel": "Member5"
+          "memberLabel": "Member3"
         },
         {
           "localId": "b",
@@ -380,6 +376,10 @@ Skipped members: member5: decide.options, member5: decide.criteria, member5: dec
         {
           "localId": "b",
           "memberLabel": "Member6"
+        },
+        {
+          "localId": "b",
+          "memberLabel": "Member5"
         }
       ]
     }
@@ -405,11 +405,7 @@ Skipped members: member5: decide.options, member5: decide.criteria, member5: dec
           },
           {
             "localId": "a",
-            "memberLabel": "Member4"
-          },
-          {
-            "localId": "a",
-            "memberLabel": "Member5"
+            "memberLabel": "Member3"
           },
           {
             "localId": "a",
@@ -418,6 +414,10 @@ Skipped members: member5: decide.options, member5: decide.criteria, member5: dec
           {
             "localId": "a",
             "memberLabel": "Member6"
+          },
+          {
+            "localId": "a",
+            "memberLabel": "Member5"
           }
         ]
       },
@@ -437,11 +437,7 @@ Skipped members: member5: decide.options, member5: decide.criteria, member5: dec
           },
           {
             "localId": "b",
-            "memberLabel": "Member4"
-          },
-          {
-            "localId": "b",
-            "memberLabel": "Member5"
+            "memberLabel": "Member3"
           },
           {
             "localId": "b",
@@ -450,6 +446,10 @@ Skipped members: member5: decide.options, member5: decide.criteria, member5: dec
           {
             "localId": "b",
             "memberLabel": "Member6"
+          },
+          {
+            "localId": "b",
+            "memberLabel": "Member5"
           }
         ]
       },
@@ -469,26 +469,26 @@ Skipped members: member5: decide.options, member5: decide.criteria, member5: dec
     {
       "criterionId": "c1",
       "evidence": "Source assumptions support this score",
-      "optionId": "o1",
-      "score": 8
+      "optionId": "o2",
+      "score": 5
     },
     {
       "criterionId": "c2",
       "evidence": "Source assumptions support this score",
-      "optionId": "o1",
-      "score": 8
+      "optionId": "o2",
+      "score": 5
     },
     {
       "criterionId": "c1",
       "evidence": "Source assumptions support this score",
-      "optionId": "o2",
-      "score": 5
+      "optionId": "o1",
+      "score": 8
     },
     {
       "criterionId": "c2",
       "evidence": "Source assumptions support this score",
-      "optionId": "o2",
-      "score": 5
+      "optionId": "o1",
+      "score": 8
     }
   ]
 }
@@ -568,26 +568,26 @@ Skipped members: member5: decide.options, member5: decide.criteria, member5: dec
     {
       "criterionId": "c1",
       "evidence": "Source assumptions support this score",
-      "optionId": "o2",
-      "score": 5
+      "optionId": "o1",
+      "score": 8
     },
     {
       "criterionId": "c2",
       "evidence": "Source assumptions support this score",
-      "optionId": "o2",
-      "score": 5
+      "optionId": "o1",
+      "score": 8
     },
     {
       "criterionId": "c1",
       "evidence": "Source assumptions support this score",
-      "optionId": "o1",
-      "score": 8
+      "optionId": "o2",
+      "score": 5
     },
     {
       "criterionId": "c2",
       "evidence": "Source assumptions support this score",
-      "optionId": "o1",
-      "score": 8
+      "optionId": "o2",
+      "score": 5
     }
   ]
 }
@@ -810,11 +810,11 @@ Skipped members: member5: decide.options, member5: decide.criteria, member5: dec
   ],
   "proposers": {
     "Member1": "member0",
-    "Member2": "member3",
-    "Member3": "member5",
-    "Member4": "member1",
-    "Member5": "member2",
-    "Member6": "member4"
+    "Member2": "member2",
+    "Member3": "member1",
+    "Member4": "member5",
+    "Member5": "member4",
+    "Member6": "member3"
   },
   "rubric": {
     "dropped": [],
@@ -831,11 +831,7 @@ Skipped members: member5: decide.options, member5: decide.criteria, member5: dec
             },
             {
               "localId": "a",
-              "memberLabel": "Member4"
-            },
-            {
-              "localId": "a",
-              "memberLabel": "Member5"
+              "memberLabel": "Member3"
             },
             {
               "localId": "a",
@@ -844,6 +840,10 @@ Skipped members: member5: decide.options, member5: decide.criteria, member5: dec
             {
               "localId": "a",
               "memberLabel": "Member6"
+            },
+            {
+              "localId": "a",
+              "memberLabel": "Member5"
             }
           ]
         },
@@ -863,11 +863,7 @@ Skipped members: member5: decide.options, member5: decide.criteria, member5: dec
             },
             {
               "localId": "b",
-              "memberLabel": "Member4"
-            },
-            {
-              "localId": "b",
-              "memberLabel": "Member5"
+              "memberLabel": "Member3"
             },
             {
               "localId": "b",
@@ -876,6 +872,10 @@ Skipped members: member5: decide.options, member5: decide.criteria, member5: dec
             {
               "localId": "b",
               "memberLabel": "Member6"
+            },
+            {
+              "localId": "b",
+              "memberLabel": "Member5"
             }
           ]
         },
@@ -896,4 +896,4 @@ Skipped members: member5: decide.options, member5: decide.criteria, member5: dec
 ### Call failure details · member5
 
 Code: PROVIDER_ERROR; status: 503
-- Reference 1: `01a2396c-95d4-778c-b5e1-17134f8b71bb`
+- Reference 1: `01a239d1-1b35-7121-b368-ec855a33ebe5`
