@@ -33,7 +33,7 @@ env:
   CARGO_PROFILE_DEV_INCREMENTAL: ${{ inputs.baseline && 'true' || 'false' }}
   CARGO_PROFILE_TEST_INCREMENTAL: ${{ inputs.baseline && 'true' || 'false' }}
   # Rust harnesses stay serial; macOS uses three Nextest processes.
-  # Linux consumers choose three/four processes with exclusive CLI lifecycles.
+  # Linux jobs choose three/four processes with exclusive CLI lifecycles.
   # Each of the two OS partitions runs exactly once; no retries.
   RUST_TEST_THREADS: '1'
   NEXTEST_TEST_THREADS: ${{ inputs.baseline && '1' || '3' }}
@@ -43,7 +43,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(inputs.baseline && '["macos-latest", "ubuntu-latest"]' || '["macos-latest"]') }}
+        os: [macos-latest, ubuntu-latest]
         partition: ${{ fromJSON(inputs.baseline && '[0]' || '[1, 2]') }}
     name: rust (${{ matrix.os }}, ${{ matrix.partition }}/2)
     # Public PR code stays on hosted machines, including same-repository PRs.
@@ -53,6 +53,27 @@ jobs:
       SQUAD_TEST_TIMEOUT_MULTIPLIER: ${{ matrix.os == 'ubuntu-latest' && github.event_name != 'pull_request' && vars.CI_LINUX_RUNNER != '' && '10' || '1' }}
     steps:
       - uses: actions/checkout@v4
+      - name: Configure Linux build storage and fixture workers
+        if: ${{ matrix.os == 'ubuntu-latest' }}
+        env:
+          BASELINE: ${{ inputs.baseline && 'true' || 'false' }}
+        run: |
+          printf 'CARGO_TARGET_DIR=/home/runner/target/squad\n' >> "$GITHUB_ENV"
+          workers=1
+          if [[ "$BASELINE" != true ]]; then
+            workers=2
+            if [[ "$RUNNER_NAME" == squad-ci-linux-2 ]]; then
+              workers=4
+            elif [[ "$RUNNER_ENVIRONMENT" == self-hosted ]]; then
+              workers=3
+            fi
+          fi
+          printf 'NEXTEST_TEST_THREADS=%s\n' "$workers" >> "$GITHUB_ENV"
+          printf 'Nextest fixture workers: %s; Rust inner threads: %s\n' "$workers" "$RUST_TEST_THREADS"
+          if [[ -f /sys/fs/cgroup/cpu.max ]]; then cat /sys/fs/cgroup/cpu.max; fi
+      - name: Clean stale fixture scratch mounts
+        if: ${{ matrix.os == 'ubuntu-latest' && !inputs.baseline }}
+        run: ./scripts/ci-nextest-with-tmpfs.sh --cleanup-stale
       - name: Install pinned toolchain and development tools
         run: |
           ./setup.sh --yes --no-build
@@ -84,12 +105,20 @@ jobs:
         shell: bash
         env:
           PARTITION: ${{ matrix.partition }}
+          USE_TMPFS: ${{ matrix.os == 'ubuntu-latest' && !inputs.baseline && 'true' || 'false' }}
         run: |
           partition_args=()
           if [[ "$PARTITION" != 0 ]]; then
             partition_args=(--partition "count:$PARTITION/2")
           fi
-          cargo nextest run --workspace --locked --profile ci "${partition_args[@]}" 2>&1 | tee ci-evidence/nextest.log
+          if [[ "$USE_TMPFS" == true ]]; then
+            ./scripts/ci-nextest-with-tmpfs.sh cargo nextest run --workspace --locked --profile ci "${partition_args[@]}" 2>&1 | tee ci-evidence/nextest.log
+          else
+            cargo nextest run --workspace --locked --profile ci "${partition_args[@]}" 2>&1 | tee ci-evidence/nextest.log
+          fi
+      - name: Clean fixture scratch mounts
+        if: ${{ always() && matrix.os == 'ubuntu-latest' && !inputs.baseline }}
+        run: ./scripts/ci-nextest-with-tmpfs.sh --cleanup-stale
       - name: Save test coverage evidence
         if: ${{ always() }}
         uses: actions/upload-artifact@v4
@@ -101,215 +130,6 @@ jobs:
       - name: Documentation tests
         if: ${{ matrix.partition != 2 }}
         run: cargo test --workspace --doc --locked
-      - name: Prune self-hosted build artifacts
-        if: ${{ always() && !cancelled() && runner.environment == 'self-hosted' }}
-        run: ./scripts/ci-prune-target.sh
-
-  linux-tests-build:
-    if: ${{ !inputs.baseline }}
-    name: build Linux tests
-    # The existing common labels remain available to integration/release jobs.
-    runs-on: ${{ fromJSON(github.event_name != 'pull_request' && vars.CI_LINUX_RUNNER != '' && '["self-hosted","Linux","X64","squad-ci","squad-ci-test-build"]' || '["ubuntu-latest"]') }}
-    env:
-      CARGO_TARGET_DIR: /home/runner/target/squad
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install pinned toolchain
-        run: |
-          ./setup.sh --yes --no-build
-          printf '%s\n' "${CARGO_HOME:-$HOME/.cargo}/bin" >> "$GITHUB_PATH"
-      - name: Bound persistent build storage
-        if: ${{ runner.environment == 'self-hosted' }}
-        run: ./scripts/ci-prune-target.sh
-      - name: Check formatting
-        run: cargo fmt --all -- --check
-      - name: Clippy
-        run: cargo clippy --workspace --all-targets --locked -- -D warnings
-      - name: Ensure cargo-nextest
-        run: ./scripts/ci-ensure-nextest.sh
-      - name: Build and verify exact test inventories
-        run: |
-          mkdir -p ci-linux-build/ci-evidence
-          cargo nextest list --workspace --locked --profile ci --message-format json > ci-linux-build/ci-evidence/reference.json
-          for partition in 1 2; do
-            cargo nextest list --workspace --locked --profile ci --partition "count:$partition/2" --message-format json > "ci-linux-build/ci-evidence/partition-$partition.json"
-          done
-          python3 scripts/ci-test-inventory.py --reference ci-linux-build/ci-evidence/reference.json --partition ci-linux-build/ci-evidence/partition-1.json --partition ci-linux-build/ci-evidence/partition-2.json --output-dir ci-linux-build/ci-evidence
-      - name: Documentation tests
-        run: cargo test --workspace --doc --locked
-      - name: Archive test executables once
-        run: cargo nextest archive --workspace --locked --profile ci --zstd-level 1 --archive-file ci-linux-build/nextest.tar.zst
-      - name: Record archive provenance and size
-        run: |
-          python3 - <<'PY'
-          import hashlib, json, os, pathlib, subprocess
-          root = pathlib.Path('ci-linux-build')
-          archive = root / 'nextest.tar.zst'
-          metadata = json.loads(subprocess.check_output(['cargo', 'metadata', '--no-deps', '--format-version', '1', '--offline']))
-          with archive.open('rb') as stream:
-              digest = hashlib.file_digest(stream, 'sha256').hexdigest()
-          info = {'head': os.environ['GITHUB_SHA'], 'workspace': metadata['workspace_root'], 'target': metadata['target_directory'], 'archive_sha256': digest, 'archive_bytes': archive.stat().st_size}
-          (root / 'build-info.json').write_text(json.dumps(info, indent=2) + '\n')
-          print(json.dumps(info, indent=2))
-          PY
-      - name: Share compressed test build
-        uses: actions/upload-artifact@v4
-        with:
-          overwrite: true
-          name: linux-test-build
-          path: ci-linux-build
-          compression-level: 0
-          retention-days: 1
-          if-no-files-found: error
-      - name: Remove uploaded archive from workspace
-        if: ${{ always() }}
-        run: rm -f ci-linux-build/nextest.tar.zst
-      - name: Prune self-hosted build artifacts
-        if: ${{ always() && !cancelled() && runner.environment == 'self-hosted' }}
-        run: ./scripts/ci-prune-target.sh
-
-  linux-release-build:
-    if: ${{ !inputs.baseline }}
-    name: build Linux release fixture
-    runs-on: ${{ fromJSON(github.event_name != 'pull_request' && vars.CI_LINUX_RUNNER != '' && '["self-hosted","Linux","X64","squad-ci","squad-ci-release-build"]' || '["ubuntu-latest"]') }}
-    env:
-      CARGO_TARGET_DIR: /home/runner/target/squad
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install pinned toolchain
-        run: |
-          ./setup.sh --yes --no-build
-          printf '%s\n' "${CARGO_HOME:-$HOME/.cargo}/bin" >> "$GITHUB_PATH"
-      - name: Bound persistent build storage
-        if: ${{ runner.environment == 'self-hosted' }}
-        run: ./scripts/ci-prune-target.sh
-      - name: Build the locked release binary for fixture assertions
-        run: cargo build --release --locked -p squad-cli
-      - name: Record release binary provenance
-        run: |
-          mkdir -p ci-linux-release
-          cp "$CARGO_TARGET_DIR/release/squad" ci-linux-release/squad
-          python3 - <<'PY'
-          import hashlib, json, os, pathlib
-          root = pathlib.Path('ci-linux-release')
-          binary = root / 'squad'
-          info = {'head': os.environ['GITHUB_SHA'], 'profile': 'release', 'binary_sha256': hashlib.sha256(binary.read_bytes()).hexdigest()}
-          (root / 'build-info.json').write_text(json.dumps(info, indent=2) + '\n')
-          print(json.dumps(info, indent=2))
-          PY
-      - name: Share the release fixture binary
-        uses: actions/upload-artifact@v4
-        with:
-          overwrite: true
-          name: linux-release-fixture
-          path: ci-linux-release
-          compression-level: 0
-          retention-days: 1
-          if-no-files-found: error
-      - name: Prune self-hosted build artifacts
-        if: ${{ always() && !cancelled() && runner.environment == 'self-hosted' }}
-        run: ./scripts/ci-prune-target.sh
-
-  linux-tests:
-    if: ${{ !inputs.baseline }}
-    needs: [linux-tests-build, linux-release-build]
-    strategy:
-      fail-fast: false
-      matrix:
-        partition: [1, 2]
-    name: ${{ inputs.baseline && 'Linux archive partitions (baseline skip)' || format('rust (ubuntu-latest, {0}/2)', matrix.partition) }}
-    # Public PR code and artifacts execute only on hosted runners.
-    runs-on: ${{ fromJSON(github.event_name != 'pull_request' && vars.CI_LINUX_RUNNER || '["ubuntu-latest"]') }}
-    env:
-      CARGO_TARGET_DIR: /home/runner/target/squad
-      SQUAD_TEST_TIMEOUT_MULTIPLIER: ${{ github.event_name != 'pull_request' && vars.CI_LINUX_RUNNER != '' && '10' || '1' }}
-    steps:
-      - uses: actions/checkout@v4
-      - name: Clean stale fixture scratch mounts
-        run: ./scripts/ci-nextest-with-tmpfs.sh --cleanup-stale
-      - name: Install pinned toolchain and nextest
-        run: |
-          ./setup.sh --yes --no-build
-          printf '%s\n' "${CARGO_HOME:-$HOME/.cargo}/bin" >> "$GITHUB_PATH"
-          ./scripts/ci-ensure-nextest.sh
-      - name: Isolate application state and choose fixture workers
-        run: |
-          mkdir -p "$RUNNER_TEMP/squad-ci/data" "$RUNNER_TEMP/squad-ci/config"
-          printf 'SQUAD_DATA_DIR=%s\nXDG_CONFIG_HOME=%s\n' "$RUNNER_TEMP/squad-ci/data" "$RUNNER_TEMP/squad-ci/config" >> "$GITHUB_ENV"
-          workers=2
-          if [[ "$RUNNER_NAME" == squad-ci-linux-2 ]]; then
-            workers=4
-          elif [[ "$RUNNER_ENVIRONMENT" == self-hosted ]]; then
-            workers=3
-          fi
-          printf 'NEXTEST_TEST_THREADS=%s\n' "$workers" >> "$GITHUB_ENV"
-          printf 'Nextest fixture workers: %s; Rust inner threads: %s\n' "$workers" "$RUST_TEST_THREADS"
-          if [[ -f /sys/fs/cgroup/cpu.max ]]; then cat /sys/fs/cgroup/cpu.max; fi
-      - name: Bound persistent build storage
-        if: ${{ runner.environment == 'self-hosted' }}
-        run: ./scripts/ci-prune-target.sh
-      - name: Download test archive and inventory
-        uses: actions/download-artifact@v4
-        with:
-          name: linux-test-build
-          path: ${{ runner.temp }}/linux-test-build
-      - name: Download release fixture binary
-        uses: actions/download-artifact@v4
-        with:
-          name: linux-release-fixture
-          path: ${{ runner.temp }}/linux-release
-      - name: Verify identical source and build artifact digests
-        run: |
-          python3 - <<'PY'
-          import hashlib, json, os, pathlib, shutil
-          build = pathlib.Path(os.environ['RUNNER_TEMP']) / 'linux-test-build'
-          release = pathlib.Path(os.environ['RUNNER_TEMP']) / 'linux-release'
-          info = json.loads((build / 'build-info.json').read_text())
-          binary_info = json.loads((release / 'build-info.json').read_text())
-          assert info['head'] == binary_info['head'] == os.environ['GITHUB_SHA'], 'Build source differs from the test checkout'
-          assert pathlib.Path(info['workspace']).resolve() == pathlib.Path(os.environ['GITHUB_WORKSPACE']).resolve(), 'Compiled fixture workspace paths differ'
-          assert pathlib.Path(info['target']).resolve() == pathlib.Path(os.environ['CARGO_TARGET_DIR']).resolve(), 'Compiled fixture target paths differ'
-          with (build / 'nextest.tar.zst').open('rb') as stream:
-              assert hashlib.file_digest(stream, 'sha256').hexdigest() == info['archive_sha256'], 'Test archive digest mismatch'
-          assert binary_info['profile'] == 'release'
-          assert hashlib.sha256((release / 'squad').read_bytes()).hexdigest() == binary_info['binary_sha256'], 'Release binary digest mismatch'
-          shutil.copytree(build / 'ci-evidence', 'ci-evidence', dirs_exist_ok=True)
-          shutil.copy2(build / 'build-info.json', 'ci-evidence/test-build-info.json')
-          shutil.copy2(release / 'build-info.json', 'ci-evidence/release-build-info.json')
-          print('Verified identical source, target paths, archive and release binary.')
-          PY
-          chmod 755 "$RUNNER_TEMP/linux-release/squad"
-          printf 'SQUAD_TEST_PREBUILT_RELEASE_BIN=%s\n' "$RUNNER_TEMP/linux-release/squad" >> "$GITHUB_ENV"
-      - name: Extract tests at their compiled target paths
-        run: |
-          if ! command -v zstd >/dev/null; then
-            sudo apt-get update
-            sudo apt-get install -y zstd
-          fi
-          mkdir -p "$CARGO_TARGET_DIR"
-          # nextest archives normalize paths under target/. Preserve env! paths.
-          tar --zstd -xf "$RUNNER_TEMP/linux-test-build/nextest.tar.zst" --strip-components=1 -C "$CARGO_TARGET_DIR"
-      - name: Verify the extracted unpartitioned inventory
-        run: |
-          cargo nextest list --cargo-metadata "$CARGO_TARGET_DIR/nextest/cargo-metadata.json" --binaries-metadata "$CARGO_TARGET_DIR/nextest/binaries-metadata.json" --profile ci --message-format json > ci-evidence/consumer-reference.json
-          python3 scripts/ci-test-inventory.py --reference ci-evidence/consumer-reference.json --partition ci-evidence/partition-1.json --partition ci-evidence/partition-2.json --output-dir ci-evidence
-      - name: Nextest
-        shell: bash
-        env:
-          PARTITION: ${{ matrix.partition }}
-        run: |
-          ./scripts/ci-nextest-with-tmpfs.sh cargo nextest run --cargo-metadata "$CARGO_TARGET_DIR/nextest/cargo-metadata.json" --binaries-metadata "$CARGO_TARGET_DIR/nextest/binaries-metadata.json" --profile ci --partition "count:$PARTITION/2" 2>&1 | tee ci-evidence/nextest.log
-      - name: Clean fixture scratch mounts
-        if: ${{ always() }}
-        run: ./scripts/ci-nextest-with-tmpfs.sh --cleanup-stale
-      - name: Save test coverage evidence
-        if: ${{ always() }}
-        uses: actions/upload-artifact@v4
-        with:
-          overwrite: true
-          name: test-inventory-ubuntu-latest-${{ matrix.partition }}
-          path: ci-evidence
-          retention-days: 14
       - name: Prune self-hosted build artifacts
         if: ${{ always() && !cancelled() && runner.environment == 'self-hosted' }}
         run: ./scripts/ci-prune-target.sh

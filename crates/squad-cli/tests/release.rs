@@ -58,17 +58,6 @@ fn release_binary() -> PathBuf {
     BINARY.with(|binary| {
         binary
             .get_or_init(|| {
-                // CI builds the locked release binary once at the same source SHA
-                // and verifies its artifact digest before supplying this path.
-                // Keep the private snapshot lifetime and all binary assertions.
-                if let Some(path) = std::env::var_os("SQUAD_TEST_PREBUILT_RELEASE_BIN") {
-                    let path = PathBuf::from(path);
-                    assert!(
-                        path.is_absolute() && path.is_file(),
-                        "SQUAD_TEST_PREBUILT_RELEASE_BIN must name an absolute regular file"
-                    );
-                    return snapshot_binary(&path);
-                }
                 let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
                 // Ask Cargo so config-file and relative target directories work too.
                 let metadata = Command::new(&cargo)

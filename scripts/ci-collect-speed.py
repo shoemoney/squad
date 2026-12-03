@@ -309,6 +309,7 @@ def collect(run_id, output, legacy_baseline=False):
                     for filename in ("test-build-info.json", "release-build-info.json"):
                         if telemetry.get(filename, {}).get("head") != run["head_sha"]:
                             errors.append(f"Build provenance mismatch in {job['name']}: {filename}")
+                if os_name == "ubuntu-latest" and partition != 0:
                     for filename in ("fixture-storage.json", "fixture-resources.json"):
                         if filename not in telemetry:
                             errors.append(f"Missing fixture resource evidence in {job['name']}: {filename}")
