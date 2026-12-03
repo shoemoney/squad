@@ -747,3 +747,47 @@ fn quota_paid_switch_after_local_midnight_transfers_the_reservation_day() {
         Ok(())
     }).unwrap();
 }
+
+#[test]
+fn approved_paid_variants_remain_eligible_for_parameter_failover() {
+    let store = squad_store::Store::open(":memory:").unwrap();
+    store.call(|db| {
+        let tx = db.transaction()?;
+        let mut group = squad_store::commit::CommitGroup::speculative(&tx)?;
+        let (id, work) = review_work(&tx,&mut group,WorkKind::ForgeRank)?;
+        let mut barrier = work.clone();
+        barrier.work_id = WorkId::new();
+        barrier.message_id = MessageId::new();
+        barrier.kind = WorkKind::Reply;
+        barrier.in_reply_to_message_id = Some(MessageId::new());
+        barrier.max_output_tokens = None;
+        barrier.context_id = ContextId("alice".into());
+        barrier.contest_id = None;
+        barrier.step_id = None;
+        barrier.prompt_ref = None;
+        squad_store::work::insert(&tx,&barrier,&ExecutorBinding {model:Text::diagnostic("fixture/free-source"),effort:ReasoningEffort::Low},None)?;
+        let mut quota = super::super::error(ErrorCode::RATE_LIMITED,"Daily free quota exhausted");
+        quota.provider_status = Some(429);
+        quota.provider_message = Some(serde_json::json!({"error":{"message":"free-models-per-day-high-balance","metadata":{"quota_reset_ms":(group.accepted_at+chrono::Duration::hours(12)).timestamp_millis()}}}).to_string());
+        quota.work_id = Some(barrier.work_id);
+        tx.execute("UPDATE work SET error_json=?,status='failed',runnable=0 WHERE work_id=?",params![serde_json::to_string(&quota)?,barrier.work_id.to_string()])?;
+        review_candidate(&tx,"bob",0,"fixture/free-b")?;
+        for model in ["fixture/paid-a","fixture/paid-b"] {
+            tx.execute("INSERT INTO catalog VALUES (?,10000,4096,'{\"prompt\":\"0.000001\",\"completion\":\"0.000001\"}','[]',?)",params![model,group.accepted_at.to_rfc3339()])?;
+        }
+        tx.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.binding.model','fixture/paid-a','$.attemptReservationMicros',1000000) WHERE work_id=?",[work.work_id.to_string()])?;
+        tx.execute("INSERT INTO contest_private_maps VALUES (?,'quota.paid','{\"fixture/free-b\":\"fixture/paid-b\"}')",[work.contest_id.unwrap().to_string()])?;
+        let mut rejected = super::super::error(ErrorCode::PROVIDER_ERROR,"Required parameters cannot be removed for this role");
+        rejected.provider_status = Some(404);
+        rejected.work_id = Some(work.work_id);
+        rejected.contest_id = work.contest_id;
+        rejected.case_id = work.case_id;
+        assert!(try_next(&tx,&mut group,id,&work,&rejected)?);
+        let next: String = tx.query_row("SELECT json_extract(scheduling_meta,'$.replacedBy') FROM work WHERE work_id=?",[work.work_id.to_string()],|r|r.get(0))?;
+        let (replacement,binding) = squad_store::work::template(&tx,next.parse().unwrap())?.unwrap();
+        assert_eq!(binding.model.as_str(),"fixture/paid-b");
+        assert_eq!(replacement.target,work.target);
+        assert_eq!(replacement.history_through,work.history_through);
+        Ok(())
+    }).unwrap();
+}

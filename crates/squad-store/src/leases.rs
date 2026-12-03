@@ -89,19 +89,26 @@ pub fn eligible_at(db: &Connection, now: DateTime) -> Result<Vec<WorkRecord>> {
     let ids = query
         .query_map([now.to_rfc3339()], |r| r.get::<_, String>(0))?
         .collect::<std::result::Result<Vec<_>, _>>()?;
-    let mut available = Vec::new();
-    for id in ids {
-        let work_id = id
-            .parse()
-            .map_err(|_| invalid("Invalid stored work identity"))?;
-        if let Some((work, binding)) = crate::work::template(db, work_id)?
-            && (crate::free_quota::paid_binding(db, work.contest_id, binding.model.as_str())?
-                .is_some()
-                || !crate::free_quota::blocked(db, binding.model.as_str(), now)?)
-        {
-            available.push(id);
+    // Most rooms have no quota barrier. Retain the original queue-read path
+    // instead of decoding every work template and checking it a second time.
+    let available = if crate::free_quota::active(db, now)?.is_none() {
+        ids
+    } else {
+        let mut available = Vec::new();
+        for id in ids {
+            let work_id = id
+                .parse()
+                .map_err(|_| invalid("Invalid stored work identity"))?;
+            if let Some((work, binding)) = crate::work::template(db, work_id)?
+                && (crate::free_quota::paid_binding(db, work.contest_id, binding.model.as_str())?
+                    .is_some()
+                    || !crate::free_quota::blocked(db, binding.model.as_str(), now)?)
+            {
+                available.push(id);
+            }
         }
-    }
+        available
+    };
     available
         .into_iter()
         .map(|id| {

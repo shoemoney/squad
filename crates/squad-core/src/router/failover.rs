@@ -123,9 +123,23 @@ pub(crate) fn try_next(
         ranked.push((recently_failed(tx, &model, group.accepted_at)?, nick, model));
     }
     ranked.sort_by_key(|(recent, nick, _)| (*recent, ranks.get(nick).copied().unwrap_or(u32::MAX)));
+    let paid_map: Option<String> = if let Some(contest) = work.contest_id {
+        tx.query_row("SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key='quota.paid'", [contest.to_string()], |r| r.get(0)).optional()?
+    } else {
+        None
+    };
+    let paid_map: serde_json::Value = paid_map
+        .and_then(|raw| serde_json::from_str(&raw).ok())
+        .unwrap_or_default();
     let mut eligible = Vec::new();
     let mut budget_blocked = 0usize;
-    for (recent, nick, model) in ranked {
+    for (mut recent, nick, mut model) in ranked {
+        // A paid continuation uses its approved variants for replacement seats
+        // too; their free counterparts still share the exhausted account quota.
+        if !quota && let Some(paid) = paid_map.get(&model).and_then(|value| value.as_str()) {
+            model = paid.to_owned();
+            recent = recently_failed(tx, &model, group.accepted_at)?;
+        }
         if tried.contains(&model) {
             continue;
         }
@@ -194,11 +208,13 @@ pub(crate) fn try_next(
     }
     if quota {
         eligible = vec![(false, work.target.to_string(), binding.model.to_string(), 0)];
-    } else {
+    } else if quota_announced {
         eligible.retain(|(_, _, model, _)| {
             !squad_store::free_quota::blocked(tx, model, group.accepted_at).unwrap_or(true)
         });
     }
+    eligible
+        .sort_by_key(|(recent, nick, ..)| (*recent, ranks.get(nick).copied().unwrap_or(u32::MAX)));
     let fresh_available = eligible.iter().any(|(recent, ..)| !recent);
     for (recent, nick, model, fallback_budget) in eligible {
         if recent && fresh_available {

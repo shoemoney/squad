@@ -4,7 +4,7 @@ use rusqlite::{Connection, OptionalExtension};
 use squad_protocol::*;
 
 pub fn active(db: &Connection, now: DateTime) -> Result<Option<DateTime>> {
-    let mut query = db.prepare("SELECT error_json FROM work WHERE epoch=(SELECT epoch FROM room_meta) AND error_json IS NOT NULL")?;
+    let mut query = db.prepare("SELECT error_json FROM work WHERE epoch=(SELECT epoch FROM room_meta) AND error_json IS NOT NULL AND (instr(error_json,'openrouter_free_tier_daily')>0 OR instr(error_json,'free-models-per-day')>0)")?;
     let errors = query
         .query_map([], |r| r.get::<_, String>(0))?
         .collect::<rusqlite::Result<Vec<_>>>()?;

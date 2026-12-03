@@ -100,10 +100,16 @@ bare array.
 | 4 | Storage, data directory or session failure. |
 | 5 | Provider/unavailable failure without useful results. |
 | 6 | Daily budget refusal or unknown cost preventing admission. |
+| 7 | Account-wide daily free-request quota exhausted; the session is saved for resume. |
 | 130 | SIGINT cancelled the one-shot command. |
 
 For `send`, a completed reply/result plus a failure exits 1. With no completed
-result, budget refusal exits 6 and other member failures exit 5.
+result, budget refusal exits 6 and other member failures exit 5. Account-wide free quota exhaustion
+exits 7 even after partial progress: completed results and the unfinished step
+remain saved. One plain line gives the reset in local time. After reset, use
+`squad -r` to continue the saved session. The terminal quota screen also offers
+a quote for paid continuation before any paid request, or quitting while keeping
+the session.
 
 SIGINT is handled during model startup as well as generation and shuts down the
 room before exiting. Real-binary fixture tests verify exit 130, reacquisition of `main.lock`, and no work left `running`. Partial
