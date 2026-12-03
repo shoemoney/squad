@@ -1,0 +1,5 @@
+{"op": "start", "name": "mode-debate", "scenario": "human-steps", "env": {"SQUAD_TUNE_GENERATIONS": "1"}}
+{"send": "\n"}
+{"send": "debate\n"}
+{"send": "Compare designs\n"}
+{"send": "quit\n"}

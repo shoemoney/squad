@@ -1,0 +1,8 @@
+{"op": "start", "name": "cancel-reader", "args": ["--plain", "--no-ping"], "scenario": "human-steps"}
+{"send": "\n"}
+{"send": "debug\n"}
+{"send": "DNS resolution fails\n"}
+{"send": "\n"}
+{"send": "\n"}
+{"send": "back\n"}
+{"send": "quit\n"}

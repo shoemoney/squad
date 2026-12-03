@@ -1,0 +1,111 @@
+Squad plain mode.
+Type ? for help at any prompt.
+Start
+1. New session (default)
+2. Sessions
+3. Back
+4. Quit
+Choice:
+
+Session saved.
+Resume command:
+squad --plain -r 01a23e2e-2cf1-7048-b54e-5c6060b97880
+Opening models.
+Choose a mode
+1. forge
+2. tune
+3. bass ackwards prd
+4. forecast
+5. decide
+6. negotiate
+7. blow it up
+8. negative nancy
+9. readback
+10. debug
+11. trace
+12. rank
+13. debate
+14. tournament (default)
+15. grill
+16. census
+17. crosscheck
+18. survey
+19. probe
+20. Back
+21. Quit
+Choice:
+forecast
+Type the task on one line.
+Enter uses Build a task service.
+Type back to choose a mode, or quit to leave.
+1. Use the displayed default (default)
+2. Back
+3. Quit
+Task:
+Will the project launch by 2027-12-31?
+Cost preview.
+Estimated cost 1.228157 dollars.
+Reserved cost 7.869869 dollars.
+Remaining daily limit 199.999640 dollars.
+Model calls 16.
+Enter approves only within your daily limit.
+Approve work
+1. Run work (default)
+2. Cancel work
+3. Back
+4. Quit
+Choice:
+
+Judge answered.
+member3 answered.
+member0 answered.
+member2 answered.
+member1 answered.
+perplexity answered.
+member4 answered.
+member5 answered.
+perplexity answered.
+member5 answered.
+member2 answered.
+member1 answered.
+member3 answered.
+member4 answered.
+member0 answered.
+Judge answered.
+Work completed.
+Saved file: /private/var/folders/l0/0t54f2kj3p3gv1710klgvhym0000gn/T/squad-review-44zvwvfw/cwd/will-the-project-lau-1.md
+# Forecast: Will the project launch by 2027-12-31?
+
+7 member forecasts pooled. Will the project launch by 2027-12-31? Pooled
+probability: 55.0%. Spread of the room: 55.0%–55.0%; individual range:
+55%–55%.
+
+## Full result
+
+Will the project launch by 2027-12-31?
+
+Resolution: 2027-12-31 — Public production release
+Source: Official release notes
+Void rule: Void if project ceases
+
+As-of date (fixed): 2026-12-03
+
+Supplied resolution conditions (fixed):
+
+````markdown
+Will the project launch by 2027-12-31?
+
+````
+
+Pooled probability: **55.0%**
+Read document
+1. More (default)
+2. Skip to section
+3. Done
+4. Back
+5. Quit
+Choice:
+quit
+Session saved.
+Resume command:
+squad --plain -r

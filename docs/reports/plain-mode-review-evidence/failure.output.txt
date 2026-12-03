@@ -1,0 +1,161 @@
+Squad plain mode.
+Type ? for help at any prompt.
+Start
+1. New session (default)
+2. Sessions
+3. Back
+4. Quit
+Choice:
+
+Session saved.
+Resume command:
+squad --plain -r 01a23e2d-ee4e-766a-a0d3-0f21455a607e
+Opening models.
+Choose a mode
+1. forge
+2. tune
+3. bass ackwards prd
+4. forecast
+5. decide
+6. negotiate
+7. blow it up
+8. negative nancy
+9. readback
+10. debug
+11. trace
+12. rank
+13. debate
+14. tournament (default)
+15. grill
+16. census
+17. crosscheck
+18. survey
+19. probe
+20. Back
+21. Quit
+Choice:
+18
+Type the task on one line.
+Enter uses Build a task service.
+Type back to choose a mode, or quit to leave.
+1. Use the displayed default (default)
+2. Back
+3. Quit
+Task:
+Why test software?
+Cost preview.
+Estimated cost 1.549461 dollars.
+Reserved cost 10.361100 dollars.
+Remaining daily limit 199.999640 dollars.
+Model calls 23.
+Enter approves only within your daily limit.
+Approve work
+1. Run work (default)
+2. Cancel work
+3. Back
+4. Quit
+Choice:
+
+member5 answered.
+member1 answered.
+perplexity answered.
+member2 answered.
+member4 answered.
+member3 answered.
+member0 failed.
+Judge answered.
+perplexity answered.
+member5 answered.
+member3 answered.
+member4 answered.
+member2 answered.
+member1 answered.
+member0 failed.
+member4 answered.
+member2 answered.
+member3 answered.
+perplexity answered.
+member5 answered.
+member1 answered.
+member0 failed.
+Judge answered.
+Work completed.
+Saved file: /private/var/folders/l0/0t54f2kj3p3gv1710klgvhym0000gn/T/squad-review-t4c5qb3h/cwd/why-test-software-1.md
+# Survey: Why test software?
+
+7 members on the survey roster. Reduced participation. 1 unique claims:
+0 classified, 1 unresolved; 0 repeated band memberships. member0
+could not complete a reply; that reply did not contribute to the result.
+
+## Full result
+
+Band memberships overlap: 0 consensus · 0 contested · 0 lone insights · 0 lone dissents.
+
+Reduced participation.
+
+### Consensus
+
+None
+
+### Contested
+
+None
+
+### Lone insights
+
+None
+
+Read document
+1. More (default)
+2. Skip to section
+3. Done
+4. Back
+5. Quit
+Choice:
+2
+Choose a section
+1. Survey: Why test software? (default)
+2. Full result
+3. Consensus
+4. Contested
+5. Lone insights
+6. Lone dissents
+7. Rejected outliers .
+likely errors, verify
+8. “Testing catches regressions.” .
+unresolved
+9. Supporting evidence
+10. Accepted claims
+11. Source @member1
+12. Source @member2
+13. Source @member3
+14. Source @member4
+15. Source @member5
+16. Source @perplexity
+17. Back
+18. Quit
+Choice:
+999
+Choose a listed number or name.
+Choose a section
+1. Survey: Why test software? (default)
+2. Full result
+3. Consensus
+4. Contested
+5. Lone insights
+6. Lone dissents
+7. Rejected outliers .
+likely errors, verify
+8. “Testing catches regressions.” .
+unresolved
+9. Supporting evidence
+10. Accepted claims
+11. Source @member1
+12. Source @member2
+13. Source @member3
+14. Source @member4
+15. Source @member5
+16. Source @perplexity
+17. Back
+18. Quit
+Choice:

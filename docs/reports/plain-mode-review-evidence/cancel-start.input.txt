@@ -1,0 +1,2 @@
+{"op": "start", "name": "cancel-start", "args": ["--plain", "--no-ping"], "scenario": "human-steps"}
+{"send": "back\n"}

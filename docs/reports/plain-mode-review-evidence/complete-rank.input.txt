@@ -1,0 +1,7 @@
+{"op": "start", "name": "complete-rank", "scenario": "human-steps"}
+{"send": "\n"}
+{"send": "rank\n"}
+{"send": "prioritize by user impact\n"}
+{"send": "Repair data loss;Improve search;Refresh icons\n"}
+{"send": "\n"}
+{"send": "quit\n"}

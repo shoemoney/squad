@@ -1,0 +1,116 @@
+[
+  {
+    "mode": "forge",
+    "last": {
+      "text": "member0 answered.\r\nmember4 answered.\r\nperplexity answered.\r\nmember3 answered.\r\nmember5 answered.\r\nmember2 answered.\r\nmember1 answered.\r\nmember4 answered.\r\nmember3 answered.\r\nmember1 answered.\r\nmember0 answered.\r\nmember5 answered.\r\nperplexity answered.\r\nmember2 answered.\r\nmember0 answered.\r\nmember4 answered.\r\nJudge answered.\r\nWork completed.\r\nSaved file: /private/var/folders/l0/0t54f2kj3p3gv1710klgvhym0000gn/T/squad-review-_ur56iju/cwd/write-a-concise-anno-1.md\r\n# Forge: Write a concise announcement -- Keep it direct\r\n\r\n1 winning draft selected. Fusion by @member4 beat the best draft.\r\nRead the result and its supporting evidence below.\r\n\r\n## Full result\r\n\r\nFused deliverable with the best opening.\r\n\r\n## Supporting evidence\r\n\r\n## Borda\r\n\r\n| Author      | Mean points | First places | Flaw voters |\r\n| ----------- | ----------: | -----------: | ----------: |\r\n| @member4    | 0.80        | 3            | 0           |\r\n| @member0    | 0.60        | 1            | 0           |\r\n| @perplexity | 0.53        | 1            | 0           |\r\n| @member1    | 0.50        | 1            | 0           |\r\n| @member3    | 0.43        | 1            | 0           |\r\n| @member2    | 0.40        | 0            | 0           |\r\n| @member5    | 0.23        | 0            | 0           |\r\n\r\n## Steals and fatal flaws\r\nRead document\r\n1. More (default)\r\n2. Skip to section\r\n3. Done\r\n4. Back\r\n5. Quit\r\nChoice:\r\n",
+      "exit": null
+    },
+    "pauses": []
+  },
+  {
+    "mode": "tune",
+    "last": {
+      "text": "PROMPT answer clearly -- provide helpful concise answers\r\nProvide source material on one line.\r\nFor rank, separate items with semicolons.\r\nEnter uses the example material.\r\n1. Use the displayed default (default)\r\n2. Back\r\n3. Quit\r\nMaterial:\r\n",
+      "exit": null
+    },
+    "pauses": []
+  },
+  {
+    "mode": "forecast",
+    "last": {
+      "text": "Judge answered.\r\nmember3 answered.\r\nmember0 answered.\r\nmember2 answered.\r\nmember1 answered.\r\nperplexity answered.\r\nmember4 answered.\r\nmember5 answered.\r\nperplexity answered.\r\nmember5 answered.\r\nmember2 answered.\r\nmember1 answered.\r\nmember3 answered.\r\nmember4 answered.\r\nmember0 answered.\r\nJudge answered.\r\nWork completed.\r\nSaved file: /private/var/folders/l0/0t54f2kj3p3gv1710klgvhym0000gn/T/squad-review-44zvwvfw/cwd/will-the-project-lau-1.md\r\n# Forecast: Will the project launch by 2027-12-31?\r\n\r\n7 member forecasts pooled. Will the project launch by 2027-12-31? Pooled\r\nprobability: 55.0%. Spread of the room: 55.0%\u201355.0%; individual range:\r\n55%\u201355%.\r\n\r\n## Full result\r\n\r\nWill the project launch by 2027-12-31?\r\n\r\nResolution: 2027-12-31 \u2014 Public production release\r\nSource: Official release notes\r\nVoid rule: Void if project ceases\r\n\r\nAs-of date (fixed): 2026-12-03\r\n\r\nSupplied resolution conditions (fixed):\r\n\r\n````markdown\r\nWill the project launch by 2027-12-31?\r\n\r\n````\r\n\r\nPooled probability: **55.0%**\r\nRead document\r\n1. More (default)\r\n2. Skip to section\r\n3. Done\r\n4. Back\r\n5. Quit\r\nChoice:\r\n",
+      "exit": null
+    },
+    "pauses": []
+  },
+  {
+    "mode": "decide",
+    "last": {
+      "text": "perplexity answered.\r\nmember4 answered.\r\nmember3 answered.\r\nmember1 answered.\r\nmember0 answered.\r\nmember5 answered.\r\nmember2 answered.\r\nJudge answered.\r\nmember4 answered.\r\nmember0 answered.\r\nmember5 answered.\r\nmember2 answered.\r\nmember1 answered.\r\nperplexity answered.\r\nmember3 answered.\r\nJudge answered.\r\nperplexity answered.\r\nmember2 answered.\r\nmember3 answered.\r\nmember0 answered.\r\nmember5 answered.\r\nmember4 answered.\r\nmember1 answered.\r\nJudge answered.\r\nWork completed.\r\nSaved file: /private/var/folders/l0/0t54f2kj3p3gv1710klgvhym0000gn/T/squad-review-fo4_ngxe/cwd/choose-a-database-1.md\r\n# Decide: Choose a database\r\n\r\n2 options ranked. Winner: Build. robust \u00b7 margin 3.00 points \u00b7 7 members\r\nrank the leader first\r\n\r\n## Full result\r\n\r\nStatus: complete\r\n\r\n**Options**\r\n- Build \u2014 A service\r\n- Buy \u2014 A service\r\n\r\n**Rubric**\r\n\r\n- Higher scores are better (weight 60%; support 7): Higher scores are better (weight 60%; support 7)\r\n- Higher scores are better (weight 40%; support 7): Higher scores are better (weight 40%; support 7)\r\n\r\nWinner: Build\r\nrobust \u00b7 margin 3.00 points \u00b7 7 members rank the leader first\r\n\r\n| Option | Total points |\r\n| ------ | -----------: |\r\n| Build  | 8.00         |\r\nRead document\r\n1. More (default)\r\n2. Skip to section\r\n3. Done\r\n4. Back\r\n5. Quit\r\nChoice:\r\n",
+      "exit": null
+    },
+    "pauses": []
+  },
+  {
+    "mode": "negotiate",
+    "last": {
+      "text": "member0 answered.\r\nmember5 answered.\r\nmember2 answered.\r\nmember3 answered.\r\nmember4 answered.\r\nperplexity answered.\r\nmember1 answered.\r\nJudge answered.\r\nmember4 answered.\r\nmember1 answered.\r\nmember3 answered.\r\nmember0 answered.\r\nmember1 answered.\r\nmember4 answered.\r\nmember3 answered.\r\nmember2 answered.\r\nmember5 answered.\r\nperplexity answered.\r\nmember3 answered.\r\nmember1 answered.\r\nmember4 answered.\r\nmember5 answered.\r\nmember2 answered.\r\nperplexity answered.\r\nmember3 answered.\r\nmember1 answered.\r\nmember4 answered.\r\nmember5 answered.\r\nmember2 answered.\r\nperplexity answered.\r\nJudge answered.\r\nWork completed.\r\nSaved file: /private/var/folders/l0/0t54f2kj3p3gv1710klgvhym0000gn/T/squad-review-jtca4yr5/cwd/reliable-delivery-1.md\r\n# Negotiate: Reliable delivery -- Supplier needs cash\r\n\r\nA rehearsal across 3 tables against modelled counterparts; the playbook\r\nopens: Ask about priorities. These are hypothetical counterparts, not\r\nfacts.\r\n\r\n## Full result\r\n\r\n_Rehearsal with modelled counterparts. Hypothetical counterpart, not a fact._\r\n\r\n### Strategy sheet\r\n\r\nstrategy only protect fallback\r\n\r\n### Public scenario\r\n\r\nPublic supplier delivery negotiation\r\n\r\n### Assumptions to confirm\r\n\r\n- Cash pressure is inferred\r\n\r\n### PLAYBOOK\r\n\r\nRead document\r\n1. More (default)\r\n2. Skip to section\r\n3. Done\r\n4. Back\r\n5. Quit\r\nChoice:\r\n",
+      "exit": null
+    },
+    "pauses": []
+  },
+  {
+    "mode": "readback",
+    "last": {
+      "text": "\r\nWork completed.\r\nSaved file: /private/var/folders/l0/0t54f2kj3p3gv1710klgvhym0000gn/T/squad-review-n4zfj3ai/cwd/the-service-retains-1.md\r\n# Readback: The service retains records. The operator deletes backups. The client retries requests.\r\n\r\nComplete with 3 open items. 3 open questions to settle before building\r\nfrom this spec.\r\n\r\n## Full result\r\n\r\n**Complete with 3 open items**\r\n\r\n- For how long?\r\n- When?\r\n- Who initiates retries?\r\n\r\n### Final spec\r\n\r\nThe service retains records. The operator deletes backups. The client retries requests.\r\n\r\n### Convergence\r\n\r\n| Round | Version | Readings | Entries | Resolved | Open | Cut |\r\n| ----- | ------- | -------- | ------- | -------- | ---- | --- |\r\n| 1     | 1       | 7        | 3       | 0        | 3    | 0   |\r\n\r\n## Supporting evidence\r\nRead document\r\n1. More (default)\r\n2. Skip to section\r\n3. Done\r\n4. Back\r\n5. Quit\r\nChoice:\r\n",
+      "exit": null
+    },
+    "pauses": [
+      "perplexity answered.\r\nmember4 answered.\r\nmember5 answered.\r\nmember3 answered.\r\nmember2 answered.\r\nmember0 answered.\r\nmember1 answered.\r\nJudge answered.\r\nREAD IT BACK \u2014 1b 2a ... or /answer 3: your reading; /continue leaves unanswered entries open\r\nItem 1. The service retains records.\r\nFor how long?\r\na. Retain for thirty days (1 members)\r\nb. Retain forever (1 members)\r\n1. Retain for thirty days (1 members)\r\n2. Retain forever (1 members)\r\nItem 2. The operator deletes backups.\r\nWhen?\r\na. Delete daily (1 members)\r\nb. Delete on request (1 members)\r\n1. Delete daily (1 members)\r\n2. Delete on request (1 members)\r\nItem 3. The client retries requests.\r\nWho initiates retries?\r\na. Retry automatically (1 members)\r\nb. Retry only on request (1 members)\r\n1. Retry automatically (1 members)\r\n2. Retry only on request (1 members)\r\nHuman input\r\n1. Continue with defaults (default)\r\n2. Answer\r\n3. Back\r\n4. Quit\r\nChoice:\r\n"
+    ]
+  },
+  {
+    "mode": "trace",
+    "last": {
+      "text": "Retention -- Records are retained for thirty days.\r\nProvide source material on one line.\r\nFor rank, separate items with semicolons.\r\nEnter uses the example material.\r\n1. Use the displayed default (default)\r\n2. Back\r\n3. Quit\r\nMaterial:\r\n",
+      "exit": null
+    },
+    "pauses": []
+  },
+  {
+    "mode": "rank",
+    "last": {
+      "text": "prioritize by user impact -- Repair data loss -- Improve search -- Refresh icons\r\nProvide source material on one line.\r\nFor rank, separate items with semicolons.\r\nEnter uses the example material.\r\n1. Use the displayed default (default)\r\n2. Back\r\n3. Quit\r\nMaterial:\r\n",
+      "exit": null
+    },
+    "pauses": []
+  },
+  {
+    "mode": "debate",
+    "last": {
+      "text": "Compare designs\r\n",
+      "exit": null
+    },
+    "pauses": []
+  },
+  {
+    "mode": "grill",
+    "last": {
+      "text": "Build a database service\r\n",
+      "exit": null
+    },
+    "pauses": []
+  },
+  {
+    "mode": "census",
+    "last": {
+      "text": "member5 answered.\r\nperplexity answered.\r\nmember3 answered.\r\nmember0 answered.\r\nmember1 answered.\r\nmember2 answered.\r\nmember4 answered.\r\nJudge answered.\r\nmember4 answered.\r\nmember0 answered.\r\nperplexity answered.\r\nmember2 answered.\r\nmember5 answered.\r\nmember1 answered.\r\nmember3 answered.\r\nJudge answered.\r\nCensus pause\r\n1. Continue with saved plan (default)\r\n2. Provide a plan\r\n3. Back\r\n4. Quit\r\nChoice:\r\n",
+      "exit": null
+    },
+    "pauses": []
+  },
+  {
+    "mode": "crosscheck",
+    "last": {
+      "text": "Maintain service. -- Keep the service available; no extra staff.\r\nProvide source material on one line.\r\nFor rank, separate items with semicolons.\r\nEnter uses the example material.\r\n1. Use the displayed default (default)\r\n2. Back\r\n3. Quit\r\nMaterial:\r\n",
+      "exit": null
+    },
+    "pauses": []
+  },
+  {
+    "mode": "survey",
+    "last": {
+      "text": "member2 answered.\r\nmember3 answered.\r\nmember5 answered.\r\nmember4 answered.\r\nmember0 answered.\r\nperplexity answered.\r\nmember1 answered.\r\nJudge answered.\r\nmember2 answered.\r\nmember4 answered.\r\nmember1 answered.\r\nperplexity answered.\r\nmember0 answered.\r\nmember5 answered.\r\nmember3 answered.\r\nmember2 answered.\r\nperplexity answered.\r\nmember3 answered.\r\nmember4 answered.\r\nmember0 answered.\r\nmember1 answered.\r\nmember5 answered.\r\nJudge answered.\r\nWork completed.\r\nSaved file: /private/var/folders/l0/0t54f2kj3p3gv1710klgvhym0000gn/T/squad-review-tbcwsvbm/cwd/why-test-software-1.md\r\n# Survey: Why test software?\r\n\r\n7 members on the survey roster. Complete: all required survey\r\nparticipation accepted. 1 unique claims: 1 classified, 0 unresolved; 1\r\nrepeated band memberships. Strongest consensus: \u201cTesting catches\r\nregressions.\u201d\r\n\r\n## Full result\r\n\r\nBand memberships overlap: 1 consensus \u00b7 0 contested \u00b7 1 lone insight \u00b7 0 lone dissents.\r\n\r\nCOMPLETE \u00b7 all required survey participation accepted\r\n\r\n### Consensus\r\n\r\n- \u201cTesting catches regressions.\u201d: Recorded votes support this classification.\r\n  Settling question: What reproducible test would distinguish the positions?\r\n\r\n### Contested\r\n\r\nNone\r\n\r\n### Lone insights\r\n\r\nRead document\r\n1. More (default)\r\n2. Skip to section\r\n3. Done\r\n4. Back\r\n5. Quit\r\nChoice:\r\n",
+      "exit": null
+    },
+    "pauses": []
+  },
+  {
+    "mode": "probe",
+    "last": {
+      "text": "member1 answered.\r\nmember2 answered.\r\nmember4 answered.\r\nmember5 answered.\r\nmember0 answered.\r\nmember3 answered.\r\nmember1 answered.\r\nmember3 answered.\r\nmember2 answered.\r\nJudge answered.\r\nWork completed.\r\nSaved file: /private/var/folders/l0/0t54f2kj3p3gv1710klgvhym0000gn/T/squad-review-tn1x00t3/cwd/intermittent-noise-1.md\r\n# Probe: Intermittent noise, fan ruled out, inspect indicator only\r\n\r\n3 possibilities remaining in the decision tree. Follow its checks within\r\nthe diagnostic brief. No checks performed.\r\n\r\n## Full result\r\n\r\n### Decision tree\r\n\r\nStart at Step 1\r\n\r\n### Node Step 1\r\n\r\nRemaining possibilities:\r\n- Dry bearing\r\n- A vibrating cable\r\n- Resonant cover\r\n\r\nReopen diagnostic brief; predictions cannot distinguish explanations\r\n\r\nReassess the diagnostic brief.\r\n\r\n### Dropped check Read the light\r\n\r\nRead document\r\n1. More (default)\r\n2. Skip to section\r\n3. Done\r\n4. Back\r\n5. Quit\r\nChoice:\r\n",
+      "exit": null
+    },
+    "pauses": []
+  }
+]

@@ -1,0 +1,310 @@
+[
+  {
+    "stage": "key",
+    "before": {
+      "text": "Squad plain mode.\r\nType ? for help at any prompt.\r\nSetup.\r\nGet an OpenRouter key at https://openrouter.ai/keys.\r\nThe key will not be echoed.\r\nEnter without a key leaves setup.\r\n1. Leave setup (default)\r\n2. Back\r\n3. Quit\r\nKey:\r\n",
+      "base": "/var/folders/l0/0t54f2kj3p3gv1710klgvhym0000gn/T/squad-review-qe9fntui"
+    },
+    "back": {
+      "text": "\r\n",
+      "exit": 0
+    },
+    "quit": {
+      "exit": "already left with back"
+    }
+  },
+  {
+    "stage": "prices",
+    "before": {
+      "text": "\r\nChoose model prices\r\n1. Free models (default)\r\n2. Paid models\r\n3. Back\r\n4. Quit\r\nChoice:\r\n",
+      "exit": null
+    },
+    "back": {
+      "text": "back\r\n",
+      "exit": 0
+    },
+    "quit": {
+      "exit": "already left with back"
+    }
+  },
+  {
+    "stage": "roster",
+    "before": {
+      "text": "\r\nRoster.\r\nEnter uses the listed default.\r\nOr type model numbers separated by spaces.\r\n1. super\r\n2. ultra\r\n3. nano\r\n4. flint\r\n5. ernie\r\n6. lightning\r\n7. gemma\r\n8. particle\r\n9. gemma_26b\r\nDefault models: all.\r\n1. Use the displayed default (default)\r\n2. Back\r\n3. Quit\r\nModels (default all):\r\n",
+      "exit": null
+    },
+    "back": {
+      "text": "back\r\n",
+      "exit": 0
+    },
+    "quit": {
+      "exit": "already left with back"
+    }
+  },
+  {
+    "stage": "save",
+    "before": {
+      "text": "\r\nSave key and roster\r\n1. Save setup (default)\r\n2. Back\r\n3. Quit\r\nChoice:\r\n",
+      "exit": null
+    },
+    "back": {
+      "text": "back\r\n",
+      "exit": 0
+    },
+    "quit": {
+      "exit": "already left with back"
+    }
+  },
+  {
+    "stage": "start",
+    "before": {
+      "text": "Squad plain mode.\r\nType ? for help at any prompt.\r\nStart\r\n1. New session (default)\r\n2. Sessions\r\n3. Back\r\n4. Quit\r\nChoice:\r\n",
+      "base": "/var/folders/l0/0t54f2kj3p3gv1710klgvhym0000gn/T/squad-review-50bnzn4h"
+    },
+    "back": {
+      "text": "back\r\n",
+      "exit": 0
+    },
+    "quit": {
+      "exit": "already left with back"
+    }
+  },
+  {
+    "stage": "mode",
+    "before": {
+      "text": "\r\nSession saved.\r\nResume command:\r\nsquad --plain -r 01a23e32-47ad-77a6-93ab-6d336e10f6e0\r\nOpening models.\r\nChoose a mode\r\n1. forge\r\n2. tune\r\n3. bass ackwards prd\r\n4. forecast\r\n5. decide\r\n6. negotiate\r\n7. blow it up\r\n8. negative nancy\r\n9. readback\r\n10. debug\r\n11. trace\r\n12. rank\r\n13. debate\r\n14. tournament (default)\r\n15. grill\r\n16. census\r\n17. crosscheck\r\n18. survey\r\n19. probe\r\n20. Back\r\n21. Quit\r\nChoice:\r\n",
+      "exit": null
+    },
+    "back": {
+      "text": "back\r\nStart\r\n1. New session (default)\r\n2. Sessions\r\n3. Back\r\n4. Quit\r\nChoice:\r\n",
+      "exit": null
+    },
+    "quit": {
+      "text": "quit\r\n",
+      "exit": 0
+    }
+  },
+  {
+    "stage": "task",
+    "before": {
+      "text": "survey\r\nType the task on one line.\r\nEnter uses Build a task service.\r\nType back to choose a mode, or quit to leave.\r\n1. Use the displayed default (default)\r\n2. Back\r\n3. Quit\r\nTask:\r\n",
+      "exit": null
+    },
+    "back": {
+      "text": "back\r\nChoose a mode\r\n1. forge\r\n2. tune\r\n3. bass ackwards prd\r\n4. forecast\r\n5. decide\r\n6. negotiate\r\n7. blow it up\r\n8. negative nancy\r\n9. readback\r\n10. debug\r\n11. trace\r\n12. rank\r\n13. debate\r\n14. tournament (default)\r\n15. grill\r\n16. census\r\n17. crosscheck\r\n18. survey\r\n19. probe\r\n20. Back\r\n21. Quit\r\nChoice:\r\n",
+      "exit": null
+    },
+    "quit": {
+      "text": "quit\r\nSession saved.\r\nResume command:\r\nsquad --plain -r\r\n",
+      "exit": 0
+    }
+  },
+  {
+    "stage": "material",
+    "before": {
+      "text": "Build a database service\r\nProvide source material on one line.\r\nFor rank, separate items with semicolons.\r\nEnter uses the example material.\r\n1. Use the displayed default (default)\r\n2. Back\r\n3. Quit\r\nMaterial:\r\n",
+      "exit": null
+    },
+    "back": {
+      "text": "back\r\nChoose a mode\r\n1. forge\r\n2. tune\r\n3. bass ackwards prd\r\n4. forecast\r\n5. decide\r\n6. negotiate\r\n7. blow it up\r\n8. negative nancy\r\n9. readback\r\n10. debug\r\n11. trace\r\n12. rank\r\n13. debate\r\n14. tournament (default)\r\n15. grill\r\n16. census\r\n17. crosscheck\r\n18. survey\r\n19. probe\r\n20. Back\r\n21. Quit\r\nChoice:\r\n",
+      "exit": null
+    },
+    "quit": {
+      "text": "quit\r\nSession saved.\r\nResume command:\r\nsquad --plain -r\r\n",
+      "exit": 0
+    }
+  },
+  {
+    "stage": "answers",
+    "before": {
+      "text": "member1 answered.\r\nmember5 answered.\r\nmember2 answered.\r\nperplexity answered.\r\nmember0 answered.\r\nmember4 answered.\r\nmember3 answered.\r\nChoose answers\r\n1. member0 (default)\r\n2. member1\r\n3. member2\r\n4. member3\r\n5. member4\r\n6. member5\r\n7. perplexity\r\n8. Back\r\n9. Quit\r\nChoice:\r\n",
+      "exit": null
+    },
+    "back": {
+      "text": "back\r\nStart\r\n1. New session (default)\r\n2. Sessions\r\n3. Back\r\n4. Quit\r\nChoice:\r\n",
+      "exit": null
+    },
+    "quit": {
+      "text": "quit\r\n",
+      "exit": 0
+    }
+  },
+  {
+    "stage": "cost",
+    "before": {
+      "text": "Build a database service\r\nCost preview.\r\nEstimated cost 1.549635 dollars.\r\nReserved cost 10.361892 dollars.\r\nRemaining daily limit 200.000000 dollars.\r\nModel calls 23.\r\nEnter approves only within your daily limit.\r\nApprove work\r\n1. Run work (default)\r\n2. Cancel work\r\n3. Back\r\n4. Quit\r\nChoice:\r\n",
+      "exit": null
+    },
+    "back": {
+      "text": "back\r\nWork stopped.\r\nSaved results are kept.\r\nChoose a mode\r\n1. forge\r\n2. tune\r\n3. bass ackwards prd\r\n4. forecast\r\n5. decide\r\n6. negotiate\r\n7. blow it up\r\n8. negative nancy\r\n9. readback\r\n10. debug\r\n11. trace\r\n12. rank\r\n13. debate\r\n14. tournament (default)\r\n15. grill\r\n16. census\r\n17. crosscheck\r\n18. survey\r\n19. probe\r\n20. Back\r\n21. Quit\r\nChoice:\r\n",
+      "exit": null
+    },
+    "quit": {
+      "text": "quit\r\nSession saved.\r\nResume command:\r\nsquad --plain -r\r\n",
+      "exit": 0
+    }
+  },
+  {
+    "stage": "human",
+    "before": {
+      "text": "member1 answered.\r\nmember5 answered.\r\nmember2 answered.\r\nperplexity answered.\r\nmember4 answered.\r\nmember0 answered.\r\nmember3 answered.\r\nJudge answered.\r\nmember5 answered.\r\nmember0 answered.\r\nmember3 answered.\r\nperplexity answered.\r\nmember2 answered.\r\nmember4 answered.\r\nmember1 answered.\r\nJudge answered.\r\nRUN THE TEST\r\nRead the resolver response\r\nEffort: minutes \u00b7 Safety: read only\r\n/answer O1 <what you saw>\r\nItem 1. O1: DNS fails\r\nItem 2. O2: DNS works\r\nHuman input\r\n1. Continue with defaults (default)\r\n2. Answer\r\n3. Back\r\n4. Quit\r\nChoice:\r\n",
+      "exit": null
+    },
+    "back": {
+      "text": "back\r\nStart\r\n1. New session (default)\r\n2. Sessions\r\n3. Back\r\n4. Quit\r\nChoice:\r\n",
+      "exit": null
+    },
+    "quit": {
+      "text": "quit\r\n",
+      "exit": 0
+    }
+  },
+  {
+    "stage": "answer",
+    "before": {
+      "text": "2\r\n1. Use the displayed default (default)\r\n2. Back\r\n3. Quit\r\nAnswer (Enter continues with defaults):\r\n",
+      "exit": null
+    },
+    "back": {
+      "text": "back\r\nStart\r\n1. New session (default)\r\n2. Sessions\r\n3. Back\r\n4. Quit\r\nChoice:\r\n",
+      "exit": null
+    },
+    "quit": {
+      "text": "quit\r\n",
+      "exit": 0
+    }
+  },
+  {
+    "stage": "census",
+    "before": {
+      "text": "member5 answered.\r\nmember0 answered.\r\nmember2 answered.\r\nmember4 answered.\r\nmember3 answered.\r\nperplexity answered.\r\nmember1 answered.\r\nJudge answered.\r\nmember3 answered.\r\nmember4 answered.\r\nperplexity answered.\r\nmember5 answered.\r\nmember2 answered.\r\nmember0 answered.\r\nmember1 answered.\r\nJudge answered.\r\nCensus pause\r\n1. Continue with saved plan (default)\r\n2. Provide a plan\r\n3. Back\r\n4. Quit\r\nChoice:\r\n",
+      "exit": null
+    },
+    "back": {
+      "text": "back\r\nStart\r\n1. New session (default)\r\n2. Sessions\r\n3. Back\r\n4. Quit\r\nChoice:\r\n",
+      "exit": null
+    },
+    "quit": {
+      "text": "quit\r\n",
+      "exit": 0
+    }
+  },
+  {
+    "stage": "plan",
+    "before": {
+      "text": "",
+      "exit": null
+    },
+    "back": {
+      "text": "back\r\nStart\r\n1. New session (default)\r\n2. Sessions\r\n3. Back\r\n4. Quit\r\nChoice:\r\n",
+      "exit": null
+    },
+    "quit": {
+      "text": "quit\r\n",
+      "exit": 0
+    }
+  },
+  {
+    "stage": "reader",
+    "before": {
+      "text": "member4 answered.\r\nmember2 answered.\r\nmember0 answered.\r\nmember5 answered.\r\nperplexity answered.\r\nmember1 answered.\r\nmember3 answered.\r\nJudge answered.\r\nRUN THE TEST\r\nRead the resolver response\r\nEffort: minutes \u00b7 Safety: read only\r\n/answer O1 <what you saw>\r\nItem 1. O1: DNS fails\r\nItem 2. O2: DNS works\r\nHuman input\r\n1. Continue with defaults (default)\r\n2. Answer\r\n3. Back\r\n4. Quit\r\nChoice:\r\n",
+      "exit": null
+    },
+    "back": {
+      "text": "back\r\nStart\r\n1. New session (default)\r\n2. Sessions\r\n3. Back\r\n4. Quit\r\nChoice:\r\n",
+      "exit": null
+    },
+    "quit": {
+      "text": "quit\r\n",
+      "exit": 0
+    }
+  },
+  {
+    "stage": "sections",
+    "before": {
+      "text": "2\r\n1. Use the displayed default (default)\r\n2. Back\r\n3. Quit\r\nAnswer (Enter continues with defaults):\r\n",
+      "exit": null
+    },
+    "back": {
+      "text": "back\r\nStart\r\n1. New session (default)\r\n2. Sessions\r\n3. Back\r\n4. Quit\r\nChoice:\r\n",
+      "exit": null
+    },
+    "quit": {
+      "text": "quit\r\n",
+      "exit": 0
+    }
+  },
+  {
+    "stage": "followup",
+    "before": {
+      "text": "3\r\nStart\r\n1. New session (default)\r\n2. Sessions\r\n3. Back\r\n4. Quit\r\nChoice:\r\n",
+      "exit": null
+    },
+    "back": {
+      "text": "back\r\n",
+      "exit": 0
+    },
+    "quit": {
+      "exit": "already left with back"
+    }
+  },
+  {
+    "stage": "next",
+    "before": {
+      "text": "\r\nFor: Attack the plan\r\nUsing: Perplexity's final plan.\r\nword count: 4\r\nLikely 1.63 dollars.\r\nat most 4.56 dollars.\r\nRemaining today: 200.00 dollars.\r\nThe daily spending limit still applies.\r\nNext step\r\n1. Run this step .\r\nEnter starts paid work.\r\n.\r\nat most 4.56 dollars (default)\r\n2. Back to my result.\r\n.\r\nfree\r\n3. Back\r\n4. Quit\r\nChoice:\r\n",
+      "exit": null
+    },
+    "back": {
+      "text": "back\r\nCongratulations! Perplexity is your champion.\r\nperplexity won the tournament after 6 elimination rounds (6 accepted rankings, including replays).\r\nChampion's final answer: SOURCE_perplexity/sonar-pro-search\r\nSaved to build-a-database-ser-1.md\r\nNow what?\r\nNext step\r\n1. Blow it up.\r\nEveryone attacks the plan.\r\nkeep the holes that survive.\r\nquote at start (default)\r\n2. Negative Nancy.\r\nEvery model lists why it fails.\r\nrevise, repeat.\r\nquote at start\r\n3. Patch the holes.\r\nRewrite the plan against the findings so far.\r\npriced when you start.\r\nUnavailable: No surviving findings yet.\r\nRun an attack, write the PRD, or leave.\r\n4. Grill the plan.\r\nCross-examine the current final plan.\r\npriced when you start\r\n5. Forge it.\r\nMerge all final accepted entries.\r\nquote at start\r\n6. Rematch.\r\nSame prompt, same models, run it again.\r\npriced when you start\r\n7. Ask the champion.\r\nOne-on-one chat about the plan.\r\npriced when you start\r\n8. Write the PRD (build spec).\r\nTurn everything so far into a build spec and save it.\r\nquote at start\r\n9. Read the result.\r\nOpen the saved report.\r\nfree\r\n10. Back to the room.\r\n.\r\nfree\r\n11. Back\r\n12. Quit\r\nChoice:\r\n",
+      "exit": null
+    },
+    "quit": {
+      "text": "quit\r\nSession saved.\r\nResume command:\r\nsquad --plain -r\r\n",
+      "exit": 0
+    }
+  },
+  {
+    "stage": "recovery",
+    "before": {
+      "text": "Build a database service\r\nWork was not started.\r\nThis step may cost up to $10.37; $0.01 is left of today's $0.01 limit. Raise SQUAD_DAILY_MAX_USD, choose cheaper models, or go back.\r\nRecovery\r\n1. Edit the draft and retry (default)\r\n2. Cancel.\r\nkeep the draft\r\n3. Back\r\n4. Quit\r\nChoice:\r\n",
+      "exit": null
+    },
+    "back": {
+      "text": "back\r\nChoose a mode\r\n1. forge\r\n2. tune\r\n3. bass ackwards prd\r\n4. forecast\r\n5. decide\r\n6. negotiate\r\n7. blow it up\r\n8. negative nancy\r\n9. readback\r\n10. debug\r\n11. trace\r\n12. rank\r\n13. debate\r\n14. tournament (default)\r\n15. grill\r\n16. census\r\n17. crosscheck\r\n18. survey\r\n19. probe\r\n20. Back\r\n21. Quit\r\nChoice:\r\n",
+      "exit": null
+    },
+    "quit": {
+      "text": "quit\r\nSession saved.\r\nResume command:\r\nsquad --plain -r\r\n",
+      "exit": 0
+    }
+  },
+  {
+    "stage": "opening-failed",
+    "before": {
+      "text": "\r\nSession saved.\r\nResume command:\r\nsquad --plain -r 01a23e33-c7a6-77af-965b-a558f0c589a3\r\nOpening models.\r\n{\"models\":[{\"readiness\":null,\"nick\":\"member0\",\"model\":\"fixture/member0\",\"free\":false,\"priceKnown\":true,\"ok\":false,\"detail\":\"budget/accounting refused; This step may cost up to $0.01; $0.00 is left of today's $0.00 limit. Choose fewer or cheaper members, raise today's limit, or go back.\",\"response\":null,\"latencyMs\":0,\"cachedAgeSeconds\":null},{\"readiness\":null,\"nick\":\"member1\",\"model\":\"fixture/member1\",\"free\":false,\"priceKnown\":true,\"ok\":false,\"detail\":\"budget/accounting refused; This step may cost up to $0.01; $0.00 is left of today's $0.00 limit. Choose fewer or cheaper members, raise today's limit, or go back.\",\"response\":null,\"latencyMs\":0,\"cachedAgeSeconds\":null},{\"readiness\":null,\"nick\":\"member2\",\"model\":\"fixture/member2\",\"free\":false,\"priceKnown\":true,\"ok\":false,\"detail\":\"budget/accounting refused; This step may cost up to $0.01; $0.00 is left of today's $0.00 limit. Choose fewer or cheaper members, raise today's limit, or go back.\",\"response\":null,\"latencyMs\":0,\"cachedAgeSeconds\":null},{\"readiness\":null,\"nick\":\"member3\",\"model\":\"fixture/member3\",\"free\":false,\"priceKnown\":true,\"ok\":false,\"detail\":\"budget/accounting refused; This step may cost up to $0.01; $0.00 is left of today's $0.00 limit. Choose fewer or cheaper members, raise today's limit, or go back.\",\"response\":null,\"latencyMs\":0,\"cachedAgeSeconds\":null},{\"readiness\":null,\"nick\":\"member4\",\"model\":\"fixture/member4\",\"free\":false,\"priceKnown\":true,\"ok\":false,\"detail\":\"budget/accounting refused; This step may cost up to $0.01; $0.00 is left of today's $0.00 limit. Choose fewer or cheaper members, raise today's limit, or go back.\",\"response\":null,\"latencyMs\":0,\"cachedAgeSeconds\":null},{\"readiness\":null,\"nick\":\"member5\",\"model\":\"fixture/member5\",\"free\":false,\"priceKnown\":true,\"ok\":false,\"detail\":\"budget/accounting refused; This step may cost up to $0.01; $0.00 is left of today's $0.00 limit. Choose fewer or cheaper members, raise today's limit, or go back.\",\"response\":null,\"latencyMs\":0,\"cachedAgeSeconds\":null},{\"readiness\":null,\"nick\":\"perplexity\",\"model\":\"perplexity/sonar-pro-search\",\"free\":false,\"priceKnown\":true,\"ok\":false,\"detail\":\"budget/accounting refused; This step may cost up to $0.05; $0.00 is left of today's $0.00 limit. Choose fewer or cheaper members, raise today's limit, or go back.\",\"response\":null,\"latencyMs\":0,\"cachedAgeSeconds\":null},{\"readiness\":null,\"nick\":\"judge\",\"model\":\"fixture/judge\",\"free\":false,\"priceKnown\":true,\"ok\":false,\"detail\":\"budget/accounting refused; This step may cost up to $0.01; $0.00 is left of today's $0.00 limit. Choose fewer or cheaper members, raise today's limit, or go back.\",\"response\":null,\"latencyMs\":0,\"cachedAgeSeconds\":null}],\"notice\":null}\r\nOpening models failed\r\n1. Retry opening models (default)\r\n2. Change models\r\n3. Back\r\n4. Quit\r\nChoice:\r\n",
+      "exit": null
+    },
+    "back": {
+      "text": "back\r\nStart\r\n1. New session (default)\r\n2. Sessions\r\n3. Back\r\n4. Quit\r\nChoice:\r\n",
+      "exit": null
+    },
+    "quit": {
+      "text": "quit\r\n",
+      "exit": 0
+    }
+  },
+  {
+    "stage": "sessions",
+    "before": {
+      "text": "2\r\nNo saved sessions.\r\nStart\r\n1. New session (default)\r\n2. Sessions\r\n3. Back\r\n4. Quit\r\nChoice:\r\n",
+      "exit": null
+    },
+    "back": {
+      "text": "back\r\n",
+      "exit": 0
+    },
+    "quit": {
+      "exit": "already left with back"
+    }
+  }
+]

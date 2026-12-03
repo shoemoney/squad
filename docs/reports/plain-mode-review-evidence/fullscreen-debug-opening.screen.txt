@@ -1,0 +1,24 @@
+┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Checking that each model answers…  8 of 8 · 0.1s                             ┃
+┃                                                                              ┃
+┃ Using the model list on this computer (9 free models); it is not fetched for ┃
+┃ a custom provider.                                                           ┃
+┃                                                                              ┃
+┃   [ ] member0        PAID ✓ check skipped                                    ┃
+┃   [ ] member1        PAID ✓ check skipped                                    ┃
+┃   [ ] member2        PAID ✓ check skipped                                    ┃
+┃   [ ] member3        PAID ✓ check skipped                                    ┃
+┃   [ ] member4        PAID ✓ check skipped                                    ┃
+┃   [ ] member5        PAID ✓ check skipped                                    ┃
+┃   [ ] perplexity     PAID ✓ check skipped                                    ┃
+┃   [ ] judge          PAID ✓ check skipped                                    ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃ Ctrl+C Quit · ? Help                                                         ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

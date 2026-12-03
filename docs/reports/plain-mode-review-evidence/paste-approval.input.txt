@@ -1,0 +1,4 @@
+{"op": "start", "name": "paste-approval", "args": ["--plain", "--no-ping"]}
+{"send": "\n"}
+{"send": "survey\n"}
+{"send": "Why test software?\n\n"}

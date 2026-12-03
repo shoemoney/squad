@@ -1,0 +1,5 @@
+{"op": "start", "name": "chat-missing"}
+{"send": "\n"}
+{"send": "Just chat\n"}
+{"send": "@all hello\n"}
+{"send": "quit\n"}

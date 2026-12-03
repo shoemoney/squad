@@ -1,0 +1,4 @@
+{"op": "start", "name": "cancel-roster", "args": ["--plain", "--no-ping"], "scenario": "wizard-free", "key": false, "setup": true}
+{"send": "sk-or-v1-cancel-synthetic-only\n"}
+{"send": "\n"}
+{"send": "back\n"}

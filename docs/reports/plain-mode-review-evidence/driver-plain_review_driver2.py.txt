@@ -1,0 +1,66 @@
+import os,pty,subprocess,select,fcntl,termios,struct,time,json,tempfile,threading,http.server,hashlib,shlex
+from pathlib import Path
+ROOT=Path.cwd(); E=ROOT/'docs/reports/plain-mode-review-evidence';E.mkdir(parents=True,exist_ok=True)
+TARGET=Path('/Users/shoemoney/squad-targets/plain-review'); BIN=TARGET/'release/squad'
+sessions={}; fixtures={}
+def fixture(scenario):
+ if scenario not in fixtures:
+  f=tempfile.TemporaryFile(); p=subprocess.Popen([str(TARGET/'debug/examples/mock_openrouter'),'--scenario',scenario],stdout=f,stderr=subprocess.STDOUT)
+  for _ in range(200):
+   time.sleep(.05); f.seek(0); s=f.read().decode()
+   if 'export SQUAD_DEBATE_CONFIRM_USD=100' in s: break
+  env={}
+  for line in s.splitlines():
+   if line.startswith('export '):
+    k,v=line[7:].split('=',1);env[k]=shlex.split(v)[0]
+  fixtures[scenario]=(p,env);(E/('fixture-'+scenario+'.txt')).write_text(s)
+ return fixtures[scenario][1].copy()
+def drain(s,wait=.3):
+ end=time.time()+wait; data=b''
+ while time.time()<end:
+  r,_,_=select.select([s['fd']],[],[],min(.1,max(0,end-time.time())))
+  if r:
+   try: b=os.read(s['fd'],65536)
+   except OSError: break
+   if not b:break
+   data+=b;end=max(end,time.time()+.15)
+ with s['out'].open('ab') as f:f.write(data)
+ return data.decode('utf8','replace')
+def action(a):
+ op=a['op']; name=a.get('name','')
+ if op=='start':
+  base=Path(tempfile.mkdtemp(prefix='squad-review-'));(base/'home').mkdir();(base/'cwd').mkdir()
+  if a.get('reuse'):base=sessions[a['reuse']]['base']
+  env={'PATH':'/usr/bin:/bin:/usr/sbin:/sbin','HOME':str(base/'home'),'TERM':a.get('term','dumb'),'NO_COLOR':'1','COLUMNS':'80','LINES':'24'}
+  env.update(fixture(a.get('scenario','happy')))
+  if not a.get('key',True):env.pop('OPENROUTER_API_KEY',None)
+  if a.get('setup'):env={k:v for k,v in env.items() if not k.startswith('SQUAD_MODEL_') and k!='SQUAD_JUDGE_MODEL'}
+  env.update(a.get('env',{}))
+  master,slave=pty.openpty();fcntl.ioctl(slave,termios.TIOCSWINSZ,struct.pack('HHHH',24,80,0,0))
+  def pre():
+   os.setsid();fcntl.ioctl(0,termios.TIOCSCTTY,0)
+  (base/'empty.env').touch()
+  args=[str(BIN),'--env-file',str(base/'empty.env'),'--data-dir',str(base/'data')]+a.get('args',['--plain'])
+  p=subprocess.Popen(args,stdin=slave,stdout=slave,stderr=slave,cwd=base/'cwd',env=env,preexec_fn=pre);os.close(slave)
+  s={'p':p,'fd':master,'base':base,'out':E/(name+'.output.txt'),'inputs':E/(name+'.input.txt')};sessions[name]=s;s['out'].write_bytes(b'');s['inputs'].write_text(json.dumps(a)+'\n')
+  return {'text':drain(s,a.get('wait',1)),'base':str(base)}
+ if op=='send':
+  s=sessions[name];v=a.get('text','')
+  with s['inputs'].open('a') as f:f.write(json.dumps({'send':v})+'\n')
+  os.write(s['fd'],v.encode());return {'text':drain(s,a.get('wait',.4)),'exit':s['p'].poll()}
+ if op=='read':return {'text':drain(sessions[name],a.get('wait',1)),'exit':sessions[name]['p'].poll()}
+ if op=='files':
+  b=sessions[name]['base'];return [str(p.relative_to(b)) for p in b.rglob('*') if p.is_file()]
+ if op=='stop':
+  for s in sessions.values():
+   if s['p'].poll() is None:s['p'].terminate();s['p'].wait()
+   drain(s,.1)
+  for p,e in fixtures.values():p.terminate();p.wait()
+  return 'stopped owned processes'
+class H(http.server.BaseHTTPRequestHandler):
+ def do_POST(self):
+  try: result=action(json.loads(self.rfile.read(int(self.headers['Content-Length']))));data=json.dumps(result).encode()
+  except Exception as e:data=json.dumps({'error':repr(e)}).encode()
+  self.send_response(200);self.end_headers();self.wfile.write(data)
+ def log_message(self,*args):pass
+http.server.HTTPServer(('127.0.0.1',18750),H).serve_forever()

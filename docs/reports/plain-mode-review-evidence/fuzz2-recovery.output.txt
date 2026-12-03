@@ -1,0 +1,142 @@
+Squad plain mode.
+Type ? for help at any prompt.
+Start
+1. New session (default)
+2. Sessions
+3. Back
+4. Quit
+Choice:
+
+Session saved.
+Resume command:
+squad --plain -r 01a23e32-fdcc-7324-ad3b-13bcb4c33221
+Opening models.
+Choose a mode
+1. forge
+2. tune
+3. bass ackwards prd
+4. forecast
+5. decide
+6. negotiate
+7. blow it up
+8. negative nancy
+9. readback
+10. debug
+11. trace
+12. rank
+13. debate
+14. tournament (default)
+15. grill
+16. census
+17. crosscheck
+18. survey
+19. probe
+20. Back
+21. Quit
+Choice:
+survey
+Type the task on one line.
+Enter uses Build a task service.
+Type back to choose a mode, or quit to leave.
+1. Use the displayed default (default)
+2. Back
+3. Quit
+Task:
+Why test software?
+Work was not started.
+This step may cost up to $10.37; $0.01 is left of today's $0.01 limit. Raise SQUAD_DAILY_MAX_USD, choose cheaper models, or go back.
+Recovery
+1. Edit the draft and retry (default)
+2. Cancel.
+keep the draft
+3. Back
+4. Quit
+Choice:
+999
+Choose a listed number or name.
+Recovery
+1. Edit the draft and retry (default)
+2. Cancel.
+keep the draft
+3. Back
+4. Quit
+Choice:
+not-an-option
+Choose a listed number or name.
+Recovery
+1. Edit the draft and retry (default)
+2. Cancel.
+keep the draft
+3. Back
+4. Quit
+Choice:
+XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+Choose a listed number or name.
+Recovery
+1. Edit the draft and retry (default)
+2. Cancel.
+keep the draft
+3. Back
+4. Quit
+Choice:
+not-an-option
+999
+Choose a listed number or name.
+Recovery
+1. Edit the draft and retry (default)
+2. Cancel.
+keep the draft
+3. Back
+4. Quit
+Choice:
+Choose a listed number or name.
+Recovery
+1. Edit the draft and retry (default)
+2. Cancel.
+keep the draft
+3. Back
+4. Quit
+Choice:
+?
+Plain mode uses numbered choices and one line of input at a time.
+Press Enter for the option marked default.
+Type a number or the option name, then Enter.
+Type back to return to the previous step.
+Type quit to save the session and leave.
+Type ? or help at any prompt to read these commands.
+Press Ctrl+C to leave.
+Resume command:
+squad --plain -r
+Task and answer prompts accept a single line of text.
+Document prompts offer more, skip to section, and done.
+Pipes keep the non-interactive command behavior.
+Headless commands: squad send, squad run plan, squad sessions, squad modes.
+Choice:
+back
+Choose a mode
+1. forge
+2. tune
+3. bass ackwards prd
+4. forecast
+5. decide
+6. negotiate
+7. blow it up
+8. negative nancy
+9. readback
+10. debug
+11. trace
+12. rank
+13. debate
+14. tournament (default)
+15. grill
+16. census
+17. crosscheck
+18. survey
+19. probe
+20. Back
+21. Quit
+Choice:
+quit
+Session saved.
+Resume command:
+squad --plain -r

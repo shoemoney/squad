@@ -1,0 +1,5 @@
+{"op": "start", "name": "budget", "env": {"SQUAD_DAILY_MAX_USD": "0"}}
+{"send": "\n"}
+{"send": "\n"}
+{"send": "\n"}
+{"send": "\n"}

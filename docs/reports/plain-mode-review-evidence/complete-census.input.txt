@@ -1,0 +1,7 @@
+{"op": "start", "name": "complete-census", "scenario": "human-steps"}
+{"send": "\n"}
+{"send": "census\n"}
+{"send": "Build a database service\n"}
+{"send": "\n"}
+{"send": "\n"}
+{"send": "quit\n"}

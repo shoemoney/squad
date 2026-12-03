@@ -1,0 +1,8 @@
+{"op": "start", "name": "cancel-corrected-reader", "args": ["--plain", "--no-ping"], "scenario": "human-steps"}
+{"send": "\n"}
+{"send": "survey\n"}
+{"send": "Build a database service\n"}
+{"send": "\n"}
+{"send": "\n"}
+{"send": "back\n"}
+{"send": "quit\n"}

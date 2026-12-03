@@ -1,0 +1,24 @@
+For: Attack the plan
+Using: Member2's final plan; word count: 1
+Likely $1.62; at most $4.55. Remaining today: $200.00.
+The daily spending limit still applies.
+
+> 1. [y] Run this step · Enter starts paid work · at most $4.55
+  2. [q] Back to my result · free
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Enter continue · q/Esc Back · F1 help · Ctrl+C exit

@@ -1,0 +1,6 @@
+{"op": "start", "name": "cancel-recovery", "args": ["--plain", "--no-ping"], "scenario": "human-steps", "env": {"SQUAD_DAILY_MAX_USD": "0.01"}}
+{"send": "\n"}
+{"send": "survey\n"}
+{"send": "Build a database service\n"}
+{"send": "back\n"}
+{"send": "quit\n"}

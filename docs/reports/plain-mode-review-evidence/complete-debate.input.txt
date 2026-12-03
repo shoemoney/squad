@@ -1,0 +1,7 @@
+{"op": "start", "name": "complete-debate", "scenario": "human-steps"}
+{"send": "\n"}
+{"send": "debate\n"}
+{"send": "Compare designs\n"}
+{"send": "\n"}
+{"send": "\n"}
+{"send": "quit\n"}

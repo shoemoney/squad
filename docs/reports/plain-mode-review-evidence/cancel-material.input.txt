@@ -1,0 +1,6 @@
+{"op": "start", "name": "cancel-material", "args": ["--plain", "--no-ping"], "scenario": "human-steps"}
+{"send": "\n"}
+{"send": "trace\n"}
+{"send": "Build a database service\n"}
+{"send": "back\n"}
+{"send": "quit\n"}

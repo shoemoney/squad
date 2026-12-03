@@ -1,0 +1,4 @@
+{"op": "start", "name": "fullscreen-setup", "key": false, "setup": true, "scenario": "wizard-free", "args": [], "term": "xterm-256color", "wait": 0.5}
+{"send": "sk-or-v1-tui-review-synthetic-only\r"}
+{"send": "\r"}
+{"send": "\u001b[?0u\u001b[?1;2c\u0003\u0003"}

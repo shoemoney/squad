@@ -1,0 +1,47 @@
+import urllib.request,json,time
+from pathlib import Path
+U='http://127.0.0.1:18750'
+def a(**kw):return json.load(urllib.request.urlopen(urllib.request.Request(U,data=json.dumps(kw).encode())))
+def send(n,v):return wait(n,a(op='send',name=n,text=v,wait=.15))
+def wait(n,r):
+ for _ in range(40):
+  t=r.get('text','')
+  if t.endswith('Choice:\r\n') or t.endswith('Task:\r\n') or t.endswith('Key:\r\n') or t.endswith('Material:\r\n') or 'Models (default all):' in t or t.endswith('defaults):\r\n') or r.get('exit') is not None:return r
+  r=a(op='read',name=n,wait=.2)
+ return r
+stages=['key','prices','roster','save','start','mode','task','material','answers','cost','human','answer','census','plan','reader','sections','followup','next','recovery','opening-failed','sessions']
+results=[]
+for stage in stages:
+ n='cancel-'+stage;setup=stage in ['key','prices','roster','save'];kw={'op':'start','name':n,'args':['--plain','--no-ping'],'scenario':'human-steps'}
+ if setup:kw.update(key=False,setup=True,scenario='wizard-free')
+ if stage=='recovery':kw['env']={'SQUAD_DAILY_MAX_USD':'0.01'}
+ if stage=='opening-failed':kw['args']=['--plain'];kw['env']={'SQUAD_DAILY_MAX_USD':'0'}
+ r=a(**kw)
+ if setup:
+  if stage!='key':r=send(n,'sk-or-v1-cancel-synthetic-only\n')
+  if stage in ['roster','save']:r=send(n,'\n')
+  if stage=='save':r=send(n,'\n')
+ elif stage=='sessions':r=send(n,'2\n')
+ elif stage!='start':
+  r=send(n,'\n')
+  if stage not in ['mode','opening-failed']:
+   mode='trace' if stage=='material' else 'grill' if stage=='answers' else 'census' if stage in ['census','plan'] else 'tournament' if stage=='next' else 'debug' if stage in ['human','answer','reader','sections','followup'] else 'survey'
+   r=send(n,mode+'\n')
+   if stage!='task':r=send(n,'DNS resolution fails\n' if mode=='debug' else 'Build a database service\n')
+   if stage not in ['task','material','answers','cost','recovery']:
+    r=send(n,'\n')
+    if stage=='answer':r=send(n,'2\n')
+    if stage=='plan':r=send(n,'2\n')
+    if stage in ['reader','sections','followup']:r=send(n,'\n')
+    if stage=='sections':r=send(n,'2\n')
+    if stage=='followup':r=send(n,'3\n')
+    if stage=='next':
+     for _ in range(12):
+      if 'Now what?' in r.get('text',''):break
+      r=send(n,'\n')
+     r=send(n,'\n')
+ before=r;back=send(n,'back\n')
+ if back.get('exit') is None:q=send(n,'quit\n')
+ else:q={'exit':'already left with back'}
+ results.append({'stage':stage,'before':before,'back':back,'quit':q});print(stage,back.get('exit'),q.get('exit'),flush=True)
+Path('docs/reports/plain-mode-review-evidence/cancel-outcomes.txt').write_text(json.dumps(results,indent=2))

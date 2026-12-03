@@ -1,0 +1,6 @@
+{"op": "start", "name": "mode-probe", "scenario": "human-steps", "env": {"SQUAD_TUNE_GENERATIONS": "1"}}
+{"send": "\n"}
+{"send": "probe\n"}
+{"send": "Intermittent noise, fan ruled out, inspect indicator only\n"}
+{"send": "\n"}
+{"send": "quit\n"}

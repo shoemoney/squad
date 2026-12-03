@@ -1,0 +1,18 @@
+Squad plain mode.
+Type ? for help at any prompt.
+Setup.
+Get an OpenRouter key at https://openrouter.ai/keys.
+The key will not be echoed.
+Enter without a key leaves setup.
+1. Leave setup (default)
+2. Back
+3. Quit
+Key:
+
+Choose model prices
+1. Free models (default)
+2. Paid models
+3. Back
+4. Quit
+Choice:
+back

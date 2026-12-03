@@ -1,0 +1,3 @@
+Release binary SHA-256 rechecked before removal: match.
+Removed /Users/shoemoney/squad-targets/plain-review after testing.
+All fixture/app processes launched by the two drivers were stopped; capture servers stopped. No pre-existing service stopped.

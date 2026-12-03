@@ -1,0 +1,16 @@
+{"op": "start", "name": "fullscreen-plan", "args": ["--no-ping"], "term": "xterm-256color", "wait": 1}
+{"send": "\u001b[?0u\u001b[?1;2c"}
+{"send": "\r"}
+{"send": "\r"}
+{"send": "Build a task service\r"}
+{"send": "\r"}
+{"send": "\r"}
+{"send": "\r"}
+{"send": "\r"}
+{"send": "\r"}
+{"send": "\r"}
+{"send": "\r"}
+{"send": "\r"}
+{"send": "\r"}
+{"send": "\r"}
+{"send": "\u001b\u0003\u0003"}

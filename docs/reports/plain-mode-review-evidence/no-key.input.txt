@@ -1,0 +1,5 @@
+{"op": "start", "name": "no-key", "key": false, "setup": true, "scenario": "wizard-free"}
+{"send": "sk-or-v1-plain-review-synthetic-only\n"}
+{"send": "\n"}
+{"send": "\n"}
+{"send": "\n"}

@@ -1,0 +1,7 @@
+{"op": "start", "name": "complete-tune", "scenario": "human-steps"}
+{"send": "\n"}
+{"send": "tune\n"}
+{"send": "PROMPT answer clearly\n"}
+{"send": "provide helpful concise answers\n"}
+{"send": "\n"}
+{"send": "quit\n"}

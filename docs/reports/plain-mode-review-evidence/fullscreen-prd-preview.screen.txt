@@ -1,0 +1,24 @@
+For: Write PRD
+Using: the revised plan; word count: 13, 1 surviving finding, 2 fixed
+Likely $3.49; at most $20.81. Remaining today: $200.00.
+The daily spending limit still applies.
+
+> 1. [y] Run this step · Enter starts paid work · at most $20.81
+  2. [q] Back to my result · free
+       2
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Enter continue · q/Esc Back · F1 help · Ctrl+C exit

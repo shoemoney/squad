@@ -1,0 +1,12 @@
+{"op": "start", "name": "cancel-next", "args": ["--plain", "--no-ping"], "scenario": "human-steps"}
+{"send": "\n"}
+{"send": "tournament\n"}
+{"send": "Build a database service\n"}
+{"send": "\n"}
+{"send": "\n"}
+{"send": "\n"}
+{"send": "\n"}
+{"send": "\n"}
+{"send": "\n"}
+{"send": "back\n"}
+{"send": "quit\n"}

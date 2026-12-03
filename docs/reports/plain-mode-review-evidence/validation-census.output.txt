@@ -1,0 +1,236 @@
+Squad plain mode.
+Type ? for help at any prompt.
+Start
+1. New session (default)
+2. Sessions
+3. Back
+4. Quit
+Choice:
+
+Session saved.
+Resume command:
+squad --plain -r 01a23e33-dd6c-722d-8cd6-bcd22de7378e
+Opening models.
+Choose a mode
+1. forge
+2. tune
+3. bass ackwards prd
+4. forecast
+5. decide
+6. negotiate
+7. blow it up
+8. negative nancy
+9. readback
+10. debug
+11. trace
+12. rank
+13. debate
+14. tournament (default)
+15. grill
+16. census
+17. crosscheck
+18. survey
+19. probe
+20. Back
+21. Quit
+Choice:
+census
+Type the task on one line.
+Enter uses Build a task service.
+Type back to choose a mode, or quit to leave.
+1. Use the displayed default (default)
+2. Back
+3. Quit
+Task:
+Build a database service
+Cost preview.
+Estimated cost 1.463662 dollars.
+Reserved cost 11.119194 dollars.
+Remaining daily limit 200.000000 dollars.
+Model calls 32.
+Enter approves only within your daily limit.
+Approve work
+1. Run work (default)
+2. Cancel work
+3. Back
+4. Quit
+Choice:
+
+member5 answered.
+member1 answered.
+perplexity answered.
+member3 answered.
+member0 answered.
+member4 answered.
+member2 answered.
+Judge answered.
+member0 answered.
+member2 answered.
+member3 answered.
+member1 answered.
+member5 answered.
+perplexity answered.
+member4 answered.
+Judge answered.
+Census pause
+1. Continue with saved plan (default)
+2. Provide a plan
+3. Back
+4. Quit
+Choice:
+999
+Choose a listed number or name.
+Census pause
+1. Continue with saved plan (default)
+2. Provide a plan
+3. Back
+4. Quit
+Choice:
+not-an-option
+Choose a listed number or name.
+Census pause
+1. Continue with saved plan (default)
+2. Provide a plan
+3. Back
+4. Quit
+Choice:
+YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY
+Choose a listed number or name.
+Census pause
+1. Continue with saved plan (default)
+2. Provide a plan
+3. Back
+4. Quit
+Choice:
+not-an-option
+999
+Choose a listed number or name.
+Census pause
+1. Continue with saved plan (default)
+2. Provide a plan
+3. Back
+4. Quit
+Choice:
+Choose a listed number or name.
+Census pause
+1. Continue with saved plan (default)
+2. Provide a plan
+3. Back
+4. Quit
+Choice:
+
+back
+member1 answered.
+member2 answered.
+member5 answered.
+member4 answered.
+member3 answered.
+perplexity answered.
+member0 answered.
+Judge answered.
+member2 answered.
+member5 answered.
+member4 answered.
+member1 answered.
+member3 answered.
+member0 answered.
+perplexity answered.
+Judge answered.
+Work completed.
+Saved file: /private/var/folders/l0/0t54f2kj3p3gv1710klgvhym0000gn/T/squad-review-0zy0t_t9/cwd/build-a-database-ser-1.md
+# Census: Build a database service
+
+CENSUS · pass 2 · plan version 1. Found 1 gap; estimated 0.0 to 0.0 gaps
+still unfound.
+
+## Full result
+
+**CENSUS · pass 2 · plan version 1**
+
+Found 1 gap; estimated 0.0 to 0.0 gaps still unfound.
+Plausible range: Chao (1987) log-normal interval around the Chao1 estimate.
+Models share blind spots; the true number still unfound is at least this estimate.
+Census is quiet. Good place to stop.
+
+- confirmed: No backup process — Data may be lost
+  Finders (7): member0, member1, member2, member3, member4, member5, perplexity · lens: dependencies and sequencing, external and legal factors, failure modes, hidden assumptions, stakeholders, the day after success · accepted ratings: 7 (covered 0, trivial 0)
+  Priority: Prevent permanent loss
+
+Discovery curve
+Pass 1 · plan 1: new 1, cumulative 1, singletons 0
+Pass 2 · plan 1: new 0, cumulative 1, singletons 0
+
+Send singletons to $grill.
+
+Read document
+1. More (default)
+2. Skip to section
+3. Done
+4. Back
+5. Quit
+Choice:
+census .
+Complete
+CENSUS .
+pass 2 .
+plan version 1.
+Found 1 gap.
+estimated 0.0 to 0.0 gaps still unfound.
+Saved to build-a-database-ser-1.md
+Now what?
+Next step
+1. Blow it up.
+Everyone attacks the plan.
+keep the holes that survive.
+quote at start.
+Unavailable: Wait for the saved result.
+If none was produced, retry or choose different models.
+2. Negative Nancy.
+Every model lists why it fails.
+revise, repeat.
+quote at start.
+Unavailable: Wait for the saved result.
+If none was produced, retry or choose different models.
+3. Patch the holes.
+Rewrite the plan against the findings so far.
+priced when you start.
+Unavailable: Wait for the saved result.
+If none was produced, retry or choose different models.
+4. Grill the plan.
+Cross-examine the current final plan.
+priced when you start.
+Unavailable: Wait for the saved result.
+If none was produced, retry or choose different models.
+5. Forge it.
+Merge all final accepted entries.
+quote at start.
+Unavailable: Wait for the saved result.
+If none was produced, retry or choose different models.
+6. Rematch.
+Same prompt, same models, run it again.
+quote at start.
+Unavailable: Wait for the saved result.
+If none was produced, retry or choose different models.
+7. Ask the champion.
+One-on-one chat about the plan.
+priced when you start.
+Unavailable: Wait for the saved result.
+If none was produced, retry or choose different models.
+8. Write the PRD (build spec).
+Turn everything so far into a build spec and save it.
+quote at start.
+Unavailable: Wait for the saved result.
+If none was produced, retry or choose different models.
+9. Read the result.
+Open the saved report.
+free (default)
+10. Back to the room.
+.
+free
+11. Back
+12. Quit
+Choice:
+quit
+Session saved.
+Resume command:
+squad --plain -r

@@ -1,0 +1,30 @@
+[
+  {
+    "case": "word",
+    "response": {
+      "text": "banana\r\nAnswer with an outcome label and what you saw, like /answer O2 p99 fell to 180 ms, or /answer other <what you saw>, or /answer unknown.\r\nFix: wait a few seconds and retry; squad doctor shows what is not ready.\r\n",
+      "exit": 5
+    }
+  },
+  {
+    "case": "paste",
+    "response": {
+      "text": "banana\r\nO1 resolver returned no address\r\nAnswer with an outcome label and what you saw, like /answer O2 p99 fell to 180 ms, or /answer other <what you saw>, or /answer unknown.\r\nFix: wait a few seconds and retry; squad doctor shows what is not ready.\r\n",
+      "exit": 5
+    }
+  },
+  {
+    "case": "long",
+    "response": {
+      "text": "ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ\r\nAnswer with an outcome label and what you saw, like /answer O2 p99 fell to 180 ms, or /answer other <what you saw>, or /answer unknown.\r\nFix: wait a few seconds and retry; squad doctor shows what is not ready.\r\n",
+      "exit": 5
+    }
+  },
+  {
+    "case": "empty",
+    "response": {
+      "text": "perplexity answered.\r\nmember4 answered.\r\nmember1 answered.\r\nmember5 answered.\r\nmember3 answered.\r\nmember2 answered.\r\nmember0 answered.\r\nJudge answered.\r\nRUN THE TEST\r\nRead the resolver response\r\nEffort: minutes \u00b7 Safety: read only\r\n/answer O1 <what you saw>\r\nItem 1. O1: DNS fails\r\nItem 2. O2: DNS works\r\nHuman input\r\n1. Continue with defaults (default)\r\n2. Answer\r\n3. Back\r\n4. Quit\r\nChoice:\r\n",
+      "exit": null
+    }
+  }
+]

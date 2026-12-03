@@ -1,0 +1,5 @@
+{"op": "start", "name": "mode-trace", "scenario": "human-steps", "env": {"SQUAD_TUNE_GENERATIONS": "1"}}
+{"send": "\n"}
+{"send": "trace\n"}
+{"send": "Retention -- Records are retained for thirty days.\n"}
+{"send": "quit\n"}

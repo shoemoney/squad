@@ -1,0 +1,131 @@
+Squad plain mode.
+Type ? for help at any prompt.
+Start
+1. New session (default)
+2. Sessions
+3. Back
+4. Quit
+Choice:
+
+Session saved.
+Resume command:
+squad --plain -r 01a23e30-2a4d-71e1-9437-f8b5e84f7a12
+Opening models.
+Choose a mode
+1. forge
+2. tune
+3. bass ackwards prd
+4. forecast
+5. decide
+6. negotiate
+7. blow it up
+8. negative nancy
+9. readback
+10. debug
+11. trace
+12. rank
+13. debate
+14. tournament (default)
+15. grill
+16. census
+17. crosscheck
+18. survey
+19. probe
+20. Back
+21. Quit
+Choice:
+grill
+Type the task on one line.
+Enter uses Build a task service.
+Type back to choose a mode, or quit to leave.
+1. Use the displayed default (default)
+2. Back
+3. Quit
+Task:
+Build a database service
+perplexity answered.
+member2 answered.
+member4 answered.
+member5 answered.
+member3 answered.
+member1 answered.
+member0 failed.
+Choose answers
+1. member1 (default)
+2. member2
+3. member3
+4. member4
+5. member5
+6. perplexity
+7. Back
+8. Quit
+Choice:
+
+Cost preview.
+Estimated cost 1.700672 dollars.
+Reserved cost 9.797012 dollars.
+Remaining daily limit 199.999730 dollars.
+Model calls 22.
+Enter approves only within your daily limit.
+Approve work
+1. Run work (default)
+2. Cancel work
+3. Back
+4. Quit
+Choice:
+
+member2 answered.
+member1 answered.
+member3 answered.
+member1 answered.
+member4 answered.
+member1 answered.
+member5 answered.
+member1 answered.
+perplexity answered.
+member1 answered.
+member1 answered.
+member3 answered.
+member1 answered.
+member4 answered.
+member1 answered.
+member5 answered.
+member1 answered.
+perplexity answered.
+member1 answered.
+member2 answered.
+member1 answered.
+member1 answered.
+Work completed.
+Saved file: /private/var/folders/l0/0t54f2kj3p3gv1710klgvhym0000gn/T/squad-review-br58ve3m/cwd/build-a-database-ser-1.md
+# Grill: Build a database service
+
+The final plan was revised through 10 attributed questions. Review the
+answers before using it. member0 could not complete a reply; that reply
+did not contribute to the result.
+
+## Full result
+
+### FINAL PLAN v3
+
+A complete revised plan with bounded queues and backpressure.
+
+Fixed user constraints (review against the final plan):
+
+````markdown
+Build a database service
+````
+
+## Supporting evidence
+
+### @member2 · question 1
+
+How does mechanism 0 work?
+
+Read document
+1. More (default)
+2. Skip to section
+3. Done
+4. Back
+5. Quit
+Choice:

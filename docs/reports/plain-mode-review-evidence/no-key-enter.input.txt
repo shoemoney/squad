@@ -1,0 +1,2 @@
+{"op": "start", "name": "no-key-enter", "key": false, "setup": true}
+{"send": "\n"}

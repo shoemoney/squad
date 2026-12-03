@@ -1,0 +1,2 @@
+{"op": "start", "name": "cancel-key", "args": ["--plain", "--no-ping"], "scenario": "wizard-free", "key": false, "setup": true}
+{"send": "back\n"}

@@ -1,0 +1,118 @@
+Squad plain mode.
+Type ? for help at any prompt.
+Start
+1. New session (default)
+2. Sessions
+3. Back
+4. Quit
+Choice:
+
+Session saved.
+Resume command:
+squad --plain -r 01a23e2e-d223-74cc-bbdf-de474c2a2451
+Opening models.
+Choose a mode
+1. forge
+2. tune
+3. bass ackwards prd
+4. forecast
+5. decide
+6. negotiate
+7. blow it up
+8. negative nancy
+9. readback
+10. debug
+11. trace
+12. rank
+13. debate
+14. tournament (default)
+15. grill
+16. census
+17. crosscheck
+18. survey
+19. probe
+20. Back
+21. Quit
+Choice:
+survey
+Type the task on one line.
+Enter uses Build a task service.
+Type back to choose a mode, or quit to leave.
+1. Use the displayed default (default)
+2. Back
+3. Quit
+Task:
+Why test software?
+Cost preview.
+Estimated cost 1.549461 dollars.
+Reserved cost 10.361100 dollars.
+Remaining daily limit 199.999640 dollars.
+Model calls 23.
+Enter approves only within your daily limit.
+Approve work
+1. Run work (default)
+2. Cancel work
+3. Back
+4. Quit
+Choice:
+
+member2 answered.
+member3 answered.
+member5 answered.
+member4 answered.
+member0 answered.
+perplexity answered.
+member1 answered.
+Judge answered.
+member2 answered.
+member4 answered.
+member1 answered.
+perplexity answered.
+member0 answered.
+member5 answered.
+member3 answered.
+member2 answered.
+perplexity answered.
+member3 answered.
+member4 answered.
+member0 answered.
+member1 answered.
+member5 answered.
+Judge answered.
+Work completed.
+Saved file: /private/var/folders/l0/0t54f2kj3p3gv1710klgvhym0000gn/T/squad-review-tbcwsvbm/cwd/why-test-software-1.md
+# Survey: Why test software?
+
+7 members on the survey roster. Complete: all required survey
+participation accepted. 1 unique claims: 1 classified, 0 unresolved; 1
+repeated band memberships. Strongest consensus: “Testing catches
+regressions.”
+
+## Full result
+
+Band memberships overlap: 1 consensus · 0 contested · 1 lone insight · 0 lone dissents.
+
+COMPLETE · all required survey participation accepted
+
+### Consensus
+
+- “Testing catches regressions.”: Recorded votes support this classification.
+  Settling question: What reproducible test would distinguish the positions?
+
+### Contested
+
+None
+
+### Lone insights
+
+Read document
+1. More (default)
+2. Skip to section
+3. Done
+4. Back
+5. Quit
+Choice:
+quit
+Session saved.
+Resume command:
+squad --plain -r

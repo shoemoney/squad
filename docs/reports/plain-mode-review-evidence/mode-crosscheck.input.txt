@@ -1,0 +1,5 @@
+{"op": "start", "name": "mode-crosscheck", "scenario": "human-steps", "env": {"SQUAD_TUNE_GENERATIONS": "1"}}
+{"send": "\n"}
+{"send": "crosscheck\n"}
+{"send": "Maintain service. -- Keep the service available; no extra staff.\n"}
+{"send": "quit\n"}

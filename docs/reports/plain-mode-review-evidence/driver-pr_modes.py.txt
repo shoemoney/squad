@@ -1,0 +1,23 @@
+import json,urllib.request,time
+from pathlib import Path
+U='http://127.0.0.1:18750'
+def a(**kw):return json.load(urllib.request.urlopen(urllib.request.Request(U,data=json.dumps(kw).encode())))
+def wait(n,r):
+ for _ in range(25):
+  t=r.get('text','')
+  if t.endswith('Choice:\r\n') or t.endswith('Answer:\r\n') or r.get('exit') is not None:return r
+  r=a(op='read',name=n,wait=.5)
+ return r
+modes=[('forge','Write a concise announcement -- Keep it direct'),('tune','PROMPT answer clearly -- provide helpful concise answers'),('forecast','Will the project launch by 2027-12-31?'),('decide','Choose a database'),('negotiate','Reliable delivery -- Supplier needs cash'),('readback','The service retains records. The operator deletes backups. The client retries requests.'),('trace','Retention -- Records are retained for thirty days.'),('rank','prioritize by user impact -- Repair data loss -- Improve search -- Refresh icons'),('debate','Compare designs'),('grill','Build a database service'),('census','Build a database service'),('crosscheck','Maintain service. -- Keep the service available; no extra staff.'),('survey','Why test software?'),('probe','Intermittent noise, fan ruled out, inspect indicator only')]
+results=[]
+for mode,task in modes:
+ n='mode-'+mode;r=a(op='start',name=n,scenario='human-steps',env={'SQUAD_TUNE_GENERATIONS':'1'});a(op='send',name=n,text='\n');a(op='send',name=n,text=mode+'\n');r=a(op='send',name=n,text=task+'\n');
+ if 'Approve work' in r.get('text',''):r=wait(n,a(op='send',name=n,text='\n'))
+ pauses=[]
+ for i in range(8):
+  t=r.get('text','')
+  if 'Human input' not in t:break
+  pauses.append(t);r=wait(n,a(op='send',name=n,text='\n'))
+ results.append({'mode':mode,'last':r,'pauses':pauses});print(mode,json.dumps(r),flush=True)
+ a(op='send',name=n,text='quit\n')
+Path('docs/reports/plain-mode-review-evidence/mode-outcomes.txt').write_text(json.dumps(results,indent=2))

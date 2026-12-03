@@ -1,0 +1,5 @@
+{"op": "start", "name": "mode-grill", "scenario": "human-steps", "env": {"SQUAD_TUNE_GENERATIONS": "1"}}
+{"send": "\n"}
+{"send": "grill\n"}
+{"send": "Build a database service\n"}
+{"send": "quit\n"}

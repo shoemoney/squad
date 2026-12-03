@@ -1,0 +1,23 @@
+import json,urllib.request,time
+from pathlib import Path
+U='http://127.0.0.1:18750'
+def a(**kw):return json.load(urllib.request.urlopen(urllib.request.Request(U,data=json.dumps(kw).encode())))
+def wait(n,r):
+ t=r.get('text','')
+ for _ in range(40):
+  if t.endswith('Choice:\r\n') or any(t.endswith(x+':\r\n') for x in ['Key','Task','Material','Answer','Models (default all)']) or r.get('exit') is not None:return r
+  r=a(op='read',name=n,wait=.25);t=r.get('text','')
+ return r
+summary=[]
+def fuzz(n,kind):
+ for v in ['999\n','not-an-option\n','X'*600+'\n','not-an-option\n999\n','?\n']:
+  r=a(op='send',name=n,text=v,wait=.2);summary.append({'name':n,'kind':kind,'input':v,'tail':r.get('text','')[-500:],'exit':r.get('exit')})
+ print(kind,summary[-1],flush=True)
+def start(n,**kw):return a(op='start',name=n,args=['--plain','--no-ping'],**kw)
+def send(n,v):return wait(n,a(op='send',name=n,text=v,wait=.3))
+n='fuzz2-navigation';start(n);fuzz(n,'start');send(n,'\n');fuzz(n,'mode');send(n,'survey\n');send(n,'Why test software?\n');fuzz(n,'cost');send(n,'2\n');send(n,'back\n');send(n,'trace\n');fuzz(n,'material-or-task');send(n,'back\n');send(n,'quit\n')
+n='fuzz2-setup';start(n,key=False,setup=True,scenario='wizard-paid');send(n,'sk-or-v1-fuzz-synthetic-only\n');fuzz(n,'prices');send(n,'2\n');fuzz(n,'roster');send(n,'\n');fuzz(n,'save');send(n,'quit\n')
+n='fuzz2-human';start(n,scenario='human-steps');send(n,'\n');send(n,'debug\n');send(n,'DNS resolution fails\n');send(n,'\n');fuzz(n,'human');send(n,'2\n');send(n,'back\n');send(n,'2\n');send(n,'O1 resolver returned no address\n');fuzz(n,'reader');send(n,'2\n');fuzz(n,'sections');send(n,'back\n');fuzz(n,'followup');send(n,'quit\n')
+n='fuzz2-census';start(n,scenario='human-steps');send(n,'\n');send(n,'census\n');send(n,'Build a database service\n');send(n,'\n');fuzz(n,'census');send(n,'2\n');send(n,'back\n');send(n,'quit\n')
+n='fuzz2-recovery';start(n,env={'SQUAD_DAILY_MAX_USD':'0.01'});send(n,'\n');send(n,'survey\n');send(n,'Why test software?\n');fuzz(n,'recovery');send(n,'back\n');send(n,'quit\n')
+Path('docs/reports/plain-mode-review-evidence/fuzz-outcomes.txt').write_text(json.dumps(summary,indent=2))

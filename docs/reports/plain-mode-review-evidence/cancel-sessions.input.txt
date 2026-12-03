@@ -1,0 +1,3 @@
+{"op": "start", "name": "cancel-sessions", "args": ["--plain", "--no-ping"], "scenario": "human-steps"}
+{"send": "2\n"}
+{"send": "back\n"}

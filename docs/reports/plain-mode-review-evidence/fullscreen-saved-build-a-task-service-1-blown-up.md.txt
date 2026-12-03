@@ -1,0 +1,60 @@
+# Blow it up: Build a task service
+
+1 retained consolidated finding: 1 survived; the worst is high / likely
+· Unauthenticated arbitrary requests · risk score 9 points.
+
+## Full result
+
+**What survived**
+
+Usable answers: 7/7 attackers (quorum 2); 7/7 rebuttals. Missing replies did not vote.
+
+### high / likely · Unauthenticated arbitrary requests · risk score 9 points
+
+Any outsider submits requests.
+
+Blast radius: All stored data
+
+Mitigation: Authenticate and authorize each request.
+
+Rebuttal: survived. Residual: Credentials may still be abused.
+
+Blind finders: 7
+
+Killed appendix · 0 vectors
+
+Status: complete
+
+## Supporting evidence
+
+## Target snapshot
+
+Blow it up: using the saved plan and original question
+
+Saved plan · Enter or F7 to view
+Original question: Build a task service
+Saved plan:
+SOURCE_fixture/member2
+
+Scope:
+
+## Run details
+
+### How this was produced
+
+- **Members:** member0, member1, member2, member3, member4, member5, perplexity
+- **Cost:** $0.0013
+- **Date:** 2026-12-03
+- **Session:** 01a23e2e-3f87-73f4-a0eb-577ef3e76dfc
+
+- **Contest ID:** `01a23e30-4c7f-75c4-bdb3-30e37e4ae4f5`
+- **Complete transcript and evidence:** in the original room, run `/export blow_it_up 01a23e30-4c7f-75c4-bdb3-30e37e4ae4f5`.
+
+
+
+### Verbatim source
+
+
+````markdown
+Saved follow-up: {"mode":"blow_it_up","question":"01a23e2f-2f89-7485-885b-1d5e92779a82","plan":"01a23e2f-30bd-7146-9384-864af571e284","finalEntries":[],"findings":[],"participants":["member0","member1","member2","member3","member4","member5","perplexity"],"leader":"member2","summary":false}
+````

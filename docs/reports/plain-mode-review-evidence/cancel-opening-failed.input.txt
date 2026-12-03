@@ -1,0 +1,4 @@
+{"op": "start", "name": "cancel-opening-failed", "args": ["--plain"], "scenario": "human-steps", "env": {"SQUAD_DAILY_MAX_USD": "0"}}
+{"send": "\n"}
+{"send": "back\n"}
+{"send": "quit\n"}

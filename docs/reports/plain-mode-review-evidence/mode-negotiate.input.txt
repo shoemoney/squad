@@ -1,0 +1,6 @@
+{"op": "start", "name": "mode-negotiate", "scenario": "human-steps", "env": {"SQUAD_TUNE_GENERATIONS": "1"}}
+{"send": "\n"}
+{"send": "negotiate\n"}
+{"send": "Reliable delivery -- Supplier needs cash\n"}
+{"send": "\n"}
+{"send": "quit\n"}

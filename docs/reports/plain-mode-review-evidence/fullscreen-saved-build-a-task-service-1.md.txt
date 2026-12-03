@@ -1,0 +1,120 @@
+# Tournament: Build a task service
+
+member2 won the tournament after 6 elimination rounds (6 accepted
+rankings, including replays). Champion's final answer:
+SOURCE_fixture/member2
+
+## Full result
+
+**Champion:** member2 · trophies 1
+
+### Final placements
+
+1. member2
+
+2. member0
+
+3. member1
+
+4. member3
+
+5. member5
+
+6. perplexity
+
+7. member4
+
+### Champion's final answer
+
+SOURCE_fixture/member2
+
+## Supporting evidence
+
+## Accepted ranking · round 1 · replay 0
+
+1. member0 · 8/10 · Strong proposal; add measurable validation.
+
+2. member5 · 8/10 · Strong proposal; add measurable validation.
+
+3. member2 · 8/10 · Strong proposal; add measurable validation.
+
+4. perplexity · 8/10 · Strong proposal; add measurable validation.
+
+5. member1 · 8/10 · Strong proposal; add measurable validation.
+
+6. member3 · 8/10 · Strong proposal; add measurable validation.
+
+7. member4 · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
+
+## Accepted ranking · round 2 · replay 0
+
+1. member5 · 8/10 · Strong proposal; add measurable validation.
+
+2. member2 · 8/10 · Strong proposal; add measurable validation.
+
+3. member0 · 8/10 · Strong proposal; add measurable validation.
+
+4. member1 · 8/10 · Strong proposal; add measurable validation.
+
+5. member3 · 8/10 · Strong proposal; add measurable validation.
+
+6. perplexity · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
+
+## Accepted ranking · round 3 · replay 0
+
+1. member0 · 8/10 · Strong proposal; add measurable validation.
+
+2. member1 · 8/10 · Strong proposal; add measurable validation.
+
+3. member3 · 8/10 · Strong proposal; add measurable validation.
+
+4. member2 · 8/10 · Strong proposal; add measurable validation.
+
+5. member5 · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
+
+## Accepted ranking · round 4 · replay 0
+
+1. member1 · 8/10 · Strong proposal; add measurable validation.
+
+2. member2 · 8/10 · Strong proposal; add measurable validation.
+
+3. member0 · 8/10 · Strong proposal; add measurable validation.
+
+4. member3 · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
+
+## Accepted ranking · round 5 · replay 0
+
+1. member0 · 8/10 · Strong proposal; add measurable validation.
+
+2. member2 · 8/10 · Strong proposal; add measurable validation.
+
+3. member1 · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
+
+## Accepted ranking · round 6 · replay 0
+
+1. member2 · 8/10 · Strong proposal; add measurable validation.
+
+2. member0 · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
+
+## Run details
+
+### How this was produced
+
+- **Members:** member0, member1, member2, member3, member4, member5, perplexity
+- **Planned elimination rounds:** 6; replays do not add an elimination round.
+- **Cost:** $0.0030
+- **Date:** 2026-12-03
+- **Session:** 01a23e2e-3f87-73f4-a0eb-577ef3e76dfc
+
+- **Contest ID:** `01a23e2f-2f75-74e7-a819-f4e4bfe29c31`
+- **Complete transcript and evidence:** in the original room, run `/export tournament 01a23e2f-2f75-74e7-a819-f4e4bfe29c31`.
+
+
+
+### Verbatim source
+
+
+````markdown
+@all $tournament
+Build a task service
+````

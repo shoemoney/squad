@@ -1,0 +1,2 @@
+{"op": "start", "name": "interrupt-resume", "reuse": "interrupt", "scenario": "slow", "args": ["--plain", "--no-ping", "-r"], "wait": 1}
+{"send": "quit\n"}

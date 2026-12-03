@@ -1,0 +1,129 @@
+Squad plain mode.
+Type ? for help at any prompt.
+Start
+1. New session (default)
+2. Sessions
+3. Back
+4. Quit
+Choice:
+
+Session saved.
+Resume command:
+squad --plain -r 01a23e2e-6905-7561-b022-2b4ebf19a598
+Opening models.
+Choose a mode
+1. forge
+2. tune
+3. bass ackwards prd
+4. forecast
+5. decide
+6. negotiate
+7. blow it up
+8. negative nancy
+9. readback
+10. debug
+11. trace
+12. rank
+13. debate
+14. tournament (default)
+15. grill
+16. census
+17. crosscheck
+18. survey
+19. probe
+20. Back
+21. Quit
+Choice:
+readback
+Type the task on one line.
+Enter uses Build a task service.
+Type back to choose a mode, or quit to leave.
+1. Use the displayed default (default)
+2. Back
+3. Quit
+Task:
+The service retains records. The operator deletes backups. The client retries requests.
+Cost preview.
+Estimated cost 0.750554 dollars.
+Reserved cost 5.596194 dollars.
+Remaining daily limit 199.999640 dollars.
+Model calls 18.
+Enter approves only within your daily limit.
+Approve work
+1. Run work (default)
+2. Cancel work
+3. Back
+4. Quit
+Choice:
+
+perplexity answered.
+member4 answered.
+member5 answered.
+member3 answered.
+member2 answered.
+member0 answered.
+member1 answered.
+Judge answered.
+READ IT BACK — 1b 2a ... or /answer 3: your reading; /continue leaves unanswered entries open
+Item 1. The service retains records.
+For how long?
+a. Retain for thirty days (1 members)
+b. Retain forever (1 members)
+1. Retain for thirty days (1 members)
+2. Retain forever (1 members)
+Item 2. The operator deletes backups.
+When?
+a. Delete daily (1 members)
+b. Delete on request (1 members)
+1. Delete daily (1 members)
+2. Delete on request (1 members)
+Item 3. The client retries requests.
+Who initiates retries?
+a. Retry automatically (1 members)
+b. Retry only on request (1 members)
+1. Retry automatically (1 members)
+2. Retry only on request (1 members)
+Human input
+1. Continue with defaults (default)
+2. Answer
+3. Back
+4. Quit
+Choice:
+
+Work completed.
+Saved file: /private/var/folders/l0/0t54f2kj3p3gv1710klgvhym0000gn/T/squad-review-n4zfj3ai/cwd/the-service-retains-1.md
+# Readback: The service retains records. The operator deletes backups. The client retries requests.
+
+Complete with 3 open items. 3 open questions to settle before building
+from this spec.
+
+## Full result
+
+**Complete with 3 open items**
+
+- For how long?
+- When?
+- Who initiates retries?
+
+### Final spec
+
+The service retains records. The operator deletes backups. The client retries requests.
+
+### Convergence
+
+| Round | Version | Readings | Entries | Resolved | Open | Cut |
+| ----- | ------- | -------- | ------- | -------- | ---- | --- |
+| 1     | 1       | 7        | 3       | 0        | 3    | 0   |
+
+## Supporting evidence
+Read document
+1. More (default)
+2. Skip to section
+3. Done
+4. Back
+5. Quit
+Choice:
+quit
+Session saved.
+Resume command:
+squad --plain -r

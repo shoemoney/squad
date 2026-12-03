@@ -1,0 +1,7 @@
+{"op": "start", "name": "complete-trace", "scenario": "human-steps"}
+{"send": "\n"}
+{"send": "trace\n"}
+{"send": "Retention\n"}
+{"send": "Records are retained for thirty days.\n"}
+{"send": "\n"}
+{"send": "quit\n"}

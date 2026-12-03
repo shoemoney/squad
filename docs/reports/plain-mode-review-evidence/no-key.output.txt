@@ -1,0 +1,44 @@
+Squad plain mode.
+Type ? for help at any prompt.
+Setup.
+Get an OpenRouter key at https://openrouter.ai/keys.
+The key will not be echoed.
+Enter without a key leaves setup.
+1. Leave setup (default)
+2. Back
+3. Quit
+Key:
+
+Choose model prices
+1. Free models (default)
+2. Paid models
+3. Back
+4. Quit
+Choice:
+
+Roster.
+Enter uses the listed default.
+Or type model numbers separated by spaces.
+1. super
+2. ultra
+3. nano
+4. flint
+5. ernie
+6. lightning
+7. gemma
+8. particle
+9. gemma_26b
+Default models: all.
+1. Use the displayed default (default)
+2. Back
+3. Quit
+Models (default all):
+
+Save key and roster
+1. Save setup (default)
+2. Back
+3. Quit
+Choice:
+
+Setup destination must be a regular configuration file; choose --env-file with a writable file path.
+Fix: Keep the existing private settings file unchanged. Choose a new writable file with squad setup --env-file <new-file>, or repair the directory permissions and retry.

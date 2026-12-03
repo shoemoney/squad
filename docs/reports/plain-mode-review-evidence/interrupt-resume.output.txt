@@ -1,0 +1,66 @@
+Squad plain mode.
+Type ? for help at any prompt.
+Session saved.
+Resume command:
+squad --plain -r 01a23e2e-6dcd-7268-8d7e-255bc994a6b8
+Opening models.
+member5 answered.
+member3 answered.
+member4 answered.
+member2 answered.
+member0 answered.
+member1 answered.
+perplexity answered.
+Judge answered.
+member1 answered.
+perplexity answered.
+member0 answered.
+member2 answered.
+member5 answered.
+member3 answered.
+member4 answered.
+perplexity answered.
+member5 answered.
+member1 answered.
+member2 answered.
+member4 answered.
+member0 answered.
+member3 answered.
+Judge answered.
+Work completed.
+Saved file: /private/var/folders/l0/0t54f2kj3p3gv1710klgvhym0000gn/T/squad-review-pyzhh_pi/cwd/why-test-software-1.md
+# Survey: Why test software?
+
+7 members on the survey roster. Complete: all required survey
+participation accepted. 1 unique claims: 1 classified, 0 unresolved; 1
+repeated band memberships. Strongest consensus: “Testing catches
+regressions.”
+
+## Full result
+
+Band memberships overlap: 1 consensus · 0 contested · 1 lone insight · 0 lone dissents.
+
+COMPLETE · all required survey participation accepted
+
+### Consensus
+
+- “Testing catches regressions.”: Recorded votes support this classification.
+  Settling question: What reproducible test would distinguish the positions?
+
+### Contested
+
+None
+
+### Lone insights
+
+Read document
+1. More (default)
+2. Skip to section
+3. Done
+4. Back
+5. Quit
+Choice:
+quit
+Session saved.
+Resume command:
+squad --plain -r

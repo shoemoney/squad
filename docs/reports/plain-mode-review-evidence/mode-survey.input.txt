@@ -1,0 +1,6 @@
+{"op": "start", "name": "mode-survey", "scenario": "human-steps", "env": {"SQUAD_TUNE_GENERATIONS": "1"}}
+{"send": "\n"}
+{"send": "survey\n"}
+{"send": "Why test software?\n"}
+{"send": "\n"}
+{"send": "quit\n"}

@@ -1,0 +1,7 @@
+{"op": "start", "name": "cancel-census", "args": ["--plain", "--no-ping"], "scenario": "human-steps"}
+{"send": "\n"}
+{"send": "census\n"}
+{"send": "Build a database service\n"}
+{"send": "\n"}
+{"send": "back\n"}
+{"send": "quit\n"}

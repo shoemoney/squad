@@ -1,0 +1,1038 @@
+{
+  "sessions": 101,
+  "bytes": 385190,
+  "escapeBytes": 0,
+  "controlFailures": [
+    {
+      "file": "fuzz-navigation.output.txt",
+      "bytes": 3625,
+      "escapes": 0,
+      "forbiddenControls": {
+        "7": 2173
+      },
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 3211,
+      "linesOver80": 1,
+      "syntheticKeyEcho": false
+    }
+  ],
+  "keyEchoFailures": [],
+  "maxLine": [
+    32029,
+    "long-reader.output.txt"
+  ],
+  "rows": [
+    {
+      "file": "budget-work.output.txt",
+      "bytes": 1296,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 132,
+      "linesOver80": 1,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "budget.output.txt",
+      "bytes": 11429,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 2693,
+      "linesOver80": 4,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "cancel-answer.output.txt",
+      "bytes": 1741,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 53,
+      "linesOver80": 0,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "cancel-answers.output.txt",
+      "bytes": 1101,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 53,
+      "linesOver80": 0,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "cancel-census.output.txt",
+      "bytes": 1502,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 53,
+      "linesOver80": 0,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "cancel-corrected-followup.output.txt",
+      "bytes": 4638,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 120,
+      "linesOver80": 3,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "cancel-corrected-reader.output.txt",
+      "bytes": 4333,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 120,
+      "linesOver80": 3,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "cancel-corrected-sections.output.txt",
+      "bytes": 4791,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 120,
+      "linesOver80": 3,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "cancel-cost.output.txt",
+      "bytes": 1415,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 53,
+      "linesOver80": 0,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "cancel-followup.output.txt",
+      "bytes": 2032,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 53,
+      "linesOver80": 0,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "cancel-human.output.txt",
+      "bytes": 1639,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 53,
+      "linesOver80": 0,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "cancel-key.output.txt",
+      "bytes": 229,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 52,
+      "linesOver80": 0,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "cancel-material.output.txt",
+      "bytes": 1289,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 53,
+      "linesOver80": 0,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "cancel-mode.output.txt",
+      "bytes": 618,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 53,
+      "linesOver80": 0,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "cancel-next.output.txt",
+      "bytes": 7640,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 120,
+      "linesOver80": 3,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "cancel-opening-failed.output.txt",
+      "bytes": 3114,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 2693,
+      "linesOver80": 1,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "cancel-plan.output.txt",
+      "bytes": 1599,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 53,
+      "linesOver80": 0,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "cancel-prices.output.txt",
+      "bytes": 325,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 52,
+      "linesOver80": 0,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "cancel-reader.output.txt",
+      "bytes": 2035,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 53,
+      "linesOver80": 0,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "cancel-recovery.output.txt",
+      "bytes": 1367,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 132,
+      "linesOver80": 1,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "cancel-roster.output.txt",
+      "bytes": 615,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 52,
+      "linesOver80": 0,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "cancel-save.output.txt",
+      "bytes": 690,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 52,
+      "linesOver80": 0,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "cancel-sections.output.txt",
+      "bytes": 2137,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 53,
+      "linesOver80": 0,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "cancel-sessions.output.txt",
+      "bytes": 226,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 30,
+      "linesOver80": 0,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "cancel-start.output.txt",
+      "bytes": 130,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 30,
+      "linesOver80": 0,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "cancel-task.output.txt",
+      "bytes": 1080,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 53,
+      "linesOver80": 0,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "chain.output.txt",
+      "bytes": 42845,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 330,
+      "linesOver80": 71,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "chat-missing.output.txt",
+      "bytes": 1283,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 53,
+      "linesOver80": 0,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "complete-census.output.txt",
+      "bytes": 2969,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 260,
+      "linesOver80": 3,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "complete-crosscheck.output.txt",
+      "bytes": 2393,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 116,
+      "linesOver80": 1,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "complete-debate.output.txt",
+      "bytes": 2772,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 115,
+      "linesOver80": 1,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "complete-grill.output.txt",
+      "bytes": 2521,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 120,
+      "linesOver80": 1,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "complete-rank.output.txt",
+      "bytes": 2361,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 120,
+      "linesOver80": 1,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "complete-trace.output.txt",
+      "bytes": 2389,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 109,
+      "linesOver80": 1,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "complete-tune.output.txt",
+      "bytes": 2578,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 120,
+      "linesOver80": 1,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "debug-invalid-isolated.output.txt",
+      "bytes": 124,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 30,
+      "linesOver80": 0,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "debug.output.txt",
+      "bytes": 4725,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 120,
+      "linesOver80": 1,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "failover-grill.output.txt",
+      "bytes": 2443,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 120,
+      "linesOver80": 1,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "failure.output.txt",
+      "bytes": 3054,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 117,
+      "linesOver80": 2,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "free-setup.output.txt",
+      "bytes": 779,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 52,
+      "linesOver80": 0,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "fuzz-navigation.output.txt",
+      "bytes": 3625,
+      "escapes": 0,
+      "forbiddenControls": {
+        "7": 2173
+      },
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 3211,
+      "linesOver80": 1,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "fuzz2-census.output.txt",
+      "bytes": 3508,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 600,
+      "linesOver80": 1,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "fuzz2-human.output.txt",
+      "bytes": 7549,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 600,
+      "linesOver80": 3,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "fuzz2-navigation.output.txt",
+      "bytes": 9843,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 600,
+      "linesOver80": 4,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "fuzz2-recovery.output.txt",
+      "bytes": 3295,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 600,
+      "linesOver80": 2,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "fuzz2-setup.output.txt",
+      "bytes": 6098,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 600,
+      "linesOver80": 3,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "interrupt-resume.output.txt",
+      "bytes": 1531,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 117,
+      "linesOver80": 2,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "interrupt.output.txt",
+      "bytes": 1074,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 53,
+      "linesOver80": 0,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "invalid-answer-empty.output.txt",
+      "bytes": 2109,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 53,
+      "linesOver80": 0,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "invalid-answer-long.output.txt",
+      "bytes": 2469,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 600,
+      "linesOver80": 2,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "invalid-answer-paste.output.txt",
+      "bytes": 1908,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 135,
+      "linesOver80": 1,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "invalid-answer-word.output.txt",
+      "bytes": 1875,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 135,
+      "linesOver80": 1,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "long-reader.output.txt",
+      "bytes": 69403,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 32029,
+      "linesOver80": 4,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "mode-census.output.txt",
+      "bytes": 1474,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 53,
+      "linesOver80": 0,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "mode-crosscheck.output.txt",
+      "bytes": 1026,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 64,
+      "linesOver80": 0,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "mode-debate.output.txt",
+      "bytes": 738,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 53,
+      "linesOver80": 0,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "mode-decide.output.txt",
+      "bytes": 2358,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 117,
+      "linesOver80": 3,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "mode-forecast.output.txt",
+      "bytes": 2190,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 120,
+      "linesOver80": 1,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "mode-forge.output.txt",
+      "bytes": 2495,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 120,
+      "linesOver80": 1,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "mode-grill.output.txt",
+      "bytes": 746,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 53,
+      "linesOver80": 0,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "mode-negotiate.output.txt",
+      "bytes": 2417,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 117,
+      "linesOver80": 1,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "mode-probe.output.txt",
+      "bytes": 2006,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 118,
+      "linesOver80": 1,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "mode-rank.output.txt",
+      "bytes": 1036,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 80,
+      "linesOver80": 0,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "mode-readback.output.txt",
+      "bytes": 2928,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 119,
+      "linesOver80": 5,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "mode-survey.output.txt",
+      "bytes": 2381,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 117,
+      "linesOver80": 2,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "mode-trace.output.txt",
+      "bytes": 1007,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 53,
+      "linesOver80": 0,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "mode-tune.output.txt",
+      "bytes": 1012,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 56,
+      "linesOver80": 0,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "no-key-enter.output.txt",
+      "bytes": 229,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 52,
+      "linesOver80": 0,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "no-key.output.txt",
+      "bytes": 959,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 169,
+      "linesOver80": 2,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "paid-complete.output.txt",
+      "bytes": 756,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 52,
+      "linesOver80": 0,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "paid-first.output.txt",
+      "bytes": 586,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 52,
+      "linesOver80": 0,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "paid-setup-clean.output.txt",
+      "bytes": 589,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 52,
+      "linesOver80": 0,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "paid-setup.output.txt",
+      "bytes": 124,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 30,
+      "linesOver80": 0,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "paste-approval.output.txt",
+      "bytes": 2324,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 117,
+      "linesOver80": 2,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "prd-human.output.txt",
+      "bytes": 2591,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 120,
+      "linesOver80": 4,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "sessions-empty.output.txt",
+      "bytes": 220,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 30,
+      "linesOver80": 0,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "sessions-existing.output.txt",
+      "bytes": 1248,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 117,
+      "linesOver80": 2,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "validation-answer.output.txt",
+      "bytes": 1872,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 135,
+      "linesOver80": 1,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "validation-answers.output.txt",
+      "bytes": 3557,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 600,
+      "linesOver80": 3,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "validation-census.output.txt",
+      "bytes": 6027,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 600,
+      "linesOver80": 4,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "validation-corrected-followup.output.txt",
+      "bytes": 12029,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 600,
+      "linesOver80": 5,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "validation-corrected-reader.output.txt",
+      "bytes": 5984,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 600,
+      "linesOver80": 4,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "validation-corrected-sections.output.txt",
+      "bytes": 8621,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 600,
+      "linesOver80": 5,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "validation-cost.output.txt",
+      "bytes": 4872,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 600,
+      "linesOver80": 3,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "validation-followup.output.txt",
+      "bytes": 3692,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 600,
+      "linesOver80": 1,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "validation-human.output.txt",
+      "bytes": 3282,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 600,
+      "linesOver80": 1,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "validation-key.output.txt",
+      "bytes": 1744,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 600,
+      "linesOver80": 1,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "validation-material.output.txt",
+      "bytes": 5058,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 600,
+      "linesOver80": 2,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "validation-mode.output.txt",
+      "bytes": 3391,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 600,
+      "linesOver80": 1,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "validation-next.output.txt",
+      "bytes": 8554,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 600,
+      "linesOver80": 3,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "validation-opening-failed.output.txt",
+      "bytes": 7236,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 2693,
+      "linesOver80": 3,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "validation-plan.output.txt",
+      "bytes": 6599,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 600,
+      "linesOver80": 4,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "validation-prices.output.txt",
+      "bytes": 1872,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 600,
+      "linesOver80": 1,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "validation-reader.output.txt",
+      "bytes": 3678,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 600,
+      "linesOver80": 1,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "validation-recovery.output.txt",
+      "bytes": 2718,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 600,
+      "linesOver80": 2,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "validation-roster.output.txt",
+      "bytes": 1857,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 600,
+      "linesOver80": 1,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "validation-save.output.txt",
+      "bytes": 1951,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 600,
+      "linesOver80": 1,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "validation-sections.output.txt",
+      "bytes": 2268,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 135,
+      "linesOver80": 1,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "validation-sessions.output.txt",
+      "bytes": 1886,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 600,
+      "linesOver80": 1,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "validation-start.output.txt",
+      "bytes": 1790,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 600,
+      "linesOver80": 1,
+      "syntheticKeyEcho": false
+    },
+    {
+      "file": "validation-task.output.txt",
+      "bytes": 4678,
+      "escapes": 0,
+      "forbiddenControls": {},
+      "nonLineEndCR": 0,
+      "maximumLineCharacters": 600,
+      "linesOver80": 3,
+      "syntheticKeyEcho": false
+    }
+  ]
+}

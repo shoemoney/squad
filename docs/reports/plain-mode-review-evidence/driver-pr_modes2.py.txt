@@ -1,0 +1,27 @@
+import json,urllib.request,time
+from pathlib import Path
+U='http://127.0.0.1:18750'
+def a(**kw):return json.load(urllib.request.urlopen(urllib.request.Request(U,data=json.dumps(kw).encode())))
+def wait(n,r):
+ for _ in range(25):
+  t=r.get('text','')
+  if t.endswith('Choice:\r\n') or t.endswith('Answer:\r\n') or r.get('exit') is not None:return r
+  r=a(op='read',name=n,wait=.5)
+ return r
+modes=[('tune','PROMPT answer clearly'),('trace','Retention'),('rank','prioritize by user impact'),('debate','Compare designs'),('grill','Build a database service'),('census','Build a database service'),('crosscheck','Maintain service.')]
+results=[]
+for mode,task in modes:
+ n='complete-'+mode;a(op='start',name=n,scenario='human-steps');a(op='send',name=n,text='\n');a(op='send',name=n,text=mode+'\n');r=a(op='send',name=n,text=task+'\n');seen=[]
+ for i in range(20):
+  t=r.get('text','');seen.append(t)
+  if 'Work completed.' in t or 'Read document' in t or r.get('exit') is not None:break
+  if t.endswith('Material:\r\n'):
+   v={'tune':'provide helpful concise answers\n','trace':'Records are retained for thirty days.\n','rank':'Repair data loss;Improve search;Refresh icons\n','crosscheck':'Keep the service available; no extra staff.\n'}[mode]
+  elif 'Choice:\r\n' in t:v='\n'
+  elif t.endswith('Answer:\r\n'):v='\n'
+  else:
+   r=a(op='read',name=n,wait=1);continue
+  r=a(op='send',name=n,text=v,wait=.5)
+ results.append({'mode':mode,'last':r,'seen':seen});print(mode,json.dumps(r),flush=True)
+ a(op='send',name=n,text='quit\n')
+Path('docs/reports/plain-mode-review-evidence/completed-mode-outcomes.txt').write_text(json.dumps(results,indent=2))

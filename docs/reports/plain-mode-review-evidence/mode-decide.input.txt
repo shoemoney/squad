@@ -1,0 +1,6 @@
+{"op": "start", "name": "mode-decide", "scenario": "human-steps", "env": {"SQUAD_TUNE_GENERATIONS": "1"}}
+{"send": "\n"}
+{"send": "decide\n"}
+{"send": "Choose a database\n"}
+{"send": "\n"}
+{"send": "quit\n"}

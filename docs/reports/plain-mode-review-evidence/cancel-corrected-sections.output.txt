@@ -1,0 +1,223 @@
+Squad plain mode.
+Type ? for help at any prompt.
+Start
+1. New session (default)
+2. Sessions
+3. Back
+4. Quit
+Choice:
+
+Session saved.
+Resume command:
+squad --plain -r 01a23e34-cd3b-7086-85f0-ae3a2a0365c5
+Opening models.
+Choose a mode
+1. forge
+2. tune
+3. bass ackwards prd
+4. forecast
+5. decide
+6. negotiate
+7. blow it up
+8. negative nancy
+9. readback
+10. debug
+11. trace
+12. rank
+13. debate
+14. tournament (default)
+15. grill
+16. census
+17. crosscheck
+18. survey
+19. probe
+20. Back
+21. Quit
+Choice:
+survey
+Type the task on one line.
+Enter uses Build a task service.
+Type back to choose a mode, or quit to leave.
+1. Use the displayed default (default)
+2. Back
+3. Quit
+Task:
+Build a database service
+Cost preview.
+Estimated cost 1.549635 dollars.
+Reserved cost 10.361892 dollars.
+Remaining daily limit 200.000000 dollars.
+Model calls 23.
+Enter approves only within your daily limit.
+Approve work
+1. Run work (default)
+2. Cancel work
+3. Back
+4. Quit
+Choice:
+
+member5 answered.
+member2 answered.
+member1 answered.
+perplexity answered.
+member4 answered.
+member3 answered.
+member0 answered.
+Judge answered.
+member2 answered.
+member3 answered.
+member1 answered.
+member0 answered.
+member4 answered.
+perplexity answered.
+member5 answered.
+member5 answered.
+member1 answered.
+perplexity answered.
+member0 answered.
+member4 answered.
+member2 answered.
+member3 answered.
+Judge answered.
+Work completed.
+Saved file: /private/var/folders/l0/0t54f2kj3p3gv1710klgvhym0000gn/T/squad-review-pvucozvb/cwd/build-a-database-ser-1.md
+# Survey: Build a database service
+
+7 members on the survey roster. Complete: all required survey
+participation accepted. 1 unique claims: 1 classified, 0 unresolved; 1
+repeated band memberships. Strongest consensus: “Testing catches
+regressions.”
+
+## Full result
+
+Band memberships overlap: 1 consensus · 0 contested · 1 lone insight · 0 lone dissents.
+
+COMPLETE · all required survey participation accepted
+
+### Consensus
+
+- “Testing catches regressions.”: Recorded votes support this classification.
+  Settling question: What reproducible test would distinguish the positions?
+
+### Contested
+
+None
+
+### Lone insights
+
+Read document
+1. More (default)
+2. Skip to section
+3. Done
+4. Back
+5. Quit
+Choice:
+
+- “Testing catches regressions.”: Recorded votes support this classification.
+  Settling question: What reproducible test would distinguish the positions?
+
+### Lone dissents
+
+None
+
+### Rejected outliers · likely errors, verify
+
+None
+
+### “Testing catches regressions.”
+
+First: AGREE 7 · DISAGREE 0 · UNSURE 0 · MISSING 0
+
+Final: AGREE 7 · DISAGREE 0 · UNSURE 0 · MISSING 0
+
+Limitations: Models share blind spots; missing answers, votes and revotes remain missing.
+
+Survey state: reporting
+
+Survey state: complete
+
+## Supporting evidence
+Read document
+1. More (default)
+2. Skip to section
+3. Done
+4. Back
+5. Quit
+Choice:
+2
+Choose a section
+1. Survey: Build a database service (default)
+2. Full result
+3. Consensus
+4. Contested
+5. Lone insights
+6. Lone dissents
+7. Rejected outliers .
+likely errors, verify
+8. “Testing catches regressions.”
+9. Supporting evidence
+10. Accepted claims
+11. Source @member0
+12. Source @member1
+13. Source @member2
+14. Source @member3
+15. Source @member4
+16. Source @member5
+17. Source @perplexity
+18. Back
+19. Quit
+Choice:
+back
+survey .
+Complete
+7 members on the survey roster.
+Complete: all required survey participation accepted.
+1 unique claims: 1 classified, 0 unresolved.
+1 repeated band memberships.
+Strongest consensus: “Testing catches regressions.”
+Saved to build-a-database-ser-1.md
+Now what?
+Next step
+1. Blow it up.
+Everyone attacks the plan.
+keep the holes that survive.
+quote at start
+2. Negative Nancy.
+Every model lists why it fails.
+revise, repeat.
+quote at start
+3. Patch the holes.
+Rewrite the plan against the findings so far.
+priced when you start.
+Unavailable: No surviving findings yet.
+Run an attack, write the PRD, or leave.
+4. Grill the plan.
+Cross-examine the current final plan.
+priced when you start
+5. Forge it.
+Merge all final accepted entries.
+quote at start
+6. Rematch.
+Same prompt, same models, run it again.
+quote at start
+7. Ask the champion.
+One-on-one chat about the plan.
+priced when you start.
+Unavailable: No champion is available.
+Use @member at the prompt, write the PRD, or leave.
+8. Write the PRD (build spec).
+Turn everything so far into a build spec and save it.
+quote at start
+9. Read the result.
+Open the saved report.
+free (default)
+10. Back to the room.
+.
+free
+11. Back
+12. Quit
+Choice:
+quit
+Session saved.
+Resume command:
+squad --plain -r

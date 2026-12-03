@@ -1,0 +1,18 @@
+import urllib.request,json,time
+from pathlib import Path
+U='http://127.0.0.1:18750'
+def a(**kw):return json.load(urllib.request.urlopen(urllib.request.Request(U,data=json.dumps(kw).encode())))
+def send(n,v):return wait(n,a(op='send',name=n,text=v,wait=.15))
+def wait(n,r):
+ for _ in range(40):
+  t=r.get('text','')
+  if t.endswith('Choice:\r\n') or t.endswith('Task:\r\n') or t.endswith('Key:\r\n') or t.endswith('Material:\r\n') or 'Models (default all):' in t or t.endswith('defaults):\r\n') or r.get('exit') is not None:return r
+  r=a(op='read',name=n,wait=.2)
+ return r
+results=[]
+for label,value in [('word','banana\n'),('paste','banana\nO1 resolver returned no address\n'),('long','Z'*600+'\n'),('empty','\n')]:
+ n='invalid-answer-'+label;a(op='start',name=n,args=['--plain','--no-ping'],scenario='human-steps')
+ for v in ['\n','debug\n','DNS resolution fails\n','\n','2\n']:r=send(n,v)
+ r=send(n,value);results.append({'case':label,'response':r});print(label,r,flush=True)
+ if r.get('exit') is None:send(n,'quit\n')
+Path('docs/reports/plain-mode-review-evidence/invalid-answer-outcomes.txt').write_text(json.dumps(results,indent=2))

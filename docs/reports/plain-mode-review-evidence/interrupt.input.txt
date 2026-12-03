@@ -1,0 +1,6 @@
+{"op": "start", "name": "interrupt", "args": ["--plain", "--no-ping"], "scenario": "slow"}
+{"send": "\n"}
+{"send": "18\n"}
+{"send": "Why test software?\n"}
+{"send": "\n"}
+{"send": "\u0003"}

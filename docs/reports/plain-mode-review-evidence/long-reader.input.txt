@@ -1,0 +1,11 @@
+{"op": "start", "name": "long-reader", "scenario": "large-plans", "args": ["--plain", "--no-ping"]}
+{"send": "\n"}
+{"send": "\n"}
+{"send": "\n"}
+{"send": "\n"}
+{"send": "\n"}
+{"send": "2\n"}
+{"send": "Champion\n"}
+{"send": "3\n"}
+{"send": "3\n"}
+{"send": "quit\n"}

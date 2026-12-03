@@ -1,0 +1,123 @@
+Squad plain mode.
+Type ? for help at any prompt.
+Start
+1. New session (default)
+2. Sessions
+3. Back
+4. Quit
+Choice:
+
+Session saved.
+Resume command:
+squad --plain -r 01a23e33-77f3-76f1-9ac3-d28527caccbe
+Opening models.
+Choose a mode
+1. forge
+2. tune
+3. bass ackwards prd
+4. forecast
+5. decide
+6. negotiate
+7. blow it up
+8. negative nancy
+9. readback
+10. debug
+11. trace
+12. rank
+13. debate
+14. tournament (default)
+15. grill
+16. census
+17. crosscheck
+18. survey
+19. probe
+20. Back
+21. Quit
+Choice:
+3
+Type the task on one line.
+Enter uses Build a task service.
+Type back to choose a mode, or quit to leave.
+1. Use the displayed default (default)
+2. Back
+3. Quit
+Task:
+a self-hosted status page for a small SaaS, live with alerts
+Cost preview.
+Estimated cost 2.775782 dollars.
+Reserved cost 17.591374 dollars.
+Remaining daily limit 200.000000 dollars.
+Model calls 32.
+Enter approves only within your daily limit.
+Approve work
+1. Run work (default)
+2. Cancel work
+3. Back
+4. Quit
+Choice:
+
+member2 answered.
+member1 answered.
+perplexity answered.
+member3 answered.
+member0 answered.
+member5 answered.
+member4 answered.
+Judge answered.
+member5 answered.
+member1 answered.
+member2 answered.
+member4 answered.
+member3 answered.
+member0 answered.
+perplexity answered.
+Judge answered.
+perplexity answered.
+member4 answered.
+member1 answered.
+member5 answered.
+member0 answered.
+member3 answered.
+member2 answered.
+Judge answered.
+member2 answered.
+member0 answered.
+member5 answered.
+member4 answered.
+perplexity answered.
+member1 answered.
+member3 answered.
+Judge answered.
+Work completed.
+Saved file: /private/var/folders/l0/0t54f2kj3p3gv1710klgvhym0000gn/T/squad-review-ca_p8wxj/cwd/a-self-hosted-status-1.md
+# Status page
+
+A PRD for “Status page” with 2 milestones and 3 definition-of-done
+items. Checks have findings; review the PRD structure checks below.
+
+## Overview
+
+A hosted public page with alerts.
+
+## Requirements
+
+- Public page is reachable
+- Outage alerts reach operators
+- History persists after restart
+
+## Definition of done
+
+- Done item 1 — Public page is reachable (verified by: HTTP request; support: 7 members)
+- Done item 2 — Outage alerts reach operators (verified by: Simulated outage; support: 7 members)
+- Done item 3 — History persists after restart (verified by: Restart test; support: 7 members)
+
+## Dependency order
+
+**Critical path:** Task 1 → Task 2
+Read document
+1. More (default)
+2. Skip to section
+3. Done
+4. Back
+5. Quit
+Choice:

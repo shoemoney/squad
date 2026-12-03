@@ -1,0 +1,6 @@
+{"op": "start", "name": "failover-grill", "scenario": "one-member-offline", "args": ["--plain", "--no-ping"]}
+{"send": "\n"}
+{"send": "grill\n"}
+{"send": "Build a database service\n"}
+{"send": "\n"}
+{"send": "\n"}

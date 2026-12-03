@@ -1,0 +1,126 @@
+Squad plain mode.
+Type ? for help at any prompt.
+Start
+1. New session (default)
+2. Sessions
+3. Back
+4. Quit
+Choice:
+
+Session saved.
+Resume command:
+squad --plain -r 01a23e2e-55e2-757b-bee4-0b7413b22e0e
+Opening models.
+Choose a mode
+1. forge
+2. tune
+3. bass ackwards prd
+4. forecast
+5. decide
+6. negotiate
+7. blow it up
+8. negative nancy
+9. readback
+10. debug
+11. trace
+12. rank
+13. debate
+14. tournament (default)
+15. grill
+16. census
+17. crosscheck
+18. survey
+19. probe
+20. Back
+21. Quit
+Choice:
+negotiate
+Type the task on one line.
+Enter uses Build a task service.
+Type back to choose a mode, or quit to leave.
+1. Use the displayed default (default)
+2. Back
+3. Quit
+Task:
+Reliable delivery -- Supplier needs cash
+Cost preview.
+Estimated cost 4.932406 dollars.
+Reserved cost 11.981337 dollars.
+Remaining daily limit 199.999640 dollars.
+Model calls 31.
+Enter approves only within your daily limit.
+Approve work
+1. Run work (default)
+2. Cancel work
+3. Back
+4. Quit
+Choice:
+
+member0 answered.
+member5 answered.
+member2 answered.
+member3 answered.
+member4 answered.
+perplexity answered.
+member1 answered.
+Judge answered.
+member4 answered.
+member1 answered.
+member3 answered.
+member0 answered.
+member1 answered.
+member4 answered.
+member3 answered.
+member2 answered.
+member5 answered.
+perplexity answered.
+member3 answered.
+member1 answered.
+member4 answered.
+member5 answered.
+member2 answered.
+perplexity answered.
+member3 answered.
+member1 answered.
+member4 answered.
+member5 answered.
+member2 answered.
+perplexity answered.
+Judge answered.
+Work completed.
+Saved file: /private/var/folders/l0/0t54f2kj3p3gv1710klgvhym0000gn/T/squad-review-jtca4yr5/cwd/reliable-delivery-1.md
+# Negotiate: Reliable delivery -- Supplier needs cash
+
+A rehearsal across 3 tables against modelled counterparts; the playbook
+opens: Ask about priorities. These are hypothetical counterparts, not
+facts.
+
+## Full result
+
+_Rehearsal with modelled counterparts. Hypothetical counterpart, not a fact._
+
+### Strategy sheet
+
+strategy only protect fallback
+
+### Public scenario
+
+Public supplier delivery negotiation
+
+### Assumptions to confirm
+
+- Cash pressure is inferred
+
+### PLAYBOOK
+
+Read document
+1. More (default)
+2. Skip to section
+3. Done
+4. Back
+5. Quit
+Choice:
+quit
+Session saved.
+Resume command:
+squad --plain -r

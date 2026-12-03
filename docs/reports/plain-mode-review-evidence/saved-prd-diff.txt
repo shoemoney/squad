@@ -1,0 +1,24 @@
+--- plain
++++ fullscreen
+@@ -69,8 +69,8 @@
+ 
+ #### Provenance
+ 
+-- Foundation: member1 — From member tree
+-- Alerts: member1 — From member tree
++- Foundation: member4 — From member tree
++- Alerts: member4 — From member tree
+ 
+ ## Run details
+ 
+@@ -79,7 +79,7 @@
+ - **Members:** member0, member1, member2, member3, member4, member5, perplexity
+ - **Cost:** $0.0029
+ - **Date:** 2026-12-03
+-- **Session:** 01a23e2c-978e-73b1-9d6e-25702ab7d06f
++- **Session:** 01a23e2e-3f87-73f4-a0eb-577ef3e76dfc
+ 
+-- **Contest ID:** `01a23e2d-6798-77f5-aa4e-a8debcf6cf7a`
+-- **Complete transcript and evidence:** in the original room, run `/export bass_ackwards_prd 01a23e2d-6798-77f5-aa4e-a8debcf6cf7a`.
++- **Contest ID:** `01a23e31-8a02-7756-92e7-26e59483f826`
++- **Complete transcript and evidence:** in the original room, run `/export bass_ackwards_prd 01a23e31-8a02-7756-92e7-26e59483f826`.

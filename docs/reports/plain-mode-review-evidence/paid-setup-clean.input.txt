@@ -1,0 +1,9 @@
+{"op": "start", "name": "paid-setup-clean", "key": false, "setup": true, "scenario": "wizard-paid"}
+{"send": "sk-or-v1-paid-review-synthetic-only\n"}
+{"send": "2\n"}
+{"send": "2\n"}
+{"send": "back\n"}
+{"send": "2\n"}
+{"send": "\n"}
+{"send": "\n"}
+{"send": "quit\n"}

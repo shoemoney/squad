@@ -1,0 +1,5 @@
+Tested commit: fb8c4763c9352e8d20d15a2871cee606715ab1f4
+Release build: cargo build --release -p squad-cli -j 10 --target-dir /Users/shoemoney/squad-targets/plain-review
+Fixture build: cargo build -p squad-cli --example mock_openrouter -j 10 --target-dir /Users/shoemoney/squad-targets/plain-review
+Python stdlib PTY, 24 rows x 80 columns, TERM=dumb, NO_COLOR=1. Clean allowlisted environment. --env-file /dev/null. Fresh HOME/cwd/data per journey except explicit resume. Fixture-supplied synthetic credentials only.
+No application source, test implementations, branch reports or commit messages read before testing.

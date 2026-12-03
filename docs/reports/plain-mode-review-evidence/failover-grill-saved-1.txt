@@ -1,0 +1,160 @@
+# Grill: Build a database service
+
+The final plan was revised through 10 attributed questions. Review the
+answers before using it. member0 could not complete a reply; that reply
+did not contribute to the result.
+
+## Full result
+
+### FINAL PLAN v3
+
+A complete revised plan with bounded queues and backpressure.
+
+Fixed user constraints (review against the final plan):
+
+````markdown
+Build a database service
+````
+
+## Supporting evidence
+
+### @member2 · question 1
+
+How does mechanism 0 work?
+
+### Answer
+
+Use a bounded queue.
+
+### Plan changes
+
+Add backpressure.
+
+### @member3 · question 1
+
+How does mechanism 1 work?
+
+### Answer
+
+Use a bounded queue.
+
+### Plan changes
+
+Add backpressure.
+
+### @member4 · question 1
+
+How does mechanism 2 work?
+
+### Answer
+
+Use a bounded queue.
+
+### Plan changes
+
+Add backpressure.
+
+### @member5 · question 1
+
+How does mechanism 3 work?
+
+### Answer
+
+Use a bounded queue.
+
+### Plan changes
+
+Add backpressure.
+
+### @perplexity · question 1
+
+How does mechanism 4 work?
+
+### Answer
+
+Use a bounded queue.
+
+### Plan changes
+
+Add backpressure.
+
+### @member3 · question 1
+
+How does mechanism 5 work?
+
+### Answer
+
+Use a bounded queue.
+
+### Plan changes
+
+Add backpressure.
+
+### @member4 · question 1
+
+How does mechanism 6 work?
+
+### Answer
+
+Use a bounded queue.
+
+### Plan changes
+
+Add backpressure.
+
+### @member5 · question 1
+
+How does mechanism 7 work?
+
+### Answer
+
+Use a bounded queue.
+
+### Plan changes
+
+Add backpressure.
+
+### @perplexity · question 1
+
+How does mechanism 8 work?
+
+### Answer
+
+Use a bounded queue.
+
+### Plan changes
+
+Add backpressure.
+
+### @member2 · question 1
+
+How does mechanism 9 work?
+
+### Answer
+
+Use a bounded queue.
+
+### Plan changes
+
+Add backpressure.
+
+## Run details
+
+### How this was produced
+
+- **Members:** member1, member2, member3, member4, member5, perplexity
+- **Cost:** $0.0025
+- **Date:** 2026-12-03
+- **Session:** 01a23e30-2a4d-71e1-9437-f8b5e84f7a12
+
+- **Contest ID:** `01a23e30-3557-77a3-9be0-9c6e5d84a88f`
+- **Complete transcript and evidence:** in the original room, run `/export grill 01a23e30-3557-77a3-9be0-9c6e5d84a88f`.
+
+
+
+### Verbatim source
+
+
+````markdown
+@all $grill Build a database service
+````

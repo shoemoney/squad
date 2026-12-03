@@ -1,0 +1,5 @@
+{"op": "start", "name": "prd-human", "scenario": "human-steps", "args": ["--plain", "--no-ping"]}
+{"send": "\n"}
+{"send": "3\n"}
+{"send": "a self-hosted status page for a small SaaS, live with alerts\n"}
+{"send": "\n"}

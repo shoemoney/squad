@@ -1,0 +1,337 @@
+Squad plain mode.
+Type ? for help at any prompt.
+Start
+1. New session (default)
+2. Sessions
+3. Back
+4. Quit
+Choice:
+
+Session saved.
+Resume command:
+squad --plain -r 01a23e33-9e32-7232-83c0-f3cc3f0836f8
+Opening models.
+Choose a mode
+1. forge
+2. tune
+3. bass ackwards prd
+4. forecast
+5. decide
+6. negotiate
+7. blow it up
+8. negative nancy
+9. readback
+10. debug
+11. trace
+12. rank
+13. debate
+14. tournament (default)
+15. grill
+16. census
+17. crosscheck
+18. survey
+19. probe
+20. Back
+21. Quit
+Choice:
+tournament
+Type the task on one line.
+Enter uses Build a task service.
+Type back to choose a mode, or quit to leave.
+1. Use the displayed default (default)
+2. Back
+3. Quit
+Task:
+Build a database service
+Cost preview.
+Estimated cost 2.071922 dollars.
+Reserved cost 3.107884 dollars.
+Remaining daily limit 200.000000 dollars.
+Model calls 33.
+Enter approves only within your daily limit.
+Approve work
+1. Run work (default)
+2. Cancel work
+3. Back
+4. Quit
+Choice:
+
+member0 answered.
+member1 answered.
+member5 answered.
+member2 answered.
+perplexity answered.
+member4 answered.
+member3 answered.
+Judge answered.
+member3 answered.
+member4 answered.
+member5 answered.
+member0 answered.
+member1 answered.
+perplexity answered.
+Judge answered.
+member3 answered.
+member1 answered.
+perplexity answered.
+member4 answered.
+member0 answered.
+Judge answered.
+member1 answered.
+perplexity answered.
+member0 answered.
+member3 answered.
+Judge answered.
+member1 answered.
+perplexity answered.
+member0 answered.
+Judge answered.
+member1 answered.
+perplexity answered.
+Judge answered.
+Work completed.
+Saved file: /private/var/folders/l0/0t54f2kj3p3gv1710klgvhym0000gn/T/squad-review-18f4lx0s/cwd/build-a-database-ser-1.md
+# Tournament: Build a database service
+
+perplexity won the tournament after 6 elimination rounds (6 accepted
+rankings, including replays). Champion's final answer:
+SOURCE_perplexity/sonar-pro-search
+
+## Full result
+
+**Champion:** perplexity · trophies 1
+
+### Final placements
+
+1. perplexity
+
+2. member1
+
+3. member0
+
+4. member3
+
+5. member4
+
+6. member5
+
+Read document
+1. More (default)
+2. Skip to section
+3. Done
+4. Back
+5. Quit
+Choice:
+
+7. member2
+
+### Champion's final answer
+
+SOURCE_perplexity/sonar-pro-search
+
+Sources
+- https://example.com/fixture-source
+
+## Supporting evidence
+
+## Accepted ranking · round 1 · replay 0
+
+1. member5 · 8/10 · Strong proposal; add measurable validation.
+
+2. member0 · 8/10 · Strong proposal; add measurable validation.
+
+3. member3 · 8/10 · Strong proposal; add measurable validation.
+
+4. perplexity · 8/10 · Strong proposal; add measurable validation.
+
+5. member4 · 8/10 · Strong proposal; add measurable validation.
+
+6. member1 · 8/10 · Strong proposal; add measurable validation.
+Read document
+1. More (default)
+2. Skip to section
+3. Done
+4. Back
+5. Quit
+Choice:
+
+
+7. member2 · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
+
+## Accepted ranking · round 2 · replay 0
+
+1. perplexity · 8/10 · Strong proposal; add measurable validation.
+
+2. member1 · 8/10 · Strong proposal; add measurable validation.
+
+3. member3 · 8/10 · Strong proposal; add measurable validation.
+
+4. member4 · 8/10 · Strong proposal; add measurable validation.
+
+5. member0 · 8/10 · Strong proposal; add measurable validation.
+
+6. member5 · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
+
+## Accepted ranking · round 3 · replay 0
+
+1. member3 · 8/10 · Strong proposal; add measurable validation.
+
+2. perplexity · 8/10 · Strong proposal; add measurable validation.
+
+3. member0 · 8/10 · Strong proposal; add measurable validation.
+Read document
+1. More (default)
+2. Skip to section
+3. Done
+4. Back
+5. Quit
+Choice:
+
+
+4. member1 · 8/10 · Strong proposal; add measurable validation.
+
+5. member4 · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
+
+## Accepted ranking · round 4 · replay 0
+
+1. member1 · 8/10 · Strong proposal; add measurable validation.
+
+2. member0 · 8/10 · Strong proposal; add measurable validation.
+
+3. perplexity · 8/10 · Strong proposal; add measurable validation.
+
+4. member3 · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
+
+## Accepted ranking · round 5 · replay 0
+
+1. perplexity · 8/10 · Strong proposal; add measurable validation.
+
+2. member1 · 8/10 · Strong proposal; add measurable validation.
+
+3. member0 · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
+
+## Accepted ranking · round 6 · replay 0
+Read document
+1. More (default)
+2. Skip to section
+3. Done
+4. Back
+5. Quit
+Choice:
+
+
+1. perplexity · 8/10 · Strong proposal; add measurable validation.
+
+2. member1 · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
+
+End of document.
+Congratulations! Perplexity is your champion.
+perplexity won the tournament after 6 elimination rounds (6 accepted rankings, including replays).
+Champion's final answer: SOURCE_perplexity/sonar-pro-search
+Saved to build-a-database-ser-1.md
+Now what?
+Next step
+1. Blow it up.
+Everyone attacks the plan.
+keep the holes that survive.
+quote at start (default)
+2. Negative Nancy.
+Every model lists why it fails.
+revise, repeat.
+quote at start
+3. Patch the holes.
+Rewrite the plan against the findings so far.
+priced when you start.
+Unavailable: No surviving findings yet.
+Run an attack, write the PRD, or leave.
+4. Grill the plan.
+Cross-examine the current final plan.
+priced when you start
+5. Forge it.
+Merge all final accepted entries.
+quote at start
+6. Rematch.
+Same prompt, same models, run it again.
+priced when you start
+7. Ask the champion.
+One-on-one chat about the plan.
+priced when you start
+8. Write the PRD (build spec).
+Turn everything so far into a build spec and save it.
+quote at start
+9. Read the result.
+Open the saved report.
+free
+10. Back to the room.
+.
+free
+11. Back
+12. Quit
+Choice:
+
+For: Attack the plan
+Using: Perplexity's final plan.
+word count: 4
+Likely 1.63 dollars.
+at most 4.56 dollars.
+Remaining today: 200.00 dollars.
+The daily spending limit still applies.
+Next step
+1. Run this step .
+Enter starts paid work.
+.
+at most 4.56 dollars (default)
+2. Back to my result.
+.
+free
+3. Back
+4. Quit
+Choice:
+back
+Congratulations! Perplexity is your champion.
+perplexity won the tournament after 6 elimination rounds (6 accepted rankings, including replays).
+Champion's final answer: SOURCE_perplexity/sonar-pro-search
+Saved to build-a-database-ser-1.md
+Now what?
+Next step
+1. Blow it up.
+Everyone attacks the plan.
+keep the holes that survive.
+quote at start (default)
+2. Negative Nancy.
+Every model lists why it fails.
+revise, repeat.
+quote at start
+3. Patch the holes.
+Rewrite the plan against the findings so far.
+priced when you start.
+Unavailable: No surviving findings yet.
+Run an attack, write the PRD, or leave.
+4. Grill the plan.
+Cross-examine the current final plan.
+priced when you start
+5. Forge it.
+Merge all final accepted entries.
+quote at start
+6. Rematch.
+Same prompt, same models, run it again.
+priced when you start
+7. Ask the champion.
+One-on-one chat about the plan.
+priced when you start
+8. Write the PRD (build spec).
+Turn everything so far into a build spec and save it.
+quote at start
+9. Read the result.
+Open the saved report.
+free
+10. Back to the room.
+.
+free
+11. Back
+12. Quit
+Choice:
+quit
+Session saved.
+Resume command:
+squad --plain -r

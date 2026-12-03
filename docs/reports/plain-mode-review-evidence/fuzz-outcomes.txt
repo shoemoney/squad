@@ -1,0 +1,457 @@
+[
+  {
+    "name": "fuzz2-navigation",
+    "kind": "start",
+    "input": "999\n",
+    "tail": "999\r\nChoose a listed number or name.\r\nStart\r\n1. New session (default)\r\n2. Sessions\r\n3. Back\r\n4. Quit\r\nChoice:\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-navigation",
+    "kind": "start",
+    "input": "not-an-option\n",
+    "tail": "not-an-option\r\nChoose a listed number or name.\r\nStart\r\n1. New session (default)\r\n2. Sessions\r\n3. Back\r\n4. Quit\r\nChoice:\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-navigation",
+    "kind": "start",
+    "input": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX\n",
+    "tail": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX\r\nChoose a listed number or name.\r\nStart\r\n1. New session (default)\r\n2. Sessions\r\n3. Back\r\n4. Quit\r\nChoice:\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-navigation",
+    "kind": "start",
+    "input": "not-an-option\n999\n",
+    "tail": "not-an-option\r\n999\r\nChoose a listed number or name.\r\nStart\r\n1. New session (default)\r\n2. Sessions\r\n3. Back\r\n4. Quit\r\nChoice:\r\nChoose a listed number or name.\r\nStart\r\n1. New session (default)\r\n2. Sessions\r\n3. Back\r\n4. Quit\r\nChoice:\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-navigation",
+    "kind": "start",
+    "input": "?\n",
+    "tail": "ault.\r\nType a number or the option name, then Enter.\r\nType back to return to the previous step.\r\nType quit to save the session and leave.\r\nType ? or help at any prompt to read these commands.\r\nPress Ctrl+C to leave.\r\nResume command:\r\nsquad --plain -r\r\nTask and answer prompts accept a single line of text.\r\nDocument prompts offer more, skip to section, and done.\r\nPipes keep the non-interactive command behavior.\r\nHeadless commands: squad send, squad run plan, squad sessions, squad modes.\r\nChoice:\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-navigation",
+    "kind": "mode",
+    "input": "999\n",
+    "tail": "999\r\nChoose a listed number or name.\r\nChoose a mode\r\n1. forge\r\n2. tune\r\n3. bass ackwards prd\r\n4. forecast\r\n5. decide\r\n6. negotiate\r\n7. blow it up\r\n8. negative nancy\r\n9. readback\r\n10. debug\r\n11. trace\r\n12. rank\r\n13. debate\r\n14. tournament (default)\r\n15. grill\r\n16. census\r\n17. crosscheck\r\n18. survey\r\n19. probe\r\n20. Back\r\n21. Quit\r\nChoice:\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-navigation",
+    "kind": "mode",
+    "input": "not-an-option\n",
+    "tail": "not-an-option\r\nChoose a listed number or name.\r\nChoose a mode\r\n1. forge\r\n2. tune\r\n3. bass ackwards prd\r\n4. forecast\r\n5. decide\r\n6. negotiate\r\n7. blow it up\r\n8. negative nancy\r\n9. readback\r\n10. debug\r\n11. trace\r\n12. rank\r\n13. debate\r\n14. tournament (default)\r\n15. grill\r\n16. census\r\n17. crosscheck\r\n18. survey\r\n19. probe\r\n20. Back\r\n21. Quit\r\nChoice:\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-navigation",
+    "kind": "mode",
+    "input": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX\n",
+    "tail": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX\r\nChoose a listed number or name.\r\nChoose a mode\r\n1. forge\r\n2. tune\r\n3. bass ackwards prd\r\n4. forecast\r\n5. decide\r\n6. negotiate\r\n7. blow it up\r\n8. negative nancy\r\n9. readback\r\n10. debug\r\n11. trace\r\n12. rank\r\n13. debate\r\n14. tournament (default)\r\n15. grill\r\n16. census\r\n17. crosscheck\r\n18. survey\r\n19. probe\r\n20. Back\r\n21. Quit\r\nChoice:\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-navigation",
+    "kind": "mode",
+    "input": "not-an-option\n999\n",
+    "tail": "ck\r\n10. debug\r\n11. trace\r\n12. rank\r\n13. debate\r\n14. tournament (default)\r\n15. grill\r\n16. census\r\n17. crosscheck\r\n18. survey\r\n19. probe\r\n20. Back\r\n21. Quit\r\nChoice:\r\nChoose a listed number or name.\r\nChoose a mode\r\n1. forge\r\n2. tune\r\n3. bass ackwards prd\r\n4. forecast\r\n5. decide\r\n6. negotiate\r\n7. blow it up\r\n8. negative nancy\r\n9. readback\r\n10. debug\r\n11. trace\r\n12. rank\r\n13. debate\r\n14. tournament (default)\r\n15. grill\r\n16. census\r\n17. crosscheck\r\n18. survey\r\n19. probe\r\n20. Back\r\n21. Quit\r\nChoice:\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-navigation",
+    "kind": "mode",
+    "input": "?\n",
+    "tail": "ault.\r\nType a number or the option name, then Enter.\r\nType back to return to the previous step.\r\nType quit to save the session and leave.\r\nType ? or help at any prompt to read these commands.\r\nPress Ctrl+C to leave.\r\nResume command:\r\nsquad --plain -r\r\nTask and answer prompts accept a single line of text.\r\nDocument prompts offer more, skip to section, and done.\r\nPipes keep the non-interactive command behavior.\r\nHeadless commands: squad send, squad run plan, squad sessions, squad modes.\r\nChoice:\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-navigation",
+    "kind": "cost",
+    "input": "999\n",
+    "tail": "999\r\nChoose a listed number or name.\r\nApprove work\r\n1. Run work (default)\r\n2. Cancel work\r\n3. Back\r\n4. Quit\r\nChoice:\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-navigation",
+    "kind": "cost",
+    "input": "not-an-option\n",
+    "tail": "not-an-option\r\nChoose a listed number or name.\r\nApprove work\r\n1. Run work (default)\r\n2. Cancel work\r\n3. Back\r\n4. Quit\r\nChoice:\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-navigation",
+    "kind": "cost",
+    "input": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX\n",
+    "tail": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX\r\nChoose a listed number or name.\r\nApprove work\r\n1. Run work (default)\r\n2. Cancel work\r\n3. Back\r\n4. Quit\r\nChoice:\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-navigation",
+    "kind": "cost",
+    "input": "not-an-option\n999\n",
+    "tail": "not-an-option\r\n999\r\nChoose a listed number or name.\r\nApprove work\r\n1. Run work (default)\r\n2. Cancel work\r\n3. Back\r\n4. Quit\r\nChoice:\r\nChoose a listed number or name.\r\nApprove work\r\n1. Run work (default)\r\n2. Cancel work\r\n3. Back\r\n4. Quit\r\nChoice:\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-navigation",
+    "kind": "cost",
+    "input": "?\n",
+    "tail": "ault.\r\nType a number or the option name, then Enter.\r\nType back to return to the previous step.\r\nType quit to save the session and leave.\r\nType ? or help at any prompt to read these commands.\r\nPress Ctrl+C to leave.\r\nResume command:\r\nsquad --plain -r\r\nTask and answer prompts accept a single line of text.\r\nDocument prompts offer more, skip to section, and done.\r\nPipes keep the non-interactive command behavior.\r\nHeadless commands: squad send, squad run plan, squad sessions, squad modes.\r\nChoice:\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-navigation",
+    "kind": "material-or-task",
+    "input": "999\n",
+    "tail": "999\r\nChoose a listed number or name.\r\nStart\r\n1. New session (default)\r\n2. Sessions\r\n3. Back\r\n4. Quit\r\nChoice:\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-navigation",
+    "kind": "material-or-task",
+    "input": "not-an-option\n",
+    "tail": "not-an-option\r\nChoose a listed number or name.\r\nStart\r\n1. New session (default)\r\n2. Sessions\r\n3. Back\r\n4. Quit\r\nChoice:\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-navigation",
+    "kind": "material-or-task",
+    "input": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX\n",
+    "tail": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX\r\nChoose a listed number or name.\r\nStart\r\n1. New session (default)\r\n2. Sessions\r\n3. Back\r\n4. Quit\r\nChoice:\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-navigation",
+    "kind": "material-or-task",
+    "input": "not-an-option\n999\n",
+    "tail": "not-an-option\r\n999\r\nChoose a listed number or name.\r\nStart\r\n1. New session (default)\r\n2. Sessions\r\n3. Back\r\n4. Quit\r\nChoice:\r\nChoose a listed number or name.\r\nStart\r\n1. New session (default)\r\n2. Sessions\r\n3. Back\r\n4. Quit\r\nChoice:\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-navigation",
+    "kind": "material-or-task",
+    "input": "?\n",
+    "tail": "ault.\r\nType a number or the option name, then Enter.\r\nType back to return to the previous step.\r\nType quit to save the session and leave.\r\nType ? or help at any prompt to read these commands.\r\nPress Ctrl+C to leave.\r\nResume command:\r\nsquad --plain -r\r\nTask and answer prompts accept a single line of text.\r\nDocument prompts offer more, skip to section, and done.\r\nPipes keep the non-interactive command behavior.\r\nHeadless commands: squad send, squad run plan, squad sessions, squad modes.\r\nChoice:\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-setup",
+    "kind": "prices",
+    "input": "999\n",
+    "tail": "999\r\nChoose a listed number or name.\r\nChoose model prices\r\n1. Free models (default)\r\n2. Paid models\r\n3. Back\r\n4. Quit\r\nChoice:\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-setup",
+    "kind": "prices",
+    "input": "not-an-option\n",
+    "tail": "not-an-option\r\nChoose a listed number or name.\r\nChoose model prices\r\n1. Free models (default)\r\n2. Paid models\r\n3. Back\r\n4. Quit\r\nChoice:\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-setup",
+    "kind": "prices",
+    "input": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX\n",
+    "tail": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX\r\nChoose a listed number or name.\r\nChoose model prices\r\n1. Free models (default)\r\n2. Paid models\r\n3. Back\r\n4. Quit\r\nChoice:\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-setup",
+    "kind": "prices",
+    "input": "not-an-option\n999\n",
+    "tail": "not-an-option\r\n999\r\nChoose a listed number or name.\r\nChoose model prices\r\n1. Free models (default)\r\n2. Paid models\r\n3. Back\r\n4. Quit\r\nChoice:\r\nChoose a listed number or name.\r\nChoose model prices\r\n1. Free models (default)\r\n2. Paid models\r\n3. Back\r\n4. Quit\r\nChoice:\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-setup",
+    "kind": "prices",
+    "input": "?\n",
+    "tail": "ault.\r\nType a number or the option name, then Enter.\r\nType back to return to the previous step.\r\nType quit to save the session and leave.\r\nType ? or help at any prompt to read these commands.\r\nPress Ctrl+C to leave.\r\nResume command:\r\nsquad --plain -r\r\nTask and answer prompts accept a single line of text.\r\nDocument prompts offer more, skip to section, and done.\r\nPipes keep the non-interactive command behavior.\r\nHeadless commands: squad send, squad run plan, squad sessions, squad modes.\r\nChoice:\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-setup",
+    "kind": "roster",
+    "input": "999\n",
+    "tail": "999\r\nChoose 1 to 12 models.\r\n1. Use the displayed default (default)\r\n2. Back\r\n3. Quit\r\nModels (default all):\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-setup",
+    "kind": "roster",
+    "input": "not-an-option\n",
+    "tail": "not-an-option\r\nChoose 1 to 12 models.\r\n1. Use the displayed default (default)\r\n2. Back\r\n3. Quit\r\nModels (default all):\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-setup",
+    "kind": "roster",
+    "input": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX\n",
+    "tail": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX\r\nChoose 1 to 12 models.\r\n1. Use the displayed default (default)\r\n2. Back\r\n3. Quit\r\nModels (default all):\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-setup",
+    "kind": "roster",
+    "input": "not-an-option\n999\n",
+    "tail": "not-an-option\r\n999\r\nChoose 1 to 12 models.\r\n1. Use the displayed default (default)\r\n2. Back\r\n3. Quit\r\nModels (default all):\r\nChoose 1 to 12 models.\r\n1. Use the displayed default (default)\r\n2. Back\r\n3. Quit\r\nModels (default all):\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-setup",
+    "kind": "roster",
+    "input": "?\n",
+    "tail": "number or the option name, then Enter.\r\nType back to return to the previous step.\r\nType quit to save the session and leave.\r\nType ? or help at any prompt to read these commands.\r\nPress Ctrl+C to leave.\r\nResume command:\r\nsquad --plain -r\r\nTask and answer prompts accept a single line of text.\r\nDocument prompts offer more, skip to section, and done.\r\nPipes keep the non-interactive command behavior.\r\nHeadless commands: squad send, squad run plan, squad sessions, squad modes.\r\nModels (default all):\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-setup",
+    "kind": "save",
+    "input": "999\n",
+    "tail": "999\r\nChoose a listed number or name.\r\nSave key and roster\r\n1. Save setup (default)\r\n2. Back\r\n3. Quit\r\nChoice:\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-setup",
+    "kind": "save",
+    "input": "not-an-option\n",
+    "tail": "not-an-option\r\nChoose a listed number or name.\r\nSave key and roster\r\n1. Save setup (default)\r\n2. Back\r\n3. Quit\r\nChoice:\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-setup",
+    "kind": "save",
+    "input": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX\n",
+    "tail": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX\r\nChoose a listed number or name.\r\nSave key and roster\r\n1. Save setup (default)\r\n2. Back\r\n3. Quit\r\nChoice:\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-setup",
+    "kind": "save",
+    "input": "not-an-option\n999\n",
+    "tail": "not-an-option\r\n999\r\nChoose a listed number or name.\r\nSave key and roster\r\n1. Save setup (default)\r\n2. Back\r\n3. Quit\r\nChoice:\r\nChoose a listed number or name.\r\nSave key and roster\r\n1. Save setup (default)\r\n2. Back\r\n3. Quit\r\nChoice:\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-setup",
+    "kind": "save",
+    "input": "?\n",
+    "tail": "ault.\r\nType a number or the option name, then Enter.\r\nType back to return to the previous step.\r\nType quit to save the session and leave.\r\nType ? or help at any prompt to read these commands.\r\nPress Ctrl+C to leave.\r\nResume command:\r\nsquad --plain -r\r\nTask and answer prompts accept a single line of text.\r\nDocument prompts offer more, skip to section, and done.\r\nPipes keep the non-interactive command behavior.\r\nHeadless commands: squad send, squad run plan, squad sessions, squad modes.\r\nChoice:\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-human",
+    "kind": "human",
+    "input": "999\n",
+    "tail": "999\r\nChoose a listed number or name.\r\nHuman input\r\n1. Continue with defaults (default)\r\n2. Answer\r\n3. Back\r\n4. Quit\r\nChoice:\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-human",
+    "kind": "human",
+    "input": "not-an-option\n",
+    "tail": "not-an-option\r\nChoose a listed number or name.\r\nHuman input\r\n1. Continue with defaults (default)\r\n2. Answer\r\n3. Back\r\n4. Quit\r\nChoice:\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-human",
+    "kind": "human",
+    "input": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX\n",
+    "tail": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX\r\nChoose a listed number or name.\r\nHuman input\r\n1. Continue with defaults (default)\r\n2. Answer\r\n3. Back\r\n4. Quit\r\nChoice:\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-human",
+    "kind": "human",
+    "input": "not-an-option\n999\n",
+    "tail": "not-an-option\r\n999\r\nChoose a listed number or name.\r\nHuman input\r\n1. Continue with defaults (default)\r\n2. Answer\r\n3. Back\r\n4. Quit\r\nChoice:\r\nChoose a listed number or name.\r\nHuman input\r\n1. Continue with defaults (default)\r\n2. Answer\r\n3. Back\r\n4. Quit\r\nChoice:\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-human",
+    "kind": "human",
+    "input": "?\n",
+    "tail": "ault.\r\nType a number or the option name, then Enter.\r\nType back to return to the previous step.\r\nType quit to save the session and leave.\r\nType ? or help at any prompt to read these commands.\r\nPress Ctrl+C to leave.\r\nResume command:\r\nsquad --plain -r\r\nTask and answer prompts accept a single line of text.\r\nDocument prompts offer more, skip to section, and done.\r\nPipes keep the non-interactive command behavior.\r\nHeadless commands: squad send, squad run plan, squad sessions, squad modes.\r\nChoice:\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-human",
+    "kind": "reader",
+    "input": "999\n",
+    "tail": "999\r\nChoose a listed number or name.\r\nSessions\r\n1. New room opened 2026-12-03T23:16:30Z (default)\r\n2. Back\r\n3. Quit\r\nChoice:\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-human",
+    "kind": "reader",
+    "input": "not-an-option\n",
+    "tail": "not-an-option\r\nChoose a listed number or name.\r\nSessions\r\n1. New room opened 2026-12-03T23:16:30Z (default)\r\n2. Back\r\n3. Quit\r\nChoice:\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-human",
+    "kind": "reader",
+    "input": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX\n",
+    "tail": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX\r\nChoose a listed number or name.\r\nSessions\r\n1. New room opened 2026-12-03T23:16:30Z (default)\r\n2. Back\r\n3. Quit\r\nChoice:\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-human",
+    "kind": "reader",
+    "input": "not-an-option\n999\n",
+    "tail": "not-an-option\r\n999\r\nChoose a listed number or name.\r\nSessions\r\n1. New room opened 2026-12-03T23:16:30Z (default)\r\n2. Back\r\n3. Quit\r\nChoice:\r\nChoose a listed number or name.\r\nSessions\r\n1. New room opened 2026-12-03T23:16:30Z (default)\r\n2. Back\r\n3. Quit\r\nChoice:\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-human",
+    "kind": "reader",
+    "input": "?\n",
+    "tail": "ault.\r\nType a number or the option name, then Enter.\r\nType back to return to the previous step.\r\nType quit to save the session and leave.\r\nType ? or help at any prompt to read these commands.\r\nPress Ctrl+C to leave.\r\nResume command:\r\nsquad --plain -r\r\nTask and answer prompts accept a single line of text.\r\nDocument prompts offer more, skip to section, and done.\r\nPipes keep the non-interactive command behavior.\r\nHeadless commands: squad send, squad run plan, squad sessions, squad modes.\r\nChoice:\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-human",
+    "kind": "sections",
+    "input": "999\n",
+    "tail": "999\r\nChoose a listed number or name.\r\nStart\r\n1. New session (default)\r\n2. Sessions\r\n3. Back\r\n4. Quit\r\nChoice:\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-human",
+    "kind": "sections",
+    "input": "not-an-option\n",
+    "tail": "not-an-option\r\nChoose a listed number or name.\r\nStart\r\n1. New session (default)\r\n2. Sessions\r\n3. Back\r\n4. Quit\r\nChoice:\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-human",
+    "kind": "sections",
+    "input": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX\n",
+    "tail": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX\r\nChoose a listed number or name.\r\nStart\r\n1. New session (default)\r\n2. Sessions\r\n3. Back\r\n4. Quit\r\nChoice:\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-human",
+    "kind": "sections",
+    "input": "not-an-option\n999\n",
+    "tail": "not-an-option\r\n999\r\nChoose a listed number or name.\r\nStart\r\n1. New session (default)\r\n2. Sessions\r\n3. Back\r\n4. Quit\r\nChoice:\r\nChoose a listed number or name.\r\nStart\r\n1. New session (default)\r\n2. Sessions\r\n3. Back\r\n4. Quit\r\nChoice:\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-human",
+    "kind": "sections",
+    "input": "?\n",
+    "tail": "ault.\r\nType a number or the option name, then Enter.\r\nType back to return to the previous step.\r\nType quit to save the session and leave.\r\nType ? or help at any prompt to read these commands.\r\nPress Ctrl+C to leave.\r\nResume command:\r\nsquad --plain -r\r\nTask and answer prompts accept a single line of text.\r\nDocument prompts offer more, skip to section, and done.\r\nPipes keep the non-interactive command behavior.\r\nHeadless commands: squad send, squad run plan, squad sessions, squad modes.\r\nChoice:\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-human",
+    "kind": "followup",
+    "input": "999\n",
+    "tail": "",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-human",
+    "kind": "followup",
+    "input": "not-an-option\n",
+    "tail": "",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-human",
+    "kind": "followup",
+    "input": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX\n",
+    "tail": "",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-human",
+    "kind": "followup",
+    "input": "not-an-option\n999\n",
+    "tail": "",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-human",
+    "kind": "followup",
+    "input": "?\n",
+    "tail": "",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-census",
+    "kind": "census",
+    "input": "999\n",
+    "tail": "999\r\nChoose a listed number or name.\r\nCensus pause\r\n1. Continue with saved plan (default)\r\n2. Provide a plan\r\n3. Back\r\n4. Quit\r\nChoice:\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-census",
+    "kind": "census",
+    "input": "not-an-option\n",
+    "tail": "not-an-option\r\nChoose a listed number or name.\r\nCensus pause\r\n1. Continue with saved plan (default)\r\n2. Provide a plan\r\n3. Back\r\n4. Quit\r\nChoice:\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-census",
+    "kind": "census",
+    "input": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX\n",
+    "tail": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX\r\nChoose a listed number or name.\r\nCensus pause\r\n1. Continue with saved plan (default)\r\n2. Provide a plan\r\n3. Back\r\n4. Quit\r\nChoice:\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-census",
+    "kind": "census",
+    "input": "not-an-option\n999\n",
+    "tail": "not-an-option\r\n999\r\nChoose a listed number or name.\r\nCensus pause\r\n1. Continue with saved plan (default)\r\n2. Provide a plan\r\n3. Back\r\n4. Quit\r\nChoice:\r\nChoose a listed number or name.\r\nCensus pause\r\n1. Continue with saved plan (default)\r\n2. Provide a plan\r\n3. Back\r\n4. Quit\r\nChoice:\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-census",
+    "kind": "census",
+    "input": "?\n",
+    "tail": "ault.\r\nType a number or the option name, then Enter.\r\nType back to return to the previous step.\r\nType quit to save the session and leave.\r\nType ? or help at any prompt to read these commands.\r\nPress Ctrl+C to leave.\r\nResume command:\r\nsquad --plain -r\r\nTask and answer prompts accept a single line of text.\r\nDocument prompts offer more, skip to section, and done.\r\nPipes keep the non-interactive command behavior.\r\nHeadless commands: squad send, squad run plan, squad sessions, squad modes.\r\nChoice:\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-recovery",
+    "kind": "recovery",
+    "input": "999\n",
+    "tail": "999\r\nChoose a listed number or name.\r\nRecovery\r\n1. Edit the draft and retry (default)\r\n2. Cancel.\r\nkeep the draft\r\n3. Back\r\n4. Quit\r\nChoice:\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-recovery",
+    "kind": "recovery",
+    "input": "not-an-option\n",
+    "tail": "not-an-option\r\nChoose a listed number or name.\r\nRecovery\r\n1. Edit the draft and retry (default)\r\n2. Cancel.\r\nkeep the draft\r\n3. Back\r\n4. Quit\r\nChoice:\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-recovery",
+    "kind": "recovery",
+    "input": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX\n",
+    "tail": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX\r\nChoose a listed number or name.\r\nRecovery\r\n1. Edit the draft and retry (default)\r\n2. Cancel.\r\nkeep the draft\r\n3. Back\r\n4. Quit\r\nChoice:\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-recovery",
+    "kind": "recovery",
+    "input": "not-an-option\n999\n",
+    "tail": "not-an-option\r\n999\r\nChoose a listed number or name.\r\nRecovery\r\n1. Edit the draft and retry (default)\r\n2. Cancel.\r\nkeep the draft\r\n3. Back\r\n4. Quit\r\nChoice:\r\nChoose a listed number or name.\r\nRecovery\r\n1. Edit the draft and retry (default)\r\n2. Cancel.\r\nkeep the draft\r\n3. Back\r\n4. Quit\r\nChoice:\r\n",
+    "exit": null
+  },
+  {
+    "name": "fuzz2-recovery",
+    "kind": "recovery",
+    "input": "?\n",
+    "tail": "ault.\r\nType a number or the option name, then Enter.\r\nType back to return to the previous step.\r\nType quit to save the session and leave.\r\nType ? or help at any prompt to read these commands.\r\nPress Ctrl+C to leave.\r\nResume command:\r\nsquad --plain -r\r\nTask and answer prompts accept a single line of text.\r\nDocument prompts offer more, skip to section, and done.\r\nPipes keep the non-interactive command behavior.\r\nHeadless commands: squad send, squad run plan, squad sessions, squad modes.\r\nChoice:\r\n",
+    "exit": null
+  }
+]

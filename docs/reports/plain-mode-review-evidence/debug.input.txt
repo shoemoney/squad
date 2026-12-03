@@ -1,0 +1,10 @@
+{"op": "start", "name": "debug", "scenario": "human-steps"}
+{"send": "\n"}
+{"send": "10\n"}
+{"send": "DNS resolution fails\n"}
+{"send": "\n"}
+{"send": "2\n"}
+{"send": "O1 resolver returned no address\n"}
+{"send": "2\n"}
+{"send": "999\n"}
+{"send": "back\n"}

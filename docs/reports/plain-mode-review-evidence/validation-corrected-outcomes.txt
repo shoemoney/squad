@@ -1,0 +1,113 @@
+[
+  {
+    "stage": "reader",
+    "before": {
+      "text": "\r\n- \u201cTesting catches regressions.\u201d: Recorded votes support this classification.\r\n  Settling question: What reproducible test would distinguish the positions?\r\n\r\n### Lone dissents\r\n\r\nNone\r\n\r\n### Rejected outliers \u00b7 likely errors, verify\r\n\r\nNone\r\n\r\n### \u201cTesting catches regressions.\u201d\r\n\r\nFirst: AGREE 7 \u00b7 DISAGREE 0 \u00b7 UNSURE 0 \u00b7 MISSING 0\r\n\r\nFinal: AGREE 7 \u00b7 DISAGREE 0 \u00b7 UNSURE 0 \u00b7 MISSING 0\r\n\r\nLimitations: Models share blind spots; missing answers, votes and revotes remain missing.\r\n\r\nSurvey state: reporting\r\n\r\nSurvey state: complete\r\n\r\n## Supporting evidence\r\nRead document\r\n1. More (default)\r\n2. Skip to section\r\n3. Done\r\n4. Back\r\n5. Quit\r\nChoice:\r\n",
+      "exit": null
+    },
+    "invalid": [
+      {
+        "text": "999\r\nChoose a listed number or name.\r\nRead document\r\n1. More (default)\r\n2. Skip to section\r\n3. Done\r\n4. Back\r\n5. Quit\r\nChoice:\r\n",
+        "exit": null
+      },
+      {
+        "text": "not-an-option\r\nChoose a listed number or name.\r\nRead document\r\n1. More (default)\r\n2. Skip to section\r\n3. Done\r\n4. Back\r\n5. Quit\r\nChoice:\r\n",
+        "exit": null
+      },
+      {
+        "text": "YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY\r\nChoose a listed number or name.\r\nRead document\r\n1. More (default)\r\n2. Skip to section\r\n3. Done\r\n4. Back\r\n5. Quit\r\nChoice:\r\n",
+        "exit": null
+      },
+      {
+        "text": "not-an-option\r\n999\r\nChoose a listed number or name.\r\nRead document\r\n1. More (default)\r\n2. Skip to section\r\n3. Done\r\n4. Back\r\n5. Quit\r\nChoice:\r\nChoose a listed number or name.\r\nRead document\r\n1. More (default)\r\n2. Skip to section\r\n3. Done\r\n4. Back\r\n5. Quit\r\nChoice:\r\n",
+        "exit": null
+      }
+    ],
+    "empty": {
+      "text": "\r\n\r\n### Accepted claims\r\n\r\n- Testing catches regressions.\r\n\r\n### Source @member0\r\n\r\nSOURCE_fixture/member0\r\n\r\n### Source @member1\r\n\r\nSOURCE_fixture/member1\r\n\r\n### Source @member2\r\n\r\nSOURCE_fixture/member2\r\n\r\n### Source @member3\r\n\r\nSOURCE_fixture/member3\r\n\r\n### Source @member4\r\n\r\nSOURCE_fixture/member4\r\nRead document\r\n1. More (default)\r\n2. Skip to section\r\n3. Done\r\n4. Back\r\n5. Quit\r\nChoice:\r\n",
+      "exit": null
+    },
+    "back": {
+      "text": "back\r\nsurvey .\r\nComplete\r\n7 members on the survey roster.\r\nComplete: all required survey participation accepted.\r\n1 unique claims: 1 classified, 0 unresolved.\r\n1 repeated band memberships.\r\nStrongest consensus: \u201cTesting catches regressions.\u201d\r\nSaved to build-a-database-ser-1.md\r\nNow what?\r\nNext step\r\n1. Blow it up.\r\nEveryone attacks the plan.\r\nkeep the holes that survive.\r\nquote at start\r\n2. Negative Nancy.\r\nEvery model lists why it fails.\r\nrevise, repeat.\r\nquote at start\r\n3. Patch the holes.\r\nRewrite the plan against the findings so far.\r\npriced when you start.\r\nUnavailable: No surviving findings yet.\r\nRun an attack, write the PRD, or leave.\r\n4. Grill the plan.\r\nCross-examine the current final plan.\r\npriced when you start\r\n5. Forge it.\r\nMerge all final accepted entries.\r\nquote at start\r\n6. Rematch.\r\nSame prompt, same models, run it again.\r\nquote at start\r\n7. Ask the champion.\r\nOne-on-one chat about the plan.\r\npriced when you start.\r\nUnavailable: No champion is available.\r\nUse @member at the prompt, write the PRD, or leave.\r\n8. Write the PRD (build spec).\r\nTurn everything so far into a build spec and save it.\r\nquote at start\r\n9. Read the result.\r\nOpen the saved report.\r\nfree (default)\r\n10. Back to the room.\r\n.\r\nfree\r\n11. Back\r\n12. Quit\r\nChoice:\r\n",
+      "exit": null
+    },
+    "quit": {
+      "text": "quit\r\nSession saved.\r\nResume command:\r\nsquad --plain -r\r\n",
+      "exit": 0
+    }
+  },
+  {
+    "stage": "sections",
+    "before": {
+      "text": "2\r\nChoose a section\r\n1. Survey: Build a database service (default)\r\n2. Full result\r\n3. Consensus\r\n4. Contested\r\n5. Lone insights\r\n6. Lone dissents\r\n7. Rejected outliers .\r\nlikely errors, verify\r\n8. \u201cTesting catches regressions.\u201d\r\n9. Supporting evidence\r\n10. Accepted claims\r\n11. Source @member0\r\n12. Source @member1\r\n13. Source @member2\r\n14. Source @member3\r\n15. Source @member4\r\n16. Source @member5\r\n17. Source @perplexity\r\n18. Back\r\n19. Quit\r\nChoice:\r\n",
+      "exit": null
+    },
+    "invalid": [
+      {
+        "text": "999\r\nChoose a listed number or name.\r\nChoose a section\r\n1. Survey: Build a database service (default)\r\n2. Full result\r\n3. Consensus\r\n4. Contested\r\n5. Lone insights\r\n6. Lone dissents\r\n7. Rejected outliers .\r\nlikely errors, verify\r\n8. \u201cTesting catches regressions.\u201d\r\n9. Supporting evidence\r\n10. Accepted claims\r\n11. Source @member0\r\n12. Source @member1\r\n13. Source @member2\r\n14. Source @member3\r\n15. Source @member4\r\n16. Source @member5\r\n17. Source @perplexity\r\n18. Back\r\n19. Quit\r\nChoice:\r\n",
+        "exit": null
+      },
+      {
+        "text": "not-an-option\r\nChoose a listed number or name.\r\nChoose a section\r\n1. Survey: Build a database service (default)\r\n2. Full result\r\n3. Consensus\r\n4. Contested\r\n5. Lone insights\r\n6. Lone dissents\r\n7. Rejected outliers .\r\nlikely errors, verify\r\n8. \u201cTesting catches regressions.\u201d\r\n9. Supporting evidence\r\n10. Accepted claims\r\n11. Source @member0\r\n12. Source @member1\r\n13. Source @member2\r\n14. Source @member3\r\n15. Source @member4\r\n16. Source @member5\r\n17. Source @perplexity\r\n18. Back\r\n19. Quit\r\nChoice:\r\n",
+        "exit": null
+      },
+      {
+        "text": "YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY\r\nChoose a listed number or name.\r\nChoose a section\r\n1. Survey: Build a database service (default)\r\n2. Full result\r\n3. Consensus\r\n4. Contested\r\n5. Lone insights\r\n6. Lone dissents\r\n7. Rejected outliers .\r\nlikely errors, verify\r\n8. \u201cTesting catches regressions.\u201d\r\n9. Supporting evidence\r\n10. Accepted claims\r\n11. Source @member0\r\n12. Source @member1\r\n13. Source @member2\r\n14. Source @member3\r\n15. Source @member4\r\n16. Source @member5\r\n17. Source @perplexity\r\n18. Back\r\n19. Quit\r\nChoice:\r\n",
+        "exit": null
+      },
+      {
+        "text": "not-an-option\r\n999\r\nChoose a listed number or name.\r\nChoose a section\r\n1. Survey: Build a database service (default)\r\n2. Full result\r\n3. Consensus\r\n4. Contested\r\n5. Lone insights\r\n6. Lone dissents\r\n7. Rejected outliers .\r\nlikely errors, verify\r\n8. \u201cTesting catches regressions.\u201d\r\n9. Supporting evidence\r\n10. Accepted claims\r\n11. Source @member0\r\n12. Source @member1\r\n13. Source @member2\r\n14. Source @member3\r\n15. Source @member4\r\n16. Source @member5\r\n17. Source @perplexity\r\n18. Back\r\n19. Quit\r\nChoice:\r\nChoose a listed number or name.\r\nChoose a section\r\n1. Survey: Build a database service (default)\r\n2. Full result\r\n3. Consensus\r\n4. Contested\r\n5. Lone insights\r\n6. Lone dissents\r\n7. Rejected outliers .\r\nlikely errors, verify\r\n8. \u201cTesting catches regressions.\u201d\r\n9. Supporting evidence\r\n10. Accepted claims\r\n11. Source @member0\r\n12. Source @member1\r\n13. Source @member2\r\n14. Source @member3\r\n15. Source @member4\r\n16. Source @member5\r\n17. Source @perplexity\r\n18. Back\r\n19. Quit\r\nChoice:\r\n",
+        "exit": null
+      }
+    ],
+    "empty": {
+      "text": "\r\n# Survey: Build a database service\r\n\r\n7 members on the survey roster. Complete: all required survey\r\nparticipation accepted. 1 unique claims: 1 classified, 0 unresolved; 1\r\nrepeated band memberships. Strongest consensus: \u201cTesting catches\r\nregressions.\u201d\r\n\r\n## Full result\r\n\r\nBand memberships overlap: 1 consensus \u00b7 0 contested \u00b7 1 lone insight \u00b7 0 lone dissents.\r\n\r\nCOMPLETE \u00b7 all required survey participation accepted\r\n\r\n### Consensus\r\n\r\n- \u201cTesting catches regressions.\u201d: Recorded votes support this classification.\r\n  Settling question: What reproducible test would distinguish the positions?\r\n\r\n### Contested\r\n\r\nNone\r\n\r\n### Lone insights\r\n\r\nRead document\r\n1. More (default)\r\n2. Skip to section\r\n3. Done\r\n4. Back\r\n5. Quit\r\nChoice:\r\n",
+      "exit": null
+    },
+    "back": {
+      "text": "back\r\nsurvey .\r\nComplete\r\n7 members on the survey roster.\r\nComplete: all required survey participation accepted.\r\n1 unique claims: 1 classified, 0 unresolved.\r\n1 repeated band memberships.\r\nStrongest consensus: \u201cTesting catches regressions.\u201d\r\nSaved to build-a-database-ser-1.md\r\nNow what?\r\nNext step\r\n1. Blow it up.\r\nEveryone attacks the plan.\r\nkeep the holes that survive.\r\nquote at start\r\n2. Negative Nancy.\r\nEvery model lists why it fails.\r\nrevise, repeat.\r\nquote at start\r\n3. Patch the holes.\r\nRewrite the plan against the findings so far.\r\npriced when you start.\r\nUnavailable: No surviving findings yet.\r\nRun an attack, write the PRD, or leave.\r\n4. Grill the plan.\r\nCross-examine the current final plan.\r\npriced when you start\r\n5. Forge it.\r\nMerge all final accepted entries.\r\nquote at start\r\n6. Rematch.\r\nSame prompt, same models, run it again.\r\nquote at start\r\n7. Ask the champion.\r\nOne-on-one chat about the plan.\r\npriced when you start.\r\nUnavailable: No champion is available.\r\nUse @member at the prompt, write the PRD, or leave.\r\n8. Write the PRD (build spec).\r\nTurn everything so far into a build spec and save it.\r\nquote at start\r\n9. Read the result.\r\nOpen the saved report.\r\nfree (default)\r\n10. Back to the room.\r\n.\r\nfree\r\n11. Back\r\n12. Quit\r\nChoice:\r\n",
+      "exit": null
+    },
+    "quit": {
+      "text": "quit\r\nSession saved.\r\nResume command:\r\nsquad --plain -r\r\n",
+      "exit": 0
+    }
+  },
+  {
+    "stage": "followup",
+    "before": {
+      "text": "3\r\nsurvey .\r\nComplete\r\n7 members on the survey roster.\r\nComplete: all required survey participation accepted.\r\n1 unique claims: 1 classified, 0 unresolved.\r\n1 repeated band memberships.\r\nStrongest consensus: \u201cTesting catches regressions.\u201d\r\nSaved to build-a-database-ser-1.md\r\nNow what?\r\nNext step\r\n1. Blow it up.\r\nEveryone attacks the plan.\r\nkeep the holes that survive.\r\nquote at start\r\n2. Negative Nancy.\r\nEvery model lists why it fails.\r\nrevise, repeat.\r\nquote at start\r\n3. Patch the holes.\r\nRewrite the plan against the findings so far.\r\npriced when you start.\r\nUnavailable: No surviving findings yet.\r\nRun an attack, write the PRD, or leave.\r\n4. Grill the plan.\r\nCross-examine the current final plan.\r\npriced when you start\r\n5. Forge it.\r\nMerge all final accepted entries.\r\nquote at start\r\n6. Rematch.\r\nSame prompt, same models, run it again.\r\nquote at start\r\n7. Ask the champion.\r\nOne-on-one chat about the plan.\r\npriced when you start.\r\nUnavailable: No champion is available.\r\nUse @member at the prompt, write the PRD, or leave.\r\n8. Write the PRD (build spec).\r\nTurn everything so far into a build spec and save it.\r\nquote at start\r\n9. Read the result.\r\nOpen the saved report.\r\nfree (default)\r\n10. Back to the room.\r\n.\r\nfree\r\n11. Back\r\n12. Quit\r\nChoice:\r\n",
+      "exit": null
+    },
+    "invalid": [
+      {
+        "text": "999\r\nChoose a listed number or name.\r\nNext step\r\n1. Blow it up.\r\nEveryone attacks the plan.\r\nkeep the holes that survive.\r\nquote at start\r\n2. Negative Nancy.\r\nEvery model lists why it fails.\r\nrevise, repeat.\r\nquote at start\r\n3. Patch the holes.\r\nRewrite the plan against the findings so far.\r\npriced when you start.\r\nUnavailable: No surviving findings yet.\r\nRun an attack, write the PRD, or leave.\r\n4. Grill the plan.\r\nCross-examine the current final plan.\r\npriced when you start\r\n5. Forge it.\r\nMerge all final accepted entries.\r\nquote at start\r\n6. Rematch.\r\nSame prompt, same models, run it again.\r\nquote at start\r\n7. Ask the champion.\r\nOne-on-one chat about the plan.\r\npriced when you start.\r\nUnavailable: No champion is available.\r\nUse @member at the prompt, write the PRD, or leave.\r\n8. Write the PRD (build spec).\r\nTurn everything so far into a build spec and save it.\r\nquote at start\r\n9. Read the result.\r\nOpen the saved report.\r\nfree (default)\r\n10. Back to the room.\r\n.\r\nfree\r\n11. Back\r\n12. Quit\r\nChoice:\r\n",
+        "exit": null
+      },
+      {
+        "text": "not-an-option\r\nChoose a listed number or name.\r\nNext step\r\n1. Blow it up.\r\nEveryone attacks the plan.\r\nkeep the holes that survive.\r\nquote at start\r\n2. Negative Nancy.\r\nEvery model lists why it fails.\r\nrevise, repeat.\r\nquote at start\r\n3. Patch the holes.\r\nRewrite the plan against the findings so far.\r\npriced when you start.\r\nUnavailable: No surviving findings yet.\r\nRun an attack, write the PRD, or leave.\r\n4. Grill the plan.\r\nCross-examine the current final plan.\r\npriced when you start\r\n5. Forge it.\r\nMerge all final accepted entries.\r\nquote at start\r\n6. Rematch.\r\nSame prompt, same models, run it again.\r\nquote at start\r\n7. Ask the champion.\r\nOne-on-one chat about the plan.\r\npriced when you start.\r\nUnavailable: No champion is available.\r\nUse @member at the prompt, write the PRD, or leave.\r\n8. Write the PRD (build spec).\r\nTurn everything so far into a build spec and save it.\r\nquote at start\r\n9. Read the result.\r\nOpen the saved report.\r\nfree (default)\r\n10. Back to the room.\r\n.\r\nfree\r\n11. Back\r\n12. Quit\r\nChoice:\r\n",
+        "exit": null
+      },
+      {
+        "text": "YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY\r\nChoose a listed number or name.\r\nNext step\r\n1. Blow it up.\r\nEveryone attacks the plan.\r\nkeep the holes that survive.\r\nquote at start\r\n2. Negative Nancy.\r\nEvery model lists why it fails.\r\nrevise, repeat.\r\nquote at start\r\n3. Patch the holes.\r\nRewrite the plan against the findings so far.\r\npriced when you start.\r\nUnavailable: No surviving findings yet.\r\nRun an attack, write the PRD, or leave.\r\n4. Grill the plan.\r\nCross-examine the current final plan.\r\npriced when you start\r\n5. Forge it.\r\nMerge all final accepted entries.\r\nquote at start\r\n6. Rematch.\r\nSame prompt, same models, run it again.\r\nquote at start\r\n7. Ask the champion.\r\nOne-on-one chat about the plan.\r\npriced when you start.\r\nUnavailable: No champion is available.\r\nUse @member at the prompt, write the PRD, or leave.\r\n8. Write the PRD (build spec).\r\nTurn everything so far into a build spec and save it.\r\nquote at start\r\n9. Read the result.\r\nOpen the saved report.\r\nfree (default)\r\n10. Back to the room.\r\n.\r\nfree\r\n11. Back\r\n12. Quit\r\nChoice:\r\n",
+        "exit": null
+      },
+      {
+        "text": "not-an-option\r\n999\r\nChoose a listed number or name.\r\nNext step\r\n1. Blow it up.\r\nEveryone attacks the plan.\r\nkeep the holes that survive.\r\nquote at start\r\n2. Negative Nancy.\r\nEvery model lists why it fails.\r\nrevise, repeat.\r\nquote at start\r\n3. Patch the holes.\r\nRewrite the plan against the findings so far.\r\npriced when you start.\r\nUnavailable: No surviving findings yet.\r\nRun an attack, write the PRD, or leave.\r\n4. Grill the plan.\r\nCross-examine the current final plan.\r\npriced when you start\r\n5. Forge it.\r\nMerge all final accepted entries.\r\nquote at start\r\n6. Rematch.\r\nSame prompt, same models, run it again.\r\nquote at start\r\n7. Ask the champion.\r\nOne-on-one chat about the plan.\r\npriced when you start.\r\nUnavailable: No champion is available.\r\nUse @member at the prompt, write the PRD, or leave.\r\n8. Write the PRD (build spec).\r\nTurn everything so far into a build spec and save it.\r\nquote at start\r\n9. Read the result.\r\nOpen the saved report.\r\nfree (default)\r\n10. Back to the room.\r\n.\r\nfree\r\n11. Back\r\n12. Quit\r\nChoice:\r\nChoose a listed number or name.\r\nNext step\r\n1. Blow it up.\r\nEveryone attacks the plan.\r\nkeep the holes that survive.\r\nquote at start\r\n2. Negative Nancy.\r\nEvery model lists why it fails.\r\nrevise, repeat.\r\nquote at start\r\n3. Patch the holes.\r\nRewrite the plan against the findings so far.\r\npriced when you start.\r\nUnavailable: No surviving findings yet.\r\nRun an attack, write the PRD, or leave.\r\n4. Grill the plan.\r\nCross-examine the current final plan.\r\npriced when you start\r\n5. Forge it.\r\nMerge all final accepted entries.\r\nquote at start\r\n6. Rematch.\r\nSame prompt, same models, run it again.\r\nquote at start\r\n7. Ask the champion.\r\nOne-on-one chat about the plan.\r\npriced when you start.\r\nUnavailable: No champion is available.\r\nUse @member at the prompt, write the PRD, or leave.\r\n8. Write the PRD (build spec).\r\nTurn everything so far into a build spec and save it.\r\nquote at start\r\n9. Read the result.\r\nOpen the saved report.\r\nfree (default)\r\n10. Back to the room.\r\n.\r\nfree\r\n11. Back\r\n12. Quit\r\nChoice:\r\n",
+        "exit": null
+      }
+    ],
+    "empty": {
+      "text": "\r\n# Survey: Build a database service\r\n\r\n7 members on the survey roster. Complete: all required survey\r\nparticipation accepted. 1 unique claims: 1 classified, 0 unresolved; 1\r\nrepeated band memberships. Strongest consensus: \u201cTesting catches\r\nregressions.\u201d\r\n\r\n## Full result\r\n\r\nBand memberships overlap: 1 consensus \u00b7 0 contested \u00b7 1 lone insight \u00b7 0 lone dissents.\r\n\r\nCOMPLETE \u00b7 all required survey participation accepted\r\n\r\n### Consensus\r\n\r\n- \u201cTesting catches regressions.\u201d: Recorded votes support this classification.\r\n  Settling question: What reproducible test would distinguish the positions?\r\n\r\n### Contested\r\n\r\nNone\r\n\r\n### Lone insights\r\n\r\nRead document\r\n1. More (default)\r\n2. Skip to section\r\n3. Done\r\n4. Back\r\n5. Quit\r\nChoice:\r\n",
+      "exit": null
+    },
+    "back": {
+      "text": "back\r\nsurvey .\r\nComplete\r\n7 members on the survey roster.\r\nComplete: all required survey participation accepted.\r\n1 unique claims: 1 classified, 0 unresolved.\r\n1 repeated band memberships.\r\nStrongest consensus: \u201cTesting catches regressions.\u201d\r\nSaved to build-a-database-ser-1.md\r\nNow what?\r\nNext step\r\n1. Blow it up.\r\nEveryone attacks the plan.\r\nkeep the holes that survive.\r\nquote at start\r\n2. Negative Nancy.\r\nEvery model lists why it fails.\r\nrevise, repeat.\r\nquote at start\r\n3. Patch the holes.\r\nRewrite the plan against the findings so far.\r\npriced when you start.\r\nUnavailable: No surviving findings yet.\r\nRun an attack, write the PRD, or leave.\r\n4. Grill the plan.\r\nCross-examine the current final plan.\r\npriced when you start\r\n5. Forge it.\r\nMerge all final accepted entries.\r\nquote at start\r\n6. Rematch.\r\nSame prompt, same models, run it again.\r\nquote at start\r\n7. Ask the champion.\r\nOne-on-one chat about the plan.\r\npriced when you start.\r\nUnavailable: No champion is available.\r\nUse @member at the prompt, write the PRD, or leave.\r\n8. Write the PRD (build spec).\r\nTurn everything so far into a build spec and save it.\r\nquote at start\r\n9. Read the result.\r\nOpen the saved report.\r\nfree (default)\r\n10. Back to the room.\r\n.\r\nfree\r\n11. Back\r\n12. Quit\r\nChoice:\r\n",
+      "exit": null
+    },
+    "quit": {
+      "text": "quit\r\nSession saved.\r\nResume command:\r\nsquad --plain -r\r\n",
+      "exit": 0
+    }
+  }
+]

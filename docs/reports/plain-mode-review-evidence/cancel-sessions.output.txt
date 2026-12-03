@@ -1,0 +1,17 @@
+Squad plain mode.
+Type ? for help at any prompt.
+Start
+1. New session (default)
+2. Sessions
+3. Back
+4. Quit
+Choice:
+2
+No saved sessions.
+Start
+1. New session (default)
+2. Sessions
+3. Back
+4. Quit
+Choice:
+back

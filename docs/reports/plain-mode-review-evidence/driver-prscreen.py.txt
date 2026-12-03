@@ -1,0 +1,26 @@
+import re,sys,unicodedata
+from pathlib import Path
+p=Path(sys.argv[1]);s=p.read_bytes().decode('utf8','replace');g=[[' ']*80 for _ in range(24)];r=c=0;i=0
+while i<len(s):
+ if s[i]=='\x1b':
+  m=re.match(r'\x1b\[([0-9;?<>]*)([ -/]*)([@-~])',s[i:])
+  if m:
+   a=m[1];cmd=m[3];ns=[int(x) if x else 0 for x in a.lstrip('?<>').split(';')];n=ns[0] or 1
+   if cmd in 'Hf':r=max(0,min(23,n-1));c=max(0,min(79,(ns[1] if len(ns)>1 and ns[1] else 1)-1))
+   elif cmd=='A':r=max(0,r-n)
+   elif cmd=='B':r=min(23,r+n)
+   elif cmd=='C':c=min(79,c+n)
+   elif cmd=='D':c=max(0,c-n)
+   elif cmd=='G':c=min(79,n-1)
+   elif cmd=='J' and ns[0] in [2,3]:g=[[' ']*80 for _ in range(24)]
+   elif cmd=='K':
+    for x in range(c if ns[0]==0 else 0,80 if ns[0]!=1 else c+1):g[r][x]=' '
+   i+=len(m[0]);continue
+  i+=2;continue
+ ch=s[i];i+=1
+ if ch=='\r':c=0
+ elif ch=='\n':r=min(23,r+1)
+ elif ch=='\b':c=max(0,c-1)
+ elif ord(ch)>=32 and c<80:
+  g[r][c]=ch;c+=2 if unicodedata.east_asian_width(ch) in ('W','F') else 1
+out='\n'.join(''.join(x).rstrip() for x in g)+'\n';print(out);p.with_suffix('.screen.txt').write_text(out)

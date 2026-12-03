@@ -1,0 +1,855 @@
+Per-screen sequential auditory assessments. Projected speech, not a real synthesizer test.
+Each block ends at an announced input prompt, or at the captured exit/progress tail.
+Use speech-line-ledger.txt for the line-by-line projected utterances.
+
+budget-work.output.txt screen 1, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+budget-work.output.txt screen 2, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+budget-work.output.txt screen 3, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+budget-work.output.txt screen 4, source lines 45 through 54: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+budget-work.output.txt screen 5, source lines 55 through 78: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+budget.output.txt screen 6, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+budget.output.txt screen 7, source lines 9 through 20: Long unbroken utterance exceeds a manageable listening chunk. JSON punctuation and repeated fields bury the useful recovery question.
+budget.output.txt screen 8, source lines 21 through 28: Long unbroken utterance exceeds a manageable listening chunk. JSON punctuation and repeated fields bury the useful recovery question.
+budget.output.txt screen 9, source lines 29 through 36: Long unbroken utterance exceeds a manageable listening chunk. JSON punctuation and repeated fields bury the useful recovery question.
+budget.output.txt screen 10, source lines 37 through 44: Long unbroken utterance exceeds a manageable listening chunk. JSON punctuation and repeated fields bury the useful recovery question.
+cancel-answer.output.txt screen 11, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-answer.output.txt screen 12, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-answer.output.txt screen 13, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-answer.output.txt screen 14, source lines 45 through 57: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-answer.output.txt screen 15, source lines 58 through 86: Default does not say unknown test result or unresolved reading; consequence is unclear.
+cancel-answer.output.txt screen 16, source lines 87 through 91: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-answer.output.txt screen 17, source lines 92 through 98: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-answer.output.txt screen 18, source lines 99 through 99: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-answers.output.txt screen 19, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-answers.output.txt screen 20, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-answers.output.txt screen 21, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-answers.output.txt screen 22, source lines 45 through 63: Names are spoken, but the answers being selected are absent.
+cancel-answers.output.txt screen 23, source lines 64 through 70: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-answers.output.txt screen 24, source lines 71 through 71: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-census.output.txt screen 25, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-census.output.txt screen 26, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-census.output.txt screen 27, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-census.output.txt screen 28, source lines 45 through 57: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-census.output.txt screen 29, source lines 58 through 80: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-census.output.txt screen 30, source lines 81 through 87: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-census.output.txt screen 31, source lines 88 through 88: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-corrected-followup.output.txt screen 32, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-corrected-followup.output.txt screen 33, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-corrected-followup.output.txt screen 34, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-corrected-followup.output.txt screen 35, source lines 45 through 57: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-corrected-followup.output.txt screen 36, source lines 58 through 114: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-corrected-followup.output.txt screen 37, source lines 115 through 146: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-corrected-followup.output.txt screen 38, source lines 147 through 196: Standalone punctuation interrupts option descriptions.
+cancel-corrected-followup.output.txt screen 39, source lines 197 through 220: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-corrected-followup.output.txt screen 40, source lines 221 through 224: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-corrected-reader.output.txt screen 41, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-corrected-reader.output.txt screen 42, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-corrected-reader.output.txt screen 43, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-corrected-reader.output.txt screen 44, source lines 45 through 57: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-corrected-reader.output.txt screen 45, source lines 58 through 114: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-corrected-reader.output.txt screen 46, source lines 115 through 146: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-corrected-reader.output.txt screen 47, source lines 147 through 196: Standalone punctuation interrupts option descriptions.
+cancel-corrected-reader.output.txt screen 48, source lines 197 through 200: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-corrected-sections.output.txt screen 49, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-corrected-sections.output.txt screen 50, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-corrected-sections.output.txt screen 51, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-corrected-sections.output.txt screen 52, source lines 45 through 57: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-corrected-sections.output.txt screen 53, source lines 58 through 114: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-corrected-sections.output.txt screen 54, source lines 115 through 146: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-corrected-sections.output.txt screen 55, source lines 147 through 169: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-corrected-sections.output.txt screen 56, source lines 170 through 219: Standalone punctuation interrupts option descriptions.
+cancel-corrected-sections.output.txt screen 57, source lines 220 through 223: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-cost.output.txt screen 58, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-cost.output.txt screen 59, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-cost.output.txt screen 60, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-cost.output.txt screen 61, source lines 45 through 57: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-cost.output.txt screen 62, source lines 58 through 83: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-cost.output.txt screen 63, source lines 84 through 87: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-followup.output.txt screen 64, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-followup.output.txt screen 65, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-followup.output.txt screen 66, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-followup.output.txt screen 67, source lines 45 through 57: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-followup.output.txt screen 68, source lines 58 through 86: Default does not say unknown test result or unresolved reading; consequence is unclear.
+cancel-followup.output.txt screen 69, source lines 87 through 107: Default does not say unknown test result or unresolved reading; consequence is unclear.
+cancel-followup.output.txt screen 70, source lines 108 through 114: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-followup.output.txt screen 71, source lines 115 through 115: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-human.output.txt screen 72, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-human.output.txt screen 73, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-human.output.txt screen 74, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-human.output.txt screen 75, source lines 45 through 57: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-human.output.txt screen 76, source lines 58 through 86: Default does not say unknown test result or unresolved reading; consequence is unclear.
+cancel-human.output.txt screen 77, source lines 87 through 93: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-human.output.txt screen 78, source lines 94 through 94: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-key.output.txt screen 79, source lines 1 through 10: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-key.output.txt screen 80, source lines 11 through 11: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-material.output.txt screen 81, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-material.output.txt screen 82, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-material.output.txt screen 83, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-material.output.txt screen 84, source lines 45 through 52: Default material is unnamed; listener must guess what Enter submits.
+cancel-material.output.txt screen 85, source lines 53 through 76: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-material.output.txt screen 86, source lines 77 through 80: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-mode.output.txt screen 87, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-mode.output.txt screen 88, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-mode.output.txt screen 89, source lines 37 through 43: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-mode.output.txt screen 90, source lines 44 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-next.output.txt screen 91, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-next.output.txt screen 92, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-next.output.txt screen 93, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-next.output.txt screen 94, source lines 45 through 57: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-next.output.txt screen 95, source lines 58 through 124: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-next.output.txt screen 96, source lines 125 through 156: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-next.output.txt screen 97, source lines 157 through 188: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-next.output.txt screen 98, source lines 189 through 220: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-next.output.txt screen 99, source lines 221 through 270: Standalone punctuation interrupts option descriptions.
+cancel-next.output.txt screen 100, source lines 271 through 289: Standalone punctuation interrupts option descriptions.
+cancel-next.output.txt screen 101, source lines 290 through 333: Standalone punctuation interrupts option descriptions.
+cancel-next.output.txt screen 102, source lines 334 through 337: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-opening-failed.output.txt screen 103, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-opening-failed.output.txt screen 104, source lines 9 through 20: Long unbroken utterance exceeds a manageable listening chunk. JSON punctuation and repeated fields bury the useful recovery question.
+cancel-opening-failed.output.txt screen 105, source lines 21 through 27: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-opening-failed.output.txt screen 106, source lines 28 through 28: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-plan.output.txt screen 107, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-plan.output.txt screen 108, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-plan.output.txt screen 109, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-plan.output.txt screen 110, source lines 45 through 57: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-plan.output.txt screen 111, source lines 58 through 80: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-plan.output.txt screen 112, source lines 81 through 85: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-plan.output.txt screen 113, source lines 86 through 92: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-plan.output.txt screen 114, source lines 93 through 93: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-prices.output.txt screen 115, source lines 1 through 10: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-prices.output.txt screen 116, source lines 11 through 17: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-prices.output.txt screen 117, source lines 18 through 18: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-reader.output.txt screen 118, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-reader.output.txt screen 119, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-reader.output.txt screen 120, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-reader.output.txt screen 121, source lines 45 through 57: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-reader.output.txt screen 122, source lines 58 through 86: Default does not say unknown test result or unresolved reading; consequence is unclear.
+cancel-reader.output.txt screen 123, source lines 87 through 107: Default does not say unknown test result or unresolved reading; consequence is unclear.
+cancel-reader.output.txt screen 124, source lines 108 through 114: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-reader.output.txt screen 125, source lines 115 through 115: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-recovery.output.txt screen 126, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-recovery.output.txt screen 127, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-recovery.output.txt screen 128, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-recovery.output.txt screen 129, source lines 45 through 54: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-recovery.output.txt screen 130, source lines 55 through 78: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-recovery.output.txt screen 131, source lines 79 through 82: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-roster.output.txt screen 132, source lines 1 through 10: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-roster.output.txt screen 133, source lines 11 through 17: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-roster.output.txt screen 134, source lines 18 through 35: Duplicate model and navigation numbers make a spoken number ambiguous.
+cancel-roster.output.txt screen 135, source lines 36 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-save.output.txt screen 136, source lines 1 through 10: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-save.output.txt screen 137, source lines 11 through 17: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-save.output.txt screen 138, source lines 18 through 35: Duplicate model and navigation numbers make a spoken number ambiguous.
+cancel-save.output.txt screen 139, source lines 36 through 41: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-save.output.txt screen 140, source lines 42 through 42: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-sections.output.txt screen 141, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-sections.output.txt screen 142, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-sections.output.txt screen 143, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-sections.output.txt screen 144, source lines 45 through 57: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-sections.output.txt screen 145, source lines 58 through 86: Default does not say unknown test result or unresolved reading; consequence is unclear.
+cancel-sections.output.txt screen 146, source lines 87 through 107: Default does not say unknown test result or unresolved reading; consequence is unclear.
+cancel-sections.output.txt screen 147, source lines 108 through 112: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-sections.output.txt screen 148, source lines 113 through 119: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-sections.output.txt screen 149, source lines 120 through 120: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-sessions.output.txt screen 150, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-sessions.output.txt screen 151, source lines 9 through 16: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-sessions.output.txt screen 152, source lines 17 through 17: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-start.output.txt screen 153, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-start.output.txt screen 154, source lines 9 through 9: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-task.output.txt screen 155, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-task.output.txt screen 156, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-task.output.txt screen 157, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-task.output.txt screen 158, source lines 45 through 68: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+cancel-task.output.txt screen 159, source lines 69 through 72: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+chain.output.txt screen 160, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+chain.output.txt screen 161, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+chain.output.txt screen 162, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+chain.output.txt screen 163, source lines 45 through 57: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+chain.output.txt screen 164, source lines 58 through 124: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+chain.output.txt screen 165, source lines 125 through 156: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+chain.output.txt screen 166, source lines 157 through 188: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+chain.output.txt screen 167, source lines 189 through 220: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+chain.output.txt screen 168, source lines 221 through 267: Standalone punctuation interrupts option descriptions.
+chain.output.txt screen 169, source lines 268 through 286: Standalone punctuation interrupts option descriptions.
+chain.output.txt screen 170, source lines 287 through 299: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+chain.output.txt screen 171, source lines 300 through 351: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+chain.output.txt screen 172, source lines 352 through 407: Standalone punctuation interrupts option descriptions.
+chain.output.txt screen 173, source lines 408 through 424: Standalone punctuation interrupts option descriptions.
+chain.output.txt screen 174, source lines 425 through 475: Long unbroken utterance exceeds a manageable listening chunk. Standalone punctuation interrupts option descriptions.
+chain.output.txt screen 175, source lines 476 through 493: Standalone punctuation interrupts option descriptions.
+chain.output.txt screen 176, source lines 494 through 506: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+chain.output.txt screen 177, source lines 507 through 585: Long unbroken utterance exceeds a manageable listening chunk.
+chain.output.txt screen 178, source lines 586 through 637: Standalone punctuation interrupts option descriptions.
+chain.output.txt screen 179, source lines 638 through 655: Standalone punctuation interrupts option descriptions.
+chain.output.txt screen 180, source lines 656 through 668: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+chain.output.txt screen 181, source lines 669 through 736: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+chain.output.txt screen 182, source lines 737 through 767: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+chain.output.txt screen 183, source lines 768 through 798: Long unbroken utterance exceeds a manageable listening chunk.
+chain.output.txt screen 184, source lines 799 through 843: Standalone punctuation interrupts option descriptions.
+chain.output.txt screen 185, source lines 844 through 875: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+chain.output.txt screen 186, source lines 876 through 907: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+chain.output.txt screen 187, source lines 908 through 939: Long unbroken utterance exceeds a manageable listening chunk.
+chain.output.txt screen 188, source lines 940 through 984: Standalone punctuation interrupts option descriptions.
+chain.output.txt screen 189, source lines 985 through 1016: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+chain.output.txt screen 190, source lines 1017 through 1048: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+chain.output.txt screen 191, source lines 1049 through 1080: Long unbroken utterance exceeds a manageable listening chunk.
+chain.output.txt screen 192, source lines 1081 through 1125: Standalone punctuation interrupts option descriptions.
+chain.output.txt screen 193, source lines 1126 through 1157: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+chain.output.txt screen 194, source lines 1158 through 1189: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+chain.output.txt screen 195, source lines 1190 through 1221: Long unbroken utterance exceeds a manageable listening chunk.
+chain.output.txt screen 196, source lines 1222 through 1266: Standalone punctuation interrupts option descriptions.
+chain.output.txt screen 197, source lines 1267 through 1298: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+chain.output.txt screen 198, source lines 1299 through 1330: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+chain.output.txt screen 199, source lines 1331 through 1362: Long unbroken utterance exceeds a manageable listening chunk.
+chain.output.txt screen 200, source lines 1363 through 1407: Standalone punctuation interrupts option descriptions.
+chain.output.txt screen 201, source lines 1408 through 1439: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+chain.output.txt screen 202, source lines 1440 through 1471: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+chain.output.txt screen 203, source lines 1472 through 1503: Long unbroken utterance exceeds a manageable listening chunk.
+chain.output.txt screen 204, source lines 1504 through 1548: Standalone punctuation interrupts option descriptions.
+chain.output.txt screen 205, source lines 1549 through 1580: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+chain.output.txt screen 206, source lines 1581 through 1612: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+chain.output.txt screen 207, source lines 1613 through 1644: Long unbroken utterance exceeds a manageable listening chunk.
+chain.output.txt screen 208, source lines 1645 through 1689: Standalone punctuation interrupts option descriptions.
+chain.output.txt screen 209, source lines 1690 through 1721: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+chain.output.txt screen 210, source lines 1722 through 1725: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+chat-missing.output.txt screen 211, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+chat-missing.output.txt screen 212, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+chat-missing.output.txt screen 213, source lines 37 through 61: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+chat-missing.output.txt screen 214, source lines 62 through 86: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+chat-missing.output.txt screen 215, source lines 87 through 90: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+complete-census.output.txt screen 216, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+complete-census.output.txt screen 217, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+complete-census.output.txt screen 218, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+complete-census.output.txt screen 219, source lines 45 through 57: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+complete-census.output.txt screen 220, source lines 58 through 80: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+complete-census.output.txt screen 221, source lines 81 through 130: Long unbroken utterance exceeds a manageable listening chunk.
+complete-census.output.txt screen 222, source lines 131 through 134: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+complete-crosscheck.output.txt screen 223, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+complete-crosscheck.output.txt screen 224, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+complete-crosscheck.output.txt screen 225, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+complete-crosscheck.output.txt screen 226, source lines 45 through 52: Default material is unnamed; listener must guess what Enter submits.
+complete-crosscheck.output.txt screen 227, source lines 53 through 65: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+complete-crosscheck.output.txt screen 228, source lines 66 through 117: Column headings and pipe/dash rows require visual reconstruction; unsuitable as a spoken table.
+complete-crosscheck.output.txt screen 229, source lines 118 through 121: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+complete-debate.output.txt screen 230, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+complete-debate.output.txt screen 231, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+complete-debate.output.txt screen 232, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+complete-debate.output.txt screen 233, source lines 45 through 77: Names are spoken, but the answers being selected are absent.
+complete-debate.output.txt screen 234, source lines 78 through 90: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+complete-debate.output.txt screen 235, source lines 91 through 128: Column headings and pipe/dash rows require visual reconstruction; unsuitable as a spoken table.
+complete-debate.output.txt screen 236, source lines 129 through 132: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+complete-grill.output.txt screen 237, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+complete-grill.output.txt screen 238, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+complete-grill.output.txt screen 239, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+complete-grill.output.txt screen 240, source lines 45 through 63: Names are spoken, but the answers being selected are absent.
+complete-grill.output.txt screen 241, source lines 64 through 76: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+complete-grill.output.txt screen 242, source lines 77 through 136: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+complete-grill.output.txt screen 243, source lines 137 through 140: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+complete-rank.output.txt screen 244, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+complete-rank.output.txt screen 245, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+complete-rank.output.txt screen 246, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+complete-rank.output.txt screen 247, source lines 45 through 52: Default material is unnamed; listener must guess what Enter submits.
+complete-rank.output.txt screen 248, source lines 53 through 65: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+complete-rank.output.txt screen 249, source lines 66 through 107: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+complete-rank.output.txt screen 250, source lines 108 through 111: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+complete-trace.output.txt screen 251, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+complete-trace.output.txt screen 252, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+complete-trace.output.txt screen 253, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+complete-trace.output.txt screen 254, source lines 45 through 52: Default material is unnamed; listener must guess what Enter submits.
+complete-trace.output.txt screen 255, source lines 53 through 65: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+complete-trace.output.txt screen 256, source lines 66 through 115: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+complete-trace.output.txt screen 257, source lines 116 through 119: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+complete-tune.output.txt screen 258, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+complete-tune.output.txt screen 259, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+complete-tune.output.txt screen 260, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+complete-tune.output.txt screen 261, source lines 45 through 52: Default material is unnamed; listener must guess what Enter submits.
+complete-tune.output.txt screen 262, source lines 53 through 65: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+complete-tune.output.txt screen 263, source lines 66 through 131: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+complete-tune.output.txt screen 264, source lines 132 through 135: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+debug-invalid-isolated.output.txt screen 265, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+debug.output.txt screen 266, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+debug.output.txt screen 267, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+debug.output.txt screen 268, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+debug.output.txt screen 269, source lines 45 through 57: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+debug.output.txt screen 270, source lines 58 through 86: Default does not say unknown test result or unresolved reading; consequence is unclear.
+debug.output.txt screen 271, source lines 87 through 91: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+debug.output.txt screen 272, source lines 92 through 126: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+debug.output.txt screen 273, source lines 127 through 140: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+debug.output.txt screen 274, source lines 141 through 155: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+debug.output.txt screen 275, source lines 156 through 215: Standalone punctuation interrupts option descriptions.
+failover-grill.output.txt screen 276, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+failover-grill.output.txt screen 277, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+failover-grill.output.txt screen 278, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+failover-grill.output.txt screen 279, source lines 45 through 62: Names are spoken, but the answers being selected are absent.
+failover-grill.output.txt screen 280, source lines 63 through 75: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+failover-grill.output.txt screen 281, source lines 76 through 131: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+failure.output.txt screen 282, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+failure.output.txt screen 283, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+failure.output.txt screen 284, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+failure.output.txt screen 285, source lines 45 through 57: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+failure.output.txt screen 286, source lines 58 through 114: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+failure.output.txt screen 287, source lines 115 through 137: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+failure.output.txt screen 288, source lines 138 through 161: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+free-setup.output.txt screen 289, source lines 1 through 10: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+free-setup.output.txt screen 290, source lines 11 through 17: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+free-setup.output.txt screen 291, source lines 18 through 35: Duplicate model and navigation numbers make a spoken number ambiguous.
+free-setup.output.txt screen 292, source lines 36 through 41: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+free-setup.output.txt screen 293, source lines 42 through 49: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+free-setup.output.txt screen 294, source lines 50 through 50: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz-navigation.output.txt screen 295, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz-navigation.output.txt screen 296, source lines 9 through 16: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz-navigation.output.txt screen 297, source lines 17 through 24: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz-navigation.output.txt screen 298, source lines 25 through 28: Long unbroken utterance exceeds a manageable listening chunk. Bell noise; no useful verbal error or next question.
+fuzz2-census.output.txt screen 299, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-census.output.txt screen 300, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-census.output.txt screen 301, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-census.output.txt screen 302, source lines 45 through 57: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-census.output.txt screen 303, source lines 58 through 80: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-census.output.txt screen 304, source lines 81 through 88: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-census.output.txt screen 305, source lines 89 through 96: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-census.output.txt screen 306, source lines 97 through 104: Long unbroken utterance exceeds a manageable listening chunk.
+fuzz2-census.output.txt screen 307, source lines 105 through 113: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-census.output.txt screen 308, source lines 114 through 120: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-census.output.txt screen 309, source lines 121 through 135: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-census.output.txt screen 310, source lines 136 through 140: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-census.output.txt screen 311, source lines 141 through 147: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-census.output.txt screen 312, source lines 148 through 148: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-human.output.txt screen 313, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-human.output.txt screen 314, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-human.output.txt screen 315, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-human.output.txt screen 316, source lines 45 through 57: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-human.output.txt screen 317, source lines 58 through 86: Default does not say unknown test result or unresolved reading; consequence is unclear.
+fuzz2-human.output.txt screen 318, source lines 87 through 94: Default does not say unknown test result or unresolved reading; consequence is unclear.
+fuzz2-human.output.txt screen 319, source lines 95 through 102: Default does not say unknown test result or unresolved reading; consequence is unclear.
+fuzz2-human.output.txt screen 320, source lines 103 through 110: Long unbroken utterance exceeds a manageable listening chunk. Default does not say unknown test result or unresolved reading; consequence is unclear.
+fuzz2-human.output.txt screen 321, source lines 111 through 119: Default does not say unknown test result or unresolved reading; consequence is unclear.
+fuzz2-human.output.txt screen 322, source lines 120 through 126: Default does not say unknown test result or unresolved reading; consequence is unclear.
+fuzz2-human.output.txt screen 323, source lines 127 through 141: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-human.output.txt screen 324, source lines 142 through 146: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-human.output.txt screen 325, source lines 147 through 153: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-human.output.txt screen 326, source lines 154 through 159: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-human.output.txt screen 327, source lines 160 through 166: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-human.output.txt screen 328, source lines 167 through 173: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-human.output.txt screen 329, source lines 174 through 180: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-human.output.txt screen 330, source lines 181 through 187: Long unbroken utterance exceeds a manageable listening chunk.
+fuzz2-human.output.txt screen 331, source lines 188 through 195: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-human.output.txt screen 332, source lines 196 through 201: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-human.output.txt screen 333, source lines 202 through 216: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-human.output.txt screen 334, source lines 217 through 223: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-human.output.txt screen 335, source lines 224 through 231: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-human.output.txt screen 336, source lines 232 through 239: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-human.output.txt screen 337, source lines 240 through 247: Long unbroken utterance exceeds a manageable listening chunk.
+fuzz2-human.output.txt screen 338, source lines 248 through 256: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-human.output.txt screen 339, source lines 257 through 263: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-human.output.txt screen 340, source lines 264 through 278: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-human.output.txt screen 341, source lines 279 through 279: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-navigation.output.txt screen 342, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-navigation.output.txt screen 343, source lines 9 through 16: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-navigation.output.txt screen 344, source lines 17 through 24: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-navigation.output.txt screen 345, source lines 25 through 32: Long unbroken utterance exceeds a manageable listening chunk.
+fuzz2-navigation.output.txt screen 346, source lines 33 through 41: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-navigation.output.txt screen 347, source lines 42 through 48: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-navigation.output.txt screen 348, source lines 49 through 63: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-navigation.output.txt screen 349, source lines 64 through 91: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-navigation.output.txt screen 350, source lines 92 through 116: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-navigation.output.txt screen 351, source lines 117 through 141: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-navigation.output.txt screen 352, source lines 142 through 166: Long unbroken utterance exceeds a manageable listening chunk.
+fuzz2-navigation.output.txt screen 353, source lines 167 through 192: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-navigation.output.txt screen 354, source lines 193 through 216: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-navigation.output.txt screen 355, source lines 217 through 231: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-navigation.output.txt screen 356, source lines 232 through 239: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-navigation.output.txt screen 357, source lines 240 through 252: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-navigation.output.txt screen 358, source lines 253 through 260: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-navigation.output.txt screen 359, source lines 261 through 268: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-navigation.output.txt screen 360, source lines 269 through 276: Long unbroken utterance exceeds a manageable listening chunk.
+fuzz2-navigation.output.txt screen 361, source lines 277 through 285: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-navigation.output.txt screen 362, source lines 286 through 292: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-navigation.output.txt screen 363, source lines 293 through 307: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-navigation.output.txt screen 364, source lines 308 through 333: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-navigation.output.txt screen 365, source lines 334 through 340: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-navigation.output.txt screen 366, source lines 341 through 348: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-navigation.output.txt screen 367, source lines 349 through 356: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-navigation.output.txt screen 368, source lines 357 through 364: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-navigation.output.txt screen 369, source lines 365 through 372: Long unbroken utterance exceeds a manageable listening chunk.
+fuzz2-navigation.output.txt screen 370, source lines 373 through 381: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-navigation.output.txt screen 371, source lines 382 through 388: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-navigation.output.txt screen 372, source lines 389 through 403: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-navigation.output.txt screen 373, source lines 404 through 404: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-recovery.output.txt screen 374, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-recovery.output.txt screen 375, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-recovery.output.txt screen 376, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-recovery.output.txt screen 377, source lines 45 through 54: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-recovery.output.txt screen 378, source lines 55 through 63: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-recovery.output.txt screen 379, source lines 64 through 72: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-recovery.output.txt screen 380, source lines 73 through 81: Long unbroken utterance exceeds a manageable listening chunk.
+fuzz2-recovery.output.txt screen 381, source lines 82 through 91: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-recovery.output.txt screen 382, source lines 92 through 99: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-recovery.output.txt screen 383, source lines 100 through 114: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-recovery.output.txt screen 384, source lines 115 through 138: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-recovery.output.txt screen 385, source lines 139 through 142: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-setup.output.txt screen 386, source lines 1 through 10: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-setup.output.txt screen 387, source lines 11 through 17: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-setup.output.txt screen 388, source lines 18 through 25: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-setup.output.txt screen 389, source lines 26 through 33: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-setup.output.txt screen 390, source lines 34 through 41: Long unbroken utterance exceeds a manageable listening chunk.
+fuzz2-setup.output.txt screen 391, source lines 42 through 50: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-setup.output.txt screen 392, source lines 51 through 57: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-setup.output.txt screen 393, source lines 58 through 72: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-setup.output.txt screen 394, source lines 73 through 88: Duplicate model and navigation numbers make a spoken number ambiguous.
+fuzz2-setup.output.txt screen 395, source lines 89 through 94: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-setup.output.txt screen 396, source lines 95 through 100: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-setup.output.txt screen 397, source lines 101 through 106: Long unbroken utterance exceeds a manageable listening chunk.
+fuzz2-setup.output.txt screen 398, source lines 107 through 113: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-setup.output.txt screen 399, source lines 114 through 118: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-setup.output.txt screen 400, source lines 119 through 133: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-setup.output.txt screen 401, source lines 134 through 139: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-setup.output.txt screen 402, source lines 140 through 146: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-setup.output.txt screen 403, source lines 147 through 153: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-setup.output.txt screen 404, source lines 154 through 160: Long unbroken utterance exceeds a manageable listening chunk.
+fuzz2-setup.output.txt screen 405, source lines 161 through 168: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-setup.output.txt screen 406, source lines 169 through 174: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-setup.output.txt screen 407, source lines 175 through 189: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+fuzz2-setup.output.txt screen 408, source lines 190 through 190: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+interrupt-resume.output.txt screen 409, source lines 1 through 62: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+interrupt-resume.output.txt screen 410, source lines 63 through 66: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+interrupt.output.txt screen 411, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+interrupt.output.txt screen 412, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+interrupt.output.txt screen 413, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+interrupt.output.txt screen 414, source lines 45 through 57: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+interrupt.output.txt screen 415, source lines 58 through 62: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+invalid-answer-empty.output.txt screen 416, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+invalid-answer-empty.output.txt screen 417, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+invalid-answer-empty.output.txt screen 418, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+invalid-answer-empty.output.txt screen 419, source lines 45 through 57: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+invalid-answer-empty.output.txt screen 420, source lines 58 through 86: Default does not say unknown test result or unresolved reading; consequence is unclear.
+invalid-answer-empty.output.txt screen 421, source lines 87 through 91: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+invalid-answer-empty.output.txt screen 422, source lines 92 through 112: Default does not say unknown test result or unresolved reading; consequence is unclear.
+invalid-answer-empty.output.txt screen 423, source lines 113 through 116: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+invalid-answer-long.output.txt screen 424, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+invalid-answer-long.output.txt screen 425, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+invalid-answer-long.output.txt screen 426, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+invalid-answer-long.output.txt screen 427, source lines 45 through 57: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+invalid-answer-long.output.txt screen 428, source lines 58 through 86: Default does not say unknown test result or unresolved reading; consequence is unclear.
+invalid-answer-long.output.txt screen 429, source lines 87 through 91: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+invalid-answer-long.output.txt screen 430, source lines 92 through 94: Long unbroken utterance exceeds a manageable listening chunk.
+invalid-answer-paste.output.txt screen 431, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+invalid-answer-paste.output.txt screen 432, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+invalid-answer-paste.output.txt screen 433, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+invalid-answer-paste.output.txt screen 434, source lines 45 through 57: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+invalid-answer-paste.output.txt screen 435, source lines 58 through 86: Default does not say unknown test result or unresolved reading; consequence is unclear.
+invalid-answer-paste.output.txt screen 436, source lines 87 through 91: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+invalid-answer-paste.output.txt screen 437, source lines 92 through 95: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+invalid-answer-word.output.txt screen 438, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+invalid-answer-word.output.txt screen 439, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+invalid-answer-word.output.txt screen 440, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+invalid-answer-word.output.txt screen 441, source lines 45 through 57: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+invalid-answer-word.output.txt screen 442, source lines 58 through 86: Default does not say unknown test result or unresolved reading; consequence is unclear.
+invalid-answer-word.output.txt screen 443, source lines 87 through 91: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+invalid-answer-word.output.txt screen 444, source lines 92 through 94: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+long-reader.output.txt screen 445, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+long-reader.output.txt screen 446, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+long-reader.output.txt screen 447, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+long-reader.output.txt screen 448, source lines 45 through 57: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+long-reader.output.txt screen 449, source lines 58 through 124: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+long-reader.output.txt screen 450, source lines 125 through 156: Long unbroken utterance exceeds a manageable listening chunk.
+long-reader.output.txt screen 451, source lines 157 through 184: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+long-reader.output.txt screen 452, source lines 185 through 213: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+long-reader.output.txt screen 453, source lines 214 through 245: Long unbroken utterance exceeds a manageable listening chunk.
+long-reader.output.txt screen 454, source lines 246 through 289: Standalone punctuation interrupts option descriptions.
+long-reader.output.txt screen 455, source lines 290 through 293: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-census.output.txt screen 456, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-census.output.txt screen 457, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-census.output.txt screen 458, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-census.output.txt screen 459, source lines 45 through 57: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-census.output.txt screen 460, source lines 58 through 80: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-census.output.txt screen 461, source lines 81 through 84: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-crosscheck.output.txt screen 462, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-crosscheck.output.txt screen 463, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-crosscheck.output.txt screen 464, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-crosscheck.output.txt screen 465, source lines 45 through 52: Default material is unnamed; listener must guess what Enter submits.
+mode-crosscheck.output.txt screen 466, source lines 53 through 56: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-debate.output.txt screen 467, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-debate.output.txt screen 468, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-debate.output.txt screen 469, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-debate.output.txt screen 470, source lines 45 through 46: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-decide.output.txt screen 471, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-decide.output.txt screen 472, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-decide.output.txt screen 473, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-decide.output.txt screen 474, source lines 45 through 57: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-decide.output.txt screen 475, source lines 58 through 115: Column headings and pipe/dash rows require visual reconstruction; unsuitable as a spoken table.
+mode-decide.output.txt screen 476, source lines 116 through 119: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-forecast.output.txt screen 477, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-forecast.output.txt screen 478, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-forecast.output.txt screen 479, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-forecast.output.txt screen 480, source lines 45 through 57: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-forecast.output.txt screen 481, source lines 58 through 107: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-forecast.output.txt screen 482, source lines 108 through 111: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-forge.output.txt screen 483, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-forge.output.txt screen 484, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-forge.output.txt screen 485, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-forge.output.txt screen 486, source lines 45 through 57: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-forge.output.txt screen 487, source lines 58 through 108: Column headings and pipe/dash rows require visual reconstruction; unsuitable as a spoken table.
+mode-forge.output.txt screen 488, source lines 109 through 112: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-grill.output.txt screen 489, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-grill.output.txt screen 490, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-grill.output.txt screen 491, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-grill.output.txt screen 492, source lines 45 through 46: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-negotiate.output.txt screen 493, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-negotiate.output.txt screen 494, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-negotiate.output.txt screen 495, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-negotiate.output.txt screen 496, source lines 45 through 57: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-negotiate.output.txt screen 497, source lines 58 through 122: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-negotiate.output.txt screen 498, source lines 123 through 126: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-probe.output.txt screen 499, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-probe.output.txt screen 500, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-probe.output.txt screen 501, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-probe.output.txt screen 502, source lines 45 through 57: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-probe.output.txt screen 503, source lines 58 through 101: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-probe.output.txt screen 504, source lines 102 through 105: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-rank.output.txt screen 505, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-rank.output.txt screen 506, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-rank.output.txt screen 507, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-rank.output.txt screen 508, source lines 45 through 52: Default material is unnamed; listener must guess what Enter submits.
+mode-rank.output.txt screen 509, source lines 53 through 56: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-readback.output.txt screen 510, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-readback.output.txt screen 511, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-readback.output.txt screen 512, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-readback.output.txt screen 513, source lines 45 through 57: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-readback.output.txt screen 514, source lines 58 through 91: Default does not say unknown test result or unresolved reading; consequence is unclear. Letter alternatives then duplicate numbered alternatives compete with global menu numbers.
+mode-readback.output.txt screen 515, source lines 92 through 125: Column headings and pipe/dash rows require visual reconstruction; unsuitable as a spoken table.
+mode-readback.output.txt screen 516, source lines 126 through 129: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-survey.output.txt screen 517, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-survey.output.txt screen 518, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-survey.output.txt screen 519, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-survey.output.txt screen 520, source lines 45 through 57: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-survey.output.txt screen 521, source lines 58 through 114: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-survey.output.txt screen 522, source lines 115 through 118: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-trace.output.txt screen 523, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-trace.output.txt screen 524, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-trace.output.txt screen 525, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-trace.output.txt screen 526, source lines 45 through 52: Default material is unnamed; listener must guess what Enter submits.
+mode-trace.output.txt screen 527, source lines 53 through 56: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-tune.output.txt screen 528, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-tune.output.txt screen 529, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-tune.output.txt screen 530, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+mode-tune.output.txt screen 531, source lines 45 through 52: Default material is unnamed; listener must guess what Enter submits.
+mode-tune.output.txt screen 532, source lines 53 through 56: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+no-key-enter.output.txt screen 533, source lines 1 through 10: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+no-key-enter.output.txt screen 534, source lines 11 through 11: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+no-key.output.txt screen 535, source lines 1 through 10: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+no-key.output.txt screen 536, source lines 11 through 17: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+no-key.output.txt screen 537, source lines 18 through 35: Duplicate model and navigation numbers make a spoken number ambiguous.
+no-key.output.txt screen 538, source lines 36 through 41: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+no-key.output.txt screen 539, source lines 42 through 44: Long unbroken utterance exceeds a manageable listening chunk.
+paid-complete.output.txt screen 540, source lines 1 through 10: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+paid-complete.output.txt screen 541, source lines 11 through 17: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+paid-complete.output.txt screen 542, source lines 18 through 33: Duplicate model and navigation numbers make a spoken number ambiguous.
+paid-complete.output.txt screen 543, source lines 34 through 39: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+paid-complete.output.txt screen 544, source lines 40 through 47: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+paid-complete.output.txt screen 545, source lines 48 through 48: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+paid-first.output.txt screen 546, source lines 1 through 10: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+paid-first.output.txt screen 547, source lines 11 through 17: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+paid-first.output.txt screen 548, source lines 18 through 33: Duplicate model and navigation numbers make a spoken number ambiguous.
+paid-setup-clean.output.txt screen 549, source lines 1 through 10: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+paid-setup-clean.output.txt screen 550, source lines 11 through 17: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+paid-setup-clean.output.txt screen 551, source lines 18 through 33: Duplicate model and navigation numbers make a spoken number ambiguous.
+paid-setup-clean.output.txt screen 552, source lines 34 through 34: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+paid-setup.output.txt screen 553, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+paste-approval.output.txt screen 554, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+paste-approval.output.txt screen 555, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+paste-approval.output.txt screen 556, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+paste-approval.output.txt screen 557, source lines 45 through 58: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+paste-approval.output.txt screen 558, source lines 59 through 114: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+prd-human.output.txt screen 559, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+prd-human.output.txt screen 560, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+prd-human.output.txt screen 561, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+prd-human.output.txt screen 562, source lines 45 through 57: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+prd-human.output.txt screen 563, source lines 58 through 123: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+sessions-empty.output.txt screen 564, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+sessions-empty.output.txt screen 565, source lines 9 through 16: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+sessions-existing.output.txt screen 566, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+sessions-existing.output.txt screen 567, source lines 9 through 14: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+sessions-existing.output.txt screen 568, source lines 15 through 51: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+sessions-existing.output.txt screen 569, source lines 52 through 55: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-answer.output.txt screen 570, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-answer.output.txt screen 571, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-answer.output.txt screen 572, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-answer.output.txt screen 573, source lines 45 through 57: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-answer.output.txt screen 574, source lines 58 through 86: Default does not say unknown test result or unresolved reading; consequence is unclear.
+validation-answer.output.txt screen 575, source lines 87 through 91: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-answer.output.txt screen 576, source lines 92 through 94: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-answers.output.txt screen 577, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-answers.output.txt screen 578, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-answers.output.txt screen 579, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-answers.output.txt screen 580, source lines 45 through 63: Names are spoken, but the answers being selected are absent.
+validation-answers.output.txt screen 581, source lines 64 through 76: Names are spoken, but the answers being selected are absent.
+validation-answers.output.txt screen 582, source lines 77 through 89: Names are spoken, but the answers being selected are absent.
+validation-answers.output.txt screen 583, source lines 90 through 102: Long unbroken utterance exceeds a manageable listening chunk. Names are spoken, but the answers being selected are absent.
+validation-answers.output.txt screen 584, source lines 103 through 116: Names are spoken, but the answers being selected are absent.
+validation-answers.output.txt screen 585, source lines 117 through 128: Names are spoken, but the answers being selected are absent.
+validation-answers.output.txt screen 586, source lines 129 through 141: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-answers.output.txt screen 587, source lines 142 through 175: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-answers.output.txt screen 588, source lines 176 through 179: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-census.output.txt screen 589, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-census.output.txt screen 590, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-census.output.txt screen 591, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-census.output.txt screen 592, source lines 45 through 57: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-census.output.txt screen 593, source lines 58 through 80: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-census.output.txt screen 594, source lines 81 through 88: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-census.output.txt screen 595, source lines 89 through 96: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-census.output.txt screen 596, source lines 97 through 104: Long unbroken utterance exceeds a manageable listening chunk.
+validation-census.output.txt screen 597, source lines 105 through 113: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-census.output.txt screen 598, source lines 114 through 120: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-census.output.txt screen 599, source lines 121 through 171: Long unbroken utterance exceeds a manageable listening chunk.
+validation-census.output.txt screen 600, source lines 172 through 232: Standalone punctuation interrupts option descriptions.
+validation-census.output.txt screen 601, source lines 233 through 236: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-corrected-followup.output.txt screen 602, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-corrected-followup.output.txt screen 603, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-corrected-followup.output.txt screen 604, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-corrected-followup.output.txt screen 605, source lines 45 through 57: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-corrected-followup.output.txt screen 606, source lines 58 through 114: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-corrected-followup.output.txt screen 607, source lines 115 through 146: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-corrected-followup.output.txt screen 608, source lines 147 through 196: Standalone punctuation interrupts option descriptions.
+validation-corrected-followup.output.txt screen 609, source lines 197 through 238: Standalone punctuation interrupts option descriptions.
+validation-corrected-followup.output.txt screen 610, source lines 239 through 280: Standalone punctuation interrupts option descriptions.
+validation-corrected-followup.output.txt screen 611, source lines 281 through 322: Long unbroken utterance exceeds a manageable listening chunk. Standalone punctuation interrupts option descriptions.
+validation-corrected-followup.output.txt screen 612, source lines 323 through 365: Standalone punctuation interrupts option descriptions.
+validation-corrected-followup.output.txt screen 613, source lines 366 through 406: Standalone punctuation interrupts option descriptions.
+validation-corrected-followup.output.txt screen 614, source lines 407 through 438: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-corrected-followup.output.txt screen 615, source lines 439 through 488: Standalone punctuation interrupts option descriptions.
+validation-corrected-followup.output.txt screen 616, source lines 489 through 492: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-corrected-reader.output.txt screen 617, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-corrected-reader.output.txt screen 618, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-corrected-reader.output.txt screen 619, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-corrected-reader.output.txt screen 620, source lines 45 through 57: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-corrected-reader.output.txt screen 621, source lines 58 through 114: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-corrected-reader.output.txt screen 622, source lines 115 through 146: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-corrected-reader.output.txt screen 623, source lines 147 through 155: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-corrected-reader.output.txt screen 624, source lines 156 through 164: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-corrected-reader.output.txt screen 625, source lines 165 through 173: Long unbroken utterance exceeds a manageable listening chunk.
+validation-corrected-reader.output.txt screen 626, source lines 174 through 183: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-corrected-reader.output.txt screen 627, source lines 184 through 191: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-corrected-reader.output.txt screen 628, source lines 192 through 223: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-corrected-reader.output.txt screen 629, source lines 224 through 273: Standalone punctuation interrupts option descriptions.
+validation-corrected-reader.output.txt screen 630, source lines 274 through 277: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-corrected-sections.output.txt screen 631, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-corrected-sections.output.txt screen 632, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-corrected-sections.output.txt screen 633, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-corrected-sections.output.txt screen 634, source lines 45 through 57: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-corrected-sections.output.txt screen 635, source lines 58 through 114: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-corrected-sections.output.txt screen 636, source lines 115 through 146: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-corrected-sections.output.txt screen 637, source lines 147 through 169: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-corrected-sections.output.txt screen 638, source lines 170 through 193: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-corrected-sections.output.txt screen 639, source lines 194 through 217: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-corrected-sections.output.txt screen 640, source lines 218 through 241: Long unbroken utterance exceeds a manageable listening chunk.
+validation-corrected-sections.output.txt screen 641, source lines 242 through 266: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-corrected-sections.output.txt screen 642, source lines 267 through 289: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-corrected-sections.output.txt screen 643, source lines 290 through 321: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-corrected-sections.output.txt screen 644, source lines 322 through 371: Standalone punctuation interrupts option descriptions.
+validation-corrected-sections.output.txt screen 645, source lines 372 through 375: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-cost.output.txt screen 646, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-cost.output.txt screen 647, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-cost.output.txt screen 648, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-cost.output.txt screen 649, source lines 45 through 57: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-cost.output.txt screen 650, source lines 58 through 65: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-cost.output.txt screen 651, source lines 66 through 73: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-cost.output.txt screen 652, source lines 74 through 81: Long unbroken utterance exceeds a manageable listening chunk.
+validation-cost.output.txt screen 653, source lines 82 through 90: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-cost.output.txt screen 654, source lines 91 through 97: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-cost.output.txt screen 655, source lines 98 through 155: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-cost.output.txt screen 656, source lines 156 through 204: Standalone punctuation interrupts option descriptions.
+validation-cost.output.txt screen 657, source lines 205 through 208: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-followup.output.txt screen 658, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-followup.output.txt screen 659, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-followup.output.txt screen 660, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-followup.output.txt screen 661, source lines 45 through 57: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-followup.output.txt screen 662, source lines 58 through 86: Default does not say unknown test result or unresolved reading; consequence is unclear.
+validation-followup.output.txt screen 663, source lines 87 through 107: Default does not say unknown test result or unresolved reading; consequence is unclear.
+validation-followup.output.txt screen 664, source lines 108 through 114: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-followup.output.txt screen 665, source lines 115 through 122: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-followup.output.txt screen 666, source lines 123 through 130: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-followup.output.txt screen 667, source lines 131 through 138: Long unbroken utterance exceeds a manageable listening chunk.
+validation-followup.output.txt screen 668, source lines 139 through 147: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-followup.output.txt screen 669, source lines 148 through 154: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-followup.output.txt screen 670, source lines 155 through 182: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-followup.output.txt screen 671, source lines 183 through 189: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-followup.output.txt screen 672, source lines 190 through 190: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-human.output.txt screen 673, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-human.output.txt screen 674, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-human.output.txt screen 675, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-human.output.txt screen 676, source lines 45 through 57: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-human.output.txt screen 677, source lines 58 through 86: Default does not say unknown test result or unresolved reading; consequence is unclear.
+validation-human.output.txt screen 678, source lines 87 through 94: Default does not say unknown test result or unresolved reading; consequence is unclear.
+validation-human.output.txt screen 679, source lines 95 through 102: Default does not say unknown test result or unresolved reading; consequence is unclear.
+validation-human.output.txt screen 680, source lines 103 through 110: Long unbroken utterance exceeds a manageable listening chunk. Default does not say unknown test result or unresolved reading; consequence is unclear.
+validation-human.output.txt screen 681, source lines 111 through 119: Default does not say unknown test result or unresolved reading; consequence is unclear.
+validation-human.output.txt screen 682, source lines 120 through 126: Default does not say unknown test result or unresolved reading; consequence is unclear.
+validation-human.output.txt screen 683, source lines 127 through 147: Default does not say unknown test result or unresolved reading; consequence is unclear.
+validation-human.output.txt screen 684, source lines 148 through 154: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-human.output.txt screen 685, source lines 155 through 155: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-key.output.txt screen 686, source lines 1 through 10: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-key.output.txt screen 687, source lines 11 through 17: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-key.output.txt screen 688, source lines 18 through 25: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-key.output.txt screen 689, source lines 26 through 33: Long unbroken utterance exceeds a manageable listening chunk.
+validation-key.output.txt screen 690, source lines 34 through 42: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-key.output.txt screen 691, source lines 43 through 49: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-key.output.txt screen 692, source lines 50 through 67: Duplicate model and navigation numbers make a spoken number ambiguous.
+validation-key.output.txt screen 693, source lines 68 through 68: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-material.output.txt screen 694, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-material.output.txt screen 695, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-material.output.txt screen 696, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-material.output.txt screen 697, source lines 45 through 52: Default material is unnamed; listener must guess what Enter submits.
+validation-material.output.txt screen 698, source lines 53 through 65: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-material.output.txt screen 699, source lines 66 through 73: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-material.output.txt screen 700, source lines 74 through 81: Long unbroken utterance exceeds a manageable listening chunk.
+validation-material.output.txt screen 701, source lines 82 through 90: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-material.output.txt screen 702, source lines 91 through 97: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-material.output.txt screen 703, source lines 98 through 148: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-material.output.txt screen 704, source lines 149 through 205: Standalone punctuation interrupts option descriptions.
+validation-material.output.txt screen 705, source lines 206 through 209: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-mode.output.txt screen 706, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-mode.output.txt screen 707, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-mode.output.txt screen 708, source lines 37 through 61: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-mode.output.txt screen 709, source lines 62 through 86: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-mode.output.txt screen 710, source lines 87 through 111: Long unbroken utterance exceeds a manageable listening chunk.
+validation-mode.output.txt screen 711, source lines 112 through 137: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-mode.output.txt screen 712, source lines 138 through 161: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-mode.output.txt screen 713, source lines 162 through 169: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-mode.output.txt screen 714, source lines 170 through 193: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-mode.output.txt screen 715, source lines 194 through 197: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-next.output.txt screen 716, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-next.output.txt screen 717, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-next.output.txt screen 718, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-next.output.txt screen 719, source lines 45 through 57: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-next.output.txt screen 720, source lines 58 through 124: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-next.output.txt screen 721, source lines 125 through 156: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-next.output.txt screen 722, source lines 157 through 188: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-next.output.txt screen 723, source lines 189 through 220: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-next.output.txt screen 724, source lines 221 through 267: Standalone punctuation interrupts option descriptions.
+validation-next.output.txt screen 725, source lines 268 through 286: Standalone punctuation interrupts option descriptions.
+validation-next.output.txt screen 726, source lines 287 through 299: Standalone punctuation interrupts option descriptions.
+validation-next.output.txt screen 727, source lines 300 through 312: Standalone punctuation interrupts option descriptions.
+validation-next.output.txt screen 728, source lines 313 through 325: Long unbroken utterance exceeds a manageable listening chunk. Standalone punctuation interrupts option descriptions.
+validation-next.output.txt screen 729, source lines 326 through 339: Standalone punctuation interrupts option descriptions.
+validation-next.output.txt screen 730, source lines 340 through 351: Standalone punctuation interrupts option descriptions.
+validation-next.output.txt screen 731, source lines 352 through 364: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-next.output.txt screen 732, source lines 365 through 390: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-next.output.txt screen 733, source lines 391 through 394: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-opening-failed.output.txt screen 734, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-opening-failed.output.txt screen 735, source lines 9 through 20: Long unbroken utterance exceeds a manageable listening chunk. JSON punctuation and repeated fields bury the useful recovery question.
+validation-opening-failed.output.txt screen 736, source lines 21 through 28: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-opening-failed.output.txt screen 737, source lines 29 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-opening-failed.output.txt screen 738, source lines 37 through 44: Long unbroken utterance exceeds a manageable listening chunk.
+validation-opening-failed.output.txt screen 739, source lines 45 through 53: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-opening-failed.output.txt screen 740, source lines 54 through 60: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-opening-failed.output.txt screen 741, source lines 61 through 68: Long unbroken utterance exceeds a manageable listening chunk. JSON punctuation and repeated fields bury the useful recovery question.
+validation-opening-failed.output.txt screen 742, source lines 69 through 75: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-opening-failed.output.txt screen 743, source lines 76 through 76: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-plan.output.txt screen 744, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-plan.output.txt screen 745, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-plan.output.txt screen 746, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-plan.output.txt screen 747, source lines 45 through 57: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-plan.output.txt screen 748, source lines 58 through 80: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-plan.output.txt screen 749, source lines 81 through 85: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-plan.output.txt screen 750, source lines 86 through 141: Long unbroken utterance exceeds a manageable listening chunk.
+validation-plan.output.txt screen 751, source lines 142 through 149: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-plan.output.txt screen 752, source lines 150 through 157: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-plan.output.txt screen 753, source lines 158 through 165: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-plan.output.txt screen 754, source lines 166 through 173: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-plan.output.txt screen 755, source lines 174 through 257: Standalone punctuation interrupts option descriptions.
+validation-plan.output.txt screen 756, source lines 258 through 280: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-plan.output.txt screen 757, source lines 281 through 284: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-prices.output.txt screen 758, source lines 1 through 10: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-prices.output.txt screen 759, source lines 11 through 17: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-prices.output.txt screen 760, source lines 18 through 25: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-prices.output.txt screen 761, source lines 26 through 33: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-prices.output.txt screen 762, source lines 34 through 41: Long unbroken utterance exceeds a manageable listening chunk.
+validation-prices.output.txt screen 763, source lines 42 through 50: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-prices.output.txt screen 764, source lines 51 through 57: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-prices.output.txt screen 765, source lines 58 through 75: Duplicate model and navigation numbers make a spoken number ambiguous.
+validation-prices.output.txt screen 766, source lines 76 through 76: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-reader.output.txt screen 767, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-reader.output.txt screen 768, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-reader.output.txt screen 769, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-reader.output.txt screen 770, source lines 45 through 57: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-reader.output.txt screen 771, source lines 58 through 86: Default does not say unknown test result or unresolved reading; consequence is unclear.
+validation-reader.output.txt screen 772, source lines 87 through 107: Default does not say unknown test result or unresolved reading; consequence is unclear.
+validation-reader.output.txt screen 773, source lines 108 through 115: Default does not say unknown test result or unresolved reading; consequence is unclear.
+validation-reader.output.txt screen 774, source lines 116 through 123: Default does not say unknown test result or unresolved reading; consequence is unclear.
+validation-reader.output.txt screen 775, source lines 124 through 131: Long unbroken utterance exceeds a manageable listening chunk. Default does not say unknown test result or unresolved reading; consequence is unclear.
+validation-reader.output.txt screen 776, source lines 132 through 140: Default does not say unknown test result or unresolved reading; consequence is unclear.
+validation-reader.output.txt screen 777, source lines 141 through 147: Default does not say unknown test result or unresolved reading; consequence is unclear.
+validation-reader.output.txt screen 778, source lines 148 through 169: Default does not say unknown test result or unresolved reading; consequence is unclear.
+validation-reader.output.txt screen 779, source lines 170 through 175: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-reader.output.txt screen 780, source lines 176 through 176: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-recovery.output.txt screen 781, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-recovery.output.txt screen 782, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-recovery.output.txt screen 783, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-recovery.output.txt screen 784, source lines 45 through 54: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-recovery.output.txt screen 785, source lines 55 through 63: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-recovery.output.txt screen 786, source lines 64 through 72: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-recovery.output.txt screen 787, source lines 73 through 81: Long unbroken utterance exceeds a manageable listening chunk.
+validation-recovery.output.txt screen 788, source lines 82 through 91: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-recovery.output.txt screen 789, source lines 92 through 99: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-recovery.output.txt screen 790, source lines 100 through 123: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-recovery.output.txt screen 791, source lines 124 through 130: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-recovery.output.txt screen 792, source lines 131 through 131: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-roster.output.txt screen 793, source lines 1 through 10: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-roster.output.txt screen 794, source lines 11 through 17: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-roster.output.txt screen 795, source lines 18 through 35: Duplicate model and navigation numbers make a spoken number ambiguous.
+validation-roster.output.txt screen 796, source lines 36 through 41: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-roster.output.txt screen 797, source lines 42 through 47: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-roster.output.txt screen 798, source lines 48 through 53: Long unbroken utterance exceeds a manageable listening chunk.
+validation-roster.output.txt screen 799, source lines 54 through 60: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-roster.output.txt screen 800, source lines 61 through 65: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-roster.output.txt screen 801, source lines 66 through 71: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-roster.output.txt screen 802, source lines 72 through 72: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-save.output.txt screen 803, source lines 1 through 10: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-save.output.txt screen 804, source lines 11 through 17: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-save.output.txt screen 805, source lines 18 through 35: Duplicate model and navigation numbers make a spoken number ambiguous.
+validation-save.output.txt screen 806, source lines 36 through 41: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-save.output.txt screen 807, source lines 42 through 48: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-save.output.txt screen 808, source lines 49 through 55: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-save.output.txt screen 809, source lines 56 through 62: Long unbroken utterance exceeds a manageable listening chunk.
+validation-save.output.txt screen 810, source lines 63 through 70: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-save.output.txt screen 811, source lines 71 through 76: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-save.output.txt screen 812, source lines 77 through 84: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-save.output.txt screen 813, source lines 85 through 85: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-sections.output.txt screen 814, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-sections.output.txt screen 815, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-sections.output.txt screen 816, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-sections.output.txt screen 817, source lines 45 through 57: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-sections.output.txt screen 818, source lines 58 through 86: Default does not say unknown test result or unresolved reading; consequence is unclear.
+validation-sections.output.txt screen 819, source lines 87 through 107: Default does not say unknown test result or unresolved reading; consequence is unclear.
+validation-sections.output.txt screen 820, source lines 108 through 112: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-sections.output.txt screen 821, source lines 113 through 115: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-sessions.output.txt screen 822, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-sessions.output.txt screen 823, source lines 9 through 16: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-sessions.output.txt screen 824, source lines 17 through 24: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-sessions.output.txt screen 825, source lines 25 through 32: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-sessions.output.txt screen 826, source lines 33 through 40: Long unbroken utterance exceeds a manageable listening chunk.
+validation-sessions.output.txt screen 827, source lines 41 through 49: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-sessions.output.txt screen 828, source lines 50 through 56: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-sessions.output.txt screen 829, source lines 57 through 84: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-sessions.output.txt screen 830, source lines 85 through 91: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-sessions.output.txt screen 831, source lines 92 through 92: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-start.output.txt screen 832, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-start.output.txt screen 833, source lines 9 through 16: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-start.output.txt screen 834, source lines 17 through 24: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-start.output.txt screen 835, source lines 25 through 32: Long unbroken utterance exceeds a manageable listening chunk.
+validation-start.output.txt screen 836, source lines 33 through 41: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-start.output.txt screen 837, source lines 42 through 48: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-start.output.txt screen 838, source lines 49 through 76: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-start.output.txt screen 839, source lines 77 through 83: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-start.output.txt screen 840, source lines 84 through 84: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-task.output.txt screen 841, source lines 1 through 8: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-task.output.txt screen 842, source lines 9 through 36: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-task.output.txt screen 843, source lines 37 through 44: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-task.output.txt screen 844, source lines 45 through 57: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-task.output.txt screen 845, source lines 58 through 65: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-task.output.txt screen 846, source lines 66 through 73: Long unbroken utterance exceeds a manageable listening chunk.
+validation-task.output.txt screen 847, source lines 74 through 82: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-task.output.txt screen 848, source lines 83 through 89: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-task.output.txt screen 849, source lines 90 through 147: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.
+validation-task.output.txt screen 850, source lines 148 through 196: Standalone punctuation interrupts option descriptions.
+validation-task.output.txt screen 851, source lines 197 through 200: Sequential wording is intelligible; options/defaults and final prompt can be followed without cursor position. Scope: this block only.

@@ -1,0 +1,3 @@
+{"op": "start", "name": "paid-first", "key": false, "scenario": "wizard-paid"}
+{"send": "sk-or-v1-paid-synthetic-only\n"}
+{"send": "2\n"}

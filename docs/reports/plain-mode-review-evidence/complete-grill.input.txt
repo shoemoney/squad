@@ -1,0 +1,7 @@
+{"op": "start", "name": "complete-grill", "scenario": "human-steps"}
+{"send": "\n"}
+{"send": "grill\n"}
+{"send": "Build a database service\n"}
+{"send": "\n"}
+{"send": "\n"}
+{"send": "quit\n"}

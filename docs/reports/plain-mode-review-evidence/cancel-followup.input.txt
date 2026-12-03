@@ -1,0 +1,8 @@
+{"op": "start", "name": "cancel-followup", "args": ["--plain", "--no-ping"], "scenario": "human-steps"}
+{"send": "\n"}
+{"send": "debug\n"}
+{"send": "DNS resolution fails\n"}
+{"send": "\n"}
+{"send": "\n"}
+{"send": "3\n"}
+{"send": "back\n"}

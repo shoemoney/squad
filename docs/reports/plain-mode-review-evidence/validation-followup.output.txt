@@ -1,0 +1,190 @@
+Squad plain mode.
+Type ? for help at any prompt.
+Start
+1. New session (default)
+2. Sessions
+3. Back
+4. Quit
+Choice:
+
+Session saved.
+Resume command:
+squad --plain -r 01a23e34-4cfa-72fe-93cf-cfb840866e2e
+Opening models.
+Choose a mode
+1. forge
+2. tune
+3. bass ackwards prd
+4. forecast
+5. decide
+6. negotiate
+7. blow it up
+8. negative nancy
+9. readback
+10. debug
+11. trace
+12. rank
+13. debate
+14. tournament (default)
+15. grill
+16. census
+17. crosscheck
+18. survey
+19. probe
+20. Back
+21. Quit
+Choice:
+debug
+Type the task on one line.
+Enter uses Build a task service.
+Type back to choose a mode, or quit to leave.
+1. Use the displayed default (default)
+2. Back
+3. Quit
+Task:
+DNS resolution fails
+Cost preview.
+Estimated cost 2.120799 dollars.
+Reserved cost 14.056419 dollars.
+Remaining daily limit 200.000000 dollars.
+Model calls 33.
+Enter approves only within your daily limit.
+Approve work
+1. Run work (default)
+2. Cancel work
+3. Back
+4. Quit
+Choice:
+
+member1 answered.
+perplexity answered.
+member5 answered.
+member2 answered.
+member0 answered.
+member4 answered.
+member3 answered.
+Judge answered.
+member2 answered.
+member3 answered.
+member1 answered.
+member0 answered.
+member5 answered.
+perplexity answered.
+member4 answered.
+Judge answered.
+RUN THE TEST
+Read the resolver response
+Effort: minutes · Safety: read only
+/answer O1 <what you saw>
+Item 1. O1: DNS fails
+Item 2. O2: DNS works
+Human input
+1. Continue with defaults (default)
+2. Answer
+3. Back
+4. Quit
+Choice:
+
+member3 answered.
+member4 answered.
+member1 answered.
+member5 answered.
+perplexity answered.
+member0 answered.
+member2 answered.
+Judge answered.
+RUN THE TEST
+Read the resolver response
+Effort: minutes · Safety: read only
+/answer O1 <what you saw>
+Item 1. O1: DNS fails
+Item 2. O2: DNS works
+Human input
+1. Continue with defaults (default)
+2. Answer
+3. Back
+4. Quit
+Choice:
+3
+Start
+1. New session (default)
+2. Sessions
+3. Back
+4. Quit
+Choice:
+999
+Choose a listed number or name.
+Start
+1. New session (default)
+2. Sessions
+3. Back
+4. Quit
+Choice:
+not-an-option
+Choose a listed number or name.
+Start
+1. New session (default)
+2. Sessions
+3. Back
+4. Quit
+Choice:
+YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY
+Choose a listed number or name.
+Start
+1. New session (default)
+2. Sessions
+3. Back
+4. Quit
+Choice:
+not-an-option
+999
+Choose a listed number or name.
+Start
+1. New session (default)
+2. Sessions
+3. Back
+4. Quit
+Choice:
+Choose a listed number or name.
+Start
+1. New session (default)
+2. Sessions
+3. Back
+4. Quit
+Choice:
+
+Session saved.
+Resume command:
+squad --plain -r 01a23e34-5bc3-70f7-8b9a-224877bb62f0
+Opening models.
+Choose a mode
+1. forge
+2. tune
+3. bass ackwards prd
+4. forecast
+5. decide
+6. negotiate
+7. blow it up
+8. negative nancy
+9. readback
+10. debug
+11. trace
+12. rank
+13. debate
+14. tournament (default)
+15. grill
+16. census
+17. crosscheck
+18. survey
+19. probe
+20. Back
+21. Quit
+Choice:
+back
+Start
+1. New session (default)
+2. Sessions
+3. Back
+4. Quit
+Choice:
+quit

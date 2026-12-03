@@ -1,0 +1,5 @@
+{"op": "start", "name": "cancel-task", "args": ["--plain", "--no-ping"], "scenario": "human-steps"}
+{"send": "\n"}
+{"send": "survey\n"}
+{"send": "back\n"}
+{"send": "quit\n"}

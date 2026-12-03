@@ -1,0 +1,24 @@
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $11.00 · remaining $188.99
+Members · member0 · member1 · member2 · member3 · member4 · member5 · perplexity
+ DEBUG
+   DEBUG
+   RUN THE TEST
+   Read the resolver response
+   Effort: minutes · Safety: read only
+   /answer O1
+   0 of 2 answered
+   1. O1: DNS fails
+   2. O2: DNS works
+   │ [Enter] Continue with /continue · /stop cancels
+   │ /answer O1
+
+
+
+
+
+debug · waiting for you · RUN THE TEST Read the resolver response Effort:…
+│ [Enter] Continue with an unknown test result · or type /continue ·… · F1 help
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

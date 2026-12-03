@@ -1,0 +1,121 @@
+Squad plain mode.
+Type ? for help at any prompt.
+Start
+1. New session (default)
+2. Sessions
+3. Back
+4. Quit
+Choice:
+
+Session saved.
+Resume command:
+squad --plain -r 01a23e2f-965e-718e-9a32-bad77fb80748
+Opening models.
+Choose a mode
+1. forge
+2. tune
+3. bass ackwards prd
+4. forecast
+5. decide
+6. negotiate
+7. blow it up
+8. negative nancy
+9. readback
+10. debug
+11. trace
+12. rank
+13. debate
+14. tournament (default)
+15. grill
+16. census
+17. crosscheck
+18. survey
+19. probe
+20. Back
+21. Quit
+Choice:
+crosscheck
+Type the task on one line.
+Enter uses Build a task service.
+Type back to choose a mode, or quit to leave.
+1. Use the displayed default (default)
+2. Back
+3. Quit
+Task:
+Maintain service.
+Provide source material on one line.
+For rank, separate items with semicolons.
+Enter uses the example material.
+1. Use the displayed default (default)
+2. Back
+3. Quit
+Material:
+Keep the service available; no extra staff.
+Cost preview.
+Estimated cost 1.321406 dollars.
+Reserved cost 6.896079 dollars.
+Remaining daily limit 200.000000 dollars.
+Model calls 18.
+Enter approves only within your daily limit.
+Approve work
+1. Run work (default)
+2. Cancel work
+3. Back
+4. Quit
+Choice:
+
+member1 answered.
+member5 answered.
+member2 answered.
+perplexity answered.
+member0 answered.
+member3 answered.
+member4 answered.
+Judge answered.
+perplexity answered.
+member3 answered.
+member5 answered.
+member2 answered.
+member0 answered.
+member1 answered.
+member4 answered.
+member4 answered.
+member5 answered.
+Judge answered.
+Work completed.
+Saved file: /private/var/folders/l0/0t54f2kj3p3gv1710klgvhym0000gn/T/squad-review-zlr_7nfh/cwd/maintain-service-1.md
+# Crosscheck: Maintain service.
+
+200 gaps found on the coverage grid; the closure audit passed.
+Read the result and its supporting evidence below.
+
+## Full result
+
+### Final coverage findings
+
+| Finding                                             | Count |
+| --------------------------------------------------- | ----: |
+| gap: Missing handling → fix: Add a concrete control | 200   |
+
+### Audit
+
+Missing inventories: —
+
+Failed reviewers: —
+
+Failed auditors: —
+
+Cap omissions: 1
+
+Clean audit: true
+Read document
+1. More (default)
+2. Skip to section
+3. Done
+4. Back
+5. Quit
+Choice:
+quit
+Session saved.
+Resume command:
+squad --plain -r

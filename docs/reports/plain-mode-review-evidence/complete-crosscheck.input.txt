@@ -1,0 +1,7 @@
+{"op": "start", "name": "complete-crosscheck", "scenario": "human-steps"}
+{"send": "\n"}
+{"send": "crosscheck\n"}
+{"send": "Maintain service.\n"}
+{"send": "Keep the service available; no extra staff.\n"}
+{"send": "\n"}
+{"send": "quit\n"}

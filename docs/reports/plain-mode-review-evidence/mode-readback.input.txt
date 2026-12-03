@@ -1,0 +1,7 @@
+{"op": "start", "name": "mode-readback", "scenario": "human-steps", "env": {"SQUAD_TUNE_GENERATIONS": "1"}}
+{"send": "\n"}
+{"send": "readback\n"}
+{"send": "The service retains records. The operator deletes backups. The client retries requests.\n"}
+{"send": "\n"}
+{"send": "\n"}
+{"send": "quit\n"}

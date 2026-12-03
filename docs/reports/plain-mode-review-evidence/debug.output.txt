@@ -1,0 +1,215 @@
+Squad plain mode.
+Type ? for help at any prompt.
+Start
+1. New session (default)
+2. Sessions
+3. Back
+4. Quit
+Choice:
+
+Session saved.
+Resume command:
+squad --plain -r 01a23e2d-7fc3-75d1-8f28-8d55b6ea4d44
+Opening models.
+Choose a mode
+1. forge
+2. tune
+3. bass ackwards prd
+4. forecast
+5. decide
+6. negotiate
+7. blow it up
+8. negative nancy
+9. readback
+10. debug
+11. trace
+12. rank
+13. debate
+14. tournament (default)
+15. grill
+16. census
+17. crosscheck
+18. survey
+19. probe
+20. Back
+21. Quit
+Choice:
+10
+Type the task on one line.
+Enter uses Build a task service.
+Type back to choose a mode, or quit to leave.
+1. Use the displayed default (default)
+2. Back
+3. Quit
+Task:
+DNS resolution fails
+Cost preview.
+Estimated cost 2.120799 dollars.
+Reserved cost 14.056419 dollars.
+Remaining daily limit 199.999640 dollars.
+Model calls 33.
+Enter approves only within your daily limit.
+Approve work
+1. Run work (default)
+2. Cancel work
+3. Back
+4. Quit
+Choice:
+
+member4 answered.
+perplexity answered.
+member3 answered.
+member0 answered.
+member5 answered.
+member2 answered.
+member1 answered.
+Judge answered.
+perplexity answered.
+member1 answered.
+member2 answered.
+member0 answered.
+member4 answered.
+member5 answered.
+member3 answered.
+Judge answered.
+RUN THE TEST
+Read the resolver response
+Effort: minutes · Safety: read only
+/answer O1 <what you saw>
+Item 1. O1: DNS fails
+Item 2. O2: DNS works
+Human input
+1. Continue with defaults (default)
+2. Answer
+3. Back
+4. Quit
+Choice:
+2
+1. Use the displayed default (default)
+2. Back
+3. Quit
+Answer (Enter continues with defaults):
+O1 resolver returned no address
+Judge answered.
+Work completed.
+Saved file: /private/var/folders/l0/0t54f2kj3p3gv1710klgvhym0000gn/T/squad-review-a8os9uos/cwd/dns-resolution-fails-1.md
+# Debug: DNS resolution fails
+
+2 hypotheses assessed. Result: isolated. Investigated the failure
+Read the result and its supporting evidence below.
+
+## Full result
+
+### Brief
+
+DNS resolution fails
+
+### DIFFERENTIAL
+
+- **ID:** Hypothesis 1
+- **Cause:** DNS failure
+- **Status:** live
+- **Consistent results:** 1
+- **Failed prediction:**
+
+- **ID:** Hypothesis 2
+- **Cause:** Server unavailable
+- **Status:** eliminated
+- **Consistent results:** 0
+- **Failed prediction:** round 1 predicted O2, observed O1
+Read document
+1. More (default)
+2. Skip to section
+3. Done
+4. Back
+5. Quit
+Choice:
+2
+Choose a section
+1. Debug: DNS resolution fails (default)
+2. Full result
+3. Brief
+4. DIFFERENTIAL
+5. Report
+6. Suggested patch
+7. Supporting evidence
+8. ROUND 1
+9. Hypothesis tables
+10. Back
+11. Quit
+Choice:
+999
+Choose a listed number or name.
+Choose a section
+1. Debug: DNS resolution fails (default)
+2. Full result
+3. Brief
+4. DIFFERENTIAL
+5. Report
+6. Suggested patch
+7. Supporting evidence
+8. ROUND 1
+9. Hypothesis tables
+10. Back
+11. Quit
+Choice:
+back
+debug .
+Complete
+2 hypotheses assessed.
+Result: isolated.
+Investigated the failure Read the result and its supporting evidence below.
+Saved to dns-resolution-fails-1.md
+Now what?
+Next step
+1. Blow it up.
+Everyone attacks the plan.
+keep the holes that survive.
+quote at start.
+Unavailable: Wait for the saved result.
+If none was produced, retry or choose different models.
+2. Negative Nancy.
+Every model lists why it fails.
+revise, repeat.
+quote at start.
+Unavailable: Wait for the saved result.
+If none was produced, retry or choose different models.
+3. Patch the holes.
+Rewrite the plan against the findings so far.
+priced when you start.
+Unavailable: Wait for the saved result.
+If none was produced, retry or choose different models.
+4. Grill the plan.
+Cross-examine the current final plan.
+priced when you start.
+Unavailable: Wait for the saved result.
+If none was produced, retry or choose different models.
+5. Forge it.
+Merge all final accepted entries.
+quote at start.
+Unavailable: Wait for the saved result.
+If none was produced, retry or choose different models.
+6. Rematch.
+Same prompt, same models, run it again.
+quote at start.
+Unavailable: Wait for the saved result.
+If none was produced, retry or choose different models.
+7. Ask the champion.
+One-on-one chat about the plan.
+priced when you start.
+Unavailable: Wait for the saved result.
+If none was produced, retry or choose different models.
+8. Write the PRD (build spec).
+Turn everything so far into a build spec and save it.
+quote at start.
+Unavailable: Wait for the saved result.
+If none was produced, retry or choose different models.
+9. Read the result.
+Open the saved report.
+free (default)
+10. Back to the room.
+.
+free
+11. Back
+12. Quit
+Choice:

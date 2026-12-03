@@ -1,0 +1,105 @@
+Squad plain mode.
+Type ? for help at any prompt.
+Start
+1. New session (default)
+2. Sessions
+3. Back
+4. Quit
+Choice:
+
+Session saved.
+Resume command:
+squad --plain -r 01a23e2e-e21a-73bc-b585-251761ab6725
+Opening models.
+Choose a mode
+1. forge
+2. tune
+3. bass ackwards prd
+4. forecast
+5. decide
+6. negotiate
+7. blow it up
+8. negative nancy
+9. readback
+10. debug
+11. trace
+12. rank
+13. debate
+14. tournament (default)
+15. grill
+16. census
+17. crosscheck
+18. survey
+19. probe
+20. Back
+21. Quit
+Choice:
+probe
+Type the task on one line.
+Enter uses Build a task service.
+Type back to choose a mode, or quit to leave.
+1. Use the displayed default (default)
+2. Back
+3. Quit
+Task:
+Intermittent noise, fan ruled out, inspect indicator only
+Cost preview.
+Estimated cost 0.349574 dollars.
+Reserved cost 1.026252 dollars.
+Remaining daily limit 199.999640 dollars.
+Model calls 10.
+Enter approves only within your daily limit.
+Approve work
+1. Run work (default)
+2. Cancel work
+3. Back
+4. Quit
+Choice:
+
+member1 answered.
+member2 answered.
+member4 answered.
+member5 answered.
+member0 answered.
+member3 answered.
+member1 answered.
+member3 answered.
+member2 answered.
+Judge answered.
+Work completed.
+Saved file: /private/var/folders/l0/0t54f2kj3p3gv1710klgvhym0000gn/T/squad-review-tn1x00t3/cwd/intermittent-noise-1.md
+# Probe: Intermittent noise, fan ruled out, inspect indicator only
+
+3 possibilities remaining in the decision tree. Follow its checks within
+the diagnostic brief. No checks performed.
+
+## Full result
+
+### Decision tree
+
+Start at Step 1
+
+### Node Step 1
+
+Remaining possibilities:
+- Dry bearing
+- A vibrating cable
+- Resonant cover
+
+Reopen diagnostic brief; predictions cannot distinguish explanations
+
+Reassess the diagnostic brief.
+
+### Dropped check Read the light
+
+Read document
+1. More (default)
+2. Skip to section
+3. Done
+4. Back
+5. Quit
+Choice:
+quit
+Session saved.
+Resume command:
+squad --plain -r

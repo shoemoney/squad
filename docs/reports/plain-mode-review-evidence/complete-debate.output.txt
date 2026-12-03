@@ -1,0 +1,132 @@
+Squad plain mode.
+Type ? for help at any prompt.
+Start
+1. New session (default)
+2. Sessions
+3. Back
+4. Quit
+Choice:
+
+Session saved.
+Resume command:
+squad --plain -r 01a23e2f-5669-7013-946a-a1dbdb1d521f
+Opening models.
+Choose a mode
+1. forge
+2. tune
+3. bass ackwards prd
+4. forecast
+5. decide
+6. negotiate
+7. blow it up
+8. negative nancy
+9. readback
+10. debug
+11. trace
+12. rank
+13. debate
+14. tournament (default)
+15. grill
+16. census
+17. crosscheck
+18. survey
+19. probe
+20. Back
+21. Quit
+Choice:
+debate
+Type the task on one line.
+Enter uses Build a task service.
+Type back to choose a mode, or quit to leave.
+1. Use the displayed default (default)
+2. Back
+3. Quit
+Task:
+Compare designs
+member0 answered.
+member5 answered.
+perplexity answered.
+member2 answered.
+member3 answered.
+member4 answered.
+member1 answered.
+Choose answers
+1. member0 and member1 (default)
+2. member0 and member2
+3. member0 and member3
+4. member0 and member4
+5. member0 and member5
+6. member0 and perplexity
+7. member1 and member2
+8. member1 and member3
+9. member1 and member4
+10. member1 and member5
+11. member1 and perplexity
+12. member2 and member3
+13. member2 and member4
+14. member2 and member5
+15. member2 and perplexity
+16. member3 and member4
+17. member3 and member5
+18. member3 and perplexity
+19. member4 and member5
+20. member4 and perplexity
+21. member5 and perplexity
+22. Back
+23. Quit
+Choice:
+
+Cost preview.
+Estimated cost 0.098532 dollars.
+Reserved cost 0.249927 dollars.
+Remaining daily limit 199.999325 dollars.
+Model calls 4.
+Enter approves only within your daily limit.
+Approve work
+1. Run work (default)
+2. Cancel work
+3. Back
+4. Quit
+Choice:
+
+member1 answered.
+member0 answered.
+Judge answered.
+Judge answered.
+Work completed.
+Saved file: /private/var/folders/l0/0t54f2kj3p3gv1710klgvhym0000gn/T/squad-review-6q94owkh/cwd/compare-designs-1.md
+# Debate: Compare designs
+
+member0 won the debate, assessed by the debate judge; 8 criterion scores
+assessed. Reason: Tie breaker.
+
+## Full result
+
+**Winner:** member0
+
+### Decision
+
+Tie breaker
+
+### Scores
+
+| Member  | Criterion        | Score | Reason    |
+| ------- | ---------------- | ----: | --------- |
+| member0 | fit              | 5/10  | supported |
+| member0 | feasibility      | 5/10  | supported |
+| member0 | originality      | 5/10  | supported |
+| member0 | survived attacks | 5/10  | supported |
+| member1 | fit              | 5/10  | supported |
+| member1 | feasibility      | 5/10  | supported |
+| member1 | originality      | 5/10  | supported |
+Read document
+1. More (default)
+2. Skip to section
+3. Done
+4. Back
+5. Quit
+Choice:
+quit
+Session saved.
+Resume command:
+squad --plain -r

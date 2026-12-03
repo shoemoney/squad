@@ -1,0 +1,50 @@
+[
+  {
+    "name": "pipe-bare-normal",
+    "exit": 0,
+    "stdout": "Plain mode has no interactive menus yet.\nUse these headless commands in this terminal:\n\nAsk a question:\n  squad send '@all What should I build?'\nRun the chain to a saved PRD:\n  squad run plan 'Build a task service' -o service-prd.md\nList modes:\n  squad modes\nHelp:\n  squad --help\n",
+    "stderr": ""
+  },
+  {
+    "name": "pipe-bare-plain",
+    "exit": 0,
+    "stdout": "Plain mode has no interactive menus yet.\nUse these headless commands in this terminal:\n\nAsk a question:\n  squad send '@all What should I build?'\nRun the chain to a saved PRD:\n  squad run plan 'Build a task service' -o service-prd.md\nList modes:\n  squad modes\nHelp:\n  squad --help\n",
+    "stderr": ""
+  },
+  {
+    "name": "pipe-no-key-normal",
+    "exit": 0,
+    "stdout": "Plain mode has no interactive menus yet.\nUse these headless commands in this terminal:\n\nAsk a question:\n  squad send '@all What should I build?'\nRun the chain to a saved PRD:\n  squad run plan 'Build a task service' -o service-prd.md\nList modes:\n  squad modes\nHelp:\n  squad --help\n",
+    "stderr": ""
+  },
+  {
+    "name": "pipe-no-key-plain",
+    "exit": 0,
+    "stdout": "Plain mode has no interactive menus yet.\nUse these headless commands in this terminal:\n\nAsk a question:\n  squad send '@all What should I build?'\nRun the chain to a saved PRD:\n  squad run plan 'Build a task service' -o service-prd.md\nList modes:\n  squad modes\nHelp:\n  squad --help\n",
+    "stderr": ""
+  },
+  {
+    "name": "pipe-modes-normal",
+    "exit": 0,
+    "stdout": "forge\ntune\nbass_ackwards_prd\nforecast\ndecide\nnegotiate\nblow_it_up\nnegative_nancy\nreadback\ndebug\ntrace\nrank\ndebate\ntournament\ngrill\ncensus\ncrosscheck\nsurvey\nprobe\n",
+    "stderr": ""
+  },
+  {
+    "name": "pipe-modes-plain",
+    "exit": 0,
+    "stdout": "forge\ntune\nbass_ackwards_prd\nforecast\ndecide\nnegotiate\nblow_it_up\nnegative_nancy\nreadback\ndebug\ntrace\nrank\ndebate\ntournament\ngrill\ncensus\ncrosscheck\nsurvey\nprobe\n",
+    "stderr": ""
+  },
+  {
+    "name": "pipe-sessions-normal",
+    "exit": 0,
+    "stdout": "No sessions yet.\nFix: run squad in an interactive terminal to create one.\n",
+    "stderr": ""
+  },
+  {
+    "name": "pipe-sessions-plain",
+    "exit": 0,
+    "stdout": "No sessions yet.\nFix: run squad in an interactive terminal to create one.\n",
+    "stderr": ""
+  }
+]

@@ -1,0 +1,4 @@
+{"op": "start", "name": "cancel-mode", "args": ["--plain", "--no-ping"], "scenario": "human-steps"}
+{"send": "\n"}
+{"send": "back\n"}
+{"send": "quit\n"}

@@ -1,0 +1,5 @@
+{"op": "start", "name": "fullscreen-debug", "scenario": "human-steps", "args": ["--no-ping"], "term": "xterm-256color", "wait": 0.5}
+{"send": "\u001b[?0u\u001b[?1;2c\u001b"}
+{"send": "@all $debug DNS resolution fails\r"}
+{"send": "/answer O1 resolver returned no address\r"}
+{"send": "\u001b\u0003\u0003"}

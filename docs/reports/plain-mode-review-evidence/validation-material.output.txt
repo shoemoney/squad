@@ -1,0 +1,209 @@
+Squad plain mode.
+Type ? for help at any prompt.
+Start
+1. New session (default)
+2. Sessions
+3. Back
+4. Quit
+Choice:
+
+Session saved.
+Resume command:
+squad --plain -r 01a23e33-5831-77ed-bca6-3d6b20bd333f
+Opening models.
+Choose a mode
+1. forge
+2. tune
+3. bass ackwards prd
+4. forecast
+5. decide
+6. negotiate
+7. blow it up
+8. negative nancy
+9. readback
+10. debug
+11. trace
+12. rank
+13. debate
+14. tournament (default)
+15. grill
+16. census
+17. crosscheck
+18. survey
+19. probe
+20. Back
+21. Quit
+Choice:
+trace
+Type the task on one line.
+Enter uses Build a task service.
+Type back to choose a mode, or quit to leave.
+1. Use the displayed default (default)
+2. Back
+3. Quit
+Task:
+Build a database service
+Provide source material on one line.
+For rank, separate items with semicolons.
+Enter uses the example material.
+1. Use the displayed default (default)
+2. Back
+3. Quit
+Material:
+999
+Cost preview.
+Estimated cost 1.496515 dollars.
+Reserved cost 8.957784 dollars.
+Remaining daily limit 200.000000 dollars.
+Model calls 16.
+Enter approves only within your daily limit.
+Approve work
+1. Run work (default)
+2. Cancel work
+3. Back
+4. Quit
+Choice:
+not-an-option
+Choose a listed number or name.
+Approve work
+1. Run work (default)
+2. Cancel work
+3. Back
+4. Quit
+Choice:
+YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY
+Choose a listed number or name.
+Approve work
+1. Run work (default)
+2. Cancel work
+3. Back
+4. Quit
+Choice:
+not-an-option
+999
+Choose a listed number or name.
+Approve work
+1. Run work (default)
+2. Cancel work
+3. Back
+4. Quit
+Choice:
+Choose a listed number or name.
+Approve work
+1. Run work (default)
+2. Cancel work
+3. Back
+4. Quit
+Choice:
+
+back
+perplexity answered.
+member5 answered.
+member2 answered.
+member4 answered.
+member1 answered.
+member3 answered.
+member0 answered.
+Judge answered.
+member3 answered.
+member1 answered.
+member5 answered.
+member4 answered.
+perplexity answered.
+member0 answered.
+member2 answered.
+Judge answered.
+Work completed.
+Saved file: /private/var/folders/l0/0t54f2kj3p3gv1710klgvhym0000gn/T/squad-review-9dsn4d3f/cwd/build-a-database-ser-1.md
+# Trace: Build a database service
+
+complete
+Read the result and its supporting evidence below.
+
+## Full result
+
+### TRACE
+
+Build a database service
+
+Result: complete
+
+#### Claim-to-source ledger
+
+##### [Claim 1] 999
+
+Status: unsupported; independent sources: 0; contributing members: 2
+
+- @member0: supported, ok: Exact scope retained
+- @member4: supported, ok: Exact scope retained
+
+#### Flagged claims (separate from the brief)
+
+Read document
+1. More (default)
+2. Skip to section
+3. Done
+4. Back
+5. Quit
+Choice:
+trace .
+Complete
+complete Read the result and its supporting evidence below.
+Saved to build-a-database-ser-1.md
+Now what?
+Next step
+1. Blow it up.
+Everyone attacks the plan.
+keep the holes that survive.
+quote at start.
+Unavailable: Wait for the saved result.
+If none was produced, retry or choose different models.
+2. Negative Nancy.
+Every model lists why it fails.
+revise, repeat.
+quote at start.
+Unavailable: Wait for the saved result.
+If none was produced, retry or choose different models.
+3. Patch the holes.
+Rewrite the plan against the findings so far.
+priced when you start.
+Unavailable: Wait for the saved result.
+If none was produced, retry or choose different models.
+4. Grill the plan.
+Cross-examine the current final plan.
+priced when you start.
+Unavailable: Wait for the saved result.
+If none was produced, retry or choose different models.
+5. Forge it.
+Merge all final accepted entries.
+quote at start.
+Unavailable: Wait for the saved result.
+If none was produced, retry or choose different models.
+6. Rematch.
+Same prompt, same models, run it again.
+quote at start.
+Unavailable: Wait for the saved result.
+If none was produced, retry or choose different models.
+7. Ask the champion.
+One-on-one chat about the plan.
+priced when you start.
+Unavailable: Wait for the saved result.
+If none was produced, retry or choose different models.
+8. Write the PRD (build spec).
+Turn everything so far into a build spec and save it.
+quote at start.
+Unavailable: Wait for the saved result.
+If none was produced, retry or choose different models.
+9. Read the result.
+Open the saved report.
+free (default)
+10. Back to the room.
+.
+free
+11. Back
+12. Quit
+Choice:
+quit
+Session saved.
+Resume command:
+squad --plain -r

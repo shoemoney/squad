@@ -1,0 +1,1 @@
+{"op": "start", "name": "paid-setup", "setup": true, "scenario": "wizard-paid"}

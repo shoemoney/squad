@@ -1,0 +1,4 @@
+{"op": "start", "name": "sessions-existing", "reuse": "interrupt", "args": ["--plain", "--no-ping"]}
+{"send": "2\n"}
+{"send": "\n"}
+{"send": "quit\n"}

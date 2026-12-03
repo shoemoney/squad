@@ -1,0 +1,5 @@
+{"op": "start", "name": "mode-rank", "scenario": "human-steps", "env": {"SQUAD_TUNE_GENERATIONS": "1"}}
+{"send": "\n"}
+{"send": "rank\n"}
+{"send": "prioritize by user impact -- Repair data loss -- Improve search -- Refresh icons\n"}
+{"send": "quit\n"}
