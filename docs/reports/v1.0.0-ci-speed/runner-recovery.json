@@ -1,0 +1,102 @@
+{
+  "scope": "runner outage recovery; not a speed qualification run",
+  "incident_date_utc": "2026-12-03",
+  "events": {
+    "bridge_link_down": "19:58:15 UTC",
+    "restart_failed_bridge_missing": "20:11:33 UTC",
+    "bridge_restored_operational": "20:13:12 UTC"
+  },
+  "cause_confirmed": "Host docker0 bridge missing while runner container/listener survived.",
+  "deletion_initiator": "unknown; load causality not established",
+  "container_oom_kills_observed": 0,
+  "fix": "Restore only Docker-recorded default bridge, gateway and MTU, then start the same idle runner container after all assigned jobs were terminal. No Docker daemon restart or runner re-registration.",
+  "restart_policies": {
+    "squad-ci-linux": "unless-stopped",
+    "squad-ci-linux-2": "unless-stopped"
+  },
+  "limits_preserved": {
+    "squad-ci-linux": {
+      "cpus": 4,
+      "memory_gib": 16
+    },
+    "squad-ci-linux-2": {
+      "cpus": 12,
+      "memory_gib": 20
+    }
+  },
+  "verified_runners": [
+    {
+      "id": 21,
+      "name": "squad-ci-linux",
+      "status": "online",
+      "busy": true,
+      "labels": [
+        {
+          "id": 0,
+          "name": "self-hosted",
+          "type": "read-only"
+        },
+        {
+          "id": 0,
+          "name": "Linux",
+          "type": "read-only"
+        },
+        {
+          "id": 0,
+          "name": "X64",
+          "type": "read-only"
+        },
+        {
+          "id": 0,
+          "name": "squad-ci",
+          "type": "custom"
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "name": "squad-ci-linux-2",
+      "status": "online",
+      "busy": true,
+      "labels": [
+        {
+          "id": 0,
+          "name": "self-hosted",
+          "type": "read-only"
+        },
+        {
+          "id": 0,
+          "name": "Linux",
+          "type": "read-only"
+        },
+        {
+          "id": 0,
+          "name": "X64",
+          "type": "read-only"
+        },
+        {
+          "id": 0,
+          "name": "squad-ci",
+          "type": "custom"
+        }
+      ]
+    }
+  ],
+  "trunk": {
+    "run_id": 47164382717,
+    "linux_job_id": 144460301365,
+    "runner_id": 23,
+    "status": "completed",
+    "conclusion": "success",
+    "completed_at": "2026-12-03T20:12:43Z",
+    "cancelled_by_this_lane": false,
+    "rerun_by_this_lane": false
+  },
+  "main": {
+    "run_id": 47188611985,
+    "lost_linux_job_id": 144547496026,
+    "failed_job_rerun_attempt": "HTTP403: This workflow is already running",
+    "next": "retry failed jobs after current healthy jobs complete",
+    "separate_macos_failure": "preflight/xz: missing prerequisite was accepted"
+  }
+}
