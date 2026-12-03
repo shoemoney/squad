@@ -1207,6 +1207,8 @@ fn help_coverage_search_ranks_exact_keys_and_commands() {
         ("retry", HelpContext::Retry),
         ("Ctrl+J", HelpContext::Composer),
         ("RETRY", HelpContext::Retry),
+        ("cost", HelpContext::Participants),
+        ("budget", HelpContext::Participants),
     ] {
         h.filter = query.into();
         assert_eq!(h.topics().first(), Some(&expected), "{query}");
@@ -1810,6 +1812,7 @@ fn representative_help_frames_answer_before_the_fold() {
         HelpContext::GuidedStart,
         HelpContext::ModelPicker,
         HelpContext::FollowupConfirm,
+        HelpContext::Participants,
         HelpContext::GuidedMaterial,
         HelpContext::ResultMenu,
         HelpContext::Tournament,
@@ -1873,6 +1876,10 @@ fn representative_help_frames_answer_before_the_fold() {
         if context == HelpContext::FollowupConfirm {
             assert!(prose.contains("Decide whether to run this follow-up"));
             assert!(prose.contains("may start paid work"));
+        }
+        if context == HelpContext::Participants {
+            assert!(prose.contains("FREE models cost $0"));
+            assert!(prose.contains("The daily limit is per session"));
         }
         if let Some(directory) = std::env::var_os("SQUAD_HELP_CAPTURE_DIR") {
             let directory = std::path::PathBuf::from(directory);
