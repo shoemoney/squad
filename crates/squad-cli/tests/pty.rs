@@ -1970,15 +1970,15 @@ async fn default_roster_upgrade_notice_stays_visible_before_any_provider_call() 
     }
     let server = provider(vec![]).await;
     let root = tempfile::tempdir().unwrap();
-    // Existing settings retain their default-roster billing notice. A truly
-    // fresh key-only profile instead takes the separately tested setup path.
+    // This existing profile explicitly saved the shipped roster. A truly
+    // fresh or key-only profile must take the separately tested setup path.
     let settings = wizard_config_path(root.path());
     std::fs::create_dir_all(settings.parent().unwrap()).unwrap();
-    std::fs::write(
-        &settings,
-        "# Existing profile intentionally uses shipped defaults.\n",
-    )
-    .unwrap();
+    let saved_roster = squad_protocol::config::DEFAULT_MODELS
+        .iter()
+        .map(|(nick, model)| format!("SQUAD_MODEL_{nick}={model}\n"))
+        .collect::<String>();
+    std::fs::write(&settings, saved_roster).unwrap();
     let base = server.base_url();
     let mut pty = Pty::spawn(
         root.path(),
@@ -2888,6 +2888,12 @@ async fn help_coverage_live_results_and_reader_roundtrip() {
 
 #[test]
 fn dumb_terminal_refuses_fullscreen_before_configuration() {
+    // Isolate this PTY as the other terminal journeys do. The portable-pty
+    // openpty/CLOEXEC interval can leak a slave into a concurrent fork in the
+    // test parent and prevent the unchanged strict reader-EOF check.
+    if pty_deadline::run_test("dumb_terminal_refuses_fullscreen_before_configuration") {
+        return;
+    }
     let root = tempfile::tempdir().unwrap();
     let mut pty = Pty::spawn(root.path(), None, &[("TERM", "dumb")]);
     assert_eq!(pty.wait_exit().exit_code(), 0);
@@ -3505,4 +3511,300 @@ async fn explicit_null_setup_offers_session_only_before_scans_and_never_writes_g
     pty.send(b"\x03");
     assert_eq!(pty.wait_exit().exit_code(), 0);
     assert_restored(&pty);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn invalid_setup_parent_offers_choices_before_any_http_request() {
+    if pty_deadline::run_test("invalid_setup_parent_offers_choices_before_any_http_request") {
+        return;
+    }
+    use std::os::unix::fs::PermissionsExt;
+    for case in [
+        "readonly-parent",
+        "missing-under-readonly",
+        "parent-is-file",
+        "unreadable-existing-file",
+        "pseudo-filesystem",
+    ] {
+        if case == "pseudo-filesystem" && !cfg!(target_os = "linux") {
+            continue;
+        }
+        let root = tempfile::tempdir().unwrap();
+        let server = FakeOpenRouter::start().await;
+        let base = server.base_url();
+        let parent = root.path().join("destination-parent");
+        let (destination, reason) = match case {
+            "parent-is-file" => {
+                std::fs::write(&parent, b"unrelated synthetic file").unwrap();
+                (
+                    parent.join("settings.conf"),
+                    "parent path is not a directory",
+                )
+            }
+            "unreadable-existing-file" => {
+                std::fs::create_dir(&parent).unwrap();
+                let target = parent.join("existing.conf");
+                std::fs::write(&target, b"SQUAD_USER_NAME=synthetic-fixture\n").unwrap();
+                std::fs::set_permissions(&target, std::fs::Permissions::from_mode(0o200)).unwrap();
+                (target, "cannot be read")
+            }
+            "pseudo-filesystem" => (
+                std::path::PathBuf::from(format!(
+                    "/sys/squad-first-run-{}.conf",
+                    uuid::Uuid::new_v4()
+                )),
+                "read-only",
+            ),
+            _ => {
+                std::fs::create_dir(&parent).unwrap();
+                std::fs::set_permissions(&parent, std::fs::Permissions::from_mode(0o555)).unwrap();
+                (
+                    parent.join(if case == "readonly-parent" {
+                        "settings.conf"
+                    } else {
+                        "missing/child/settings.conf"
+                    }),
+                    "read-only",
+                )
+            }
+        };
+        let mut pty = Pty::spawn_sized(
+            root.path(),
+            None,
+            &[
+                ("OPENROUTER_API_KEY", "fixture-key"),
+                ("OPENROUTER_BASE_URL", base.as_str()),
+                ("SQUAD_PTY_ENV_FILE", destination.to_str().unwrap()),
+                ("SQUAD_PTY_COMMAND", "setup"),
+                ("SQUAD_CATALOG", "off"),
+                ("SQUAD_FX", "off"),
+            ],
+            120,
+            36,
+        );
+        first_run_authority_surface(&mut pty);
+        let shown = pty.contents();
+        let correct = shown.contains("Choose where to keep setup")
+            && shown.contains("Continue for this session only")
+            && shown.contains("Choose a writable settings file")
+            && shown.contains("Exit setup")
+            && shown.contains(reason);
+        // Restore fixture permissions before a possible assertion panic/cleanup.
+        if parent.is_dir() {
+            std::fs::set_permissions(&parent, std::fs::Permissions::from_mode(0o700)).unwrap();
+        }
+        assert!(
+            correct,
+            "{case}: invalid parents need a plain cause and actionable choices BEFORE checking a key or scanning: {shown}"
+        );
+        assert_eq!(
+            server.server.received_requests().await.unwrap().len(),
+            0,
+            "{case}: destination preflight must precede ALL HTTP, including key and catalog endpoints"
+        );
+        if case == "unreadable-existing-file" {
+            std::fs::set_permissions(&destination, std::fs::Permissions::from_mode(0o600)).unwrap();
+            assert_eq!(
+                std::fs::read(&destination).unwrap(),
+                b"SQUAD_USER_NAME=synthetic-fixture\n"
+            );
+        } else {
+            assert!(!destination.exists());
+        }
+        if case == "parent-is-file" {
+            assert_eq!(std::fs::read(&parent).unwrap(), b"unrelated synthetic file");
+        }
+        pty.send(b"\x1bOP");
+        pty.wait_for("unwritable destination help", |screen| {
+            screen.contains("What can I do here?") && screen.contains("Choose where to keep setup")
+        });
+        assert!(server.server.received_requests().await.unwrap().is_empty());
+        pty.send(b"\x1b");
+        pty.wait_for("Esc restores invalid-destination choices first", |screen| {
+            screen.contains("Choose where to keep setup")
+                && screen.contains("> 1. [s] Continue for this session only")
+                && !screen.contains("What can I do here?")
+        });
+        pty.send(b"q");
+        assert_eq!(pty.wait_exit().exit_code(), 0);
+        assert_restored(&pty);
+        assert!(server.server.received_requests().await.unwrap().is_empty());
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn typed_destination_parent_is_rechecked_without_provider_requests_or_shell_exit() {
+    if pty_deadline::run_test(
+        "typed_destination_parent_is_rechecked_without_provider_requests_or_shell_exit",
+    ) {
+        return;
+    }
+    use std::os::unix::fs::PermissionsExt;
+    let root = tempfile::tempdir().unwrap();
+    let server = FakeOpenRouter::start().await;
+    let base = server.base_url();
+    let parent = root.path().join("readonly-parent");
+    std::fs::create_dir(&parent).unwrap();
+    std::fs::set_permissions(&parent, std::fs::Permissions::from_mode(0o555)).unwrap();
+    let candidate = parent.join("missing/settings.conf");
+    let mut pty = Pty::spawn_sized(
+        root.path(),
+        None,
+        &[
+            ("OPENROUTER_API_KEY", "fixture-key"),
+            ("OPENROUTER_BASE_URL", base.as_str()),
+            ("SQUAD_PTY_ENV_FILE", "/dev/null"),
+            ("SQUAD_PTY_COMMAND", "setup"),
+            ("SQUAD_CATALOG", "off"),
+            ("SQUAD_FX", "off"),
+        ],
+        120,
+        36,
+    );
+    pty.wait_for("initial null-destination choices", |screen| {
+        screen.contains("Choose where to keep setup")
+    });
+    pty.send(b"p");
+    pty.wait_for("explicit path editor", |screen| {
+        screen.contains("Type an absolute path")
+    });
+    pty.send(format!("{}\r", candidate.display()).as_bytes());
+    pty.wait_for("invalid typed path returns to choices", |screen| {
+        screen.contains("Choose where to keep setup") && screen.contains("read-only")
+            || screen.contains("Check this key")
+    });
+    let shown = pty.contents();
+    std::fs::set_permissions(&parent, std::fs::Permissions::from_mode(0o700)).unwrap();
+    assert!(
+        shown.contains("Choose where to keep setup")
+            && shown.contains("Continue for this session only")
+            && shown.contains("Choose a writable settings file")
+            && shown.contains("Exit setup")
+            && shown.contains("read-only"),
+        "failed typed-path preflight must return to the destination decision: {shown}"
+    );
+    assert!(
+        server.server.received_requests().await.unwrap().is_empty(),
+        "no key/catalog/model request may occur after a failed typed destination"
+    );
+    assert!(!candidate.exists());
+    pty.send(b"q");
+    assert_eq!(pty.wait_exit().exit_code(), 0);
+    assert_restored(&pty);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn unreadable_existing_setup_input_can_continue_session_only_into_a_free_room() {
+    if pty_deadline::run_test(
+        "unreadable_existing_setup_input_can_continue_session_only_into_a_free_room",
+    ) {
+        return;
+    }
+    use std::os::unix::fs::PermissionsExt;
+    for directory in [true, false] {
+        let root = tempfile::tempdir().unwrap();
+        let server = onramp_provider::OfflineServer::start("wizard-paid", 0, 0)
+            .await
+            .unwrap();
+        let original = root.path().join(if directory {
+            "settings-directory"
+        } else {
+            "write-only-settings.conf"
+        });
+        if directory {
+            std::fs::create_dir(&original).unwrap();
+        } else {
+            std::fs::write(&original, b"SQUAD_USER_NAME=synthetic-preserved-settings\n").unwrap();
+            std::fs::set_permissions(&original, std::fs::Permissions::from_mode(0o200)).unwrap();
+        }
+        let before = std::fs::metadata(&original).unwrap();
+        let mut pty = Pty::spawn_sized(
+            root.path(),
+            None,
+            &[
+                ("OPENROUTER_API_KEY", "fixture-key"),
+                ("OPENROUTER_BASE_URL", &server.base_url),
+                ("SQUAD_PTY_ENV_FILE", original.to_str().unwrap()),
+                ("SQUAD_PTY_COMMAND", "setup"),
+                ("SQUAD_CATALOG", "off"),
+                ("SQUAD_FX", "off"),
+            ],
+            120,
+            36,
+        );
+        first_run_authority_surface(&mut pty);
+        assert!(
+            pty.contents().contains("Choose where to keep setup")
+                && pty
+                    .contents()
+                    .contains("> 1. [s] Continue for this session only")
+        );
+        assert_eq!(
+            server.all_http_requests(),
+            0,
+            "an existing unreadable input must stop before ALL HTTP checks"
+        );
+        pty.send(b"\r");
+        finish_recognized_populated_setup_key_check(&mut pty);
+        pty.wait_for("unreadable input session-only free consent", |screen| {
+            screen.contains("Free scan: $0.00") && screen.contains("Optional paid scan (billed)")
+        });
+        assert!(
+            server.all_http_requests() > 0,
+            "only the accepted session-only choice may begin key/catalog checks"
+        );
+        assert!(server.ping_requests().is_empty() && server.probe_requests().is_empty());
+        pty.send(b"\r");
+        pty.wait_for("unreadable input session-only roster", |screen| {
+            screen.contains("Choose models") && screen.contains("3 ticked.")
+        });
+        pty.send(b"\r");
+        pty.wait_for("unreadable input selected free session", |screen| {
+            screen.contains("What are you here to do?")
+                || screen.contains("FREE:") && screen.contains("Input")
+        });
+        assert!(!wizard_config_path(root.path()).exists());
+        assert!(!root.path().join(".env").exists());
+        let session = session_dir(root.path());
+        let raw = std::fs::read_to_string(session.join("session-roster.json")).unwrap();
+        assert!(!raw.contains("fixture-key") && !raw.contains("OPENROUTER_API_KEY"));
+        let roster: serde_json::Value = serde_json::from_str(&raw).unwrap();
+        assert_eq!(roster["members"].as_array().unwrap().len(), 3);
+        assert!(
+            roster["members"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|model| model["model"].as_str().unwrap().ends_with(":free"))
+        );
+        assert!(
+            server
+                .ping_requests()
+                .iter()
+                .all(|model| model.ends_with(":free"))
+        );
+        assert!(
+            server
+                .probe_requests()
+                .iter()
+                .all(|request| request["model"].as_str().unwrap().ends_with(":free"))
+        );
+        let db = rusqlite::Connection::open(session.join("squad.db")).unwrap();
+        assert_eq!(db.query_row("SELECT COALESCE(SUM(spent_micros),0)+COALESCE(SUM(reserved_micros),0) FROM spend_daily",[],|row|row.get::<_,i64>(0)).unwrap(),0);
+        let after = std::fs::metadata(&original).unwrap();
+        assert_eq!(before.modified().unwrap(), after.modified().unwrap());
+        assert_eq!(before.permissions(), after.permissions());
+        if directory {
+            assert_eq!(std::fs::read_dir(&original).unwrap().count(), 0);
+        } else {
+            std::fs::set_permissions(&original, std::fs::Permissions::from_mode(0o600)).unwrap();
+            assert_eq!(
+                std::fs::read(&original).unwrap(),
+                b"SQUAD_USER_NAME=synthetic-preserved-settings\n"
+            );
+        }
+        pty.send(b"\x03");
+        assert_eq!(pty.wait_exit().exit_code(), 0);
+        assert_restored(&pty);
+    }
 }

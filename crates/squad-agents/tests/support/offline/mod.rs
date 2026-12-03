@@ -187,6 +187,7 @@ struct Traffic(
     std::sync::atomic::AtomicUsize,
     std::sync::Mutex<Vec<Value>>,
     std::sync::Mutex<Vec<Value>>,
+    std::sync::atomic::AtomicUsize,
 );
 
 pub struct OfflineServer {
@@ -255,6 +256,11 @@ impl OfflineServer {
     }
     pub fn probe_requests(&self) -> Vec<Value> {
         self.traffic.5.lock().unwrap().clone()
+    }
+    /// All completed HTTP requests, including key and catalog endpoints.
+    /// This stores only a count, never request headers, URLs or credentials.
+    pub fn all_http_requests(&self) -> usize {
+        self.traffic.6.load(std::sync::atomic::Ordering::Relaxed)
     }
     pub fn ping_requests(&self) -> Vec<String> {
         self.traffic.1.lock().unwrap().clone()
@@ -804,6 +810,7 @@ async fn serve(
             }
         }
     }
+    traffic.6.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let headers = String::from_utf8_lossy(&received[..end]);
     let path = headers.split_whitespace().nth(1).unwrap_or("");
     let body = &received[end + 4..];
@@ -829,6 +836,16 @@ async fn serve(
             } else {
                 catalog_for(members)
             };
+            if matches!(scenario, "demo-captured-a-exhausted-zero" | "demo-captured-a-exhausted-two") {
+                // These inventories intentionally expose only the failed three
+                // authors, zero/two fresh members, and their existing judge.
+                // A default provider seat must not silently add a fresh author.
+                catalog["data"].as_array_mut().unwrap().retain(|model| {
+                    model["id"].as_str().is_some_and(|id| {
+                        id.starts_with("fixture/member") || id == "fixture/judge"
+                    })
+                });
+            }
             if scenario == "session-c-picker" {
                 // C's exact active binding is deliberately independent of shipped defaults.
                 catalog["data"].as_array_mut().unwrap().push(json!({"id":"x-ai/grok-4.3","name":"Session C Grok fixture","context_length":1000000,"top_provider":{"max_completion_tokens":65536},"supported_parameters":["reasoning","tools","response_format","structured_outputs"],"pricing":{"prompt":"0.000001","completion":"0.000002"}}));

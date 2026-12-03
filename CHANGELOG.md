@@ -47,6 +47,9 @@ All notable changes to Squad will be documented in this file, following
 
 ## [0.9.0-beta.1] - 2026-12-03
 
+- Prove private settings creation and atomic replacement before any setup provider check; preserve existing file and directory metadata and keep rejected inputs usable through session-only setup.
+- Retire missing-model cache successes, explain unavailable prices truthfully, date retained picker proof, and keep paid defaults within their actual proof qualification.
+
 - Keep exact guided admission reviews forward after model repair, including question-first modes, while unrelated native confirmations retain cancellation as the default.
 
 - Require free-first model setup for keyed first launches and key-only/null input files; offer session-only or an explicit writable destination before scanning.

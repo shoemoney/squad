@@ -626,6 +626,12 @@ async fn run_inner(
     else {
         return Ok(None);
     };
+    // The selected destination is also the source boundary for subsequent
+    // loads. A session-only choice must never reopen the original unreadable
+    // or nonregular input, and an explicit replacement file must be honored.
+    let mut selected_options = options.clone();
+    selected_options.env_file = Some(path.clone());
+    let options = &selected_options;
     let key_destination = (!session_only).then(|| squad_tui::startup::path_line(&path, 48));
     let mut seed_env = environment.clone();
     seed_env.insert(
@@ -1221,6 +1227,17 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
         let preserve_room_judge =
             preserve_room_judge && scanned_room_judge_is_usable(&picker, include_paid);
         restore_picker_selection(&mut picker, existing);
+        picker.proof_checked_dates = catalog
+            .candidates
+            .iter()
+            .filter_map(|candidate| {
+                candidate
+                    .proven
+                    .as_ref()
+                    .filter(|proof| proof.complete())
+                    .map(|proof| (candidate.model_id.clone(), proof.checked.clone()))
+            })
+            .collect();
         picker.apply_proven(catalog.proven.clone());
         apply_member_recovery_selection(&mut picker, excluded_patch_models, member_recovery_task);
         if picker.nothing_works() {

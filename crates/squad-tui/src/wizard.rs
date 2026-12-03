@@ -383,6 +383,65 @@ impl Picker {
                 .iter()
                 .any(|result| !result.free && result.ok && result.price_known)
     }
+    fn cached_paid_preset_evidence(&self) -> (String, bool) {
+        let mut checked_models = std::collections::BTreeMap::<&str, u64>::new();
+        for result in self.results.iter().filter(|result| {
+            !result.free
+                && result.ok
+                && result.price_known
+                && self.proven.contains(&result.model)
+                && result.contest_readiness() != squad_core::ping::readiness::Readiness::NotReady
+                && self
+                    .reply_prices
+                    .get(&result.nick)
+                    .is_some_and(|price| price.is_finite() && *price > 0.)
+        }) {
+            if let Some(age) = result.cached_age_seconds {
+                checked_models
+                    .entry(result.model.as_str())
+                    .and_modify(|previous| *previous = (*previous).max(age))
+                    .or_insert(age);
+            }
+        }
+        if checked_models.is_empty() {
+            return (String::new(), true);
+        }
+        let dates = checked_models
+            .keys()
+            .filter_map(|model| {
+                self.proof_checked_dates.get(*model).filter(|date| {
+                    date.len() == 10
+                        && format!("{date}T00:00:00Z")
+                            .parse::<squad_protocol::DateTime>()
+                            .is_ok()
+                })
+            })
+            .collect::<Vec<_>>();
+        let (proof, dated) = if dates.len() == checked_models.len()
+            && let Some((oldest, newest)) = dates.iter().min().zip(dates.iter().max())
+        {
+            (format!("Earlier proof checked {oldest}–{newest}."), true)
+        } else {
+            (
+                "Earlier working checks; full proof date unavailable.".into(),
+                false,
+            )
+        };
+        let Some((newest, oldest)) = checked_models
+            .values()
+            .min()
+            .zip(checked_models.values().max())
+        else {
+            return (String::new(), true);
+        };
+        (
+            format!(
+                "{proof} Earlier cached checks: {} models, {newest}–{oldest}s ago; not repeated this scan. ",
+                checked_models.len()
+            ),
+            dated,
+        )
+    }
     /// Presets never elevate a ping into proof or silently spill into another tier.
     pub fn apply_paid_price_class(&mut self, class: PaidPriceClass) {
         self.paid_price_class = Some(class);
@@ -423,10 +482,16 @@ impl Picker {
             .take(3)
             .map(|(index, _)| *index)
             .collect::<Vec<_>>();
+        let (earlier_evidence, dated_cached_proof) = self.cached_paid_preset_evidence();
+        let qualification = if dated_cached_proof {
+            "proven working"
+        } else {
+            "working"
+        };
         self.checked.fill(false);
         if selected.len() < 3 {
             let reason = format!(
-                "{} preset has {} proven working models; three are needed. 1 Cheap · 2 Mid-price · 3 Premium · f Free · e Expert · r Rescan · Esc Back. No other class was substituted.",
+                "{earlier_evidence}{} preset has {} {qualification} models; three are needed. 1 Cheap · 2 Mid-price · 3 Premium · f Free · e Expert · r Rescan · Esc Back. No other class was substituted.",
                 class.label(),
                 selected.len()
             );
@@ -442,8 +507,13 @@ impl Picker {
         for index in selected {
             self.checked[index] = true;
         }
+        let qualification = if dated_cached_proof {
+            "proven models"
+        } else {
+            "working models"
+        };
         self.message = format!(
-            "{}: three distinct proven models selected by relative price rank. Presets overlap when the pool is small. 1 Cheapest three · 2 Middle three · 3 Highest three · f Free; Space customises.",
+            "{earlier_evidence}{}: three distinct {qualification} selected by relative price rank. Presets overlap when the pool is small. 1 Cheapest three · 2 Middle three · 3 Highest three · f Free; Space customises.",
             class.label()
         );
         self.no_selection_reason = None;
@@ -454,6 +524,8 @@ pub struct Picker {
     pub expert: bool,
     pub low_ready_ack: bool,
     pub proven: std::collections::BTreeSet<String>,
+    /// Actual checked dates from complete catalog proof; never inferred from ping age.
+    pub proof_checked_dates: std::collections::BTreeMap<String, String>,
     pub candidates: Vec<PickerCandidate>,
     pub results: Vec<PingResult>,
     pub judge: Option<PingResult>,
@@ -498,7 +570,16 @@ impl Picker {
             self.count()
         )];
         if self.paid_scanned() {
-            lines.push("Relative paid presets among fully proven working models: 1 Cheap selects the cheapest three, 2 Mid-price (default) the centered three, 3 Premium the highest-priced three. Presets overlap when the pool is small. Prices include fees for a 500+500-token reply. f Free; Space customises.".into());
+            let (earlier_evidence, dated_cached_proof) = self.cached_paid_preset_evidence();
+            if !earlier_evidence.is_empty() {
+                lines.push(earlier_evidence);
+            }
+            let qualification = if dated_cached_proof {
+                "fully proven working"
+            } else {
+                "working"
+            };
+            lines.push(format!("Relative paid presets among {qualification} models: 1 Cheap selects the cheapest three, 2 Mid-price (default) the centered three, 3 Premium the highest-priced three. Presets overlap when the pool is small. Prices include fees for a 500+500-token reply. f Free; Space customises."));
         }
         if self.nothing_works() {
             let action = [
@@ -598,6 +679,7 @@ impl Picker {
             expert: false,
             low_ready_ack: false,
             proven: Default::default(),
+            proof_checked_dates: Default::default(),
             judge: report.models.iter().find(|r| r.nick == "judge").cloned(),
             preferred_judge: None,
             candidates,
@@ -708,7 +790,15 @@ impl Picker {
             .map(|result| &result.model)
             .collect::<std::collections::BTreeSet<_>>()
             .len();
-        if self.paid_scanned() && priced_paid >= 3 {
+        // A partial chat roster may survive only when every provisional
+        // default already has proof. Ready-but-unproven rows cannot become a
+        // substitute when a strict three-member paid preset is unavailable.
+        let unproven_defaults = self
+            .results
+            .iter()
+            .zip(&self.checked)
+            .any(|(result, checked)| *checked && !self.proven.contains(&result.model));
+        if self.paid_scanned() && (priced_paid >= 3 || unproven_defaults) {
             self.apply_paid_price_class(PaidPriceClass::Mid);
         }
     }
@@ -1490,6 +1580,7 @@ impl Picker {
             .iter()
             .filter(|r| {
                 r.failure() != Some(FailureKind::NotChecked)
+                    && r.failure() != Some(FailureKind::PriceUnavailable)
                     && !(r.failure() == Some(FailureKind::NeedsCredits)
                         && r.detail == "no access; needs credits"
                         && !r.price_known
@@ -1513,7 +1604,9 @@ impl Picker {
         let unpriced = self
             .results
             .iter()
-            .filter(|r| r.ok && !r.price_known)
+            .filter(|r| {
+                (r.ok && !r.price_known) || r.failure() == Some(FailureKind::PriceUnavailable)
+            })
             .count();
         let headline = if unpriced > 0 {
             format!(
@@ -1571,7 +1664,14 @@ impl Picker {
             };
             lines.push(Line::styled(sentence, theme.error()));
         }
-        if checked.len() > answered_check {
+        let unapproved_paid = checked.iter().any(|result| {
+            result.failure() == Some(FailureKind::NotChecked)
+                || (result.failure() == Some(FailureKind::NeedsCredits)
+                    && result.detail == "no access; needs credits"
+                    && !result.price_known
+                    && !result.free)
+        });
+        if unapproved_paid {
             lines.push(Line::styled(
                 if self.free_only {
                     "Paid models were not tried: they need credits on your OpenRouter account."
