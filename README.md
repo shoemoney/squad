@@ -1,7 +1,7 @@
 <div align="center">
 
 <a id="top"></a>
-<img src="docs/media/banner.svg" alt="Squad terminal banner with model seats" width="300">
+<img src="docs/media/banner.svg" alt="Squad terminal banner with model seats" width="160">
 
 ![Status](https://img.shields.io/badge/status-prerelease-orange)
 ![Version](https://img.shields.io/badge/version-0.9.0--beta.1-blue)
@@ -11,13 +11,13 @@
 
 </div>
 
-😖 **Pain:** One confident answer. No way to know whether a better one was missed.
+😖 **Pain:** One confident answer. Was a better one missed?
 
-✨ **Potential:** What if several models tackled the question independently, challenged the alternatives, and left you with a plan that survived?
+✨ **Potential:** Independent answers. A plan that survives critique.
 
-✅ **Proof:** A supplied real-run measurement: **$1.15** for one guided chain ([date, revision and limits](docs/live-run-costs.md)). The demo uses synthetic offline answers.
+✅ **Proof:** **$1.15**, one supplied live-run measurement ([source and limits](docs/live-run-costs.md)). Demo: synthetic offline answers.
 
-**Squad is a terminal app where models compete through OpenRouter.**
+**Squad: models compete in your terminal through OpenRouter.**
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash
@@ -25,7 +25,11 @@ curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | b
 
 ![Current beta offline tournament: blind entries, peer scores, elimination and champion; synthetic answers](docs/media/v0.9.0/hero.gif)
 
-Independent entries become a named champion. **Synthetic offline fixture.** [Open full-size recording](docs/media/v0.9.0/hero.gif).
+Independent entries become a named champion. **Synthetic offline fixture.**
+
+![Existing champion crop: Claude wins and the result is saved](docs/media/v0.9.0/evidence/hero/window-sources/champion-panel-0.png)
+
+**Champion: Claude. Result saved.** [Open full-size recording](docs/media/v0.9.0/hero.gif).
 
 **Many minds, one room, a plan you can take away.**
 
@@ -130,7 +134,11 @@ Follow the highlighted action after each result. You can choose Write the PRD ea
 
 ![Offline chain: stale-worker finding, fenced-write patch and saved PRD headings; synthetic responses from Squad 0.9.0-beta.1](docs/media/v0.9.0/chain.gif)
 
-The default chain ends in a saved PRD and reader. **Synthetic offline fixture.** [Open full-size recording](docs/media/v0.9.0/chain.gif).
+The default chain ends in a saved PRD and reader. **Synthetic offline fixture.**
+
+![Existing PRD overview crop: Save jobs. Fence writes. Bound retries.](docs/media/v0.9.0/evidence/chain/window-sources/prd-panel-1.png)
+
+**Saved PRD overview:** Save jobs. Fence writes. Bound retries. [Open full-size recording](docs/media/v0.9.0/chain.gif).
 
 ## 🥊 Modes
 
@@ -196,7 +204,11 @@ Paid models spend your OpenRouter credit. A run can start and later stop at the 
 
 ![Current beta free preview, Gemini failure, OpenAI takeover and completed patch; offline synthetic fixture](docs/media/v0.9.0/member-failover.gif)
 
-Gemini fails; OpenAI takes over the patch and finishes. **Synthetic offline fixture.** [Open full-size recording](docs/media/v0.9.0/member-failover.gif).
+Gemini fails; OpenAI takes over the patch and finishes. **Synthetic offline fixture.**
+
+![Existing native-size crop: Gemini failed](docs/media/v0.9.0/evidence/member-failover/window-sources/takeover-panel-0.png)
+
+![Existing native-size crop: OpenAI is patching](docs/media/v0.9.0/evidence/member-failover/window-sources/takeover-panel-1.png) [Open full-size recording](docs/media/v0.9.0/member-failover.gif).
 
 
 When an eligible step exhausts its attempts, Squad can replace the failed model with another room member, preserving the role and input. Paid replacements must fit the original call bound; free replacements stay free. Completed work is retained and recovery is disclosed.
@@ -300,7 +312,7 @@ No prebuilt Intel Mac, Windows, Linux arm64 or musl/Alpine release is supplied. 
 ```mermaid
 flowchart TD
     D[Guided chain] --> V[Beta validation]
-    V --> R[Stable release]
+    V --> R[Stable]
 ```
 
 

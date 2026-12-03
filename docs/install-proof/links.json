@@ -44,6 +44,11 @@
     },
     {
       "file": "README.md",
+      "target": "docs/media/v0.9.0/evidence/hero/window-sources/champion-panel-0.png",
+      "exists": true
+    },
+    {
+      "file": "README.md",
       "target": "docs/media/v0.9.0/hero.gif",
       "exists": true
     },
@@ -80,6 +85,11 @@
     {
       "file": "README.md",
       "target": "docs/media/v0.9.0/chain.gif",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/media/v0.9.0/evidence/chain/window-sources/prd-panel-1.png",
       "exists": true
     },
     {
@@ -125,6 +135,16 @@
     {
       "file": "README.md",
       "target": "docs/media/v0.9.0/member-failover.gif",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/media/v0.9.0/evidence/member-failover/window-sources/takeover-panel-0.png",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/media/v0.9.0/evidence/member-failover/window-sources/takeover-panel-1.png",
       "exists": true
     },
     {
@@ -936,6 +956,11 @@
     },
     {
       "file": "README.md",
+      "target": "docs/media/v0.9.0/evidence/hero/window-sources/champion-panel-0.png",
+      "alt_present": true
+    },
+    {
+      "file": "README.md",
       "target": "docs/media/v0.9.0/start-menu.gif",
       "alt_present": true
     },
@@ -946,12 +971,27 @@
     },
     {
       "file": "README.md",
+      "target": "docs/media/v0.9.0/evidence/chain/window-sources/prd-panel-1.png",
+      "alt_present": true
+    },
+    {
+      "file": "README.md",
       "target": "docs/media/v0.9.0/result-reader.gif",
       "alt_present": true
     },
     {
       "file": "README.md",
       "target": "docs/media/v0.9.0/member-failover.gif",
+      "alt_present": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/media/v0.9.0/evidence/member-failover/window-sources/takeover-panel-0.png",
+      "alt_present": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/media/v0.9.0/evidence/member-failover/window-sources/takeover-panel-1.png",
       "alt_present": true
     },
     {
