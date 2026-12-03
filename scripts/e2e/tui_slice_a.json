@@ -60,8 +60,8 @@
   "tui-hint-humanstep-help": "slice-a-human",
   "tui-hint-keycheck-help": "slice-a-keycheck",
   "tui-hint-keycheck-quit": "slice-a-keycheck",
-  "tui-hint-missingkey-help": "not-feature:retired-missing-key-screen",
-  "tui-hint-missingkey-quit": "not-feature:retired-missing-key-screen",
+  "tui-hint-missingkey-help": "slice-d:reference-help",
+  "tui-hint-missingkey-quit": "slice-d:reference-help",
   "tui-hint-modelcheck-quit": "slice-a-modelcheck",
   "tui-hint-modelscan-help": "slice-a-modelscan",
   "tui-hint-modelscan-quit": "slice-a-modelscan"

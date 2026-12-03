@@ -65,7 +65,7 @@
     "tui-result-action-usesummary": "reference:now_what.rs:1824 handler retained, but no menu constructor emits Action::UseSummary; current context recovery is covered by tui-chain-small-context",
     "tui-result-action-withoutsmallest": "reference:now_what.rs:1824 handler retained, but no menu constructor emits Action::WithoutSmallest; current roster recovery is covered by tui-chain-prd-budget",
     "tui-recovery-membercount": "slice-d:input-recovery",
-    "tui-recovery-accounting": "reference:The accounting-timeout fixture has not yet been driven through the unknown-cost notice and a completed recovery.",
+    "tui-recovery-accounting": "slice-d:accounting",
     "tui-recovery-modelselection": "reference:The current readiness journeys prove cached readiness refusal, but do not establish the COST_UNKNOWN/model-selection error producer.",
     "tui-recovery-nojudge": "reference:No journey yet proves MODEL_UNAVAILABLE with a contest id and restores a judge through to a saved result.",
     "tui-recovery-offlinemember": "reference:Startup timeout is exercised, but no journey yet proves an offline member recovery through to a saved result.",

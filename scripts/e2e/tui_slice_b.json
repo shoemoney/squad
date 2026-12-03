@@ -35,7 +35,7 @@
   "tui-hint-retry-focus": "slice-b-retry",
   "tui-hint-retry-retry": "slice-b-retry",
   "tui-hint-retry-up": "slice-b-retry",
-  "tui-hint-roomlocked-quit": "not-feature:unused RoomLocked help topic (help/mod.rs registry; no producer)",
+  "tui-hint-roomlocked-quit": "slice-d:reference-help",
   "tui-hint-scanconsent-a": "slice-b-scan-paid",
   "tui-hint-scanconsent-esc": "slice-b-scan-paid",
   "tui-hint-scanconsent-f": "slice-b-scan-free",

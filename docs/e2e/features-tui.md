@@ -7,7 +7,7 @@
 - A test mapping names an executable assertion, not evidence that the current candidate passed it. See runner `results.json` for execution status.
 - Existing PTY help/chain coverage: `crates/squad-cli/tests/pty.rs:2336`, `:2529`, `:2592`; `crates/squad-cli/tests/support/guided_pty.rs:134`, `:330`, `:426`. These run in the workspace gate; they do not prove an arbitrary supplied binary.
 
-677 feature rows; 661 mapped to candidate journeys; 16 GAP rows.
+677 feature rows; 670 mapped to candidate journeys; 7 GAP rows.
 
 Run `scripts/e2e/run-tui.sh BINARY`; `--fast` selects smoke journeys. Full mode journeys are long (both 80x24 and 120x36). The fixture executable must be next to BINARY at `examples/mock_openrouter`. Evidence lives outside Git; every feature receives PASS, FAIL, XFAIL or NOT_RUN/GAP in JSON. Full release mode exits nonzero with GAP/NOT_RUN.
 
@@ -143,14 +143,14 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-help-grill | Help topic grill opens and returns to origin | crates/squad-tui/src/help/content/modes.rs:33 | mode:grill |
 | tui-help-guided-break | Help topic guided-break opens and returns to origin | crates/squad-tui/src/help/content/guided.rs:46 | slice-c:guided |
 | tui-help-guided-build | Help topic guided-build opens and returns to origin | crates/squad-tui/src/help/content/guided.rs:27 | slice-c:guided |
-| tui-help-guided-material | Help topic guided-material opens and returns to origin | crates/squad-tui/src/help/content/guided.rs:65 | GAP — reference:help/mod.rs:865 mode_input_context routes every registered mode to its named topic; material is an unknown-mode fallback |
-| tui-help-guided-menus | Help topic guided-menus opens and returns to origin | crates/squad-tui/src/help/content/room.rs:200 | GAP — reference:help/mod.rs:802 surface_context replaces the general reference with the current guided screen topic |
+| tui-help-guided-material | Help topic guided-material opens and returns to origin | crates/squad-tui/src/help/content/guided.rs:65 | slice-d:reference-help |
+| tui-help-guided-menus | Help topic guided-menus opens and returns to origin | crates/squad-tui/src/help/content/room.rs:200 | slice-d:reference-help |
 | tui-help-guided-offer | Help topic guided-offer opens and returns to origin | crates/squad-tui/src/help/content/guided.rs:99 | slice-c:guided-offer |
 | tui-help-guided-participants | Help topic guided-participants opens and returns to origin | crates/squad-tui/src/help/content/guided.rs:82 | mode:tournament |
 | tui-help-guided-start | Help topic guided-start opens and returns to origin | crates/squad-tui/src/help/content/guided.rs:8 | mode:tournament |
 | tui-help-humanstep | Help topic humanstep opens and returns to origin | crates/squad-tui/src/help/content/room.rs:144 | slice-c:human-step |
 | tui-help-key-check | Help topic key-check opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:140 | slice-c:setup-key-check |
-| tui-help-missingkey | Help topic missingkey opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:17 | GAP — reference:help/mod.rs:34 reference-only topic; missing configuration enters WizardKey, no MissingKey origin exists |
+| tui-help-missingkey | Help topic missingkey opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:17 | slice-d:reference-help |
 | tui-help-model-scan | Help topic model-scan opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:125 | slice-c:setup-scan-free |
 | tui-help-models | Help topic models opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:71 | pty:help_coverage_live_setup_topics_and_origin_roundtrip |
 | tui-help-negative-nancy | Help topic negative_nancy opens and returns to origin | crates/squad-tui/src/help/content/modes.rs:356 | mode:negative_nancy |
@@ -168,8 +168,8 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-help-readback | Help topic readback opens and returns to origin | crates/squad-tui/src/help/content/modes.rs:391 | mode:readback |
 | tui-help-reports | Help topic reports opens and returns to origin | crates/squad-tui/src/help/content/panels.rs:81 | slice-c:report-tournament |
 | tui-help-result-menu | Help topic result-menu opens and returns to origin | crates/squad-tui/src/help/content/guided.rs:118 | mode:tournament |
-| tui-help-retry | Help topic retry opens and returns to origin | crates/squad-tui/src/help/content/errors.rs:26 | GAP — reference:app.rs:220 failed replies open Error context; Retry is an explicit reference page, no independent retry screen |
-| tui-help-roomlocked | Help topic roomlocked opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:43 | GAP — reference:help/mod.rs:34 reference-only topic; room locking fails before the room help handler |
+| tui-help-retry | Help topic retry opens and returns to origin | crates/squad-tui/src/help/content/errors.rs:26 | slice-d:reference-help |
+| tui-help-roomlocked | Help topic roomlocked opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:43 | slice-d:reference-help |
 | tui-help-scan-approval | Help topic scan-approval opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:108 | pty:help_coverage_live_setup_topics_and_origin_roundtrip |
 | tui-help-search | Help topic search opens and returns to origin | crates/squad-tui/src/help/content/room.rs:37 | slice-c:room-help |
 | tui-help-sessions | Help topic sessions opens and returns to origin | crates/squad-tui/src/help/content/room.rs:189 | slice-c:room-help |
@@ -281,8 +281,8 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-hint-humanstep-help | HumanStep: canonical Help binding | crates/squad-tui/src/help/content/room.rs:143 | slice-a:human |
 | tui-hint-keycheck-help | KeyCheck: canonical Help binding | crates/squad-tui/src/help/content/startup.rs:139 | slice-a:keycheck |
 | tui-hint-keycheck-quit | KeyCheck: canonical Quit binding | crates/squad-tui/src/help/content/startup.rs:139 | slice-a:keycheck |
-| tui-hint-missingkey-help | MissingKey: canonical Help binding | crates/squad-tui/src/help/content/startup.rs:16 | GAP — not-feature:retired-missing-key-screen |
-| tui-hint-missingkey-quit | MissingKey: canonical Quit binding | crates/squad-tui/src/help/content/startup.rs:16 | GAP — not-feature:retired-missing-key-screen |
+| tui-hint-missingkey-help | MissingKey: canonical Help binding | crates/squad-tui/src/help/content/startup.rs:16 | slice-d:reference-help |
+| tui-hint-missingkey-quit | MissingKey: canonical Quit binding | crates/squad-tui/src/help/content/startup.rs:16 | slice-d:reference-help |
 | tui-hint-modelcheck-help | ModelCheck: canonical Help binding | crates/squad-tui/src/help/content/startup.rs:91 | commands |
 | tui-hint-modelcheck-quit | ModelCheck: canonical Quit binding | crates/squad-tui/src/help/content/startup.rs:91 | slice-a:modelcheck |
 | tui-hint-modelpicker-help | ModelPicker: canonical Help binding | crates/squad-tui/src/help/content/startup.rs:70 | pty:help_coverage_live_setup_topics_and_origin_roundtrip |
@@ -348,7 +348,7 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-hint-retry-focus | Retry: canonical Focus binding | crates/squad-tui/src/help/content/errors.rs:25 | slice-b:retry |
 | tui-hint-retry-retry | Retry: canonical Retry binding | crates/squad-tui/src/help/content/errors.rs:25 | slice-b:retry |
 | tui-hint-retry-up | Retry: canonical Up binding | crates/squad-tui/src/help/content/errors.rs:25 | slice-b:retry |
-| tui-hint-roomlocked-quit | RoomLocked: canonical Quit binding | crates/squad-tui/src/help/content/startup.rs:42 | GAP — not-feature:unused RoomLocked help topic (help/mod.rs registry; no producer) |
+| tui-hint-roomlocked-quit | RoomLocked: canonical Quit binding | crates/squad-tui/src/help/content/startup.rs:42 | slice-d:reference-help |
 | tui-hint-scanconsent-a | a: Approve paid checks | crates/squad-tui/src/help/content/startup.rs:107 | slice-b:scan-paid |
 | tui-hint-scanconsent-esc | Esc: Back to key | crates/squad-tui/src/help/content/startup.rs:107 | slice-b:scan-paid |
 | tui-hint-scanconsent-f | f: Scan free models | crates/squad-tui/src/help/content/startup.rs:107 | slice-b:scan-free |
@@ -586,7 +586,7 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-pty-startup-ping-recovery-cases-at-both-sizes | Existing real-binary PTY contract: startup_ping_recovery_cases_at_both_sizes | crates/squad-cli/tests/pty.rs:1663 | pty:startup_ping_recovery_cases_at_both_sizes |
 | tui-pty-wizard-free-path-and-room-picker-work-at-both-sizes | Existing real-binary PTY contract: wizard_free_path_and_room_picker_work_at_both_sizes | crates/squad-cli/tests/pty.rs:1340 | pty:wizard_free_path_and_room_picker_work_at_both_sizes |
 | tui-reader-controls | Large saved report: arrows, PgUp/PgDn, g/G, Home/End, technical details roundtrip | scripts/e2e/tui.py:140 | reader-controls |
-| tui-recovery-accounting | Dead-end recovery Accounting | crates/squad-tui/src/help/mod.rs:117 | GAP — reference:The accounting-timeout fixture has not yet been driven through the unknown-cost notice and a completed recovery. |
+| tui-recovery-accounting | Dead-end recovery Accounting | crates/squad-tui/src/help/mod.rs:117 | slice-d:accounting |
 | tui-recovery-cancelledreply | Dead-end recovery CancelledReply | crates/squad-tui/src/help/mod.rs:117 | slice-b:stop |
 | tui-recovery-caprefusal | Dead-end recovery CapRefusal | crates/squad-tui/src/help/mod.rs:117 | pty:guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop |
 | tui-recovery-contestfailure | Dead-end recovery ContestFailure | crates/squad-tui/src/help/mod.rs:117 | kit:malformed |

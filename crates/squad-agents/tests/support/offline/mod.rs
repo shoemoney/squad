@@ -612,6 +612,124 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
         "survey" => "survey",
         _ => "",
     };
+    // Some compatible providers omit response_format. Match every planning
+    // stage against its real template, including singleton merge/final stages.
+    let mode = if mode.is_empty() {
+        [
+            (
+                include_str!("../../../../squad-core/prompts/census.final.md"),
+                "census",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/census.merge.md"),
+                "census",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/debug.hypothesize.md"),
+                "debugging",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/debug.merge.md"),
+                "debugging",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/debug.report.md"),
+                "debugging",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/debug.select.md"),
+                "debugging",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/debug.test.md"),
+                "debugging",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/decide.criteria.md"),
+                "decide",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/decide.explain.md"),
+                "decide",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/decide.freeze.md"),
+                "decide",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/decide.options.md"),
+                "decide",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/decide.score.md"),
+                "decide",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/decide.shortlist.md"),
+                "decide",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/forecast.cruxes.md"),
+                "forecast",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/forecast.estimate.md"),
+                "forecast",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/forecast.frame.md"),
+                "forecast",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/forecast.revise.md"),
+                "forecast",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/rank.compare.md"),
+                "rank",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/rank.explain.md"),
+                "rank",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/readback.diff.md"),
+                "readback",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/readback.interpret.md"),
+                "readback",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/readback.rewrite.md"),
+                "readback",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/trace.assemble.md"),
+                "trace",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/trace.extract.md"),
+                "trace",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/trace.merge.md"),
+                "trace",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/trace.verify.md"),
+                "trace",
+            ),
+        ]
+        .into_iter()
+        .find_map(|(template, mode)| {
+            let prefix = template.split("{{").next().unwrap_or_default().trim();
+            (prefix.len() >= 20 && prompt.starts_with(prefix)).then_some(mode)
+        })
+        .unwrap_or("")
+    } else {
+        mode
+    };
     let mode = if mode.is_empty() {
         [("Compare only the supplied pairs","rank"),
 ("Census ","census"),

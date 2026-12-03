@@ -212,6 +212,61 @@ def alias(r):
     assert any(p.stat().st_size for p in r.results.glob('*.md'))
 
 
+def no_judge_recovery(r):
+    import journeys
+    r.env['SQUAD_JUDGE_MODEL']='fixture/member0'
+    journeys.no_judge(r)
+    text=r.tm('capture-pane','-p','-t','review')
+    assert 'judge' in text.lower(),text
+    r.shot('no-eligible-judge')
+    r.quit();r.env['SQUAD_JUDGE_MODEL']='fixture/judge'
+    r.launch(resume=True);r.wait(lambda s:s.get('id') in ('wizard.start','failure.ready','decision.ready','room.ready'))
+    r.send('Escape',label='repair-judge-draft')
+    if r.state().get('id')=='wizard.start':r.send('c',label='judge-repair-composer')
+    r.command('@all $debate Compare bounded offline queues')
+    result=settle(r)
+    assert (result.get('outcome') or '').startswith('Complete'),result
+    assert any(p.stat().st_size for p in r.results.glob('*.md'))
+
+
+def accounting_recovery(r):
+    r.launch();r.wait('wizard.start');r.send('c',label='accounting-composer')
+    r.command('@member0 Synthetic accounting request')
+    time.sleep(1)
+    r.send('C-c',label='interrupt-unreconciled-work')
+    until=time.monotonic()+45
+    while time.monotonic()<until:
+        text=r.tm('capture-pane','-p','-t','review')
+        if 'Cost unknown' in text or 'accounting to settle' in text:break
+        time.sleep(.1)
+    else:raise AssertionError('Accounting timeout did not expose the unknown-cost recovery notice')
+    r.shot('unknown-cost-visible')
+    r.send('Escape',label='dismiss-accounting-notice')
+    r.fixture.restart('happy')
+    r.command('@all $tournament Design a bounded offline queue')
+    result=settle(r)
+    assert (result.get('outcome') or '').startswith('Complete'),result
+    assert any(p.stat().st_size for p in r.results.glob('*.md'))
+
+
+def reference_help(r):
+    r.launch();r.wait('wizard.start');r.send('c',label='reference-composer')
+    for topic in ('guided-material','guided-menus','missingkey','retry','roomlocked'):
+        r.command('/help '+topic)
+        r.wait(lambda s:(s.get('help') or {}).get('topic')==topic)
+        assert 'What can I do here?' in r.tm('capture-pane','-p','-t','review')
+        r.send('Escape',label='reference-return-'+topic)
+        r.wait(lambda s:not s.get('help') and s.get('id')=='room.ready')
+    r.command('/help missingkey');r.wait(lambda s:bool(s.get('help')))
+    r.send('F1',label='missingkey-help-toggle');r.wait(lambda s:not s.get('help'))
+    for topic in ('missingkey','roomlocked'):
+        r.command('/help '+topic);r.wait(lambda s:bool(s.get('help')))
+        r.send('C-c',label='reference-quit-'+topic)
+        r.wait(lambda s:(r.out/'exit-code').exists(),8)
+        if topic=='missingkey':
+            r.launch(resume=True);r.wait('wizard.start');r.send('c',label='reference-resume-composer')
+
+
 def save_action(r):
     r.launch();r.wait('wizard.start');r.results.chmod(0o500)
     try:
@@ -236,9 +291,19 @@ def error_actions(r):
         r.send(key,label='failed-action-'+key);r.wait('details.status')
         assert marker in r.tm('capture-pane','-p','-t','review')
         r.send('Escape',label='return-from-error-details');r.wait('decision.ready')
-    r.send('m',label='choose-model-repair');r.wait('setup.picker',35)
-    assert 'member' in r.tm('capture-pane','-p','-t','review').lower()
+    r.send('m',label='choose-model-repair')
+    r.wait(lambda s:s.get('id') in ('setup.key','setup.picker'),35)
+    if r.state().get('id')=='setup.key':
+        r.send('C-u',label='clear-rejected-key');r.send(text='repaired-fixture-credential',label='synthetic-repaired-key')
+        r.send('Enter',label='validate-repaired-key')
+        r.wait(lambda s:s.get('id') in ('setup.consent','setup.picker'),35)
+        if r.state().get('id')=='setup.consent':r.send('a',label='approve-fixture-model-checks')
+    r.wait('setup.picker',35)
+    picker=r.tm('capture-pane','-p','-t','review')
+    assert 'models' in picker.lower(),picker
     assert any(p.stat().st_size for p in r.results.glob('*.md'))
+    r.send('C-c',label='leave-repair-picker');r.wait('setup.quit')
+    r.send('q',label='quit-owned-repair-session')
 
 
 def chain_corruption(r):
@@ -287,6 +352,9 @@ def input_recovery(r):
 
 
 def register(add):
+    add('no-judge',no_judge_recovery)
+    add('accounting',accounting_recovery,scenario='accounting-timeout')
+    add('reference-help',reference_help,fast=True)
     add('save-action',save_action)
     add('error-actions',error_actions,scenario='auth-401')
     add('chain-corruption',chain_corruption)
