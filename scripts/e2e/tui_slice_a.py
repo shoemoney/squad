@@ -3,16 +3,17 @@
 The response gate controls readiness, never a timed delay. Every asserted key
 has a before/after text capture; private session stores remain in the run folder.
 """
-import contextlib
 import hashlib
 import http.client
 import http.server
 import json
 from pathlib import Path
 import sqlite3
+import sys
 import threading
 import time
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'review-kit/v2'))
 import journeys
 
 MAPPING = Path(__file__).with_name('tui_slice_a.json')
@@ -46,6 +47,7 @@ def help_at(r, topic=None):
 class Gate:
     """Hold selected loopback fixture requests until the journey releases them."""
     def __init__(self, r, suffix, status=None):
+        self.out, self.suffix, self.status = r.out, suffix, status
         self.release = threading.Event()
         self.reached = threading.Event()
         self.calls = []
@@ -99,6 +101,10 @@ class Gate:
         self.server.shutdown()
         self.server.server_close()
         self.thread.join()
+        (self.out / 'slice-a-gate.json').write_text(json.dumps({
+            'held_endpoint': self.suffix, 'injected_status': self.status,
+            'loopback_fixture_requests': self.calls,
+        }, indent=2) + '\n')
 
 
 def database(r):
@@ -223,7 +229,8 @@ def followup(r, approval):
     def open_offer():
         r.send('b', label='offer-attack')
         r.wait('decision.admission')
-        visible(r, lambda t: 'Continue to admission' in t and 'Calculating price' not in t, 'followup-quote', 20)
+        visible(r, lambda t: ('Continue to admission' in t or 'Run this step' in t)
+                and 'Calculating price' not in t, 'followup-quote', 20)
 
     for key in ('Escape', 'q'):
         open_offer()
@@ -237,7 +244,7 @@ def followup(r, approval):
         assert screen(r) != down, 'Up did not restore the highlighted choice'
         r.send(key, label='followup-back-' + key)
         r.wait('decision.ready')
-        visible(r, lambda t: 'Continue to admission' not in t, 'result-restored')
+        visible(r, lambda t: 'Continue to admission' not in t and 'Run this step' not in t, 'result-restored')
     open_offer()
     r.send(approval, label='followup-' + approval)
     if approval == 'C-c':
@@ -346,6 +353,8 @@ def panel(r, mode, key):
     r.send('Escape', label='dismiss-notices')
     r.send('End', label='panel-live')
     if key == 'F5':
+        r.send('F6', label='grid-focus')
+        help_at(r, 'grid')
         before = screen(r)
         r.send(key, label='grid-collapse')
         visible(r, lambda t: t != before, 'completed-grid-collapsed', 2)
@@ -474,3 +483,79 @@ def register(execute, kit_case, sizes):
     case('slice-a-modelcheck', modelcheck)
     case('slice-a-credits', credits)
     case('slice-a-admission', admission)
+
+
+def main():
+    """Run just this slice while the merger owns whole-inventory regeneration.
+
+    This does not waive the shared runner's staleness gate. The standalone
+    report explicitly records it, and cannot claim coverage outside this file.
+    """
+    import argparse
+    import subprocess
+    import traceback
+    from harness import Run
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('binary', type=Path)
+    parser.add_argument('--output', type=Path, required=True)
+    args = parser.parse_args()
+    binary, out = args.binary.resolve(), args.output.resolve()
+    out.mkdir(parents=True, exist_ok=False)
+    root = Path(__file__).resolve().parents[2]
+    started, rows = time.monotonic(), []
+    check = subprocess.run([sys.executable, str(Path(__file__).with_name('tui_inventory.py')), '--check'],
+                           capture_output=True, text=True)
+    manifest = {
+        'source_commit': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip(),
+        'binary_sha256': hashlib.sha256(binary.read_bytes()).hexdigest(),
+        'fixture_sha256': hashlib.sha256((binary.parent / 'examples/mock_openrouter').read_bytes()).hexdigest(),
+        'driver_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+        'mapping_sha256': hashlib.sha256(MAPPING.read_bytes()).hexdigest(),
+        'inventory_check_exit': check.returncode,
+        'inventory_check_output': check.stdout + check.stderr,
+    }
+
+    def execute(name, ids, fn, defect=None):
+        begin = time.monotonic()
+        try:
+            fn()
+            status, error = ('XPASS' if defect else 'PASS'), None
+        except Exception as exc:
+            expected = {'TUI-A-CASE-FOCUS': 'Could not focus case',
+                        'TUI-A-GRID-COMPLETE': 'completed-grid-collapsed: rendered expectation missed'}
+            status = 'XFAIL' if defect and isinstance(exc, AssertionError) and str(exc).startswith(expected[defect]) else 'FAIL'
+            error = str(exc)
+            (out / (name + '-traceback.txt')).write_text(traceback.format_exc())
+        rows.append(dict(journey=name, feature_ids=ids, status=status, error=error,
+                         defect=defect, seconds=round(time.monotonic() - begin, 3)))
+        (out / 'journeys.json').write_text(json.dumps(rows, indent=2) + '\n')
+        print(status, name, error or '', flush=True)
+
+    def kit_case(name, size, scenario, fn, extra=None, setup=False):
+        r = Run(binary, out / (name + '-' + str(size[0]) + 'x' + str(size[1])), size, scenario, setup, extra)
+        try:
+            fn(r)
+            r.restore()
+        finally:
+            r.close()
+
+    register(execute, kit_case, [(80, 24), (120, 36)])
+    features = []
+    for identifier, group in json.loads(MAPPING.read_text()).items():
+        evidence = [row for row in rows if identifier in row['feature_ids']]
+        statuses = {row['status'] for row in evidence}
+        status = ('NOT_FEATURE' if group.startswith('not-feature:') else
+                  'NOT_RUN' if len(evidence) != 2 else
+                  'PASS' if statuses == {'PASS'} else
+                  'XFAIL' if statuses == {'XFAIL'} else 'FAIL')
+        features.append(dict(id=identifier, test=group, status=status,
+                             journeys=[row['journey'] for row in evidence]))
+    result = dict(manifest=manifest, seconds=round(time.monotonic() - started, 3),
+                  features=features, journeys=rows)
+    (out / 'results.json').write_text(json.dumps(result, indent=2) + '\n')
+    return int(any(row['status'] != 'PASS' for row in rows))
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())
