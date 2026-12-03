@@ -37,7 +37,7 @@ All earlier beta source lanes, Chain G, late writer/Forge fixes, final round-ten
 | Consolidated docs `8ba177fc8` | `9d03faef1` + `68ee08194` | 11 README image paths/sizes, six recording hashes and primary links pass; restore six historical v0.8 assets byte-for-byte, retaining beta footage at v0.9 paths |
 | TUI infrastructure `61f02660f` | `700cf9f9c` | 53 Rust passes plus editor PTYs at both sizes; exact binding mapping leaves unproved left-click GAP |
 | Released-binary demo `ff0f47362` | `3d8b4ab8b` | 201 Rust / 12 Python passes; safe bounded marker reads/locks and startup cleanup; published Linux beta two complete chains / ten launchers, current union one chain / five launchers |
-| Live modes `242939d7a` | `75132d8` plus parent writer repairs | Worker exact gate green on `b2807a215`; parent focused checks pending; no new live model claims |
+| Live modes `242939d7a` | `75132d8` plus parent writer repairs | Worker exact gate green on `b2807a215`; 160 parent focused checks and strict workspace Clippy pass; no new live model claims |
 | Owner's main installer `9b334e4ac` | Local main merge | No awk, early prerequisite checks, correct custom-dir removal; 41 offline / 18 native / one Rust contract pass; separate full matrix 25/0/0 after the original host-only run |
 
 Do not merge `docs/v1.0.0-readme` or recordings separately; they are folded into updatedocs. Preserve historical captions/source versions. The current demo driver accepts both published-beta Continue to admission and current Run this step labels. No assertion or existing deadline was relaxed.
@@ -47,7 +47,7 @@ Do not merge `docs/v1.0.0-readme` or recordings separately; they are folded into
 Merge only when the worker's final commit/report records its full green gate. Resolve conflicts by keeping each lane's intent; read diffs before snapshot regeneration. Fix small handed-off defects here and identify larger ones explicitly.
 
 - **`fix/v1.0.0-first-run-and-attack-recovery` — blocker:** coordinator-assigned follow-up for retained PRD trees/prompts, failed physical identity without usage, exact roster/judge repair, strict quote/wire authority, retry picker selection and stale review retirement. Partial `8c5017683` is explicitly not final-gated; keep real-session evidence separate from D-shaped offline reconstruction.
-- Live modes `242939d7a` is merged locally as `75132d8`: worker full gate passed on `b2807a215`, documentation-only changes followed. Parent is repairing remaining Survey literal/reference rewriting and colonless Nancy stage labels, with focused validation queued under the shared lock. This does not establish new real-model completion.
+- Live modes `242939d7a` is merged locally as `75132d8`: worker full gate passed on `b2807a215`, documentation-only changes followed. Parent repaired remaining Survey literal/reference rewriting and colonless Nancy stage labels: 160 focused passes, strict workspace all-target Clippy green on `c5ec4b0`; exact combined gate pending. This does not establish new real-model completion.
 - `feat/v1.0.0-session-rename-delete` — picker and CLI management; retain accounting and deletion tombstones.
 - **`test/v1.0.0-e2e-tui` again:** take only the owner's consolidated final table/branch. Never merge its slice branches independently.
 - `test/v1.0.0-e2e-mcp-data` round two — migration-index E2E-DATA-001 and gap closure.
