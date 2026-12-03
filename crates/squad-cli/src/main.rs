@@ -356,15 +356,28 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         }
         errors
     });
-    let needs_setup = config.as_ref().err().is_some_and(|errors| {
-        errors.iter().any(|e| {
-            matches!(
-                e,
-                squad_protocol::config::ConfigError::MissingApiKey
-                    | squad_protocol::config::ConfigError::InvalidApiKey
-            )
-        })
-    });
+    // A process credential is not a saved model choice. Fresh interactive
+    // launches must scan and select a roster before resolving paid defaults.
+    let first_model_setup = cli.resume.is_none()
+        && config.as_ref().is_ok_and(|config| {
+            config.env_file.is_none()
+                && config.agents.iter().all(|agent| {
+                    effective.source(&format!(
+                        "SQUAD_MODEL_{}",
+                        agent.nick.as_str().to_ascii_uppercase()
+                    )) == squad_protocol::config::VariableSource::Default
+                })
+        });
+    let needs_setup = first_model_setup
+        || config.as_ref().err().is_some_and(|errors| {
+            errors.iter().any(|e| {
+                matches!(
+                    e,
+                    squad_protocol::config::ConfigError::MissingApiKey
+                        | squad_protocol::config::ConfigError::InvalidApiKey
+                )
+            })
+        });
     if matches!(cli.command, Some(Command::Setup))
         || (cli.command.is_none()
             && needs_setup
@@ -379,7 +392,11 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             .block_on(squad_cli::wizard::run(
                 &options,
                 &environment,
-                config.as_ref().ok(),
+                if first_model_setup {
+                    None
+                } else {
+                    config.as_ref().ok()
+                },
                 false,
             ))?;
         let Some(saved) = saved else {

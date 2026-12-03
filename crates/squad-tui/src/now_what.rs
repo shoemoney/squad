@@ -37,11 +37,12 @@ pub enum Action {
     UseSummary,
     FreshChain,
     ChainFolder,
+    EditPlan,
 }
 impl Action {
     pub fn icon(self) -> &'static str {
         match self {
-            Self::FreshChain | Self::ChainFolder => "▤",
+            Self::FreshChain | Self::ChainFolder | Self::EditPlan => "▤",
             Self::Read | Self::ErrorDetails => "▤",
             Self::BlowUp => "💣",
             Self::Nancy => "!",
@@ -96,6 +97,7 @@ pub struct ResultPlan {
 }
 #[derive(Default)]
 pub struct NowWhat {
+    pub failure_progress: crate::stage_failure_progress::FailureProgress,
     pub prd_recovery: crate::followup_recovery::PrdRecoveryState,
     pub chains: BTreeMap<EventId, crate::plan_chain::PlanChain>,
     pub chain_path: Option<PathBuf>,
@@ -202,6 +204,7 @@ fn row(
             match action {
                 _ if label.starts_with("Retry") => label,
                 _ if label.starts_with("Write PRD") => label,
+                Action::EditPlan => "Edit the plan or question",
                 Action::FreshChain => "Start a fresh chain from this result",
                 Action::ChainFolder => "Open the file's folder path",
                 Action::Read if label == "Read the PRD" => "Read the PRD",
@@ -1428,6 +1431,15 @@ impl App {
             price(Action::Prd),
             Action::Prd,
         ));
+        if !good {
+            options.push(row(
+                'i',
+                "Edit the plan or question",
+                "Change the request before trying again; saved work is kept",
+                None,
+                Action::EditPlan,
+            ));
+        }
         options.push(row('q', "Back to the room", "", None, Action::Leave));
         if is_prd {
             let index = options
@@ -1583,6 +1595,7 @@ impl App {
                     | Action::Save
                     | Action::Read
                     | Action::ErrorDetails
+                    | Action::EditPlan
             ) {
                 continue;
             }
@@ -1659,8 +1672,14 @@ impl App {
             menu.groups = vec![(0, "Recover".into())];
             menu.trail = None;
         }
+        self.apply_stage_failure_progress(&mut menu);
         if menu.unavailable.contains_key(&menu.selected) {
-            menu.selected = [Action::Prd, Action::Read, Action::Leave]
+            let fallback = if good {
+                [Action::Prd, Action::Read, Action::Leave]
+            } else {
+                [Action::Models, Action::EditPlan, Action::Leave]
+            };
+            menu.selected = fallback
                 .iter()
                 .find_map(|action| {
                     menu.options
@@ -1793,6 +1812,77 @@ impl App {
     pub(crate) fn choose_now_what(&mut self, action: Action) {
         if self.now_what.chain_error.is_some() {
             self.recover_plan_chain(action);
+            return;
+        }
+        if let Err(error) = self.remember_failure_choice(action) {
+            self.notice = Some(error);
+            self.dirty = true;
+            return;
+        }
+        if action == Action::EditPlan {
+            let draft = self
+                .now_what
+                .result
+                .as_ref()
+                .map(|result| {
+                    let mode = result.repeat.as_ref().map(|source| source.mode).unwrap_or(
+                        match result.kind {
+                            ContestKind::BlowItUp => FollowupMode::BlowItUp,
+                            ContestKind::NegativeNancy => FollowupMode::NegativeNancy,
+                            ContestKind::BassAckwardsPrd => FollowupMode::Prd,
+                            ContestKind::Tournament => FollowupMode::TournamentRematch,
+                            ContestKind::Debate => FollowupMode::DebateRematch,
+                            _ => FollowupMode::RepeatOriginal,
+                        },
+                    );
+                    let content = crate::followup_sources::source(
+                        result,
+                        Action::Rematch,
+                        &self.session.snapshot.context,
+                    )
+                    .ok()
+                    .and_then(|source| {
+                        resolve_saved_followup(&source, |id| {
+                            self.session
+                                .snapshot
+                                .events
+                                .iter()
+                                .find(|event| event.base.id == id)
+                                .map(|event| event.content.clone())
+                        })
+                        .ok()
+                    });
+                    let text = content
+                        .map(|content| {
+                            if matches!(
+                                mode,
+                                FollowupMode::TournamentRematch
+                                    | FollowupMode::DebateRematch
+                                    | FollowupMode::RepeatOriginal
+                            ) {
+                                content.question
+                            } else {
+                                content.material(mode, false)
+                            }
+                        })
+                        .unwrap_or_else(|| result.question.clone());
+                    format!("{}{text}", mode.editor_prefix())
+                })
+                .unwrap_or_default();
+            self.input.save_for_replacement();
+            self.input.restore_submission(&draft);
+            self.now_what.blocked_action = None;
+            self.now_what.overrides = None;
+            self.now_what.confirmation = None;
+            self.now_what.quote_pending = false;
+            if matches!(self.pending, Some(Request::FollowupQuote { .. })) {
+                self.pending = None;
+            }
+            self.now_what.menu = None;
+            self.guided.screen = None;
+            self.focus_input = true;
+            self.notice = Some("Edit the request below · Enter send · Esc choices · Ctrl+C quit. Saved work is kept.".into());
+            self.dirty = true;
             return;
         }
         // Palette actions can start a follow-up while the saved report is open.
@@ -2123,7 +2213,7 @@ impl App {
                 ),
             );
             if !self.now_what.quote_pending {
-                let free = self.free_room();
+                let free = estimate == "free";
                 let remaining = self.session.snapshot.daily_spend.limit_usd
                     - self.session.snapshot.daily_spend.spent_usd
                     - self.session.snapshot.daily_spend.reserved_usd;

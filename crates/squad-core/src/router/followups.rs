@@ -266,7 +266,7 @@ fn saved_material(
         .into_iter()
         .min()
         .unwrap_or(131_072);
-    let byte_budget = (smallest / 32).clamp(512, 8192) as usize;
+    let byte_budget = squad_protocol::followup::context_summary_byte_budget(smallest);
     let prefix = if staged {
         "[Staged PRD: smaller documents generated in separate stages; partial source coverage.]\n"
     } else {

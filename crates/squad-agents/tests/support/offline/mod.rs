@@ -17,6 +17,7 @@ mod crosscheck;
 mod debate;
 mod debugging;
 mod decide;
+mod demo_attack;
 mod forecast;
 mod forge;
 mod grill;
@@ -34,6 +35,9 @@ mod trace;
 mod tune;
 
 pub const SCENARIOS: &[&str] = &[
+    "demo-captured-a",
+    "demo-captured-b",
+    "demo-captured-partial",
     "happy",
     "chaos-chain",
     "chaos-chain-paid",
@@ -660,6 +664,9 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
             let reply = debate::Answers.respond(&req);
             let ordinary_answer =
                 reply.body.contains("SOURCE_") || reply.body.contains("CURRENT_TURN_");
+            if ordinary_answer && let Some(target) = demo_attack::target(scenario) {
+                return streaming(target, "stop");
+            }
             if scenario == "patch-five-failover" && ordinary_answer {
                 let model = v["model"].as_str().unwrap_or("");
                 if let Some(index) = model
@@ -821,6 +828,9 @@ async fn serve(
                 scenario,
                 "ping-free"
                     | "patch-five-failover"
+                    | "demo-captured-a"
+                    | "demo-captured-b"
+                    | "demo-captured-partial"
                     | "chaos-chain"
                     | "nancy-all-format"
                     | "singleton-429"
@@ -839,6 +849,9 @@ async fn serve(
                         scenario,
                         "ping-free"
                             | "patch-five-failover"
+                            | "demo-captured-a"
+                            | "demo-captured-b"
+                            | "demo-captured-partial"
                             | "chaos-chain"
                             | "nancy-all-format"
                             | "singleton-429"
@@ -932,7 +945,7 @@ async fn serve(
         if scenario == "accounting-timeout" {
             tokio::time::sleep(Duration::from_secs(3600)).await;
         }
-        ResponseTemplate::new(200).set_body_json(json!({"data":{"id":GENERATION,"total_cost":if scenario == "patch-five-failover" {0.0}else{0.000045},"tokens_prompt":11,"tokens_completion":17}}))
+        ResponseTemplate::new(200).set_body_json(json!({"data":{"id":GENERATION,"total_cost":if matches!(scenario,"patch-five-failover"|"demo-captured-a"|"demo-captured-b"|"demo-captured-partial") {0.0}else{0.000045},"tokens_prompt":11,"tokens_completion":17}}))
     } else if path == "/api/v1/chat/completions" {
         let v: Value = serde_json::from_slice(body).unwrap_or(Value::Null);
         let model = v["model"].as_str().unwrap_or("").to_owned();
@@ -982,6 +995,9 @@ async fn serve(
                 scenario,
                 "ping-free"
                     | "patch-five-failover"
+                    | "demo-captured-a"
+                    | "demo-captured-b"
+                    | "demo-captured-partial"
                     | "mcp-free"
                     | "recording-showcase"
                     | "recording-compact"
@@ -1052,6 +1068,9 @@ async fn serve(
                     scenario,
                     "ping-free"
                         | "patch-five-failover"
+                        | "demo-captured-a"
+                        | "demo-captured-b"
+                        | "demo-captured-partial"
                         | "mcp-free"
                         | "chaos-chain"
                         | "run12-free-recovery"

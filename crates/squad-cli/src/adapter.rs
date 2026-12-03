@@ -783,6 +783,7 @@ impl Runtime {
                     if picker {
                         reopening_room = true;
                         let prd_free_scan = final_draft.prd_free_scan;
+                        let paid_price_class = final_draft.paid_price_class;
                         let exhausted_patch_models = final_draft.exhausted_patch_models.clone();
                         draft = Some(final_draft);
                         let cwd = std::env::current_dir().map_err(|_| RoomError {
@@ -800,6 +801,14 @@ impl Runtime {
                                 environment,
                                 &config,
                                 &exhausted_patch_models,
+                            )
+                            .await
+                        } else if let Some(class) = paid_price_class {
+                            crate::wizard::run_paid_price_recovery(
+                                &options,
+                                environment,
+                                &config,
+                                class,
                             )
                             .await
                         } else if prd_free_scan {

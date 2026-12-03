@@ -398,13 +398,10 @@ pub fn prepare(
     } else {
         i64::MAX
     };
-    let prd_words = if end_result.contains("[Staged PRD:") || summary_context < 100_000 {
-        600
-    } else if summary_context < 192_000 {
-        1200
-    } else {
-        2400
-    };
+    let prd_words = squad_protocol::bass_ackwards_prd::context_word_limit(
+        end_result.contains("[Staged PRD:"),
+        summary_context,
+    );
     let setup = BassAckwardsPrdSetup {
         contest_id: contest,
         end_result: end_result.clone(),

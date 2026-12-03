@@ -175,7 +175,28 @@ pub fn picker_candidates(catalog: &LoadedCatalog) -> Vec<squad_protocol::roster:
             hidden: false,
         });
     }
-    result.extend(defaults.into_iter().filter(|c| !c.free));
+    for id in &catalog.proven {
+        if result.iter().any(|candidate| &candidate.id == id) {
+            continue;
+        }
+        let nick = derive_nick(id, &used, true);
+        used.insert(nick.clone());
+        result.push(squad_protocol::roster::PickerCandidate {
+            id: id.clone(),
+            nick,
+            free: false,
+            note: Some(
+                "Complete contest proof; current price and health checked during scan".into(),
+            ),
+            order: result.len() as u32,
+            hidden: false,
+        });
+    }
+    for candidate in defaults.into_iter().filter(|candidate| !candidate.free) {
+        if !result.iter().any(|existing| existing.id == candidate.id) {
+            result.push(candidate);
+        }
+    }
     result
 }
 

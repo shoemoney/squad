@@ -247,6 +247,7 @@ pub struct RoomDraft {
     pub quotes: crate::quotes::Quotes,
     pub entry_tokens: Option<u32>,
     pub prd_free_scan: bool,
+    pub paid_price_class: Option<crate::wizard::PaidPriceClass>,
     pub exhausted_patch_models: Vec<String>,
     pub minimum_model_context: Option<u64>,
     pub recovery_review: bool,
@@ -265,6 +266,7 @@ impl RoomDraft {
             quotes: app.quotes.clone(),
             entry_tokens: app.recovery_entry_tokens,
             prd_free_scan: app.prd_free_scan_requested,
+            paid_price_class: app.guided_chain_price_class,
             exhausted_patch_models: app
                 .now_what
                 .result

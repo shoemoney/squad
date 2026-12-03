@@ -2786,19 +2786,19 @@ Streamed citations and search results are saved with the reply and shown as Sour
 Session selection reads the schema without scanning the whole store; `squad doctor` runs the full check. File exports refuse symlinks, create new files with mode 0600, and preserve existing file permissions.
 
 
-The default roster:
+A first interactive launch with a key but no saved model settings opens setup. Setup saves the roster you choose. The fallback roster for explicit and headless configuration is:
 
 | Nick | Default slug | Kind |
 |---|---|---|
-| `claude` | `~anthropic/claude-opus-latest` | alias |
-| `fable` | `~anthropic/claude-fable-latest` | alias |
-| `openai` | `~openai/gpt-sol-latest` | alias |
+| `claude` | `anthropic/claude-opus-5.5` | concrete |
+| `fable` | `anthropic/claude-fable-5.2` | concrete |
+| `openai` | `openai/gpt-6.2-sol` | concrete |
 | `gemini` | `google/gemini-4-neon` | concrete |
-| `grok` | `~x-ai/grok-latest` | alias |
+| `grok` | `x-ai/grok-4.7` | concrete |
 | `muse` | `meta/muse-wonder` | concrete |
 | `perplexity` | `perplexity/sonar-pro-search` | concrete search model |
 
-The judge is summoned with `@judge`. It is never a room member. It is set with `SQUAD_JUDGE_MODEL` and defaults to `~anthropic/claude-fable-latest`.
+The judge is summoned with `@judge`. It is never a room member. It is set with `SQUAD_JUDGE_MODEL` and defaults to `baidu/ernie-5.5-flash-preview:free` (Ernie). This recommendation uses retained contest and ruling evidence; it does not promote Ernie to a complete four-probe catalog proof.
 
 ### 🎭 Personas and effort
 
@@ -2867,8 +2867,8 @@ Every variable below is optional, except `OPENROUTER_API_KEY`. Run `squad doctor
 | `OPENROUTER_API_KEY` | None (required) | Your OpenRouter key. Never displayed. |
 | `OPENROUTER_BASE_URL` | `https://openrouter.ai/api/v1/` | API base URL. A missing trailing slash is added. |
 | `SQUAD_MODEL_<NICK>` | Seven defaults above, when none are set | One roster member per variable. |
-| `SQUAD_JUDGE_MODEL` | `~anthropic/claude-fable-latest` | The summoned judge model. It is never a room member. |
-| `SQUAD_JUDGE_FALLBACKS` | `claude,openai` | Ordered fallback nicks when the judge model conflicts with a debate. Only checked against the roster when set explicitly. |
+| `SQUAD_JUDGE_MODEL` | `baidu/ernie-5.5-flash-preview:free` | The summoned judge model. It is never a room member. |
+| `SQUAD_JUDGE_FALLBACKS` | Configured members, in roster order | Ordered fallback nicks when the judge model conflicts with a debate. Only checked against the roster when set explicitly. |
 | `SQUAD_JUDGE_REASONING_EFFORT` | `high` | `low`, `medium` or `high` for final judge calls. |
 | `SQUAD_PERSONA_<NICK>` | Empty | Persona text for one member. |
 | `SQUAD_REASONING_EFFORT` | `medium` | `low`, `medium` or `high` for members. |

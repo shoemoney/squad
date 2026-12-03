@@ -1553,6 +1553,15 @@ async fn run_enter_only_chaos_chain(paid_small_context: bool) {
         });
         capture(&pty, "chaos-paid-tournament-context-recovery");
         pty.send(b"\r");
+        pty.wait_for(
+            "whole paid chain forecast before tournament spend",
+            |screen| {
+                screen.contains("Whole guided path")
+                    && screen.contains("3/t Continue to the paid tournament")
+            },
+        );
+        capture(&pty, "chaos-paid-whole-chain-forecast");
+        pty.send(b"\r");
     }
     for (stage, saved) in [
         ("tournament", "Congratulations!"),
@@ -1888,4 +1897,281 @@ async fn enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd
     pty.send(b"\x03");
     assert_eq!(pty.wait_exit().exit_code(), 0);
     assert!(pty.cooked());
+}
+
+async fn run_captured_demo_attack_chain(scenario: &str) {
+    let server = guided_offline::OfflineServer::start_sized(scenario, 0, 0, 6)
+        .await
+        .unwrap();
+    let root = tempfile::tempdir().unwrap();
+    let mut env = environment(&server.base_url);
+    env.iter_mut()
+        .find(|(key, _)| *key == "SQUAD_DAILY_MAX_USD")
+        .unwrap()
+        .1 = "0";
+    let mut pty = Pty::spawn_sized(root.path(), None, &env, 100, 36);
+    pty.wait_for("captured-demo start", |s| {
+        s.contains("What are you here to do?")
+    });
+    pty.send(b"\r");
+    pty.wait_for("captured-demo build", |s| {
+        s.contains("Compete to choose the best plan")
+    });
+    pty.send(b"\r");
+    pty.wait_for("captured-demo question", |s| s.contains("Type below"));
+    pty.send(b"Design a public status page for a model-routing API: what it shows, how incidents are declared and how customers are notified.\r");
+    pty.wait_for("captured-demo participants", |s| {
+        s.contains("Who takes part")
+    });
+    pty.send(b"\r");
+    pty.wait_for("captured-demo saved tournament", |s| {
+        s.contains("Congratulations!") && s.contains("Now what?") && s.contains("Saved to")
+    });
+    pty.send(b"\r");
+    pty.wait_for("captured-demo attack quote", |s| {
+        s.contains("Run this step")
+    });
+    pty.send(b"\r");
+    if scenario == "demo-captured-a" {
+        pty.wait_for("captured A1 actual failure", |s| {
+            s.contains("Now what?") && s.contains("Retry a shorter attack")
+        });
+        capture(&pty, "captured-a-initial-failed");
+        let first = pty.contents();
+        assert!(
+            first
+                .lines()
+                .any(|line| line.contains("> ") && line.contains("Retry a shorter attack")),
+            "first failure must preselect a changed shorter request: {first}"
+        );
+        pty.send(b"\r");
+        pty.wait_for("captured A2 shorter quote", |s| s.contains("Run this step"));
+        pty.send(b"\r");
+        pty.wait_for("captured A2 stops repeating", |s| {
+            s.contains("Now what?")
+                && (s.contains("shorter attack failed too") || s.contains("same request failed"))
+        });
+        let second = pty.contents();
+        assert!(
+            second
+                .lines()
+                .any(|line| line.contains("> ") && line.contains("Change models")),
+            "the exact A2 replies lack evidence in the real outline; Models must replace another identical retry: {second}"
+        );
+        capture(&pty, "captured-a-summary-failed");
+        pty.send(b"\r");
+        pty.wait_for("captured A native model recovery", |s| {
+            s.contains("Choose models")
+                || s.contains("Optional paid scan (billed)")
+                || s.contains("Include paid models for this saved room (billed)")
+        });
+        if !pty.contents().contains("Choose models") {
+            pty.send(b"\r");
+        }
+        pty.wait_for("captured A save models", |s| {
+            s.contains("Choose models") && s.contains("Save and open")
+        });
+        pty.send(b"\r");
+        pty.wait_for("captured A changed-roster recovery", |s| {
+            s.contains("Run this step") || (s.contains("Now what?") && s.contains("Retry"))
+        });
+        if !pty.contents().contains("Run this step") {
+            let fallback = pty.contents();
+            assert!(
+                fallback
+                    .lines()
+                    .any(|line| line.contains("> ") && line.contains("Retry")),
+                "genuinely fresh physical bindings must enable a changed retry: {fallback}"
+            );
+            pty.send(b"\r");
+        }
+        pty.wait_for("captured A fresh physical attack quote", |s| {
+            s.contains("Run this step")
+        });
+        pty.send(b"\r");
+    }
+    pty.wait_for("captured usable attack findings", |s| {
+        s.contains("Now what?") && s.contains("Saved to") && s.contains("-blown-up.md")
+    });
+    if scenario == "demo-captured-partial" {
+        let partial = pty.contents();
+        assert!(
+            partial
+                .lines()
+                .any(|line| line.contains("> ")
+                    && line.contains("Continue with the partial findings")),
+            "one usable captured attacker must default to keeping its real findings: {partial}"
+        );
+    }
+    for saved in ["Champion patched the plan", "-nancy.md"] {
+        pty.send(b"\r");
+        pty.wait_for("captured next stage quote", |s| s.contains("Run this step"));
+        pty.send(b"\r");
+        pty.wait_for("captured next saved stage", |s| {
+            s.contains("Now what?") && s.contains("Saved to") && s.contains(saved)
+        });
+    }
+    pty.send(b"\r");
+    pty.wait_for("captured final PRD quote", |s| s.contains("Run this step"));
+    pty.send(b"\r");
+    pty.wait_for("captured nonpartial saved PRD", |s| {
+        s.contains("PRD saved:") && s.contains("Now what?")
+    });
+    capture(&pty, &format!("{scenario}-saved-prd"));
+    let session = super::session_dir(root.path());
+    let db = rusqlite::Connection::open(session.join("squad.db")).unwrap();
+    let attacks:Vec<(String,String)>=db.prepare("SELECT contest_id,json_extract(state_json,'$.state') FROM contests WHERE kind='blow_it_up' ORDER BY rowid").unwrap().query_map([],|row|Ok((row.get(0)?,row.get(1)?))).unwrap().collect::<Result<_,_>>().unwrap();
+    if scenario == "demo-captured-a" {
+        assert_eq!(
+            attacks.len(),
+            3,
+            "initial and shorter failures must lead to exactly one changed-physical-roster retry"
+        );
+        assert!(
+            attacks[..2].iter().all(|(_, state)| state == "FAILED") && attacks[2].1 == "COMPLETE",
+            "uncited A2 evidence must stay rejected until genuinely fresh physical bindings recover the step"
+        );
+        let requests: Vec<serde_json::Value> = server
+            .chat_bodies()
+            .into_iter()
+            .filter_map(|body| {
+                let prompt = body["messages"].as_array()?.get(1)?["content"].as_str()?;
+                if !prompt.starts_with("Attack the supplied target") {
+                    return None;
+                }
+                serde_json::Deserializer::from_str(prompt.split_once("Authorized input: ")?.1)
+                    .into_iter::<serde_json::Value>()
+                    .next()?
+                    .ok()
+            })
+            .collect();
+        assert!(requests.iter().any(|data| {
+            data["target"]
+                .as_str()
+                .unwrap()
+                .contains("Extractive summary")
+        }));
+        assert!(requests.iter().any(|data| {
+            !data["target"]
+                .as_str()
+                .unwrap()
+                .contains("Extractive summary")
+        }));
+        for (contest, _) in &attacks[..2] {
+            assert_eq!(
+                db.query_row(
+                    "SELECT COUNT(*) FROM blow_it_up_ballots WHERE stage='attack' AND contest_id=?",
+                    [contest],
+                    |row| row.get::<_, i64>(0)
+                )
+                .unwrap(),
+                0,
+                "no invented captured evidence may be accepted just to advance the chain"
+            );
+        }
+        let fresh:i64=db.query_row("SELECT COUNT(*) FROM work WHERE kind='blow_it_up.attack' AND contest_id=? AND status='completed' AND json_extract(scheduling_meta,'$.binding.model') NOT IN ('fixture/member0','fixture/member1','fixture/member2')",[&attacks[2].0],|row|row.get(0)).unwrap();
+        assert!(
+            fresh >= 2,
+            "recovery must really use at least two fresh physical attackers"
+        );
+    } else {
+        assert_eq!(attacks.len(), 1);
+        assert_eq!(
+            attacks[0].1,
+            if scenario == "demo-captured-partial" {
+                "FAILED"
+            } else {
+                "COMPLETE"
+            }
+        );
+        let accepted: i64 = db
+            .query_row(
+                "SELECT COUNT(*) FROM blow_it_up_ballots WHERE stage='attack'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(
+            accepted,
+            if scenario == "demo-captured-partial" {
+                1
+            } else {
+                2
+            }
+        );
+        let patch_prompts = server
+            .chat_bodies()
+            .into_iter()
+            .filter_map(|body| {
+                body["messages"].as_array().and_then(|messages| {
+                    messages
+                        .iter()
+                        .filter_map(|message| message["content"].as_str())
+                        .find(|text| {
+                            text.starts_with(
+                                "Rewrite the current best plan against every unresolved finding.",
+                            )
+                        })
+                        .map(str::to_owned)
+                })
+            })
+            .collect::<Vec<_>>();
+        assert!(!patch_prompts.is_empty());
+        assert!(
+            patch_prompts
+                .iter()
+                .all(|prompt| prompt.contains("Saved evidence ")),
+            "the real accepted captured findings must reach Patch"
+        );
+    }
+    assert_eq!(db.query_row("SELECT COUNT(*) FROM contests WHERE kind='bass_ackwards_prd' AND json_extract(state_json,'$.state')='COMPLETE'",[],|row|row.get::<_,i64>(0)).unwrap(),1);
+    assert_eq!(db.query_row("SELECT COALESCE(SUM(spent_micros),0)+COALESCE(SUM(reserved_micros),0) FROM spend_daily",[],|row|row.get::<_,i64>(0)).unwrap(),0);
+    let manifest: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(session.join("plan-chains.json")).unwrap()).unwrap();
+    let saved = manifest["result"]["saved"]["path"].as_str().unwrap();
+    assert!(!saved.contains("partial-prd"));
+    assert!(
+        std::fs::read_to_string(saved)
+            .unwrap()
+            .contains("## Requirements")
+    );
+    pty.send(b"\r");
+    pty.wait_for("captured PRD reader", |s| {
+        s.contains("Enter/q: room") && !s.contains("Now what?")
+    });
+    pty.send(b"\r");
+    pty.wait_for("captured normal next step", |s| {
+        s.contains("What are you here to do?") || s.contains("Switch to expert mode?")
+    });
+    pty.send(b"\x03");
+    assert_eq!(pty.wait_exit().exit_code(), 0);
+    assert_restored(&pty);
+}
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn captured_a_failed_attack_and_shorter_retry_choose_distinct_fallback_then_save_prd_enter_only()
+ {
+    if pty_deadline::run_test(
+        "guided_pty::captured_a_failed_attack_and_shorter_retry_choose_distinct_fallback_then_save_prd_enter_only",
+    ) {
+        return;
+    }
+    run_captured_demo_attack_chain("demo-captured-a").await;
+}
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn captured_b_markdown_evidence_completes_saved_prd_enter_only() {
+    if pty_deadline::run_test(
+        "guided_pty::captured_b_markdown_evidence_completes_saved_prd_enter_only",
+    ) {
+        return;
+    }
+    run_captured_demo_attack_chain("demo-captured-b").await;
+}
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn captured_partial_findings_continue_through_patch_to_saved_prd_enter_only() {
+    if pty_deadline::run_test(
+        "guided_pty::captured_partial_findings_continue_through_patch_to_saved_prd_enter_only",
+    ) {
+        return;
+    }
+    run_captured_demo_attack_chain("demo-captured-partial").await;
 }

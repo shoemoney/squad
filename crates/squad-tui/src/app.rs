@@ -65,6 +65,9 @@ pub struct App {
     retired_prd_requests: std::collections::BTreeSet<EventId>,
     pub picker_requested: bool,
     pub prd_free_scan_requested: bool,
+    pub guided_chain_review: Option<crate::guided_chain_review::Review>,
+    pub guided_chain_price_class: Option<crate::wizard::PaidPriceClass>,
+    pub(crate) guided_chain_reviewed: std::collections::BTreeSet<PlanId>,
     pub(crate) terminal_replies: crate::terminal::BackgroundReplies,
     /// True while a palette entry replays a key: nothing it triggers may send
     /// paid work, whatever the key does elsewhere.
@@ -145,7 +148,7 @@ pub struct App {
     pub(crate) submitted_draft: Option<String>,
     submitted_recipients: Vec<String>,
     pub(crate) preflight_cancel_pending: bool,
-    preflight_restore_pending: bool,
+    pub(crate) preflight_restore_pending: bool,
     /// Status-line label shown from submit until the first visible response.
     pub working: Option<String>,
 }
@@ -224,6 +227,9 @@ impl App {
                 .is_some_and(|(day, count)| *day == spend.day && spend.unknown_calls <= *count)
     }
     pub fn help_context(&self) -> crate::help::HelpContext {
+        if self.guided_chain_review.is_some() {
+            return crate::help::HelpContext::GuidedMenus;
+        }
         if self.viewport_size.width < crate::layout::MIN_WIDTH
             || self.viewport_size.height < crate::layout::MIN_HEIGHT
         {
@@ -450,6 +456,9 @@ impl App {
             readiness_admission: Default::default(),
             picker_requested: false,
             prd_free_scan_requested: false,
+            guided_chain_review: None,
+            guided_chain_price_class: None,
+            guided_chain_reviewed: Default::default(),
             input_events: InputEvents::default(),
             preview: validation::validate("", &Default::default(), &Default::default()),
             theme,
@@ -481,6 +490,7 @@ impl App {
         self.clock.now()
     }
     pub fn queue(&mut self, mut request: Request) {
+        self.prepare_guided_chain_request(&mut request);
         if !self.awaiting_ack && !self.palette_replay && self.readiness_intercept(&request) {
             return;
         }
@@ -675,6 +685,7 @@ impl App {
         }
     }
     pub fn acknowledge(&mut self, result: RequestResult) {
+        self.finish_guided_chain_change(&result);
         if self.retired_prd_result(&result) {
             return;
         }
@@ -779,6 +790,7 @@ impl App {
                         && matches!(&preflight, PendingPreflight::Contest(plan)
                             if plan.kind == ContestKind::BassAckwardsPrd);
                 }
+                self.observe_guided_chain_plan(&preflight);
                 self.session.snapshot.preflights = vec![preflight];
                 self.notice = Some(bindings::admission_hint());
                 // The direct request and its draft remain pending until admission.
@@ -1464,6 +1476,7 @@ impl App {
         self.dirty = true;
     }
     pub fn expire(&mut self, now: Duration) {
+        self.ensure_guided_chain_review();
         self.retire_prd_stage_admissions();
         crate::recovery::ensure_decision(self);
         let storage_error = self
@@ -1691,6 +1704,10 @@ impl App {
             && self.viewport_size.height >= crate::layout::MIN_HEIGHT
     }
     pub fn handle(&mut self, event: Event, now: Duration) {
+        self.ensure_guided_chain_review();
+        if self.guided_chain_event(&event) {
+            return;
+        }
         self.retire_prd_stage_admissions();
         #[cfg(feature = "review-state")]
         let origin = crate::review_state::surface(self);
@@ -1715,6 +1732,7 @@ impl App {
     /// Interrupt work before considering application exit. Stored results are durable;
     /// only a local draft or an unfinished export needs discard confirmation.
     pub fn interrupt(&mut self) {
+        self.guided_chain_review = None;
         self.retire_prd_stage_admissions();
         if self.now_what.quote_pending && !self.contest_running() && !self.reply_running() {
             // A read-only price request is not provider work to stop.

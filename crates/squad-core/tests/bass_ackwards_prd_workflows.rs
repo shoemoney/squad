@@ -191,6 +191,27 @@ impl Respond for Answers {
             json!({"decisions":d["sourceIds"].as_array().unwrap().iter().map(|id|json!({"ref":id,"verdict":"reject","reason":"Already covered","appliedTo":[],"removes":[]})).collect::<Vec<_>>(),"edits":[]})
         };
         let scenario = d["endResult"].as_str().unwrap_or("");
+        if scenario.contains("CAPTURED_C_MERGE") && schema.get("milestones").is_some() {
+            let cases: Vec<Value> =
+                serde_json::from_str(include_str!("fixtures/prd-demo-c/merge-replies.json"))
+                    .unwrap();
+            let index = match body["model"].as_str().unwrap() {
+                "fixture/judge" => 0,
+                "fixture/member0" => 1,
+                "fixture/member1" => 2,
+                _ => 3,
+            };
+            let case = &cases[index];
+            return streaming(
+                case["reply"].as_str().unwrap(),
+                if case["finishReason"] == "length" {
+                    "length"
+                } else {
+                    "stop"
+                },
+            );
+        }
+
         if scenario.contains("ACCEPT_PATCH") && schema.get("decisions").is_some() {
             let refs = d["sourceIds"].as_array().unwrap();
             if d.get("comments").is_some() {
@@ -1231,4 +1252,73 @@ fn startup_repairs_historical_prd_admissions_without_dispatch_or_mutating_histor
         }
         Ok(())
     }).unwrap();
+}
+
+#[tokio::test]
+async fn captured_c_merge_exhaustion_assembles_kept_trees_without_regenerating_them() {
+    let mut f = Fixture::new().await;
+    f.config.agents.truncate(3);
+    let h = Harness::new(&f);
+    h.send("@all $bass_ackwards_prd CAPTURED_C_MERGE EMPTY_ROUNDS [Staged PRD: use existing bounded stages] public status page");
+    h.pump_until(Some(BassAckwardsPrdStatus::Merging)).await;
+    let contest = h.state().contest_id;
+    let trees: Value = h
+        .store
+        .call(move |db| squad_store::bass_ackwards_prd::get(db, contest, "trees"))
+        .unwrap();
+    assert_eq!(trees.as_array().unwrap().len(), 3);
+    drop(h);
+    let h = Harness::new(&f);
+    assert_eq!(
+        h.state().state,
+        BassAckwardsPrdStatus::Merging,
+        "saved merge checkpoint survives restart"
+    );
+    h.pump().await;
+    assert_eq!(
+        h.state().state,
+        BassAckwardsPrdStatus::Complete,
+        "all successful earlier stages must survive exhausted merge judges"
+    );
+    let retained: Value = h
+        .store
+        .call(move |db| squad_store::bass_ackwards_prd::get(db, contest, "trees"))
+        .unwrap();
+    assert_eq!(
+        retained, trees,
+        "judge recovery must never rebuild or replace successful trees"
+    );
+    let report: squad_protocol::bass_ackwards_prd::BassAckwardsPrdReport = h
+        .store
+        .call(move |db| squad_store::bass_ackwards_prd::get(db, contest, "report"))
+        .unwrap();
+    assert!(report.markdown.contains("assembled without a judge merge"));
+    assert!(
+        report.markdown.contains("Public page")
+            && report.markdown.contains("Container deployment")
+            && report.markdown.contains("Source control")
+    );
+    let saved: squad_protocol::bass_ackwards_prd::BassAckwardsPrdSaved = h
+        .store
+        .call(move |db| squad_store::bass_ackwards_prd::get(db, contest, "saved"))
+        .unwrap();
+    assert!(!saved.path.contains("partial"));
+    assert_eq!(
+        std::fs::read_to_string(saved.path).unwrap(),
+        report.markdown
+    );
+    let requests = f.fake.captured_bodies().await;
+    let tree_calls = requests
+        .iter()
+        .filter(|request| {
+            request["response_format"]["json_schema"]["schema"]["properties"]
+                .get("nodes")
+                .is_some()
+        })
+        .count();
+    assert_eq!(
+        tree_calls, 3,
+        "only the three original successful tree calls may run"
+    );
+    f.assert_ledger();
 }

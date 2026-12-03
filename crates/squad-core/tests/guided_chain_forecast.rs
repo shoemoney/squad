@@ -87,3 +87,72 @@ async fn paid_tournament_preflight_forecasts_attack_patch_nancy_and_prd_before_d
         })
         .unwrap();
 }
+
+#[tokio::test]
+async fn small_context_paid_chain_projects_checked_summary_prd_instead_of_false_dead_end() {
+    let fixture = support::Fixture::new(4, 200_000_000).await;
+    fixture.store.call(|db|{db.execute("UPDATE catalog SET pricing_json='{\"prompt\":\"0.000001\",\"completion\":\"0.000002\"}'",[])?;Ok(())}).unwrap();
+    let context = parser::ParseContext {
+        roster: fixture
+            .config
+            .agents
+            .iter()
+            .map(|agent| agent.nick.clone())
+            .collect(),
+        ..Default::default()
+    };
+    let text = "@all $tournament Design a bounded offline status page";
+    let parsed = parse(text, &Default::default(), &context).unwrap();
+    let input = UserMessageInput {
+        message_id: MessageId::new(),
+        text: Text::new(text).unwrap(),
+        quote: None,
+        reply_to: None,
+        tournament_entry_tokens: Some(512),
+    };
+    let result = fixture
+        .bus
+        .send(Request::ContestPreview {
+            input,
+            parsed,
+            material: "Design a bounded offline status page".into(),
+            focus: None,
+        })
+        .await;
+    let RequestResult::PendingConfirmation {
+        preflight: PendingPreflight::Contest(plan),
+        ..
+    } = result
+    else {
+        panic!("paid short-entry preview should fit: {result:?}")
+    };
+    let chain = &plan.settings["guidedChain"];
+    let prd = chain["stages"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|stage| stage["stage"] == "prd")
+        .unwrap();
+    assert!(
+        prd["unavailable"].is_null(),
+        "known bounded PRD summary/staged path must be quoted: {prd}"
+    );
+    assert!(
+        prd["sourceCoverage"]
+            .as_str()
+            .is_some_and(|coverage| coverage.contains("partial source coverage")
+                && coverage.contains("explicit approval"))
+    );
+    assert_eq!(
+        chain["affordable"], true,
+        "the paid128K fixture's existing summary path fits its unchanged$200 budget: {chain}"
+    );
+    fixture
+        .store
+        .call(|db| {
+            let work: i64 = db.query_row("SELECT COUNT(*) FROM work", [], |row| row.get(0))?;
+            assert_eq!(work, 0);
+            Ok(())
+        })
+        .unwrap();
+}

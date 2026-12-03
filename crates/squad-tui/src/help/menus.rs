@@ -20,6 +20,7 @@ pub const ACTIONS: &[Action] = &[
     Action::UseSummary,
     Action::FreshChain,
     Action::ChainFolder,
+    Action::EditPlan,
 ];
 pub fn action_label(action: Action) -> &'static str {
     match action {
@@ -42,6 +43,7 @@ pub fn action_label(action: Action) -> &'static str {
         Action::UseSummary => "Use a shorter summary",
         Action::FreshChain => "Start a new plan chain",
         Action::ChainFolder => "Choose the plan folder",
+        Action::EditPlan => "Edit the plan or question before retrying",
     }
 }
 pub fn reference() -> String {

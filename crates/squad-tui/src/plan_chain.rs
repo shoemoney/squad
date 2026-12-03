@@ -308,6 +308,8 @@ struct Manifest {
     #[serde(default)]
     prd_recovery: crate::followup_recovery::PrdRecoveryState,
     #[serde(default)]
+    failure_progress: crate::stage_failure_progress::FailureProgress,
+    #[serde(default)]
     retry_save: Option<(ContestId, crate::save::SaveJob)>,
     seen: BTreeSet<(ContestId, u64)>,
     saved: BTreeMap<ContestId, crate::save::SavedResult>,
@@ -337,6 +339,7 @@ impl App {
                 self.now_what.pending_reply = m.pending_reply;
                 self.now_what.pending_request = m.pending_request;
                 self.now_what.prd_recovery = m.prd_recovery;
+                self.now_what.failure_progress = m.failure_progress;
                 self.now_what.retry_save = m.retry_save;
                 self.now_what.retry_save_requested = self.now_what.retry_save.is_some();
                 self.now_what.seen = m.seen;
@@ -476,6 +479,7 @@ impl App {
             pending_reply: self.now_what.pending_reply,
             pending_request: self.now_what.pending_request.clone(),
             prd_recovery: self.now_what.prd_recovery.clone(),
+            failure_progress: self.now_what.failure_progress.clone(),
             retry_save: self.now_what.retry_save.clone(),
             seen: self.now_what.seen.clone(),
             saved: self.now_what.saved.clone(),

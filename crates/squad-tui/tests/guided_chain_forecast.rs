@@ -61,13 +61,31 @@ fn captured_paid_tournament_cannot_spend_before_unaffordable_chain_defaults_to_f
 
 #[test]
 fn guided_paid_tournament_requires_preview_even_below_the_normal_confirmation_threshold() {
-    for (explicit, expected) in [
-        (None, constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS),
-        (Some(512), 512),
+    for (paid, explicit, expected) in [
+        (true, None, Some(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS)),
+        (true, Some(512), Some(512)),
+        (false, None, None),
     ] {
         let mut app = app();
         app.session.snapshot.context.roster =
             ["a", "b", "c"].map(|nick| nick.parse().unwrap()).into();
+        app.session.snapshot.models = ["a", "b", "c"]
+            .into_iter()
+            .enumerate()
+            .map(|(index, nick)| Model {
+                nick: Actor::Member(nick.parse().unwrap()),
+                requested_slug: Text::new("fixture/model").unwrap(),
+                resolved_slug: Text::new("fixture/model").unwrap(),
+                roster_order: Some(index as u32),
+                context_length: 1000000,
+                pricing: if paid {
+                    serde_json::json!({"prompt":"0.000001","completion":"0.000002"})
+                } else {
+                    serde_json::json!({"prompt":"0","completion":"0"})
+                },
+                resolved_at: std::time::SystemTime::now().into(),
+            })
+            .collect();
         let meta = parser::SubmissionMeta::default();
         let parsed = parse(
             "@all $tournament Plan a status page",
@@ -85,8 +103,7 @@ fn guided_paid_tournament_requires_preview_even_below_the_normal_confirmation_th
             panic!("tournament must reach normal admission")
         };
         assert_eq!(
-            input.tournament_entry_tokens,
-            Some(expected),
+            input.tournament_entry_tokens, expected,
             "guided paid work must receive a preflight, preserving an explicitly smaller entry ceiling"
         );
     }

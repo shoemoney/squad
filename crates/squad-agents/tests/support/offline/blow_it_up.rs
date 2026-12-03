@@ -72,6 +72,10 @@ impl Answers {
         *count += 1;
         let count = *count;
         drop(counts);
+        if let Some(reply) = super::demo_attack::attack(&body, scenario, count) {
+            return reply;
+        }
+
         if matches!(self.scenario, Scenario::NoAttacks)
             || (matches!(self.scenario, Scenario::TwoAttackSets)
                 && model

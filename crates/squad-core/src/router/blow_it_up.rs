@@ -66,7 +66,12 @@ pub fn steps(
 ) -> Result<Vec<super::bounds::Step>> {
     use super::bounds::*;
     let m = setup.participants.len() as u64;
-    let attack = json_text(&setup.target) + json_text(&setup.scope) + 512;
+    let attack = json_text(&setup.target)
+        + json_text(&setup.scope)
+        + crate::prompts::inputs_blow_it_up::attack_example(&setup.target)
+            .to_string()
+            .len() as u64
+        + 512;
     // Additions enlarge only the ruling projection; every bound includes them.
     let pool = project(m * limited(4096, 700));
     let challenge = blinded(&setup.target) + pool + json_text(&setup.scope) + 512;
@@ -550,6 +555,29 @@ pub fn stage_input(db: &Connection, s: &BlowItUpState, target: &Target) -> Resul
         return Ok(v);
     }
     Err(invalid())
+}
+/// Restore formatting-only quote differences to their original contiguous source bytes.
+/// The subsequent shared validator still rejects invented evidence and wrong schemas.
+pub fn canonicalize_output(
+    kind: &WorkKind,
+    data: &Value,
+    output: &mut Value,
+) -> validation::ValidationResult {
+    let target = data["target"].as_str().unwrap_or_default();
+    for field in ["vectors", "additions", "verdicts"] {
+        if let Some(rows) = output.get_mut(field).and_then(Value::as_array_mut) {
+            for row in rows {
+                for field in ["targetQuote", "defeatingQuote"] {
+                    if let Some(quote) = row.get(field).and_then(Value::as_str)
+                        && let Some(span) = crate::orchestrator::verbatim::verbatim(quote, target)
+                    {
+                        row[field] = Value::String(target[span].to_owned());
+                    }
+                }
+            }
+        }
+    }
+    validate_output(kind, data, output)
 }
 /// Validate the exact projection used by a call, then repeat at the commit gate.
 pub fn validate_output(

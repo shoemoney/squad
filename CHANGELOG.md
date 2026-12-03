@@ -23,6 +23,10 @@ All notable changes to Squad will be documented in this file, following
 
 ## [0.9.0-beta.1] - 2026-12-03
 
+- Open guided model setup on a first interactive launch when a process credential exists but no model settings have been saved.
+- Ship concrete fallback member IDs and packaged provider metadata for defaults and existing qualified paid choices; load the recommended free Ernie judge without claiming complete four-probe qualification.
+- Version the default-roster billing notice with the installed release instead of displaying the historical v0.6.0 announcement.
+
 - Retire superseded PRD admissions after completion and on resume, stop Patch author recovery from recycling failed model bindings, and keep recovered PRD summaries and partial-input disclosures consistent.
 
 - Complete the round-ten review pass: restore cancelled admission drafts, preserve prior Judge-only results, expose active-task help and participation caveats, and make tiny-screen quit choices and setup Expert state visible.

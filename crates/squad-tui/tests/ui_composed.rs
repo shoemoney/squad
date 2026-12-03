@@ -247,11 +247,11 @@ async fn startup_identities_and_focused_details_are_available_before_replies() {
         Event::Key(KeyEvent::new(KeyCode::F(8), KeyModifiers::NONE)),
         Duration::ZERO,
     );
-    assert!(screen(&mut app, 80, 24).contains("~anthropic/claude-opus-latest"));
+    assert!(screen(&mut app, 80, 24).contains("anthropic/claude-opus-5.5"));
     app.handle(
         Event::Key(KeyEvent::new(KeyCode::Down, KeyModifiers::NONE)),
         Duration::ZERO,
     );
     assert_eq!(app.composed.participants.focused, 1);
-    assert!(screen(&mut app, 80, 24).contains("~anthropic/claude-fable-latest"));
+    assert!(screen(&mut app, 80, 24).contains("anthropic/claude-fable-5.2"));
 }

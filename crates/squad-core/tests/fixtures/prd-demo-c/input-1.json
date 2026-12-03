@@ -1,0 +1,550 @@
+{
+  "done": {
+    "items": [
+      {
+        "id": "D1",
+        "sourceRefs": [
+          "A1:AT-1",
+          "A2:AT2",
+          "A3:T1"
+        ],
+        "support": 3,
+        "test": "Public page shows effective routing health using seven closed states; Unknown ranks above Major Outage and renders as 'Unknown - telemetry gap'.",
+        "verifiedBy": "Renderer fixture tests covering every state and rank ordering."
+      },
+      {
+        "id": "D2",
+        "sourceRefs": [
+          "A1:AT-2",
+          "A2:AT1"
+        ],
+        "support": 2,
+        "test": "Status page and notifications stay reachable while the routing API data path is fully down, using separate cloud, DNS and billing accounts.",
+        "verifiedBy": "Failure-injection drill and account-separation audit of published infrastructure."
+      },
+      {
+        "id": "D3",
+        "sourceRefs": [
+          "A1:AT-3",
+          "A2:AT5"
+        ],
+        "support": 2,
+        "test": "Any component past its max_staleness is shown as stale or Unknown, never green, as detected by an independent expiry checker.",
+        "verifiedBy": "Stop telemetry in test and confirm expiry transitions."
+      },
+      {
+        "id": "D4",
+        "sourceRefs": [
+          "A1:AT-4",
+          "A2:AT6"
+        ],
+        "support": 2,
+        "test": "Every incident webhook carries a monotonic revision; consumers reject equal or lower revisions, so retried updates cannot overwrite resolution.",
+        "verifiedBy": "Replay stale and retried webhooks against a consumer fixture."
+      },
+      {
+        "id": "D5",
+        "sourceRefs": [
+          "A1:AT-5",
+          "A2:AT7"
+        ],
+        "support": 2,
+        "test": "Feed signing uses per-customer Ed25519 keys delivered over a private enrolment channel, with automatic revocation on offboarding and no shared feed key.",
+        "verifiedBy": "Enrolment, offboarding and published JWKS inspection tests."
+      }
+    ],
+    "singleSource": [
+      {
+        "sourceRefs": [
+          "A1:AT-6"
+        ],
+        "text": "Public payloads never contain prompts, outputs, per-customer traffic, topology, speculative root cause or raw internal detection data."
+      },
+      {
+        "sourceRefs": [
+          "A1:AT-7"
+        ],
+        "text": "Publish and withdrawal require two-person approval and compare-and-swap against the content revision; stale-base commits are rejected."
+      },
+      {
+        "sourceRefs": [
+          "A1:AT-8"
+        ],
+        "text": "Automated detections are labelled automated and unverified, and declaration latency is measured from system-generated detection timestamps."
+      },
+      {
+        "sourceRefs": [
+          "A2:AT3"
+        ],
+        "text": "Out-of-band CLI requires hardware key and writes immutable separate audit log."
+      },
+      {
+        "sourceRefs": [
+          "A2:AT4"
+        ],
+        "text": "Auto-banner labeled automated unverified trades small publication risk."
+      },
+      {
+        "sourceRefs": [
+          "A3:T2"
+        ],
+        "text": "Overall severity is the maximum over customer-impact components, with Unknown ranked above Major Outage."
+      },
+      {
+        "sourceRefs": [
+          "A3:T3"
+        ],
+        "text": "The out-of-band CLI admin path requires hardware-key authentication and per-action authorization, and writes to an immutable audit log in a separate account."
+      },
+      {
+        "sourceRefs": [
+          "A3:T4"
+        ],
+        "text": "Signing runs in a separate account and provider with keys in KMS/HSM, and the service placement is published for customer audit."
+      },
+      {
+        "sourceRefs": [
+          "A3:T5"
+        ],
+        "text": "Per-customer keys are delivered over an authenticated enrolment channel, rotate with overlap, and are revoked automatically on offboarding or reported compromise."
+      },
+      {
+        "sourceRefs": [
+          "A3:T6"
+        ],
+        "text": "The revocation log leaks nothing public, and the status page never shows prompts, outputs, per-customer traffic, topology, or speculative root cause."
+      },
+      {
+        "sourceRefs": [
+          "A3:T7"
+        ],
+        "text": "Notifications never depend on the failing path, and the page reports effective routing health rather than control-plane liveness."
+      },
+      {
+        "sourceRefs": [
+          "A3:T8"
+        ],
+        "text": "The single feed key forgery risk is documented as an open requirement with a verification step for asymmetric per-customer signing."
+      }
+    ]
+  },
+  "endResult": "[Staged PRD: smaller documents generated in separate stages; partial source coverage.]\n[Context-sized extractive summary: partial coverage of question, plan and finding ledger. Complete originals remain stored. Verify omitted evidence before implementation.]\nOriginal question:\nDesign a public status page for a model-routing API: what it shows, how incidents are declared and how customers are notified.\n\nCurrent best version:\n## Public Status Page - Model-Routing API, revision 5 (rebuilt against R1-R45) Held principles, with two honest changes: the page must survive the failure it reports; it reports effective routing health, not control-plane liveness; declare early and refine publicly; notifications never depend on the failing path; the state vocabulary is closed and now contains seven states, with Unknown promoted from an out-of-band override to a first-class ranked state; and the never-shows list is unchanged (no prompts or outputs, no per-customer public traffic, no topology, no speculative root cause, no raw internal detection ### 1 The out-of-band CLI admin path requires hardware-key authentication, per-action authorisation, and writes to an immutable audit log in a separate account Signing runs in its own account and provider with keys in a KMS/HSM there, not on laptops; the service placement is published so customers can audit it ### 2 Unknown is a first-class member of the vocabulary, with an enum entry, a defined rank and a renderer: overall severity is the max over customer-impact components with Unknown ranked above Major Outage, displayed as Unknown - telemetry gap rather than as a severity number ### 3 ### 4 ### 5 ### 6 ### 7 ### 8 Signing uses one shared feed key, so the feed does not enumerate customers; per-customer keys are delivered privately over an authenticated enrolment channel, rotate with overlap, are revoked automatically on offboarding or reported compromise, and keep a revocation log that leaks nothing public ### 9 ### 10 ### Residual risks stated plainly The auto-banner trades a small risk of publishing an unverified detection against the larger risk of silence, and it is labelled as automated and unverified\n\nFinding ledger (fixed, surviving and deliberately accepted):\n\nSaved evidence 1:\n{\"detail\":{\"title\":\"Incident exclusion can erase substitution-budget evidence\"},\"handling\":\"fixed: an inclusive substitution rate is published — all traffic, all windows, no exclusions \",\"id\":\"F1\",\"status\":\"fixed\"}\n\nSaved evidence 2:\n{\"detail\":{\"title\":\"Detection timestamp is self-authored, so self-healed incidents n\"},\"handling\":\"fixed: declaration latency is measured from system-generated detection timestamps emitted by the\",\"id\":\"F2\",\"status\":\"fixed\"}\n\nSaved evidence 3:\n{\"detail\":{\"title\":\"Status page may share the failing cloud, DNS, or account\"},\"handling\":\"fixed: separation is enforced, not aspirational — separate legal billing account, separate reg\",\"id\":\"F3\",\"status\":\"fixed\"}\n\nSaved evidence 4:\n{\"detail\":{\"title\":\"Authenticated tenant view has no stated authorization or scoping\"},\"handling\":\"fixed: the view has its own identity service (OIDC-federated, independent of the routing API); e\",\"id\":\"F4\",\"status\":\"fixed\"}\n\nSaved evidence 5:\n{\"detail\":{\"title\":\"Provider components defeat effective-health aggregation\"},\"handling\":\"fixed: provider/model matrix entries are informational inputs, not severity-bearing components. \",\"id\":\"F5\",\"status\":\"fixed\"}\n\nSaved evidence 6:\n{\"detail\":{\"title\":\"Banner rules can hide baseline substitution\"},\"handling\":\"fixed: flag propagation defined — material substitution (tier, context window, tool-call relia\",\"id\":\"F6\",\"status\":\"fixed\"}\n\nSaved evidence 7:\n{\"detail\":{\"title\":\"Lifecycle cannot represent failed mitigation\"},\"handling\":\"fixed: published backward transitions are permitted (Monitoring → Investigating/Mitigating; Id\",\"id\":\"F7\",\"status\":\"fixed\"}\n\nSaved evidence 8:\n{\"detail\":{\"title\":\"Retried updates can overwrite resolution\"},\"handling\":\"fixed: every webhook carries a monotonic `revision` per incident; consumers must reject any revi\",\"id\":\"F8\",\"status\":\"fixed\"}\n\nSaved evidence 9:\n{\"detail\":{\"title\":\"Static green status can outlive its telemetry\"},\"handling\":\"fixed: every component gets a `max_staleness`; an independent expiry checker inside the status s\",\"id\":\"F9\",\"status\":\"fixed\"}\n\nSaved evidence 10:\n{\"detail\":{\"title\":\"Concurrent CLI publishers can roll status backward\"},\"handling\":\"fixed: publication is compare-and-swap against the content-store revision; stale-base commits ar\",\"id\":\"F10\",\"status\":\"fixed\"}\n\nSaved evidence 11:\n{\"detail\":{\"title\":\"Signed-commit publish path lacks dual control and content allowl\"},\"handling\":\"fixed: two-person rule for publish and withdrawal; hardware-backed signing keys held by the publ\",\"id\":\"F11\",\"status\":\"fixed\"}\n\nSaved evidence 12:\n{\"detail\":{\"title\":\"Single long-lived HMAC secret enables insider-forged incident ev\"},\"handling\":\"fixed: asymmetric Ed25519 signing per customer with a published JWKS, rotation with overlap, a f\",\"id\":\"F12\",\"status\":\"fixed\"}\n\nSaved evidence 13:\n{\"detail\":{\"title\":\"Operator free text into HTML and JSON without escaping rules\"},\"handling\":\"fixed: incident text is authored as structured fields against a fixed key allowlist; templates a\",\"id\":\"F13\",\"status\":\"fixed\"}\n\nSaved evidence 14:\n{\"detail\":{\"title\":\"Single feed key is single point of total forgery\"},\"handling\":\"Raised after revision; not yet handled.\",\"id\":\"F18\",\"status\":\"surviving\"}\nPreserve fixed changes and accepted-risk rationales. Retain unresolved risks as open requirements with verification steps.\n",
+  "sourceIds": [
+    "T1:N1",
+    "T1:N2",
+    "T1:N3",
+    "T1:N4",
+    "T1:N5",
+    "T1:N6",
+    "T1:N7",
+    "T1:N8",
+    "T1:N9",
+    "T1:N10",
+    "T1:N11",
+    "T2:N11",
+    "T2:N10",
+    "T2:N9",
+    "T2:N8",
+    "T2:N7",
+    "T2:N6",
+    "T2:N5",
+    "T2:N4",
+    "T2:N3",
+    "T2:N2",
+    "T2:N1",
+    "T3:N1",
+    "T3:N2",
+    "T3:N3",
+    "T3:N4",
+    "T3:N5",
+    "T3:N7",
+    "T3:N6"
+  ],
+  "sourceLabels": [
+    "T1",
+    "T2",
+    "T3"
+  ],
+  "today": null,
+  "trees": [
+    {
+      "label": "T1",
+      "tree": {
+        "gapNote": "Today is null and no current-state evidence was supplied; the end result is a partial staged summary with omitted evidence, so the chain is unverified against today.",
+        "nodes": [
+          {
+            "deliverable": "Public status page release meeting all five DoD items, with open F18 requirement tracked.",
+            "nodeId": "T1:N1",
+            "ownerRole": "Product lead",
+            "parent": null,
+            "precondition": "Rev 5 spec and findings F1-F13 are fixed; F18 open; D1-D5 frozen.",
+            "risk": "Release ships with F18 unresolved if signing work slips.",
+            "serves": [
+              "D1",
+              "D2",
+              "D3",
+              "D4",
+              "D5"
+            ]
+          },
+          {
+            "deliverable": "Renderer and fixtures showing all seven states, Unknown above Major Outage, label 'Unknown - telemetry gap'.",
+            "nodeId": "T1:N2",
+            "ownerRole": "Frontend engineer",
+            "parent": "T1:N1",
+            "precondition": "Seven-state closed vocabulary and Unknown rank defined in rev 5.",
+            "risk": "Severity max logic may mis-rank Unknown if fixtures omit edge cases.",
+            "serves": [
+              "D1"
+            ]
+          },
+          {
+            "deliverable": "Separated cloud, DNS and billing accounts, with a failure-injection drill proving reachability during API outage.",
+            "nodeId": "T1:N3",
+            "ownerRole": "Platform SRE",
+            "parent": "T1:N1",
+            "precondition": "Status page hosting placement and cloud, DNS and billing accounts chosen.",
+            "risk": "Hidden shared dependency could make the page fail with the routing API.",
+            "serves": [
+              "D2"
+            ]
+          },
+          {
+            "deliverable": "Independent expiry checker that downgrades stale components to stale or Unknown, never green.",
+            "nodeId": "T1:N4",
+            "ownerRole": "Reliability engineer",
+            "parent": "T1:N1",
+            "precondition": "Each component has a defined max_staleness value.",
+            "risk": "Checker shares a failure domain with telemetry and misses expiry.",
+            "serves": [
+              "D3"
+            ]
+          },
+          {
+            "deliverable": "Webhook emitter with monotonic revision and consumer fixture rejecting equal or lower revisions.",
+            "nodeId": "T1:N5",
+            "ownerRole": "Integrations engineer",
+            "parent": "T1:N1",
+            "precondition": "Incident webhook schema defined with per-incident revision field.",
+            "risk": "Consumers that skip the revision check can still be overwritten.",
+            "serves": [
+              "D4"
+            ]
+          },
+          {
+            "deliverable": "Per-customer Ed25519 signing, published JWKS, automatic revocation on offboarding, no shared feed key.",
+            "nodeId": "T1:N6",
+            "ownerRole": "Security engineer",
+            "parent": "T1:N1",
+            "precondition": "Per-customer key model and private enrolment channel specified.",
+            "risk": "Any residual shared feed key reintroduces single-point forgery (F18).",
+            "serves": [
+              "D5"
+            ]
+          },
+          {
+            "deliverable": "Telemetry feed mapping each component to health state, with Unknown emitted on missing data.",
+            "nodeId": "T1:N7",
+            "ownerRole": "Observability engineer",
+            "parent": "T1:N2",
+            "precondition": "Component telemetry sources and staleness thresholds are inventoried.",
+            "risk": "Unmapped components default to green, violating the Unknown rule.",
+            "serves": [
+              "D1",
+              "D3"
+            ]
+          },
+          {
+            "deliverable": "Separate legal billing account and registered DNS and cloud accounts, with audit of published infrastructure.",
+            "nodeId": "T1:N8",
+            "ownerRole": "Infrastructure lead",
+            "parent": "T1:N3",
+            "precondition": "Account separation design approved by security and finance.",
+            "risk": "Billing or registrar linkage to routing account may go unnoticed.",
+            "serves": [
+              "D2"
+            ]
+          },
+          {
+            "deliverable": "Test run stopping telemetry and confirming stale or Unknown transitions.",
+            "nodeId": "T1:N9",
+            "ownerRole": "QA engineer",
+            "parent": "T1:N4",
+            "precondition": "Telemetry feed and expiry checker are deployed in test.",
+            "risk": "Test may pass without covering all component classes.",
+            "serves": [
+              "D3"
+            ]
+          },
+          {
+            "deliverable": "Enrolment and offboarding tests, plus JWKS inspection evidence.",
+            "nodeId": "T1:N10",
+            "ownerRole": "Security engineer",
+            "parent": "T1:N6",
+            "precondition": "Enrolment channel and customer identities are provisioned.",
+            "risk": "Offboarding revocation may lag, leaving valid keys active.",
+            "serves": [
+              "D5"
+            ]
+          },
+          {
+            "deliverable": "Today baseline: current status page and signing state confirmed against rev 5 requirements.",
+            "nodeId": "T1:N11",
+            "ownerRole": "Product analyst",
+            "parent": "T1:N2",
+            "precondition": "Rev 5 spec and surviving finding F18 are captured.",
+            "risk": "Current-state evidence is absent, so baseline may be wrong.",
+            "serves": [
+              "D1",
+              "D2",
+              "D3",
+              "D4",
+              "D5"
+            ]
+          }
+        ],
+        "reachesToday": false,
+        "todayAssumptions": [
+          "Rev 5 spec and fixed findings F1-F13 remain authoritative.",
+          "Routing API and status page are separate in design, not yet verified in production.",
+          "No shared feed key exists in current production, per F18 open status.",
+          "Component max_staleness values will be defined before telemetry tests.",
+          "Customer enrolment channel can be provisioned before offboarding tests."
+        ]
+      }
+    },
+    {
+      "label": "T2",
+      "tree": {
+        "gapNote": "Input provides no current state or assumptions",
+        "nodes": [
+          {
+            "deliverable": "Public status page showing routing health with seven states, isolated from failures, using staleness checks, monotonic webhooks and per-customer signing",
+            "nodeId": "T2:N11",
+            "ownerRole": "SRE",
+            "parent": null,
+            "precondition": "All isolation, state, expiry, revision and signing components complete and verified",
+            "risk": "Page fails to meet one or more DoD tests under load or outage",
+            "serves": [
+              "D1",
+              "D2",
+              "D3",
+              "D4",
+              "D5"
+            ]
+          },
+          {
+            "deliverable": "Status and notifications reachable via separate accounts during API outage",
+            "nodeId": "T2:N10",
+            "ownerRole": "Ops",
+            "parent": "T2:N11",
+            "precondition": "Separate billing DNS cloud accounts provisioned",
+            "risk": "Account linkage or shared dependency",
+            "serves": [
+              "D2"
+            ]
+          },
+          {
+            "deliverable": "Renderer for seven closed states with Unknown ranked above Major Outage",
+            "nodeId": "T2:N9",
+            "ownerRole": "Eng",
+            "parent": "T2:N11",
+            "precondition": "State enum and ranking implemented",
+            "risk": "Incorrect display or ranking",
+            "serves": [
+              "D1"
+            ]
+          },
+          {
+            "deliverable": "Independent expiry checker marking stale components Unknown or stale",
+            "nodeId": "T2:N8",
+            "ownerRole": "Eng",
+            "parent": "T2:N11",
+            "precondition": "max_staleness and checker coded",
+            "risk": "Green on expired telemetry",
+            "serves": [
+              "D3"
+            ]
+          },
+          {
+            "deliverable": "Incident webhooks with monotonic revision rejected on replay",
+            "nodeId": "T2:N7",
+            "ownerRole": "BE",
+            "parent": "T2:N11",
+            "precondition": "Webhook schema and consumer logic done",
+            "risk": "Resolution overwritten by retry",
+            "serves": [
+              "D4"
+            ]
+          },
+          {
+            "deliverable": "Per-customer Ed25519 signing keys with private enrolment and auto-revocation",
+            "nodeId": "T2:N6",
+            "ownerRole": "Sec",
+            "parent": "T2:N11",
+            "precondition": "Enrolment channel and revocation log ready",
+            "risk": "Single key compromise or forgery",
+            "serves": [
+              "D5"
+            ]
+          },
+          {
+            "deliverable": "Failure injection drill and separation audit passed",
+            "nodeId": "T2:N5",
+            "ownerRole": "SRE",
+            "parent": "T2:N10",
+            "precondition": "Drill executed with full path down",
+            "risk": "Notifications unreachable",
+            "serves": [
+              "D2"
+            ]
+          },
+          {
+            "deliverable": "Unknown displayed as 'Unknown - telemetry gap'",
+            "nodeId": "T2:N4",
+            "ownerRole": "Eng",
+            "parent": "T2:N9",
+            "precondition": "Renderer fixture tests cover all states",
+            "risk": "Unknown not promoted",
+            "serves": [
+              "D1"
+            ]
+          },
+          {
+            "deliverable": "Stop telemetry test confirms expiry to Unknown",
+            "nodeId": "T2:N3",
+            "ownerRole": "Eng",
+            "parent": "T2:N8",
+            "precondition": "Expiry checker integrated in status service",
+            "risk": "Staleness undetected",
+            "serves": [
+              "D3"
+            ]
+          },
+          {
+            "deliverable": "Replay test rejects equal or lower revisions",
+            "nodeId": "T2:N2",
+            "ownerRole": "BE",
+            "parent": "T2:N7",
+            "precondition": "Consumer fixture accepts only higher revisions",
+            "risk": "Consumer accepts stale",
+            "serves": [
+              "D4"
+            ]
+          },
+          {
+            "deliverable": "JWKS inspection and offboarding revocation tests passed",
+            "nodeId": "T2:N1",
+            "ownerRole": "Sec",
+            "parent": "T2:N6",
+            "precondition": "Keys delivered privately per customer",
+            "risk": "Shared feed key used",
+            "serves": [
+              "D5"
+            ]
+          }
+        ],
+        "reachesToday": false,
+        "todayAssumptions": []
+      }
+    },
+    {
+      "label": "T3",
+      "tree": {
+        "gapNote": "No today-state baseline was supplied; assumptions are unverified and must be confirmed before implementation.",
+        "nodes": [
+          {
+            "deliverable": "Fixture tests cover every state and rank ordering, including Unknown - telemetry gap.",
+            "nodeId": "T3:N1",
+            "ownerRole": "QA Engineer",
+            "parent": "T3:N3",
+            "precondition": "Closed seven-state enum, rank table, and Unknown label renderer contract are defined.",
+            "risk": "Enum or renderer drift invalidates fixtures.",
+            "serves": [
+              "D1"
+            ]
+          },
+          {
+            "deliverable": "Failure-injection drill and published account-separation audit evidence.",
+            "nodeId": "T3:N2",
+            "ownerRole": "SRE",
+            "parent": "T3:N3",
+            "precondition": "Status page, DNS, notifications, and billing run in separate accounts.",
+            "risk": "Hidden shared dependency breaks separation.",
+            "serves": [
+              "D2"
+            ]
+          },
+          {
+            "deliverable": "Consolidated D1-D2 evidence pack for the staged PRD.",
+            "nodeId": "T3:N3",
+            "ownerRole": "Product Lead",
+            "parent": "T3:N6",
+            "precondition": "Renderer fixtures and separation drill evidence are available.",
+            "risk": "Evidence pack misses fixture or audit detail.",
+            "serves": [
+              "D1",
+              "D2"
+            ]
+          },
+          {
+            "deliverable": "Independent expiry checker plus test showing stale or Unknown after telemetry stop.",
+            "nodeId": "T3:N4",
+            "ownerRole": "Backend Engineer",
+            "parent": "T3:N6",
+            "precondition": "Every component has max_staleness and telemetry can be stopped in test.",
+            "risk": "Checker misses a component and status stays green.",
+            "serves": [
+              "D3"
+            ]
+          },
+          {
+            "deliverable": "Replay fixtures prove equal or lower revisions are rejected.",
+            "nodeId": "T3:N5",
+            "ownerRole": "Integration Engineer",
+            "parent": "T3:N6",
+            "precondition": "Incident webhooks have monotonic revision and consumers are replayable.",
+            "risk": "Retried update overwrites resolution.",
+            "serves": [
+              "D4"
+            ]
+          },
+          {
+            "deliverable": "Enrolment, offboarding, and JWKS inspection tests with no shared feed key.",
+            "nodeId": "T3:N7",
+            "ownerRole": "Security Engineer",
+            "parent": "T3:N6",
+            "precondition": "Per-customer Ed25519 enrolment, private channel, revocation, and JWKS publication approved.",
+            "risk": "Key lifecycle gaps or shared key remain.",
+            "serves": [
+              "D5"
+            ]
+          },
+          {
+            "deliverable": "Staged PRD with complete evidence, fixed changes retained, and open risks listed with verification.",
+            "nodeId": "T3:N6",
+            "ownerRole": "Product Lead",
+            "parent": null,
+            "precondition": "D1-D5 evidence complete and unresolved shared feed key risk addressed or accepted.",
+            "risk": "Partial coverage omits evidence; unresolved risks remain.",
+            "serves": [
+              "D1",
+              "D2",
+              "D3",
+              "D4",
+              "D5"
+            ]
+          }
+        ],
+        "reachesToday": false,
+        "todayAssumptions": [
+          "Seven-state enum and rank table exist.",
+          "Status page can be isolated in separate cloud, DNS, and billing accounts.",
+          "All components expose max_staleness.",
+          "Incident webhooks can carry monotonic revision.",
+          "Per-customer Ed25519 enrolment and JWKS design are approved."
+        ]
+      }
+    }
+  ]
+}

@@ -1781,6 +1781,15 @@ async fn default_roster_upgrade_notice_stays_visible_before_any_provider_call() 
     }
     let server = provider(vec![]).await;
     let root = tempfile::tempdir().unwrap();
+    // Existing settings retain their default-roster billing notice. A truly
+    // fresh key-only profile instead takes the separately tested setup path.
+    let settings = wizard_config_path(root.path());
+    std::fs::create_dir_all(settings.parent().unwrap()).unwrap();
+    std::fs::write(
+        &settings,
+        "# Existing profile intentionally uses shipped defaults.\n",
+    )
+    .unwrap();
     let base = server.base_url();
     let mut pty = Pty::spawn(
         root.path(),
@@ -1801,7 +1810,10 @@ async fn default_roster_upgrade_notice_stays_visible_before_any_provider_call() 
     ];
     // The frame arrives in pieces: wait for the whole notice, not just its first line.
     pty.wait_for("the default roster upgrade notice", |s| {
-        s.contains("Squad 0.6.0 added @perplexity") && EXPECTED.iter().all(|e| s.contains(e))
+        s.contains(&format!(
+            "Squad {} default roster",
+            env!("CARGO_PKG_VERSION")
+        )) && EXPECTED.iter().all(|e| s.contains(e))
     });
     let screen = pty.contents();
     for expected in EXPECTED {
@@ -2725,65 +2737,130 @@ async fn fresh_key_only_launch_opens_setup_and_enter_saves_demonstrated_free_ros
     ) {
         return;
     }
-    let server = onramp_provider::OfflineServer::start("wizard-free", 0, 0)
-        .await
-        .unwrap();
-    let root = tempfile::tempdir().unwrap();
-    assert!(!wizard_config_path(root.path()).exists());
-    let mut pty = Pty::spawn_sized(
-        root.path(),
-        None,
-        &[
-            ("OPENROUTER_API_KEY", "fixture-key"),
-            ("OPENROUTER_BASE_URL", &server.base_url),
-            ("SQUAD_CATALOG", "off"),
-            ("SQUAD_FX", "off"),
-        ],
-        120,
-        36,
-    );
-    pty.wait_for("fresh key-only native model setup", |s| {
-        s.contains("Choose models") && s.contains("Save and open")
-    });
-    let picker = pty.contents();
-    assert!(
-        !picker.contains("Squad 0.6.0"),
-        "fresh setup must not be intercepted by a historical upgrade notice"
-    );
-    assert!(
-        !picker.contains("0 answered") && !picker.contains("8 failed"),
-        "a fresh launch must not enter the missing-default retry loop"
-    );
-    assert!(
-        picker.contains("3 ticked."),
-        "default demo roster must have the three working proven entrants: {picker}"
-    );
-    guided_pty::capture(&pty, "first-run-key-present-free-picker");
-    pty.send(b"\r");
-    pty.wait_for("first-run saved room", |s| {
-        s.contains("What are you here to do?") || (s.contains("FREE:") && s.contains("Input"))
-    });
-    let session = session_dir(root.path());
-    let roster: serde_json::Value =
-        serde_json::from_slice(&std::fs::read(session.join("session-roster.json")).unwrap())
+    for scenario in ["wizard-free", "wizard-paid"] {
+        let server = onramp_provider::OfflineServer::start(scenario, 0, 0)
+            .await
             .unwrap();
-    assert_eq!(roster["judge"], "baidu/ernie-5.5-flash-preview:free");
-    assert_eq!(roster["members"].as_array().unwrap().len(), 3);
-    assert!(
-        roster["members"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .all(|m| m["model"].as_str().unwrap().ends_with(":free"))
-    );
-    assert!(wizard_config_path(root.path()).is_file());
-    assert!(
-        server
-            .ping_requests()
-            .iter()
-            .all(|model| model.ends_with(":free"))
-    );
-    pty.send(b"\x03");
-    assert_eq!(pty.wait_exit().exit_code(), 0);
-    assert_restored(&pty);
+        let root = tempfile::tempdir().unwrap();
+        assert!(!wizard_config_path(root.path()).exists());
+        let mut pty = Pty::spawn_sized(
+            root.path(),
+            None,
+            &[
+                ("OPENROUTER_API_KEY", "fixture-key"),
+                ("OPENROUTER_BASE_URL", &server.base_url),
+                ("SQUAD_CATALOG", "off"),
+                ("SQUAD_FX", "off"),
+            ],
+            120,
+            36,
+        );
+        let mut previous = None::<String>;
+        let mut choices = std::collections::BTreeSet::new();
+        for _ in 0..4 {
+            pty.wait_for("fresh key-only recognized setup default", |screen| {
+                previous.as_ref().is_none_or(|last| screen != last)
+                    && ((screen.contains("Choose models") && screen.contains("Save and open"))
+                        || (screen.contains("Check this key")
+                            && screen.contains("•••")
+                            && !screen.contains("Checking your key")
+                            && !screen.contains("Checking saved key"))
+                        || (screen.contains("Free scan: $0.00")
+                            && (screen.contains("Optional paid scan")
+                                || screen.contains("Include paid models for this saved room"))))
+            });
+            let screen = pty.contents();
+            if screen.contains("Choose models") {
+                break;
+            }
+            if screen.contains("Free scan: $0.00") {
+                assert!(
+                    choices.insert("free scan"),
+                    "the same scan default repeated: {screen}"
+                );
+                let flat = screen.split_whitespace().collect::<Vec<_>>().join(" ");
+                assert!(
+                    flat.contains("> Free scan: $0.00"),
+                    "a fresh profile must preselect free scanning even for a funded key: {screen}"
+                );
+            } else {
+                assert!(
+                    choices.insert("key check"),
+                    "the same key check repeated: {screen}"
+                );
+                assert!(
+                    screen.contains("•••"),
+                    "the process key must remain populated and masked"
+                );
+                assert!(
+                    !screen.contains("fixture-key"),
+                    "the supplied key must never be shown"
+                );
+            }
+            guided_pty::capture(&pty, &format!("first-run-{scenario}-recognized-default"));
+            previous = Some(screen);
+            pty.send(b"\r");
+        }
+        pty.wait_for("fresh key-only native model setup", |screen| {
+            screen.contains("Choose models") && screen.contains("Save and open")
+        });
+        let picker = pty.contents();
+        assert!(
+            !picker.contains("Squad 0.6.0"),
+            "fresh setup must not be intercepted by a historical upgrade notice"
+        );
+        assert!(
+            !picker.contains("0 answered") && !picker.contains("8 failed"),
+            "a fresh launch must not enter the missing-default retry loop"
+        );
+        assert!(
+            picker.contains("3 ticked."),
+            "default demo roster must have the three working proven entrants: {picker}"
+        );
+        guided_pty::capture(&pty, "first-run-key-present-free-picker");
+        pty.send(b"\r");
+        pty.wait_for("first-run saved room", |s| {
+            s.contains("What are you here to do?") || (s.contains("FREE:") && s.contains("Input"))
+        });
+        let session = session_dir(root.path());
+        let roster: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(session.join("session-roster.json")).unwrap())
+                .unwrap();
+        assert_eq!(roster["judge"], "baidu/ernie-5.5-flash-preview:free");
+        assert_eq!(roster["members"].as_array().unwrap().len(), 3);
+        assert!(
+            roster["members"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|m| m["model"].as_str().unwrap().ends_with(":free"))
+        );
+        assert!(wizard_config_path(root.path()).is_file());
+        assert!(
+            server
+                .ping_requests()
+                .iter()
+                .all(|model| model.ends_with(":free"))
+        );
+        assert!(
+            server
+                .probe_requests()
+                .iter()
+                .all(|request| { request["model"].as_str().unwrap().ends_with(":free") }),
+            "the default free scan must never run paid readiness probes for a funded key"
+        );
+        let db = rusqlite::Connection::open(session.join("squad.db")).unwrap();
+        let money: (i64, i64) = db.query_row(
+            "SELECT COALESCE(SUM(spent_micros),0),COALESCE(SUM(reserved_micros),0) FROM spend_daily", [],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        ).unwrap();
+        assert_eq!(
+            money,
+            (0, 0),
+            "fresh free defaults must not spend or reserve paid money"
+        );
+        pty.send(b"\x03");
+        assert_eq!(pty.wait_exit().exit_code(), 0);
+        assert_restored(&pty);
+    }
 }

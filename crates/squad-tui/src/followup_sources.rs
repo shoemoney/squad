@@ -481,6 +481,28 @@ pub fn source(
             | crate::session::LifecycleStatus::CompleteWithOpenItems
             | crate::session::LifecycleStatus::Unjudged
     );
+    if failed && action == Action::Rematch && result.kind == ContestKind::BlowItUp {
+        // A failed attack's retry must change its material. Canonical saved
+        // admission applies the summary; RepeatOriginal would silently ignore it.
+        let mut retry = source(result, Action::BlowUp, context)?;
+        if let Some(previous) = &result.repeat {
+            retry.participants = previous
+                .participants
+                .iter()
+                .filter(|nick| context.roster.contains(nick))
+                .cloned()
+                .collect();
+            if retry.participants.len() < 3 {
+                retry.participants = context.roster.clone();
+            }
+        }
+        retry.leader = retry
+            .leader
+            .filter(|leader| retry.participants.contains(leader))
+            .or_else(|| retry.participants.first().cloned());
+        retry.summary = true;
+        return Ok(retry);
+    }
     if (action == Action::Rematch || action == Action::Prd && failed)
         && let Some(repeat) = &result.repeat
         && (action == Action::Rematch

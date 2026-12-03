@@ -3219,12 +3219,27 @@ fn run13_patch_author_failure_binding_survives_resume_without_usage_record() {
 
 #[test]
 fn every_stage_failure_menu_moves_forward_after_an_identical_failed_request() {
-    for kind in [ContestKind::Tune, ContestKind::BassAckwardsPrd, ContestKind::Forge,
-        ContestKind::Forecast, ContestKind::Decide, ContestKind::Negotiate,
-        ContestKind::BlowItUp, ContestKind::NegativeNancy, ContestKind::Readback,
-        ContestKind::Debugging, ContestKind::Trace, ContestKind::Rank, ContestKind::Debate,
-        ContestKind::Tournament, ContestKind::Grill, ContestKind::Census,
-        ContestKind::Crosscheck, ContestKind::Survey, ContestKind::Probe] {
+    for kind in [
+        ContestKind::Tune,
+        ContestKind::BassAckwardsPrd,
+        ContestKind::Forge,
+        ContestKind::Forecast,
+        ContestKind::Decide,
+        ContestKind::Negotiate,
+        ContestKind::BlowItUp,
+        ContestKind::NegativeNancy,
+        ContestKind::Readback,
+        ContestKind::Debugging,
+        ContestKind::Trace,
+        ContestKind::Rank,
+        ContestKind::Debate,
+        ContestKind::Tournament,
+        ContestKind::Grill,
+        ContestKind::Census,
+        ContestKind::Crosscheck,
+        ContestKind::Survey,
+        ContestKind::Probe,
+    ] {
         let mut app = app();
         let mut result = plan(kind, LifecycleStatus::Failed);
         saved_followups::attach(&mut app, &mut result);
@@ -3234,9 +3249,16 @@ fn every_stage_failure_menu_moves_forward_after_an_identical_failed_request() {
         app.now_what.result = Some(result);
         app.rebuild_now_what();
         let menu = app.now_what.menu.as_ref().unwrap();
-        assert_eq!(menu.options[menu.selected].action, Action::Models, "{kind:?}");
+        assert_eq!(
+            menu.options[menu.selected].action,
+            Action::Models,
+            "{kind:?}"
+        );
         assert!(!menu.unavailable.contains_key(&menu.selected));
-        assert!(menu.title.iter().any(|line| line.contains("same request")), "{kind:?}");
+        assert!(
+            menu.title.iter().any(|line| line.contains("same request")),
+            "{kind:?}"
+        );
     }
 }
 
@@ -3248,7 +3270,18 @@ fn failed_attack_with_one_usable_finding_defaults_to_continuing_the_kept_finding
     saved_followups::attach(&mut app, &mut result);
     // The captured session B had one usable author: the stage quorum failed,
     // but its accepted finding remains available to Patch.
-    result.chain.as_mut().unwrap().findings.clear();
+    result
+        .chain
+        .as_mut()
+        .unwrap()
+        .findings
+        .push(squad_tui::plan_chain::ChainFinding {
+            id: "F1".into(),
+            source: PathBuf::from("partial-attack.md"),
+            detail: "An unauthenticated buyer can change the seller payout".into(),
+            fixed: false,
+            handling: "Unruled: keep as a risk for Patch".into(),
+        });
     app.now_what.result = Some(result);
     app.rebuild_now_what();
     let menu = app.now_what.menu.as_ref().unwrap();
@@ -3270,8 +3303,9 @@ fn free_retry_in_a_mixed_room_never_claims_enter_starts_paid_work() {
     app.session.snapshot.models = models;
     let mut result = plan(ContestKind::BlowItUp, LifecycleStatus::Complete);
     saved_followups::attach(&mut app, &mut result);
-    let mut source = squad_tui::followup_sources::source(&result, Action::BlowUp,
-        &app.session.snapshot.context).unwrap();
+    let mut source =
+        squad_tui::followup_sources::source(&result, Action::BlowUp, &app.session.snapshot.context)
+            .unwrap();
     source.participants.truncate(3);
     result.repeat = Some(source);
     app.now_what.result = Some(result);
@@ -3287,15 +3321,33 @@ fn failed_attack_retry_changes_saved_material_instead_of_replaying_original_setu
     let mut app = app();
     let mut result = plan(ContestKind::BlowItUp, LifecycleStatus::Failed);
     saved_followups::attach(&mut app, &mut result);
-    let source = squad_tui::followup_sources::source(&result, Action::Rematch,
-        &app.session.snapshot.context).unwrap();
+    let source = squad_tui::followup_sources::source(
+        &result,
+        Action::Rematch,
+        &app.session.snapshot.context,
+    )
+    .unwrap();
     assert_eq!(source.mode, FollowupMode::BlowItUp);
     assert!(source.summary, "a retry must change the failed request");
     assert!(source.plan.is_some());
-    let content = resolve_saved_followup(&source, |id| app.session.snapshot.events.iter()
-        .find(|event| event.base.id == id).map(|event| event.content.clone())).unwrap();
-    assert_ne!(content.material(source.mode, false), content.material(source.mode, true));
-    assert!(content.material(source.mode, true).contains("partial coverage"));
+    let content = resolve_saved_followup(&source, |id| {
+        app.session
+            .snapshot
+            .events
+            .iter()
+            .find(|event| event.base.id == id)
+            .map(|event| event.content.clone())
+    })
+    .unwrap();
+    assert_ne!(
+        content.material(source.mode, false),
+        content.material(source.mode, true)
+    );
+    assert!(
+        content
+            .material(source.mode, true)
+            .contains("partial coverage")
+    );
 }
 
 #[test]
@@ -3305,8 +3357,10 @@ fn unchanged_model_repair_and_resume_cannot_reselect_the_same_failed_retry() {
     app.configure_plan_chains(root.path());
     let mut result = plan(ContestKind::BlowItUp, LifecycleStatus::Failed);
     saved_followups::attach(&mut app, &mut result);
-    result.repeat = Some(squad_tui::followup_sources::source(&result, Action::BlowUp,
-        &app.session.snapshot.context).unwrap());
+    result.repeat = Some(
+        squad_tui::followup_sources::source(&result, Action::BlowUp, &app.session.snapshot.context)
+            .unwrap(),
+    );
     result.repeat.as_mut().unwrap().summary = true;
     app.now_what.result = Some(result);
     app.rebuild_now_what();
@@ -3322,6 +3376,331 @@ fn unchanged_model_repair_and_resume_cannot_reselect_the_same_failed_retry() {
     resumed.rebuild_now_what();
     let menu = resumed.now_what.menu.as_ref().unwrap();
     assert_eq!(menu.options[menu.selected].action, Action::Prd);
-    assert!(menu.options.iter().enumerate().any(|(i, row)|
-        row.action == Action::Rematch && menu.unavailable.contains_key(&i)));
+    assert!(
+        menu.options
+            .iter()
+            .enumerate()
+            .any(|(i, row)| row.action == Action::Rematch && menu.unavailable.contains_key(&i))
+    );
+}
+
+#[test]
+fn attack_warning_prose_is_not_a_usable_partial_finding() {
+    let mut app = app();
+    let mut result = plan(ContestKind::BlowItUp, LifecycleStatus::Failed);
+    result.findings = Some("No usable attacks were returned. Partial report saved.".into());
+    saved_followups::attach(&mut app, &mut result);
+    app.now_what.result = Some(result);
+    app.rebuild_now_what();
+    let menu = app.now_what.menu.as_ref().unwrap();
+    assert_ne!(menu.options[menu.selected].action, Action::Patch);
+    assert!(
+        !menu
+            .options
+            .iter()
+            .any(|row| row.label == "Continue with the partial findings")
+    );
+}
+
+#[test]
+fn changing_the_physical_judge_is_a_new_recovery_request() {
+    let mut app = app();
+    app.session.snapshot.models = catalog(model());
+    let mut result = plan(ContestKind::Tournament, LifecycleStatus::Failed);
+    saved_followups::attach(&mut app, &mut result);
+    app.now_what.result = Some(result.clone());
+    app.rebuild_now_what();
+    app.session
+        .snapshot
+        .models
+        .iter_mut()
+        .find(|m| m.nick == Actor::Judge)
+        .unwrap()
+        .resolved_slug = "fixture/replacement-judge".parse().unwrap();
+    result.id = ContestId::new();
+    app.now_what.result = Some(result);
+    app.rebuild_now_what();
+    let menu = app.now_what.menu.as_ref().unwrap();
+    assert_eq!(menu.options[menu.selected].action, Action::Rematch);
+}
+
+#[test]
+fn selecting_rematch_does_not_reset_a_stages_failure_history() {
+    let mut app = app();
+    let mut result = plan(ContestKind::NegativeNancy, LifecycleStatus::Failed);
+    saved_followups::attach(&mut app, &mut result);
+    result.action = Some(Action::Nancy);
+    result.repeat = Some(
+        squad_tui::followup_sources::source(&result, Action::Nancy, &app.session.snapshot.context)
+            .unwrap(),
+    );
+    app.now_what.result = Some(result.clone());
+    app.rebuild_now_what();
+    result.id = ContestId::new();
+    result.action = Some(Action::Rematch);
+    app.now_what.result = Some(result);
+    app.rebuild_now_what();
+    let menu = app.now_what.menu.as_ref().unwrap();
+    assert_eq!(menu.options[menu.selected].action, Action::Models);
+}
+
+#[test]
+fn new_physical_attack_members_get_a_changed_retry_without_recycling_failed_bindings() {
+    let mut app = app();
+    app.session.snapshot.models = catalog(model());
+    let mut result = plan(ContestKind::BlowItUp, LifecycleStatus::Failed);
+    saved_followups::attach(&mut app, &mut result);
+    result.repeat = Some(
+        squad_tui::followup_sources::source(&result, Action::BlowUp, &app.session.snapshot.context)
+            .unwrap(),
+    );
+    result.repeat.as_mut().unwrap().summary = true;
+    app.now_what.result = Some(result.clone());
+    app.rebuild_now_what();
+    app.now_what_event(&key(KeyCode::Enter));
+    assert!(app.picker_requested);
+    let original = app.session.snapshot.models.clone();
+    for model in &mut app.session.snapshot.models {
+        if matches!(model.nick, Actor::Member(_)) {
+            model.resolved_slug = "fixture/fresh-author".parse().unwrap();
+        }
+    }
+    app.rebuild_now_what();
+    let menu = app.now_what.menu.as_ref().unwrap();
+    assert_eq!(menu.options[menu.selected].action, Action::Rematch);
+    assert!(!menu.unavailable.contains_key(&menu.selected));
+    // Returning to the exact previously failed bindings is not another repair.
+    app.session.snapshot.models = original;
+    app.rebuild_now_what();
+    let menu = app.now_what.menu.as_ref().unwrap();
+    assert_eq!(menu.options[menu.selected].action, Action::Prd);
+    assert!(
+        menu.options
+            .iter()
+            .enumerate()
+            .any(|(i, row)| row.action == Action::Rematch && menu.unavailable.contains_key(&i))
+    );
+}
+
+#[test]
+fn editing_a_failed_stage_opens_human_material_without_dispatching_or_leaking_reference_commands() {
+    let mut app = app();
+    let mut result = plan(ContestKind::BassAckwardsPrd, LifecycleStatus::Failed);
+    saved_followups::attach(&mut app, &mut result);
+    result.repeat = Some(
+        squad_tui::followup_sources::source(&result, Action::Prd, &app.session.snapshot.context)
+            .unwrap(),
+    );
+    result.rematch_prompt = format!("{SAVED_FOLLOWUP_PREFIX}internal-reference-payload");
+    app.now_what.result = Some(result);
+    app.rebuild_now_what();
+    app.now_what_event(&key(KeyCode::Char('i')));
+    assert!(app.now_what.menu.is_none() && app.focus_input);
+    assert!(app.pending.is_none());
+    assert!(app.input.text().starts_with("@all $bass_ackwards_prd "));
+    assert!(app.input.text().contains("Use a bounded queue"));
+    assert!(!app.input.text().contains(SAVED_FOLLOWUP_PREFIX));
+    assert!(!app.input.text().contains("internal-reference-payload"));
+    assert!(app.notice.as_deref().unwrap().contains("Enter send"));
+}
+
+#[test]
+fn session_c_failed_prd_offers_a_direct_judge_only_repair() {
+    let mut app = app();
+    let exact = [
+        ("claude", "anthropic/claude-haiku-5.5"),
+        ("openai", "openai/gpt-6.1-sol"),
+        ("gemini", "google/gemini-4-neon"),
+        ("grok", "x-ai/grok-4.3"),
+        ("deepseek", "deepseek/deepseek-v4.1-flash"),
+    ];
+    app.session.snapshot.context.roster = exact
+        .iter()
+        .map(|(nick, _)| nick.parse().unwrap())
+        .collect();
+    app.session.snapshot.models = exact
+        .iter()
+        .enumerate()
+        .map(|(i, (nick, slug))| Model {
+            nick: Actor::Member(nick.parse().unwrap()),
+            requested_slug: slug.parse().unwrap(),
+            resolved_slug: slug.parse().unwrap(),
+            roster_order: Some(i as u32),
+            ..model()
+        })
+        .chain(std::iter::once(Model {
+            nick: Actor::Judge,
+            requested_slug: "anthropic/claude-haiku-5.5".parse().unwrap(),
+            resolved_slug: "anthropic/claude-haiku-5.5".parse().unwrap(),
+            roster_order: None,
+            ..model()
+        }))
+        .collect();
+    let mut result = plan(ContestKind::BassAckwardsPrd, LifecycleStatus::Failed);
+    result.members = vec!["deepseek".into(), "claude".into(), "grok".into()];
+    result.error =
+        Some("The judge could not finish the merge; three completed trees remain saved.".into());
+    saved_followups::attach(&mut app, &mut result);
+    app.now_what.result = Some(result);
+    app.rebuild_now_what();
+    let before = app.session.snapshot.context.roster.clone();
+    let menu = app.now_what.menu.as_ref().unwrap();
+    let (index, row) = menu
+        .options
+        .iter()
+        .enumerate()
+        .find(|(_, row)| row.label == "Change the judge")
+        .expect("a failed PRD needs a direct judge-only recovery beside model repair");
+    assert!(!menu.unavailable.contains_key(&index));
+    assert!(
+        row.description.contains("members") && row.description.contains("keep"),
+        "judge-only scope must be explicit: {}",
+        row.description
+    );
+    let shortcut = row.key;
+    assert!(
+        !['j', 'k'].contains(&shortcut),
+        "direct judge repair must not shadow menu movement"
+    );
+    app.handle(key(KeyCode::Char(shortcut)), std::time::Duration::ZERO);
+    assert!(
+        app.picker_requested,
+        "the displayed shortcut must open judge repair"
+    );
+    assert_eq!(
+        app.session.snapshot.context.roster, before,
+        "opening judge repair must keep all five session members"
+    );
+    assert!(
+        app.pending.is_none(),
+        "changing a judge must not dispatch provider work before a checked quote"
+    );
+}
+
+#[test]
+fn captured_c_nancy_result_and_confirmation_share_cumulative_findings_without_dropping_prior_risk()
+{
+    let fixture: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/demo-c/nancy-risk-scopes.json")).unwrap();
+    let report: negative_nancy::NegativeNancyReport =
+        serde_json::from_value(fixture["report"].clone()).unwrap();
+    let mut chain: squad_tui::plan_chain::PlanChain =
+        serde_json::from_value(fixture["chain"].clone()).unwrap();
+    assert_eq!(report.finished.surviving_reasons.len(), 26);
+    assert_eq!((chain.surviving(), chain.fixed()), (27, 57));
+    assert_eq!(
+        chain
+            .findings
+            .iter()
+            .filter(|f| !f.fixed && f.source.to_string_lossy().contains("blown-up"))
+            .count(),
+        1
+    );
+    let nancy_path = chain
+        .findings
+        .iter()
+        .find(|f| f.source.to_string_lossy().ends_with("-nancy.md"))
+        .unwrap()
+        .source
+        .clone();
+    let mut app = app();
+    let mut result = plan(ContestKind::NegativeNancy, LifecycleStatus::Complete);
+    result.action = Some(Action::Nancy);
+    result.plan = Some(chain.plan.clone());
+    result.findings = Some(chain.material());
+    chain.files.clear(); // File-byte validation has its own tests; this is the captured typed ledger.
+    result.chain = Some(chain);
+    result.saved = Some(SavedResult {
+        path: nancy_path,
+        markdown: format!("# Negative Nancy\n\n{}\n\n## Report\n", report.summary),
+        acknowledgement: "saved".into(),
+    });
+    saved_followups::attach(&mut app, &mut result);
+    app.now_what.result = Some(result);
+    app.rebuild_now_what();
+    let headline = app.now_what.menu.as_ref().unwrap().title.join("\n");
+    assert!(
+        headline.contains("27 surviving findings") && headline.contains("57 fixed"),
+        "{headline}"
+    );
+    assert!(
+        headline.contains("26") && headline.contains("earlier"),
+        "scope must be explicit: {headline}"
+    );
+    app.now_what_event(&key(KeyCode::Char('w')));
+    let confirmation = app.now_what.menu.as_ref().unwrap().title.join("\n");
+    assert!(
+        confirmation.contains("27 surviving findings") && confirmation.contains("57 fixed"),
+        "{confirmation}"
+    );
+    let chain = app
+        .now_what
+        .result
+        .as_ref()
+        .unwrap()
+        .chain
+        .as_ref()
+        .unwrap();
+    assert_eq!(
+        (chain.surviving(), chain.fixed()),
+        (27, 57),
+        "the earlier accepted risk must never be silently marked fixed"
+    );
+}
+
+#[test]
+fn captured_c_admission_refusal_becomes_superseded_when_a_real_recovery_is_admitted_live_and_resume()
+ {
+    use squad_tui::fx::{FeedOrigin, FxQueue};
+    let fixtures: Vec<serde_json::Value> = serde_json::from_str(include_str!(
+        "fixtures/demo-c/prd-refusal-and-admission.json"
+    ))
+    .unwrap();
+    for origin in [FeedOrigin::Live, FeedOrigin::Replay] {
+        let mut app = app();
+        let mut first = None;
+        let mut replacement = None;
+        for item in &fixtures {
+            let v = item["payload"].clone();
+            let payload = match item["kind"].as_str().unwrap() {
+                "bass_ackwards_prd.state" => {
+                    let state: BassAckwardsPrdState = serde_json::from_value(v).unwrap();
+                    first.get_or_insert(state.contest_id);
+                    if state.state == BassAckwardsPrdStatus::DefiningDone {
+                        replacement = Some(state.contest_id);
+                    }
+                    EnvelopePayload::BassAckwardsPrdState(state)
+                }
+                "bass_ackwards_prd.setup" => {
+                    EnvelopePayload::BassAckwardsPrdSetup(serde_json::from_value(v).unwrap())
+                }
+                "contest.preflight" => {
+                    EnvelopePayload::ContestPreflight(serde_json::from_value(v).unwrap())
+                }
+                "contest.preflight.result" => {
+                    EnvelopePayload::ContestPreflightResult(serde_json::from_value(v).unwrap())
+                }
+                other => panic!("unreviewed captured event {other}"),
+            };
+            let mut event = saved_followups::committed(payload);
+            event.commit.seq = Cursor::new(item["seq"].as_u64().unwrap()).unwrap();
+            app.session.reduce(
+                FeedItem::Committed(event),
+                origin,
+                std::time::Duration::ZERO,
+                &mut FxQueue::new(),
+            );
+        }
+        let original = app.session.contest_lifecycle(first.unwrap()).unwrap();
+        assert_eq!(
+            original.status.label(),
+            "Superseded",
+            "a recovered $36.66 refusal must not remain a current failure"
+        );
+        let replacement = app.session.contest_lifecycle(replacement.unwrap()).unwrap();
+        assert_eq!(replacement.status, LifecycleStatus::Running);
+        assert!(
+            original.next_actions.contains("later") && !original.next_actions.contains("Retry")
+        );
+    }
 }

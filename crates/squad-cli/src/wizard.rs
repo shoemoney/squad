@@ -401,6 +401,7 @@ pub async fn run_with_min_context(
         minimum_context,
         false,
         &[],
+        None,
     )
     .await
 }
@@ -412,7 +413,17 @@ pub async fn run_prd_free_recovery(
     environment: &BTreeMap<String, String>,
     existing: &SquadConfig,
 ) -> Result<Option<SavedSetup>, String> {
-    run_with_recovery_class(options, environment, Some(existing), true, None, true, &[]).await
+    run_with_recovery_class(
+        options,
+        environment,
+        Some(existing),
+        true,
+        None,
+        true,
+        &[],
+        None,
+    )
+    .await
 }
 
 /// Recheck working models without defaulting to physical bindings that already
@@ -431,10 +442,31 @@ pub async fn run_patch_model_recovery(
         None,
         false,
         excluded,
+        None,
     )
     .await
 }
 
+/// Open an explicitly requested cheaper paid preset without reusing a premium roster.
+pub async fn run_paid_price_recovery(
+    options: &LoadOptions,
+    environment: &BTreeMap<String, String>,
+    existing: &SquadConfig,
+    class: squad_tui::wizard::PaidPriceClass,
+) -> Result<Option<SavedSetup>, String> {
+    run_with_recovery_class(
+        options,
+        environment,
+        Some(existing),
+        true,
+        None,
+        false,
+        &[],
+        Some(class),
+    )
+    .await
+}
+#[allow(clippy::too_many_arguments)]
 async fn run_with_recovery_class(
     options: &LoadOptions,
     environment: &BTreeMap<String, String>,
@@ -443,6 +475,7 @@ async fn run_with_recovery_class(
     minimum_context: Option<u64>,
     prd_free_recovery: bool,
     excluded_patch_models: &[String],
+    paid_class: Option<squad_tui::wizard::PaidPriceClass>,
 ) -> Result<Option<SavedSetup>, String> {
     INTERRUPTED.store(false, std::sync::atomic::Ordering::SeqCst);
     let result = run_inner(
@@ -453,6 +486,7 @@ async fn run_with_recovery_class(
         minimum_context,
         prd_free_recovery,
         excluded_patch_models,
+        paid_class,
     )
     .await;
     if matches!(&result, Ok(None)) && quit_exit_code() == 0 {
@@ -460,6 +494,7 @@ async fn run_with_recovery_class(
     }
     result
 }
+#[allow(clippy::too_many_arguments)]
 async fn run_inner(
     options: &LoadOptions,
     environment: &BTreeMap<String, String>,
@@ -468,6 +503,7 @@ async fn run_inner(
     minimum_context: Option<u64>,
     prd_free_recovery: bool,
     excluded_patch_models: &[String],
+    paid_class: Option<squad_tui::wizard::PaidPriceClass>,
 ) -> Result<Option<SavedSetup>, String> {
     if let Some(config) = existing {
         crate::sessions::remember_config(config).map_err(|error| error.message)?;
@@ -506,6 +542,7 @@ async fn run_inner(
                 .ok()
                 .map(|s| s.trim_start_matches("Bearer ").to_owned())
         })
+        .or_else(|| environment.get("OPENROUTER_API_KEY").cloned())
         .unwrap_or_default();
     let mut pending = std::collections::VecDeque::new();
     let mut status = String::new();
@@ -900,9 +937,17 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
             .candidates
             .iter()
             .find(|c| {
-                !include_paid && c.free && c.model_id == squad_protocol::roster::DEFAULT_FREE_JUDGE
+                !include_paid
+                    && c.free
+                    && c.model_id == squad_protocol::roster::DEFAULT_FREE_JUDGE
+                    && c.recommended_judge
+                    && c.proven.as_ref().is_some_and(|proof| proof.ruling)
             })
-            .or_else(|| catalog.candidates.iter().find(|c| c.recommended_judge))
+            .or_else(|| {
+                catalog.candidates.iter().find(|c| {
+                    c.recommended_judge && c.proven.as_ref().is_some_and(|proof| proof.ruling)
+                })
+            })
             .or_else(|| catalog.candidates.first())
             .map(|c| c.model_id.clone())
             .ok_or("No free models available; retry catalog update.")?;
@@ -1044,6 +1089,14 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
             .collect::<Vec<_>>();
         let stale_notice = (!stale.is_empty()).then(||format!("Dropped unavailable bindings: {}. Choose the working models below, retry the scan, or go back.", stale.join(", ")));
         let mut picker = Picker::new(candidates, report, free_only);
+        picker.preferred_judge = catalog
+            .candidates
+            .iter()
+            .find(|candidate| {
+                candidate.recommended_judge
+                    && candidate.proven.as_ref().is_some_and(|proof| proof.ruling)
+            })
+            .map(|candidate| candidate.model_id.clone());
         restore_picker_selection(&mut picker, existing);
         picker.apply_proven(catalog.proven.clone());
         apply_patch_recovery_selection(&mut picker, excluded_patch_models);
@@ -1067,7 +1120,19 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
         )
         .await
         .map_err(|_| "Cannot read price-check input.")?;
-        let prices = prices.flatten();
+        let prices = prices.flatten().or_else(|| {
+            crate::sessions::saved_resolution(&scan.data_dir)
+                .ok()
+                .flatten()
+                .map(|snapshot| {
+                    snapshot
+                        .members
+                        .into_iter()
+                        .chain(std::iter::once(snapshot.judge))
+                        .filter_map(|seat| seat.model.map(|model| (model.id.clone(), model)))
+                        .collect()
+                })
+        });
         if prices.is_none() {
             INTERRUPTED.store(false, std::sync::atomic::Ordering::SeqCst);
             picker.message = "Reply-price lookup cancelled or unavailable. Choose models; normal cost approval still applies before paid work.".into();
@@ -1100,6 +1165,16 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
             }
         }
 
+        if include_paid && minimum_context.is_none() && excluded_patch_models.is_empty() {
+            if let Some(class) = paid_class {
+                picker.apply_paid_price_class(class);
+            } else if session_scan_includes_paid(existing, false) {
+                restore_picker_selection(&mut picker, existing);
+                picker.paid_price_class = None;
+            } else {
+                picker.apply_paid_price_class(squad_tui::wizard::PaidPriceClass::Mid);
+            }
+        }
         if picker.nothing_works() && minimum_context.is_some() {
             picker.selected = if include_paid { 2 } else { 3 };
             picker.message = if include_paid {
@@ -1113,8 +1188,11 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
             let theme = setup_theme(guard.capabilities().background);
             let judge_notice = match (
                 stale_notice.as_deref(),
-                debate_judge_with_existing(&picker, include_paid && existing.is_some())
-                    .and_then(|(_, notice)| notice),
+                debate_judge_with_existing(
+                    &picker,
+                    include_paid && existing.is_some() && picker.paid_price_class.is_none(),
+                )
+                .and_then(|(_, notice)| notice),
             ) {
                 (Some(stale), Some(judge)) => Some(format!("{stale} {judge}")),
                 (Some(stale), None) => Some(stale.to_owned()),
@@ -1256,6 +1334,11 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                     continue;
                 }
                 match event.code {
+                    KeyCode::Char('1'|'2'|'3') if picker.paid_scanned()=> {
+                        let class=match event.code {KeyCode::Char('1')=>squad_tui::wizard::PaidPriceClass::Cheap,KeyCode::Char('3')=>squad_tui::wizard::PaidPriceClass::Premium,_=>squad_tui::wizard::PaidPriceClass::Mid};
+                        picker.apply_paid_price_class(class);
+                        apply_patch_recovery_selection(&mut picker,excluded_patch_models);
+                    },
                     bindings::EXPERT=>{picker.toggle_expert();},
                     bindings::QUIT_LETTER=>{if reuse_session {return Ok(None);} validated= !free_only; continue 'setup;},
                     bindings::SETUP_RETRY=>{force_scan=true; continue 'setup;},
@@ -1270,7 +1353,7 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                             continue;
                         }
                         let selected:Vec<_>=picker.candidates.iter().zip(&picker.checked).filter_map(|(c,t)|t.then_some(c)).collect();
-                        let Some((judge, _))=debate_judge_with_existing(&picker, include_paid && existing.is_some()) else {
+                        let Some((judge, _))=debate_judge_with_existing(&picker, include_paid && existing.is_some() && picker.paid_price_class.is_none()) else {
                             picker.message="No working judge answered. Press r to rescan (recommended), q to change your key, or Esc to go back.".into();
                             continue;
                         };
@@ -1754,12 +1837,13 @@ fn debate_judge_with_existing(
     };
     let outside = |id: &str| !selected.iter().any(|c| matches(c, id));
     let eligible = |r: &&PingResult| {
+        let preset = picker.free_only || picker.paid_price_class.is_some();
         r.ok && r.price_known
-            && (!picker.free_only
-                || (r.free
+            && (!picker.free_only || r.free)
+            && (!preset
+                || (r.contest_readiness() != squad_core::ping::readiness::Readiness::NotReady
                     && (picker.proven.contains(&r.model)
-                        || r.model == squad_protocol::roster::DEFAULT_FREE_JUDGE)
-                    && r.contest_readiness() != squad_core::ping::readiness::Readiness::NotReady))
+                        || picker.preferred_judge.as_deref() == Some(r.model.as_str()))))
     };
     let recommended = picker.judge.as_ref().filter(eligible);
     let free_spare = picker
@@ -1770,15 +1854,18 @@ fn debate_judge_with_existing(
     let judge_result = recommended
         .filter(|_| preserve_judge)
         .or_else(|| {
-            picker
-                .free_only
+            (picker.free_only || picker.paid_price_class.is_some())
                 .then(|| {
                     picker
                         .judge
                         .iter()
                         .chain(picker.results.iter())
                         .filter(eligible)
-                        .find(|r| r.model == squad_protocol::roster::DEFAULT_FREE_JUDGE)
+                        .find(|r| {
+                            r.model == squad_protocol::roster::DEFAULT_FREE_JUDGE
+                                && outside(&r.model)
+                                && picker.preferred_judge.as_deref() == Some(r.model.as_str())
+                        })
                 })
                 .flatten()
         })

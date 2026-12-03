@@ -297,7 +297,9 @@ impl CensusRatingOutput {
         )?;
         ensure(
             self.ratings.iter().all(|r| match (&r.rating, &r.citation) {
-                (CensusVote::Covered, Some(c)) => plan.contains(c.quote.as_str()),
+                (CensusVote::Covered, Some(c)) => {
+                    crate::evidence::citation_span(c.quote.as_str(), plan).is_some()
+                }
                 (CensusVote::Covered, None) => false,
                 (_, None) => true,
                 _ => false,

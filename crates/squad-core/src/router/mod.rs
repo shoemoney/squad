@@ -17,6 +17,7 @@ mod followup_prd_route_tests;
 mod followups;
 pub(crate) mod fresh;
 pub mod grill;
+pub mod guided_chain;
 pub mod picks;
 mod prd_recovery;
 pub mod preflight;

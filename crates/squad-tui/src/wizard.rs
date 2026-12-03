@@ -345,6 +345,98 @@ pub fn render_scan_consent_with_default(
     .render(body, buffer);
 }
 
+/// Price bands for a normal 500-input + 500-output-token reply, including fees.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum PaidPriceClass {
+    Cheap,
+    #[default]
+    Mid,
+    Premium,
+}
+impl PaidPriceClass {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Cheap => "Cheap",
+            Self::Mid => "Mid-price",
+            Self::Premium => "Premium",
+        }
+    }
+}
+impl Picker {
+    pub fn paid_scanned(&self) -> bool {
+        !self.free_only
+            && self
+                .results
+                .iter()
+                .any(|result| !result.free && result.ok && result.price_known)
+    }
+    /// Presets never elevate a ping into proof or silently spill into another tier.
+    pub fn apply_paid_price_class(&mut self, class: PaidPriceClass) {
+        self.paid_price_class = Some(class);
+        self.paid_price_range = None;
+        let mut eligible = self
+            .results
+            .iter()
+            .enumerate()
+            .filter(|(_, result)| {
+                !result.free
+                    && result.ok
+                    && result.price_known
+                    && self.proven.contains(&result.model)
+                    && result.contest_readiness()
+                        != squad_core::ping::readiness::Readiness::NotReady
+                    && self
+                        .reply_prices
+                        .get(&result.nick)
+                        .is_some_and(|price| price.is_finite() && *price > 0.)
+            })
+            .collect::<Vec<_>>();
+        eligible.sort_by(|(_, left), (_, right)| {
+            self.reply_prices[&left.nick].total_cmp(&self.reply_prices[&right.nick])
+        });
+        let mut distinct = std::collections::BTreeSet::new();
+        let eligible = eligible
+            .into_iter()
+            .filter(|(_, result)| distinct.insert(&result.model))
+            .collect::<Vec<_>>();
+        let start = match class {
+            PaidPriceClass::Cheap => 0,
+            PaidPriceClass::Mid => eligible.len().saturating_sub(3) / 2,
+            PaidPriceClass::Premium => eligible.len().saturating_sub(3),
+        };
+        let selected = eligible
+            .iter()
+            .skip(start)
+            .take(3)
+            .map(|(index, _)| *index)
+            .collect::<Vec<_>>();
+        self.checked.fill(false);
+        if selected.len() < 3 {
+            let reason = format!(
+                "{} preset has {} proven working models; three are needed. 1 Cheap · 2 Mid-price · 3 Premium · f Free · e Expert · r Rescan · Esc Back. No other class was substituted.",
+                class.label(),
+                selected.len()
+            );
+            self.message = reason.clone();
+            self.no_selection_reason = Some(reason);
+            return;
+        }
+        self.paid_price_range = Some((
+            self.reply_prices[&self.results[selected[0]].nick],
+            self.reply_prices[&self.results[*selected.last().unwrap_or(&selected[0])].nick],
+        ));
+        self.selected = selected[0];
+        for index in selected {
+            self.checked[index] = true;
+        }
+        self.message = format!(
+            "{}: three distinct proven models selected by relative price rank. Presets overlap when the pool is small. 1 Cheapest three · 2 Middle three · 3 Highest three · f Free; Space customises.",
+            class.label()
+        );
+        self.no_selection_reason = None;
+    }
+}
+
 pub struct Picker {
     pub expert: bool,
     pub low_ready_ack: bool,
@@ -352,11 +444,14 @@ pub struct Picker {
     pub candidates: Vec<PickerCandidate>,
     pub results: Vec<PingResult>,
     pub judge: Option<PingResult>,
+    pub preferred_judge: Option<String>,
     pub checked: Vec<bool>,
     pub selected: usize,
     pub message: String,
     pub no_selection_reason: Option<String>,
     pub free_only: bool,
+    pub paid_price_class: Option<PaidPriceClass>,
+    pub paid_price_range: Option<(f64, f64)>,
     pub reply_prices: std::collections::BTreeMap<String, f64>,
     top: Cell<usize>,
 }
@@ -384,6 +479,9 @@ impl Picker {
             self.ready_count(),
             self.count()
         )];
+        if self.paid_scanned() {
+            lines.push("Relative paid presets among fully proven working models: 1 Cheap selects the cheapest three, 2 Mid-price (default) the centered three, 3 Premium the highest-priced three. Presets overlap when the pool is small. Prices include fees for a 500+500-token reply. f Free; Space customises.".into());
+        }
         if self.nothing_works() {
             let action = [
                 "retry the scan",
@@ -483,6 +581,7 @@ impl Picker {
             low_ready_ack: false,
             proven: Default::default(),
             judge: report.models.iter().find(|r| r.nick == "judge").cloned(),
+            preferred_judge: None,
             candidates,
             results,
             checked,
@@ -491,6 +590,8 @@ impl Picker {
             no_selection_reason: None,
             free_only,
             reply_prices: Default::default(),
+            paid_price_class: None,
+            paid_price_range: None,
             top: Cell::new(0),
         }
     }
@@ -560,6 +661,9 @@ impl Picker {
             .iter()
             .position(|r| self.tickable(r))
             .unwrap_or(0);
+        if self.paid_scanned() && !self.reply_prices.is_empty() {
+            self.apply_paid_price_class(PaidPriceClass::Mid);
+        }
     }
     pub fn ready_count(&self) -> usize {
         self.results
@@ -671,6 +775,8 @@ impl Picker {
         self.checked.iter().filter(|v| **v).count()
     }
     pub fn toggle(&mut self) {
+        self.paid_price_class = None;
+        self.paid_price_range = None;
         if let Some(result) = self.results.get(self.selected) {
             if result.contest_readiness() == squad_core::ping::readiness::Readiness::NotReady
                 && !self.expert
@@ -699,6 +805,9 @@ impl Picker {
         }
     }
     pub fn select_free(&mut self) {
+        self.paid_price_class = None;
+        self.paid_price_range = None;
+        self.no_selection_reason = None;
         self.message.clear();
         let mut remaining = MAX_MEMBERS;
         for (checked, result) in self.checked.iter_mut().zip(&self.results) {
@@ -808,6 +917,9 @@ impl Picker {
         }
         title.push_str(" · F1 Help");
         let mut footer = vec![("Space", "Tick")];
+        if self.paid_scanned() {
+            footer.extend([("1", "Cheap"), ("2", "Mid-price"), ("3", "Premium")]);
+        }
         if self.count() > 0 {
             footer.push(("Enter", "Save and open"));
         }
@@ -836,6 +948,21 @@ impl Picker {
             judge_notice.is_some_and(|n| n.contains("PAID") && n.contains("not in the room")),
         );
         let mut bottom = detail;
+        if self.paid_scanned() {
+            bottom.push(Line::styled(
+                format!(
+                    "Paid preset: {} · cheapest / middle / highest three proven models",
+                    self.paid_price_class
+                        .map_or("Custom", PaidPriceClass::label)
+                ),
+                theme.chrome(),
+            ));
+            if let Some((low, high)) = self.paid_price_range {
+                bottom.push(Line::raw(format!(
+                    "Sample reply range ${low:.5}–${high:.5}; presets may overlap. Fees included."
+                )));
+            }
+        }
         // Reserve the actual wrapped height before choosing how many rows to show.
         // Every warning and action must survive a narrow terminal.
         if self
