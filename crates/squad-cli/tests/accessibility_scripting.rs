@@ -962,12 +962,15 @@ async fn successful_catalog_proof_contract() {
         if json {
             cmd.arg("--json");
         }
+        let before = server.chat_bodies().len();
         let result = cmd.output().unwrap();
         assert!(
             result.status.success(),
             "{}",
             String::from_utf8_lossy(&result.stderr)
         );
+        let calls = server.chat_bodies().len() - before;
+        assert!(calls > 0, "proof must exercise the loopback provider");
         if json {
             assert_machine_contract(&result.stdout);
         } else {
@@ -975,6 +978,10 @@ async fn successful_catalog_proof_contract() {
             assert_human_contract(&result.stderr);
             let text = String::from_utf8_lossy(&result.stdout);
             assert!(text.contains("Proof budget: at most $"));
+            assert!(text.contains(&format!(
+                "Usage: {calls} calls; known cost ${:.6}; unknown-cost calls: 0",
+                calls as f64 * 0.000045
+            )));
             assert!(text.contains("fixture/member0"));
             assert!(!text.contains("proof_version"));
         }

@@ -6,7 +6,7 @@ All notable changes to Squad will be documented in this file, following
 
 ## [0.9.0-beta.1] - Unreleased
 
-- Keep CLI human results separate from protocol JSON, including verbose sends, pending answers, preflight settings, exports and session listings; include a dollar-cost summary for the headless PRD chain.
+- Keep CLI human results separate from protocol JSON, including verbose sends, pending answers, preflight settings, exports and session listings; include a dollar-cost summary for the headless PRD chain and catalog proofs.
 
 - Complete the round-ten review pass: restore cancelled admission drafts, preserve prior Judge-only results, expose active-task help and participation caveats, and make tiny-screen quit choices and setup Expert state visible.
 - Keep technical reader provenance behind an explicit details toggle; resolve frozen Forecast references, label the Debate judge by role, and retain original legacy Crosscheck labels as evidence.
