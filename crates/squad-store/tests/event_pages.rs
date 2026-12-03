@@ -261,3 +261,46 @@ fn generic_controls_artifacts_reports_and_budget_replay_without_private_maps() {
         })
         .unwrap();
 }
+
+#[test]
+fn incomplete_or_inconsistent_groups_never_advance_replay() {
+    for damage in [
+        "DELETE FROM events WHERE seq=1",
+        "DELETE FROM events WHERE seq=2",
+        "DELETE FROM events WHERE seq=3",
+        "UPDATE events SET commit_size=2 WHERE seq=1",
+        "UPDATE events SET commit_size=4 WHERE seq=2",
+    ] {
+        let store = Store::open(":memory:").unwrap();
+        append(&store, 3);
+        append(&store, 1);
+        store
+            .call(move |db| {
+                // Simulate externally damaged storage, including receipt references.
+                db.pragma_update(None, "foreign_keys", false)?;
+                db.execute(damage, [])?;
+                db.pragma_update(None, "foreign_keys", true)?;
+                for limit in [1, 100] {
+                    let error = events::page(db, None, limit).unwrap_err();
+                    assert!(
+                        error.to_string().contains("commit group"),
+                        "{damage}: {error}"
+                    );
+                    let error =
+                        events::before(db, Some(Cursor::new(3).unwrap()), limit).unwrap_err();
+                    assert!(
+                        error.to_string().contains("commit group"),
+                        "{damage}: {error}"
+                    );
+                    let mut replay = events::FeedReplay::default();
+                    assert!(replay.catch_up(db, limit).is_err(), "{damage}");
+                    assert!(
+                        replay.after.is_none(),
+                        "failed replay must retain its cursor"
+                    );
+                }
+                Ok(())
+            })
+            .unwrap();
+    }
+}
