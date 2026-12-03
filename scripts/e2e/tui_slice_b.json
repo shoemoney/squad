@@ -72,5 +72,5 @@
   "tui-hint-typeahead-enter": "slice-b-typeahead",
   "tui-hint-typeahead-escape": "slice-b-typeahead",
   "tui-hint-typeahead-up": "slice-b-typeahead",
-  "tui-hint-verdict-detail": "slice-b-paging-tournament"
+  "tui-hint-verdict-detail": "slice-b-verdict"
 }

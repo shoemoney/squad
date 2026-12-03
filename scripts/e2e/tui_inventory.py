@@ -211,7 +211,9 @@ def inventory():
         add('state-'+slug(match[1]),'Setup structural step '+match[1],path,match.start(),setup_tests.get(match[1],'GAP'))
     for mapping_path in sorted((ROOT/'scripts/e2e').glob('tui_slice_*.json')):
         for identifier, test in json.loads(mapping_path.read_text()).items():
-            if identifier in rows and test != 'GAP':
+            if test.startswith('not-feature:'):
+                rows.pop(identifier, None)
+            elif identifier in rows and test != 'GAP':
                 rows[identifier]['test'] = test
     return sorted(rows.values(),key=lambda r:r['id'])
 

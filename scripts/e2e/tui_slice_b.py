@@ -165,17 +165,18 @@ def scan(r, choice):
 def paging(r, mode):
     r.env['COLORFGBG'] = '15;0'
     chat(r)
-    # Long synthetic material guarantees scrollable durable transcript at both sizes.
+    # A durable ordinary message supplies scrollable history without changing
+    # the mode's bounded input grammar (Rank item counts, Trace quote limits).
     from tui import MATERIAL
     context = '\n'.join(f'SLICE-B-{i:03d}: bounded queue acceptance condition.' for i in range(90))
-    if mode == 'rank':
-        criterion, items = MATERIAL[mode].split('\n--\n')
-        brief = criterion+' '+context.replace('\n', ' ')+'\n--\n'+items
-    else:
-        brief = MATERIAL[mode]+'\n'+context
-    r.tm('set-buffer', '@all $'+mode+' '+brief)
+    r.tm('set-buffer', '@member0 '+context)
     r.tm('paste-buffer', '-p', '-r', '-t', 'review')
     r.wait(lambda s: s.get('input_length', 0) > 3000)
+    r.send('Enter', label='seed-scrollable-history')
+    durable(r, 'message.final')
+    r.tm('set-buffer', '@all $'+mode+' '+MATERIAL[mode])
+    r.tm('paste-buffer', '-p', '-r', '-t', 'review')
+    r.wait(lambda s: s.get('input_length', 0) > 10)
     r.send('Enter', label='start-'+mode)
     def done(s):
         if s.get('id') == 'cost.confirmation':
@@ -206,18 +207,27 @@ def paging(r, mode):
         up = screen(r); r.send('NPage', label='report-page-down')
         visible(r, lambda t: t != up)
     if mode == 'tournament':
+        # Generic report cards enter the parser's record index on hydration.
+        r.send('C-c', label='quit-before-report-resume')
+        r.wait(lambda _: (r.out/'exit-code').exists())
+        r.launch(resume=True)
+        r.wait(lambda s: s.get('id') in ('wizard.start', 'room.ready', 'decision.ready') and not s.get('quit'))
+        for _ in range(4):
+            if r.state()['id'] == 'room.ready':
+                break
+            r.send('Escape', label='resumed-report-room')
+        r.wait('room.ready')
+        if r.state()['focus_input']:
+            r.send('F6', label='focus-resumed-reports')
         focus_topic(r, 'reports')
+        r.send('End', label='reports-live')
+        before = screen(r); r.send('PPage', label='reports-page-up')
+        up = visible(r, lambda t: t != before)
+        r.send('NPage', label='reports-page-down'); visible(r, lambda t: t != up)
         r.send('C-f', label='search-report-transcript')
         r.send(text='SLICE-B-', label='report-search-term')
         visible(r, lambda t: bool(re.search(r'Find:.*[0-9]+/[0-9]+', t)))
         r.send('Escape', label='close-report-search')
-        focus_topic(r, 'verdict')
-        before = screen(r)
-        r.send('F7', label='expand-verdict')
-        visible(r, lambda t: t != before)
-        expanded = screen(r)
-        r.send('F7', label='collapse-verdict')
-        visible(r, lambda t: t != expanded)
     if mode == 'trace':
         r.send('F9', label='select-trace-claim')
         visible(r, lambda t: 'C1' in t and ('source' in t.lower() or 'claim' in t.lower()))
@@ -255,6 +265,27 @@ def search(r):
     r.send('Escape', label='close-search')
 
 
+
+
+def verdict(r):
+    r.env['COLORFGBG'] = '15;0'
+    chat(r)
+    r.command('@member0 @member1 $debate Should a small team use SQLite? @judge')
+    result = r.settled()
+    assert result.get('outcome', '').startswith('Complete'), result
+    durable(r, 'verdict')
+    r.send('Escape', label='leave-debate-menu')
+    if r.state()['id'] == 'wizard.start':
+        r.send('Escape', label='debate-room')
+    if r.state()['focus_input']:
+        r.send('F6', label='focus-verdict')
+    focus_topic(r, 'verdict')
+    before = screen(r)
+    r.send('F7', label='expand-verdict')
+    visible(r, lambda t: t != before)
+    expanded = screen(r)
+    r.send('F7', label='collapse-verdict')
+    visible(r, lambda t: t != expanded)
 
 def readiness(r, exit_key=False):
     # A private, valid cached negative check is the admission precondition.
@@ -354,7 +385,16 @@ def copy(r):
     r.send('F6', label='focus-copy-source')
     r.send('Up', label='select-copy-source')
     r.send('C-y', label='copy-focused-reply')
-    visible(r, lambda t: 'Copy requested' in t or 'Copy not confirmed' in t)
+    visible(r, 'Copy requested')
+    import base64
+    def copied(_):
+        output = ''.join(json.loads(line)[2] for path in r.out.glob('segment-*.cast')
+                         for line in path.read_text().splitlines()[1:])
+        payloads = re.findall(r'\x1b\]52;c;([^\x07]+)\x07', output)
+        return any(base64.b64decode(value).decode().strip() == 'SOURCE_fixture/member0'
+                   for value in payloads)
+    r.wait(copied, 5)
+    (r.out/'copy-proof.json').write_text(json.dumps({'osc52_text': 'SOURCE_fixture/member0'}))
 
 
 def details(r):
@@ -410,6 +450,9 @@ def patch(r, interrupt=False):
     chat(r)
     r.command('@all $tournament Design a synthetic bounded queue'); r.settled()
     r.send('Enter', label='attack-winning-plan'); r.settled()
+    import hashlib
+    saved_before = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in r.results.glob('*.md')}
+    assert len(saved_before) >= 2
     r.fixture.restart('stream-barrier')
     r.send('p', label='patch-the-holes')
     def admission(s):
@@ -426,10 +469,13 @@ def patch(r, interrupt=False):
     if interrupt:
         r.send('C-c', label='patch-interrupt')
     else:
-        r.send('Escape', label='arm-stop-patch')
         r.send('Escape', label='stop-patch')
     r.wait(lambda s: s.get('id') == 'decision.ready' and not s.get('saving'), 20)
-    visible(r, lambda t: 'Stopped' in t or 'stopped' in t)
+    visible(r, 'Cancelled')
+    with db(r) as conn:
+        assert conn.execute("SELECT count(*) FROM work WHERE status='cancelled'").fetchone()[0] > 0
+    assert all(hashlib.sha256((r.results/name).read_bytes()).hexdigest() == digest
+               for name, digest in saved_before.items()), 'Stopping changed completed evidence'
 
 
 def register(execute, binary, output, sizes):
@@ -448,6 +494,7 @@ def register(execute, binary, output, sizes):
         'copy': ('happy', copy, False),
         'stop': ('stream-barrier', stop, False),
         'details': ('happy', details, False),
+        'verdict': ('happy', verdict, False),
         'startup': ('ping-timeout', startup, False),
         'patch': ('happy', patch, False),
         'patch-interrupt': ('happy', lambda r: patch(r, True), False),
