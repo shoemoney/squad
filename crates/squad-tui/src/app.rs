@@ -847,18 +847,8 @@ impl App {
                         return;
                     }
                 }
-                if let Some(Request::FollowupStart {
-                    request_id: pending_id,
-                    source,
-                }) = self.now_what.pending_request.as_ref()
-                    && source.mode == FollowupMode::Prd
-                {
-                    // A checked PRD recovery still requires this visible review.
-                    // Its Enter default must approve only the matching PRD plan.
-                    self.recovery_review = *pending_id == request_id
-                        && matches!(&preflight, PendingPreflight::Contest(plan)
-                            if plan.kind == ContestKind::BassAckwardsPrd);
-                }
+                self.recovery_review =
+                    guided_initial_review || self.followup_review_matches(request_id, &preflight);
                 self.observe_guided_chain_plan(&preflight);
                 self.session.snapshot.preflights = vec![preflight];
                 self.notice = Some(if guided_initial_review {
