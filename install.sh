@@ -116,7 +116,7 @@ need() {
   case "$1" in
     curl|wget) packages="Debian/Ubuntu: apt-get install $1 ca-certificates; Fedora/Rocky: dnf install $1 ca-certificates; openSUSE: zypper install $1 ca-certificates; Arch: pacman -S $1 ca-certificates; macOS: use the system curl" ;;
     tar) packages="Debian/Ubuntu: apt-get install tar; Fedora/Rocky: dnf install tar; openSUSE: zypper install tar; Arch: pacman -S tar; macOS: restore the system tar" ;;
-    xz) packages="Debian/Ubuntu: apt-get install xz-utils; Fedora/Rocky: dnf install xz; openSUSE: zypper install xz; Arch: pacman -S xz; macOS: brew install xz" ;;
+    xz) packages="Debian/Ubuntu: apt-get install xz-utils; Fedora/Rocky: dnf install xz; openSUSE: zypper install xz; Arch: pacman -S xz; macOS: restore the system /usr/bin/tar, which reads .xz itself" ;;
     ldd) packages="Debian/Ubuntu: apt-get install libc-bin; Fedora/Rocky: dnf install glibc-common; openSUSE: zypper install glibc-tools; Arch: pacman -S glibc" ;;
     sysctl) packages="macOS: restore the system /usr/sbin/sysctl or include /usr/sbin in PATH" ;;
     *) packages="Debian/Ubuntu: apt-get install coreutils; Fedora/Rocky: dnf install coreutils; openSUSE: zypper install coreutils; Arch: pacman -S coreutils; macOS: restore the standard system utilities" ;;
@@ -126,7 +126,13 @@ need() {
 
 preflight() {
   local tool
-  for tool in mkdir mktemp rm cp mv chmod tar xz; do need "$tool"; done
+  for tool in mkdir mktemp rm cp mv chmod tar; do need "$tool"; done
+  # A tar built on libarchive with liblzma (the macOS system tar) unpacks .tar.xz
+  # by itself; a stock Mac has no xz command. Every other tar needs the xz program.
+  case "$(tar --version 2>/dev/null)" in
+    *liblzma*) ;;
+    *) need xz ;;
+  esac
   if ! have sha256sum && ! have shasum; then
     die "need sha256sum or shasum to verify downloads. Install coreutils (Debian/Ubuntu: apt-get install coreutils; Fedora/Rocky: dnf install coreutils; openSUSE: zypper install coreutils; Arch: pacman -S coreutils), or restore macOS /usr/bin/shasum. Nothing was downloaded or installed."
   fi

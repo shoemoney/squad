@@ -17,7 +17,7 @@ Homebrew has no beta formula. A branch version is not evidence that a release ex
 
 | Platform | Release support | Required tools |
 |:--|:--|:--|
-| macOS Apple silicon | Native arm64 archive | Bash, curl, CA certificates, tar, xz; install Homebrew separately for the brew route |
+| macOS Apple silicon | Native arm64 archive | Bash, curl, CA certificates and system tar (built-in xz support); install Homebrew separately for the brew route |
 | Linux x64 | GNU archive, glibc **2.35+** | Bash, curl, CA certificates, tar, xz; install Homebrew separately for the brew route |
 | Intel Mac, Windows, Linux arm64, Alpine/musl | No prebuilt release | No verified install route in this guide |
 
@@ -101,7 +101,7 @@ brew upgrade squad
 
 ## 📥 Manual archive
 
-Requires curl, tar, xz and a checksum utility. Run in an empty download directory.
+Requires curl, tar, a checksum utility, and xz only when tar lacks built-in xz support. Run in an empty download directory.
 
 **macOS arm64:**
 
