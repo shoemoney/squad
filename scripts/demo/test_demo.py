@@ -33,7 +33,8 @@ class DemoTests(unittest.TestCase):
         self.assertFalse(rows[0][0])
 
     def test_expensive_or_unknown_prices_prevent_completions(self):
-        for price in ({'prompt': '1', 'completion': '1'},
+        for price in ({'prompt': '0', 'completion': '0'},
+                      {'prompt': '1', 'completion': '1'},
                       {'prompt': '0', 'completion': '0', 'web_search': '1'},
                       {'prompt': 'nan', 'completion': '0'}):
             rows = []

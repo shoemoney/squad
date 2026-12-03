@@ -60,7 +60,7 @@ def live_checks(key, free, paid, report):
         catalog = live_catalog(key)
         chosen = [catalog[free], catalog[paid]]
         bounds = [quote(m) for m in chosen]
-        if bounds[0] != 0 or sum(bounds) >= .049:
+        if bounds[0] != 0 or bounds[1] <= 0 or sum(bounds) >= .049:
             raise ValueError('Price ceiling refused')
         report(True, 'probe ceiling', 'Two requests, 16 output tokens each; conservative catalog bound under $0.049')
     except Exception:
