@@ -1,0 +1,22 @@
+{
+  "baseline_suite": {
+    "unique_cases": 178,
+    "first_pass": 177,
+    "initial_capture_errors": 1,
+    "retry_pass": 1,
+    "app_assertion_failures": 0
+  },
+  "ordinary_mode_matrix": {
+    "configurations": 76,
+    "complete_after_repeats": 76,
+    "initial_completed_room_instead_of_expected_menu": 5,
+    "repeats_with_F1_during_work_and_isolated_question_key_matrix": 5
+  },
+  "startup_offline": {
+    "initial_gui_expectation_errors": 4,
+    "observed_exit_code": 5,
+    "native_exit_and_history_then_healthy_startup_repeats": 4
+  },
+  "capture_method": "Final captures serialize foregrounding/capture and pause 300 ms for native redraw. Earlier parallel captures were not selected for findings. Suite captures remain non-atomic with PTY output.",
+  "light_profiles": "Main light matrix sets normal foreground/background and inherits bold color. full-light-profile explicitly sets bold/cursor too. light-on-dark retains unchanged dark Terminal profile."
+}
