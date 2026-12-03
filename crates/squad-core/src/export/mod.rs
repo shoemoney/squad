@@ -124,11 +124,7 @@ pub fn export(
             );
         }
     }
-    let kind = id.and_then(|id| {
-        snapshot.events.iter().find_map(|event| {
-            contest_kind(&event.content).and_then(|(contest, kind)| (contest == id).then_some(kind))
-        })
-    });
+    let kind = scope_kind(&scope);
     Ok(result::render_export(&body, kind))
 }
 /// Read-only adapter entry point; no model, runtime, credential, or terminal access.
@@ -140,6 +136,32 @@ pub fn export_offline(
 ) -> Result<String, ExportError> {
     export(source, scope, id)
 }
+fn scope_kind(scope: &ExportScope) -> Option<ContestKind> {
+    Some(match scope {
+        ExportScope::Debate => ContestKind::Debate,
+        ExportScope::Tournament => ContestKind::Tournament,
+        ExportScope::Grill => ContestKind::Grill,
+        ExportScope::Census => ContestKind::Census,
+        ExportScope::Crosscheck => ContestKind::Crosscheck,
+        ExportScope::Survey => ContestKind::Survey,
+        ExportScope::Probe => ContestKind::Probe,
+        ExportScope::Forge => ContestKind::Forge,
+        ExportScope::Tune => ContestKind::Tune,
+        ExportScope::BassAckwardsPrd => ContestKind::BassAckwardsPrd,
+        ExportScope::Forecast => ContestKind::Forecast,
+        ExportScope::Decide => ContestKind::Decide,
+        ExportScope::Negotiate => ContestKind::Negotiate,
+        ExportScope::BlowItUp => ContestKind::BlowItUp,
+        ExportScope::NegativeNancy => ContestKind::NegativeNancy,
+        ExportScope::Readback => ContestKind::Readback,
+        ExportScope::Debugging => ContestKind::Debugging,
+        ExportScope::Trace => ContestKind::Trace,
+        ExportScope::Rank => ContestKind::Rank,
+
+        _ => return None,
+    })
+}
+
 fn check_scope(scope: &ExportScope, id: Option<ContestId>) -> Result<(), ExportError> {
     if *scope == ExportScope::Room {
         return if id.is_some() {
@@ -337,29 +359,7 @@ fn render_public(
     }
     if let Some(id) = id {
         let kind = kinds.get(&id).ok_or(ExportError::ContestNotFound)?;
-        let expected = match scope {
-            ExportScope::Debate => ContestKind::Debate,
-            ExportScope::Tournament => ContestKind::Tournament,
-            ExportScope::Grill => ContestKind::Grill,
-            ExportScope::Census => ContestKind::Census,
-            ExportScope::Crosscheck => ContestKind::Crosscheck,
-            ExportScope::Survey => ContestKind::Survey,
-            ExportScope::Probe => ContestKind::Probe,
-            ExportScope::Forge => ContestKind::Forge,
-            ExportScope::Tune => ContestKind::Tune,
-            ExportScope::BassAckwardsPrd => ContestKind::BassAckwardsPrd,
-            ExportScope::Forecast => ContestKind::Forecast,
-            ExportScope::Decide => ContestKind::Decide,
-            ExportScope::Negotiate => ContestKind::Negotiate,
-            ExportScope::BlowItUp => ContestKind::BlowItUp,
-            ExportScope::NegativeNancy => ContestKind::NegativeNancy,
-            ExportScope::Readback => ContestKind::Readback,
-            ExportScope::Debugging => ContestKind::Debugging,
-            ExportScope::Trace => ContestKind::Trace,
-            ExportScope::Rank => ContestKind::Rank,
-
-            _ => unreachable!(),
-        };
+        let expected = scope_kind(&scope).ok_or(ExportError::UnsupportedScope)?;
         if *kind != expected {
             return Err(ExportError::ScopeMismatch);
         }

@@ -31,7 +31,13 @@ fn partial_forecast_renders_its_frame_in_human_terms_with_the_label_on_top() {
         main.contains("- **Resolution criteria:** Public production release"),
         "{main}"
     );
-    assert!(main.contains("| Direction | Text |"), "{main}");
+    assert!(
+        main.contains("| Direction")
+            && main.contains("| Text")
+            && main.contains("Team staffed")
+            && main.contains("No validation"),
+        "{main}"
+    );
     assert!(
         main.replace('\n', " ").contains("It ended as: cancelled."),
         "{main}"
@@ -310,4 +316,31 @@ fn findings_keep_distinct_evidence_and_do_not_repeat_titles_in_any_saved_result_
     let main = saved.split(result::APPENDIX_HEADING).next().unwrap();
     assert_eq!(main.matches(title).count(), 1, "{main}");
     assert!(main.contains("Raised by alpha.") && main.contains("Fence stale writes."));
+}
+
+#[test]
+fn tournament_discloses_rate_limits_and_format_forfeits_once_even_without_work_errors() {
+    for (reason, expected) in [
+        ("rate limit HTTP 429", "was rate limited"),
+        ("malformed format", "returned an unusable reply"),
+        (
+            "Forfeit",
+            "forfeited after failing to provide a usable entry",
+        ),
+    ] {
+        let source = format!(
+            "# Tournament\n\n## Round 1 · replay 0 · bob · attempt 1\n\nForfeit: {reason}\n\n## Accepted ranking · round 1 · replay 0\n\n1. alice\n2. bob · forfeit · No critique (forfeit)\n\n## Champion: alice · trophies 1\n\n1. alice\n2. bob\n"
+        );
+        let saved = result::render(&source, ContestKind::Tournament, &ResultMeta::default());
+        let summary = saved.split("\n\n").nth(1).unwrap().replace('\n', " ");
+        assert!(
+            summary.contains(&format!("bob {expected}")) && summary.contains("did not contribute"),
+            "{saved}"
+        );
+        assert_eq!(saved.matches(expected).count(), 1, "{saved}");
+        assert!(
+            !saved.contains("No critique (forfeit)") && !saved.contains(" · forfeit"),
+            "{saved}"
+        );
+    }
 }

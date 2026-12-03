@@ -102,6 +102,10 @@ fn full_export_maps_raw_judgments_and_honors_visibility() {
             }],
         },
     );
+    let expected = format!(
+        "Compared “{}” with “{}”; chose “{}”: More impact",
+        r.setup.items[d.a].text, r.setup.items[d.b].text, r.setup.items[d.b].text
+    );
     let id = ContestId::new();
     let a = ContestArtifact {
         contest_id: id,
@@ -121,11 +125,11 @@ fn full_export_maps_raw_judgments_and_honors_visibility() {
         ..Default::default()
     };
     let output = render(&snapshot, id).unwrap();
-    assert!(output.contains("winner=B; More impact"));
+    assert!(output.contains(&expected));
     for leak in ["Some(", "Member(", "Nick("] {
         assert!(!output.contains(leak), "export leaks {leak}: {output}");
     }
-    assert!(output.contains("A=I") && output.contains("B=I"));
+    assert!(!output.contains("A=I") && !output.contains("B=I"));
     assert!(render(&snapshot, ContestId::new()).is_err());
     let mut hidden = a;
     hidden.audience = Some(ArtifactAudience::Case);

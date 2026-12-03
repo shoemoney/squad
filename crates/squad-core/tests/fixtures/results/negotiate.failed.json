@@ -1,0 +1,20 @@
+{
+  "label": "Negotiate",
+  "scope": "negotiate",
+  "topic": "Reliable delivery -- Supplier needs cash",
+  "partial": false,
+  "members": [
+    "member0",
+    "member1",
+    "member2",
+    "member3",
+    "member4",
+    "member5"
+  ],
+  "judge": null,
+  "rounds": null,
+  "cost_usd": 0.0020699999999999976,
+  "date": "2026-12-03",
+  "session_id": "fixture-session",
+  "contest_id": "01a2396c-99cd-7287-8528-74942f9bfd15"
+}

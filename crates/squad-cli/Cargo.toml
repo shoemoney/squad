@@ -50,6 +50,8 @@ tokio-util = { version = "0.7", features = ["rt"] }
 schemars = "1"
 
 [dev-dependencies]
+regex = "1"
+unicode-width = "0.2"
 jsonschema = { version = "0.46", default-features = false }
 squad-tui = { workspace = true, features = ["review-state"] }
 squad-test-support.workspace = true

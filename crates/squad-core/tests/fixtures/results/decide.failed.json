@@ -1,0 +1,20 @@
+{
+  "label": "Decide",
+  "scope": "decide",
+  "topic": "Choose a database",
+  "partial": false,
+  "members": [
+    "member0",
+    "member1",
+    "member2",
+    "member3",
+    "member4",
+    "member5"
+  ],
+  "judge": null,
+  "rounds": null,
+  "cost_usd": 0.0016199999999999986,
+  "date": "2026-12-03",
+  "session_id": "fixture-session",
+  "contest_id": "01a2396c-95d4-778c-b5e1-17134f8b71bb"
+}

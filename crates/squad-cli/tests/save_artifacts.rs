@@ -1,6 +1,8 @@
 //! `/save` result artifacts rendered from the real exporter over the offline fixture room.
 #[path = "../../squad-agents/tests/support/offline/mod.rs"]
 mod offline;
+#[path = "../../squad-core/tests/support/result_readability.rs"]
+mod readability;
 use squad_agents::openrouter::OpenRouterClient;
 use squad_core::room::RoomHandle;
 use squad_protocol::*;
@@ -11,6 +13,7 @@ pub struct Driven {
     pub contest: ContestId,
     pub kind: ContestKind,
     pub full: String,
+    failed: bool,
     _root: tempfile::TempDir,
     _server: offline::OfflineServer,
 }
@@ -39,7 +42,14 @@ async fn drive(command: &str, scenario: &str, kind: ContestKind) -> Driven {
             model: format!(
                 "fixture/member{}",
                 if scenario == "one-member-offline" {
-                    (i + 1) % 6
+                    let failed = if command.contains("$debate") { 1 } else { 5 };
+                    if i == failed {
+                        0
+                    } else if i == 0 {
+                        failed
+                    } else {
+                        i
+                    }
                 } else {
                     i
                 }
@@ -155,6 +165,7 @@ async fn drive(command: &str, scenario: &str, kind: ContestKind) -> Driven {
         contest,
         kind,
         full,
+        failed: scenario == "one-member-offline",
         _root: root,
         _server: server,
     }
@@ -184,6 +195,16 @@ async fn save(d: &Driven, session_id: Option<&str>) -> (String, String) {
         squad_tui::save::plan(&app.session, None, None, EventId::new(), dir.path().into())
             .unwrap_or_else(|e| panic!("{:?}: {e}", d.kind));
     job.meta.session_id = session_id.map(str::to_owned);
+    if let Ok(dir) = std::env::var("SAVE_DUMP")
+        && (d.failed || !job.meta.partial)
+    {
+        let state = if d.failed { "failed" } else { "healthy" };
+        std::fs::write(
+            format!("{dir}/{}.{state}.meta.json", job.meta.scope),
+            serde_json::to_vec_pretty(&job.meta).unwrap(),
+        )
+        .unwrap();
+    }
     let result = squad_tui::save::save_artifact(&d.room, job).await.unwrap();
     let ack = result.acknowledgement;
     let path = result.path;
@@ -199,6 +220,16 @@ async fn save(d: &Driven, session_id: Option<&str>) -> (String, String) {
 
 fn check_result(d: &Driven, ack: &str, saved: &str, topic: &str) {
     let kind = d.kind;
+    assert!(
+        readability::violations(saved).is_empty(),
+        "{kind:?}: {:?}\n{saved}",
+        readability::violations(saved)
+    );
+    assert!(
+        readability::violations(&d.full).is_empty(),
+        "export {kind:?}: {:?}",
+        readability::violations(&d.full)
+    );
     let mut lines = saved.lines();
     let title = lines.next().unwrap();
     assert!(title.starts_with("# "), "{kind:?}: title first: {title}");
@@ -511,7 +542,26 @@ async fn every_mode_saves_with_one_member_unavailable() {
     for &(name, command, _, kind) in COMMANDS {
         let d = drive(command, "one-member-offline", kind).await;
         let (_, saved) = save(&d, Some("fixture-session")).await;
-        assert!(saved.starts_with("# "), "{name}: {saved}");
+        assert!(
+            readability::violations(&saved).is_empty(),
+            "{name}: {:?}\n{saved}",
+            readability::violations(&saved)
+        );
+        assert!(
+            readability::violations(&d.full).is_empty(),
+            "export {name}: {:?}",
+            readability::violations(&d.full)
+        );
+        let opening = saved.split("\n\n").nth(1).unwrap().replace('\n', " ");
+        let member = if name == "debate" {
+            "member1"
+        } else {
+            "member5"
+        };
+        assert!(
+            opening.contains(member) && opening.contains("did not contribute"),
+            "{name}: {opening}"
+        );
         assert!(saved.contains("## Run details"), "{name}: {saved}");
         if let Ok(dir) = std::env::var("SAVE_DUMP") {
             std::fs::write(format!("{dir}/{name}.failed.export.md"), &d.full).unwrap();

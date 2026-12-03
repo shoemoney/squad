@@ -44,7 +44,11 @@ pub fn report_text(report: &RankReport, full: bool) -> String {
                 } else {
                     s.items[i].text.clone()
                 },
-                t.scores[i]
+                if t.scores[i].abs() < 0.005 {
+                    0.0
+                } else {
+                    t.scores[i]
+                }
             );
             if let Some(g) = t.gaps.get(pos) {
                 let _ = writeln!(
@@ -222,11 +226,14 @@ pub fn report_text(report: &RankReport, full: bool) -> String {
                 if let Some(d) = s.deal[nick].iter().find(|d| d.pair_id == choice.pair_id) {
                     let _ = writeln!(
                         out,
-                        "- @{nick} {}: A={} B={}; winner={}; {}",
-                        choice.pair_id,
-                        s.items[d.a].item_id,
-                        s.items[d.b].item_id,
-                        squad_protocol::human::label(&choice.winner),
+                        "- @{nick}: Compared “{}” with “{}”; chose “{}”: {}",
+                        s.items[d.a].text,
+                        s.items[d.b].text,
+                        s.items[match choice.winner {
+                            RankWinner::A => d.a,
+                            RankWinner::B => d.b,
+                        }]
+                        .text,
                         choice.reason
                     );
                 }

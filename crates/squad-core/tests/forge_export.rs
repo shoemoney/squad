@@ -41,6 +41,6 @@ fn report_preserves_winning_bytes_and_human_provenance() {
     let s = export::forge::report(&r);
     assert!(s.contains(&r.body));
     assert!(s.contains("Fusion by @a beat the best draft."));
-    assert!(s.contains("| Opening | D1 | @b |"));
+    assert!(s.contains("| Opening | Draft by @b | @b |"));
     assert!(export::forge::render(&ExportSnapshot::default(), ContestId::new()).is_err());
 }

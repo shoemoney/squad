@@ -473,7 +473,7 @@ fn debate(doc: &Doc, meta: &ResultMeta) -> Option<Parts> {
     let v = doc
         .secs
         .iter()
-        .position(|s| s.title.starts_with("Verdict · debate "))?;
+        .position(|s| s.title.starts_with("Verdict ·"))?;
     let winner = doc.secs[v]
         .body
         .lines()
@@ -513,7 +513,7 @@ fn debate(doc: &Doc, meta: &ResultMeta) -> Option<Parts> {
             let k = if k == "roundTally" {
                 "Round score total (points, not rounds won)"
             } else {
-                "Weighted total"
+                "Weighted total (points)"
             };
             let _ = writeln!(totals, "- {k} · {rest}");
         }
@@ -581,6 +581,10 @@ fn tournament_answer(body: &str) -> String {
     if let Some(answer) = body
         .trim_start()
         .strip_prefix(super::tournament::ANSWER_MARKER)
+        .or_else(|| {
+            body.trim_start()
+                .strip_prefix("<!-- squad tournament answer -->")
+        })
     {
         answer
             .strip_prefix('\n')
@@ -754,6 +758,17 @@ fn census(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     let mut it = report.lines();
     let head = it.next().unwrap_or("").to_owned();
     let rest: String = it.collect::<Vec<_>>().join("\n");
+    let rest = rest.replace(" still unfound.", " gaps still unfound.");
+    let rest = regex::Regex::new(r"Found (\d+);")
+        .expect("constant count pattern")
+        .replace_all(&rest, |caps: &regex::Captures<'_>| {
+            format!(
+                "Found {} {};",
+                &caps[1],
+                if &caps[1] == "1" { "gap" } else { "gaps" }
+            )
+        })
+        .into_owned();
     let found = rest
         .lines()
         .find(|l| l.starts_with("Found "))
@@ -762,14 +777,6 @@ fn census(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     let body = format!("**{head}**\n\n{}", clean(&rest));
     let mut appendix = String::new();
     for s in doc.prefixed("Plan version") {
-        appendix.push_str(&sec_md(s, 0));
-    }
-    if let Some(s) = doc
-        .secs
-        .iter()
-        .rev()
-        .find(|s| s.title.starts_with("Anonymous ledger"))
-    {
         appendix.push_str(&sec_md(s, 0));
     }
     Some(Parts {
@@ -1556,38 +1563,66 @@ fn strip_saved_line(full: &str) -> &str {
 }
 
 fn failure_summary(doc: &Doc) -> Vec<String> {
-    let mut members = std::collections::BTreeMap::new();
-    for section in doc.prefixed("Call failure details ·") {
-        let member = section.title.split(" · ").nth(1).unwrap_or("A member");
-        let lower = section.body.to_lowercase();
-        let reason = if lower.contains("429") || lower.contains("rate") {
+    fn description(member: &str, reason: &str) -> String {
+        let lower = reason.to_lowercase();
+        let reason = if lower.contains("429")
+            || ["rate limit", "rate_limit", "ratelimit"]
+                .iter()
+                .any(|text| lower.contains(text))
+        {
             "was rate limited"
-        } else if lower.contains("format") || lower.contains("parse") || lower.contains("invalid") {
+        } else if ["format", "parse", "invalid", "malformed", "unusable"]
+            .iter()
+            .any(|word| lower.contains(word))
+        {
             "returned an unusable reply"
+        } else if lower.contains("forfeit") {
+            "forfeited after failing to provide a usable entry"
         } else {
             "could not complete a reply"
         };
-        members.insert(
-            member.to_owned(),
-            format!("{member} {reason}; that reply did not contribute to the result."),
-        );
+        format!("{member} {reason}; that reply did not contribute to the result.")
+    }
+    let mut members = std::collections::BTreeMap::new();
+    for section in doc.prefixed("Call failure details ·") {
+        let member = section.title.split(" · ").nth(1).unwrap_or("A member");
+        members.insert(member.to_owned(), description(member, &section.body));
+    }
+    for section in doc.prefixed("Round ") {
+        if section.body.trim_start().starts_with("Forfeit:") {
+            let member = section.title.split(" · ").nth(2).unwrap_or("An entrant");
+            members
+                .entry(member.to_owned())
+                .or_insert_with(|| description(member, &section.body));
+        }
     }
     members.into_values().collect()
 }
 
-const RECORD_HEADING: &str = "\n## Complete record\n\n";
+const RECORD_HEADING: &str = "\n\n## Complete record\n\n";
 
 /// Title-first full evidence file. The plain Markdown record boundary lets the
 /// result writer consume the original typed sections without parsing its summary.
 pub(super) fn render_export(body: &str, kind: Option<ContestKind>) -> String {
     let doc = parse(body);
     let meta = ResultMeta::default();
-    let summary = kind.and_then(|kind| parts(kind, &doc, &meta))
+    let mut summary = kind.and_then(|kind| parts(kind, &doc, &meta))
         .map_or_else(|| "Accepted replies and the available outcome are recorded below. Review the evidence before acting on this run.".into(), |parts| parts.summary);
-    let title = body
-        .lines()
-        .find(|line| line.starts_with("# "))
-        .unwrap_or("# Squad transcript");
+    let failures = failure_summary(&doc);
+    if !failures.is_empty() {
+        summary = format!("{} {summary}", failures.join(" "));
+    }
+    let title = if kind == Some(ContestKind::BassAckwardsPrd) {
+        body.lines()
+            .find(|line| line.starts_with("# "))
+            .unwrap_or("# PRD")
+            .to_owned()
+    } else {
+        kind.map_or_else(
+            || "# Squad transcript".into(),
+            |kind| format!("# {}", squad_protocol::human::label(&kind)),
+        )
+    };
     let document = format!(
         "{title}\n\n{}{RECORD_HEADING}{body}\n## Run details\n\n{}",
         summary_lines(&summary),
@@ -1607,6 +1642,34 @@ pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
     doc.secs
         .retain(|s| s.title != "Saved follow-up raw evidence");
     let failures = failure_summary(&doc);
+    if !failures.is_empty() {
+        doc.secs
+            .retain(|section| !section.title.starts_with("Skipped"));
+        for section in &mut doc.secs {
+            section.body = section
+                .body
+                .replace(" · No critique (forfeit)", "")
+                .replace(" · forfeit", "");
+            section.body = section
+                .body
+                .lines()
+                .filter_map(|line| {
+                    if line.starts_with("DEGRADED ·") {
+                        Some("Reduced participation; only accepted replies count.")
+                    } else if line.starts_with("Not re-voted ")
+                        || line.starts_with("Members without usable comparisons:")
+                        || line.starts_with("Missing:")
+                        || line.starts_with("Skipped")
+                    {
+                        None
+                    } else {
+                        Some(line)
+                    }
+                })
+                .collect::<Vec<_>>()
+                .join("\n");
+        }
+    }
     if let Some(details) = doc.index("Run details") {
         doc.secs.truncate(details);
     }
@@ -1793,7 +1856,11 @@ fn compose(parts: Parts, meta: &ResultMeta) -> String {
         out,
         "- **Cost:** {}",
         meta.cost_usd
-            .map_or("not recorded".into(), |c| format!("${c:.4}"))
+            .map_or("not recorded".into(), |c| if c == 0.0 || c.abs() >= 1.0 {
+                format!("${c:.2}")
+            } else {
+                format!("${c:.4}")
+            })
     );
     let _ = writeln!(
         out,
