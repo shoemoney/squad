@@ -1,6 +1,7 @@
 use proptest::prelude::*;
 use ratatui::text::Line;
 use squad_tui::markdown::{self, MarkdownRenderer};
+use unicode_width::UnicodeWidthStr;
 
 fn document() -> BoxedStrategy<String> {
     prop::collection::vec(
@@ -24,10 +25,12 @@ proptest! {
     fn property_markdown_viewport(source in document(), width in 0usize..160) {
         for row in markdown::rendered_lines(&source, width) {
             prop_assert!(row.width() <= width, "width={width} row={row:?}");
+            prop_assert!(row.to_string().width() <= width);
             prop_assert!(!row.to_string().chars().any(char::is_control));
         }
         for row in markdown::wrap_lines(&[Line::raw(source)], width) {
             prop_assert!(row.width() <= width);
+            prop_assert!(row.to_string().width() <= width);
             prop_assert!(!row.to_string().chars().any(char::is_control));
         }
     }

@@ -4,13 +4,11 @@ use serde_json::Value;
 
 /// Keep CI cheap while allowing the standard PROPTEST_CASES override.
 pub fn config() -> ProptestConfig {
-    {
-        let mut config = ProptestConfig::default();
-        if std::env::var_os("PROPTEST_CASES").is_none() {
-            config.cases = 32;
-        }
-        config
+    let mut config = ProptestConfig::default();
+    if std::env::var_os("PROPTEST_CASES").is_none() {
+        config.cases = 32;
     }
+    config
 }
 
 pub fn json() -> BoxedStrategy<Value> {
@@ -82,6 +80,19 @@ pub fn schema_json(schema: Value) -> BoxedStrategy<Value> {
                 if !strategies.is_empty() {
                     return prop::strategy::Union::new(strategies).boxed();
                 }
+            }
+        }
+        if let Some(kinds) = node.get("type").and_then(Value::as_array) {
+            let strategies = kinds
+                .iter()
+                .map(|kind| {
+                    let mut branch = node.clone();
+                    branch["type"] = kind.clone();
+                    build(&branch, root, depth + 1)
+                })
+                .collect::<Vec<_>>();
+            if !strategies.is_empty() {
+                return prop::strategy::Union::new(strategies).boxed();
             }
         }
         let kind = node.get("type").and_then(Value::as_str).unwrap_or("object");

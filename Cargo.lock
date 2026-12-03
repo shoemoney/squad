@@ -3840,6 +3840,7 @@ version = "0.9.0-beta.1"
 dependencies = [
  "chrono",
  "fs2",
+ "proptest",
  "rusqlite",
  "serde",
  "serde_json",
