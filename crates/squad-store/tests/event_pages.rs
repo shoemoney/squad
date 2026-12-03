@@ -322,6 +322,7 @@ fn replay_statement_count_is_independent_of_page_size_and_preserves_envelopes() 
             QUERIES.store(0,Ordering::Relaxed);
             let actual = if backwards {events::before(db,None,1)?} else {events::page(db,None,1)?};
             let queries = QUERIES.load(Ordering::Relaxed);
+            println!("replay backwards={backwards} events={} statements={queries}",actual.len());
             assert!(queries<=6,"replay used {queries} statements; must use a bounded number, including a whole 1000-event commit group");
             assert_eq!(actual,expected);
         }

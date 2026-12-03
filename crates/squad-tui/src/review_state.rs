@@ -236,7 +236,7 @@ mod tests {
 
 /// Optional completed-frame timings for the offline release measurement driver.
 /// Compiled out of ordinary builds; no content or typed input is recorded.
-pub fn frame(draws: u64, elapsed: std::time::Duration) {
+pub fn frame(app: &App, draws: u64, elapsed: std::time::Duration) {
     #[cfg(feature = "review-state")]
     {
         static FRAMES: OnceLock<Option<Mutex<std::fs::File>>> = OnceLock::new();
@@ -254,10 +254,10 @@ pub fn frame(draws: u64, elapsed: std::time::Duration) {
         {
             let _ = write_json_line(
                 &mut *file,
-                &json!({"draw":draws,"elapsed_us":elapsed.as_micros()}),
+                &json!({"draw":draws,"elapsed_us":elapsed.as_micros(),"state":snapshot(app)["id"]}),
             );
         }
     }
     #[cfg(not(feature = "review-state"))]
-    let _ = (draws, elapsed);
+    let _ = (app, draws, elapsed);
 }

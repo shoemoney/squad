@@ -10,7 +10,7 @@ from transcript import squad_session
 
 binary=Path(sys.argv[1]).resolve(); out=Path(sys.argv[2]).resolve(); out.mkdir()
 measurements=[]
-(out/'manifest.json').write_text(json.dumps(dict(binary=str(binary),sha256=hashlib.sha256(binary.read_bytes()).hexdigest(),bytes=binary.stat().st_size,source=sp.check_output(['git','rev-parse','HEAD'],text=True).strip(),machine=os.uname().nodename,load=os.getloadavg()),indent=2))
+(out/'manifest.json').write_text(json.dumps(dict(binary=str(binary),sha256=hashlib.sha256(binary.read_bytes()).hexdigest(),bytes=binary.stat().st_size,source=sp.check_output(['git','rev-parse','HEAD'],text=True).strip(),machine=os.uname().nodename,load=os.getloadavg(),dirty=bool(sp.check_output(['git','status','--porcelain'],text=True).strip())),indent=2))
 def emit(**row):
     measurements.append(row); (out/'measurements.json').write_text(json.dumps(measurements,indent=2)); print(json.dumps(row),flush=True)
 def frames(r):
@@ -51,10 +51,14 @@ class MeasuredRun(Run):
         if text is None:self.tm('send-keys','-t','review',key)
         else:self.tm('send-keys','-t','review','-l',text)
         deadline=time.monotonic()+5
-        while len(frames(self))<=n:
-            if time.monotonic()>deadline: raise TimeoutError('no completed frame: '+label)
+        transition=key=='Enter' and before.get('id') in ('wizard.start','wizard.modes','wizard.input','wizard.participants','decision.ready','decision.admission','reader.ready')
+        while True:
+            rows=frames(self)
+            last=json.loads(rows[-1]) if rows else {}
+            if len(rows)>n and (not transition or 'state' not in last or last['state']!=before.get('id')): break
+            if time.monotonic()>deadline: raise TimeoutError('no completed next-screen frame: '+label)
             time.sleep(.001)
-        if key=='Enter': emit(metric='enter',label=label,origin=before.get('id'),next=self.state().get('id'),ms=round((time.monotonic()-start)*1000,3))
+        if key=='Enter': emit(metric='enter',label=label,origin=before.get('id'),next=last.get('state',self.state().get('id')),ms=round((time.monotonic()-start)*1000,3))
         time.sleep(.15)
         return self.state()
     def close(self):
@@ -128,5 +132,10 @@ for size in ([] if os.environ.get('PERF_ONLY_STREAMS') else [65536,5000000]):
             with sqlite3.connect(dbpath) as db:
                 seq,raw=db.execute("SELECT seq,payload FROM events WHERE kind='message.final'").fetchone(); payload=json.loads(raw);payload['content']=body
                 db.execute('UPDATE events SET payload=? WHERE seq=?',(json.dumps(payload),seq));db.execute('UPDATE history SET content=? WHERE event_seq=?',(body,seq));db.commit()
+        dbpath=next((r.state_dir/'data').glob('sessions/*/squad.db'))
+        with sqlite3.connect(dbpath) as db:
+            canonical=sum(len((json.loads(raw)['body'] if kind=='user.message' else json.loads(raw)['content']).encode()) for kind,raw in db.execute("SELECT kind,payload FROM events WHERE kind IN ('user.message','message.final')"))
+            assert canonical==size,(canonical,size)
+            assert db.execute('PRAGMA integrity_check').fetchone()[0]=='ok'
         r.launch(resume=True); r.send('c',label='resume-chat'); idle(r,'resume-'+str(size))
     finally:r.close()
