@@ -4,6 +4,9 @@ use squad_protocol::bass_ackwards_prd::identity;
 use squad_protocol::bass_ackwards_prd::*;
 use squad_protocol::*;
 use std::collections::{BTreeMap, BTreeSet};
+#[path = "prd_editorial.rs"]
+mod editorial;
+pub use editorial::{editorial_findings, reconciled_view};
 pub fn prepare(_parsed: &ParsedInput) -> Result<(), crate::prompts::PromptError> {
     Ok(())
 }
@@ -434,7 +437,9 @@ pub fn checks_for_request(
 ) -> BassAckwardsPrdChecks {
     let mut result = checks(d, done);
     let gaps = request_gaps(d, done, material);
-    result.covered &= gaps.is_empty();
+    let editorial = editorial_findings(d);
+    result.covered &= gaps.is_empty() && editorial.is_empty();
+    result.uncovered.extend(editorial);
     result.uncovered.extend(
         gaps.into_iter()
             .map(|term| format!("Original request: {term}")),
@@ -470,6 +475,7 @@ pub fn quality_findings(
         return vec![];
     };
     let mut findings = dependency_findings(&candidate);
+    findings.extend(editorial_findings(&candidate));
     if let Ok(done) = serde_json::from_value::<BassAckwardsPrdDone>(data["done"].clone()) {
         let gaps = request_gaps(&candidate, &done, data["endResult"].as_str().unwrap_or(""));
         if !gaps.is_empty() {

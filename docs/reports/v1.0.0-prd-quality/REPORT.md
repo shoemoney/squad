@@ -25,7 +25,7 @@ The done, tree and merge contracts now explicitly require the complete original
 request on the patched baseline and integrate findings as requirements, risks or
 open questions. The done prompt asks for core-capability tests; the merge prompt
 asks for concise Creates/Consumes declarations and explicit producer edges.
-These are the only prompt-asset changes. Existing word, token, context, attempt
+Merge and authorized revision also ask writers to reconcile risk claims and answered questions against final tasks. These are the only prompt-asset changes. Existing word, token, context, attempt
 and deadline limits remain in place.
 
 ## Checks and repair
@@ -174,3 +174,32 @@ The fixture reports are synthetic offline responses. No new paid-model PRD is
 claimed. Capability coverage is a named-term check of explicit requirement
 clauses, not a semantic completeness guarantee; this limitation is also printed
 in the PRD report.
+
+
+## Coordinator follow-up: editorial consistency and accepted gate
+
+The round-four/five live-run report on `origin/test/v1.0.0-first-run-live`
+reports full-build PRDs. Scope loss is therefore run-dependent; the first
+paragraph diagnoses the supplied cc90c0395 session, not every model chain.
+Round five describes stale two-slot last/prev rollback and 5 MB review dispositions
+while final tasks use a consumed one-step snapshot and 16 MB. The wick documents
+were not available locally; these descriptions are scripted regression cases,
+not claimed copies of those documents.
+
+Editable task risks with conflicting declared quantities/designs and questions
+whose meaningful terms are answered by final tasks now fail the existing bounded
+candidate repair gate. Final checks expose the same findings instead of claiming
+4/4. These conservative lexical checks do not prove general semantic consistency;
+paraphrases and undeclared relationships can still require human review.
+
+The old displayed risk sections were mechanically generated from immutable
+finding-ledger dispositions, so writer edits could never correct them. The core
+PRD view now derives current risk sections from non-conflicting final task risks,
+and moves imported dispositions into an explicitly historical review-evidence
+appendix. The complete ledger/source remains unchanged. Failed editable questions
+remain visible with findings if repair is exhausted; they are not silently hidden.
+The sparse-edit authorization rules, final additions-only contract, existing
+context budgets, repair reservations and deadlines are unchanged.
+
+Merge `03d419b21` brings in first-run tests-only head `2380d62ae` before the new gate.
+The previous 4,046/8 result above is superseded by the result recorded below.

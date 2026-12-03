@@ -37,3 +37,12 @@ and the saved-document writer, outside this change's territory. Its owner must
 replace event summation with canonical per-attempt accounting and label the
 amount “This PRD stage”. Core's PRD report now includes its own precisely labelled
 stage accounting from that ledger, including unresolved receipt count.
+
+
+The editorial replay scripts the coordinator's round-five report descriptions:
+a complete-build response with a stale two-slot rollback risk, stale 5 MB risk
+against a final 16 MB task, and an already-answered restore-limit question. It
+requires the existing bounded repair and verifies that imported review dispositions
+appear only as historical evidence. These are synthetic mutations, not copies of
+the newer PRDs stored on wick. The lexical consistency check is deliberately
+conservative and is not a semantic guarantee.

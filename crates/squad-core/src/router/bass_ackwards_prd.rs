@@ -903,12 +903,7 @@ fn projection(
             let d = document(db, s.contest_id)?;
             let checks =
                 script::checks_for_request(&d, &done(db, s.contest_id)?, &setup.end_result);
-            let rendered = crate::export::bass_ackwards_prd::render_document(
-                setup,
-                &done(db, s.contest_id)?,
-                &d,
-                &checks,
-            );
+            let rendered = render_reconciled_document(setup, &done(db, s.contest_id)?, &d, &checks);
             data["rendered"] = rendered.into();
             data["uncovered"] = serde_json::to_value(checks.uncovered)?;
             // Member steps receive one common document, never another member's contribution.
@@ -1650,12 +1645,7 @@ fn enter_human(
     let checks = script::checks_for_request(&d, &done(tx, s.contest_id)?, &setup.end_result);
     let prompt = format!(
         "LAST LOOK\n{}\n/answer <note>, or /continue to save",
-        crate::export::bass_ackwards_prd::render_document(
-            setup,
-            &done(tx, s.contest_id)?,
-            &d,
-            &checks
-        )
+        render_reconciled_document(setup, &done(tx, s.contest_id)?, &d, &checks)
     );
     tx.execute("UPDATE work SET held_by_contest_id=NULL,runnable=1 WHERE held_by_contest_id=? AND status='queued'",[s.contest_id.to_string()])?;
     super::human::request(
@@ -1757,27 +1747,47 @@ pub fn stage_accounting(db: &Connection, contest: ContestId) -> Result<(i64, i64
         [contest.to_string()], |r| Ok((r.get(0)?, r.get(1)?)),
     )?)
 }
+fn render_reconciled_document(
+    setup: &BassAckwardsPrdSetup,
+    done: &BassAckwardsPrdDone,
+    d: &BassAckwardsPrdDocument,
+    checks: &BassAckwardsPrdChecks,
+) -> String {
+    let history = crate::export::bass_ackwards_prd::readable_risks(&setup.end_result);
+    let (setup, doc, sections) = script::reconciled_view(setup, d);
+    let history = if history.is_empty() {
+        String::new()
+    } else {
+        format!(
+            "\n### Historical review evidence\n\nThese imported dispositions describe earlier revisions. Final tasks govern the build; earlier limits, designs and dispositions are not current requirements or verified results.\n{}",
+            history
+                .replace("\n## Risks addressed", "\n#### Previously marked addressed")
+                .replace("\n## Risks still open", "\n#### Previously marked open")
+        )
+    };
+    crate::export::bass_ackwards_prd::render_document(&setup, done, &doc, checks).replacen(
+        "\n## Appendix",
+        &format!("{sections}\n## Appendix{history}\n"),
+        1,
+    )
+}
 fn full_document(
     tx: &Connection,
     setup: &BassAckwardsPrdSetup,
     d: &BassAckwardsPrdDocument,
     checks: &BassAckwardsPrdChecks,
 ) -> Result<String> {
-    let mut out = crate::export::bass_ackwards_prd::render_document(
-        setup,
-        &done(tx, setup.contest_id)?,
-        d,
-        checks,
-    );
+    let mut out = render_reconciled_document(setup, &done(tx, setup.contest_id)?, d, checks);
     let gaps = script::request_gaps(d, &done(tx, setup.contest_id)?, &setup.end_result);
     let dependencies = script::dependency_findings(d);
+    let editorial = script::editorial_findings(d);
     out.push_str("\n### Original request and producer checks\n\n");
     if gaps.is_empty() {
         out.push_str("Named request terms are covered by requirements or tasks. This lexical check does not establish semantic completeness.\n");
     } else {
         out.push_str(&format!("Coverage incomplete: original request terms missing from requirements/tasks: {}. Review before implementation.\n", gaps.join(", ")));
     }
-    for finding in dependencies {
+    for finding in dependencies.into_iter().chain(editorial) {
         out.push_str(&format!("- {finding}\n"));
     }
     let (cost_micros, unresolved) = stage_accounting(tx, setup.contest_id)?;

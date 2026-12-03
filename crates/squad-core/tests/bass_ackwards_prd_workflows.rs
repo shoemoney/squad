@@ -1623,6 +1623,7 @@ async fn retained_explicit_failed_free_judge_never_selects_paid_room_alternative
 #[derive(Clone)]
 struct QualityReplay {
     repair_succeeds: bool,
+    editorial_defect: bool,
 }
 impl Respond for QualityReplay {
     fn respond(&self, request: &HttpRequest) -> ResponseTemplate {
@@ -1697,7 +1698,9 @@ impl Respond for QualityReplay {
                 }
             }
         }
-        if self.repair_succeeds && text.contains("Repair your prior response") {
+        if self.repair_succeeds
+            && (self.editorial_defect || text.contains("Repair your prior response"))
+        {
             doc = serde_json::from_str(include_str!(
                 "fixtures/prd-quality/repaired-task-tracker.json"
             ))
@@ -1712,6 +1715,17 @@ impl Respond for QualityReplay {
                 }
             }
         }
+        if self.editorial_defect && !text.contains("Repair your prior response") {
+            let line = &mut doc["milestones"][0]["phases"][0]["lineItems"][0];
+            let text = line["text"].as_str().unwrap().to_owned();
+            line["text"] = json!(format!(
+                "{text} Restore file limit is 16 MB. Implement one-step revert and clear the snapshot after use."
+            ));
+            line["risk"] = json!(
+                "Restore file limit is 5 MB. Snapshot rollback uses a two-slot last/prev ring."
+            );
+            doc["openQuestions"] = json!(["What is the restore file limit?"]);
+        }
         streaming(&doc.to_string(), "stop")
     }
 }
@@ -1719,6 +1733,7 @@ impl Respond for QualityReplay {
 async fn captured_task_tracker_merge_replays_offline_through_quality_repair() {
     let f = Fixture::with_answers(QualityReplay {
         repair_succeeds: true,
+        editorial_defect: false,
     })
     .await;
     let captured: Value = serde_json::from_str(include_str!(
@@ -1785,6 +1800,7 @@ async fn captured_task_tracker_merge_replays_offline_through_quality_repair() {
 async fn captured_prd_quality_exhaustion_discloses_remaining_request_gaps() {
     let f = Fixture::with_answers(QualityReplay {
         repair_succeeds: false,
+        editorial_defect: false,
     })
     .await;
     let captured: Value = serde_json::from_str(include_str!(
@@ -1816,5 +1832,52 @@ async fn captured_prd_quality_exhaustion_discloses_remaining_request_gaps() {
         .expect("explicit residual coverage finding");
     assert!(coverage.contains("offline"), "{coverage}");
     assert!(!report.markdown.contains("PRD structure checks passed: 4/4"));
+    f.assert_ledger();
+}
+
+/// Round-five report descriptions, scripted locally; not the unavailable wick file.
+#[tokio::test]
+async fn captured_report_editorial_conflicts_use_existing_repair_path() {
+    let f = Fixture::with_answers(QualityReplay {
+        repair_succeeds: true,
+        editorial_defect: true,
+    })
+    .await;
+    let captured: Value = serde_json::from_str(include_str!(
+        "fixtures/prd-quality/captured-task-tracker.json"
+    ))
+    .unwrap();
+    let h = Harness::new(&f);
+    assert!(matches!(
+        h.send(&format!(
+            "@all $bass_ackwards_prd {}",
+            captured["setup"]["endResult"].as_str().unwrap()
+        )),
+        RequestResult::Accepted { .. }
+    ));
+    h.pump().await;
+    assert_eq!(h.state().state, BassAckwardsPrdStatus::Complete);
+    let db = f.db();
+    let rejected: String = db
+        .query_row(
+            "SELECT rejected_output FROM mode_repairs WHERE rejected_output LIKE '%two-slot%'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert!(rejected.contains("5 MB"));
+    assert!(rejected.contains("What is the restore file limit?"));
+    let contest = h.state().contest_id;
+    let report: bass_ackwards_prd::BassAckwardsPrdReport = h
+        .store
+        .call(move |db| squad_store::bass_ackwards_prd::get(db, contest, "report"))
+        .unwrap();
+    let current = report.markdown.split("## Appendix").next().unwrap();
+    assert!(!current.contains("two-slot"));
+    assert!(!current.contains("What is the restore file limit?"));
+    assert!(current.contains("## Risks addressed"));
+    assert!(report.markdown.contains("### Historical review evidence"));
+    assert!(report.markdown.contains("#### Previously marked addressed"));
+    assert_eq!(report.markdown.matches("## Risks addressed").count(), 1);
     f.assert_ledger();
 }
