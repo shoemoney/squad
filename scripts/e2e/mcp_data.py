@@ -35,6 +35,7 @@ from inventory_mcp_data import report_contracts
 
 ROOT = Path(__file__).resolve().parents[2]
 PROTOCOL = "2025-11-25"
+CURRENT_SCHEMA = int(re.search(r"CURRENT_VERSION: i64 = (\d+)", (ROOT / "crates/squad-store/src/schema.rs").read_text())[1])
 DIRECT = ["squad_negative_nancy", "squad_blow_it_up", "squad_tournament",
           "squad_grill", "squad_forge"]
 LEGACY = ["squad_roster", "squad_ask", "squad_tournament_start",
@@ -1353,7 +1354,7 @@ async def migration_case(version, nancy_branch=False):
             state = await terminal(server, run["runId"])
             check(state["status"] == "complete", f"v{version} cannot run after migration")
         with database(home) as db:
-            check(db.execute("PRAGMA user_version").fetchone() == (26,), "migration did not reach latest schema")
+            check(db.execute("PRAGMA user_version").fetchone() == (CURRENT_SCHEMA,), "migration did not reach latest schema")
             check(db.execute("SELECT value FROM e2e_preserve").fetchall() == [("KEEP",)], "migration lost sentinel")
             check(db.execute("SELECT COUNT(*) FROM sqlite_schema WHERE name='e2e_work_custom'").fetchone() == (1,), "migration lost custom work index")
         ledger(home)
@@ -2071,6 +2072,35 @@ async def writer_marker_case():
                 check(marker.read_bytes() == before, "downgrade overwrote highest writer version")
 
 
+async def version_step_case():
+    check(RELEASE_EVIDENCE.get("schemaVersionChanged") is True,
+          "actual released/current binary pair did not exercise a schema-changing upgrade")
+
+
+async def confirmed_delete_case():
+    with tempfile.TemporaryDirectory(prefix="squad-confirmed-delete-") as directory:
+        home = Path(directory)
+        async with Provider() as provider:
+            async with Server(home, provider) as server:
+                run = await server.tool("squad_ask", {"prompt": "Keep financial records", "participants": ["member0"]})
+                await terminal(server, run["runId"])
+            code, out, err = await cli(home, provider, "sessions", "--json")
+            check(code == 0, err)
+            identifier = json.loads(out)["sessions"][0]["id"]
+            with database(home) as db:
+                before = db.execute("SELECT * FROM spend_daily ORDER BY day").fetchall()
+            code, _, err = await cli(home, provider, "sessions", "delete", identifier, "--yes")
+            check(code == 0, err)
+            code, out, err = await cli(home, provider, "sessions", "--json")
+            check(code == 0 and not json.loads(out)["sessions"], "confirmed deleted session is still discoverable")
+            retired = home / "room/deleted-sessions" / identifier / "ledger.db"
+            check(retired.is_file(), "retired spending archive missing")
+            with sqlite3.connect(f"file:{retired}?mode=ro", uri=True) as db:
+                check(db.execute("SELECT deleted FROM session_lifecycle").fetchone() == (1,), "retirement tombstone missing")
+                check(db.execute("SELECT COUNT(*) FROM events").fetchone() == (0,), "conversation events survived confirmed deletion")
+                check(db.execute("SELECT * FROM spend_daily ORDER BY day").fetchall() == before, "deletion lost spending history")
+
+
 async def save_binary_result(home, provider, scope):
     """Exercise only the real /save entry point; assertions concern saved data."""
     master, slave = os.openpty()
@@ -2367,7 +2397,7 @@ def write_report():
                                       "outputFieldEvidence": {field: sorted(case for case in cases if RESULTS.get(case, {}).get("status") == "PASS")
                                                               for field, cases in OUTPUT_PROOFS.items()}}, indent=2) + "\n")
     print(f"JSON: {destination}")
-    counts = {status: sum(r["status"] == status for r in RESULTS.values()) for status in ("PASS", "FAIL", "XFAIL", "GAP")}
+    counts = {status: sum(r["status"] == status for r in RESULTS.values()) for status in ("PASS", "FAIL", "XFAIL", "GAP", "NOT_APPLICABLE")}
     print("Feature counts: " + json.dumps(counts, sort_keys=True))
     return int(any(r["status"] not in ("PASS", "NOT_APPLICABLE") for r in RESULTS.values()))
 
@@ -2404,9 +2434,10 @@ async def main():
     await case("data-export-room-roundtrip", export_case)
     await case("data-money-stateful-property", money_property_case)
     await case("data-released-v080-upgrade", released_case)
+    await case("data-released-v080-version-step", version_step_case)
     await case("data-newer-schema-diagnostic", newer_schema_case)
     # Immutable v0.8.0 cannot acquire a better diagnostic retroactively.
-    for version in range(1, 27):
+    for version in range(1, CURRENT_SCHEMA + 1):
         await case(f"data-migration-{version:02}", migration_case, version)
     await case("data-migration-24-nancy-branch", migration_case, 24, True)
     await case("mcp-http-auth", auth_case)
@@ -2429,6 +2460,7 @@ async def main():
         await case(f"mcp-{transport}-fields", fields_case, transport)
     await case("data-logs", logs_case)
     await case("data-session-list", sessions_case)
+    await case("data-session-delete-confirmed", confirmed_delete_case)
     for action, defect in (("rename", "E2E-DATA-003"), ("delete", "E2E-DATA-004")):
         EXPECTED_FAILURES[f"data-session-{action}"] = defect
         await case(f"data-session-{action}", missing_session_lifecycle_case, action)

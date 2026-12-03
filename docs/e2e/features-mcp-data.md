@@ -3,44 +3,39 @@
 | Feature / expected failure | Defect | Owner area | Round-two disposition |
 | --- | --- | --- | --- |
 | data-older-binary-newer-schema | E2E-DATA-002 | immutable released executable | NOT APPLICABLE — not fixable in released v0.8.0 binary; current-build refusal is proved by data-newer-schema-diagnostic |
-| data-migration-01 | E2E-DATA-001 | store / this branch | Fix and verify full schema |
-| data-migration-02 | E2E-DATA-001 | store / this branch | Fix and verify full schema |
-| data-migration-03 | E2E-DATA-001 | store / this branch | Fix and verify full schema |
-| data-migration-04 | E2E-DATA-001 | store / this branch | Fix and verify full schema |
-| data-migration-05 | E2E-DATA-001 | store / this branch | Fix and verify full schema |
-| data-migration-06 | E2E-DATA-001 | store / this branch | Fix and verify full schema |
-| data-migration-07 | E2E-DATA-001 | store / this branch | Fix and verify full schema |
-| data-migration-08 | E2E-DATA-001 | store / this branch | Fix and verify full schema |
-| data-migration-09 | E2E-DATA-001 | store / this branch | Fix and verify full schema |
-| data-migration-10 | E2E-DATA-001 | store / this branch | Fix and verify full schema |
-| data-migration-11 | E2E-DATA-001 | store / this branch | Fix and verify full schema |
-| data-migration-12 | E2E-DATA-001 | store / this branch | Fix and verify full schema |
-| data-migration-13 | E2E-DATA-001 | store / this branch | Fix and verify full schema |
-| data-migration-14 | E2E-DATA-001 | store / this branch | Fix and verify full schema |
-| data-migration-15 | E2E-DATA-001 | store / this branch | Fix and verify full schema |
-| data-migration-16 | E2E-DATA-001 | store / this branch | Fix and verify full schema |
-| data-migration-17 | E2E-DATA-001 | store / this branch | Fix and verify full schema |
-| data-migration-18 | E2E-DATA-001 | store / this branch | Fix and verify full schema |
-| data-migration-19 | E2E-DATA-001 | store / this branch | Fix and verify full schema |
-| data-session-rename | E2E-DATA-003 | session lifecycle / feat/v1.0.0-session-rename-delete | Owned by other worker; merge and rerun unchanged |
-| data-session-delete | E2E-DATA-004 | session lifecycle / feat/v1.0.0-session-rename-delete | Owned by other worker; merge and rerun unchanged |
+| data-migration-01 | E2E-DATA-001 | store / this branch | PASS — full semantic sqlite_master equals fresh |
+| data-migration-02 | E2E-DATA-001 | store / this branch | PASS — full semantic sqlite_master equals fresh |
+| data-migration-03 | E2E-DATA-001 | store / this branch | PASS — full semantic sqlite_master equals fresh |
+| data-migration-04 | E2E-DATA-001 | store / this branch | PASS — full semantic sqlite_master equals fresh |
+| data-migration-05 | E2E-DATA-001 | store / this branch | PASS — full semantic sqlite_master equals fresh |
+| data-migration-06 | E2E-DATA-001 | store / this branch | PASS — full semantic sqlite_master equals fresh |
+| data-migration-07 | E2E-DATA-001 | store / this branch | PASS — full semantic sqlite_master equals fresh |
+| data-migration-08 | E2E-DATA-001 | store / this branch | PASS — full semantic sqlite_master equals fresh |
+| data-migration-09 | E2E-DATA-001 | store / this branch | PASS — full semantic sqlite_master equals fresh |
+| data-migration-10 | E2E-DATA-001 | store / this branch | PASS — full semantic sqlite_master equals fresh |
+| data-migration-11 | E2E-DATA-001 | store / this branch | PASS — full semantic sqlite_master equals fresh |
+| data-migration-12 | E2E-DATA-001 | store / this branch | PASS — full semantic sqlite_master equals fresh |
+| data-migration-13 | E2E-DATA-001 | store / this branch | PASS — full semantic sqlite_master equals fresh |
+| data-migration-14 | E2E-DATA-001 | store / this branch | PASS — full semantic sqlite_master equals fresh |
+| data-migration-15 | E2E-DATA-001 | store / this branch | PASS — full semantic sqlite_master equals fresh |
+| data-migration-16 | E2E-DATA-001 | store / this branch | PASS — full semantic sqlite_master equals fresh |
+| data-migration-17 | E2E-DATA-001 | store / this branch | PASS — full semantic sqlite_master equals fresh |
+| data-migration-18 | E2E-DATA-001 | store / this branch | PASS — full semantic sqlite_master equals fresh |
+| data-migration-19 | E2E-DATA-001 | store / this branch | PASS — full semantic sqlite_master equals fresh |
+| data-session-rename | E2E-DATA-003 | session lifecycle / feat/v1.0.0-session-rename-delete | PASS — merged branch; original test unchanged |
+| data-session-delete | E2E-DATA-004 | session lifecycle / feat/v1.0.0-session-rename-delete | XFAIL — original unconfirmed delete expects success; command requires --yes; confirmed delete passes |
 
 
-Release status: **not complete**. The full runner exits nonzero for GAP, FAIL and XFAIL rows; expected failures remain release blockers. OAuth issuer coverage, two optional output branches, the directory-swap race and a schema-changing released-v0.8.0 upgrade remain unproved. Absent session rename/delete workflows are expected failures. GAP means the required binary-driven proof is absent or partial. An existing Rust test is credited only when it starts the real binary/server with isolated storage and a loopback fixture. Source locations identify behavior, not proof.
-
-Recorded merged-base evidence: **468 rows — 438 PASS, 22 XFAIL, 8 GAP**; 129 distinct binary cases (107 pass, 22 expected failures). See [JSON evidence](results-mcp-data.json) and [validation details](validation-mcp-data.md). Formatting and Clippy pass; the full workspace gate on merged base a8dfd6316 fails one existing 15-second tournament deadline. The gate failure remains a separate release blocker.
+Release status: **not complete**. GAP, FAIL and XFAIL make the runner exit nonzero. Round-two totals and the full workspace gate are recorded in [validation details](validation-mcp-data.md) and [JSON evidence](results-mcp-data.json). The table above accounts for every one of the previous 22 expected failures.
 
 Money/data defects and limitations come first:
 
-- **E2E-DATA-001 (migration/custom-object loss):** starting at schemas v1–v19, historical SQL rebuilds drop a custom work index. The test retains the preservation assertion as XFAIL. Application tables, sentinel data and new offline work migrate successfully; preservation of user-added work indexes needs a broader migration policy fix. Versions v20–v26 and both v24 variants pass.
-- **E2E-DATA-002 (released diagnostic):** the released v0.8.0 executable gives a generic storage error for a newer schema. The current build is fixed to tell users to upgrade and retain the database. The immutable old executable check stays XFAIL.
+- **E2E-DATA-001:** fixed preservation of custom work indexes/triggers and views across historical rebuilds. Every starting version, including both v24 layouts, is compared with a fresh database using all semantic sqlite_master columns. Released binaries upgrading pre-v20 databases could already have destroyed custom DDL; arbitrary lost definitions cannot be reconstructed on open without a backup. Canonical application objects are all present after every migration.
+- **E2E-DATA-002:** not fixable in the already released v0.8.0 binary. The current executable refuses newer schemas clearly and without data loss. The merged writer-version marker warns about downgrade reads/writes and retains the highest writer version.
+- **E2E-DATA-003:** session rename passes the original test unchanged after merging the lifecycle worker's branch.
+- **E2E-DATA-004:** the original test still requires an unconfirmed scripted delete to succeed; the merged CLI requires `--yes`. The assertion is retained as XFAIL, assigned to the CLI/session owner for resolution of that contract. A separate confirmed-deletion test proves removal of conversation rows and discovery while preserving daily spend and a tombstone. No lifecycle implementation was duplicated here.
 
-- The released v0.8.0 executable cannot be repaired retroactively. The older-binary/newer-schema diagnostic must be demonstrated separately and remains an explicit release check.
-- **E2E-DATA-003 / E2E-DATA-004 (absent session lifecycle):** no session rename or delete workflow exists. Binary tests create real sessions, invoke the missing workflows and retain their success assertions as XFAIL. Implementing their UX and durable lifecycle is broader than a small, certain fix.
-- The seeded money property now mixes admission, completion, transport failure, decline, cancellation, idempotent retry, fail-over and process resume in one durable session. Every action occurs in each seed; later actions and ordering are randomized. The deterministic seed and per-step ledger checks make failures reproducible.
-
-
-The first exact workspace gate passed formatting and Clippy, then reported 3,708 passing test lines and 16 timeout failures across four targets: one in the MCP binary matrix, one in context-fit, seven tournament workflows, and seven tuning workflows. The MCP matrix passed independently. Assertions and deadlines were retained; final gate results are recorded below.
+The seeded money property mixes admission, completion, transport failure, decline, cancellation, idempotent retry, fail-over and process resume in one durable session. Every action occurs in each seed; later actions and ordering are randomized. Deterministic seeds and per-step ledger checks make failures reproducible.
 
 Run `scripts/e2e/run-mcp-data.sh /absolute/path/to/squad`. Build `mock_openrouter` separately, or set `SQUAD_E2E_FIXTURE` to it. Fetch the historical executable with `python3 scripts/e2e/fetch-v080.py CACHE_DIRECTORY`, then set `SQUAD_E2E_V080` to the printed path. The fetcher validates both the published checksum and pinned release digest before extracting only the executable. No real provider credentials or inherited environment are used.
 
@@ -227,7 +222,7 @@ Each run freezes a private executable copy before starting test processes. The r
 | `data-session-list` | `crates/squad-cli/src/sessions.rs:1082` | List session metadata and unique-prefix selection | `sessions_case`: real session listing, index destruction/rebuild, unique-prefix resume and immutable event preservation |
 | `data-session-resume` | `crates/squad-cli/src/sessions.rs:121` | Resume saved roster, results and committed conversation without additional provider calls | export_case |
 | `data-session-rename` | `crates/squad-cli/src/args.rs:285` | Rename session | `missing_session_lifecycle_case(rename)` — XFAIL E2E-DATA-003: command is absent |
-| `data-session-delete` | `crates/squad-cli/src/args.rs:285` | Delete session | `missing_session_lifecycle_case(delete)` — XFAIL E2E-DATA-004: command is absent |
+| `data-session-delete` | `crates/squad-cli/src/args.rs:285` | Delete session | `missing_session_lifecycle_case(delete)` — XFAIL E2E-DATA-004: unchanged test omits required --yes; confirmed deletion has separate proof |
 | `data-event-replay` | `crates/squad-store/src/events.rs:130` | Ordered immutable committed event replay across process restart | export_case |
 | `data-config-storage` | `crates/squad-protocol/src/config.rs:359` | Config precedence, selected file, default locations and permissions | `configuration_case` validates explicit file and process precedence; `credential_storage_case` verifies private configuration persistence and reload |
 | `data-credential-storage` | `crates/squad-cli/src/wizard.rs:115` | Private credential persistence and redaction | `credential_storage_case`: rejected synthetic key is not persisted; final consent creates a private settings file; real binary reloads key without an environment credential; no key file is read by the harness or echoed |
@@ -378,7 +373,7 @@ Each run freezes a private executable copy before starting test processes. The r
 | `mcp-stdio-cumulative-daily` | `crates/squad-store/src/accounting.rs:131` | Charged runs consume cap; later conservative reservation is refused without provider dispatch | `cumulative_daily_case` (stdio) |
 | `mcp-http-cumulative-daily` | `crates/squad-store/src/accounting.rs:131` | Charged runs consume cap; later conservative reservation is refused without provider dispatch | `cumulative_daily_case` (http) |
 | `data-e2e-prerequisites` | `scripts/e2e/mcp_data.py:2322` | Missing binary/fixture prerequisites fail with a table row and JSON result | `prerequisites_case` |
-| `data-released-v080-version-step` | `crates/squad-store/src/schema.rs:5` | A schema-changing migration of data created by the actual released executable | NOT APPLICABLE — both binaries use schema 26; released-session preservation plus every historical-layout full sqlite_master comparison are the applicable proof |
+| `data-released-v080-version-step` | `crates/squad-store/src/schema.rs:5` | A schema-changing migration of data created by the actual released executable | `released_case`: lifecycle integration now introduces schema 27; actual released v0.8.0 schema 26 sessions are migrated and resumed with prior rows preserved |
 | `mcp-output-task-taskid` | `crates/squad-cli/src/mcp/tasks.rs:111` | rmcp 3.11 task wire field `taskId`; SDK serialization used by Squad | `validate_output` / `validate_report_type`; binary evidence: `mcp-http-retained-task-limit`, `mcp-stdio-retained-task-limit` (all observations in JSON) |
 | `mcp-output-task-status` | `crates/squad-cli/src/mcp/tasks.rs:111` | rmcp 3.11 task wire field `status`; SDK serialization used by Squad | `validate_output` / `validate_report_type`; binary evidence: `mcp-http-retained-task-limit`, `mcp-stdio-retained-task-limit` (all observations in JSON) |
 | `mcp-output-task-createdat` | `crates/squad-cli/src/mcp/tasks.rs:111` | rmcp 3.11 task wire field `createdAt`; SDK serialization used by Squad | `validate_output` / `validate_report_type`; binary evidence: `mcp-http-retained-task-limit`, `mcp-stdio-retained-task-limit` (all observations in JSON) |
@@ -532,7 +527,10 @@ Each run freezes a private executable copy before starting test processes. The r
 | `data-credential-reflection-error` | `crates/squad-agents/src/openrouter/rejection.rs:51` | Provider HTTP failure reason is retained with reflected synthetic credential removed from MCP and durable events | `reflected_credential_case` on both transports |
 | `data-writer-version-marker` | `crates/squad-cli/src/writer_version.rs:33` | Actual writer creates private version marker; downgraded read and write disclose newer data and retain highest marker | `writer_marker_case` |
 
-Round two: all 27 historical layouts now compare every semantic sqlite_master column (type, name, tbl_name, SQL; physical root pages are intentionally excluded) with a fresh database containing identical custom objects. Views are detached transactionally during rebuilds and restored, and local work indexes/triggers are restored if no migration replaced their name. The Nancy follow-up alteration is idempotent.
+| `data-migration-27` | `crates/squad-store/migrations/0027_session_lifecycle.sql:1` | Session lifecycle schema; full migrated sqlite_master equals fresh | `migration_case(27)` |
+| `data-session-delete-confirmed` | `crates/squad-store/src/session_lifecycle.rs:22` | Confirmed deletion removes conversation and discovery, retaining spending and a tombstone | `confirmed_delete_case` |
+
+Round two: all 28 historical layouts now compare every semantic sqlite_master column (type, name, tbl_name, SQL; physical root pages are intentionally excluded) with a fresh database containing identical custom objects. Views are detached transactionally during rebuilds and restored, and local work indexes/triggers are restored if no migration replaced their name. The Nancy follow-up alteration is idempotent.
 
 Released binaries that upgraded a schema below v20 could have dropped user-defined work indexes. Their arbitrary names/definitions were never recorded elsewhere; a later open cannot infer lost DDL. Recovery of an already-lost custom object requires the user database backup or its original CREATE statement. Application-defined indexes are compared against a fresh schema by every historical-layout test; no missing application index requiring a guessed repair has been identified. The new path prevents further losses rather than inventing user DDL.
 
