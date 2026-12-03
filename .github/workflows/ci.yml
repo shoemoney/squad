@@ -7,6 +7,11 @@ on:
     # Tag pushes run Release only; avoid queuing duplicate tests on the macOS runner.
   pull_request:
   workflow_dispatch:
+    inputs:
+      baseline:
+        description: Measure the same tests with the original serial scheduler
+        type: boolean
+        default: false
 
 # A newer push to the same ref supersedes the older run.
 concurrency:
@@ -23,7 +28,7 @@ env:
   # Rust harnesses stay serial; Nextest has two process slots per runner.
   # Each of the two OS partitions runs exactly once; no retries.
   RUST_TEST_THREADS: '1'
-  NEXTEST_TEST_THREADS: '2'
+  NEXTEST_TEST_THREADS: ${{ inputs.baseline && '1' || '2' }}
 
 jobs:
   rust:
@@ -31,7 +36,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [macos-latest, ubuntu-latest]
-        partition: [1, 2]
+        partition: ${{ fromJSON(inputs.baseline && '[0]' || '[1, 2]') }}
         include:
           - os: macos-latest
             runner_variable: CI_MACOS_RUNNER
@@ -71,7 +76,15 @@ jobs:
           done
           python3 scripts/ci-test-inventory.py --reference ci-evidence/reference.json --partition ci-evidence/partition-1.json --partition ci-evidence/partition-2.json --output-dir ci-evidence
       - name: Nextest
-        run: cargo nextest run --workspace --locked --profile ci --partition count:${{ matrix.partition }}/2 2>&1 | tee ci-evidence/nextest.log
+        shell: bash
+        env:
+          PARTITION: ${{ matrix.partition }}
+        run: |
+          partition_args=()
+          if [[ "$PARTITION" != 0 ]]; then
+            partition_args=(--partition "count:$PARTITION/2")
+          fi
+          cargo nextest run --workspace --locked --profile ci "${partition_args[@]}" 2>&1 | tee ci-evidence/nextest.log
       - name: Save test coverage evidence
         if: ${{ always() }}
         uses: actions/upload-artifact@v4
