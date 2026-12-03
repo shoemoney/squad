@@ -82,6 +82,10 @@ fn main() -> ExitCode {
 }
 
 fn human_text(text: &str) -> String {
+    human_literal(&squad_cli::presentation::text(text))
+}
+
+fn human_literal(text: &str) -> String {
     let text = squad_tui::markdown::sanitize(text);
     if squad_tui::accessibility::Presentation::detect().ascii {
         squad_tui::accessibility::ascii(&text)
@@ -310,7 +314,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                 .map_err(|_| "Proof needs a valid key and configuration. Run squad doctor.")?;
             if !cli.quiet {
                 eprintln!(
-                    "Contest proof: four checks per model; paid calls require --max-usd.\n> Wait for the table and JSON patch (default, automatic)\n  Ctrl+C  Cancel and exit; completed requests remain accounted."
+                    "Contest proof: four checks per model; paid calls require --max-usd.\n> Wait for the model check results (default, automatic)\n  Ctrl+C  Cancel and exit; completed requests remain accounted."
                 );
             }
             let output = squad_cli::async_runtime::build()
@@ -318,7 +322,16 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                 .block_on(squad_cli::catalog::prove(
                     &config, *free, *cheap, model_ids, *max_usd,
                 ))?;
-            emit(cli.json, cli.quiet, "catalog.prove", &output)?;
+            let human = output
+                .split("\nRFC 7396 JSON merge patch for catalog.json:")
+                .next()
+                .unwrap_or(&output);
+            emit(
+                cli.json,
+                cli.quiet,
+                "catalog.prove",
+                if cli.json { &output } else { human },
+            )?;
             return Ok(0);
         }
         let root = effective.data_dir(&options).map_err(|e| e.to_string())?;
@@ -435,7 +448,10 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             .map_err(|_| "Could not read data directory writer version.")?,
         _ => None,
     };
-    if !writing_data && let Some(notice) = &writer_notice {
+    if !cli.quiet
+        && !writing_data
+        && let Some(notice) = &writer_notice
+    {
         eprintln!("{}", human_text(notice));
     }
 
@@ -547,18 +563,6 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             }
         }
     };
-    // Selection can fail without creating a session (for example send -r on an
-    // empty directory). Do not stamp writer metadata on those read-only failures.
-    if writing_data
-        && session.is_some()
-        && let Some(root) = &log_dir
-    {
-        writer_notice = squad_cli::writer_version::observe(root, env!("CARGO_PKG_VERSION"), true)
-            .map_err(|_| "Could not save data directory writer version.")?;
-        if let Some(notice) = &writer_notice {
-            eprintln!("{}", human_text(notice));
-        }
-    }
     let mut startup_allocation = if cli.command.is_none() && cli.resume.is_none() {
         log_dir
             .as_ref()
@@ -569,6 +573,23 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
     };
     if let Some(allocation) = &startup_allocation {
         squad_tui::terminal::set_startup_exit_cleanup(Some(allocation.exit_cleanup()));
+    }
+    // Selection can fail without creating a session (for example send -r on an
+    // empty directory). Do not stamp writer metadata on those read-only failures.
+    if writing_data
+        && session.is_some()
+        && let Some(root) = &log_dir
+    {
+        writer_notice = squad_cli::writer_version::observe(root, env!("CARGO_PKG_VERSION"), true)
+            .map_err(|_| CliFailure {
+                code: ErrorCode::DATA_DIR_NOT_WRITABLE,
+                message: "Could not save data directory writer version. Retry or use --data-dir /path/to/separate-folder.".into(),
+            })?;
+        if !cli.quiet
+            && let Some(notice) = &writer_notice
+        {
+            eprintln!("{}", human_text(notice));
+        }
     }
     if let Some(session) = &session {
         for notice in &session.notices {
@@ -632,12 +653,23 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             code: error.code,
             message: error.message,
         })?;
-        emit(
-            cli.json,
-            cli.quiet,
-            "export",
-            &String::from_utf8_lossy(&bytes),
-        )?;
+        // A saved filename is a filesystem value, not a protocol reference.
+        // Keep it copyable even when it contains UUIDs or non-ASCII characters.
+        if !cli.json && export.output.is_some() {
+            if !cli.quiet {
+                print!(
+                    "{}",
+                    squad_tui::markdown::sanitize(&String::from_utf8_lossy(&bytes))
+                );
+            }
+            return Ok(0);
+        }
+        if cli.json {
+            emit(true, cli.quiet, "export", &String::from_utf8_lossy(&bytes))?;
+        } else if !cli.quiet {
+            let body = squad_cli::presentation::document(&String::from_utf8_lossy(&bytes));
+            print!("{}", human_literal(&body));
+        }
         return Ok(0);
     }
     if let Some(Command::Models) = &cli.command {

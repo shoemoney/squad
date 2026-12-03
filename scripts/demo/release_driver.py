@@ -185,7 +185,8 @@ def prepare(binary, out, size, capture=False):
             checkpoints[action] = str(target)
             if action == 'Read':
                 break
-            next_marker = 'Use an extractive summary' if action == 'Prd' else 'Continue to admission'
+            next_marker = ('Use an extractive summary' if action == 'Prd' else
+                           lambda text: any(label in text for label in ('Continue to admission', 'Run this step')))
             run.transition('Enter', next_marker)
             run.shot(f'admission-{action}')
             run.key('Enter')

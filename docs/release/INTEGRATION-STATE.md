@@ -1,5 +1,36 @@
 # Integration state — 2026-12-03
 
+## Active stable checkpoint — 17:01 UTC
+
+- **1.0 is not ready.** Use `release-1.0.0`; frozen beta ref remains `a8dfd631` (published prerelease). Do not push main or tag.
+- Remote stable is still `2ba7d618`; CI https://github.com/shoemoney/squad/actions/runs/47141883961 **completed red**: Linux 3,806/1/17, macOS 3,804/1/15. Both failed only the reserved-money help wording already fixed locally (`51fe10bf4`, retained through the demo help merge); all five setup/shell jobs passed. The run was allowed to finish. Push the next chosen batch only after its gate is green, then keep that exact ref fixed until CI completes. No new stable push has occurred.
+- Local batch `700cf9f9c` contains plain output, consolidated docs and TUI E2E infrastructure. Its exact gate finished **3,855 passed / five failed / 17 ignored**; formatting and strict Clippy passed. Setup, real doctor, Homebrew and ShellCheck 0.12 all exit zero. The five failures are two README omissions (space-form selected resume and stable/tag explanation) and three export tests retaining full-provenance assertions on newly human-only stdout. Repairs retain complete assertions via files/JSON and independently check human output; all six focused checks pass (the five failures plus a neighboring Debate export case). Do not call this full gate green.
+- Plain `f356c6b7f` → `016b41210`: 226 focused tests pass. Preserve authored export literals/markup, generated-details separation, safe JSON argument errors, and zero-cost accounting for catalog-priced free calls.
+- Consolidated docs `8ba177fc8` → `9d03faef1`: 11 README images/path/size checks, six recording hashes and primary links pass. Three-round phone-media/install limits remain explicit. Restore the six historical v0.8 hero/chain assets overwritten by that lane; README uses the separate current-beta v0.9 paths.
+- TUI infrastructure `61f02660f` → `700cf9f9c`: 53 focused Rust tests and editor PTYs at both sizes pass. Exact binding IDs fix a false left-click PASS: historical classification is **372 PASS / 303 GAP / two XFAIL**, versus the original 373/302/2 receipt. The corrected mapping leaves mouse coverage unproved until an actual mouse assertion lands.
+- Released-binary demo `ff0f47362` integrated with marker FIFO/symlink safety, bounded lock waiting, oversized-read limits and startup ownership before fallible metadata writes. Parent 201 Rust tests / 12 Python contracts pass; published Linux beta whole-chain rehearsal passes at both sizes with ten launchers, and current-binary rehearsal passes with five launchers. See `docs/reports/v1.0.0-demo-integration.md`. New exact union gate follows.
+- Installer acceptance is owner-owned: wait for its CI and the owner's main merge, then merge main's installer change; do not merge the feature branch directly.
+- Faster CI currently has zero qualifying full greens; three actual green runs remain required for its early-push exception. Latest branch run is in progress, not a qualifying receipt.
+- Older statuses below are historical; cancelled runs do not establish stable platform verification.
+
+## Owner's expanded 1.0 queue and release bar
+
+The first end-to-end pass and live free-roster run leave 1.0 blocked on product and coverage evidence:
+
+- CLI: 352 of 354 rows proven. **The two Windows-only rows are not applicable**, because Windows is unsupported; update the consolidated table accordingly when integrated.
+- MCP/data: 438 PASS, 22 expected failures, eight gaps. Round two must close migration-index E2E-DATA-001 and remaining gaps; explanations must distinguish unsupported behavior from supported product defects.
+- TUI: original worker receipt 373/677 PASS and 302 GAP; retain the left-click correction above until new proof replaces it. Rename/delete are still two expected failures.
+- Owner's real free-roster evidence: **16 of 19 complete**; Census fails immediately, Negotiate and Probe are not admitted. Several saved-document headline counts contradict their bodies. These are not offline-verified fixes yet.
+
+New pending inputs (require each worker's final full green gate):
+
+- `fix/v1.0.0-live-modes` — **1.0 blocker**: Census, Negotiate and Probe admission; structured input boundaries; headline counts; Survey and Negative Nancy exports.
+- `feat/v1.0.0-session-rename-delete` — picker and CLI session management.
+- `test/v1.0.0-e2e-tui` — merge the **consolidated branch again** after its owner folds coverage slices and reports the final table. Never merge `-a`, `-b`, `-c` or other slices independently.
+- `test/v1.0.0-e2e-mcp-data` round two — migration index and gap closure.
+
+**Final tag bar:** all three coverage tables show **zero GAP and zero unexplained expected failures on the final commit**; all 19 modes complete on real free models; one paid chain passes; final CI is green; clean installs are verified. No silent deferrals. Root continues offline only; fresh live spending is not authorized here. The owner merges/tags after receiving the verified candidate.
+
 ## Current candidate and build slot
 
 - Frozen beta branch `integration/v0.9.0-rc1`, pushed beta head `a8dfd63161d32c83c863bd0e2d572dc7130d5efc`.
@@ -42,7 +73,7 @@ Use the verified beta commit as the base. Gate after roughly three merges and CI
 - `docs/v1.0.0-updatedocs` only when its last commit says the docs pass is final (owner estimates two to three hours from 12:03 UTC).
 - `fix/v0.9.0-r10b-flow`
 - `fix/v0.9.0-r10b-plain`
-- `fix/v0.9.0-chain-h`: merging `95cf1ccbc` (worker source `bbea5ec3`: 3,765/0/16); retain durable committed-source fixture setup alongside the third-author, budget-stop, immutable-history and physical-binding assertions.
+- `fix/v0.9.0-chain-h`: integrated `95cf1ccbc` as `8a067c383` plus fixture phase repair `2ba7d6187`. Repaired sequence 192 passed, with 102 earlier unchanged core passes; all 56 PTYs and the byte-identical original all-429 workflow pass. Keep complete failure commits before subsequent explicit retry.
 - `test/v1.0.0-e2e-inventory-cli`
 - `test/v1.0.0-e2e-tui`
 - `test/v1.0.0-e2e-mcp-data`
@@ -87,3 +118,13 @@ Latest future-lane rechecks: faster CI `36a28a22a` still lacks three green runs;
 ## Release runner reservation
 
 Owner cancelled stable preparation CI `47128276822` deliberately to free the macOS release runner; this is not a failed candidate. Both `build-local-artifacts` jobs in Release `47128787698` are now green (checked 14:51 UTC), so the CI hold is lifted. Continue local integration and gates. Re-trigger stable CI after those two jobs finish. Beta ref stays frozen; owner merges it to main after publication.
+
+Contained security follow-ups passed 50 focused checks before the second batch gate: browser/clipboard helpers drop the provider-key environment variable; generated MCP bearer startup names only its private file; Unix lock leaves reject symlinks/nonregular descriptors before mutation. A new synthetic UTF-8 configured-credential boundary test reproduced successful-response reflection; the accessor now reads its valid UTF-8 header bytes. Existing ASCII/cross-chunk/property-name redaction remains. These do not close the broader report findings or dependency advisories.
+
+## Protected CI and current local validation
+
+Remote `release-1.0.0` is held at `2ba7d6187` until CI `47141883961` completes. No per-merge pushes: later local batches may advance without moving that ref. Only a faster-CI lane with three verified full green runs permits an early push; latest faster audit finds none. First batch CI was superseded, not green.
+
+The second exact local gate at `018808f97` passed fmt/strict Clippy and reported 3,810 passes, one failure and 17 ignores (16 prior, one new manual performance benchmark). The only failure is the participants budget help's exact reserved-money wording; the source copy is corrected while retaining the assertion. Run focused help checks, then the next combined full gate after local merges; do not claim this attempt passed. Local post-gate script no longer pushes.
+
+New pending inputs: `fix/v1.0.0-demo-release-binary` (await final source gate; repair startup allocation ownership before a fallible writer-marker write), and the installer acceptance change that the owner will merge to main after CI. Merge main's landed installer delta afterward; do not directly merge the installer feature branch.
