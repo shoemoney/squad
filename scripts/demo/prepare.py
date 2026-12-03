@@ -256,6 +256,11 @@ def main():
     if out.exists():
         p.error('Output must be new; existing data is never overwritten')
     if a.live:
+        models = [os.environ.get('DEMO_FREE_MODEL' + suffix, '') for suffix in ('', '_2', '_3')]
+        if len(set(models)) != 3 or not all(model.endswith(':free') and '/' in model for model in models):
+            p.error('Export three distinct :free IDs as DEMO_FREE_MODEL, DEMO_FREE_MODEL_2 and DEMO_FREE_MODEL_3 off camera')
+        if not os.environ.get('OPENROUTER_API_KEY', '').strip():
+            p.error('Export OPENROUTER_API_KEY off camera; no key file is read')
         if a.capture:
             p.error('--capture is offline only')
         live(binary, out)
