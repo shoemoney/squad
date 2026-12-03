@@ -2972,11 +2972,13 @@ async fn fresh_key_only_launch_opens_setup_and_enter_saves_demonstrated_free_ros
             .unwrap();
         let root = tempfile::tempdir().unwrap();
         assert!(!wizard_config_path(root.path()).exists());
+        let channel = root.path().join("first-run-setup-states.jsonl");
         let mut pty = Pty::spawn_sized(
             root.path(),
             None,
             &[
                 ("OPENROUTER_API_KEY", "fixture-key"),
+                ("SQUAD_REVIEW_STATE", channel.to_str().unwrap()),
                 ("OPENROUTER_BASE_URL", &server.base_url),
                 ("SQUAD_CATALOG", "off"),
                 ("SQUAD_FX", "off"),
@@ -2984,40 +2986,77 @@ async fn fresh_key_only_launch_opens_setup_and_enter_saves_demonstrated_free_ros
             120,
             36,
         );
-        // A blinking key cursor is decoration, not another user decision.
-        // Keep all other text so genuine repeated/error decisions still fail
-        // the choices assertions below.
-        let decision_text = |screen: &str| {
-            screen
-                .replace('▏', "")
-                .split_whitespace()
+        // Setup observations are deduplicated semantic states, emitted before
+        // drawing. Match both the state and its rendered decision, so a partial
+        // terminal redraw can never be mistaken for a newly entered decision.
+        let records = || {
+            std::fs::read_to_string(&channel)
+                .unwrap_or_default()
+                .lines()
+                .filter_map(|line| serde_json::from_str::<serde_json::Value>(line).ok())
+                .map(|record| record["state"].clone())
                 .collect::<Vec<_>>()
-                .join(" ")
         };
-        let mut previous = None::<String>;
+        let mut previous = None::<(String, usize, serde_json::Value, String)>;
         let mut choices = std::collections::BTreeSet::new();
         for _ in 0..4 {
-            pty.wait_for("fresh key-only recognized setup default", |screen| {
-                previous
-                    .as_ref()
-                    .is_none_or(|last| decision_text(screen) != *last)
-                    && ((screen.contains("Choose models") && screen.contains("Save and open"))
-                        || (screen.contains("Check this key")
+            let accepted = std::cell::RefCell::new(None);
+            let wait_label =
+                format!("fresh key-only next semantic setup decision; previous={previous:?}");
+            pty.wait_for(&wait_label, |screen| {
+                let observations = records();
+                let Some(state) = observations.last() else {
+                    return false;
+                };
+                let Some(id) = state["id"].as_str() else {
+                    return false;
+                };
+                let departed = previous.as_ref().is_none_or(|(prior, count, _, _)| {
+                    observations
+                        .iter()
+                        .skip(*count)
+                        .any(|state| state["id"].as_str() != Some(prior.as_str()))
+                });
+                if !departed || !state["help"].is_null() {
+                    return false;
+                }
+                let visible = match id {
+                    "setup.key" => {
+                        screen.contains("Check this key")
                             && screen.contains("•••")
                             && !screen.contains("Checking your key")
-                            && !screen.contains("Checking saved key"))
-                        || (screen.contains("Free scan: $0.00")
+                            && !screen.contains("Checking saved key")
+                    }
+                    "setup.consent" => {
+                        screen.contains("Free scan: $0.00")
                             && (screen.contains("Optional paid scan")
-                                || screen.contains("Include paid models for this saved room"))))
+                                || screen.contains("Include paid models for this saved room"))
+                    }
+                    "setup.picker" => {
+                        screen.contains("Choose models") && screen.contains("Save and open")
+                    }
+                    _ => false,
+                };
+                if visible {
+                    accepted.replace(Some((
+                        id.to_owned(),
+                        observations.len(),
+                        state.clone(),
+                        screen.to_owned(),
+                    )));
+                }
+                visible
             });
-            let screen = pty.contents();
-            if screen.contains("Choose models") {
+            let (id, count, state, screen) = accepted
+                .into_inner()
+                .expect("recognized semantic decision and frame");
+            if id == "setup.picker" {
                 break;
             }
-            if screen.contains("Free scan: $0.00") {
+            if id == "setup.consent" {
                 assert!(
                     choices.insert("free scan"),
-                    "the same scan default repeated: {screen}"
+                    "the same scan default repeated; previous={previous:?}; new state={state}; new screen={screen}"
                 );
                 let flat = screen.split_whitespace().collect::<Vec<_>>().join(" ");
                 assert!(
@@ -3027,7 +3066,11 @@ async fn fresh_key_only_launch_opens_setup_and_enter_saves_demonstrated_free_ros
             } else {
                 assert!(
                     choices.insert("key check"),
-                    "the same key check repeated: {screen}"
+                    "the same key check repeated after a semantic departure; previous={previous:?}; new state={state}; new screen={screen}"
+                );
+                assert!(
+                    !state["problem"].as_bool().unwrap_or(false),
+                    "the fixture key unexpectedly failed validation; previous={previous:?}; new state={state}; screen={screen}"
                 );
                 assert!(
                     screen.contains("•••"),
@@ -3039,7 +3082,7 @@ async fn fresh_key_only_launch_opens_setup_and_enter_saves_demonstrated_free_ros
                 );
             }
             guided_pty::capture(&pty, &format!("first-run-{scenario}-recognized-default"));
-            previous = Some(decision_text(&screen));
+            previous = Some((id, count, state, screen));
             pty.send(b"\r");
         }
         pty.wait_for("fresh key-only native model setup", |screen| {
