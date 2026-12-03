@@ -39,7 +39,10 @@ async fn invoke_provider(root: &Path, args: &[&str], server: &FakeOpenRouter) ->
         .env("SQUAD_PING", "off")
         .env("HOME", root)
         .current_dir(root)
-        .env("OPENROUTER_API_KEY", "fixture")
+        .env(
+            "OPENROUTER_API_KEY",
+            "offline-test-authorization-credential",
+        )
         .env("OPENROUTER_BASE_URL", server.base_url())
         .env("SQUAD_MODEL_A", MODEL)
         .env("SQUAD_MODEL_B", MODEL)
@@ -339,7 +342,10 @@ fn non_utf8_environment_never_panics_or_prints_values() {
             .env("SQUAD_PING", "off")
             .env("SQUAD_PING", "off")
             .env("HOME", temp.path())
-            .env("OPENROUTER_API_KEY", "fixture")
+            .env(
+                "OPENROUTER_API_KEY",
+                "offline-test-authorization-credential",
+            )
             .env(
                 variable,
                 OsString::from_vec(b"never-print-this-secret\xff".to_vec()),
@@ -474,7 +480,10 @@ fn no_home_requires_explicit_data_directory() {
             .env_clear()
             .env("SQUAD_PING", "off")
             .env("SQUAD_PING", "off")
-            .env("OPENROUTER_API_KEY", "fixture")
+            .env(
+                "OPENROUTER_API_KEY",
+                "offline-test-authorization-credential",
+            )
             .current_dir(temp.path())
             .args(args)
             .output()

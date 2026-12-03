@@ -3,8 +3,8 @@ name: CI
 on:
   push:
     # Self-hosted runners take one job at a time: only branches that ship get a full run.
-    branches: [main, 'release-*', 'integration-*']
-    tags: ['v*']
+    branches: [main, 'release-*', 'integration-*', 'integration/**']
+    # Tag pushes run Release only; avoid queuing duplicate tests on the macOS runner.
   pull_request:
   workflow_dispatch:
 
