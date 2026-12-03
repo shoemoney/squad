@@ -1517,6 +1517,10 @@ Options:
       --no-catalog-update      Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)
   -h, --help                   Print help
   -V, --version                Print version
+
+Examples:
+  squad sessions list
+  squad sessions list --json
 ```
 
 ## `squad sessions rename`
@@ -1527,8 +1531,8 @@ Change a display name without rewriting conversation history
 Usage: squad sessions rename [OPTIONS] <ID> <NAME>
 
 Arguments:
-  <ID>    
-  <NAME>  
+  <ID>    Saved session UUID or unique prefix of at least 8 characters
+  <NAME>  New display name (1 to 256 characters; quote names containing spaces)
 
 Options:
       --json                   Emit versioned JSON for programs; never prompt
@@ -1547,6 +1551,10 @@ Options:
       --no-catalog-update      Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)
   -h, --help                   Print help
   -V, --version                Print version
+
+Examples:
+  squad sessions rename <short-id> "Project notes"
+  squad sessions rename <short-id> "Project notes" --json
 ```
 
 ## `squad sessions delete`
@@ -1557,7 +1565,7 @@ Delete conversation data, retaining daily spend and exported files
 Usage: squad sessions delete [OPTIONS] <ID>
 
 Arguments:
-  <ID>  
+  <ID>  Saved session UUID or unique prefix of at least 8 characters
 
 Options:
       --json                   Emit versioned JSON for programs; never prompt
@@ -1578,6 +1586,12 @@ Options:
       --no-catalog-update      Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)
   -h, --help                   Print help
   -V, --version                Print version
+
+Examples:
+  squad sessions delete <short-id>
+  squad sessions delete <short-id> --yes --json
+  squad sessions delete <short-id> --yes --with-files
+Enter keeps the session at the terminal prompt. JSON never prompts and requires --yes. Daily spend and external exports are retained.
 ```
 
 ## `squad sessions help`
