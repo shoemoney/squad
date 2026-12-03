@@ -638,6 +638,8 @@ def container_run(args, report):
         + 'exit "$result"')
     cmd += [args.image, '/bin/bash', '-c', bootstrap,
             'verify-linux', args.tag, '--method', args.method, '--report', '/proof']
+    controller_commit = sp.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+    controller_sha256 = digest(Path(__file__))
     started = time.monotonic()
     rc = sp.call(cmd)
     if not (report / 'summary.json').exists():
@@ -647,8 +649,7 @@ def container_run(args, report):
                        limitations=['Container setup failed before product verification.'])
         write_report(report, summary)
     metadata = dict(container=name, image=args.image, network='bridge',
-                    controller_commit=sp.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
-                    controller_sha256=digest(Path(__file__)),
+                    controller_commit=controller_commit, controller_sha256=controller_sha256,
                     elapsed_seconds=round(time.monotonic() - started, 3), exit_code=rc,
                     removed=sp.run(['docker', 'inspect', name], stdout=sp.DEVNULL,
                                    stderr=sp.DEVNULL).returncode != 0)
