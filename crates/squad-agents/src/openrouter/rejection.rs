@@ -228,7 +228,7 @@ impl OpenRouterClient {
 }
 
 #[cfg(test)]
-mod tests {
+mod escaped_credential_tests {
     use super::*;
     #[test]
     fn unicode_and_json_escaped_credentials_are_redacted_without_header_to_str() {
