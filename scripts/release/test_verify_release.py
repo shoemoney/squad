@@ -81,6 +81,24 @@ class Contract(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 verify.check_candidate(raw, binary, 'expected')
 
+    def test_mutation_between_suites_stops_execution(self):
+        with tempfile.TemporaryDirectory() as directory:
+            controller = verify.Verification.__new__(verify.Verification)
+            controller.work = controller.report = Path(directory)
+            controller.bin = Path(directory) / 'squad'
+            controller.bin.write_bytes(b'published artifact')
+            controller.env = {'HOME': directory, 'PATH': verify.FACTORY}
+            controller.data = {'binary_sha256': verify.digest(controller.bin), 'checks': {},
+                               'suites': {name: verify.normalize({}, ['row']) for name in verify.SUITES}}
+            def mutate(*args, **kwargs):
+                controller.bin.write_bytes(b'developer replacement')
+                return 0
+            with patch.dict(verify.os.environ, {}, clear=True), patch.object(controller, 'run', side_effect=mutate) as run:
+                controller.suites()
+            self.assertEqual(run.call_count, 1)
+            self.assertEqual(controller.data['checks']['binary-integrity-cli']['status'], 'FAIL')
+            self.assertEqual(controller.data['suites']['cli']['status'], 'FAIL')
+
 
 if __name__ == '__main__':
     unittest.main()
