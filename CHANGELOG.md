@@ -4,7 +4,7 @@ All notable changes to Squad will be documented in this file, following
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.9.0-beta.1] - Unreleased
+## [0.9.0-beta.1] - 2026-12-03
 
 - Preserve the original cursor, selection and participant editor when cancelling a cost preview before work starts; explain upcoming choices in running help and acknowledge the setup All free action.
 
